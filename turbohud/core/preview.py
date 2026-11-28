@@ -296,7 +296,7 @@ def _with_drafter(players, local):
     return players[:index] + (chaser,) + players[index + 1 :]
 
 
-def preview_state(folder=None, gear=True, classes=False):
+def preview_state(folder=None, gear=True, classes=False, steering=False):
     """The preview race's LapState: lap 10 of 15, the player 6th."""
     points, start = track(folder)
     lap = Lap(list(points))
@@ -331,6 +331,7 @@ def preview_state(folder=None, gear=True, classes=False):
         draft_last_lap=0.21,
         gear=5 if gear else None,  # read only with its option on (LapReader.read_gear)
         revs=0.72 if gear else None,
+        steering=0.35 if steering else None,  # read only with its option on (LapReader.read_steering)
     )
     return race.LapState(
         clock=round(clock * UNIT),
@@ -384,12 +385,13 @@ def preview_sections(
     classes=False,
     class_tags=(),
     nearby_short=False,
+    steering=False,
 ):
     """{section name: content} for move mode, as race_sections gives them in a race with the
     player's options, and the sections a calm moment leaves empty filled in: a yellow flag a
     sector ahead, a shortcut penalty, and the blue flag."""
     classes = classes and {'GT3', 'GT4'} <= set(class_tags)
-    state, (points, start) = preview_state(folder, gear, classes)
+    state, (points, start) = preview_state(folder, gear, classes, steering)
     snapshot = race.Snapshot(race.RACING, state, True, 1.0, moved_at=1.0)
     track_map = TrackMap()
     track_map._gates = state.gates

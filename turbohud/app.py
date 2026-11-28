@@ -657,6 +657,7 @@ def run(args, folder):
         def contents():
             speed = windows.get('speed')
             LapReader.read_gear = settings.gear and speed is not None and speed.wanted
+            LapReader.read_steering = settings.steering and speed is not None and speed.wanted
             snapshot = live.snapshot()
             if race_starts.started(snapshot, time.monotonic()) and not locked:
                 log.info('a race began: locking')
@@ -742,6 +743,7 @@ def run(args, folder):
                 settings.classes,
                 tuple(settings.class_tags),
                 settings.nearby_short,
+                settings.steering,
             )
         except Exception:
             log.exception('move mode: no preview race')
@@ -858,7 +860,8 @@ def run(args, folder):
             window.section = replace(window.section, spacing=saved.spacing if saved else 1.0)
             if name == 'speed':
                 window.section = replace(
-                    speed_section(window.section, settings.gear), spacing=window.section.spacing
+                    speed_section(window.section, settings.gear, settings.steering),
+                    spacing=window.section.spacing,
                 )
             if name == 'laptimes':
                 with_columns(window)
@@ -1202,6 +1205,17 @@ def run(args, folder):
                     ),
                 )
             )
+            listed.append(
+                (
+                    'steering',
+                    'Steering in the speed section',
+                    settings.steering,
+                    (
+                        'A bar below the speed whose marker swings left and right as far as the wheels'
+                        ' are turned, in the middle going straight; off, it is not read at all'
+                    ),
+                )
+            )
         if any(section.name == 'laptimes' for section in layout):
             listed.append(
                 (
@@ -1304,11 +1318,28 @@ def run(args, folder):
         save()
         log.info('gear and revs %s', 'on' if shown else 'off')
 
+    def set_steering(shown):
+        """The steering bar below the speed on or off (asked for by the user on 2026-11-28; off, it
+        is not read)."""
+        nonlocal settings
+        settings = replace(settings, steering=shown)
+        steering_action.setChecked(shown)
+        show_option('steering', shown)
+        window = windows.get('speed')
+        if window is not None:
+            with_gear(window)
+            resize_sections({'speed': fitted(window, keep_width=True)})
+            window.update()
+        save()
+        log.info('steering %s', 'on' if shown else 'off')
+
     def with_gear(window):
-        """The speed section's window with the gear and rev lights or without (hud.speed_section),
-        its line spacing kept."""
+        """The speed section's window with the gear and rev lights, and the steering bar, or without
+        (hud.speed_section), its line spacing kept."""
         base = next(section for section in layout if section.name == 'speed')
-        window.section = replace(speed_section(base, settings.gear), spacing=window.section.spacing)
+        window.section = replace(
+            speed_section(base, settings.gear, settings.steering), spacing=window.section.spacing
+        )
 
     def refit_standings():
         """A column on or off: the standings' box as wide as its columns now need."""
@@ -1671,6 +1702,7 @@ def run(args, folder):
                 'quit_with_tsu': set_quit_with_tsu,
                 'yellow_flags': set_yellow_flags,
                 'gear': set_gear,
+                'steering': set_steering,
                 'classes': set_classes,
                 'clan_tags': set_clan_tags,
                 **{f'column_{c}': (lambda shown, c=c: set_lap_column(c, shown)) for c in LAP_COLUMNS},
@@ -2395,6 +2427,11 @@ def run(args, folder):
     gear_action.triggered.connect(lambda checked: set_gear(checked))
     if any(section.name == 'speed' for section in layout):
         options_menu.addAction(gear_action)
+    steering_action = QAction('Steering in the speed section', menu, checkable=True)
+    steering_action.setChecked(settings.steering)
+    steering_action.triggered.connect(lambda checked: set_steering(checked))
+    if any(section.name == 'speed' for section in layout):
+        options_menu.addAction(steering_action)
     classes_action = QAction('Classes in the standings', menu, checkable=True)
     classes_action.setChecked(settings.classes)
     classes_action.triggered.connect(lambda checked: set_classes(checked))
@@ -2658,6 +2695,7 @@ def run(args, folder):
                 current.get('levels', {}).get(name),
                 current.get('deltaview'),
                 current.get(BANNERS[name]) if name in BANNERS else None,
+                current.get('steering') if name == 'speed' else None,  # the others need no redraw for it
             ):
                 window.update()  # only what changed: drawing every section each frame stutters
         if group_tints is not None and locked:

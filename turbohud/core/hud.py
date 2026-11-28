@@ -456,6 +456,7 @@ class Section:
     end: float = 0.0  # room at the right end of the box, after its text, as a share of its height
     # Its tint ends just below the last row shown, where it shows fewer rows than its sample (Car status).
     tint_to_rows: bool = False
+    steer: bool = False  # a steering bar below the text and its level bar (the speed's option)
 
 
 # The race winner's banner picture, given by the user on 2026-11-17 (assets/resources): 2128 x 252, transparent
@@ -600,7 +601,7 @@ EVERY_RACE_SECTION = (
         'Speed and pedals',
         ((Row('000', 'medium', tail=' km/h', slot='000'),),),
         pedals=True,
-        tip='Your speed with throttle and brake bars; the gear and rev lights too where turned on',
+        tip='Your speed with throttle and brake bars; the gear, rev lights and steering too where turned on',
     ),
     Section('localtime', 'Clock', ((Row('00:00', 'medium'),),), tip="Your computer's clock"),
     Section(
@@ -850,13 +851,14 @@ PANEL_CATEGORIES = (
 )
 
 
-def speed_section(section, gear):
+def speed_section(section, gear, steering=False):
     """The speed section with the gear above the speed and rev lights below it (`gear`: the
     option "Gear and revs", asked for by the user on 2026-11-13 in the speedometer, like a race
-    car's dash), or as it is without them."""
-    if not gear:
-        return section
-    return replace(section, samples=((Row('6', 'big'), *section.samples[0]),), level=True)
+    car's dash), and with `steering` a steering bar below those (asked for by the user on
+    2026-11-28), or as it is without them."""
+    if gear:
+        section = replace(section, samples=((Row('6', 'big'), *section.samples[0]),), level=True)
+    return replace(section, steer=True) if steering else section
 
 
 def group_tint_boxes(members):
@@ -925,7 +927,7 @@ def base_size(section, scale, measure):
         return round(section.bar[0] * scale), round(section.bar[1] * scale)
     sizes = [content_size(rows, scale, measure, section.spacing) for rows in section.samples]
     extra = pedal_space(scale) if section.pedals else 0
-    below = level_space(scale) if section.level else 0
+    below = (level_space(scale) if section.level else 0) + (steer_space(scale) if section.steer else 0)
     height = max(h for _w, h in sizes) + below
     return sizes[0][0] + extra + end_room(section, height), height
 
@@ -942,6 +944,44 @@ LEVEL_HEIGHT = 8  # the level bar's height below the text, at scale 1
 def level_space(scale):
     """The height the level bar adds below a section's text."""
     return round(LEVEL_HEIGHT * scale)
+
+
+STEER_HEIGHT = 7  # the steering bar's height, at scale 1
+STEER_GAP = 4  # between the text (or the rev lights) and the steering bar, at scale 1
+STEER_MARKER = 2.0  # the marker's width, as a share of the bar's height
+
+
+def steer_space(scale):
+    """The height the steering bar adds below a section's text and level bar, with its gap."""
+    return round((STEER_GAP + STEER_HEIGHT) * scale)
+
+
+@dataclass(frozen=True)
+class SteerBar:
+    """The steering bar (hud.steer_bar): a track, its middle, and the marker on it."""
+
+    x: int
+    y: int
+    width: int
+    height: int
+    middle: float  # x of the track's middle: straight ahead
+    marker: float | None  # x of the marker's middle; None: not known (no marker)
+    marker_width: float
+
+
+def steer_bar(width, top, scale, steering):
+    """The steering bar of a box `width` wide, its top at `top`: as wide as the box between its
+    margins, the marker in the middle going straight and at an end at full lock (`steering`: -1
+    full left to 1 full right, None where not known). Its marker stays wholly on the track."""
+    margin = round(MARGIN * scale)
+    tall = max(round(STEER_HEIGHT * scale), 3)
+    wide = max(width - 2 * margin, 1)
+    marker = min(max(tall * STEER_MARKER, 3), wide)
+    middle = margin + wide / 2
+    at = None
+    if steering is not None:
+        at = middle + min(max(steering, -1.0), 1.0) * (wide - marker) / 2
+    return SteerBar(margin, round(top), wide, tall, middle, at, marker)
 
 
 def level_bar(width, content_height, scale, fill, color):
@@ -1054,7 +1094,20 @@ OLD_LABEL_SPACE = 14  # room boxes kept for the section's name before they were 
 
 def ink_span(section, scale, ink):
     """(top, bottom) of what a text section draws, from its box's top, in pixels: from
-    the top of its first letters to the bottom of its last, or of its level bar. Taken
+    the top of its first letters to the bottom of its last, or of its level bar, or of its
+    steering bar below those (steer_top)."""
+    top, bottom = _text_ink_span(section, scale, ink)
+    return top, bottom + (steer_space(scale) if section.steer else 0)
+
+
+def steer_top(section, scale, ink):
+    """Where a section's steering bar begins, from the top of its layout (as ink_span counts)."""
+    return _text_ink_span(section, scale, ink)[1] + round(STEER_GAP * scale)
+
+
+def _text_ink_span(section, scale, ink):
+    """ink_span without the steering bar: from the top of its first letters to the bottom of
+    its last, or of its level bar. Taken
     from its tallest sample, so that it stays put as the text changes. Where the sample
     has letters, room for those that hang below the line, as the live text may have
     them. `ink(text, size)` gives how far a text reaches (above, below) its baseline."""

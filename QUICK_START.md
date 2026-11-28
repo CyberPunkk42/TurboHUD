@@ -84,7 +84,8 @@ Hover over a section's name in the move-mode panel for a short explanation.
 - **Car status** (off at first): those four in one box, a row each, only the rows the event has.
 - **Slipstream**: how much you are in someone's slipstream, who is in yours, and the event's
   drafting limits at the start.
-- **Speed and pedals**: speed, throttle and brake, and as an option gear and rev lights.
+- **Speed and pedals**: speed, throttle and brake, and as options gear and rev lights, and a
+  steering bar below the speed.
 
 **Race**
 - **Nearby cars**: the leader, then the car ahead and the car behind you on the track (3 of

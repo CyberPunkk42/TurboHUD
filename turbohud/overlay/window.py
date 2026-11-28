@@ -86,6 +86,8 @@ from turbohud.core.hud import (
     row_bars,
     sector_bars,
     steady_rows,
+    steer_bar,
+    steer_top,
     text_box,
     text_can_centre,
     tight_height,
@@ -117,6 +119,7 @@ from turbohud.hud.painter import (
     draw_hud,
     draw_level,
     draw_sectors,
+    draw_steer,
     measures,
     outlined_text,
     shaded,
@@ -148,6 +151,7 @@ BACKDROP = (0, 0, 0, 40)  # the light tint behind a section's text (option), RGB
 BLUE_SAMPLE = 0.6  # the bar's opacity in move mode, to place it
 DELTA_BAR_SAMPLE = DeltaBarView(0.4, -1.0, '\u22120.40')  # the delta bar in move mode: ahead, gaining
 LEVEL_SAMPLE = (0.7, 'ahead')  # a level bar in move mode, to place the section
+STEER_SAMPLE = 0.35  # the steering bar in move mode: a little to the right
 SECTORS_SAMPLE = Sectors(('#c77dff', '#5ee07a', None))  # the sector bars in move mode
 REVS_SAMPLE = Sectors(rev_lights(0.75))  # the gear's rev lights in move mode
 PANEL_LINES_WIDTH = 50  # the move-mode panel's line spacing boxes: three digits and the arrows
@@ -382,6 +386,7 @@ class SectionWindow(QWidget):
         self.radar = None  # the radar's turbohud.core.race.RadarView; None: not shown
         self.trackmap = None  # the track map's turbohud.core.trackmap.TrackMapView; None: not shown
         self.level = None  # (0 to 1, colour) for a section with a level bar
+        self.steering = None  # -1 full left to 1 full right, for a section with a steering bar
         self.backdrop = False  # its tint (its own option): behind the text while locked, the map's square
         self.locked = True
         self.wanted = True  # the player wants it shown
@@ -575,12 +580,13 @@ class SectionWindow(QWidget):
         level=None,
         delta_view=None,
         banner=None,
+        steering=None,
     ):
         """Take the latest content; True if it differs from what is shown, so the
         section needs drawing again. A hidden section keeps the content but needs no
         drawing: showing it draws what it has. Locking, showing, the theme and the tint
         ask for a redraw themselves."""
-        content = (rows, pedals, opacity, radar, trackmap, level, delta_view, banner)
+        content = (rows, pedals, opacity, radar, trackmap, level, delta_view, banner, steering)
         shown = (
             self.rows,
             self.pedals,
@@ -590,6 +596,7 @@ class SectionWindow(QWidget):
             self.level,
             self.delta_view,
             self.banner,
+            self.steering,
         )
         if content == shown:
             return False
@@ -602,6 +609,7 @@ class SectionWindow(QWidget):
             self.level,
             self.delta_view,
             self.banner,
+            self.steering,
         ) = content
         return self.wanted
 
@@ -876,8 +884,8 @@ class SectionWindow(QWidget):
                 pedal_space(scale) // 2,
                 self.section.spacing,
             )
-            if not self.section.level:  # with the rev lights below, those are centred with the text
-                down = centred_down
+            if not self.section.level and not self.section.steer:
+                down = centred_down  # with the rev lights or steering below, those are centred with the text
         painter.translate(0, down)
         centre = self.text_centred and text_can_centre(self.section)
         theme = self.theme
@@ -930,6 +938,15 @@ class SectionWindow(QWidget):
                 else:
                     draw_level(painter, level_bar(self.width() - 2 * inner, content_height, scale, *level))
                 painter.translate(-inner, 0)
+        if self.section.steer and rows:
+            # Below the speed and its rev lights, between the pedal bars (asked for by the user on
+            # 2026-11-28): the marker in the middle going straight, at an end at full lock.
+            inner = pedal_space(scale) // 2 if self.section.pedals else 0
+            steering = self.steering if self.locked or self.steering is not None else STEER_SAMPLE
+            top = steer_top(self.section, scale, text_ink)
+            painter.translate(inner, 0)
+            draw_steer(painter, steer_bar(self.width() - 2 * inner, top, scale, steering))
+            painter.translate(-inner, 0)
         painter.translate(0, -down)
         painter.restore()
 

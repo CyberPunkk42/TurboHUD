@@ -57,6 +57,7 @@ behind the **^** arrow), and in the tray of your desktop's panel on Linux. Its m
   - **Sector bars in My laps**: the small coloured bars, one per sector.
   - **Yellow flags**: the **Yellow flag** section and the yellow rings on the track map.
   - **Gear and revs in the speed section**: the gear above the speed and rev lights below it.
+  - **Steering in the speed section**: a steering bar below the speed. Off by default.
   - **Classes in the standings**: in a race with car classes, the standings grouped by class.
   - **Clan tags in the standings**: in a race without classes, each driver's clan tag in a
     column of its own.
@@ -219,7 +220,10 @@ Your speed in km/h or mph (yellow while you roll without throttle or brake), wit
 and brake bars beside it. With **Gear and revs in the speed section**, the gear above it (R
 only while reversing, red near the shift) and rev lights below it. On Linux the bars follow
 your gamepad's triggers smoothly; on the Mac and Windows they move in TSU's own steps
-(thirds).
+(thirds). With **Steering in the speed section**, a bar below all that shows your steering:
+its white marker sits in the middle while you drive straight and swings left or right as far
+as the car's wheels are turned, to the end of the bar at full lock. It follows the wheels as
+TSU turns them, so it moves smoothly with a keyboard too.
 
 ### Race
 
@@ -607,7 +611,8 @@ the colour choices, which are only here.
 
 **Sections**
 - **Nearby cars: only the leader and the cars next to you**, **Sector bars in My laps**,
-  **Gear and revs in the speed section** and **Other cars on the track map**.
+  **Gear and revs in the speed section**, **Steering in the speed section** and **Other cars
+  on the track map**.
 
 **Radar**
 - **Show in:** **Cockpit cameras** (the default: only while TSU's camera sits at the driver,

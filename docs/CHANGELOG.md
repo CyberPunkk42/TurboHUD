@@ -4,6 +4,17 @@ Every finished change, newest first: what changed, why, how it was checked and w
 Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-11-28: Steering in the speed section (`feature/steering-bar`), asked for by the user: an option (Settings >
+  Sections and the tray's Options menu, off by default) that adds a bar below the speed, and below the rev lights where
+  they are on, between the pedal bars. Its white marker sits in the middle going straight and swings left or right, to
+  the bar's end at full lock. Smooth, as asked: it shows how far the wheels are turned, `TS.RotationUpdater.m_steering`
+  (`CarStateUpdater.m_rotationUpdater`), which TSU eases towards the input at the car's steering speeds, over the car's
+  full lock (`RotationUpdater.m_properties` `.steering.maxSteering`); without those, the input, `TS.CarControls.steer`.
+  Read only while the option is on and the speed is shown. The field names come from the game's metadata (offline);
+  their values were not yet read in a race: m_steering's units, the full lock's path and which way is left are still
+  to be seen (the log's `steering: full lock` line says whether the lock was found). Tests for the reading, the bar,
+  the section's size and the setting; all 1686 pass on Windows, Ruff clean; the bar drawn off screen and looked at.
+  Not started as an app here (TSU and a built TurboHUD were running).
 - 2026-11-28: Build 2026.11.28 (`releases/TurboHUD-2026.11.28-macos-arm64.dmg`, 34.1 MB, macOS 27,
   `--any-macos`, built with `.buildtools/build-venv`), asked for by the user: `main` after pulling GitHub's main
   (the Windows memory figure, the customization test fix). Smoke test passed; the app's 207 files checked for the

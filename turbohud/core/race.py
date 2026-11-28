@@ -432,6 +432,7 @@ class CarState:
     gear: int | None = None
     revs: float | None = None
     reversing: bool = False  # TS.VehicleState.reversing: the gear shows R (the sound has no reverse gear)
+    steering: float | None = None  # -1 full left to 1 full right (LapReader._steering); None: not read
 
     @property
     def damage_effect(self):
@@ -651,6 +652,8 @@ class LapReader:
     # Whether the engine sound's gear and revs are read (the app sets it: off with its option or with
     # the Gear section hidden, asked for by the user on 2026-11-13, so they cost no reads then).
     read_gear = True
+    # Whether the car's steering is read (the app sets it: on only with its option, off by default).
+    read_steering = False
 
     def __init__(self, il2cpp, clock=time.monotonic, event_running=None, recording_opened=None):
         """`event_running`: a callable saying whether TSU has an event running (True,
@@ -706,6 +709,7 @@ class LapReader:
         self._shortcut_for, self._shortcut_length = None, 0.0  # see _shortcut_seconds
         self._compounds_for, self._compounds = None, None  # see _read_compounds
         self._tire_limits = tire_limits((None,) * MAX_COMPOUNDS)  # see _read_compounds
+        self._steering_lock_for, self._steering_lock = None, 1.0  # see _full_lock
         self._track_for, self._track = None, ''  # see _track_name
         self._sun = None  # the track's sunDirection (_read_sun), read with its name
         self._hotlapping_for, self._hotlapping = None, False  # see _hotlapping_event
@@ -1695,7 +1699,45 @@ class LapReader:
             tire_max=self._tire_limits[compound if compound is not None else 0],
             **(self._gear(vehicle) if self.read_gear else {}),
             reversing=self.read_gear and self._reversing(state),
+            steering=self._steering(updater) if self.read_steering else None,
         )
+
+    def _steering(self, updater):
+        """-1 (full left) to 1 (full right), or None where not read: how far the car's wheels are
+        turned, TS.RotationUpdater.m_steering (CarStateUpdater.m_rotationUpdater), which TSU eases
+        towards the player's input at the car's steering speeds, so it moves smoothly with a keyboard
+        too (asked for by the user on 2026-11-28: smoother than TSU's steps of input). Over the car's
+        full lock (TS.SteeringProperties.maxSteering) where found. Without it, the input itself,
+        TS.CarControls.steer."""
+        try:
+            rotation = self._ref('updater', updater, 'm_rotationUpdater')
+            value = self._number('rotation', rotation, 'm_steering')
+            full = self._full_lock(rotation)
+        except (NotFound, ReadError):
+            try:
+                value = self._number('controls', self._ref('updater', updater, 'm_controls'), 'steer')
+            except (NotFound, ReadError):
+                return None
+            full = 1.0
+        if not isinstance(value, (int, float)) or not math.isfinite(value):
+            return None
+        return min(max(value / full, -1.0), 1.0)
+
+    def _full_lock(self, rotation):
+        """The car's full lock in m_steering's units (TS.SteeringProperties.maxSteering, through
+        RotationUpdater.m_properties .steering), kept for the car; 1.0 where it is not there."""
+        if self._steering_lock_for != rotation:
+            self._steering_lock_for, self._steering_lock = rotation, 1.0
+            try:
+                properties = self._ref('rotation', rotation, 'm_properties')
+                steering = self._ref('car physics', properties, 'steering')
+                lock = self._number('steering', steering, 'maxSteering')
+                if isinstance(lock, (int, float)) and math.isfinite(lock) and lock > 0:
+                    self._steering_lock = float(lock)
+            except (NotFound, ReadError):
+                pass
+            log.info('steering: full lock %s', self._steering_lock)
+        return self._steering_lock
 
     def _reversing(self, state):
         """Whether the car is in reverse: TS.VehicleState.reversing (reported by the user on
@@ -3365,6 +3407,8 @@ def car_sections(car, laps_to_go=None, speed_unit='kmh'):
         f'{value:.0f}', 'medium', speed_color, tail=f' {unit}', tail_color=speed_color, slot=SPEED_SLOT
     )
     sections = {'speed': [speed], 'pedals': (car.throttle, car.brake)}
+    if car.steering is not None:
+        sections['steering'] = car.steering  # the bar below the speed (hud.speed_section)
     if car.gear is not None:
         # The gear above the speed (hud.speed_section), red near the shift.
         gear_color = 'behind' if rev_share(car.revs) >= REVS_SHIFT else 'text'
