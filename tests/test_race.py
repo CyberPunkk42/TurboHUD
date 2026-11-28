@@ -591,6 +591,10 @@ def build(
             controls = g.alloc_obj(g.klass('TS', 'CarControls', [('steer', 0x20, False, 0x0C)]))
             g.put(controls + 0x20, struct.pack('<f', steering['input']))
             g.q(updater + 0x28, controls)
+        if steering and 'input_int' in steering:  # the same as a whole number: not taken
+            controls = g.alloc_obj(g.klass('TS', 'CarControls', [('steer', 0x20, False, 0x08)]))
+            g.put(controls + 0x20, struct.pack('<i', steering['input_int']))
+            g.q(updater + 0x28, controls)
         g.put(updater + 0x60, struct.pack('<f', 50.0))
         g.q(vehicle + 0x38, updater)
         fuel = g.alloc_obj(g.klass('TS', 'FuelSettings', [('maxFuelConsumptionInEvent', 0x14, False)]))
@@ -4104,8 +4108,14 @@ class SteeringTests(unittest.TestCase):
         self.assertEqual(self.car({'wheels': 0.9, 'lock': 0.6}).steering, 1.0)
         self.assertEqual(self.car({'wheels': -3.0}).steering, -1.0)  # no full lock found: as it is
 
-    def test_the_input_where_the_wheels_are_not_there(self):
+    def test_the_input_first(self):
+        # The wheels lag behind the input as TSU eases them (reported by the user on 2026-11-29).
         self.assertAlmostEqual(self.car({'input': -0.5}).steering, -0.5, places=5)
+        both = self.car({'input': 0.0, 'wheels': 0.3, 'lock': 0.6})  # let go: the wheels still turned
+        self.assertEqual(both.steering, 0.0)
+
+    def test_the_wheels_where_the_input_is_no_fraction(self):
+        self.assertAlmostEqual(self.car({'input_int': 5, 'wheels': 0.3, 'lock': 0.6}).steering, 0.5, places=5)
 
     def test_none_without_either(self):
         self.assertIsNone(self.car(None).steering)

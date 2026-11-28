@@ -1211,8 +1211,8 @@ def run(args, folder):
                     'Steering in the speed section',
                     settings.steering,
                     (
-                        'A bar below the speed whose marker swings left and right as far as the wheels'
-                        ' are turned, in the middle going straight; off, it is not read at all'
+                        'A bar below the speed whose marker swings left and right as far as you steer,'
+                        ' in the middle going straight; off, it is not read at all'
                     ),
                 )
             )

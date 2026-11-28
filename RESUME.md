@@ -47,9 +47,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
 ## To try next (most recent first)
 Details of each: its entry in `docs/CHANGELOG.md`. Checks on the Mac and Windows, and rare cases not yet seen:
 backlog item 14.
-1. **Steering in the speed section**: turn it on, drive; the marker should sit in the middle going straight, move
-   smoothly, reach the ends at full lock and go the right way. The log's `steering: full lock` line: 1.0 means the
-   car's lock was not found (then the marker may stop short or hit the end early).
+1. **Steering in the speed section**: turn it on, drive; the marker should follow the steering at once (back in the
+   middle on letting go), reach the ends at full lock and go the right way. The log's `steering: from` line says
+   whether it read the input (wanted) or fell back to the wheels, which lag.
 2. **Sections whole on Hyprland**: start TurboHUD with ordinary windows on the screen (no game), and again over TSU;
    every section shows whole, in move mode and locked (was only a corner of each).
 3. **A preset load on Hyprland**: Ctrl+Shift+1 to 5 in a race, the HUD should no longer freeze (was 1.2-1.4 s, the

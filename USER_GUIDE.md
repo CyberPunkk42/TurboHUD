@@ -222,8 +222,8 @@ only while reversing, red near the shift) and rev lights below it. On Linux the 
 your gamepad's triggers smoothly; on the Mac and Windows they move in TSU's own steps
 (thirds). With **Steering in the speed section**, a bar below all that shows your steering:
 its white marker sits in the middle while you drive straight and swings left or right as far
-as the car's wheels are turned, to the end of the bar at full lock. It follows the wheels as
-TSU turns them, so it moves smoothly with a keyboard too.
+as you steer, to the end of the bar at full lock. It shows your steering input as TSU reads
+it, so it goes back to the middle the moment you let go.
 
 ### Race
 

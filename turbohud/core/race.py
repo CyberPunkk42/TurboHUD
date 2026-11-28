@@ -710,6 +710,7 @@ class LapReader:
         self._compounds_for, self._compounds = None, None  # see _read_compounds
         self._tire_limits = tire_limits((None,) * MAX_COMPOUNDS)  # see _read_compounds
         self._steering_lock_for, self._steering_lock = None, 1.0  # see _full_lock
+        self._steering_from = None  # where the steering was last read from, for the log
         self._track_for, self._track = None, ''  # see _track_name
         self._sun = None  # the track's sunDirection (_read_sun), read with its name
         self._hotlapping_for, self._hotlapping = None, False  # see _hotlapping_event
@@ -1703,22 +1704,28 @@ class LapReader:
         )
 
     def _steering(self, updater):
-        """-1 (full left) to 1 (full right), or None where not read: how far the car's wheels are
-        turned, TS.RotationUpdater.m_steering (CarStateUpdater.m_rotationUpdater), which TSU eases
-        towards the player's input at the car's steering speeds, so it moves smoothly with a keyboard
-        too (asked for by the user on 2026-11-28: smoother than TSU's steps of input). Over the car's
-        full lock (TS.SteeringProperties.maxSteering) where found. Without it, the input itself,
-        TS.CarControls.steer."""
+        """-1 (full left) to 1 (full right), or None where not read: the player's steering input,
+        TS.CarControls.steer (CarStateUpdater.m_controls), at once as it changes (asked for by the user
+        on 2026-11-28). The wheels' turn, TS.RotationUpdater.m_steering, was tried first: TSU eases the
+        wheels towards the input and back, so the bar kept showing a turn after the player had let go
+        (reported by the user on 2026-11-29). It stays for where the input is not a fraction, over the
+        car's full lock (TS.SteeringProperties.maxSteering) where found."""
         try:
-            rotation = self._ref('updater', updater, 'm_rotationUpdater')
-            value = self._number('rotation', rotation, 'm_steering')
-            full = self._full_lock(rotation)
+            value = self._number('controls', self._ref('updater', updater, 'm_controls'), 'steer')
+            full = 1.0
         except (NotFound, ReadError):
+            value = None
+        source = 'the input' if isinstance(value, float) else 'the wheels'
+        if source != self._steering_from:
+            self._steering_from = source
+            log.info('steering: from %s (CarControls.steer: %s)', source, type(value).__name__)
+        if not isinstance(value, float):
             try:
-                value = self._number('controls', self._ref('updater', updater, 'm_controls'), 'steer')
+                rotation = self._ref('updater', updater, 'm_rotationUpdater')
+                value = self._number('rotation', rotation, 'm_steering')
+                full = self._full_lock(rotation)
             except (NotFound, ReadError):
                 return None
-            full = 1.0
         if not isinstance(value, (int, float)) or not math.isfinite(value):
             return None
         return min(max(value / full, -1.0), 1.0)
