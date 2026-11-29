@@ -49,6 +49,12 @@ def font_files(folder):
         return []
 
 
+def all_font_files(shipped, own):
+    """The font files TurboHUD ships (assets/fonts, asked for by the user on 2026-11-29: free
+    fonts only) and then the player's own in `own`; a folder that is None or missing adds none."""
+    return [*font_files(shipped), *(font_files(own) if own is not None else [])]
+
+
 def font_filter():
     """The file window's filter for font files."""
     return 'Fonts (' + ' '.join(f'*{suffix}' for suffix in FONT_FILES) + ')'

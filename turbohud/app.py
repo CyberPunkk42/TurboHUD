@@ -513,7 +513,13 @@ def run(args, folder):
 
     from turbohud.core import presets as layout_presets
     from turbohud.core.flagstack import combined
-    from turbohud.core.fonts import add_font_file, font_files, font_filter, fonts_folder, ready_fonts_folder
+    from turbohud.core.fonts import (
+        add_font_file,
+        all_font_files,
+        font_filter,
+        fonts_folder,
+        ready_fonts_folder,
+    )
     from turbohud.core.hud import (
         CLOCK_SECTIONS,
         FONT_SIZES,
@@ -801,9 +807,12 @@ def run(args, folder):
         )
     fonts_dir = ready_fonts_folder(fonts_folder(layout_presets.custom_folder(settings_dir())))
 
+    shipped_fonts = asset_path('fonts')  # free fonts in every download (2026-11-29)
+
     def own_fonts():
-        """{family: file name} of the font files in customization/fonts (read again each time)."""
-        return load_font_files(font_files(fonts_dir)) if fonts_dir is not None else {}
+        """{family: file name} of the shipped fonts and those in customization/fonts (read again
+        each time)."""
+        return load_font_files(all_font_files(shipped_fonts, fonts_dir))
 
     def font_there(family):
         return not family or family in own_fonts() or family in QFontDatabase.families()

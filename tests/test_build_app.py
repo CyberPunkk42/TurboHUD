@@ -416,3 +416,7 @@ class PreviewAssetTests(unittest.TestCase):
         self.assertTrue((build_app.PREVIEW / 'laguna_seca.json').is_file())
         self.assertIn(f'{build_app.WINNER_PICTURE}:assets/resources', args)  # the winner's banner
         self.assertTrue(build_app.WINNER_PICTURE.is_file())
+
+    def test_the_shipped_fonts_go_inside(self):
+        self.assertIn(f'{build_app.FONTS}:assets/fonts', build_app.pyinstaller_args('win32'))
+        self.assertTrue((build_app.FONTS / 'OFL.txt').is_file())

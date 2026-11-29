@@ -4,6 +4,16 @@ Every finished change, newest first: what changed, why, how it was checked and w
 Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-11-29: Fonts shipped with TurboHUD (`feature/shipped-fonts`), asked for by the user: seven free fonts in
+  `assets/fonts` (BBH Bogle, Bebas Neue, Bungee, Orbitron, Oxanium and Teko under the SIL Open Font License, Roboto
+  Black and Bold under Apache 2.0), with both licence texts and a read-me naming each font's copyright, go into every
+  build and are in every font list beside the player's own (loaded from the app, never copied into
+  `customization/fonts`, so they cannot be deleted by mistake). The other fonts the user had collected are commercial,
+  personal-use only or of no stated licence, so they are not shipped: a public repository and the downloads would pass
+  them on. Tests: the shipped fonts are listed before one's own, Qt loads them all, each one's own licence field says
+  OFL or Apache and it is named in the read-me (so a non-free font added later fails), and the build takes the
+  folder. All tests pass on Windows, Ruff clean; a Windows build holds them in `_internal/assets/fonts` and its smoke
+  test passed. Not yet seen by hand in the font lists of a built app.
 - 2026-11-29: The pedal bars swapped (`feature/brake-left`), asked for by the user: the brake bar on the left and
   the throttle bar on the right of the speed, in the order of the pedals under the feet, as sim racing HUDs have
   them (the other way round before). For everyone, no option; players see the bars change sides after updating.
