@@ -217,7 +217,8 @@ Only in events with drafting on.
 
 **Speed and pedals**
 Your speed in km/h or mph (yellow while you roll without throttle or brake), with throttle
-and brake bars beside it. With **Gear and revs in the speed section**, the gear above it (R
+and brake bars beside it: the brake on the left and the throttle on the right, as the pedals
+are. With **Gear and revs in the speed section**, the gear above it (R
 only while reversing, red near the shift) and rev lights below it. With **Steering in the
 speed section**, a bar below all that shows your steering: its white marker sits in the middle
 while you drive straight and swings left or right as far as you steer, to the end of the bar
