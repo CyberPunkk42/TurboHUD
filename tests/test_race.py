@@ -148,6 +148,7 @@ def build(
     gear=None,
     reversing=False,
     sun=None,
+    steering=None,
 ):
     """A fake race; `car` is the car's (x, z) and `gates` the checkpoint lines, both
     optional like in a game without them."""
@@ -495,6 +496,7 @@ def build(
                     ('wheels', 0x88, False),
                     ('m_eventSettings', 0x90, False),
                     *([('inPit', 0x98, False, 0x02)] if in_box is not None else []),
+                    *([('m_rotationUpdater', 0xA0, False)] if steering and 'wheels' in steering else []),
                 ],
             )
         )
@@ -565,6 +567,33 @@ def build(
             g.put(controls + 0x10, struct.pack(fmt, *pedals))
             if fmt == '<2i':
                 g.put(controls + 0x18, struct.pack('<2i', *pedals))
+            g.q(updater + 0x28, controls)
+        if steering and 'wheels' in steering:  # TS.RotationUpdater.m_steering, and the car's full lock
+            rotation = g.alloc_obj(
+                g.klass(
+                    'TS',
+                    'RotationUpdater',
+                    [('m_properties', 0x10, False), ('m_steering', 0x18, False, 0x0C)],
+                )
+            )
+            g.put(rotation + 0x18, struct.pack('<f', steering['wheels']))
+            g.q(rotation + 0x10, 0)
+            if steering.get('lock') is not None:
+                physics = g.alloc_obj(g.klass('TS', 'CarPhysicsProperties', [('steering', 0x10, False)]))
+                limits = g.alloc_obj(
+                    g.klass('TS', 'SteeringProperties', [('maxSteering', 0x10, False, 0x0C)])
+                )
+                g.put(limits + 0x10, struct.pack('<f', steering['lock']))
+                g.q(physics + 0x10, limits)
+                g.q(rotation + 0x10, physics)
+            g.q(updater + 0xA0, rotation)
+        if steering and 'input' in steering:  # TS.CarControls.steer, the player's input
+            controls = g.alloc_obj(g.klass('TS', 'CarControls', [('steer', 0x20, False, 0x0C)]))
+            g.put(controls + 0x20, struct.pack('<f', steering['input']))
+            g.q(updater + 0x28, controls)
+        if steering and 'input_int' in steering:  # the same as a whole number: not taken
+            controls = g.alloc_obj(g.klass('TS', 'CarControls', [('steer', 0x20, False, 0x08)]))
+            g.put(controls + 0x20, struct.pack('<i', steering['input_int']))
             g.q(updater + 0x28, controls)
         g.put(updater + 0x60, struct.pack('<f', 50.0))
         g.q(vehicle + 0x38, updater)
@@ -4055,6 +4084,77 @@ class GearTests(unittest.TestCase):
         self.addCleanup(setattr, race.LapReader, 'read_gear', True)
         car = self.car((3, 0.8))
         self.assertEqual((car.gear, car.revs), (None, None))
+
+
+class SteeringTests(unittest.TestCase):
+    """The steering bar's value, -1 full left to 1 full right (asked for by the user on 2026-11-28)."""
+
+    def setUp(self):
+        race.LapReader.read_steering = True
+        self.addCleanup(setattr, race.LapReader, 'read_steering', False)
+
+    def car(self, steering):
+        reader = build(
+            [10_000], laps_completed=0, clock=20_000, limit=0, car=(1.0, 2.0), name='A', steering=steering
+        )
+        return reader.read().car
+
+    def test_the_wheels_over_the_full_lock(self):
+        self.assertAlmostEqual(self.car({'wheels': 0.15, 'lock': 0.6}).steering, 0.25, places=5)
+        self.assertAlmostEqual(self.car({'wheels': -0.6, 'lock': 0.6}).steering, -1.0, places=5)
+        self.assertEqual(self.car({'wheels': 0.0, 'lock': 0.6}).steering, 0.0)  # straight: the middle
+
+    def test_kept_to_the_bar(self):
+        self.assertEqual(self.car({'wheels': 0.9, 'lock': 0.6}).steering, 1.0)
+        self.assertEqual(self.car({'wheels': -3.0}).steering, -1.0)  # no full lock found: as it is
+
+    def test_the_input_first(self):
+        # The wheels lag behind the input as TSU eases them (reported by the user on 2026-11-29).
+        self.assertAlmostEqual(self.car({'input': -0.5}).steering, -0.5, places=5)
+        both = self.car({'input': 0.0, 'wheels': 0.3, 'lock': 0.6})  # let go: the wheels still turned
+        self.assertEqual(both.steering, 0.0)
+
+    def test_the_wheels_where_the_input_is_no_fraction(self):
+        self.assertAlmostEqual(self.car({'input_int': 5, 'wheels': 0.3, 'lock': 0.6}).steering, 0.5, places=5)
+
+    def test_none_without_either(self):
+        self.assertIsNone(self.car(None).steering)
+
+    def test_not_read_while_turned_off(self):
+        race.LapReader.read_steering = False
+        self.assertIsNone(self.car({'wheels': 0.3, 'lock': 0.6}).steering)
+
+    def test_in_the_speed_sections(self):
+        car = self.car({'wheels': 0.3, 'lock': 0.6})
+        self.assertAlmostEqual(race.car_sections(car)['steering'], 0.5, places=5)
+        self.assertNotIn('steering', race.car_sections(dataclasses.replace(car, steering=None)))
+
+
+class SteeringValuesTests(unittest.TestCase):
+    """The log's count of steering values, by device (asked for by the user on 2026-11-29)."""
+
+    def test_logged_after_a_minute_then_only_with_new_values(self):
+        seen = race.SteeringValues()
+        self.assertIsNone(seen.seen(True, 0.5, 0.0))
+        self.assertIsNone(seen.seen(True, -0.25, 30.0))
+        line = seen.seen(False, 1.0, race.STEERING_LOG_FIRST)
+        self.assertEqual(
+            line,
+            'steering values seen: controller: 2 values, smallest step 0.75: -0.25, 0.5;'
+            ' keyboard: 1 values, smallest step -: 1',
+        )
+        later = race.STEERING_LOG_FIRST + race.STEERING_LOG_EVERY
+        self.assertIsNone(seen.seen(True, 0.5, later))  # nothing new
+        self.assertIsNone(seen.seen(True, 0.125, later - 1))  # new, but too soon
+        self.assertIn('controller: 3 values, smallest step 0.375', seen.seen(True, 0.5, later))
+
+    def test_kept_to_a_number(self):
+        seen = race.SteeringValues()
+        for index in range(race.STEERING_VALUES_KEPT + 10):
+            seen.seen(None, index / 1000, 0.0)
+        summary = seen.summary()
+        self.assertIn(f'device not read: {race.STEERING_VALUES_KEPT}+ values, smallest step 0.001', summary)
+        self.assertTrue(summary.endswith(', ...'))
 
 
 class ShownGearTests(unittest.TestCase):

@@ -4,6 +4,21 @@ Every finished change, newest first: what changed, why, how it was checked and w
 Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-11-28: Steering in the speed section (`feature/steering-bar`), asked for by the user: an option (Settings >
+  Sections and the tray's Options menu, off by default) that adds a bar below the speed, and below the rev lights where
+  they are on, between the pedal bars. Its white marker sits in the middle going straight and swings left or right, to
+  the bar's end at full lock. It shows the player's input, `TS.CarControls.steer`. First it showed how far the wheels
+  are turned (`TS.RotationUpdater.m_steering`), for smoothness; in a race the user found it lagging (still turned after
+  letting go: TSU eases the wheels towards the input and back), so the input comes first now, the wheels (over the
+  car's `maxSteering`, which that race did not find: `full lock 1.0`) only where the input is no fraction. Read only
+  while the option is on and the speed is shown. The log says which it reads (`steering: from the input`; a race on
+  2026-11-29: the input, a float, and the user found it much more responsive). To learn how fine it is before reading
+  the controller's stick itself (asked for by the user), the log lists the different values seen, a controller's apart
+  from the keyboard's (`steering values seen: controller: N values, smallest step ...`), a minute into the steering and
+  then every 5 minutes while new ones turn up, kept to see a game update change it. A race on 2026-11-29: 7 values,
+  TSU's thirds (`-1, -0.6667, ..., 1`); TSU's own device flag (`PlayerControlsSettings.m_joystickActive`) read
+  nothing there and was taken out again (the controller's stick itself is to tell the devices apart). Tests for the reading, the bar,
+  the section's size and the setting; all pass on Windows, Ruff clean; the bar drawn off screen and looked at.
 - 2026-11-28: Build 2026.11.28 (`releases/TurboHUD-2026.11.28-macos-arm64.dmg`, 34.1 MB, macOS 27,
   `--any-macos`, built with `.buildtools/build-venv`), asked for by the user: `main` after pulling GitHub's main
   (the Windows memory figure, the customization test fix). Smoke test passed; the app's 207 files checked for the

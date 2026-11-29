@@ -1374,8 +1374,43 @@ class SpeedWithGearTests(unittest.TestCase):
         self.assertTrue(with_gear.level and with_gear.pedals)
         self.assertGreater(hud.tight_height(with_gear, 1.0, ink), hud.tight_height(speed, 1.0, ink))
 
+    def test_with_steering(self):
+        speed = next(s for s in hud.RACE_SECTIONS if s.name == 'speed')
+        self.assertFalse(hud.speed_section(speed, True).steer)  # off by default
+        steering = hud.speed_section(speed, False, True)
+        both = hud.speed_section(speed, True, True)
+        self.assertTrue(steering.steer and both.steer and both.level)
+        self.assertEqual(
+            hud.tight_height(steering, 1.0, ink), hud.tight_height(speed, 1.0, ink) + hud.steer_space(1.0)
+        )
+        # Below the speed, and below the rev lights where they are.
+        self.assertGreater(hud.steer_top(both, 1.0, ink), hud.steer_top(steering, 1.0, ink))
+        _top, bottom = hud.ink_span(both, 1.0, ink)
+        self.assertEqual(hud.steer_top(both, 1.0, ink) + round(hud.STEER_HEIGHT), bottom)
+
     def test_no_separate_gear_section(self):
         self.assertNotIn('gear', [s.name for s in hud.RACE_SECTIONS])
+
+
+class SteerBarTests(unittest.TestCase):
+    """The steering bar's marker: in the middle going straight, at an end at full lock."""
+
+    def test_the_marker(self):
+        straight = hud.steer_bar(200, 50, 1.0, 0.0)
+        self.assertEqual(straight.marker, straight.middle)
+        self.assertEqual(straight.middle, straight.x + straight.width / 2)
+        right = hud.steer_bar(200, 50, 1.0, 1.0)
+        left = hud.steer_bar(200, 50, 1.0, -1.0)
+        self.assertAlmostEqual(right.marker + right.marker_width / 2, right.x + right.width)  # wholly on it
+        self.assertAlmostEqual(left.marker - left.marker_width / 2, left.x)
+        half = hud.steer_bar(200, 50, 1.0, 0.5)
+        self.assertAlmostEqual(half.marker - half.middle, (right.marker - right.middle) / 2)
+        self.assertEqual(hud.steer_bar(200, 50, 1.0, 3.0), right)  # kept to the bar
+
+    def test_no_marker_where_not_known(self):
+        bar = hud.steer_bar(200, 50, 1.0, None)
+        self.assertIsNone(bar.marker)
+        self.assertEqual(bar.y, 50)
 
 
 class WideTextTests(unittest.TestCase):

@@ -38,7 +38,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   pages instead of one a field); a window's placing commands in one `hyprctl --batch` call, so a preset load no
   longer freezes the HUD. The race reads seen working (2026-11-28); the preset load not yet (To try next).
 - **Latest (2026-11-28)**: Quit TurboHUD when TSU quits, an option in Settings > Race (off by default); seen
-  working by the user.
+  working by the user. Steering in the speed section (option, off by default): a bar below the speed whose marker
+  swings with the wheels; not yet seen in a race (To try next).
 - **Builds**: `tools/build_app.py` (PyInstaller) on each system: a Windows ZIP and a Mac disk image with
   the Rust reader, and a Linux `.tar.gz` built in Ubuntu 22.04 (`sh tools/build_linux.sh <version>`).
   The repository is kept in step with a private GitHub repository.
@@ -46,11 +47,13 @@ Kept short: the state now and what to do next. Every change, with how it was che
 ## To try next (most recent first)
 Details of each: its entry in `docs/CHANGELOG.md`. Checks on the Mac and Windows, and rare cases not yet seen:
 backlog item 14.
-1. **Sections whole on Hyprland**: start TurboHUD with ordinary windows on the screen (no game), and again over TSU;
+1. **Steering in the speed section**: seen in a race (responsive, in TSU's thirds: the log's `steering values
+   seen:` line). Next: the controller's stick itself, for a smooth marker (asked for by the user).
+2. **Sections whole on Hyprland**: start TurboHUD with ordinary windows on the screen (no game), and again over TSU;
    every section shows whole, in move mode and locked (was only a corner of each).
-2. **A preset load on Hyprland**: Ctrl+Shift+1 to 5 in a race, the HUD should no longer freeze (was 1.2-1.4 s, the
+3. **A preset load on Hyprland**: Ctrl+Shift+1 to 5 in a race, the HUD should no longer freeze (was 1.2-1.4 s, the
    log's `slow frame` lines after `preset N loaded`); `Hyprland: no batches` in the log means it went one by one.
-3. **TurboHUD's memory** (backlog item 10): a session started as `TURBOHUD_TRACE_MEMORY=1 sh run_turbohud.sh`;
+4. **TurboHUD's memory** (backlog item 10): a session started as `TURBOHUD_TRACE_MEMORY=1 sh run_turbohud.sh`;
    the `memory grew:` lines say where Python's slow rise is. Windows levels off (2026-11-28); the Mac in a long race.
 
 Seen working in races by the user (2026-11-28): font buttons, radar zoom, steady standings, the preset in use

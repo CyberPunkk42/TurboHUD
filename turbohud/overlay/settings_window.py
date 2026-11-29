@@ -44,7 +44,15 @@ GROUPS = {
     'look': ('backdrop', 'group_tint', 'grid', 'mph'),
     'colours': ('legacy_colours',),
     'standings': ('classes', 'clan_tags'),
-    'sections': ('nearby_short', 'sector_bars', 'gear', 'map_others', 'compass_colourblind', 'compass_sun'),
+    'sections': (
+        'nearby_short',
+        'sector_bars',
+        'gear',
+        'steering',
+        'map_others',
+        'compass_colourblind',
+        'compass_sun',
+    ),
     'radar': ('radar_cone',),
     'flags': ('yellow_flags',),
     'app': ('quit_with_tsu',),  # TurboHUD itself, in the Race tab

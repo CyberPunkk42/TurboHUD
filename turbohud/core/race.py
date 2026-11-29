@@ -432,6 +432,7 @@ class CarState:
     gear: int | None = None
     revs: float | None = None
     reversing: bool = False  # TS.VehicleState.reversing: the gear shows R (the sound has no reverse gear)
+    steering: float | None = None  # -1 full left to 1 full right (LapReader._steering); None: not read
 
     @property
     def damage_effect(self):
@@ -651,6 +652,8 @@ class LapReader:
     # Whether the engine sound's gear and revs are read (the app sets it: off with its option or with
     # the Gear section hidden, asked for by the user on 2026-11-13, so they cost no reads then).
     read_gear = True
+    # Whether the car's steering is read (the app sets it: on only with its option, off by default).
+    read_steering = False
 
     def __init__(self, il2cpp, clock=time.monotonic, event_running=None, recording_opened=None):
         """`event_running`: a callable saying whether TSU has an event running (True,
@@ -706,6 +709,8 @@ class LapReader:
         self._shortcut_for, self._shortcut_length = None, 0.0  # see _shortcut_seconds
         self._compounds_for, self._compounds = None, None  # see _read_compounds
         self._tire_limits = tire_limits((None,) * MAX_COMPOUNDS)  # see _read_compounds
+        self._steering_lock_for, self._steering_lock = None, 1.0  # see _full_lock
+        self._steering_from = None  # where the steering was last read from, for the log
         self._track_for, self._track = None, ''  # see _track_name
         self._sun = None  # the track's sunDirection (_read_sun), read with its name
         self._hotlapping_for, self._hotlapping = None, False  # see _hotlapping_event
@@ -1695,7 +1700,51 @@ class LapReader:
             tire_max=self._tire_limits[compound if compound is not None else 0],
             **(self._gear(vehicle) if self.read_gear else {}),
             reversing=self.read_gear and self._reversing(state),
+            steering=self._steering(updater) if self.read_steering else None,
         )
+
+    def _steering(self, updater):
+        """-1 (full left) to 1 (full right), or None where not read: the player's steering input,
+        TS.CarControls.steer (CarStateUpdater.m_controls), at once as it changes (asked for by the user
+        on 2026-11-28). The wheels' turn, TS.RotationUpdater.m_steering, was tried first: TSU eases the
+        wheels towards the input and back, so the bar kept showing a turn after the player had let go
+        (reported by the user on 2026-11-29). It stays for where the input is not a fraction, over the
+        car's full lock (TS.SteeringProperties.maxSteering) where found."""
+        try:
+            value = self._number('controls', self._ref('updater', updater, 'm_controls'), 'steer')
+            full = 1.0
+        except (NotFound, ReadError):
+            value = None
+        source = 'the input' if isinstance(value, float) else 'the wheels'
+        if source != self._steering_from:
+            self._steering_from = source
+            log.info('steering: from %s (CarControls.steer: %s)', source, type(value).__name__)
+        if not isinstance(value, float):
+            try:
+                rotation = self._ref('updater', updater, 'm_rotationUpdater')
+                value = self._number('rotation', rotation, 'm_steering')
+                full = self._full_lock(rotation)
+            except (NotFound, ReadError):
+                return None
+        if not isinstance(value, (int, float)) or not math.isfinite(value):
+            return None
+        return min(max(value / full, -1.0), 1.0)
+
+    def _full_lock(self, rotation):
+        """The car's full lock in m_steering's units (TS.SteeringProperties.maxSteering, through
+        RotationUpdater.m_properties .steering), kept for the car; 1.0 where it is not there."""
+        if self._steering_lock_for != rotation:
+            self._steering_lock_for, self._steering_lock = rotation, 1.0
+            try:
+                properties = self._ref('rotation', rotation, 'm_properties')
+                steering = self._ref('car physics', properties, 'steering')
+                lock = self._number('steering', steering, 'maxSteering')
+                if isinstance(lock, (int, float)) and math.isfinite(lock) and lock > 0:
+                    self._steering_lock = float(lock)
+            except (NotFound, ReadError):
+                pass
+            log.info('steering: full lock %s', self._steering_lock)
+        return self._steering_lock
 
     def _reversing(self, state):
         """Whether the car is in reverse: TS.VehicleState.reversing (reported by the user on
@@ -3341,6 +3390,55 @@ def shown_gear(car):
 CAR_STATUS_ORDER = ('health', 'tires', 'fuel', 'fuelfinish')  # the user's order (2026-11-20)
 
 
+STEERING_LOG_FIRST = 60.0  # seconds of steering before the log first lists its values
+STEERING_LOG_EVERY = 300.0  # then at most this often, while new values turn up
+STEERING_VALUES_KEPT = 256  # different values kept per device, at most
+STEERING_VALUES_SHOWN = 40  # values listed in a log line, at most
+
+
+class SteeringValues:
+    """The different steering values TSU gave, a controller's apart from the keyboard's, for the log:
+    how fine TSU's steering input is (asked for by the user on 2026-11-29: measured before reading the
+    controller's stick itself; it was in thirds). Kept to see it change with a game update. Which
+    device: whether the controller's stick is in use (the app knows; None where no controller is read)."""
+
+    def __init__(self):
+        self.values = {}  # 'controller', 'keyboard' or 'device not read' -> the values TSU gave
+        self._first = None  # when the first value came
+        self._logged_at = None  # when they were last logged
+        self._logged = None  # how many there were of each then
+
+    def seen(self, pad, value, now):
+        """Note `value` from a controller (`pad` True), the keyboard (False) or either (None); a log
+        line when one is due and something new turned up since the last, else None."""
+        device = {True: 'controller', False: 'keyboard'}.get(pad, 'device not read')
+        kept = self.values.setdefault(device, set())
+        if len(kept) < STEERING_VALUES_KEPT:
+            kept.add(round(value, 4))
+        if self._first is None:
+            self._first = now
+        since = now - (self._first if self._logged_at is None else self._logged_at)
+        due = STEERING_LOG_FIRST if self._logged_at is None else STEERING_LOG_EVERY
+        counts = {name: len(found) for name, found in self.values.items()}
+        if since < due or counts == self._logged:
+            return None
+        self._logged_at, self._logged = now, counts
+        return self.summary()
+
+    def summary(self):
+        """'steering values seen: controller: 17 values, smallest step 0.125: -1, ...; keyboard: ...'."""
+        parts = []
+        for device, found in sorted(self.values.items()):
+            ordered = sorted(found)
+            steps = [b - a for a, b in itertools.pairwise(ordered)]
+            step = f'{min(steps):g}' if steps else '-'
+            listed = ', '.join(f'{v:g}' for v in ordered[:STEERING_VALUES_SHOWN])
+            more = ', ...' if len(ordered) > STEERING_VALUES_SHOWN else ''
+            plus = '+' if len(ordered) >= STEERING_VALUES_KEPT else ''
+            parts.append(f'{device}: {len(ordered)}{plus} values, smallest step {step}: {listed}{more}')
+        return 'steering values seen: ' + '; '.join(parts)
+
+
 def car_status_rows(sections, levels):
     """The Car status section's rows (asked for by the user on 2026-11-20): health, tires, fuel and
     fuel to finish, each with its level bar under it, of those the event has, with no gap for the
@@ -3365,6 +3463,8 @@ def car_sections(car, laps_to_go=None, speed_unit='kmh'):
         f'{value:.0f}', 'medium', speed_color, tail=f' {unit}', tail_color=speed_color, slot=SPEED_SLOT
     )
     sections = {'speed': [speed], 'pedals': (car.throttle, car.brake)}
+    if car.steering is not None:
+        sections['steering'] = car.steering  # the bar below the speed (hud.speed_section)
     if car.gear is not None:
         # The gear above the speed (hud.speed_section), red near the shift.
         gear_color = 'behind' if rev_share(car.revs) >= REVS_SHIFT else 'text'

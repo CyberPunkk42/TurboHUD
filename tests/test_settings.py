@@ -628,3 +628,13 @@ class GearSettingTests(unittest.TestCase):
         self.assertTrue(s.Settings().gear)
         s.save_settings(path, s.Settings(gear=False))
         self.assertFalse(s.load_settings(path).gear)
+
+
+class SteeringSettingTests(unittest.TestCase):
+    def test_off_unless_turned_on(self):
+        path = Path(tempfile.mkdtemp()) / s.SETTINGS_FILE
+        self.assertFalse(s.Settings().steering)
+        s.save_settings(path, s.Settings(steering=True))
+        self.assertTrue(s.load_settings(path).steering)
+        path.write_text('{}', encoding='utf-8')
+        self.assertFalse(s.load_settings(path).steering)

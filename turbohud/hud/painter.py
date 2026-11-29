@@ -509,6 +509,33 @@ def draw_level(painter, bar):
         painter.drawRoundedRect(QRectF(bar.x, bar.y, bar.width * bar.fill, bar.height), radius, radius)
 
 
+STEER_MARK = (240, 240, 240, 255)  # the steering bar's marker
+STEER_LIT = (240, 240, 240, 90)  # its track from the middle to the marker
+STEER_MIDDLE = (0, 0, 0, 170)  # the line at its middle: straight ahead
+
+
+def draw_steer(painter, bar):
+    """The steering bar from turbohud.core.hud.steer_bar: a grey track, a line at its middle, lit
+    faintly from the middle to the marker, which swings left and right with the steering."""
+    radius = min(bar.height / 2, 3)
+    painter.setPen(QPen(QColor(0, 0, 0, 160), 1))
+    painter.setBrush(QColor(*BAR_OFF))
+    painter.drawRoundedRect(QRectF(bar.x, bar.y, bar.width, bar.height), radius, radius)
+    if bar.marker is not None:
+        left, right = sorted((bar.middle, bar.marker))
+        if right - left >= 1:
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(QColor(*STEER_LIT))
+            painter.drawRect(QRectF(left, bar.y + 1, right - left, max(bar.height - 2, 1)))
+    painter.setPen(QPen(QColor(*STEER_MIDDLE), max(1.0, bar.height / 5)))
+    painter.drawLine(QPointF(bar.middle, bar.y + 1), QPointF(bar.middle, bar.y + bar.height - 1))
+    if bar.marker is not None:
+        painter.setPen(QPen(QColor(0, 0, 0, 200), 1))
+        painter.setBrush(QColor(*STEER_MARK))
+        rect = QRectF(bar.marker - bar.marker_width / 2, bar.y - 1, bar.marker_width, bar.height + 2)
+        painter.drawRoundedRect(rect, radius, radius)
+
+
 def draw_sectors(painter, bars, colours):
     """The sector bars from turbohud.core.hud.sector_bars, each in its colour from
     `colours` ('#rrggbb'), grey while its sector is still to come (None)."""

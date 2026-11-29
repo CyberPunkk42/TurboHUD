@@ -337,6 +337,18 @@ input to thirds. Sampled together with the Steam Input virtual pad (`/dev/input/
 While a race is set up the reader reports `m_eventListener is null`; in the menu
 `m_activeServer is null`.
 
+### Steering: where to look (2026-11-28, from the metadata, offline)
+`TS.CarControls` has `steer` beside `gas` and `brake` (the input; `TS.VehicleControls` packs it with
+`SteerMask`, `SteerAmountMask` and `sm_steeringAmounts`, so likely in steps). `TS.RotationUpdater`
+(`CarStateUpdater.m_rotationUpdater`) has `m_steering`, the wheels' turn that TSU eases towards the input
+(`TS.SteeringProperties`: `maxSteering`, `changeSpeed`, `changeReturnSpeed`, `neutralReturn`). TurboHUD's
+steering bar first read `m_steering`: in a race (2026-11-29) it lagged the input, still turned after letting go,
+and `maxSteering` was not found through `RotationUpdater.m_properties`. It now reads `steer` (a float). In a
+race on Windows (2026-11-29, Brands Hatch, about 5 minutes) it took only 7 values: -1, -2/3, -1/3, 0, 1/3,
+2/3, 1, so TSU rounds steering to thirds like throttle and brake; a finer bar needs the controller itself.
+The device flag below read as nothing there (`device not read`), so TurboHUD no longer reads it. The device: `TS.PlayerControlsSettings.m_joystickActive` (`EventPlayer.m_controlsSettings`); TSU's
+`TS.Joysticks` and `TS.JoystickProfile` (`deadZone1`, `deadZone2`) handle the controllers themselves.
+
 ## Memory inside the CrossOver bottle (`bottle_memory_probe.py`, macOS)
 
 Question: can TurboHUD read TSU's memory on the Mac, where TSU runs as a Windows game
