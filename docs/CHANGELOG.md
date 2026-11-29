@@ -15,9 +15,9 @@ Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`
   2026-11-29: the input, a float, and the user found it much more responsive). To learn how fine it is before reading
   the controller's stick itself (asked for by the user), the log lists the different values seen, a controller's apart
   from the keyboard's (`steering values seen: controller: N values, smallest step ...`), a minute into the steering and
-  then every 5 minutes while new ones turn up; which device from TSU's `PlayerControlsSettings.m_joystickActive`
-  (`EventPlayer.m_controlsSettings`). Not yet seen: those values, whether the flag tells the devices apart, and which
-  way is left. Tests for the reading, the bar,
+  then every 5 minutes while new ones turn up, kept to see a game update change it. A race on 2026-11-29: 7 values,
+  TSU's thirds (`-1, -0.6667, ..., 1`); TSU's own device flag (`PlayerControlsSettings.m_joystickActive`) read
+  nothing there and was taken out again (the controller's stick itself is to tell the devices apart). Tests for the reading, the bar,
   the section's size and the setting; all pass on Windows, Ruff clean; the bar drawn off screen and looked at.
 - 2026-11-28: Build 2026.11.28 (`releases/TurboHUD-2026.11.28-macos-arm64.dmg`, 34.1 MB, macOS 27,
   `--any-macos`, built with `.buildtools/build-venv`), asked for by the user: `main` after pulling GitHub's main

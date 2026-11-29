@@ -433,9 +433,6 @@ class CarState:
     revs: float | None = None
     reversing: bool = False  # TS.VehicleState.reversing: the gear shows R (the sound has no reverse gear)
     steering: float | None = None  # -1 full left to 1 full right (LapReader._steering); None: not read
-    # Whether TSU has the player's controller active (PlayerControlsSettings.m_joystickActive): True a
-    # controller, False the keyboard, None not read.
-    steering_pad: bool | None = None
 
     @property
     def damage_effect(self):
@@ -714,7 +711,6 @@ class LapReader:
         self._tire_limits = tire_limits((None,) * MAX_COMPOUNDS)  # see _read_compounds
         self._steering_lock_for, self._steering_lock = None, 1.0  # see _full_lock
         self._steering_from = None  # where the steering was last read from, for the log
-        self._steering_seen = SteeringValues()  # the different steering values, for the log
         self._track_for, self._track = None, ''  # see _track_name
         self._sun = None  # the track's sunDirection (_read_sun), read with its name
         self._hotlapping_for, self._hotlapping = None, False  # see _hotlapping_event
@@ -1704,28 +1700,8 @@ class LapReader:
             tire_max=self._tire_limits[compound if compound is not None else 0],
             **(self._gear(vehicle) if self.read_gear else {}),
             reversing=self.read_gear and self._reversing(state),
-            **(self._steering_and_device(player, updater) if self.read_steering else {}),
+            steering=self._steering(updater) if self.read_steering else None,
         )
-
-    def _steering_and_device(self, player, updater):
-        """{'steering', 'steering_pad'} for CarState, the value noted for the log's count of
-        steering values (SteeringValues)."""
-        steering, pad = self._steering(updater), self._joystick_active(player)
-        if steering is not None:
-            line = self._steering_seen.seen(pad, steering, self._clock())
-            if line:
-                log.info(line)
-        return {'steering': steering, 'steering_pad': pad}
-
-    def _joystick_active(self, player):
-        """Whether TSU has the player's controller active, TS.PlayerControlsSettings.m_joystickActive
-        (EventPlayer.m_controlsSettings): True a controller, False the keyboard, None where not read."""
-        try:
-            settings = self._ref('player', player, 'm_controlsSettings')
-            offset = self._offset('controls settings', settings, 'm_joystickActive')
-            return bool(self.il.memory.u8(settings + offset))
-        except (NotFound, ReadError):
-            return None
 
     def _steering(self, updater):
         """-1 (full left) to 1 (full right), or None where not read: the player's steering input,
@@ -3421,12 +3397,13 @@ STEERING_VALUES_SHOWN = 40  # values listed in a log line, at most
 
 
 class SteeringValues:
-    """The different steering values seen, a controller's apart from the keyboard's, for the log:
-    how fine TSU's steering input is (asked for by the user on 2026-11-29: measured before reading
-    the controller's stick itself)."""
+    """The different steering values TSU gave, a controller's apart from the keyboard's, for the log:
+    how fine TSU's steering input is (asked for by the user on 2026-11-29: measured before reading the
+    controller's stick itself; it was in thirds). Kept to see it change with a game update. Which
+    device: whether the controller's stick is in use (the app knows; None where no controller is read)."""
 
     def __init__(self):
-        self.values = {}  # 'controller', 'keyboard' or 'device not read' -> the values seen
+        self.values = {}  # 'controller', 'keyboard' or 'device not read' -> the values TSU gave
         self._first = None  # when the first value came
         self._logged_at = None  # when they were last logged
         self._logged = None  # how many there were of each then

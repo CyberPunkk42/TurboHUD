@@ -346,7 +346,7 @@ steering bar first read `m_steering`: in a race (2026-11-29) it lagged the input
 and `maxSteering` was not found through `RotationUpdater.m_properties`. It now reads `steer` (a float). In a
 race on Windows (2026-11-29, Brands Hatch, about 5 minutes) it took only 7 values: -1, -2/3, -1/3, 0, 1/3,
 2/3, 1, so TSU rounds steering to thirds like throttle and brake; a finer bar needs the controller itself.
-The device flag below read as nothing there (`device not read`); why is not logged. The device: `TS.PlayerControlsSettings.m_joystickActive` (`EventPlayer.m_controlsSettings`); TSU's
+The device flag below read as nothing there (`device not read`), so TurboHUD no longer reads it. The device: `TS.PlayerControlsSettings.m_joystickActive` (`EventPlayer.m_controlsSettings`); TSU's
 `TS.Joysticks` and `TS.JoystickProfile` (`deadZone1`, `deadZone2`) handle the controllers themselves.
 
 ## Memory inside the CrossOver bottle (`bottle_memory_probe.py`, macOS)

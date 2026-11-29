@@ -149,7 +149,6 @@ def build(
     reversing=False,
     sun=None,
     steering=None,
-    joystick=None,
 ):
     """A fake race; `car` is the car's (x, z) and `gates` the checkpoint lines, both
     optional like in a game without them."""
@@ -185,8 +184,6 @@ def build(
         player_fields.append(('m_playerInfo', 0x40, False))
     if car is not None:
         player_fields += [('m_vehicle', 0x20, False), ('m_statsUpdater', 0x38, False)]
-    if joystick is not None:  # TS.PlayerControlsSettings.m_joystickActive
-        player_fields.append(('m_controlsSettings', 0x58, False))
     player_class = g.klass('TS', 'EventPlayer', player_fields)
     stats_class = g.klass(
         'TS',
@@ -347,12 +344,6 @@ def build(
     local = g.alloc_obj(player_class)
     g.put(local + 0x50, struct.pack('<i', local_index))
     g.q(local + 0x30, stats)
-    if joystick is not None:
-        controls_settings = g.alloc_obj(
-            g.klass('TS', 'PlayerControlsSettings', [('m_joystickActive', 0x14, False, 0x02)])
-        )
-        g.put(controls_settings + 0x14, bytes([joystick]))
-        g.q(local + 0x58, controls_settings)
     g.q(state + 0x28, g.list_of([remote, local]))
     if replay is not None:
         # A replay (`replay`: paused or not): no active server and nobody driving; the race is
@@ -4102,23 +4093,11 @@ class SteeringTests(unittest.TestCase):
         race.LapReader.read_steering = True
         self.addCleanup(setattr, race.LapReader, 'read_steering', False)
 
-    def car(self, steering, joystick=None):
+    def car(self, steering):
         reader = build(
-            [10_000],
-            laps_completed=0,
-            clock=20_000,
-            limit=0,
-            car=(1.0, 2.0),
-            name='A',
-            steering=steering,
-            joystick=joystick,
+            [10_000], laps_completed=0, clock=20_000, limit=0, car=(1.0, 2.0), name='A', steering=steering
         )
         return reader.read().car
-
-    def test_a_controller_apart_from_the_keyboard(self):
-        self.assertIs(self.car({'input': 0.5}, joystick=True).steering_pad, True)
-        self.assertIs(self.car({'input': 0.5}, joystick=False).steering_pad, False)
-        self.assertIsNone(self.car({'input': 0.5}).steering_pad)  # not in this game: not read
 
     def test_the_wheels_over_the_full_lock(self):
         self.assertAlmostEqual(self.car({'wheels': 0.15, 'lock': 0.6}).steering, 0.25, places=5)

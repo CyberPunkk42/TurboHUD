@@ -621,6 +621,7 @@ def run(args, folder):
             Retirements,
             ShortcutPenalties,
             Standings,
+            SteeringValues,
             YellowFlags,
             race_sections,
             standings_section,
@@ -653,6 +654,7 @@ def run(args, folder):
         lead_changes = LeadChanges()
         battles = Battles()
         watched_driver = WatchedDriver()
+        steering_values = SteeringValues()  # TSU's steering values, by device, for the log
 
         def contents():
             speed = windows.get('speed')
@@ -713,6 +715,10 @@ def run(args, folder):
                 yellow_flags.reset()  # turned on again, it starts afresh
             if pad is not None and 'pedals' in current:
                 current['pedals'] = with_pad(current['pedals'], pad.pedals())
+            if current.get('steering') is not None:
+                line = steering_values.seen(None, current['steering'], time.monotonic())
+                if line:
+                    log.info(line)
             return with_local_time(current, snapshot, time.localtime())
 
     else:
