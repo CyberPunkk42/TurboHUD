@@ -13,8 +13,13 @@ Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`
   tells the devices apart for the log's `steering values seen:` lines. On Windows the throttle and brake bars now
   follow the triggers too (the greater of the trigger and TSU's value, as on Linux). Not on the Mac (CrossOver). Tests
   for the stick, the dead zone, the choice between stick and game, and XInput with a stand-in library; the Linux
-  pad's tests now run on Windows too. Not yet seen: a real controller through XInput, the stick's direction against
-  the game's, and whether Steam Input hides the controller from XInput.
+  pad's tests now run on Windows too. Not yet seen: a real Xbox-style controller through XInput, and the stick's
+  direction against the game's. A Steam Controller is not seen by XInput (Steam gives it to the games it starts only),
+  and TSU keeps no finer copy of the stick than its thirds (`experiments/tsu_controls_probe.py`, in a race): with it the
+  bar stays in thirds. Which device the player uses now comes from TSU itself,
+  `EventPlayer.m_localControls.m_joystickActive` (1 with the Steam Controller in use; `m_controlsSettings`, read before,
+  was the wrong object), on every system, for the log's `steering values seen:` lines; with the keyboard active, a
+  controller's stick is not shown.
 - 2026-11-28: Steering in the speed section (`feature/steering-bar`), asked for by the user: an option (Settings >
   Sections and the tray's Options menu, off by default) that adds a bar below the speed, and below the rev lights where
   they are on, between the pedal bars. Its white marker sits in the middle going straight and swings left or right, to

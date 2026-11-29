@@ -723,9 +723,10 @@ def run(args, folder):
                 yellow_flags.reset()  # turned on again, it starts afresh
             if pad is not None and 'pedals' in current:
                 current['pedals'] = with_pad(current['pedals'], pad.pedals())
+            active = current.pop('controller', None)  # not a section: which device TSU has active
             if settings.steering and 'speed' in current:
                 game = current.get('steering')
-                shown, in_use = steered(game, pad.steering() if pad is not None else None)
+                shown, in_use = steered(game, pad.steering() if pad is not None else None, active)
                 if shown is not None:
                     current['steering'] = shown
                 if game is not None:  # TSU's own values, by device, for the log

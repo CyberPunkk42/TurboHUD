@@ -433,6 +433,9 @@ class CarState:
     revs: float | None = None
     reversing: bool = False  # TS.VehicleState.reversing: the gear shows R (the sound has no reverse gear)
     steering: float | None = None  # -1 full left to 1 full right (LapReader._steering); None: not read
+    # Whether TSU has the player's controller active (LapReader._controller_active): True a controller,
+    # False the keyboard, None not read.
+    controller: bool | None = None
 
     @property
     def damage_effect(self):
@@ -1701,7 +1704,21 @@ class LapReader:
             **(self._gear(vehicle) if self.read_gear else {}),
             reversing=self.read_gear and self._reversing(state),
             steering=self._steering(updater) if self.read_steering else None,
+            controller=self._controller_active(player) if self.read_steering else None,
         )
+
+    def _controller_active(self, player):
+        """Whether TSU has the player's controller active: True a controller, False the keyboard, None
+        where not read. TS.PlayerControlsSettings.m_joystickActive of EventPlayer.m_localControls (found
+        with experiments/tsu_controls_probe.py on 2026-11-29: 1 with a Steam Controller in use; its
+        left and right are the keys, 276 and 275, the arrows)."""
+        try:
+            controls = self._ref('player', player, 'm_localControls')
+            return bool(
+                self.il.memory.u8(controls + self._offset('local controls', controls, 'm_joystickActive'))
+            )
+        except (NotFound, ReadError):
+            return None
 
     def _steering(self, updater):
         """-1 (full left) to 1 (full right), or None where not read: the player's steering input,
@@ -3465,6 +3482,7 @@ def car_sections(car, laps_to_go=None, speed_unit='kmh'):
     sections = {'speed': [speed], 'pedals': (car.throttle, car.brake)}
     if car.steering is not None:
         sections['steering'] = car.steering  # the bar below the speed (hud.speed_section)
+        sections['controller'] = car.controller  # which device TSU has active, for the app
     if car.gear is not None:
         # The gear above the speed (hud.speed_section), red near the shift.
         gear_color = 'behind' if rev_share(car.revs) >= REVS_SHIFT else 'text'

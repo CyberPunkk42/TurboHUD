@@ -55,15 +55,18 @@ def stick(value, top=AXIS_MAX):
     return math.copysign((abs(share) - STICK_DEAD) / (1.0 - STICK_DEAD), share)
 
 
-def steered(game, pad):
-    """(steering, the controller's stick in use) for the steering bar: the stick (`pad`, from
-    stick()) while it is off the middle, so it shows every bit of its travel; else TSU's own value
-    (`game`, in thirds), so a keyboard still shows. In use: None where no controller is read."""
-    if pad is None:
-        return game, None
+def steered(game, pad, active=None):
+    """(steering, the controller in use) for the steering bar: the stick (`pad`, from stick()) while
+    it is off the middle, so it shows every bit of its travel; else TSU's own value (`game`, in
+    thirds), so a keyboard still shows. `active`: whether TSU has the controller active (True), the
+    keyboard (False) or not known (None); with the keyboard active the stick is not shown, as TSU
+    does not steer by it then. In use: TSU's own word where it has one, else whether the stick is
+    off the middle, None where neither is known."""
+    if pad is None or active is False:
+        return game, active
     if pad != 0.0:
-        return pad, True
-    return game, False
+        return pad, True if active is None else active
+    return game, False if active is None else active
 
 
 def device_name(fd):

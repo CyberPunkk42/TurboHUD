@@ -226,7 +226,8 @@ at full lock, and goes back to the middle the moment you let go.
 TSU itself moves throttle, brake and steering in steps of a third. On Windows and Linux,
 TurboHUD also reads your controller directly (on Windows an Xbox-style one), so the bars follow
 its triggers and the marker its left stick smoothly; with the keyboard, or a controller
-TurboHUD can't see, they move in TSU's steps. On the Mac they always move in TSU's steps.
+TurboHUD can't see, they move in TSU's steps. A Steam Controller is one of those: Steam shows it
+only to the games it starts. On the Mac the bars always move in TSU's steps.
 
 ### Race
 

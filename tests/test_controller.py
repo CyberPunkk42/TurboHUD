@@ -88,6 +88,15 @@ class SteeredTests(unittest.TestCase):
         self.assertEqual(controller.steered(2 / 3, None), (2 / 3, None))
         self.assertEqual(controller.steered(None, None), (None, None))
 
+    def test_tsus_word_on_the_device(self):
+        # A Steam Controller: TurboHUD cannot see it, TSU says it is in use (found 2026-11-29).
+        self.assertEqual(controller.steered(1 / 3, None, True), (1 / 3, True))
+        self.assertEqual(controller.steered(1 / 3, None, False), (1 / 3, False))
+        # The keyboard active: a stick nudged on a controller lying by is not shown.
+        self.assertEqual(controller.steered(-1.0, 0.3, False), (-1.0, False))
+        self.assertEqual(controller.steered(1 / 3, 0.42, True), (0.42, True))
+        self.assertEqual(controller.steered(0.0, 0.0, True), (0.0, True))  # straight, with the controller
+
 
 class CombinedTests(unittest.TestCase):
     def test_the_greater_of_game_and_pad(self):
