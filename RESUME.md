@@ -47,8 +47,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
 ## To try next (most recent first)
 Details of each: its entry in `docs/CHANGELOG.md`. Checks on the Mac and Windows, and rare cases not yet seen:
 backlog item 14.
-1. **Steering in the speed section**: seen in a race (responsive, in TSU's thirds: the log's `steering values
-   seen:` line). Next: the controller's stick itself, for a smooth marker (asked for by the user).
+1. **The controller's stick and triggers on Windows** (`feature/stick-steering`): in a race with a controller the
+   steering marker should glide with the stick and the pedal bars with the triggers; the log says `controller:
+   reading the triggers and stick of XInput controller 1`. With the keyboard, TSU's thirds as before.
 2. **Sections whole on Hyprland**: start TurboHUD with ordinary windows on the screen (no game), and again over TSU;
    every section shows whole, in move mode and locked (was only a corner of each).
 3. **A preset load on Hyprland**: Ctrl+Shift+1 to 5 in a race, the HUD should no longer freeze (was 1.2-1.4 s, the

@@ -262,11 +262,13 @@ before (`Pipe.find_pointers_any`).
 
 ## Other inputs
 
-- **Gamepad, for the throttle and brake bars.** TSU rounds throttle and brake to
-  thirds, so the bars would move in steps. TurboHUD therefore also reads your gamepad's
-  triggers through the Linux joystick interface (`/dev/input/js*`), which your user may
-  read anyway. It opens only devices that name themselves a gamepad or controller,
-  never a keyboard.
+- **Gamepad, for the throttle, brake and steering bars.** TSU rounds throttle, brake
+  and steering to thirds, so the bars would move in steps. TurboHUD therefore also reads
+  your gamepad's triggers and left stick: on Linux through the joystick interface
+  (`/dev/input/js*`), which your user may read anyway, opening only devices that name
+  themselves a gamepad or controller, never a keyboard; on Windows through XInput
+  (`turbohud/tsu/xinput.py`), Xbox-style controllers only. The steering bar shows the
+  stick while it is off the middle, else TSU's own value (a keyboard). Not on the Mac.
 - **TSU's log file**, read-only, as above.
 
 ## The windows (Hyprland)
@@ -379,8 +381,8 @@ gives no control over the car.
 
 ## Limits and what is not checked yet
 
-- On macOS and Windows the throttle and brake bars move in TSU's thirds, as the pad's
-  triggers are read only on Linux.
+- On macOS the throttle, brake and steering bars move in TSU's thirds, as the controller
+  is read only on Windows (XInput: Xbox-style controllers) and Linux.
 - In online races where your game is a client (joining someone else's server, or
   hosting with only AI drivers), the game keeps no car positions where the offline
   race has them. TurboHUD takes them from the game's replay recorder instead (TSU
