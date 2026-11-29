@@ -218,12 +218,16 @@ Only in events with drafting on.
 **Speed and pedals**
 Your speed in km/h or mph (yellow while you roll without throttle or brake), with throttle
 and brake bars beside it. With **Gear and revs in the speed section**, the gear above it (R
-only while reversing, red near the shift) and rev lights below it. On Linux the bars follow
-your gamepad's triggers smoothly; on the Mac and Windows they move in TSU's own steps
-(thirds). With **Steering in the speed section**, a bar below all that shows your steering:
-its white marker sits in the middle while you drive straight and swings left or right as far
-as you steer, to the end of the bar at full lock. It shows your steering input as TSU reads
-it, so it goes back to the middle the moment you let go.
+only while reversing, red near the shift) and rev lights below it. With **Steering in the
+speed section**, a bar below all that shows your steering: its white marker sits in the middle
+while you drive straight and swings left or right as far as you steer, to the end of the bar
+at full lock, and goes back to the middle the moment you let go.
+
+TSU itself moves throttle, brake and steering in steps of a third. On Windows and Linux,
+TurboHUD also reads your controller directly (on Windows an Xbox-style one), so the bars follow
+its triggers and the marker its left stick smoothly; with the keyboard, or a controller
+TurboHUD can't see, they move in TSU's steps. A Steam Controller is one of those: Steam shows it
+only to the games it starts. On the Mac the bars always move in TSU's steps.
 
 ### Race
 

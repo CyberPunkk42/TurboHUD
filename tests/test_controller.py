@@ -5,11 +5,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-try:
-    import fcntl  # noqa: F401  (the controller is read through Linux's joystick device)
-except ImportError:
-    raise unittest.SkipTest('the controller reader is for Linux') from None
-
 from turbohud.tsu import controller
 
 
@@ -48,6 +43,59 @@ class PadTests(unittest.TestCase):
         self.pad.feed(event(5, 32767) + event(2, -32767))
         self.now += 5
         self.assertIsNone(self.pad.pedals())
+
+
+class StickTests(unittest.TestCase):
+    """The steering bar from the controller's stick (asked for by the user on 2026-11-29: finer than
+    TSU's thirds)."""
+
+    def test_from_full_left_to_full_right(self):
+        self.assertEqual(controller.stick(-32767), -1.0)
+        self.assertEqual(controller.stick(32767), 1.0)
+        self.assertEqual(controller.stick(-32768), -1.0)  # XInput's one further left
+        halfway = controller.STICK_DEAD + (1 - controller.STICK_DEAD) / 2
+        self.assertAlmostEqual(controller.stick(halfway * 32767), 0.5, places=4)
+
+    def test_straight_near_the_middle(self):
+        self.assertEqual(controller.stick(0), 0.0)
+        self.assertEqual(controller.stick(controller.STICK_DEAD * 32767), 0.0)
+        self.assertEqual(controller.stick(-controller.STICK_DEAD * 32767), 0.0)
+        self.assertGreater(controller.stick((controller.STICK_DEAD + 0.01) * 32767), 0.0)
+
+    def test_from_events(self):
+        pad = controller.Pad(clock=lambda: 0.0)
+        self.assertIsNone(pad.steering())  # not moved yet
+        pad.feed(event(0, -32767))
+        self.assertEqual(pad.steering(), -1.0)
+
+    def test_held_in_a_turn_it_stays(self):
+        now = [100.0]
+        pad = controller.Pad(clock=lambda: now[0])
+        pad.feed(event(0, 32767))
+        now[0] += 60  # the device tells only changes
+        self.assertEqual(pad.steering(), 1.0)
+
+
+class SteeredTests(unittest.TestCase):
+    def test_the_stick_while_it_is_used(self):
+        self.assertEqual(controller.steered(1 / 3, 0.42), (0.42, True))
+
+    def test_the_game_while_the_stick_rests(self):
+        self.assertEqual(controller.steered(-1.0, 0.0), (-1.0, False))  # the keyboard
+        self.assertEqual(controller.steered(0.0, 0.0), (0.0, False))
+
+    def test_the_game_without_a_controller(self):
+        self.assertEqual(controller.steered(2 / 3, None), (2 / 3, None))
+        self.assertEqual(controller.steered(None, None), (None, None))
+
+    def test_tsus_word_on_the_device(self):
+        # A Steam Controller: TurboHUD cannot see it, TSU says it is in use (found 2026-11-29).
+        self.assertEqual(controller.steered(1 / 3, None, True), (1 / 3, True))
+        self.assertEqual(controller.steered(1 / 3, None, False), (1 / 3, False))
+        # The keyboard active: a stick nudged on a controller lying by is not shown.
+        self.assertEqual(controller.steered(-1.0, 0.3, False), (-1.0, False))
+        self.assertEqual(controller.steered(1 / 3, 0.42, True), (0.42, True))
+        self.assertEqual(controller.steered(0.0, 0.0, True), (0.0, True))  # straight, with the controller
 
 
 class CombinedTests(unittest.TestCase):

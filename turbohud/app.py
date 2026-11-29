@@ -631,13 +631,21 @@ def run(args, folder):
         from turbohud.core.watched import WatchedDriver
 
         layout = RACE_SECTIONS
-        if sys.platform.startswith('linux'):  # the Linux joystick interface
-            # Not `combined`: in run() that is the flags' one (turbohud.core.flagstack).
+        # The controller itself, for pedal and steering bars finer than TSU's thirds: the Linux joystick
+        # interface, or XInput on Windows (asked for by the user on 2026-11-29). Not on the Mac (CrossOver).
+        # Not `combined`: in run() that is the flags' one (turbohud.core.flagstack).
+        from turbohud.tsu.controller import combined as with_pad
+        from turbohud.tsu.controller import steered
+
+        if sys.platform.startswith('linux'):
             from turbohud.tsu.controller import Pad
-            from turbohud.tsu.controller import combined as with_pad
 
             pad = Pad()
             pad.start()
+        elif sys.platform == 'win32':
+            from turbohud.tsu.xinput import XInputPad
+
+            pad = XInputPad()
         from turbohud.core.trackmap import TrackMap
 
         standings = Standings()
@@ -715,10 +723,16 @@ def run(args, folder):
                 yellow_flags.reset()  # turned on again, it starts afresh
             if pad is not None and 'pedals' in current:
                 current['pedals'] = with_pad(current['pedals'], pad.pedals())
-            if current.get('steering') is not None:
-                line = steering_values.seen(None, current['steering'], time.monotonic())
-                if line:
-                    log.info(line)
+            active = current.pop('controller', None)  # not a section: which device TSU has active
+            if settings.steering and 'speed' in current:
+                game = current.get('steering')
+                shown, in_use = steered(game, pad.steering() if pad is not None else None, active)
+                if shown is not None:
+                    current['steering'] = shown
+                if game is not None:  # TSU's own values, by device, for the log
+                    line = steering_values.seen(in_use, game, time.monotonic())
+                    if line:
+                        log.info(line)
             return with_local_time(current, snapshot, time.localtime())
 
     else:

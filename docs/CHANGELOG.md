@@ -4,6 +4,22 @@ Every finished change, newest first: what changed, why, how it was checked and w
 Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-11-29: The controller read directly on Windows too, and its stick for the steering bar
+  (`feature/stick-steering`, on top of `feature/steering-bar`), asked for by the user: TSU gives steering in thirds
+  (measured in a race), so the marker jumped. TurboHUD now reads the controller's left stick across (Linux: axis 0 of
+  the joystick device, read already for the triggers; Windows: XInput, `turbohud/tsu/xinput.py`, the first connected
+  of its four slots, looked for again every 3 s while none is, through ctypes with no install) and shows it while it
+  is off the middle (a dead zone of a tenth); while it rests, TSU's own value, so a keyboard still shows. That also
+  tells the devices apart for the log's `steering values seen:` lines. On Windows the throttle and brake bars now
+  follow the triggers too (the greater of the trigger and TSU's value, as on Linux). Not on the Mac (CrossOver). Tests
+  for the stick, the dead zone, the choice between stick and game, and XInput with a stand-in library; the Linux
+  pad's tests now run on Windows too. Seen by the user on 2026-11-29: an XInput controller plugged in during a session
+  was found (`controller: reading the triggers and stick of XInput controller 1`) and the marker went smooth. A Steam Controller is not seen by XInput (Steam gives it to the games it starts only),
+  and TSU keeps no finer copy of the stick than its thirds (`experiments/tsu_controls_probe.py`, in a race): with it the
+  bar stays in thirds. Which device the player uses now comes from TSU itself,
+  `EventPlayer.m_localControls.m_joystickActive` (1 with the Steam Controller in use; `m_controlsSettings`, read before,
+  was the wrong object), on every system, for the log's `steering values seen:` lines; with the keyboard active, a
+  controller's stick is not shown.
 - 2026-11-28: Steering in the speed section (`feature/steering-bar`), asked for by the user: an option (Settings >
   Sections and the tray's Options menu, off by default) that adds a bar below the speed, and below the rev lights where
   they are on, between the pedal bars. Its white marker sits in the middle going straight and swings left or right, to

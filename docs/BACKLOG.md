@@ -59,7 +59,8 @@ spectating confirmed by the user on 2026-11-08). Left:
   fewer pages would be next.
 - The search from the last race in another session and as a spectator; joining as a driver from
   spectating; stutter in an online event's first seconds while the reader searches (half of the time).
-- Throttle and brake move in TSU's thirds (the pad is read on Linux only).
+- Throttle, brake and steering move in TSU's thirds on the Mac (the controller is read on Windows and Linux
+  only); on Windows a controller only Steam Input makes Xbox-style is not seen either.
 - TSU froze on quitting twice with TurboHUD quit first; no cause known (`experiments/README.md`). The
   user notes at each quit whether it froze and whether TurboHUD ran.
 
