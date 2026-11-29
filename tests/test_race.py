@@ -149,6 +149,7 @@ def build(
     reversing=False,
     sun=None,
     steering=None,
+    joystick=None,
 ):
     """A fake race; `car` is the car's (x, z) and `gates` the checkpoint lines, both
     optional like in a game without them."""
@@ -184,6 +185,8 @@ def build(
         player_fields.append(('m_playerInfo', 0x40, False))
     if car is not None:
         player_fields += [('m_vehicle', 0x20, False), ('m_statsUpdater', 0x38, False)]
+    if joystick is not None:  # TS.PlayerControlsSettings.m_joystickActive
+        player_fields.append(('m_controlsSettings', 0x58, False))
     player_class = g.klass('TS', 'EventPlayer', player_fields)
     stats_class = g.klass(
         'TS',
@@ -344,6 +347,12 @@ def build(
     local = g.alloc_obj(player_class)
     g.put(local + 0x50, struct.pack('<i', local_index))
     g.q(local + 0x30, stats)
+    if joystick is not None:
+        controls_settings = g.alloc_obj(
+            g.klass('TS', 'PlayerControlsSettings', [('m_joystickActive', 0x14, False, 0x02)])
+        )
+        g.put(controls_settings + 0x14, bytes([joystick]))
+        g.q(local + 0x58, controls_settings)
     g.q(state + 0x28, g.list_of([remote, local]))
     if replay is not None:
         # A replay (`replay`: paused or not): no active server and nobody driving; the race is
@@ -4093,11 +4102,23 @@ class SteeringTests(unittest.TestCase):
         race.LapReader.read_steering = True
         self.addCleanup(setattr, race.LapReader, 'read_steering', False)
 
-    def car(self, steering):
+    def car(self, steering, joystick=None):
         reader = build(
-            [10_000], laps_completed=0, clock=20_000, limit=0, car=(1.0, 2.0), name='A', steering=steering
+            [10_000],
+            laps_completed=0,
+            clock=20_000,
+            limit=0,
+            car=(1.0, 2.0),
+            name='A',
+            steering=steering,
+            joystick=joystick,
         )
         return reader.read().car
+
+    def test_a_controller_apart_from_the_keyboard(self):
+        self.assertIs(self.car({'input': 0.5}, joystick=True).steering_pad, True)
+        self.assertIs(self.car({'input': 0.5}, joystick=False).steering_pad, False)
+        self.assertIsNone(self.car({'input': 0.5}).steering_pad)  # not in this game: not read
 
     def test_the_wheels_over_the_full_lock(self):
         self.assertAlmostEqual(self.car({'wheels': 0.15, 'lock': 0.6}).steering, 0.25, places=5)
@@ -4128,6 +4149,33 @@ class SteeringTests(unittest.TestCase):
         car = self.car({'wheels': 0.3, 'lock': 0.6})
         self.assertAlmostEqual(race.car_sections(car)['steering'], 0.5, places=5)
         self.assertNotIn('steering', race.car_sections(dataclasses.replace(car, steering=None)))
+
+
+class SteeringValuesTests(unittest.TestCase):
+    """The log's count of steering values, by device (asked for by the user on 2026-11-29)."""
+
+    def test_logged_after_a_minute_then_only_with_new_values(self):
+        seen = race.SteeringValues()
+        self.assertIsNone(seen.seen(True, 0.5, 0.0))
+        self.assertIsNone(seen.seen(True, -0.25, 30.0))
+        line = seen.seen(False, 1.0, race.STEERING_LOG_FIRST)
+        self.assertEqual(
+            line,
+            'steering values seen: controller: 2 values, smallest step 0.75: -0.25, 0.5;'
+            ' keyboard: 1 values, smallest step -: 1',
+        )
+        later = race.STEERING_LOG_FIRST + race.STEERING_LOG_EVERY
+        self.assertIsNone(seen.seen(True, 0.5, later))  # nothing new
+        self.assertIsNone(seen.seen(True, 0.125, later - 1))  # new, but too soon
+        self.assertIn('controller: 3 values, smallest step 0.375', seen.seen(True, 0.5, later))
+
+    def test_kept_to_a_number(self):
+        seen = race.SteeringValues()
+        for index in range(race.STEERING_VALUES_KEPT + 10):
+            seen.seen(None, index / 1000, 0.0)
+        summary = seen.summary()
+        self.assertIn(f'device not read: {race.STEERING_VALUES_KEPT}+ values, smallest step 0.001', summary)
+        self.assertTrue(summary.endswith(', ...'))
 
 
 class ShownGearTests(unittest.TestCase):

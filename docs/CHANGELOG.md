@@ -11,8 +11,13 @@ Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`
   are turned (`TS.RotationUpdater.m_steering`), for smoothness; in a race the user found it lagging (still turned after
   letting go: TSU eases the wheels towards the input and back), so the input comes first now, the wheels (over the
   car's `maxSteering`, which that race did not find: `full lock 1.0`) only where the input is no fraction. Read only
-  while the option is on and the speed is shown. The log says which it reads (`steering: from the input`). Not yet
-  seen: the input in a race (whether it is smooth or in steps) and which way is left. Tests for the reading, the bar,
+  while the option is on and the speed is shown. The log says which it reads (`steering: from the input`; a race on
+  2026-11-29: the input, a float, and the user found it much more responsive). To learn how fine it is before reading
+  the controller's stick itself (asked for by the user), the log lists the different values seen, a controller's apart
+  from the keyboard's (`steering values seen: controller: N values, smallest step ...`), a minute into the steering and
+  then every 5 minutes while new ones turn up; which device from TSU's `PlayerControlsSettings.m_joystickActive`
+  (`EventPlayer.m_controlsSettings`). Not yet seen: those values, whether the flag tells the devices apart, and which
+  way is left. Tests for the reading, the bar,
   the section's size and the setting; all pass on Windows, Ruff clean; the bar drawn off screen and looked at.
 - 2026-11-28: Build 2026.11.28 (`releases/TurboHUD-2026.11.28-macos-arm64.dmg`, 34.1 MB, macOS 27,
   `--any-macos`, built with `.buildtools/build-venv`), asked for by the user: `main` after pulling GitHub's main

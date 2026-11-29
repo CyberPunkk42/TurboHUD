@@ -343,8 +343,10 @@ While a race is set up the reader reports `m_eventListener is null`; in the menu
 (`CarStateUpdater.m_rotationUpdater`) has `m_steering`, the wheels' turn that TSU eases towards the input
 (`TS.SteeringProperties`: `maxSteering`, `changeSpeed`, `changeReturnSpeed`, `neutralReturn`). TurboHUD's
 steering bar first read `m_steering`: in a race (2026-11-29) it lagged the input, still turned after letting go,
-and `maxSteering` was not found through `RotationUpdater.m_properties`. It now reads `steer`; its range,
-steps and sign are still to be seen.
+and `maxSteering` was not found through `RotationUpdater.m_properties`. It now reads `steer` (a float); its
+range, steps and sign are still to be seen: the log lists the values seen (`steering values seen:`), by
+device. The device: `TS.PlayerControlsSettings.m_joystickActive` (`EventPlayer.m_controlsSettings`); TSU's
+`TS.Joysticks` and `TS.JoystickProfile` (`deadZone1`, `deadZone2`) handle the controllers themselves.
 
 ## Memory inside the CrossOver bottle (`bottle_memory_probe.py`, macOS)
 

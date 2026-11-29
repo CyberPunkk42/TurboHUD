@@ -433,6 +433,9 @@ class CarState:
     revs: float | None = None
     reversing: bool = False  # TS.VehicleState.reversing: the gear shows R (the sound has no reverse gear)
     steering: float | None = None  # -1 full left to 1 full right (LapReader._steering); None: not read
+    # Whether TSU has the player's controller active (PlayerControlsSettings.m_joystickActive): True a
+    # controller, False the keyboard, None not read.
+    steering_pad: bool | None = None
 
     @property
     def damage_effect(self):
@@ -711,6 +714,7 @@ class LapReader:
         self._tire_limits = tire_limits((None,) * MAX_COMPOUNDS)  # see _read_compounds
         self._steering_lock_for, self._steering_lock = None, 1.0  # see _full_lock
         self._steering_from = None  # where the steering was last read from, for the log
+        self._steering_seen = SteeringValues()  # the different steering values, for the log
         self._track_for, self._track = None, ''  # see _track_name
         self._sun = None  # the track's sunDirection (_read_sun), read with its name
         self._hotlapping_for, self._hotlapping = None, False  # see _hotlapping_event
@@ -1700,8 +1704,28 @@ class LapReader:
             tire_max=self._tire_limits[compound if compound is not None else 0],
             **(self._gear(vehicle) if self.read_gear else {}),
             reversing=self.read_gear and self._reversing(state),
-            steering=self._steering(updater) if self.read_steering else None,
+            **(self._steering_and_device(player, updater) if self.read_steering else {}),
         )
+
+    def _steering_and_device(self, player, updater):
+        """{'steering', 'steering_pad'} for CarState, the value noted for the log's count of
+        steering values (SteeringValues)."""
+        steering, pad = self._steering(updater), self._joystick_active(player)
+        if steering is not None:
+            line = self._steering_seen.seen(pad, steering, self._clock())
+            if line:
+                log.info(line)
+        return {'steering': steering, 'steering_pad': pad}
+
+    def _joystick_active(self, player):
+        """Whether TSU has the player's controller active, TS.PlayerControlsSettings.m_joystickActive
+        (EventPlayer.m_controlsSettings): True a controller, False the keyboard, None where not read."""
+        try:
+            settings = self._ref('player', player, 'm_controlsSettings')
+            offset = self._offset('controls settings', settings, 'm_joystickActive')
+            return bool(self.il.memory.u8(settings + offset))
+        except (NotFound, ReadError):
+            return None
 
     def _steering(self, updater):
         """-1 (full left) to 1 (full right), or None where not read: the player's steering input,
@@ -3388,6 +3412,54 @@ def shown_gear(car):
 
 
 CAR_STATUS_ORDER = ('health', 'tires', 'fuel', 'fuelfinish')  # the user's order (2026-11-20)
+
+
+STEERING_LOG_FIRST = 60.0  # seconds of steering before the log first lists its values
+STEERING_LOG_EVERY = 300.0  # then at most this often, while new values turn up
+STEERING_VALUES_KEPT = 256  # different values kept per device, at most
+STEERING_VALUES_SHOWN = 40  # values listed in a log line, at most
+
+
+class SteeringValues:
+    """The different steering values seen, a controller's apart from the keyboard's, for the log:
+    how fine TSU's steering input is (asked for by the user on 2026-11-29: measured before reading
+    the controller's stick itself)."""
+
+    def __init__(self):
+        self.values = {}  # 'controller', 'keyboard' or 'device not read' -> the values seen
+        self._first = None  # when the first value came
+        self._logged_at = None  # when they were last logged
+        self._logged = None  # how many there were of each then
+
+    def seen(self, pad, value, now):
+        """Note `value` from a controller (`pad` True), the keyboard (False) or either (None); a log
+        line when one is due and something new turned up since the last, else None."""
+        device = {True: 'controller', False: 'keyboard'}.get(pad, 'device not read')
+        kept = self.values.setdefault(device, set())
+        if len(kept) < STEERING_VALUES_KEPT:
+            kept.add(round(value, 4))
+        if self._first is None:
+            self._first = now
+        since = now - (self._first if self._logged_at is None else self._logged_at)
+        due = STEERING_LOG_FIRST if self._logged_at is None else STEERING_LOG_EVERY
+        counts = {name: len(found) for name, found in self.values.items()}
+        if since < due or counts == self._logged:
+            return None
+        self._logged_at, self._logged = now, counts
+        return self.summary()
+
+    def summary(self):
+        """'steering values seen: controller: 17 values, smallest step 0.125: -1, ...; keyboard: ...'."""
+        parts = []
+        for device, found in sorted(self.values.items()):
+            ordered = sorted(found)
+            steps = [b - a for a, b in itertools.pairwise(ordered)]
+            step = f'{min(steps):g}' if steps else '-'
+            listed = ', '.join(f'{v:g}' for v in ordered[:STEERING_VALUES_SHOWN])
+            more = ', ...' if len(ordered) > STEERING_VALUES_SHOWN else ''
+            plus = '+' if len(ordered) >= STEERING_VALUES_KEPT else ''
+            parts.append(f'{device}: {len(ordered)}{plus} values, smallest step {step}: {listed}{more}')
+        return 'steering values seen: ' + '; '.join(parts)
 
 
 def car_status_rows(sections, levels):
