@@ -13,8 +13,8 @@ Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`
   tells the devices apart for the log's `steering values seen:` lines. On Windows the throttle and brake bars now
   follow the triggers too (the greater of the trigger and TSU's value, as on Linux). Not on the Mac (CrossOver). Tests
   for the stick, the dead zone, the choice between stick and game, and XInput with a stand-in library; the Linux
-  pad's tests now run on Windows too. Not yet seen: a real Xbox-style controller through XInput, and the stick's
-  direction against the game's. A Steam Controller is not seen by XInput (Steam gives it to the games it starts only),
+  pad's tests now run on Windows too. Seen by the user on 2026-11-29: an XInput controller plugged in during a session
+  was found (`controller: reading the triggers and stick of XInput controller 1`) and the marker went smooth. A Steam Controller is not seen by XInput (Steam gives it to the games it starts only),
   and TSU keeps no finer copy of the stick than its thirds (`experiments/tsu_controls_probe.py`, in a race): with it the
   bar stays in thirds. Which device the player uses now comes from TSU itself,
   `EventPlayer.m_localControls.m_joystickActive` (1 with the Steam Controller in use; `m_controlsSettings`, read before,
