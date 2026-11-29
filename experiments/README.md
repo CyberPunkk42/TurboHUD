@@ -349,6 +349,19 @@ race on Windows (2026-11-29, Brands Hatch, about 5 minutes) it took only 7 value
 The device flag below read as nothing there (`device not read`), so TurboHUD no longer reads it. The device: `TS.PlayerControlsSettings.m_joystickActive` (`EventPlayer.m_controlsSettings`); TSU's
 `TS.Joysticks` and `TS.JoystickProfile` (`deadZone1`, `deadZone2`) handle the controllers themselves.
 
+### Steering: no finer copy of the stick in TSU (`tsu_controls_probe.py`, 2026-11-29, Windows)
+A Steam Controller (Valve's receiver, vendor `28DE`) is seen only by what Steam starts: XInput in
+TurboHUD sees no controller, so TSU's own copy of the stick was looked for. The probe walked
+`TS.Joysticks.sm_instance`, the local player's controls and the car's `CarControls` (87 objects,
+5546 numbers) and sampled them for 30 s while the stick went slowly from full left to full right.
+Nothing followed the steering finer than TSU's thirds: only `CarControls.steer` (7 values) and packed
+copies of it (`CarControls.m_controls`, the controls queue's events). TSU asks Unity for the axis each
+tick and keeps only the rounded value; `JoystickInputReader.m_value` is not in use while driving.
+`TS.Joysticks` counted one connected controller (`m_connectedJoystickCount` 1).
+The device: `EventPlayer.m_localControls` is the `TS.PlayerControlsSettings` (its `left` and `right` are
+key codes, 276 and 275, Unity's arrow keys); its `m_joystickActive` was 1 with the controller in use.
+`EventPlayer.m_controlsSettings`, read before, is the whole `TS.ControlsSettings`: why it read nothing.
+
 ## Memory inside the CrossOver bottle (`bottle_memory_probe.py`, macOS)
 
 Question: can TurboHUD read TSU's memory on the Mac, where TSU runs as a Windows game
