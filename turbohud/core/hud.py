@@ -440,7 +440,7 @@ class Section:
     name: str  # its key in settings.json
     label: str  # how menus and move mode name it
     samples: tuple  # row lists it may show; the widest and tallest sets its size
-    pedals: bool = False  # a throttle bar on its left and a brake bar on its right
+    pedals: bool = False  # a brake bar on its left and a throttle bar on its right, as the pedals are
     bar: tuple = ()  # (width, height) at scale 1 for a drawing without text
     drawing: str = ''  # what it draws instead of text: 'flag' (blue flag), 'radar' or 'map'
     level: bool = False  # a bar below the text showing how much is left (fuel, tires, health)
@@ -1071,9 +1071,11 @@ class Bar:
 
 
 def pedal_bars(width, height, scale, throttle, brake, inset=4):
-    """The throttle bar (left edge, green) and brake bar (right edge, red) of a section
-    `width` x `height`, as tall as the section. `throttle` and `brake` are 0 to 1, or
-    None when unknown (then grey, like no input)."""
+    """[throttle bar, brake bar] of a section `width` x `height`, as tall as the section: the brake
+    (red) at the left edge and the throttle (green) at the right, in the order of the pedals under
+    the driver's feet, as sim racing HUDs have them (asked for by the user on 2026-11-29; the other
+    way round before). `throttle` and `brake` are 0 to 1, or None when unknown (then grey, like no
+    input)."""
     bar = max(2, round(PEDAL_WIDTH * scale))
     top, tall = inset, max(1, height - 2 * inset)
 
@@ -1081,8 +1083,8 @@ def pedal_bars(width, height, scale, throttle, brake, inset=4):
         return min(max(value or 0.0, 0.0), 1.0)
 
     return [
-        Bar(inset, top, bar, tall, amount(throttle), 'ahead'),
-        Bar(width - inset - bar, top, bar, tall, amount(brake), 'behind'),
+        Bar(width - inset - bar, top, bar, tall, amount(throttle), 'ahead'),
+        Bar(inset, top, bar, tall, amount(brake), 'behind'),
     ]
 
 

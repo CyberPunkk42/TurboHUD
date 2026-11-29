@@ -559,10 +559,11 @@ class LocalTimeTests(unittest.TestCase):
 
 
 class PedalBarTests(unittest.TestCase):
-    def test_bars_are_as_tall_as_the_section_left_green_right_red(self):
+    def test_bars_are_as_tall_as_the_section_left_red_right_green(self):
+        # The brake left and the throttle right, as the pedals are (asked for by the user on 2026-11-29).
         throttle, brake = hud.pedal_bars(200, 60, 1, throttle=1.0, brake=0.0)
-        self.assertEqual((throttle.x, throttle.color, throttle.fill), (4, 'ahead', 1.0))
-        self.assertEqual((brake.x + brake.width, brake.color, brake.fill), (196, 'behind', 0.0))
+        self.assertEqual((brake.x, brake.color, brake.fill), (4, 'behind', 0.0))
+        self.assertEqual((throttle.x + throttle.width, throttle.color, throttle.fill), (196, 'ahead', 1.0))
         self.assertEqual(throttle.height, 60 - 8)
 
     def test_unknown_or_out_of_range_input_is_clamped(self):

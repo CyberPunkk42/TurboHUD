@@ -37,6 +37,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 - **Latest (2026-11-25, Linux)**: race reads through the page cache, as on the Mac and Windows (one request for the
   pages instead of one a field); a window's placing commands in one `hyprctl --batch` call, so a preset load no
   longer freezes the HUD. The race reads seen working (2026-11-28); the preset load not yet (To try next).
+- **Latest (2026-11-29)**: the steering bar (option) with an XInput controller's stick on Windows, smooth (seen by
+  the user); the pedal bars swapped: brake left, throttle right.
 - **Latest (2026-11-28)**: Quit TurboHUD when TSU quits, an option in Settings > Race (off by default); seen
   working by the user. Steering in the speed section (option, off by default): a bar below the speed whose marker
   swings with the wheels; not yet seen in a race (To try next).

@@ -4,6 +4,11 @@ Every finished change, newest first: what changed, why, how it was checked and w
 Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-11-29: The pedal bars swapped (`feature/brake-left`), asked for by the user: the brake bar on the left and
+  the throttle bar on the right of the speed, in the order of the pedals under the feet, as sim racing HUDs have
+  them (the other way round before). For everyone, no option; players see the bars change sides after updating.
+  Guides updated; the bars' test now checks the new sides; all tests pass on Windows, Ruff clean; drawn off screen
+  and looked at.
 - 2026-11-29: The controller read directly on Windows too, and its stick for the steering bar
   (`feature/stick-steering`, on top of `feature/steering-bar`), asked for by the user: TSU gives steering in thirds
   (measured in a race), so the marker jumped. TurboHUD now reads the controller's left stick across (Linux: axis 0 of
