@@ -424,7 +424,7 @@ section, the same sections in the same order, under the headings Timing, Car, Ra
   Flags, tire rings and bars grow with it.
 - **Lines %**: the room between its rows, in percent of the usual.
 - **Font**: this section's own font, or **global** (the default) to follow the global font (below,
-  and Settings > Look > Font). The list has **System font** and your own fonts (section 6); a font
+  and Settings > Look > Font). The list has **System font**, the fonts TurboHUD comes with and your own fonts (section 6); a font
   whose file is gone shows as "(missing)", and the section is drawn in the system font until it
   comes back. Its box is fitted to the font at once.
 
@@ -566,8 +566,10 @@ the colour choices, which are only here.
 **Size and font**
 - **All sections:** **Smaller** and **Bigger** make every section 10% smaller or bigger.
 - **Font:** the global font, for every section whose own **Font** in move mode is global (all
-  of them, until you give one its own): **System font** (the usual one), or a font of your
-  own. The move-mode panel's **Global font** is the same setting. **Add font...** opens a file window: choose a font file (`.ttf` or `.otf`) and it is copied
+  of them, until you give one its own): **System font** (the usual one), one of the fonts
+  TurboHUD comes with (**BBH Bogle**, **Bebas Neue**, **Bungee**, **Orbitron**, **Oxanium**,
+  **Roboto**, **Teko**: free fonts, always in the list, never in your fonts folder), or a font of
+  your own. The move-mode panel's **Global font** is the same setting. **Add font...** opens a file window: choose a font file (`.ttf` or `.otf`) and it is copied
   into the **`customization/fonts`** folder (beside `customization/display_presets`, section 5)
   and used at once; your own file stays where it was. **Fonts folder...** opens that folder, to
   add files by hand or delete one to remove its font. As the folder's window would open beneath

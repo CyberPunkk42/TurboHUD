@@ -2,6 +2,7 @@
 the HUD draws with, and its choice in the settings window."""
 
 import shutil
+import struct
 import sys
 import tempfile
 import unittest
@@ -10,6 +11,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from turbohud.core import fonts, settings
+
+SHIPPED = Path(__file__).resolve().parents[1] / 'assets' / 'fonts'
 
 # A monospace font the system has, to try a font file with (none is shipped for tests): its
 # letters are wider than the usual font's, so the change shows in what is measured.
@@ -51,6 +54,53 @@ class FolderTests(unittest.TestCase):
         (self.folder / 'd.ttf').mkdir()
         self.assertEqual([p.name for p in fonts.font_files(self.folder)], ['a.ttf', 'b.OTF'])
         self.assertEqual(fonts.font_files(self.folder / 'missing'), [])
+
+    def test_the_shipped_fonts_first_then_ones_own(self):
+        own = self.folder / 'own'
+        own.mkdir()
+        (own / 'Mine.ttf').write_bytes(b'')
+        found = [p.name for p in fonts.all_font_files(SHIPPED, own)]
+        self.assertEqual(found[-1], 'Mine.ttf')
+        self.assertIn('BebasNeue-Regular.ttf', found)
+        self.assertEqual(fonts.all_font_files(SHIPPED, None), fonts.font_files(SHIPPED))
+
+
+def licence_of(path):
+    """The licence description (name ID 13) of the TrueType/OpenType font file at `path`, or ''."""
+    data = path.read_bytes()
+    count = struct.unpack('>H', data[4:6])[0]
+    for i in range(count):
+        tag, _, offset, _ = struct.unpack('>4sIII', data[12 + 16 * i : 28 + 16 * i])
+        if tag == b'name':
+            break
+    else:
+        return ''
+    _, records, strings = struct.unpack('>HHH', data[offset : offset + 6])
+    for j in range(records):
+        platform, _, _, name_id, length, at = struct.unpack(
+            '>6H', data[offset + 6 + 12 * j : offset + 18 + 12 * j]
+        )
+        if name_id == 13:
+            raw = data[offset + strings + at : offset + strings + at + length]
+            return raw.decode('utf-16-be' if platform in (0, 3) else 'latin-1', 'replace')
+    return ''
+
+
+class ShippedFontTests(unittest.TestCase):
+    """The fonts in every download (assets/fonts, asked for by the user on 2026-11-29): only ones
+    whose licence lets them be passed on, each with its licence text and named in the read-me."""
+
+    def test_every_shipped_font_is_free_and_named(self):
+        shipped = fonts.font_files(SHIPPED)
+        self.assertGreaterEqual(len(shipped), 8)
+        read_me = (SHIPPED / 'README.txt').read_text(encoding='utf-8')
+        for path in shipped:
+            with self.subTest(font=path.name):
+                licence = licence_of(path)
+                self.assertTrue('Open Font License' in licence or 'Apache License' in licence, licence)
+                self.assertIn(path.name, read_me)
+        self.assertTrue((SHIPPED / 'OFL.txt').is_file())
+        self.assertTrue((SHIPPED / 'Apache-2.0.txt').is_file())
 
 
 class AddFontTests(unittest.TestCase):
@@ -150,6 +200,11 @@ class PainterTests(unittest.TestCase):
         self.assertNotAlmostEqual(self.painter.text_width('Playername 1234', 20), usual, delta=1.0)
         self.assertTrue(self.painter.set_family(''))
         self.assertAlmostEqual(self.painter.text_width('Playername 1234', 20), usual)
+
+    def test_the_shipped_fonts_load(self):
+        families = self.painter.load_font_files(fonts.font_files(SHIPPED))
+        for family in ('Bebas Neue', 'Bungee', 'Orbitron', 'Oxanium', 'Teko', 'Roboto'):
+            self.assertTrue(any(f.startswith(family) for f in families), (family, families))
 
 
 class SettingsWindowTests(unittest.TestCase):

@@ -521,7 +521,8 @@ turbohud/
     presets.py          layout files per screen size, fitting one to another size, the
                         starting presets, the design screen's frame, and where customization/
                         is (beside the app, or the settings folder; Applications on the Mac)
-    fonts.py            the player's own fonts: the customization/fonts folder and its files
+    fonts.py            the player's own fonts: the customization/fonts folder and its files,
+                        after the shipped ones (assets/fonts)
     il2cpp.py           finds the game's classes and fields by name
     race.py             reads the race and works out what each section shows
     preview.py          move mode's preview: a made-up race at Laguna Seca, through race.py
@@ -567,7 +568,8 @@ turbohud/
     hyprland.py         asks Hyprland to float, place and pin TurboHUD's own windows, binds its keys
 assets/                 the icon; presets/ (the shipped layouts per screen size, and in
                         starting/ the five starting presets); preview/ (move mode's made-up
-                        race); resources/ (the winner banner's picture)
+                        race); resources/ (the winner banner's picture); fonts/ (free fonts
+                        for every player, OFL or Apache 2.0, with their licences and read-me)
 experiments/            the probes that settled the design; tsu_memory_probe.py is what
                         the Steam launch option runs from the source
 reader/                 the reader in Rust (a Windows program, no dependencies): in the
