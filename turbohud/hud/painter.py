@@ -772,14 +772,14 @@ def draw_hud(painter, lines, theme, scale=None, left=0, width=None, centre=False
             )
         if line.tyre and tyre_end is not None:
             draw_tyre(painter, tyre_end, line, outline)
-        if line.lead and lead_end is not None:  # the gap to the leader, in the row's colour
+        if line.lead and lead_end is not None:  # the gap to the leader, in its own colour or the row's
             outlined_text(
                 painter,
                 lead_end - text_advance(line.lead, line.size),
                 line.baseline,
                 line.lead,
                 line.size,
-                _pick(colors, line.color),
+                _pick(colors, line.lead_color or line.color),
                 outline,
             )
         if line.tag and tag_start is not None:

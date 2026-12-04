@@ -39,6 +39,7 @@ class Line:
     )
     lead: str = ''  # a column lined up on the right just before `middle` (the gap to the leader)
     level: tuple = ()  # (0 to 1, colour): a level bar right under it (Row.level)
+    lead_color: str = ''  # the lead column's own colour; '' for the text's
 
 
 @dataclass(frozen=True)
@@ -71,6 +72,9 @@ class Row:
     # (0 to 1, colour[, what it shows: 'health', 'tires', 'fuel']): a level bar right under this row, the next row below it
     # (Car status, one bar a row); what it shows gives it TSU's colour with Legacy colours (hud.legacy_bar).
     level: tuple = ()
+    # The lead column's own colour; '' for the text's. The Standings' gap is never purple: the fastest
+    # lap's purple is the name's and the lap's (asked for by the user on 2026-12-04).
+    lead_color: str = ''
 
 
 FLAG_WIDTH = 1.5  # a flag's room before the text, in font sizes
@@ -183,6 +187,7 @@ def _content(rows, sizes):
                 row.overall,
                 row.lead,
                 row.level,
+                row.lead_color,
             )
         )
         if row.level:
@@ -646,6 +651,7 @@ EVERY_RACE_SECTION = (
                     tyre='M',
                     overall='P20',  # the overall place, in a multi-class race
                     lead='+00.000',  # the gap to the leader (a lapped car: +1 L)
+                    lead_color='text',  # never the purple of the name above it
                 )
                 for n in range(10, 10 + LAP_TIME_ROWS)
             ),

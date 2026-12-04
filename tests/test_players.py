@@ -1533,6 +1533,15 @@ class LapTimesTests(unittest.TestCase):
         # Me has the fastest lap (3.8 s): purple, over the accent of the driver followed.
         self.assertEqual(names, {'1. Ahead': 'text', '2. Me': race.SESSION_BEST_COLOR})
 
+    def test_the_gap_is_never_purple(self):
+        # Asked for by the user on 2026-12-04: the purple is the name's and the lap's, not the gap's.
+        me = player('Me', [lap(0), lap(42_000), lap(80_000, count=2)], laps=2, local=True)
+        ahead = player('Ahead', [lap(0), lap(39_000), lap(78_000, count=3)], laps=2)
+        for columns in (('gap', 'current'), race.LAP_COLUMNS):
+            rows = race.lap_times_rows([me, ahead], clock=90_000, columns=columns, watching=True)
+            gaps = {row.text: row.lead_color for row in rows[1:]}
+            self.assertEqual(gaps, {'1. Ahead': 'text', '2. Me': 'accent'})  # yours in the accent, as before
+
     def test_the_fastest_name_only_while_watching_and_without_best(self):
         columns = tuple(c for c in race.LAP_COLUMNS if c != 'best')
         self.assertEqual(self.fastest_names(columns=columns)['2. Me'], 'accent')  # driving
