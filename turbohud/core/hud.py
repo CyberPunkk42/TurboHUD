@@ -524,7 +524,8 @@ EVERY_RACE_SECTION = (
         'current',
         'Current lap',
         ((Row('0:00.0', 'big'),), (Row('10:00.000', 'big'),)),
-        tip="The time of the lap you're driving now, counting up",
+        tip="The lap you're driving, counting up; for 6 s after the line the lap just done: purple fastest, "
+        'green your best, yellow slower',
     ),
     Section(
         'delta',
@@ -650,7 +651,8 @@ EVERY_RACE_SECTION = (
             ),
         ),
         snug=True,
-        tip='Every driver in race order: lap, tires, best and last lap, pit stops and penalties',
+        tip='Every driver in race order: lap, tires, best and last lap (purple fastest, green own best, '
+        'yellow slower), pits, penalties',
     ),
     Section(
         'yellowflag',

@@ -2358,6 +2358,27 @@ class LapColourTests(unittest.TestCase):
         self.assertEqual(race.lap_flash(self.at(self.me(79.0, 80.0), 1)), '')
         self.assertEqual(race.lap_flash(self.me()), '')
 
+    def current(self, state):
+        row = race.current_lap_row(race.Snapshot(race.RACING, state, running=False), 0)
+        return row.text, row.color
+
+    def test_the_current_lap_holds_a_lap_just_ended_in_its_colour_for_six_seconds(self):
+        # Asked for by the user on 2026-12-04: purple the fastest, green a best of one's own, yellow slower.
+        fastest = self.me(80.0, 78.0, others=[[79.0]])
+        self.assertEqual(self.current(self.at(fastest, 0)), ('1:18.000', self.PURPLE))
+        self.assertEqual(self.current(self.at(fastest, 5.9)), ('1:18.000', self.PURPLE))
+        self.assertEqual(
+            self.current(self.at(self.me(82.0, 80.0, others=[[79.0]]), 1)), ('1:20.000', 'ahead')
+        )
+        self.assertEqual(self.current(self.at(self.me(79.0, 80.0), 1)), ('1:20.000', 'accent'))
+
+    def test_the_current_lap_counts_in_white_otherwise(self):
+        self.assertEqual(self.current(self.at(self.me(80.0, 78.0), 6.0)), ('0:06.0', 'text'))
+        self.assertEqual(self.current(self.me()), ('0:00.0', 'text'))  # the first lap
+
+    def test_alone_the_first_lap_is_purple(self):
+        self.assertEqual(self.current(self.at(self.me(80.0), 2)), ('1:20.000', self.PURPLE))
+
     def test_the_row_has_each_time_in_its_colour(self):
         row = race.times_row(self.me(80.0, 81.0, others=[[79.0]]))
         self.assertEqual((row.text, row.color), ('Last 1:21.000   ', 'text'))
@@ -2511,7 +2532,7 @@ class RowsTests(unittest.TestCase):
                 'Last 1:24.095   Best 1:24.095',
             ],
         )
-        self.assertEqual(rows[1].color, 'accent')
+        self.assertEqual(rows[1].color, 'text')  # the running lap in white (2026-12-04)
 
     def test_the_time_left_rounds_up_like_a_countdown(self):
         state = race.LapState(clock=1, time_limit=10_002, laps_completed=0, laps_to_finish=5, lap_starts=[0])
