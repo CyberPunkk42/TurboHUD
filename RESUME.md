@@ -3,7 +3,7 @@
 Kept short: the state now and what to do next. Every change, with how it was checked, is in
 `docs/CHANGELOG.md`; open work in `docs/BACKLOG.md`; how it works in `docs/HOW_IT_WORKS.md`.
 
-## Current state (2026-11-28)
+## Current state (2026-12-05)
 - **The app** (`turbohud/`, Python with Qt): a see-through, click-through HUD over TSU with a locked
   mode and a move mode (Ctrl+Shift+L, or Ctrl+Shift+F12; quit Ctrl+Shift+Q), a tray icon, and a
   settings window. Start from the source with `run_turbohud.sh` / `run_turbohud.cmd`.
@@ -37,6 +37,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 - **Latest (2026-11-25, Linux)**: race reads through the page cache, as on the Mac and Windows (one request for the
   pages instead of one a field); a window's placing commands in one `hyprctl --batch` call, so a preset load no
   longer freezes the HUD. The race reads seen working (2026-11-28); the preset load not yet (To try next).
+- **Latest (2026-12-04)**: a pit stop in the Standings' Gap, as on F1's timing screens: `PIT 23.4` in yellow in the
+  Gap, the time standing in brackets in the Last lap, Best unchanged; the Gap never purple. Not yet seen in a race.
 - **Latest (2026-12-04)**: the Standings' box ends at its last column: room for a clan tag or the overall place
   only when the race has one, only ever wider within a race. Not yet seen in a race.
 - **Latest (2026-12-04)**: the Standings' narrow view: Ctrl+Shift+S (or `--standings`, or its tick in Settings >
