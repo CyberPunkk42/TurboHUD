@@ -130,7 +130,7 @@ place and the name always show; every other column can be turned off under **Set
 - the gap to the leader (`+7.231`, or `+1 L` a lap or more behind; nothing for the leader
   and for a car out of the race). In a race with classes, the gap to that class's leader.
   In white, yours in yellow; never purple, even beside the purple name of the fastest lap's holder.
-  During a pit stop, and for a few seconds after the exit, it shows the pit stop instead, in
+  During a pit stop, and for 6 seconds after the exit, it shows the pit stop instead, in
   yellow, as F1's timing screens do: **PIT**, then the time from pit entry to pit exit (`PIT 23.4`)
 - the tire compound as a letter in a coloured ring, as in F1: **S** red, **M** yellow,
   **H** white; on a wet track (one whose name has `(WET)`, `(RW)`, `(QW)` or `(W)`) every
