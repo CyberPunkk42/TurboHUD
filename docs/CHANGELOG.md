@@ -4,6 +4,16 @@ Every finished change, newest first: what changed, why, how it was checked and w
 Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-04: A pit stop in the Standings' Gap (`feature/pit-in-gap`), asked for by the user: with only the names,
+  the Gap and the Last lap shown, the time from pit entry to exit had nowhere to go (it took the Best lap's place,
+  and a single lap column showed only one of the two times). Now, as F1's timing screens do, the Gap shows PIT and
+  then the pit-lane time (`PIT 23.4`, yellow) during the stop and the hold after it, the Last lap the time standing
+  in brackets, and the Best lap stays the best lap. Without the Gap: both lap columns as before; with only one of
+  them, both times there, compact (`23.4 (4.2)`). A CUT, JUMP or DNF still wins. Room kept for each (`PIT 00.0` in
+  the Gap, `00.0 (0.0)` in a lone lap column), so a stop moves nothing; with the user's settings the box is no
+  wider. Built on `fix/gap-colour` (the Gap's own colour). Guide updated (it said the pit-lane time showed in the
+  Last lap's place). Tests: each column set, before and after standing, a penalty over the pits, the room kept.
+  All tests pass on Windows, Ruff clean. Not yet seen in a race.
 - 2026-12-04: The Standings' Gap never purple (`fix/gap-colour`), asked for by the user: the Gap was drawn in the
   row's colour, so while watching with the Best column off it took the purple of the fastest lap holder's name.
   Now it has its own colour (`Row.lead_color`): white, the accent for your own row, as before otherwise; the purple

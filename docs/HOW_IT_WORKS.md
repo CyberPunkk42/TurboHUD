@@ -35,7 +35,7 @@ off. On Linux and Windows each section keeps its own window for now.
 | Slipstream | how strong the slipstream is (of the event's most), with a bar; the downforce it costs; the event's drafting at the start ("Up to -10% drag, -80% downforce, 30 m, 20°": the most it takes off the air resistance and the downforce, how far behind a car it reaches and how far off its line), then the last lap's time in a slipstream; who drafts you |
 | Speed and pedals | km/h or mph, yellow while coasting; brake and throttle bars beside it (brake left, throttle right); as options the gear and rev lights, and a steering bar below |
 | Nearby cars | the leader, then the car ahead of and the car behind you on the track (3 of each with its short list off): position, flag, name, PIT with its timers, clan tag (or class and place in it), tire, and the live gap to you (or +1 L for laps), DNF, DSQ or AFK in the gap's place |
-| Standings | every driver in race order (by class, under class lines, in a multi-class race) with place and name, and as chosen: flag, clan tag or class, overall place, lap, gap to the leader (of the class), tire, best lap (the race's fastest in purple) and last lap, or CUT, JUMP, PIT, DNF (TSU's Retired flag on the car, `VehicleState.disabled`), DSQ (its Disqualified flag) or AFK (under 10 km/h for over a minute) |
+| Standings | every driver in race order (by class, under class lines, in a multi-class race) with place and name, and as chosen: flag, clan tag or class, overall place, lap, gap to the leader (of the class), tire, best lap (the race's fastest in purple) and last lap, or CUT, JUMP, DNF (TSU's Retired flag on the car, `VehicleState.disabled`), DSQ (its Disqualified flag) or AFK (under 10 km/h for over a minute). A pit stop: PIT and the pit-lane time in the Gap, the time standing in the Last lap (`race._pit_columns`). A narrow view with its own columns, switched by Ctrl+Shift+S. Each column keeps room for its widest text; the clan tag and overall place only where the drivers need them (`race.StandingsRoom`, only wider within an event), so nothing jumps |
 | Blue flag | a navy bar that fades in when a car about to lap you is within 2 s |
 | Yellow flag | a car off the track, slow, stopped, spun, the wrong way or put back in your sector or the next, by sector and driver; CAR STOPPED AHEAD or WRONG WAY AHEAD for one up to 5 s ahead on the road |
 | Penalties | SHORTCUT with the seconds TSU slows you for a shortcut; JUMP START for a false start |
@@ -287,7 +287,7 @@ commands go one by one, and on a Hyprland that takes them one by one but not in 
 placing needs is kept for a second.
 
 Shortcuts: Wayland lets no program catch keys meant for another window, so while TurboHUD
-runs it adds Ctrl+Shift+L, Q and 1 to 5 to Hyprland's live keys (`hyprctl eval` with
+runs it adds Ctrl+Shift+L, Q, S and 1 to 5 to Hyprland's live keys (`hyprctl eval` with
 `hl.bind`, on older Hyprland `hyprctl keyword bindd`), each running the command below. It
 first looks at `hyprctl binds` and leaves every key something else has (Ctrl+Shift+F12 for
 move mode where Ctrl+Shift+L is taken). Its binds are labelled "TurboHUD shortcut", and it
@@ -299,8 +299,8 @@ takes them over.
 
 ## Commands from the command line (Linux, macOS)
 
-`run_turbohud.sh --toggle`, `--move`, `--lock`, `--settings`, `--preset 1` (or 2 to 5)
-and `--quit` tell the running TurboHUD what to do. It listens on a socket in your user's private runtime
+`run_turbohud.sh --toggle`, `--move`, `--lock`, `--settings`, `--preset 1` (or 2 to 5),
+`--standings` and `--quit` tell the running TurboHUD what to do. It listens on a socket in your user's private runtime
 folder (`/run/user/<uid>/turbohud/control.sock`, only your user can open it); the
 command connects, sends one word, gets "ok" and ends. A second start of TurboHUD uses
 the same way to switch the running one to move mode instead of opening a second copy.
@@ -509,7 +509,7 @@ and Ruff (RESUME.md, "Working notes").
 launch_turbohud.py      start file; the bundles run the same code
 QUICK_START.md, USER_GUIDE.md  the players' guides, in every download (Quick Start.txt, User Guide.txt)
 run_turbohud.sh/.cmd    start from the source, setting up PySide6 in .buildtools/venv;
-                        also --toggle, --move, --lock, --settings, --preset N, --quit (Linux, macOS)
+                        also --toggle, --move, --lock, --settings, --preset N, --standings, --quit (Linux, macOS)
 requirements.txt        PySide6, pinned; requirements-build.txt adds PyInstaller
 turbohud/
   app.py                start-up: settings, log, section windows, tray menu, shortcuts,

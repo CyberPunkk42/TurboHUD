@@ -69,10 +69,13 @@ LAP_COLUMN_OPTIONS = (
     (
         'gap',
         'Gap',
-        "Each driver's gap to the leader (to the class's leader in a race with classes); +1 L a lap down",
+        (
+            "Each driver's gap to the leader (to the class's leader in a race with classes); +1 L a lap down;"
+            ' in the pits PIT and the time from pit entry to exit'
+        ),
     ),
     ('best', 'Best', "Each driver's best lap"),
-    ('current', 'Last', "Each driver's last lap, or CUT or PIT"),
+    ('current', 'Last', "Each driver's last lap, the time standing in the pits, or CUT, JUMP, DNF"),
     # Named for what they show, not "Class" and "Overall": read beside "Classes in the standings" they
     # seemed the same switch (reported by the user on 2026-11-20).
     (
