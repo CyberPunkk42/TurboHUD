@@ -30,7 +30,12 @@ REBIND_MS = 200  # after Hyprland reloaded its config, which drops TurboHUD's ke
 # A window opening on Hyprland keeps its size this long, so that Hyprland floats it at once, at its
 # size, not tiled first and then floated (Hyprland floats a window of a fixed size as it opens).
 FIXED_AT_OPEN_MS = 500
-SHORTCUT_NAMES = {'--toggle': 'move mode', '--quit': 'quit', '--preset': 'layout'}
+SHORTCUT_NAMES = {
+    '--toggle': 'move mode',
+    '--quit': 'quit',
+    '--preset': 'layout',
+    '--standings': 'standings view',
+}
 
 log = logging.getLogger(__name__)
 

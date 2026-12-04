@@ -149,6 +149,10 @@ A heading row names the columns (**Driver**, **Ovr**, **Gap**, **Best**, **Last*
 row is in the highlight colour. With more than 20 drivers it shows the leader and the
 drivers around you. Every column keeps room for its widest entry, so a pit stop, a penalty
 or a DNF never moves the others, and the box is only as wide as the columns you show.
+**Ctrl+Shift+S** switches it to its **narrow view**, with only the columns you ticked for that
+(by default the place, the name and the gap), and back, at any time, also during a race: a
+short list while you drive, the long one when you want to see more. It stays as you left it
+the next time TurboHUD starts.
 
 The **country flags** here and in **Nearby cars** are TSU's own pictures: at its start
 TurboHUD reads them from your copy of the game (only reading) and keeps them, made small,
@@ -621,6 +625,11 @@ the colour choices, which are only here.
   by class; **Class code** only shows each driver's class after the name, the class lines
   dividing the list either way. A preset keeps the columns shown when it was saved and
   loads them again (see the layouts window), as do layout files (**Export…**, **Import…**).
+- **Narrow view (Ctrl+Shift+S)** and the columns in its row: the Standings with only these
+  columns (the place and the name always show), the box as narrow as they need. Tick it, or press
+  **Ctrl+Shift+S** at any time, to switch to it; again to go back to the columns above. By default
+  only **Gap** is ticked in its row. It is the same for every preset; a preset keeps the columns
+  above, not these.
 
 **Sections**
 - **Nearby cars: only the leader and the cars next to you**, **Sector bars in My laps**,
@@ -666,6 +675,7 @@ At the bottom, below every tab:
 | **Ctrl+Shift+L** | Move mode on / off | Windows, Mac, Hyprland |
 | **Ctrl+Shift+F12** | The same, when another program has Ctrl+Shift+L | Windows, Hyprland |
 | **Ctrl+Shift+1** to **Ctrl+Shift+5** | Load layout preset 1 to 5 | Windows, Mac, Hyprland |
+| **Ctrl+Shift+S** | The Standings' narrow view on / off | Windows, Mac, Hyprland |
 | **Ctrl+Shift+Q** | Quit TurboHUD | Windows, Mac, Hyprland |
 | **Arrow keys** (Shift: 10 px) | Nudge the selected section | move mode |
 
@@ -689,6 +699,7 @@ settings:
 | `TurboHUD --move` / `--lock` | move mode on / off |
 | `TurboHUD --settings` | open the settings window |
 | `TurboHUD --preset 1` | load layout preset 1 (or 2 to 5) |
+| `TurboHUD --standings` | the Standings' narrow view on or off |
 | `TurboHUD --quit` | quit TurboHUD |
 
 On Linux, live race data needs TSU started through TurboHUD: `TurboHUD --launch-option`

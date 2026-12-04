@@ -21,6 +21,10 @@ HOTKEY_PRESETS = {3: 1, 4: 2, 5: 3, 7: 4, 8: 5}
 # a letter on some keyboards (Polish l with a stroke), and a game's chat would switch move mode.
 HOTKEY_LOCK_BACKUP = 6
 LOCK_KEY, LOCK_KEY_BACKUP = 'Ctrl+Shift+L', 'Ctrl+Shift+F12'
+# The Standings' narrow view on or off (asked for by the user on 2026-12-04); S for Standings. Not
+# Tab, TSU's own key for its list: a system-wide shortcut takes its key from the game.
+HOTKEY_STANDINGS = 9
+STANDINGS_KEY = 'Ctrl+Shift+S'
 
 
 def choose_platform(environ=None, platform=sys.platform):

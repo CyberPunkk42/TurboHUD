@@ -267,6 +267,20 @@ class CommandLineTests(unittest.TestCase):
         self.assertEqual(app.tell_running(app.parse_args(['--preset', '2']), send), 0)
         self.assertEqual(sent, ['preset2'])
 
+    def test_the_standings_view_switches_in_the_running_turbohud(self):
+        # Asked for by the user on 2026-12-04: Ctrl+Shift+S, or this command where there are no shortcuts.
+        sent = []
+
+        def send(command):
+            sent.append(command)
+            return 'ok'
+
+        self.assertEqual(app.tell_running(app.parse_args(['--standings']), send), 0)
+        self.assertEqual(sent, ['standings'])
+        self.assertIn('standings', control.COMMANDS)
+        with self.assertRaises(SystemExit):
+            app.parse_args(['--standings', '--quit'])
+
     def test_only_presets_that_exist(self):
         with self.assertRaises(SystemExit):
             app.parse_args(['--preset', '6'])

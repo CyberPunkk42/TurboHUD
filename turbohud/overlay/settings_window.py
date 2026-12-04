@@ -66,7 +66,12 @@ CAMERA_CHOICES = (
 COLUMNS_PER_ROW = 4  # the standings' column switches in a row
 # Options that do something only with another on (reported by the user on 2026-11-20: Class and
 # Overall looked the same as Classes in the standings): greyed out, their tick kept, while it is off.
-NEEDS = {'column_class': 'classes', 'column_overall': 'classes'}
+NEEDS = {
+    'column_class': 'classes',
+    'column_overall': 'classes',
+    'narrow_class': 'classes',
+    'narrow_overall': 'classes',
+}
 NEEDS_TIP = 'Only in a race with classes: turn on Classes in the standings'
 UNUSABLE = '#5d7799'  # a greyed-out option's name: the move-mode panel's faint blue (PANEL_EMPTY)
 SYSTEM_FONT = 'System font'  # the font choice for the system's own font
@@ -284,17 +289,20 @@ class SettingsWindow(QWidget):
         sections = self._tab('Sections', 'Standings, nearby cars, the radar, flags and the other sections')
         standings = [key for key in GROUPS['standings'] if key in listed]
         column_keys = [key for key in listed if key.startswith('column_')]
+        narrow_keys = [key for key in listed if key.startswith('narrow_')]
         if standings or column_keys:
             sections.addWidget(self._heading('Standings'))
             self._boxes(sections, listed, standings)
             if column_keys:
-                # Rows of COLUMNS_PER_ROW, so the window keeps its width as columns are added.
+                # Rows of COLUMNS_PER_ROW, so the window keeps its width as columns are added. The
+                # narrow view's columns below, after its own on/off tick.
                 grid = QGridLayout()
                 grid.setHorizontalSpacing(14)
                 grid.addWidget(QLabel('Columns:'), 0, 0)
-                for index, key in enumerate(column_keys):
-                    row, place = divmod(index, COLUMNS_PER_ROW)
-                    grid.addWidget(self._box(key, *listed[key]), row, place + 1)
+                first = self._column_rows(grid, listed, column_keys, 0)
+                if narrow_keys and 'standings_narrow' in listed:
+                    grid.addWidget(self._box('standings_narrow', *listed['standings_narrow']), first, 0)
+                    self._column_rows(grid, listed, narrow_keys, first)
                 grid.setColumnStretch(COLUMNS_PER_ROW + 1, 1)
                 sections.addLayout(grid)
             self._follow_needs()
@@ -458,6 +466,14 @@ class SettingsWindow(QWidget):
             row.addWidget(label)
         row.addStretch()
         return row
+
+    def _column_rows(self, grid, listed, keys, first):
+        """The tick boxes `keys` in `grid`'s rows from `first`, COLUMNS_PER_ROW a row after its
+        label column; the row after them."""
+        for index, key in enumerate(keys):
+            row, place = divmod(index, COLUMNS_PER_ROW)
+            grid.addWidget(self._box(key, *listed[key]), first + row, place + 1)
+        return first + -(-len(keys) // COLUMNS_PER_ROW)
 
     @staticmethod
     def _heading(text):

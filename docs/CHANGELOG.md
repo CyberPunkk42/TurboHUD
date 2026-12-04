@@ -4,6 +4,18 @@ Every finished change, newest first: what changed, why, how it was checked and w
 Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-04: The Standings' narrow view (`feature/standings-narrow-view`), asked for by the user: with every column
+  shown the box is wide, so a second set of columns, ticked in a new row of Settings > Sections > Standings (Gap by
+  default; the place and the name always show), and Ctrl+Shift+S to switch between the two at any time, the box
+  refitted as for a column turned on or off. Not Tab, TSU's own key for its list: a system-wide shortcut takes its
+  key from the game, and both lists would show at once. On Windows and the Mac a system shortcut, on Hyprland one
+  more key in the live keymap (only where nothing else has it), elsewhere `--standings` on the command line; the
+  tick in the settings window everywhere. Event-driven like the other shortcuts: nothing runs between presses. The
+  view is kept in `settings.json` (`narrow_columns`, `standings_narrow`), the same for every preset (a preset keeps
+  the usual columns). Guides updated. Tests: the settings kept and read back, the columns of each view, the
+  command, the Hyprland keys (eight now), the settings window's row. All tests pass on Windows, Ruff clean;
+  TurboHUD run on Windows with a scratch settings folder and Ctrl+Shift+S pressed twice: narrow, then full, each
+  logged and saved. Not yet seen in a race, on the Mac or on Hyprland.
 - 2026-12-04: XInput's structure 32 bits wide in its packet number on every system (`fix/xinput-structure-size`):
   `dwPacketNumber` was a `c_ulong`, 32 bits on Windows but 64 on macOS and Linux, so `test_xinput`'s size check
   failed there (24 bytes, not 16). Now `c_uint32`, a DWORD everywhere; no change on Windows, where XInput runs. All

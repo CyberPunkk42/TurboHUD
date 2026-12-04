@@ -69,7 +69,7 @@ Fedora 36, SteamOS 3.5, Arch or newer) and TSU's native Linux version. The downl
 2. Start it: double-click `TurboHUD` in the unpacked `TurboHUD` folder, or in a terminal
    `./TurboHUD/TurboHUD`.
 3. On Hyprland (for example Omarchy) the shortcuts are the same as on Windows: while it
-   runs, TurboHUD adds Ctrl+Shift+L, Q and 1 to 5 to Hyprland's keys, only where nothing
+   runs, TurboHUD adds Ctrl+Shift+L, Q, S and 1 to 5 to Hyprland's keys, only where nothing
    else has them (Ctrl+Shift+F12 for move mode where Ctrl+Shift+L is taken), and takes them
    away at quit. No Hyprland file is changed; after a reload of Hyprland's settings they
    come back within a moment. Other desktops have no shortcuts in TurboHUD (Ctrl+Shift+L
@@ -85,6 +85,7 @@ Fedora 36, SteamOS 3.5, Arch or newer) and TSU's native Linux version. The downl
    | `TurboHUD --move` / `--lock` | move mode on / off |
    | `TurboHUD --settings` | open the settings window |
    | `TurboHUD --preset 1` | load layout preset 1 (or 2 to 5) |
+   | `TurboHUD --standings` | the Standings' narrow view on or off |
    | `TurboHUD --quit` | quit TurboHUD |
 
    Starting TurboHUD again while it runs opens no second copy: it switches the running
@@ -177,6 +178,7 @@ mode's preview race, and of each window and tab are in [docs/screenshots](docs/s
   `customization/fonts`, added with **Add font...** or **Fonts folder...**, also in move mode's **Text** tab), the size of all sections, the standings' columns, the
   warning times, the race reads a second, **Quit TurboHUD when TSU quits** and the on/off options
   (also under **Options** in the icon's menu).
+- **Ctrl+Shift+S** switches the Standings to their narrow view (the columns ticked for it in Settings) and back.
 - **Ctrl+Shift+Q** quits; on Windows and Hyprland **Ctrl+Shift+F12** is a spare for Ctrl+Shift+L.
 
 Where each section sits, its size, whether it shows, and the look are saved in
