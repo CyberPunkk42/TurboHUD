@@ -1486,6 +1486,41 @@ class LapTimesTests(unittest.TestCase):
         )
         self.assertEqual(rows[3].color, 'accent')
 
+    def last_colours(self, *players):
+        rows = race.lap_times_rows(list(players), clock=200_000)
+        return {row.text.split('. ')[1]: row.right_color for row in rows[1:]}
+
+    def test_the_last_lap_purple_green_or_yellow(self):
+        # Asked for by the user on 2026-12-04: purple the race's fastest, green one's own best, else
+        # yellow (the accent); white before the first lap.
+        fast = player('Fast', [lap(0), lap(40_000), lap(78_000, count=1)], laps=2)  # 4.0, then 3.8 s
+        best = player('Best', [lap(0), lap(42_000), lap(81_000, count=1)], laps=2)  # 4.2, then 3.9 s
+        slow = player('Slow', [lap(0), lap(39_000), lap(80_000, count=1)], laps=2)  # 3.9, then 4.1 s
+        fresh = player('Fresh', [lap(0, count=2)], laps=0)
+        self.assertEqual(
+            self.last_colours(fast, best, slow, fresh),
+            {
+                'Fast': race.SESSION_BEST_COLOR,
+                'Best': race.PERSONAL_BEST_COLOR,
+                'Slow': 'accent',
+                'Fresh': 'text',
+            },
+        )
+
+    def test_a_purple_last_lap_turns_green_once_someone_is_faster(self):
+        first = player('First', [lap(0), lap(40_000, count=1)], laps=1)
+        self.assertEqual(self.last_colours(first), {'First': race.SESSION_BEST_COLOR})  # alone: purple
+        faster = player('Faster', [lap(0), lap(39_000, count=1)], laps=1)
+        self.assertEqual(
+            self.last_colours(first, faster),
+            {'Faster': race.SESSION_BEST_COLOR, 'First': race.PERSONAL_BEST_COLOR},
+        )
+
+    def test_a_lap_as_fast_as_ones_best_is_no_improvement(self):
+        same = player('Same', [lap(0), lap(40_000), lap(80_000, count=1)], laps=2)
+        other = player('Other', [lap(0), lap(39_000, count=1)], laps=1)
+        self.assertEqual(self.last_colours(same, other)['Same'], 'accent')
+
     def fastest_names(self, **options):
         me = player('Me', [lap(0), lap(42_000), lap(80_000, count=2)], laps=2, local=True)
         ahead = player('Ahead', [lap(0), lap(39_000), lap(78_000, count=3)], laps=2)

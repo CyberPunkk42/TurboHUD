@@ -44,7 +44,8 @@ class Gamepad(ctypes.Structure):
 class State(ctypes.Structure):
     """XINPUT_STATE."""
 
-    _fields_ = [('dwPacketNumber', ctypes.c_ulong), ('Gamepad', Gamepad)]
+    # A DWORD: 32 bits. Not c_ulong, which is 64 bits on macOS and Linux (where the tests run too).
+    _fields_ = [('dwPacketNumber', ctypes.c_uint32), ('Gamepad', Gamepad)]
 
 
 def load_library():
