@@ -622,7 +622,7 @@ def run(args, folder):
     from turbohud.core.race import SessionPresets, StandingsRoom
 
     session_presets = SessionPresets()  # the preset each kind of event loads this session
-    standings_room = StandingsRoom()  # the Standings' optional columns the event in view uses
+    standings_room = StandingsRoom()  # what the Standings' optional columns need to know of the drivers
     if live is not None:
         from turbohud.core.battle import Battles
         from turbohud.core.leader import LeadChanges
@@ -692,7 +692,7 @@ def run(args, folder):
                 log.info('the session is over: presets as Load by itself has them again')
             mode = event_modes.began(snapshot, time.monotonic())
             if mode is not None:
-                standings_room.reset()  # its rows, read below, give the room back where they use it
+                standings_room.reset()  # its drivers, read below, set the room afresh
                 session_presets.began(mode)
                 QTimer.singleShot(0, lambda: preset_for_mode(mode))  # after this read is shown
             track_map.others = settings.map_others
@@ -880,13 +880,11 @@ def run(args, folder):
         """The standings' window made for the columns shown (race.standings_section), its line
         spacing kept."""
         base = next(section for section in layout if section.name == 'laptimes')
-        # Each view its own room (StandingsRoom): the narrow and the full view, and any columns ticked.
-        standings_room.switch((standings_columns(settings), settings.clan_tags, settings.classes))
-        made = standings_section(
-            base, standings_columns(settings), settings.clan_tags, settings.classes, standings_room.used
-        )
+        columns = standings_columns(settings)
+        used = standings_room.used(columns, settings.clan_tags)  # the view shown, from the drivers
+        made = standings_section(base, columns, settings.clan_tags, settings.classes, used)
         window.section = replace(made, spacing=window.section.spacing)
-        window.room = standings_room.used  # what its box was made for (fit_standings_room)
+        window.room = used  # what its box was made for (fit_standings_room)
 
     def with_nearby(window):
         """Nearby cars' window made for its short list or its long one (hud.players_section),
@@ -1414,19 +1412,19 @@ def run(args, folder):
         resize_sections({'laptimes': fitted(window, keep_width=False)})
         window.update()
 
-    def fit_standings_room(rows):
-        """The Standings' box refitted where the event in view uses other optional columns (a clan
-        tag, the overall place) than it was made for: before these rows are drawn, so no row is
+    def fit_standings_room(facts):
+        """The Standings' box refitted where the drivers now need other optional columns (a clan
+        tag, the overall place) than it was made for: before their rows are drawn, so no row is
         drawn in a box too narrow for it. Within an event only wider (StandingsRoom)."""
-        standings_room.seen(rows)
+        standings_room.seen(facts)
         window = windows.get('laptimes')
-        if window is None or getattr(window, 'room', None) == standings_room.used:
+        if window is None:
+            return
+        used = standings_room.used(standings_columns(settings), settings.clan_tags)
+        if getattr(window, 'room', None) == used:
             return
         refit_standings()
-        log.info(
-            'standings: room for %s',
-            ', '.join(sorted(standings_room.used)) or 'no clan tag nor overall place',
-        )
+        log.info('standings: room for %s', ', '.join(sorted(used)) or 'no clan tag nor overall place')
 
     def set_classes(shown):
         nonlocal settings
@@ -2778,7 +2776,7 @@ def run(args, folder):
             relearn_available()  # a race may start or end while the panel is open
             if 'lap' not in current and live is not None:
                 current = {**preview(), **current}  # no race: the preview race, to place the sections by
-        fit_standings_room(current.get('laptimes', []))
+        fit_standings_room(current.pop('standingsfacts', None))  # not a section: facts for its box
         together = flags_combined(current)
         if live is not None:
             text = tray_text(status_text(live.snapshot()), live.warning() or shortcut_note)
