@@ -4,15 +4,18 @@ Every finished change, newest first: what changed, why, how it was checked and w
 Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-04: XInput's structure 32 bits wide in its packet number on every system (`fix/xinput-structure-size`):
+  `dwPacketNumber` was a `c_ulong`, 32 bits on Windows but 64 on macOS and Linux, so `test_xinput`'s size check
+  failed there (24 bytes, not 16). Now `c_uint32`, a DWORD everywhere; no change on Windows, where XInput runs. All
+  tests pass on the Mac; Ruff clean.
 - 2026-12-04: Lap colours in the Standings and the Current lap (`feature/lap-colours`), asked for by the user. The
   Standings' Last lap column is purple while it is the fastest lap of the race (or class), green when it is the
   driver's own best, yellow (the accent) when slower than their best; it holds until that driver's next lap, and a
   purple lap turns green at once when someone goes faster, as the sectors do. The Current lap now counts in white
   (yellow before) and, for 6 s after the start line (`LAP_FLASH`, as the track map), holds the lap just ended in its
   colour (purple, green or yellow). Alone, or first to finish a lap, the first lap is purple. Guides and tooltips
-  updated. Tests for both; all tests pass on the Mac but `test_xinput`'s structure size (24 bytes there, 16 on
-  Windows: `c_ulong`, from `feature/stick-steering`, not this branch); Ruff clean. Not yet seen in a race.
-
+  updated. Tests for both; all tests pass on the Mac (with `fix/xinput-structure-size`); Ruff clean. Not yet seen
+  in a race.
 - 2026-11-29: The pedal bars swapped (`feature/brake-left`), asked for by the user: the brake bar on the left and
   the throttle bar on the right of the speed, in the order of the pedals under the feet, as sim racing HUDs have
   them (the other way round before). For everyone, no option; players see the bars change sides after updating.
