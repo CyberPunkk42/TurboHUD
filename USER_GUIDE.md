@@ -148,7 +148,11 @@ place and the name always show; every other column can be turned off under **Set
 A heading row names the columns (**Driver**, **Ovr**, **Gap**, **Best**, **Last**). Your own
 row is in the highlight colour. With more than 20 drivers it shows the leader and the
 drivers around you. Every column keeps room for its widest entry, so a pit stop, a penalty
-or a DNF never moves the others, and the box is only as wide as the columns you show.
+or a DNF never moves the others, and the box is only as wide as the columns you show. The
+clan tag and overall place columns get room only when someone in the race has one: in a
+race without clan tags the box ends right after its last column. If a driver with a tag
+joins, the box widens once, to the right, and stays that wide until the next race, so it
+never goes back and forth.
 **Ctrl+Shift+S** switches it to its **narrow view**, with only the columns you ticked for that
 (by default the place, the name and the gap), and back, at any time, also during a race: a
 short list while you drive, the long one when you want to see more. It stays as you left it

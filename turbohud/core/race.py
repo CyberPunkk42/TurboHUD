@@ -2636,6 +2636,73 @@ def on_grid(snapshot, now=None):
     return now is None or now - snapshot.moved_at < STILL_SECONDS
 
 
+class StandingsRoom:
+    """Room in the Standings for its two optional columns, the clan tag (or class code) and the
+    overall place, only where the event in view has something for them (reported by the user on
+    2026-12-04: without clan tags the box was wider than its last column, as if broken). It keeps
+    facts about the drivers (standings_facts), not the rows on the screen, so every view (the
+    narrow one and the full one) knows them at once and a switch fits in one step.
+
+    Within an event the facts only grow: a tagged driver who joins widens the box once, to the
+    right, and it stays so when they leave, so it never goes back and forth; the next event
+    starts afresh once its drivers are read. The other columns keep room for their widest text
+    whatever the rows hold, so a name, a lap time or a pit stop moves nothing."""
+
+    def __init__(self):
+        self.facts = frozenset()
+        self.stale = False  # a new event whose drivers are not read yet
+
+    def reset(self):
+        """A new event: its first drivers set the facts afresh (fewer too). Until they come the box
+        keeps its width, so it does not shrink for an empty list and grow back."""
+        self.stale = True
+
+    def seen(self, facts):
+        """Note `facts` (standings_facts of the drivers now; None where there are none); True when
+        the facts changed."""
+        if facts is None:
+            return False
+        if self.stale:
+            self.stale = False
+            changed, self.facts = facts != self.facts, facts
+            return changed
+        if facts <= self.facts:
+            return False
+        self.facts = self.facts | facts
+        return True
+
+    def used(self, columns, clan_tags=True):
+        """The optional columns ('tag', 'overall') a view showing `columns` needs room for, as
+        lap_times_rows fills them: the overall place in a race with classes; the tag column with a
+        driver in a class and the Class code column, or a driver of no class with a clan tag and
+        the clan tags shown."""
+        used = set()
+        if 'classes' in self.facts and 'overall' in columns:
+            used.add('overall')
+        if ('classed' in self.facts and 'class' in columns) or ('tagged' in self.facts and clan_tags):
+            used.add('tag')
+        return frozenset(used)
+
+
+def standings_facts(players, order, class_tags=()):
+    """What the Standings' optional columns need to know of the drivers shown (StandingsRoom):
+    'classes' in a race with classes, 'classed' with a driver shown in a class, 'tagged' with a
+    driver shown of no class who has a clan tag. Whatever the columns shown, so each view can
+    tell from them."""
+    order = list(ranked(players) if order is None else order)
+    classes = car_classes(order, class_tags)
+    facts = {'classes'} if classes else set()
+    if classes:
+        order, _places = by_class(order, classes)
+    for _position, player in shown_players(players, MAX_LAP_TIME_ROWS, order):
+        group = classes.get(id(player))
+        if group is not None and group != OTHER_CLASS:
+            facts.add('classed')
+        elif (player.tag or '').strip():
+            facts.add('tagged')
+    return frozenset(facts)
+
+
 class RaceStarts:
     """Tells once when a race the player drives begins: the grid is set and its clock starts
     (on_grid turns on), not in a replay nor while spectating. Move mode then ends by itself
@@ -2870,6 +2937,7 @@ def race_sections(
         )
         cuts = shortcuts.left(state) if shortcuts is not None else None
         jumped = shortcuts.jump_starts(state) if shortcuts is not None else frozenset()
+        sections['standingsfacts'] = standings_facts(state.players, order, class_tags)
         sections['laptimes'] = lap_times_rows(
             state.players,
             order,
@@ -2960,6 +3028,7 @@ def _watching_sections(
         sections['players'] = players_rows(
             state.players, order, state.clock, state.gates, watching=True, retired=retired, short=nearby_short
         )
+        sections['standingsfacts'] = standings_facts(state.players, order, class_tags)
         sections['laptimes'] = lap_times_rows(
             state.players,
             order,
@@ -4480,15 +4549,16 @@ def _only_columns(row, columns):
     return dataclasses.replace(row, **changes) if changes else row
 
 
-def standings_section(section, columns=LAP_COLUMNS, clan_tags=True, classes=True):
+def standings_section(section, columns=LAP_COLUMNS, clan_tags=True, classes=True, used=None):
     """The standings section (hud.RACE_SECTIONS' laptimes) made for the columns the player
     shows, so its box is only as wide as those need (asked for by the user on 2026-11-15:
     unticking a column left its room). Without classes no overall place; without classes and
-    clan tags no tag column."""
+    clan tags no tag column. `used`: the optional columns (StandingsRoom.OPTIONAL) the event in
+    view has; the others get no room either (None: room for all)."""
     drop = {}
-    if not classes or 'overall' not in columns:
+    if not classes or 'overall' not in columns or (used is not None and 'overall' not in used):
         drop['overall'] = ''
-    if not clan_tags and not (classes and 'class' in columns):
+    if (not clan_tags and not (classes and 'class' in columns)) or (used is not None and 'tag' not in used):
         drop['tag'] = ''
     samples = tuple(
         tuple(

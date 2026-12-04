@@ -3532,7 +3532,9 @@ class WatchingTests(unittest.TestCase):
 
     def test_shows_the_race_and_nothing_of_a_car(self):
         sections = race.race_sections(self.watched(), 100.0)
-        self.assertEqual(sorted(sections), ['lap', 'laptimes', 'players'])
+        self.assertEqual(
+            sorted(sections), ['lap', 'laptimes', 'players', 'standingsfacts']
+        )  # facts: the Standings' box
 
     def test_the_title_says_so_with_the_leaders_lap(self):
         rows = race.race_sections(self.watched(), 100.0)['lap']

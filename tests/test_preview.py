@@ -1,5 +1,7 @@
 """Move mode's preview race at Laguna Seca (turbohud.core.preview)."""
 
+import dataclasses
+import itertools
 import sys
 import unittest
 from pathlib import Path
@@ -163,6 +165,115 @@ class StandingsSectionTests(unittest.TestCase):
         self.assertTrue(all(not row.tag for row in rows))
         rows = race.standings_section(self.base, clan_tags=False, classes=True).samples[0]
         self.assertTrue(any(row.tag for row in rows))  # in a race with classes, the class goes there
+
+    def test_columns_the_event_does_not_use_get_no_room(self):
+        # Reported by the user on 2026-12-04: without clan tags the box was wider than its last column.
+        from turbohud.core.hud import MARGIN, hud_lines, snug_width, unused_dropped
+
+        def measure(text, size):
+            return len(text) * size * 0.6
+
+        for columns in (('gap',), ('flag', 'lap', 'tyre', 'gap', 'best', 'current', 'class', 'overall')):
+            with self.subTest(columns=columns):
+                every = race.standings_section(self.base, columns)
+                fitted = race.standings_section(self.base, columns, used=frozenset())
+                self.assertTrue(all(not row.tag and not row.overall for row in fitted.samples[0]))
+                self.assertLess(self.width(fitted), self.width(every))
+                # Drawn as a race without tags is (draw_hud): the text ends at the box's right edge.
+                reserve = hud_lines(every.samples[0], 1.0)
+                live = [dataclasses.replace(line, tag='', overall='') for line in reserve]
+                drawn = snug_width(live, unused_dropped(live, reserve), 10_000, MARGIN, measure)
+                self.assertAlmostEqual(drawn, self.width(fitted), delta=1)  # the box in whole pixels
+        tagged = race.standings_section(self.base, used=frozenset({'tag'})).samples[0]
+        self.assertTrue(any(row.tag for row in tagged))
+        self.assertTrue(all(not row.overall for row in tagged))
+
+
+class StandingsRoomTests(unittest.TestCase):
+    """The Standings' room for a clan tag and the overall place: only what the drivers need, the same
+    for every view, and within an event only ever wider, so the box never goes back and forth
+    (reported by the user on 2026-12-04)."""
+
+    FULL = race.LAP_COLUMNS
+    NARROW = ('flag', 'gap', 'best', 'current')
+
+    @staticmethod
+    def driver(name, tag='', car='Car A'):
+        return race.PlayerState(name, 0, 0, ((0,),), tag=tag, car=car)
+
+    def test_it_grows_once_and_stays_within_an_event(self):
+        room = race.StandingsRoom()
+        self.assertFalse(room.seen(frozenset()))  # no tags: no room for them
+        self.assertEqual(room.used(self.FULL), frozenset())
+        self.assertTrue(room.seen(frozenset({'tagged'})))  # a tagged driver joins: wider once
+        self.assertFalse(room.seen(frozenset({'tagged'})))  # another one: nothing changes
+        self.assertFalse(room.seen(frozenset()))  # they leave: it stays as wide
+        self.assertEqual(room.used(self.FULL), {'tag'})
+
+    def test_every_view_knows_at_once_so_a_switch_is_one_step(self):
+        room = race.StandingsRoom()
+        room.seen(frozenset({'tagged'}))  # joined while the full view showed
+        self.assertEqual(room.used(self.FULL), {'tag'})
+        self.assertEqual(room.used(self.NARROW), {'tag'})  # the narrow view has its room already
+        self.assertEqual(room.used(self.NARROW, clan_tags=False), frozenset())
+
+    def test_a_view_without_the_class_columns_gives_them_no_room(self):
+        # Reported in move mode: the full view's classes made the narrow view, which shows none, as wide.
+        room = race.StandingsRoom()
+        room.seen(frozenset({'classes', 'classed'}))
+        self.assertEqual(room.used(self.FULL), {'tag', 'overall'})
+        self.assertEqual(room.used(self.NARROW), frozenset())
+
+    def test_a_new_event_waits_for_its_drivers_then_fits_once(self):
+        room = race.StandingsRoom()
+        room.seen(frozenset({'tagged', 'classes'}))
+        room.reset()
+        self.assertFalse(room.seen(None))  # nothing read yet: the box keeps its width
+        self.assertEqual(room.used(self.FULL), {'tag', 'overall'})
+        self.assertTrue(room.seen(frozenset()))  # its drivers have no tags: narrower, once
+        self.assertEqual(room.used(self.FULL), frozenset())
+        self.assertTrue(room.seen(frozenset({'tagged'})))  # and from now on only wider again
+
+    def test_a_new_event_like_the_last_changes_nothing(self):
+        room = race.StandingsRoom()
+        room.seen(frozenset({'tagged'}))
+        room.reset()
+        self.assertFalse(room.seen(frozenset({'tagged'})))
+
+    def test_the_facts_of_the_drivers(self):
+        plain = [self.driver('A'), self.driver('B')]
+        self.assertEqual(race.standings_facts(plain, None), frozenset())
+        tagged = [self.driver('A', 'ABC'), self.driver('B')]
+        self.assertEqual(race.standings_facts(tagged, None), {'tagged'})
+        self.assertEqual(race.standings_facts([self.driver('A', '  ')], None), frozenset())
+        classes = ('GT3', 'GT4')
+        multi = [self.driver('A', 'GT3', 'Car A'), self.driver('B', 'GT4', 'Car B')]
+        self.assertEqual(race.standings_facts(multi, None, classes), {'classes', 'classed'})
+
+    def test_the_room_is_exactly_what_the_rows_fill(self):
+        """Whatever the drivers, columns and options: room for a column only where a row has it."""
+        classes = ('GT3', 'GT4')
+        fields = {
+            'no tags': [self.driver('A'), self.driver('B')],
+            'a tag': [self.driver('A', 'ABC'), self.driver('B')],
+            'classes': [self.driver('A', 'GT3', 'Car A'), self.driver('B', 'GT4', 'Car B')],
+            'classes and a team tag': [
+                self.driver('A', 'GT3', 'Car A'),
+                self.driver('B', 'GT4', 'Car B'),
+                self.driver('C', 'FTR', 'Car C'),
+            ],
+        }
+        column_sets = (self.FULL, self.NARROW, ('gap', 'class'), ('overall',), ())
+        for (label, players), columns, clan_tags, by_class in itertools.product(
+            fields.items(), column_sets, (True, False), (True, False)
+        ):
+            with self.subTest(field=label, columns=columns, clan_tags=clan_tags, classes=by_class):
+                tags = classes if by_class else ()
+                rows = race.lap_times_rows(players, class_tags=tags, clan_tags=clan_tags, columns=columns)
+                filled = {name for name in ('tag', 'overall') if any(getattr(row, name) for row in rows)}
+                room = race.StandingsRoom()
+                room.seen(race.standings_facts(players, None, tags))
+                self.assertEqual(room.used(columns, clan_tags), filled)
 
 
 class NameFieldTests(unittest.TestCase):
