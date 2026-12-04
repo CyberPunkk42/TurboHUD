@@ -4,6 +4,8 @@ Every finished change, newest first: what changed, why, how it was checked and w
 Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-05: `RESUME.md` brought up to date (`docs/resume-pit-in-gap`): the pit stop in the Gap and the Gap's own
+  colour added to its current state, and the state's date moved on. Docs only.
 - 2026-12-04: A pit stop in the Standings' Gap (`feature/pit-in-gap`), asked for by the user: with only the names,
   the Gap and the Last lap shown, the time from pit entry to exit had nowhere to go (it took the Best lap's place,
   and a single lap column showed only one of the two times). Now, as F1's timing screens do, the Gap shows PIT and
