@@ -2643,32 +2643,49 @@ class StandingsRoom:
     an event it only grows: a tagged driver who joins widens the box once, to the right, and it
     stays so when they leave, so it never goes back and forth; the next event starts afresh.
     The other columns keep room for their widest text whatever the rows hold, so a name, a lap
-    time or a pit stop moves nothing."""
+    time or a pit stop moves nothing.
+
+    Each view (the columns shown, as the narrow view and the full one have their own) keeps its
+    own room: the full view's clan tags made the narrow view, which shows none, as wide (reported
+    by the user on 2026-12-04, in move mode). A view switched to fits its own columns, as a
+    column ticked does."""
 
     OPTIONAL = ('tag', 'overall')
 
     def __init__(self):
-        self.used = frozenset()
-        self.fresh = False  # a new event whose drivers are not read yet
+        self.rooms = {}  # view -> the optional columns it uses
+        self.view = None  # the view shown (switch)
+        self.stale = set()  # views whose room is the event before's: their drivers not read yet
+
+    @property
+    def used(self):
+        """The optional columns the view shown uses."""
+        return self.rooms.get(self.view, frozenset())
+
+    def switch(self, view):
+        """Another view shown: any value that tells the views apart (the columns shown)."""
+        self.view = view
 
     def reset(self):
-        """A new event: its first rows with drivers set the room afresh (narrower too). Until they
-        come the box keeps its width, so it does not shrink for an empty list and grow back."""
-        self.fresh = True
+        """A new event: in each view its first rows with drivers set the room afresh (narrower
+        too). Until they come the box keeps its width, so it does not shrink for an empty list
+        and grow back."""
+        self.stale = set(self.rooms)
 
     def seen(self, rows):
         """Note the optional columns `rows` (the Standings' rows shown, the heading first) use; True
         when the room changed."""
         found = frozenset(name for name in self.OPTIONAL if any(getattr(row, name, '') for row in rows))
-        if self.fresh:
+        if self.view in self.stale:
             if len(rows) <= 1:  # the heading alone: no drivers read yet
                 return False
-            self.fresh = False
-            changed, self.used = found != self.used, found
+            self.stale.discard(self.view)
+            changed = found != self.used
+            self.rooms[self.view] = found
             return changed
         if found <= self.used:
             return False
-        self.used = self.used | found
+        self.rooms[self.view] = self.used | found
         return True
 
 

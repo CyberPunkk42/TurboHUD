@@ -230,6 +230,20 @@ class StandingsRoomTests(unittest.TestCase):
         self.assertEqual(room.used, frozenset())
         self.assertTrue(room.seen(self.rows('', 'ABC')))  # and from now on only wider again
 
+    def test_each_view_has_its_own_room(self):
+        # Reported by the user on 2026-12-04, in move mode: the full view's tags made the narrow view,
+        # which shows none, as wide.
+        room = race.StandingsRoom()
+        room.switch('full')
+        room.seen(self.rows('ABC', overall='P1'))
+        room.switch('narrow')
+        self.assertEqual(room.used, frozenset())  # its box fits its own columns
+        self.assertFalse(room.seen(self.rows('', '')))
+        room.switch('full')
+        self.assertEqual(room.used, {'tag', 'overall'})  # back: as wide as before, no second step
+        room.switch('narrow')
+        self.assertEqual(room.used, frozenset())
+
     def test_a_new_event_like_the_last_changes_nothing(self):
         room = race.StandingsRoom()
         room.seen(self.rows('ABC'))

@@ -880,6 +880,8 @@ def run(args, folder):
         """The standings' window made for the columns shown (race.standings_section), its line
         spacing kept."""
         base = next(section for section in layout if section.name == 'laptimes')
+        # Each view its own room (StandingsRoom): the narrow and the full view, and any columns ticked.
+        standings_room.switch((standings_columns(settings), settings.clan_tags, settings.classes))
         made = standings_section(
             base, standings_columns(settings), settings.clan_tags, settings.classes, standings_room.used
         )
