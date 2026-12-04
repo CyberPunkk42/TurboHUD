@@ -4478,6 +4478,7 @@ def lap_times_rows(
                 retired, player.name
             )  # DNF, DSQ or AFK (Retirements), in the Last lap's place
         holds_fastest = best is not None and best == fastest.get(group)
+        pit = _pit_columns(player, columns, timed, plain_pit, bracket) if not cut_text else None
         name_color = 'accent' if player.local else 'text'
         if watching and holds_fastest and 'best' not in columns:  # in the pits too: still theirs
             name_color = SESSION_BEST_COLOR
@@ -4488,14 +4489,10 @@ def lap_times_rows(
                 name_color,
                 before=f'L{player_lap_number(player)}',
                 flag=flag_code(player.flag) or flag_text(player.flag),
-                middle=_pit_time(player) if timed else format_time(best),
-                middle_color='lift' if timed else SESSION_BEST_COLOR if holds_fastest else 'text',
-                right=cut_text if cut_text else 'PIT' if plain_pit else bracket or time_now,
-                right_color=SHORTCUT_COLOR
-                if cut_text
-                else 'lift'
-                if plain_pit or bracket
-                else _last_lap_colour(laps_done, fastest.get(group)),
+                middle=format_time(best),
+                middle_color=SESSION_BEST_COLOR if holds_fastest else 'text',
+                right=cut_text or time_now,
+                right_color=SHORTCUT_COLOR if cut_text else _last_lap_colour(laps_done, fastest.get(group)),
                 rule=rule,
                 rule_color=colors.get(group, '') if rule else '',
                 overall=f'P{overall[id(player)]}' if overall and show_overall else '',
@@ -4505,7 +4502,39 @@ def lap_times_rows(
                 **_tyre_column(player, compounds, wet),
             )
         )
+        if pit:
+            rows[-1] = dataclasses.replace(rows[-1], **pit)
     return [_only_columns(row, columns) for row in rows]
+
+
+def _pit_columns(player, columns, timed, plain_pit, bracket):
+    """The Standings' columns a pit stop fills, as Row fields; None when not in the pits.
+
+    With the Gap shown (asked for by the user on 2026-12-04), as F1's timing screens do: the Gap
+    says PIT, then the time from pit entry to exit (PIT 23.4); the Last lap the time standing in the
+    box in brackets; the Best lap stays the best lap. Without the Gap: the Best lap the pit-lane
+    time and the Last lap the brackets, as before; with only one of them, both in that one, compact
+    (23.4 (4.2)), so a driver showing only the names and one lap still sees the whole stop."""
+    if not (timed or plain_pit):  # neither once finished
+        return None
+    if 'gap' in columns:
+        lead = f'PIT {player.pit_seconds:.1f}' if timed else 'PIT'
+        fields = {'lead': lead, 'lead_color': 'lift'}
+        if bracket:
+            fields.update(right=bracket, right_color='lift')
+        return fields
+    if ('best' in columns) != ('current' in columns):  # one lap column: both times there
+        if timed and player.pit_stopped >= PIT_STOP_LEAST:
+            text = f'{player.pit_seconds:.1f} ({player.pit_stopped:.1f})'
+        else:
+            text = _pit_time(player) if timed else 'PIT'
+        return {'middle': text, 'middle_color': 'lift', 'right': text, 'right_color': 'lift'}
+    fields = {'middle': _pit_time(player), 'middle_color': 'lift'} if timed else {}
+    if plain_pit:
+        fields.update(right='PIT', right_color='lift')
+    elif bracket:
+        fields.update(right=bracket, right_color='lift')
+    return fields
 
 
 def _last_lap_colour(laps, fastest):
@@ -4568,7 +4597,22 @@ def standings_section(section, columns=LAP_COLUMNS, clan_tags=True, classes=True
         )
         for sample in section.samples
     )
+    if 'gap' not in columns and ('best' in columns) != ('current' in columns):
+        # One lap column and no Gap: a pit stop's two times there (_pit_columns), its room kept.
+        samples = tuple(_with_compact_pit(sample) for sample in samples)
     return dataclasses.replace(section, samples=samples)
+
+
+COMPACT_PIT_SAMPLE = '00.0 (0.0)'  # the widest of a pit stop's two times in one column
+
+
+def _with_compact_pit(sample):
+    """A sample whose third row (its second driver) has the compact pit times in its lap column."""
+    if len(sample) < 3:
+        return sample
+    row = sample[2]
+    pit = dataclasses.replace(row, middle=COMPACT_PIT_SAMPLE, middle_color='text')
+    return (*sample[:2], pit, *sample[3:])
 
 
 def _sample_fastest(row, columns):

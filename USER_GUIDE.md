@@ -129,7 +129,9 @@ place and the name always show; every other column can be turned off under **Set
 - the lap each driver is on (`L3`)
 - the gap to the leader (`+7.231`, or `+1 L` a lap or more behind; nothing for the leader
   and for a car out of the race). In a race with classes, the gap to that class's leader.
-  In white, yours in yellow; never purple, even beside the purple name of the fastest lap's holder
+  In white, yours in yellow; never purple, even beside the purple name of the fastest lap's holder.
+  During a pit stop, and for a few seconds after the exit, it shows the pit stop instead, in
+  yellow, as F1's timing screens do: **PIT**, then the time from pit entry to pit exit (`PIT 23.4`)
 - the tire compound as a letter in a coloured ring, as in F1: **S** red, **M** yellow,
   **H** white; on a wet track (one whose name has `(WET)`, `(RW)`, `(QW)` or `(W)`) every
   car shows a blue **W**
@@ -140,12 +142,16 @@ place and the name always show; every other column can be turned off under **Set
 - the last lap, coloured until that driver's next lap: purple for the fastest lap in the race
   (or in the class), green for the driver's own best, yellow when slower than their best. A
   purple lap turns green as soon as someone else goes faster, as the sector bars do. Instead
-  of the last lap: **PIT** while in the pits, then the time from pit entry to pit
-  exit with the time standing in the box in brackets; an orange **CUT** with the seconds
+  of the last lap: in yellow, the time standing in the box in brackets (`(4.20s)`) once the car
+  has stood; an orange **CUT** with the seconds
   left while TSU slows that driver for a shortcut; an orange **JUMP** for a false start; in
   orange too, **DNF** for a driver who retired (`/retire` in TSU's chat), **DSQ** for one TSU
   disqualified, and **AFK** for one slower than 10 km/h for over a minute, on the track or
   standing in the pits (gone as soon as they go faster than 10 km/h). DNF and DSQ are TSU's own marks on the car, not a guess.
+Without the **Gap** column, a pit stop shows as before: **PIT** and the pit-lane time
+(`PIT 23.4s`) in the best lap's place, the time standing in brackets in the last lap's. With only
+one of **Best** and **Last** (and no **Gap**), that one column shows both times, as `23.4 (4.2)`
+(or `PIT 23.4s` before the car has stood), so you never lose the stop whatever columns you show.
 A heading row names the columns (**Driver**, **Ovr**, **Gap**, **Best**, **Last**). Your own
 row is in the highlight colour. With more than 20 drivers it shows the leader and the
 drivers around you. Every column keeps room for its widest entry, so a pit stop, a penalty

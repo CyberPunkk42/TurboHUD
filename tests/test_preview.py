@@ -57,8 +57,8 @@ class PreviewTests(unittest.TestCase):
         # So the columns' room is seen filled (asked for by the user on 2026-11-15).
         rows = {row.text.split('. ', 1)[1]: row for row in self.sections['laptimes'][1:]}
         pitted = rows[preview.NAMES[preview.PITTED]]
-        self.assertEqual((pitted.middle, pitted.right), ('PIT 24.6s', '(8.20s)'))
-        self.assertEqual(rows[preview.NAMES[preview.IN_PIT]].right, 'PIT')
+        self.assertEqual((pitted.lead, pitted.right), ('PIT 24.6', '(8.20s)'))  # the Gap's place: 2026-12-04
+        self.assertEqual(rows[preview.NAMES[preview.IN_PIT]].lead, 'PIT')
         self.assertEqual(rows[preview.NAMES[preview.CUT]].right, 'CUT 2.4s')
         self.assertEqual(rows[preview.NAMES[preview.RETIRED]].right, race.DNF_TEXT)
 
@@ -165,6 +165,16 @@ class StandingsSectionTests(unittest.TestCase):
         self.assertTrue(all(not row.tag for row in rows))
         rows = race.standings_section(self.base, clan_tags=False, classes=True).samples[0]
         self.assertTrue(any(row.tag for row in rows))  # in a race with classes, the class goes there
+
+    def test_room_for_a_pit_stop_wherever_it_shows(self):
+        # Asked for by the user on 2026-12-04: so a pit stop moves no column.
+        rows = race.standings_section(self.base).samples[0]
+        self.assertIn('PIT 00.0', [row.lead for row in rows])  # in the Gap
+        for columns in (('current',), ('best',)):
+            rows = race.standings_section(self.base, columns).samples[0]
+            self.assertIn(race.COMPACT_PIT_SAMPLE, [row.middle for row in rows])  # one lap column: both
+        rows = race.standings_section(self.base, ('gap', 'current')).samples[0]
+        self.assertNotIn(race.COMPACT_PIT_SAMPLE, [row.middle for row in rows])  # the Gap has it
 
     def test_columns_the_event_does_not_use_get_no_room(self):
         # Reported by the user on 2026-12-04: without clan tags the box was wider than its last column.

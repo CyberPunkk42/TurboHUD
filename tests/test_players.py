@@ -329,8 +329,16 @@ class PitStopTests(unittest.TestCase):
 
 
 class LapTimesPitAndLapTests(unittest.TestCase):
-    def row(self, car):
-        return race.lap_times_rows([car], clock=50_000)[1]
+    def row(self, car, columns=race.LAP_COLUMNS):
+        return race.lap_times_rows([car], clock=50_000, columns=columns)[1]
+
+    @staticmethod
+    def pitted(stood=12.034, seconds=24.5):
+        return dataclasses.replace(
+            player('Me', [lap(0), lap(40_000)], laps=1, local=True, in_pit=True),
+            pit_seconds=seconds,
+            pit_stopped=stood,
+        )
 
     def test_each_driver_shows_the_lap_it_is_on(self):
         car = player('Me', [lap(0), lap(40_000), lap(80_000)], laps=2, local=True)
@@ -341,21 +349,45 @@ class LapTimesPitAndLapTests(unittest.TestCase):
         self.assertEqual((self.row(car).before, self.row(car).right), ('L2', '0:04.000'))  # its last lap
 
     def test_the_timers_stand_in_the_columns_while_they_show(self):
-        car = dataclasses.replace(
-            player('Me', [lap(0)], laps=0, local=True, in_pit=True), pit_seconds=24.5, pit_stopped=12.034
-        )
-        row = self.row(car)
-        self.assertEqual((row.middle, row.middle_color), ('PIT 24.5s', 'lift'))
+        # Asked for by the user on 2026-12-04, as F1's timing screens: the pit-lane time in the Gap, the
+        # time standing in the Last lap, and the Best lap stays the best lap.
+        row = self.row(self.pitted())
+        self.assertEqual((row.lead, row.lead_color), ('PIT 24.5', 'lift'))
         self.assertEqual((row.right, row.right_color), ('(12.03s)', 'lift'))
+        self.assertEqual((row.middle, row.middle_color), ('0:04.000', race.SESSION_BEST_COLOR))
+
+    def test_names_gap_and_last_show_the_whole_stop(self):
+        row = self.row(self.pitted(), ('gap', 'current'))
+        self.assertEqual((row.lead, row.middle), ('PIT 24.5', '(12.03s)'))  # Last in Best's place
 
     def test_before_it_stands_the_last_lap_stays(self):
         car = dataclasses.replace(player('Me', [lap(0)], laps=0, local=True, in_pit=True), pit_seconds=3.0)
         row = self.row(car)
-        self.assertEqual((row.middle, row.right, row.right_color), ('PIT 3.0s', '-', 'text'))  # no lap yet
+        self.assertEqual((row.lead, row.right, row.right_color), ('PIT 3.0', '-', 'text'))  # no lap yet
 
     def test_plain_pit_after_a_long_stand(self):
         row = self.row(player('Me', [lap(0)], laps=0, local=True, in_pit=True))
+        self.assertEqual((row.lead, row.lead_color, row.right), ('PIT', 'lift', '-'))
+
+    def test_without_the_gap_both_lap_columns_as_before(self):
+        columns = tuple(c for c in race.LAP_COLUMNS if c != 'gap')
+        row = self.row(self.pitted(), columns)
+        self.assertEqual((row.lead, row.middle, row.right), ('', 'PIT 24.5s', '(12.03s)'))
+        row = self.row(player('Me', [lap(0)], laps=0, local=True, in_pit=True), columns)
         self.assertEqual((row.right, row.right_color), ('PIT', 'lift'))
+
+    def test_one_lap_column_without_the_gap_has_both_times(self):
+        for columns in (('current',), ('best',), ('flag', 'current')):
+            with self.subTest(columns=columns):
+                row = self.row(self.pitted(), columns)
+                self.assertEqual((row.middle, row.middle_color, row.right), ('24.5 (12.0)', 'lift', ''))
+                row = self.row(self.pitted(stood=0.0, seconds=3.0), columns)  # not standing yet
+                self.assertEqual(row.middle, 'PIT 3.0s')
+
+    def test_a_penalty_still_wins_over_the_pits(self):
+        car = self.pitted()
+        rows = race.lap_times_rows([car], clock=50_000, cuts={'Me': 2.4})
+        self.assertEqual((rows[1].right, rows[1].lead), ('CUT 2.4s', ''))
 
     def test_otherwise_as_ever(self):
         row = self.row(player('Me', [lap(0)], laps=0, local=True))

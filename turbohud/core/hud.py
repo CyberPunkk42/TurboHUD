@@ -650,7 +650,9 @@ EVERY_RACE_SECTION = (
                     tag='PROAM',  # a clan tag or class has up to 5 letters
                     tyre='M',
                     overall='P20',  # the overall place, in a multi-class race
-                    lead='+00.000',  # the gap to the leader (a lapped car: +1 L)
+                    # The gap to the leader (a lapped car: +1 L), or a pit stop's PIT and its time
+                    # (race._pit_columns): the widest kept, so a stop moves nothing.
+                    lead='PIT 00.0' if n == 11 else '+00.000',
                     lead_color='text',  # never the purple of the name above it
                 )
                 for n in range(10, 10 + LAP_TIME_ROWS)
