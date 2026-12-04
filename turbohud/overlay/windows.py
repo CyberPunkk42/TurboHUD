@@ -11,6 +11,7 @@ from turbohud.overlay import (
     HOTKEY_LOCK_BACKUP,
     HOTKEY_PRESETS,
     HOTKEY_QUIT,
+    HOTKEY_STANDINGS,
     LOCK_KEY,
     LOCK_KEY_BACKUP,
 )
@@ -21,6 +22,7 @@ MOD_NOREPEAT = 0x4000
 VK_L = 0x4C
 VK_F12 = 0x7B
 VK_Q = 0x51
+VK_S = 0x53
 VK_ZERO = 0x30  # the keys 1, 2 and 3 follow it
 WM_HOTKEY = 0x0312
 GW_HWNDNEXT = 2
@@ -173,12 +175,14 @@ class Native:
             if register(key, number)
         ]
         ok = bool(self.lock_keys) and register(VK_Q, HOTKEY_QUIT)
-        # Not in `ok`: without them, a preset still loads from the panel.
+        # Not in `ok`: without them, a preset still loads from the panel, the narrow view from
+        # the settings window.
         for number, preset in HOTKEY_PRESETS.items():
             if not user32.RegisterHotKey(None, number, modifiers, VK_ZERO + preset):
                 log.warning('hotkey %d not available (error %d)', number, ctypes.get_last_error())
+        register(VK_S, HOTKEY_STANDINGS)
         return ok
 
     def unregister_hotkeys(self):
-        for number in (HOTKEY_LOCK, HOTKEY_LOCK_BACKUP, HOTKEY_QUIT, *HOTKEY_PRESETS):
+        for number in (HOTKEY_LOCK, HOTKEY_LOCK_BACKUP, HOTKEY_QUIT, HOTKEY_STANDINGS, *HOTKEY_PRESETS):
             user32.UnregisterHotKey(None, number)

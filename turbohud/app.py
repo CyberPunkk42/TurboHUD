@@ -46,6 +46,7 @@ from turbohud.core.settings import (
     preset_shown,
     save_settings,
     settings_dir,
+    standings_columns,
     start_preset,
 )
 
@@ -317,6 +318,11 @@ def parse_args(argv):
     commands.add_argument(
         '--preset', type=int, choices=PRESETS, help='load a layout preset in a running TurboHUD'
     )
+    commands.add_argument(
+        '--standings',
+        action='store_true',
+        help="switch a running TurboHUD's Standings to its narrow view or back",
+    )
     commands.add_argument('--quit', action='store_true', help='quit a running TurboHUD')
     parser.add_argument(
         '--launch-option',
@@ -567,7 +573,9 @@ def run(args, folder):
         HOTKEY_LOCK_BACKUP,
         HOTKEY_PRESETS,
         HOTKEY_QUIT,
+        HOTKEY_STANDINGS,
         LOCK_KEY,
+        STANDINGS_KEY,
         choose_platform,
         native_for,
     )
@@ -716,7 +724,7 @@ def run(args, folder):
                 settings.class_tags if settings.classes else (),
                 shortcut_penalties,
                 settings.clan_tags,
-                settings.lap_columns,
+                standings_columns(settings),
                 retirements,
                 settings.radar_cockpit_only,
                 settings.nearby_short,
@@ -764,7 +772,7 @@ def run(args, folder):
                 settings.gear,
                 settings.sector_bars,
                 settings.clan_tags,
-                tuple(settings.lap_columns),
+                tuple(standings_columns(settings)),
                 settings.radar_cone,
                 settings.classes,
                 tuple(settings.class_tags),
@@ -870,7 +878,7 @@ def run(args, folder):
         """The standings' window made for the columns shown (race.standings_section), its line
         spacing kept."""
         base = next(section for section in layout if section.name == 'laptimes')
-        made = standings_section(base, settings.lap_columns, settings.clan_tags, settings.classes)
+        made = standings_section(base, standings_columns(settings), settings.clan_tags, settings.classes)
         window.section = replace(made, spacing=window.section.spacing)
 
     def with_nearby(window):
@@ -1271,6 +1279,26 @@ def run(args, folder):
             )
             for column, label, tip in LAP_COLUMN_OPTIONS:
                 listed.append((f'column_{column}', label, column in settings.lap_columns, tip))
+            listed.append(
+                (
+                    'standings_narrow',
+                    f'Narrow view ({STANDINGS_KEY})',
+                    settings.standings_narrow,
+                    (
+                        "The Standings with the narrow view's columns only; the place and the name always"
+                        f' show. {STANDINGS_KEY} switches it on and off during a race'
+                    ),
+                )
+            )
+            for column, label, tip in LAP_COLUMN_OPTIONS:
+                listed.append(
+                    (
+                        f'narrow_{column}',
+                        label,
+                        column in settings.narrow_columns,
+                        f'In the narrow view: {tip[0].lower()}{tip[1:]}',
+                    )
+                )
         if live is not None:  # TurboHUD reads TSU here, so it knows when the game quits
             listed.append(
                 (
@@ -1406,6 +1434,28 @@ def run(args, folder):
         refit_standings()
         save()
         log.info('lap times column %s %s', column, 'on' if shown else 'off')
+
+    def set_narrow_column(column, shown):
+        """A column of the Standings' narrow view (LAP_COLUMNS) on or off, from the settings window."""
+        nonlocal settings
+        kept = set(settings.narrow_columns) | {column} if shown else set(settings.narrow_columns) - {column}
+        settings = replace(settings, narrow_columns=tuple(c for c in LAP_COLUMNS if c in kept))
+        show_option(f'narrow_{column}', shown)
+        if settings.standings_narrow:
+            refit_standings()
+        save()
+        log.info('narrow view column %s %s', column, 'on' if shown else 'off')
+
+    def set_standings_narrow(narrow):
+        """The Standings' narrow view on or off: its box as wide as the view's columns need."""
+        nonlocal settings
+        if narrow == settings.standings_narrow:
+            return
+        settings = replace(settings, standings_narrow=narrow)
+        show_option('standings_narrow', narrow)
+        refit_standings()
+        save()
+        log.info('standings: %s view', 'narrow' if narrow else 'full')
 
     def set_nearby_short(short):
         """Nearby cars' short list on or off: its box as tall as its rows now need."""
@@ -1735,6 +1785,8 @@ def run(args, folder):
                 'classes': set_classes,
                 'clan_tags': set_clan_tags,
                 **{f'column_{c}': (lambda shown, c=c: set_lap_column(c, shown)) for c in LAP_COLUMNS},
+                'standings_narrow': set_standings_narrow,
+                **{f'narrow_{c}': (lambda shown, c=c: set_narrow_column(c, shown)) for c in LAP_COLUMNS},
             }
             settings_window.option_changed.connect(lambda key, on: setters[key](on))
             settings_window.reads_changed.connect(set_reads)
@@ -2516,6 +2568,9 @@ def run(args, folder):
         elif number == HOTKEY_QUIT:
             log.info('Ctrl+Shift+Q pressed')
             QTimer.singleShot(0, app.quit)
+        elif number == HOTKEY_STANDINGS:
+            log.info('%s pressed', STANDINGS_KEY)
+            QTimer.singleShot(0, lambda: set_standings_narrow(not settings.standings_narrow))
         elif number in HOTKEY_PRESETS:
             preset = HOTKEY_PRESETS[number]
             log.info('Ctrl+Shift+%d pressed', preset)
@@ -2541,6 +2596,7 @@ def run(args, folder):
             'move': lambda: set_locked(False),
             'lock': lambda: set_locked(True),
             'settings': open_settings,
+            'standings': lambda: set_standings_narrow(not settings.standings_narrow),
             'quit': app.quit,
             **{f'preset{number}': partial(load_preset_by_hand, number) for number in PRESETS},
         }
@@ -2784,7 +2840,7 @@ def run(args, folder):
 
 def command_of(args):
     """The command for a running TurboHUD that the arguments ask for, or None."""
-    for name in ('toggle', 'lock', 'settings', 'quit'):
+    for name in ('toggle', 'lock', 'settings', 'standings', 'quit'):
         if getattr(args, name):
             return name
     return f'preset{args.preset}' if args.preset else None

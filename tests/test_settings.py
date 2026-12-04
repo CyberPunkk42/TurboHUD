@@ -2,6 +2,7 @@ import json
 import sys
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
@@ -61,6 +62,25 @@ class LoadSaveTests(unittest.TestCase):
         )
         loaded = s.load_settings(self.path)
         self.assertEqual((loaded.colour_blind, loaded.colour_blind_sections), ('off', ('fuel',)))
+
+    def test_the_standings_narrow_view_kept(self):
+        # Asked for by the user on 2026-12-04: a narrow view of the Standings, switched by a key.
+        self.assertEqual((s.Settings().narrow_columns, s.Settings().standings_narrow), (('gap',), False))
+        settings = s.Settings(narrow_columns=('flag', 'gap'), standings_narrow=True)
+        s.save_settings(self.path, settings)
+        self.assertEqual(s.load_settings(self.path), settings)
+        self.path.write_text(
+            '{"narrow_columns": ["best", "nonsense", 3], "standings_narrow": "yes"}', encoding='utf-8'
+        )
+        loaded = s.load_settings(self.path)
+        self.assertEqual((loaded.narrow_columns, loaded.standings_narrow), (('best',), False))
+        self.path.write_text('{"narrow_columns": []}', encoding='utf-8')
+        self.assertEqual(s.load_settings(self.path).narrow_columns, ())  # every column off: place and name
+
+    def test_the_standings_show_the_columns_of_their_view(self):
+        full = s.Settings(lap_columns=('flag', 'lap', 'gap', 'best'), narrow_columns=('gap',))
+        self.assertEqual(s.standings_columns(full), ('flag', 'lap', 'gap', 'best'))
+        self.assertEqual(s.standings_columns(replace(full, standings_narrow=True)), ('gap',))
 
     def test_missing_or_broken_file_gives_defaults(self):
         self.assertEqual(s.load_settings(self.path), s.Settings())

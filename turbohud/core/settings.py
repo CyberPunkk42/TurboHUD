@@ -114,6 +114,10 @@ OLD_CLASS_TAGS = (
 # those it knew of (`lap_columns_known`), so a column added later shows until it is turned off.
 LAP_COLUMNS = ('flag', 'lap', 'tyre', 'gap', 'best', 'current', 'class', 'overall')
 FIRST_LAP_COLUMNS = ('flag', 'lap', 'tyre', 'best', 'current')  # a file without `lap_columns_known`
+# The Standings' narrow view (asked for by the user on 2026-12-04): a second set of columns, switched
+# to and back by a key (Ctrl+Shift+S) or the settings window, as TSU's own Tab shows a longer list.
+# The place and the name always show; by default the gap besides.
+NARROW_COLUMNS = ('gap',)
 
 
 def _lap_columns(value, known=None):
@@ -123,6 +127,11 @@ def _lap_columns(value, known=None):
         return LAP_COLUMNS
     known = known if isinstance(known, list) else FIRST_LAP_COLUMNS
     return tuple(column for column in LAP_COLUMNS if column in value or column not in known)
+
+
+def standings_columns(settings):
+    """The Standings' columns showing now: the narrow view's, or the usual ones."""
+    return settings.narrow_columns if settings.standings_narrow else settings.lap_columns
 
 
 def _names(value):
@@ -191,6 +200,8 @@ class Settings:
     classes: bool = True  # the lap times grouped by class, from the drivers' clan tags (see class_tags)
     class_tags: tuple = CLASS_TAGS  # the clan tags that name a class (upper case, without brackets)
     lap_columns: tuple = LAP_COLUMNS  # the lap times' columns shown (see LAP_COLUMNS)
+    narrow_columns: tuple = NARROW_COLUMNS  # the Standings' columns in its narrow view
+    standings_narrow: bool = False  # the Standings in its narrow view (standings_columns)
     layout_version: int = 1  # how to read the section sizes: LAYOUT_VERSION is the latest
     presets: dict = field(default_factory=dict)  # number (one of PRESETS) -> a kept `sections`
     preset_names: dict = field(default_factory=dict)  # number -> the player's name for it; none: unnamed
@@ -376,6 +387,12 @@ def _sections(data, tint=False):
     return places
 
 
+def _narrow_columns(value):
+    """The narrow view's columns from the file: NARROW_COLUMNS where there is no list."""
+    columns = _columns(value)
+    return NARROW_COLUMNS if columns is None else columns
+
+
 def _columns(value):
     """The Standings' columns from the file (SectionPlace.columns), in LAP_COLUMNS' order; None
     where there is no list. Unknown columns are left out; an empty list is every one off."""
@@ -510,6 +527,8 @@ def load_settings(path):
         clan_tags=data.get('clan_tags') is not False,
         class_tags=_class_tags(data.get('class_tags')),
         lap_columns=_lap_columns(data.get('lap_columns'), data.get('lap_columns_known')),
+        narrow_columns=_narrow_columns(data.get('narrow_columns')),
+        standings_narrow=data.get('standings_narrow') is True,
         layout_version=_layout_version(data.get('layout_version')),
         presets=_presets(data.get('presets'), data.get('backdrop') is True),
         preset_names=_preset_names(data.get('preset_names')),
@@ -563,6 +582,8 @@ def save_settings(path, settings):
         'clan_tags': settings.clan_tags,
         'lap_columns': list(settings.lap_columns),
         'lap_columns_known': list(LAP_COLUMNS),
+        'narrow_columns': list(settings.narrow_columns),
+        'standings_narrow': settings.standings_narrow,
         'layout_version': settings.layout_version,
         'blue_seconds': settings.blue_seconds,
         'radar_seconds': settings.radar_seconds,

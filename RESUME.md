@@ -37,6 +37,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 - **Latest (2026-11-25, Linux)**: race reads through the page cache, as on the Mac and Windows (one request for the
   pages instead of one a field); a window's placing commands in one `hyprctl --batch` call, so a preset load no
   longer freezes the HUD. The race reads seen working (2026-11-28); the preset load not yet (To try next).
+- **Latest (2026-12-04)**: the Standings' narrow view: Ctrl+Shift+S (or `--standings`, or its tick in Settings >
+  Sections) switches to the columns ticked for it and back. Seen on Windows by simulated key presses only.
 - **Latest (2026-12-04)**: lap colours: the Standings' Last lap purple, green or yellow; the Current lap white, and
   the lap just done in its colour for 6 s after the line. Not yet seen in a race.
 - **Latest (2026-11-29)**: seven free fonts ship with every build (`assets/fonts`, OFL and Apache 2.0, with their
@@ -52,16 +54,19 @@ Kept short: the state now and what to do next. Every change, with how it was che
 ## To try next (most recent first)
 Details of each: its entry in `docs/CHANGELOG.md`. Checks on the Mac and Windows, and rare cases not yet seen:
 backlog item 14.
-1. **Lap colours** (`feature/lap-colours`): in a race, the Standings' Last lap purple, green or yellow until the
+1. **Standings' narrow view** (`feature/standings-narrow-view`): in a race, Ctrl+Shift+S: the Standings shrink to the
+   narrow view's columns (Gap by default) and back; on the Mac and on Hyprland too (on Hyprland, `hyprctl binds`
+   lists CTRL+SHIFT+S as TurboHUD's while it runs).
+2. **Lap colours** (`feature/lap-colours`): in a race, the Standings' Last lap purple, green or yellow until the
    driver's next lap; the Current lap white, then the lap just done in its colour for 6 s after the line.
-2. **The controller on Windows** (`feature/stick-steering`): an XInput controller's stick seen smooth (2026-11-29).
+3. **The controller on Windows** (`feature/stick-steering`): an XInput controller's stick seen smooth (2026-11-29).
    Still to see: the pedal bars following its triggers, and the log's `steering values seen:` with `controller:` and
    `keyboard:` from TSU's own flag (a session started after that change). A Steam Controller stays in thirds.
-3. **Sections whole on Hyprland**: start TurboHUD with ordinary windows on the screen (no game), and again over TSU;
+4. **Sections whole on Hyprland**: start TurboHUD with ordinary windows on the screen (no game), and again over TSU;
    every section shows whole, in move mode and locked (was only a corner of each).
-4. **A preset load on Hyprland**: Ctrl+Shift+1 to 5 in a race, the HUD should no longer freeze (was 1.2-1.4 s, the
+5. **A preset load on Hyprland**: Ctrl+Shift+1 to 5 in a race, the HUD should no longer freeze (was 1.2-1.4 s, the
    log's `slow frame` lines after `preset N loaded`); `Hyprland: no batches` in the log means it went one by one.
-5. **TurboHUD's memory** (backlog item 10): a session started as `TURBOHUD_TRACE_MEMORY=1 sh run_turbohud.sh`;
+6. **TurboHUD's memory** (backlog item 10): a session started as `TURBOHUD_TRACE_MEMORY=1 sh run_turbohud.sh`;
    the `memory grew:` lines say where Python's slow rise is. Windows levels off (2026-11-28); the Mac in a long race.
 
 Seen working in races by the user (2026-11-28): font buttons, radar zoom, steady standings, the preset in use

@@ -20,8 +20,17 @@ from turbohud.core.hud import CLOCK_SECTIONS, PANEL_CATEGORIES, RACE_SECTIONS, h
 
 QUICK_START = ROOT / 'QUICK_START.md'
 USER_GUIDE = ROOT / 'USER_GUIDE.md'
-SHORTCUTS = ('Ctrl+Shift+L', 'Ctrl+Shift+F12', 'Ctrl+Shift+1', 'Ctrl+Shift+5', 'Ctrl+Shift+Q')
-COMMANDS = ('--toggle', '--move', '--lock', '--settings', '--preset', '--quit', '--launch-option')
+SHORTCUTS = ('Ctrl+Shift+L', 'Ctrl+Shift+F12', 'Ctrl+Shift+1', 'Ctrl+Shift+5', 'Ctrl+Shift+S', 'Ctrl+Shift+Q')
+COMMANDS = (
+    '--toggle',
+    '--move',
+    '--lock',
+    '--settings',
+    '--preset',
+    '--standings',
+    '--quit',
+    '--launch-option',
+)
 _TAG = re.compile(r'<[^>]+>')
 _ACTION = re.compile(r"""(?:QAction\(|addMenu\()\s*'((?:[^'\\]|\\.)+)'""")
 

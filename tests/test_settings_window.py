@@ -86,6 +86,49 @@ class SettingsWindowTests(unittest.TestCase):
         self.assertFalse(window.options['column_overall'].isEnabled())
         self.assertEqual(got, [])
 
+    # Asked for by the user on 2026-12-04: the Standings' narrow view and its own columns.
+    NARROW_OPTIONS = (
+        *CLASS_OPTIONS,
+        ('standings_narrow', 'Narrow view (Ctrl+Shift+S)', False, 'narrow tip'),
+        ('narrow_flag', 'Flag', False, 'tip'),
+        ('narrow_gap', 'Gap', True, 'tip'),
+        ('narrow_class', 'Class code', True, 'tip'),
+    )
+
+    def test_the_narrow_view_has_a_row_of_columns_below_the_usual_ones(self):
+        from PySide6.QtWidgets import QGridLayout
+
+        from turbohud.overlay.settings_window import NEEDS_TIP
+
+        window = self.window(options=self.NARROW_OPTIONS)
+        sections = window.tabs.widget(
+            [window.tabs.tabText(i) for i in range(window.tabs.count())].index('Sections')
+        )
+        grid = next(
+            layout
+            for layout in sections.findChildren(QGridLayout)
+            if layout.indexOf(window.options['narrow_gap']) >= 0
+        )
+
+        def row_of(key):
+            return grid.getItemPosition(grid.indexOf(window.options[key]))[:2]
+
+        self.assertEqual(row_of('column_flag'), (0, 1))
+        self.assertEqual(row_of('standings_narrow'), (1, 0))  # its tick leads its row
+        self.assertEqual(row_of('narrow_flag'), (1, 1))
+        self.assertEqual(row_of('narrow_gap'), (1, 2))
+        self.assertTrue(window.options['narrow_gap'].isChecked())
+        self.assertFalse(window.options['narrow_class'].isEnabled())  # needs classes, as Class code does
+        self.assertEqual(window.options['narrow_class'].toolTip(), NEEDS_TIP)
+        got = []
+        window.option_changed.connect(lambda *change: got.append(change))
+        window.options['standings_narrow'].click()
+        window.options['narrow_flag'].click()
+        self.assertEqual(got, [('standings_narrow', True), ('narrow_flag', True)])
+        window.set_option('standings_narrow', False)  # from the key: shown, nothing said back
+        self.assertFalse(window.options['standings_narrow'].isChecked())
+        self.assertEqual(len(got), 2)
+
     def test_the_class_columns_say_what_they_show(self):
         sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
         from turbohud.app import LAP_COLUMN_OPTIONS
@@ -180,6 +223,8 @@ class SettingsWindowTests(unittest.TestCase):
     def test_it_stays_compact_with_every_option(self):
         options = [(f'k{n}', f'Option {n}', True, 'tip') for n in range(4)]
         options += [(f'column_{c}', c, True, 'tip') for c in ('flag', 'lap', 'tyre', 'best', 'current')]
+        options += [('standings_narrow', 'Narrow view', False, 'tip')]
+        options += [(f'narrow_{c}', c, True, 'tip') for c in ('flag', 'lap', 'tyre', 'best', 'current')]
         window = self.window(options=options, reads_per_second=10)
         # Rows 6 px apart, not the columns' 24 (a layout inside another takes on its spacing).
         self.assertLess(window.sizeHint().height(), 480)

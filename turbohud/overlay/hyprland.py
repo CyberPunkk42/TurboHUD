@@ -9,7 +9,7 @@ window.
 
 Shortcuts (asked for by the user on 2026-11-15): Wayland lets no app catch keys meant for
 another window, so while TurboHUD runs it adds its own keys to Hyprland's live keymap
-(Ctrl+Shift+L, Q, 1, 2, 3, as on Windows and the Mac), each running TurboHUD's command line
+(Ctrl+Shift+L, Q, 1 to 5 and S, as on Windows and the Mac), each running TurboHUD's command line
 (turbohud.control). Only keys nothing else uses get one; at quit TurboHUD takes them away
 again. They live in Hyprland's memory only: a config reload drops them (TurboHUD adds them
 again), and a restart of Hyprland ends them, also after a crash of TurboHUD.
@@ -61,6 +61,7 @@ SHORTCUTS = (
     ('CTRL + SHIFT + 3', ('--preset', '3')),
     ('CTRL + SHIFT + 4', ('--preset', '4')),
     ('CTRL + SHIFT + 5', ('--preset', '5')),
+    ('CTRL + SHIFT + S', ('--standings',)),  # the Standings' narrow view (asked for on 2026-12-04)
 )
 BIND_LABEL = 'TurboHUD shortcut'  # the binds' description: how TurboHUD knows its own
 MODS = {'SHIFT': 1, 'CAPS': 2, 'CTRL': 4, 'ALT': 8, 'MOD2': 16, 'MOD3': 32, 'SUPER': 64, 'MOD5': 128}

@@ -5,6 +5,7 @@
     run_turbohud.sh --lock       move mode off
     run_turbohud.sh --settings   open the settings window
     run_turbohud.sh --preset 1   load layout preset 1 (or 2 to 5)
+    run_turbohud.sh --standings  the Standings' narrow view on or off
     run_turbohud.sh --quit       quit TurboHUD
 
 Where the system has no shortcuts for TurboHUD (Linux), these can be bound to keys in
@@ -30,6 +31,7 @@ COMMANDS = (
     'preset3',
     'preset4',
     'preset5',
+    'standings',
 )
 TIMEOUT = 2.0  # seconds for the running TurboHUD to answer
 
