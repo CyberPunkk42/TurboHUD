@@ -3174,10 +3174,27 @@ def _racing_sections(snapshot, now):
         delta_row = Row(number, 'medium', color, tail=' vs best', tail_color=color, slot=DELTA_SLOT)
     return {
         'lap': [lap_title_row(state)],
-        'current': [Row(format_tenths(current_lap_now(snapshot, now)), 'big', 'accent')],
+        'current': [current_lap_row(snapshot, now)],
         'delta': [delta_row],
         'times': [times_row(state)],
     }
+
+
+def current_lap_row(snapshot, now):
+    """The Current lap section's row (asked for by the user on 2026-12-04): the lap being driven in
+    white, counting up; for LAP_FLASH after the start line, the lap just ended instead, in its
+    colour: purple the race's fastest lap, green the player's own best, yellow (the accent) slower."""
+    state = snapshot.state
+    ended = len(state.lap_times)
+    if (
+        state.lap_times
+        and ended < len(state.lap_starts)
+        and 0 <= state.clock - state.lap_starts[ended] < LAP_FLASH
+    ):
+        last = lap_colours(state)[0]
+        colour = 'accent' if last in (None, 'text') else last
+        return Row(format_time(state.last_lap), 'big', colour)
+    return Row(format_tenths(current_lap_now(snapshot, now)), 'big', 'text')
 
 
 def _best_and_when(times, starts):
@@ -4405,7 +4422,11 @@ def lap_times_rows(
                 middle=_pit_time(player) if timed else format_time(best),
                 middle_color='lift' if timed else SESSION_BEST_COLOR if holds_fastest else 'text',
                 right=cut_text if cut_text else 'PIT' if plain_pit else bracket or time_now,
-                right_color=SHORTCUT_COLOR if cut_text else 'lift' if plain_pit or bracket else 'text',
+                right_color=SHORTCUT_COLOR
+                if cut_text
+                else 'lift'
+                if plain_pit or bracket
+                else _last_lap_colour(laps_done, fastest.get(group)),
                 rule=rule,
                 rule_color=colors.get(group, '') if rule else '',
                 overall=f'P{overall[id(player)]}' if overall and show_overall else '',
@@ -4415,6 +4436,20 @@ def lap_times_rows(
             )
         )
     return [_only_columns(row, columns) for row in rows]
+
+
+def _last_lap_colour(laps, fastest):
+    """The Standings' Last lap colour for a driver whose timed laps are `laps`, as on F1's timing
+    screens (asked for by the user on 2026-12-04): purple while it is the fastest lap of the race (or
+    class: `fastest`), green when it is the driver's own best, else yellow (the accent, as the Current
+    lap was); 'text' before the first lap. It holds until the driver's next lap, and a purple lap
+    turns green as soon as someone else goes faster, as the sectors do."""
+    if not laps:
+        return 'text'
+    last, earlier = laps[-1], laps[:-1]
+    if earlier and last >= min(earlier):
+        return 'accent'
+    return SESSION_BEST_COLOR if fastest is not None and last <= fastest else PERSONAL_BEST_COLOR
 
 
 def _tyre_column(player, compounds, wet=False):

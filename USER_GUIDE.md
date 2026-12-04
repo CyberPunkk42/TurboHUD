@@ -96,7 +96,10 @@ leader starts a new lap that you are not on yet, "Leader 4" fades in at its end,
 is waiting for. Spectating, it says "Spectating" with the leader's lap.
 
 **Current lap**
-The time of the lap you are driving, counting up.
+The time of the lap you are driving, counting up, in white. When you cross the line, it
+shows the lap you just finished for 6 seconds, in its colour: purple for the fastest lap of
+anyone in the race (alone, or first to finish a lap, that is your first lap), green for your
+own best, yellow when slower than your best. Then it counts the new lap in white again.
 
 **Delta to best**
 How far ahead (minus, green) or behind (plus, red) your best lap of this race you are,
@@ -133,7 +136,10 @@ place and the name always show; every other column can be turned off under **Set
   replay, or spectating) with the **Best** column off, the name of the driver holding the fastest
   lap is purple instead, so you still see who has it. Move mode's made-up race shows it the same
   way (there the 19th car, slowed in the pits, has the fastest lap)
-- the last lap, or instead: **PIT** while in the pits, then the time from pit entry to pit
+- the last lap, coloured until that driver's next lap: purple for the fastest lap in the race
+  (or in the class), green for the driver's own best, yellow when slower than their best. A
+  purple lap turns green as soon as someone else goes faster, as the sector bars do. Instead
+  of the last lap: **PIT** while in the pits, then the time from pit entry to pit
   exit with the time standing in the box in brackets; an orange **CUT** with the seconds
   left while TSU slows that driver for a shortcut; an orange **JUMP** for a false start; in
   orange too, **DNF** for a driver who retired (`/retire` in TSU's chat), **DSQ** for one TSU
