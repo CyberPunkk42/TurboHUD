@@ -4500,6 +4500,7 @@ def lap_times_rows(
                 rule_color=colors.get(group, '') if rule else '',
                 overall=f'P{overall[id(player)]}' if overall and show_overall else '',
                 lead=_leader_gap(player, leaders[group], retired),
+                lead_color='accent' if player.local else 'text',  # never the name's purple
                 **_tag_column(player, group, colors, clan_tags, show_class),
                 **_tyre_column(player, compounds, wet),
             )

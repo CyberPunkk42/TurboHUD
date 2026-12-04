@@ -129,6 +129,7 @@ place and the name always show; every other column can be turned off under **Set
 - the lap each driver is on (`L3`)
 - the gap to the leader (`+7.231`, or `+1 L` a lap or more behind; nothing for the leader
   and for a car out of the race). In a race with classes, the gap to that class's leader.
+  In white, yours in yellow; never purple, even beside the purple name of the fastest lap's holder
 - the tire compound as a letter in a coloured ring, as in F1: **S** red, **M** yellow,
   **H** white; on a wet track (one whose name has `(WET)`, `(RW)`, `(QW)` or `(W)`) every
   car shows a blue **W**

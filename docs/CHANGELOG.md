@@ -4,6 +4,11 @@ Every finished change, newest first: what changed, why, how it was checked and w
 Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-04: The Standings' Gap never purple (`fix/gap-colour`), asked for by the user: the Gap was drawn in the
+  row's colour, so while watching with the Best column off it took the purple of the fastest lap holder's name.
+  Now it has its own colour (`Row.lead_color`): white, the accent for your own row, as before otherwise; the purple
+  stays on the name and the lap. Guide updated. Test: the gaps' colours while watching, with and without Best.
+  All tests pass on Windows, Ruff clean. Not yet seen in a replay.
 - 2026-12-04: The Standings' box ends at its last column (`fix/standings-box-width`), reported by the user: in a race
   without clan tags the box was wider than its text, plain to see in the new narrow view (58 px of 355 at text size
   20; 57 to 99 px in the full view). The box was made for every column that could show, the clan tag (`PROAM`) and
