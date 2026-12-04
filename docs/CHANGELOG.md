@@ -4,6 +4,19 @@ Every finished change, newest first: what changed, why, how it was checked and w
 Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-04: The Standings' box ends at its last column (`fix/standings-box-width`), reported by the user: in a race
+  without clan tags the box was wider than its text, plain to see in the new narrow view (58 px of 355 at text size
+  20; 57 to 99 px in the full view). The box was made for every column that could show, the clan tag (`PROAM`) and
+  the overall place included, while the drawing left those out when no driver had one (2026-11-15). Now
+  `StandingsRoom` notes which of the two the event in view uses and the box gets room for those only. Without
+  jumps: every other column keeps room for its widest text as before (a 20-letter name, L99, PIT, CUT, a lap time),
+  so names, times and penalties move nothing; within an event the room only grows (a tagged driver who joins widens
+  the box once, to the right, and it stays when they leave); a new event waits for its first rows with drivers and
+  then fits once, never shrinking for an empty list. Refitted before the rows are drawn, so no row is drawn in a
+  box too narrow for it. Guide updated. Tests: grows once and stays, names and times change nothing, a new event
+  waits for drivers then fits once, and the box's width equals the drawn width without tags (narrow and full
+  views). All tests pass on Windows, Ruff clean; TurboHUD started on Windows with a scratch settings folder (box 698
+  px wide without tags, 834 before). Not yet seen in a race.
 - 2026-12-04: The Standings' narrow view (`feature/standings-narrow-view`), asked for by the user: with every column
   shown the box is wide, so a second set of columns, ticked in a new row of Settings > Sections > Standings (Gap by
   default; the place and the name always show), and Ctrl+Shift+S to switch between the two at any time, the box

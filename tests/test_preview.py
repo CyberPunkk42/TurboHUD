@@ -1,5 +1,6 @@
 """Move mode's preview race at Laguna Seca (turbohud.core.preview)."""
 
+import dataclasses
 import sys
 import unittest
 from pathlib import Path
@@ -163,6 +164,78 @@ class StandingsSectionTests(unittest.TestCase):
         self.assertTrue(all(not row.tag for row in rows))
         rows = race.standings_section(self.base, clan_tags=False, classes=True).samples[0]
         self.assertTrue(any(row.tag for row in rows))  # in a race with classes, the class goes there
+
+    def test_columns_the_event_does_not_use_get_no_room(self):
+        # Reported by the user on 2026-12-04: without clan tags the box was wider than its last column.
+        from turbohud.core.hud import MARGIN, hud_lines, snug_width, unused_dropped
+
+        def measure(text, size):
+            return len(text) * size * 0.6
+
+        for columns in (('gap',), ('flag', 'lap', 'tyre', 'gap', 'best', 'current', 'class', 'overall')):
+            with self.subTest(columns=columns):
+                every = race.standings_section(self.base, columns)
+                fitted = race.standings_section(self.base, columns, used=frozenset())
+                self.assertTrue(all(not row.tag and not row.overall for row in fitted.samples[0]))
+                self.assertLess(self.width(fitted), self.width(every))
+                # Drawn as a race without tags is (draw_hud): the text ends at the box's right edge.
+                reserve = hud_lines(every.samples[0], 1.0)
+                live = [dataclasses.replace(line, tag='', overall='') for line in reserve]
+                drawn = snug_width(live, unused_dropped(live, reserve), 10_000, MARGIN, measure)
+                self.assertAlmostEqual(drawn, self.width(fitted), delta=1)  # the box in whole pixels
+        tagged = race.standings_section(self.base, used=frozenset({'tag'})).samples[0]
+        self.assertTrue(any(row.tag for row in tagged))
+        self.assertTrue(all(not row.overall for row in tagged))
+
+
+class StandingsRoomTests(unittest.TestCase):
+    """The Standings' room for a clan tag and the overall place: only what the event uses, and
+    within an event only ever wider, so the box never goes back and forth (2026-12-04)."""
+
+    def rows(self, *tags, overall=''):
+        from turbohud.core.hud import Row
+
+        heading = Row('Driver', 'small', 'accent', lead='Gap')
+        return [
+            heading,
+            *(Row(f'{n}. Driver{n}', 'small', tag=tag, overall=overall) for n, tag in enumerate(tags, 1)),
+        ]
+
+    def test_it_grows_once_and_stays_within_an_event(self):
+        room = race.StandingsRoom()
+        self.assertEqual(room.used, frozenset())
+        self.assertFalse(room.seen(self.rows('', '')))  # no tags: no room for them
+        self.assertTrue(room.seen(self.rows('', 'ABC')))  # a tagged driver joins: wider once
+        self.assertEqual(room.used, {'tag'})
+        self.assertFalse(room.seen(self.rows('', 'XYZ')))  # another tag: nothing changes
+        self.assertFalse(room.seen(self.rows('', '')))  # they leave: it stays as wide
+        self.assertEqual(room.used, {'tag'})
+
+    def test_names_and_times_change_nothing(self):
+        from turbohud.core.hud import Row
+
+        room = race.StandingsRoom()
+        room.seen(self.rows('ABC'))
+        for text, lead in (('1. A', '+0.001'), ('1. Someone much longer', '+1 L'), ('1. B', 'PIT 12.3s')):
+            self.assertFalse(room.seen([Row('Driver', 'small'), Row(text, 'small', tag='ABC', lead=lead)]))
+
+    def test_a_new_event_waits_for_its_drivers_then_fits_once(self):
+        room = race.StandingsRoom()
+        room.seen(self.rows('ABC', overall='P1'))
+        room.reset()
+        self.assertFalse(room.seen([]))  # nothing read yet: the box keeps its width
+        self.assertFalse(room.seen(self.rows()))  # the heading alone: still no drivers
+        self.assertEqual(room.used, {'tag', 'overall'})
+        self.assertTrue(room.seen(self.rows('', '')))  # its drivers have no tags: narrower, once
+        self.assertEqual(room.used, frozenset())
+        self.assertTrue(room.seen(self.rows('', 'ABC')))  # and from now on only wider again
+
+    def test_a_new_event_like_the_last_changes_nothing(self):
+        room = race.StandingsRoom()
+        room.seen(self.rows('ABC'))
+        room.reset()
+        self.assertFalse(room.seen(self.rows('DEF')))
+        self.assertEqual(room.used, {'tag'})
 
 
 class NameFieldTests(unittest.TestCase):
