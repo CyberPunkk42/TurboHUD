@@ -4,6 +4,9 @@ Every finished change, newest first: what changed, why, how it was checked and w
 Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-05: The documents brought up to date with installing (`docs/install-behaviour`), asked for by the user:
+  `docs/HOW_IT_WORKS.md` says how a download starts the installed copy and what closing the window does; README and
+  the Linux and Mac read-mes say both to players. No code changed; all tests pass.
 - 2026-12-05: Closing the install window no longer saves **Don't ask again** (`fix/close-is-not-dont-ask`), asked for
   by the user: closed with the box ticked (X or Esc), it never asked again, and a player not knowing **Install
   TurboHUD…** in the tray menu might never see the offer again. Closing still runs TurboHUD from the download, as

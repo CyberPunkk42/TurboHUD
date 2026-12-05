@@ -468,6 +468,10 @@ quits and starts the installed copy, once its single-instance lock is let go. Un
 entries at once and the folder from a small helper that waits for TurboHUD's process to end. All of it
 touches only TurboHUD's own files: never Steam's (the launch option is shown with a Copy button) nor the
 settings folder. Not offered from the source folder, nor with `--seconds` (the build's smoke test).
+When the installed TurboHUD (asked with `--version`) is the same version or newer, compared as numbers
+(`install.runs_installed_instead`), the download offers nothing and starts that one instead; `--install`
+still opens the window. Closing the window counts as Run from here, but **Don't ask again** is saved only
+with that button, so a closed window asks again at the next start.
 
 PyInstaller builds only for the system it runs on, so each release is built locally
 with `tools/build_app.py` on each system, from `main`. The Windows and Mac builds carry

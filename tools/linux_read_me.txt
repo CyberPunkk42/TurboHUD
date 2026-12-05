@@ -20,7 +20,9 @@ INSTALL
 3. The install window opens. Install copies TurboHUD to ~/.local/share/TurboHUD, adds it to
    your app menu, can start it when you log in, and starts the installed copy. It also shows
    the line for Steam below, with a Copy button. You can then delete the unpacked folder.
-   Run from here skips installing; TurboHUD then runs from the unpacked folder.
+   Run from here (or closing the window) skips installing; TurboHUD then runs from the
+   unpacked folder, and asks again next time unless you ticked Don't ask again.
+   Started again once installed, the download simply starts the installed TurboHUD.
    A newer download installs over the old one the same way; your settings stay.
 
 
