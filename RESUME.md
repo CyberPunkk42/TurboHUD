@@ -37,6 +37,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
 - **Latest (2026-11-25, Linux)**: race reads through the page cache, as on the Mac and Windows (one request for the
   pages instead of one a field); a window's placing commands in one `hyprctl --batch` call, so a preset load no
   longer freezes the HUD. The race reads seen working (2026-11-28); the preset load not yet (To try next).
+- **Latest (2026-12-05)**: TurboHUD installs itself: the built app started from elsewhere offers Install (to where
+  programs go, with a Start menu or app-menu entry, start at login, Linux's launch option with Copy), Update over an
+  installed one, Uninstall in the tray menu; a "TurboHUD is running" message at each start. Not yet in a built app.
 - **Latest (2026-12-04)**: a pit stop in the Standings' Gap, as on F1's timing screens: `PIT 23.4` in yellow in the
   Gap, the time standing in brackets in the Last lap, Best unchanged; the Gap never purple. Not yet seen in a race.
 - **Latest (2026-12-04)**: the Standings' box ends at its last column: room for a clan tag or the overall place
@@ -58,25 +61,30 @@ Kept short: the state now and what to do next. Every change, with how it was che
 ## To try next (most recent first)
 Details of each: its entry in `docs/CHANGELOG.md`. Checks on the Mac and Windows, and rare cases not yet seen:
 backlog item 14.
-1. **A pit stop in the Gap** (`feature/pit-in-gap`, with `fix/gap-colour`): in a race, a car in the pits shows
+1. **Installing** (`feature/install-wizard`): a build started from the unpacked folder opens the install window;
+   Install puts it in `~/.local/share/TurboHUD` (Windows `%LOCALAPPDATA%\Programs\TurboHUD`, Mac Applications),
+   in the app menu or Start menu, and starts it; the tray says "TurboHUD is running". Then Uninstall TurboHUD… in
+   the tray menu: entries gone, the folder gone once it has quit. On Linux, the copied launch option works in Steam.
+   On Windows and the Mac not yet tried at all.
+2. **A pit stop in the Gap** (`feature/pit-in-gap`, with `fix/gap-colour`): in a race, a car in the pits shows
    `PIT 23.4` in yellow in the Gap and `(4.20s)` in the Last lap, Best unchanged; with only Name, Gap and Last both
    show; nothing moves. While watching with Best off, the fastest driver's Gap stays white.
-2. **Standings' box width** (`fix/standings-box-width`): in a race without clan tags the box ends right after its
+3. **Standings' box width** (`fix/standings-box-width`): in a race without clan tags the box ends right after its
    last column, in the full and the narrow view; with a tagged driver joining, it widens once and stays. Names,
    lap times and pit stops move nothing.
-3. **Standings' narrow view** (`feature/standings-narrow-view`): in a race, Ctrl+Shift+S: the Standings shrink to the
+4. **Standings' narrow view** (`feature/standings-narrow-view`): in a race, Ctrl+Shift+S: the Standings shrink to the
    narrow view's columns (Gap by default) and back; on the Mac and on Hyprland too (on Hyprland, `hyprctl binds`
    lists CTRL+SHIFT+S as TurboHUD's while it runs).
-4. **Lap colours** (`feature/lap-colours`): in a race, the Standings' Last lap purple, green or yellow until the
+5. **Lap colours** (`feature/lap-colours`): in a race, the Standings' Last lap purple, green or yellow until the
    driver's next lap; the Current lap white, then the lap just done in its colour for 6 s after the line.
-5. **The controller on Windows** (`feature/stick-steering`): an XInput controller's stick seen smooth (2026-11-29).
+6. **The controller on Windows** (`feature/stick-steering`): an XInput controller's stick seen smooth (2026-11-29).
    Still to see: the pedal bars following its triggers, and the log's `steering values seen:` with `controller:` and
    `keyboard:` from TSU's own flag (a session started after that change). A Steam Controller stays in thirds.
-6. **Sections whole on Hyprland**: start TurboHUD with ordinary windows on the screen (no game), and again over TSU;
+7. **Sections whole on Hyprland**: start TurboHUD with ordinary windows on the screen (no game), and again over TSU;
    every section shows whole, in move mode and locked (was only a corner of each).
-7. **A preset load on Hyprland**: Ctrl+Shift+1 to 5 in a race, the HUD should no longer freeze (was 1.2-1.4 s, the
+8. **A preset load on Hyprland**: Ctrl+Shift+1 to 5 in a race, the HUD should no longer freeze (was 1.2-1.4 s, the
    log's `slow frame` lines after `preset N loaded`); `Hyprland: no batches` in the log means it went one by one.
-8. **TurboHUD's memory** (backlog item 10): a session started as `TURBOHUD_TRACE_MEMORY=1 sh run_turbohud.sh`;
+9. **TurboHUD's memory** (backlog item 10): a session started as `TURBOHUD_TRACE_MEMORY=1 sh run_turbohud.sh`;
    the `memory grew:` lines say where Python's slow rise is. Windows levels off (2026-11-28); the Mac in a long race.
 
 Seen working in races by the user (2026-11-28): font buttons, radar zoom, steady standings, the preset in use

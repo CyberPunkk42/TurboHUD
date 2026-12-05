@@ -194,6 +194,12 @@ class Settings:
     yellow_flags: bool = True  # the yellow flag section and the yellow rings on the track map
     # TurboHUD quits once TSU has quit (asked for by drivers, 2026-11-28); off: it keeps running.
     quit_with_tsu: bool = False
+    # The built app offers to install itself when started from elsewhere than its install folder (asked
+    # for by the user on 2026-12-05); off once the player ticks Don't ask again (core.install).
+    ask_install: bool = True
+    # A message from the tray icon at each start that TurboHUD runs (asked for by the user on 2026-12-05:
+    # it opens no window, so a start looked like nothing happened).
+    start_message: bool = True
     gear: bool = True  # the Gear section: the engine sound's gear and revs (read only while on and shown)
     steering: bool = False  # a steering bar below the speed (read only while on and the speed is shown)
     clan_tags: bool = True  # the lap times show each driver's clan tag, outside a multi-class race
@@ -523,6 +529,8 @@ def load_settings(path):
         gear=data.get('gear') is not False,
         steering=data.get('steering') is True,
         quit_with_tsu=data.get('quit_with_tsu') is True,
+        ask_install=data.get('ask_install') is not False,
+        start_message=data.get('start_message') is not False,
         classes=data.get('classes') is not False,
         clan_tags=data.get('clan_tags') is not False,
         class_tags=_class_tags(data.get('class_tags')),
@@ -578,6 +586,8 @@ def save_settings(path, settings):
         'gear': settings.gear,
         'steering': settings.steering,
         'quit_with_tsu': settings.quit_with_tsu,
+        'ask_install': settings.ask_install,
+        'start_message': settings.start_message,
         'classes': settings.classes,
         'clan_tags': settings.clan_tags,
         'lap_columns': list(settings.lap_columns),

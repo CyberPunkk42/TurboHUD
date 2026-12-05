@@ -20,6 +20,9 @@ INSTALL
 From then on, a double-click is enough. Only open it this way if you trust the person who
 gave it to you.
 
+Started from this window instead of Applications, TurboHUD offers to install itself there
+(Install), and can start when you log in. Later versions update it the same way.
+
 If there is no Open Anyway button, type this in Terminal and press Return, then try again:
     xattr -dr com.apple.quarantine /Applications/TurboHUD.app
 

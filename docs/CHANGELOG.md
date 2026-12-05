@@ -4,6 +4,27 @@ Every finished change, newest first: what changed, why, how it was checked and w
 Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-05: TurboHUD installs itself (`feature/install-wizard`), asked for by the user: on Linux a double-click on
+  the unpacked program did nothing (Omarchy's file manager starts no program that way), TurboHUD opens no window
+  so a start that worked looked the same, and installing by hand took several steps on every system. Now the built
+  app, started from elsewhere than its install folder, opens an install window: **Install** (or **Update**, with
+  the installed version named) copies it to `%LOCALAPPDATA%\Programs\TurboHUD`, `~/.local/share/TurboHUD` or
+  Applications (beside it first, renamed into place once whole; the player's files in `customization/` kept), adds
+  a Start menu shortcut or an app-menu entry (with Move mode on or off and Quit), can start it at login (the Run
+  key, an XDG autostart entry, a LaunchAgent), then starts the installed copy. On Linux it shows TSU's launch
+  option for the installed copy with a **Copy** button; Steam's files are never written. **Run from here** skips it,
+  with **Don't ask again**; the tray menu has **Install TurboHUD…** or, installed, **Uninstall TurboHUD…** (the
+  entries at once, the folder once TurboHUD's process has ended; settings kept). `--install` opens the window. New
+  options in Settings > Race: **Say when TurboHUD starts** (a tray message at each start, on by default) and
+  **Start TurboHUD when I log in**. Guides, README and both read-mes updated; the guide test now also checks the
+  install window and these labels. Tests: places per system, the offer, install, update with the player's files,
+  a failed copy leaving the installed one, the Mac's `ditto`, launchers, start at login per system, uninstall and
+  its wait for the process (run for real), the window, `--install`. All 1784 tests pass on Linux (17 skipped), Ruff
+  clean. Also checked on Linux: today's real build installed into a scratch home over an older copy (a font of
+  the player's kept; menu and autostart entries pass `desktop-file-validate`; the installed copy answers
+  `--version`), the window drawn offscreen, and the app from the source for 8 s with its settings window opened.
+  Not yet seen: the window in a built app, Windows (shortcut, Run key, deleting the folder after quitting) and the
+  Mac (copy from the disk image, LaunchAgent).
 - 2026-12-05: Build 2026.12.05 (`releases/TurboHUD-2026.12.05-macos-arm64.dmg`, 34.6 MB, macOS 27,
   `--any-macos`, built with `.buildtools/build-venv`), asked for by the user: `main` after pulling GitHub's main
   (the pit stop in the Gap, the Gap's own colour). Smoke test passed; the disk image's 221 files checked for the

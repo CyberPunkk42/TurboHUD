@@ -36,7 +36,14 @@ runs, you see:
 
 Only one TurboHUD runs at a time: starting it again says "TurboHUD is already running" (on
 macOS and Linux it also switches the running one to move mode). **About TurboHUD…** in the
-icon's menu shows the version you have.
+icon's menu shows the version you have. At each start the icon says "TurboHUD is running".
+
+**Installing:** the first start from the download opens the install window: **Install** copies
+TurboHUD where programs go (Windows `%LOCALAPPDATA%\Programs\TurboHUD`, Linux
+`~/.local/share/TurboHUD`, Mac Applications), adds it to the Start menu or the app menu, can start
+it at login, and starts the installed copy; **Run from here** skips it. A newer download updates it
+the same way, and **Uninstall TurboHUD…** in an installed TurboHUD's menu removes it. Your settings
+stay either way. Details: [USER_GUIDE.md](USER_GUIDE.md), "The install window".
 
 ### macOS (Apple silicon)
 Needs macOS as said in the download's `Read Me First.txt`.
@@ -67,7 +74,9 @@ Fedora 36, SteamOS 3.5, Arch or newer) and TSU's native Linux version. The downl
 1. Download `TurboHUD-<version>-linux-x64.tar.gz` and unpack it where it can stay:
    `tar -xzf TurboHUD-<version>-linux-x64.tar.gz -C ~`
 2. Start it: double-click `TurboHUD` in the unpacked `TurboHUD` folder, or in a terminal
-   `./TurboHUD/TurboHUD`.
+   `./TurboHUD/TurboHUD` (some file managers start no program with a double-click). The install
+   window then puts it in `~/.local/share/TurboHUD` and your app menu, and shows the launch option
+   for Steam with a **Copy** button.
 3. On Hyprland (for example Omarchy) the shortcuts are the same as on Windows: while it
    runs, TurboHUD adds Ctrl+Shift+L, Q, S and 1 to 5 to Hyprland's keys, only where nothing
    else has them (Ctrl+Shift+F12 for move mode where Ctrl+Shift+L is taken), and takes them
