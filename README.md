@@ -82,13 +82,13 @@ start, so copy it right away, and look through it first: it can hold player name
 
 ## License
 
-TurboHUD is free to use for any noncommercial purpose under the
-[PolyForm Strict License 1.0.0](LICENSE.md). Copyright (c) 2026 CyberPunkk42. You may use it, read its
-code, and pass on unchanged copies of an official download for free (with all its files); you may
-not make money from it, and a copy you change (for your own experiments, or to propose the change)
-stays with you. "TurboHUD" is the name of the official version in this repository only.
+**TurboHUD by CyberPunkk42.** Copyright (C) 2026 CyberPunkk42. TurboHUD is free software under the
+[GNU General Public License version 3](LICENSE), with the additional terms in [NOTICE.md](NOTICE.md):
+you may use, share and change it; a changed version stays open source under the same licence, keeps
+the credit "TurboHUD by CyberPunkk42", says that it is changed, and uses another name than TurboHUD,
+which is the name of the official version in this repository only.
 
-**Contributing and developing:** [CONTRIBUTING.md](CONTRIBUTING.md): proposing changes, running
+**Contributing and developing:** [CONTRIBUTING.md](CONTRIBUTING.md): forks, proposing changes, running
 TurboHUD from the source, the tests, builds and releases.
 
 TurboHUD is made by a player and is not affiliated with or endorsed by the makers of Turbo Sliders

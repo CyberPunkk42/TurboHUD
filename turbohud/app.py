@@ -401,14 +401,27 @@ def already_running():
     del app
 
 
+ABOUT_CREDIT = 'TurboHUD by CyberPunkk42'
+ABOUT_COPYRIGHT = 'Copyright © 2026 CyberPunkk42'
+ABOUT_LICENCE = (
+    'Free software under the GNU General Public License version 3, with additional terms '
+    '(Notice.txt in the download); it comes with no warranty.'
+)
+SOURCE_URL = 'https://github.com/CyberPunkk42/TurboHUD'
+
+
 def about_text(version):
     """What About shows (asked for by the user on 2026-11-13): the app's name and version (rich
-    text). Run from the source folder the version is 'dev'."""
+    text). Run from the source folder the version is 'dev'. Also its legal notices: the credit and
+    copyright that every copy and changed version keeps (NOTICE.md, GPL-3.0 section 7(b), asked for
+    by the user on 2026-12-05), the licence, no warranty, and where the source is (section 5(d))."""
     shown = 'development (run from source)' if version == 'dev' else version
     return (
         '<p><b style="font-size: 16pt">TurboHUD</b></p>'
         f'<p>Version {shown}</p>'
         '<p>A HUD overlay for Turbo Sliders Unlimited.</p>'
+        f'<p>{ABOUT_CREDIT}<br>{ABOUT_COPYRIGHT}</p>'
+        f'<p><small>{ABOUT_LICENCE}<br>Source code, licence and credits: {SOURCE_URL}</small></p>'
     )
 
 

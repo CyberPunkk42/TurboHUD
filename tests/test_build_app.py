@@ -24,22 +24,24 @@ from turbohud import app
 class LicenceTests(unittest.TestCase):
     """TurboHUD's licence, chosen by the user on 2026-12-05, ships in every download."""
 
-    def test_the_licence_is_polyform_strict_with_the_copyright(self):
-        # Level 1, chosen by the user on 2026-12-05: use only; no sharing, no changes but proposals.
-        text = build_app.LICENSE.read_text(encoding='utf-8')
-        self.assertTrue(text.startswith('Copyright (c) 2026 CyberPunkk42'))
-        self.assertIn('# PolyForm Strict License 1.0.0', text)
-        self.assertIn('other than distributing the software or making changes', text)
-        self.assertIn('CONTRIBUTING.md', text)
-        # Asked for by the user on 2026-12-05: unchanged copies of an official download, for free.
-        self.assertIn('you may pass on unchanged copies of\nan official TurboHUD download', text)
-        self.assertIn('for free only', text)
-        contributing = (build_app.ROOT / 'CONTRIBUTING.md').read_text(encoding='utf-8')
-        # Asked for by the user on 2026-12-05: one's own changed copy, for personal experiments too.
-        self.assertIn('**Personal experiments:**', contributing)
-        self.assertIn('**Proposals:**', contributing)
-        self.assertIn('you may not publish, share or hand', contributing)
-        self.assertIn('personal experiments', text)
+    def test_the_licence_is_the_gpl_with_the_owners_credit(self):
+        # GPL-3.0 with the owner's credit kept (section 7), chosen by the user on 2026-12-05.
+        licence = build_app.LICENSE.read_text(encoding='utf-8')
+        self.assertEqual(
+            licence, (build_app.LICENSES / 'GPL-3.0.txt').read_text(encoding='utf-8')
+        )  # unchanged
+        self.assertIn('GNU GENERAL PUBLIC LICENSE', licence)
+        notice = build_app.NOTICE.read_text(encoding='utf-8')
+        self.assertIn('Copyright (C) 2026 CyberPunkk42', notice)
+        self.assertIn('version 3', notice)
+        for term in (
+            'section 7(b)',
+            'section 7(c)',
+            'section 7(e)',
+            '"TurboHUD by CyberPunkk42"',
+            'another name',
+        ):
+            self.assertIn(term, notice)
 
     def test_every_licence_the_notice_names_ships(self):
         notice = build_app.THIRD_PARTY.read_text(encoding='utf-8')
@@ -48,6 +50,7 @@ class LicenceTests(unittest.TestCase):
             self.assertIn(f'licenses/{named}', notice)
             self.assertIn(f'licenses/{named}', names)
         self.assertIn('License.txt', names)
+        self.assertIn('Notice.txt', names)
         self.assertIn('Third-Party Notices.txt', names)
 
 
@@ -179,6 +182,7 @@ class NamingTests(unittest.TestCase):
                     [
                         'Applications',
                         'License.txt',
+                        'Notice.txt',
                         'Quick Start.txt',
                         'Read Me First.txt',
                         'Third-Party Notices.txt',
@@ -249,7 +253,7 @@ class PackTests(unittest.TestCase):
             build_app.pack(self.make_dist(folder), archive, system='win32')
             with zipfile.ZipFile(archive) as zip_file:
                 self.assertEqual(sorted(zip_file.namelist()), [
-                    'TurboHUD/License.txt', 'TurboHUD/Quick Start.txt', 'TurboHUD/Third-Party Notices.txt',
+                    'TurboHUD/License.txt', 'TurboHUD/Notice.txt', 'TurboHUD/Quick Start.txt', 'TurboHUD/Third-Party Notices.txt',
                     'TurboHUD/TurboHUD.exe', 'TurboHUD/User Guide.txt',
                     'TurboHUD/_internal/', 'TurboHUD/_internal/lib.dll',
                     'TurboHUD/customization/display_presets/1920x1080 (TurboHUD default).json',
@@ -327,6 +331,18 @@ class AboutTests(unittest.TestCase):
 
     def test_run_from_source(self):
         self.assertIn('development', app.about_text('dev'))
+
+    def test_the_credit_and_legal_notices(self):
+        # GPL-3.0 with the owner's credit (NOTICE.md), chosen by the user on 2026-12-05.
+        text = app.about_text('2026.12.05')
+        for part in (
+            'TurboHUD by CyberPunkk42',
+            'Copyright © 2026 CyberPunkk42',
+            'GNU General Public License',
+            'no warranty',
+            'https://github.com/CyberPunkk42/TurboHUD',
+        ):
+            self.assertIn(part, text)
 
     def test_the_icon_is_there(self):
         self.assertEqual(app.ICON, 'tsu_turbo_hud.png')

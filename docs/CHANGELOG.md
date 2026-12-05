@@ -6,6 +6,18 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-05: The licence is now the GPL-3.0, with the owner's credit kept (`chore/license-gpl`), chosen by the user:
+  `LICENSE` is the GNU General Public License version 3, unchanged (GitHub shows it as GPL-3.0), and `NOTICE.md`
+  (new) holds the copyright `Copyright (C) 2026 CyberPunkk42`, the GPL's notice and three additional terms its
+  section 7 allows: every copy and changed version keeps the credit "TurboHUD by CyberPunkk42" and the copyright,
+  also in its About window (7(b)); a changed version says it is changed and is not presented as the official
+  TurboHUD (7(c)); no rights to the name "TurboHUD" or its logo, so a changed version uses another name (7(e)).
+  About now shows the credit, the copyright, the licence with no warranty, and where the source is (as section 5(d)
+  asks of a program with a user interface). `CONTRIBUTING.md` allows forks under those terms; contributors license
+  their change under the GPL-3.0 and let the owner use it under any licence. Every download holds `License.txt`
+  (the GPL) and `Notice.txt`. README, both guides, the third-party notice, AGENTS.md and RESUME say so; PolyForm
+  Strict (`LICENSE.md`) is gone. Tests: the GPL text unchanged, the notice's terms, About's notices, `Notice.txt` in
+  the downloads. All tests pass on Linux, Ruff clean. Seen on the user's Hyprland: the About box with them.
 - 2026-12-05: Small tidy-ups (`chore/tidy-ups`), from the review of the files asked for by the user: `.gitignore` no
   longer names `settings/preferences.json` (that folder is gone) or a `samples/README.md` that is not there (`samples/`
   stays ignored); the launcher for a TurboHUD run from the source through Steam, `tsu_memory_probe.py`, moved from
