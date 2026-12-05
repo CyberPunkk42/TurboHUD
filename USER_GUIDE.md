@@ -808,3 +808,8 @@ how much memory TurboHUD uses and where (`memory:` and `memory parts:`). If it k
 start TurboHUD with `TURBOHUD_TRACE_MEMORY=1` set (on Linux and the Mac
 `TURBOHUD_TRACE_MEMORY=1 sh run_turbohud.sh`): the log then also names the places in TurboHUD
 whose memory grew (`memory grew:`). TurboHUD runs a little slower with it.
+
+**Licence.** `License.txt` beside the program: TurboHUD is free for any noncommercial use under the
+PolyForm Noncommercial License 1.0.0. You may share and change it, as long as nobody makes money from
+it; a changed version must use another name than TurboHUD. `Third-Party Notices.txt` and the
+`licenses` folder name the other software in the download (Qt, Python, the fonts) and their licences.

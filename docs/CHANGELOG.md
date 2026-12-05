@@ -4,6 +4,16 @@ Every finished change, newest first: what changed, why, how it was checked and w
 Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-05: A licence (`chore/license`), chosen by the user: the PolyForm Noncommercial License 1.0.0 (`LICENSE.md`,
+  the publisher's text unchanged under the Required Notice `Copyright (c) 2026 CyberPunkk42`), so the community may
+  use, share and change TurboHUD as long as nobody makes money from it; the README adds that forks must use another
+  name than TurboHUD and say they are not the official one, and that TurboHUD is not affiliated with TSU's makers.
+  `THIRD_PARTY_NOTICES.md` names the other software in the download (Qt for Python and Qt under LGPL-3.0, Python,
+  PyInstaller's bootloader, the fonts, Ubuntu's libraries on Linux, Microsoft's runtime on Windows), with the LGPL,
+  GPL and Python licence texts in `licenses/` (from gnu.org and Python's repository). Every download now holds
+  `License.txt`, `Third-Party Notices.txt` and `licenses/`. Guides and README updated. Tests: the licence and its
+  notice, every licence the notice names ships, and the zip, tar and disk image hold them. All 1813 tests pass on
+  Linux (17 skipped), Ruff clean. Not legal advice; not yet in a build.
 - 2026-12-05: Place labels found again after move mode ends and begins (`fix/place-tags-reused-addresses`), reported
   by the user with build 2026.12.05.6: started from the launcher (which switches the running TurboHUD to move mode),
   4 place labels stood in the middle of the screen, "not found" in the log. Locked, the labels close; in move mode

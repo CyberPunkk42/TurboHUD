@@ -221,3 +221,18 @@ Tests, once the start script has set up `.buildtools/venv`: on macOS and Linux
 `requirements-build.txt`, run on each system you want a build for; the Rust reader for
 Windows and the Mac first with `sh tools/get_rust.sh`. The Linux build is made in an Ubuntu
 22.04 container with `sh tools/build_linux.sh <version>`, so it starts on glibc 2.35 and newer.
+
+## License
+
+TurboHUD is free for any noncommercial use under the
+[PolyForm Noncommercial License 1.0.0](LICENSE.md): you may use it, share it and change it, as long
+as nobody makes money from it. Copyright (c) 2026 CyberPunkk42.
+
+**The name.** "TurboHUD" is the name of the official version in this repository. Forks and changed
+versions are welcome under the license, but must use another name and say that they are not the
+official TurboHUD, so players always know which one they have. Ideas and improvements for TurboHUD
+itself are welcome here.
+
+TurboHUD is made by a player and is not affiliated with or endorsed by the makers of Turbo Sliders
+Unlimited. The download also holds other software under its own licences (Qt, Python, fonts):
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
