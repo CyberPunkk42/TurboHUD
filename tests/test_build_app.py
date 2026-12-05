@@ -21,6 +21,25 @@ import build_app
 from turbohud import app
 
 
+class LicenceTests(unittest.TestCase):
+    """TurboHUD's licence, chosen by the user on 2026-12-05, ships in every download."""
+
+    def test_the_licence_is_polyform_noncommercial_with_the_notice(self):
+        text = build_app.LICENSE.read_text(encoding='utf-8')
+        self.assertTrue(text.startswith('Required Notice: Copyright (c) 2026 CyberPunkk42'))
+        self.assertIn('# PolyForm Noncommercial License 1.0.0', text)
+        self.assertIn('Any noncommercial purpose is a permitted purpose.', text)
+
+    def test_every_licence_the_notice_names_ships(self):
+        notice = build_app.THIRD_PARTY.read_text(encoding='utf-8')
+        names = {name for _text, name in build_app.LEGAL}
+        for named in ('LGPL-3.0.txt', 'GPL-3.0.txt', 'Python-LICENSE.txt'):
+            self.assertIn(f'licenses/{named}', notice)
+            self.assertIn(f'licenses/{named}', names)
+        self.assertIn('License.txt', names)
+        self.assertIn('Third-Party Notices.txt', names)
+
+
 class BuildArgsTests(unittest.TestCase):
     def test_versions(self):
         self.assertEqual(build_app.parse_args([]).version, 'dev')
@@ -148,14 +167,17 @@ class NamingTests(unittest.TestCase):
                     sorted(path.name for path in mount.iterdir() if not path.name.startswith('.')),
                     [
                         'Applications',
+                        'License.txt',
                         'Quick Start.txt',
                         'Read Me First.txt',
+                        'Third-Party Notices.txt',
                         'TurboHUD.app',
                         'User Guide.txt',
+                        'licenses',
                     ],
                 )
-                for guide, name in build_app.GUIDES:
-                    self.assertEqual((mount / name).read_bytes(), guide.read_bytes())
+                for text, name in build_app.DOWNLOAD_TEXTS:
+                    self.assertEqual((mount / name).read_bytes(), text.read_bytes())
                 self.assertEqual(os.readlink(mount / 'Applications'), '/Applications')
                 read_me = (mount / 'Read Me First.txt').read_text(encoding='utf-8')
                 self.assertIn('macOS 13.0 or newer', read_me)
@@ -216,7 +238,8 @@ class PackTests(unittest.TestCase):
             build_app.pack(self.make_dist(folder), archive, system='win32')
             with zipfile.ZipFile(archive) as zip_file:
                 self.assertEqual(sorted(zip_file.namelist()), [
-                    'TurboHUD/Quick Start.txt', 'TurboHUD/TurboHUD.exe', 'TurboHUD/User Guide.txt',
+                    'TurboHUD/License.txt', 'TurboHUD/Quick Start.txt', 'TurboHUD/Third-Party Notices.txt',
+                    'TurboHUD/TurboHUD.exe', 'TurboHUD/User Guide.txt',
                     'TurboHUD/_internal/', 'TurboHUD/_internal/lib.dll',
                     'TurboHUD/customization/display_presets/1920x1080 (TurboHUD default).json',
                     'TurboHUD/customization/display_presets/2294x1490 (TurboHUD default).json',
@@ -225,8 +248,12 @@ class PackTests(unittest.TestCase):
                     'TurboHUD/customization/display_presets/3840x2160 (TurboHUD default).json',
                     'TurboHUD/customization/display_presets/5120x1440 (TurboHUD default).json',
                     'TurboHUD/customization/display_presets/README.txt',
+                    'TurboHUD/licenses/GPL-3.0.txt', 'TurboHUD/licenses/LGPL-3.0.txt',
+                    'TurboHUD/licenses/Python-LICENSE.txt',
                 ])  # fmt: skip
                 self.check_layouts(zip_file.read)
+                for text, name in build_app.DOWNLOAD_TEXTS:  # TurboHUD's licence and the third parties'
+                    self.assertEqual(zip_file.read(f'TurboHUD/{name}'), text.read_bytes())
                 self.assertEqual(
                     zip_file.read('TurboHUD/Quick Start.txt'), build_app.QUICK_START.read_bytes()
                 )
@@ -239,8 +266,8 @@ class PackTests(unittest.TestCase):
             build_app.pack(self.make_dist(folder), archive, system='linux')
             with tarfile.open(archive) as tar:
                 self.assertIn('TurboHUD/_internal/lib.dll', tar.getnames())
-                for guide, name in build_app.GUIDES:
-                    self.assertEqual(tar.extractfile(f'TurboHUD/{name}').read(), guide.read_bytes())
+                for text, name in build_app.DOWNLOAD_TEXTS:
+                    self.assertEqual(tar.extractfile(f'TurboHUD/{name}').read(), text.read_bytes())
                 read_me = tar.extractfile('TurboHUD/Read Me First.txt').read()
                 self.assertEqual(read_me, build_app.LINUX_READ_ME.read_bytes())
                 readme = tar.extractfile('TurboHUD/customization/display_presets/README.txt').read()

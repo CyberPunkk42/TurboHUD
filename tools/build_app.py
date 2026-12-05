@@ -58,6 +58,17 @@ QUICK_START_NAME = 'Quick Start.txt'
 USER_GUIDE = ROOT / 'USER_GUIDE.md'
 USER_GUIDE_NAME = 'User Guide.txt'
 GUIDES = ((QUICK_START, QUICK_START_NAME), (USER_GUIDE, USER_GUIDE_NAME))  # in every download
+# TurboHUD's licence (PolyForm Noncommercial 1.0.0, chosen by the user on 2026-12-05), the third-party
+# notice and the licences it names, in every download: the licences of Qt and Python ask for their texts.
+LICENSE = ROOT / 'LICENSE.md'
+THIRD_PARTY = ROOT / 'THIRD_PARTY_NOTICES.md'
+LICENSES = ROOT / 'licenses'
+LEGAL = (
+    (LICENSE, 'License.txt'),
+    (THIRD_PARTY, 'Third-Party Notices.txt'),
+    *((path, f'licenses/{path.name}') for path in sorted(LICENSES.glob('*.txt'))),
+)
+DOWNLOAD_TEXTS = GUIDES + LEGAL  # beside the program: (file, name in the download)
 # customization/display_presets with its read-me, in the zip and the tar beside the program (on the Mac
 # the app's own folder is not written to: TurboHUD makes it in its settings folder).
 CUSTOM_FOLDER = 'customization/display_presets'
@@ -211,8 +222,9 @@ def pack_dmg(app, archive, minimum):
         subprocess.run(['ditto', str(app), str(stage / app.name)], check=True)  # keeps links and signature
         (stage / 'Applications').symlink_to('/Applications')
         (stage / READ_ME_NAME).write_text(read_me, encoding='utf-8')
-        for guide, name in GUIDES:
-            (stage / name).write_bytes(guide.read_bytes())
+        for text, name in DOWNLOAD_TEXTS:
+            (stage / name).parent.mkdir(parents=True, exist_ok=True)
+            (stage / name).write_bytes(text.read_bytes())
         subprocess.run(
             ['hdiutil', 'create', '-quiet', '-volname', NAME, '-srcfolder', str(stage), '-ov']
             + ['-format', 'UDZO', str(archive)],
@@ -259,8 +271,8 @@ def pack(dist, archive, system=sys.platform, minimum=(0, 0)):
     elif archive.name.endswith('.tar.gz'):
         with tarfile.open(archive, 'w:gz') as tar:
             tar.add(dist / NAME, arcname=NAME, filter=_not_customization)
-            for guide, name in GUIDES:
-                tar.add(guide, arcname=f'{NAME}/{name}')
+            for text, name in DOWNLOAD_TEXTS:
+                tar.add(text, arcname=f'{NAME}/{name}')
             tar.add(LINUX_READ_ME, arcname=f'{NAME}/{READ_ME_NAME}')
             readme = tarfile.TarInfo(f'{NAME}/{CUSTOM_README_PATH}')
             text = custom_readme()
@@ -276,8 +288,8 @@ def pack(dist, archive, system=sys.platform, minimum=(0, 0)):
                 if path.relative_to(folder).parts[0] == 'customization':
                     continue  # pack writes its own (a smoke run of an older build may have left one)
                 zip_file.write(path, Path(NAME) / path.relative_to(folder))
-            for guide, name in GUIDES:
-                zip_file.write(guide, Path(NAME) / name)
+            for text, name in DOWNLOAD_TEXTS:
+                zip_file.write(text, Path(NAME) / name)
             # The folder for one's own layouts, beside the program (turbohud.core.presets).
             zip_file.writestr(f'{NAME}/{CUSTOM_README_PATH}', custom_readme())
             for layout, name in default_layouts():
