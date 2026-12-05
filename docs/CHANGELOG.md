@@ -4,6 +4,13 @@ Every finished change, newest first: what changed, why, how it was checked and w
 Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-05: A README for players (`docs/player-readme`), asked for by the user now that the repository is public:
+  `README.md` is now what a player needs on GitHub (what TurboHUD shows, with a picture of the Race layout; the
+  downloads on the Releases page; install on each system; live race data in short; first steps and keys; the guides;
+  problems and ideas as issues; the licence), 96 lines instead of 243. What only it said moved: live race data on
+  each system (the Linux probe, the Mac's reader and D3DMetal, Windows), other Linux desktops with one's own keys, and
+  the theme by hand into `USER_GUIDE.md` (new section 9); running from the source, the tests, Ruff, builds, releases
+  and a map of the folders into `CONTRIBUTING.md` ("Developing"). No code changed; all tests pass.
 - 2026-12-05: The install tests on Windows (`fix/ci-tests-windows`): the release workflow's Windows tests (their log sent
   by the user) failed in 5 install tests that check the Linux and Mac steps with paths written for those systems;
   on Windows Python writes them with backslashes and a drive letter. The tests now expect the paths as the system

@@ -35,3 +35,53 @@ now or later. Whether it goes in is CyberPunkk42's decision.
 ## The name
 
 "TurboHUD" is the name of the official version in this repository only.
+
+## Developing
+
+### Run from the source
+Needs Python 3.10 or later and a copy of this repository. The start script sets up Qt (PySide6, from
+`requirements.txt`) in `.buildtools/venv` on the first run, which takes a minute; later starts are
+quick. It takes the same options as the built app (`--toggle`, `--quit` and so on, see the User
+Guide's section 7).
+- macOS, Linux: in a terminal, in the repository folder: `sh run_turbohud.sh`
+- Windows: in a command prompt, in the repository folder: `run_turbohud.cmd`
+
+The terminal shows TurboHUD's log while it runs; Ctrl+C there quits it. On Linux, live race data from
+the source needs TSU's Launch Options in Steam set to
+`python3 /home/<user>/<folder>/TurboHUD/experiments/tsu_memory_probe.py %command%` (with the path
+to your copy; `sh run_turbohud.sh --launch-option` prints it).
+
+### Tests and formatting
+Once the start script has set up `.buildtools/venv`:
+- tests: `.buildtools/venv/bin/python -B -m unittest discover -s tests` (Windows:
+  `.buildtools\venv\Scripts\python.exe -B -m unittest discover -s tests`); on Linux without a screen
+  add `QT_QPA_PLATFORM=offscreen` in front;
+- Ruff, in its own environment: `.buildtools/ruff-venv/bin/ruff check .` and `ruff format --check .`
+  (settings in `pyproject.toml`).
+
+Every change comes with tests, and all of them pass before it is proposed. `tests/test_guides.py`
+fails when something the app shows is missing from `QUICK_START.md` or `USER_GUIDE.md`: a change a
+player can see updates the guides in the same change.
+
+### Builds and releases
+- A build for trying a change: `python tools/build_app.py --smoke` with `requirements-build.txt`
+  installed, on the system the build is for (the Rust reader for Windows and the Mac first with
+  `sh tools/get_rust.sh`). The Linux build is made in an Ubuntu 22.04 container with
+  `sh tools/build_linux.sh <version>`, so it starts on glibc 2.35 and newer.
+- Releases are made only by the owner: a tag `vYYYY.MM.DD` (or `.N` for a further one that day) on
+  `main` starts `.github/workflows/build.yml`, which runs the tests and builds and smoke-tests
+  TurboHUD on GitHub's Windows, macOS and Ubuntu machines, and drafts a release with the three
+  downloads; the owner publishes it.
+
+### Where things are
+| Folder | What is in it |
+|---|---|
+| `turbohud/` | the app: `core/` (the race, layouts, settings, install), `tsu/` (reading the game), `hud/` (drawing), `overlay/` (windows per system) |
+| `tests/` | the tests, one file per module or topic |
+| `reader/` | the Rust reader that reads TSU beside it on Windows and in the Mac's CrossOver bottle |
+| `assets/` | the icon, fonts, shipped layouts and the preview race |
+| `tools/` | build, release and maintenance scripts, and the read-me texts of the downloads |
+| `experiments/` | probes and measurements of the game (findings in `experiments/README.md`) |
+| `docs/` | `HOW_IT_WORKS.md` (how and why), `BACKLOG.md` (open work), `CHANGELOG.md` (every change), screenshots |
+
+`AGENTS.md` holds the project's rules for AI agents, which are the same as for anyone working on it.
