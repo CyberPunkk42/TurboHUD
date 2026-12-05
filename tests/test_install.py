@@ -295,7 +295,8 @@ class LoginTests(unittest.TestCase):
             self.assertTrue(install.starts_at_login(where))
             self.assertIn(f'Exec={install.exec_quoted(where.program)}\n', where.autostart.read_text())
             self.assertTrue(install.set_start_at_login(where, True, program='/elsewhere/TurboHUD'))
-            self.assertIn('Exec=/elsewhere/TurboHUD', where.autostart.read_text())  # the copy running
+            elsewhere = install.exec_quoted(Path('/elsewhere/TurboHUD'))  # as written on this system
+            self.assertIn(f'Exec={elsewhere}\n', where.autostart.read_text())  # the copy running
             self.assertTrue(install.set_start_at_login(where, False))
             self.assertFalse(install.starts_at_login(where))
 
