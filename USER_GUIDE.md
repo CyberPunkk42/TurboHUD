@@ -92,7 +92,8 @@ TurboHUD runs from wherever you unpacked it, but it can install itself where pro
   written to)
 
 The window opens when TurboHUD starts from elsewhere (the first start of a download), from
-**Install TurboHUD…** in the icon's menu, or with `TurboHUD --install`:
+**Install TurboHUD…** in the icon's menu, or with `TurboHUD --install`, always in the middle of your
+main screen (the largest, where the HUD first goes) and in front:
 - **Add TurboHUD to the app menu** (Linux) or **Add TurboHUD to the Start menu** (Windows): on by
   default. The app menu entry also has **Move mode on or off** and **Quit TurboHUD**.
 - **Start TurboHUD when I log in**: off by default (also in Settings > Race).
