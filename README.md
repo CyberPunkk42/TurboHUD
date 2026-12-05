@@ -230,8 +230,8 @@ its code, and pass on unchanged copies of an official download for free (with al
 may not change it, publish changed versions, or make money from it.
 
 **Contributing.** Ideas, bug reports and improvements are welcome: [CONTRIBUTING.md](CONTRIBUTING.md)
-gives the permission to copy the repository and make changes only to propose them here, as a pull
-request. CyberPunkk42 decides what goes into TurboHUD. "TurboHUD" is the name of the official
+gives the permission to copy the repository and change your copy, for your own experiments or to
+propose the changes here as a pull request; a changed copy is never shared. CyberPunkk42 decides what goes into TurboHUD. "TurboHUD" is the name of the official
 version in this repository only.
 
 TurboHUD is made by a player and is not affiliated with or endorsed by the makers of Turbo Sliders

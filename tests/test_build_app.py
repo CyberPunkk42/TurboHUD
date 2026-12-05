@@ -35,7 +35,11 @@ class LicenceTests(unittest.TestCase):
         self.assertIn('you may pass on unchanged copies of\nan official TurboHUD download', text)
         self.assertIn('for free only', text)
         contributing = (build_app.ROOT / 'CONTRIBUTING.md').read_text(encoding='utf-8')
-        self.assertIn('only** to propose', contributing)
+        # Asked for by the user on 2026-12-05: one's own changed copy, for personal experiments too.
+        self.assertIn('**Personal experiments:**', contributing)
+        self.assertIn('**Proposals:**', contributing)
+        self.assertIn('you may not publish, share or hand', contributing)
+        self.assertIn('personal experiments', text)
 
     def test_every_licence_the_notice_names_ships(self):
         notice = build_app.THIRD_PARTY.read_text(encoding='utf-8')
