@@ -811,7 +811,8 @@ whose memory grew (`memory grew:`). TurboHUD runs a little slower with it.
 
 **Licence.** `License.txt` beside the program: TurboHUD is free to use for any noncommercial purpose
 under the PolyForm Strict License 1.0.0. You may use it and pass on unchanged copies of an official
-download for free, with all its files; you may not change it or make money from it. Ideas and
-improvements are welcome in its
+download for free, with all its files; you may not make money from it, and a copy you change (for
+your own experiments, or to propose the change) stays with you. Ideas and improvements are welcome in
+its
 repository (CONTRIBUTING.md there). `Third-Party Notices.txt` and the
 `licenses` folder name the other software in the download (Qt, Python, the fonts) and their licences.

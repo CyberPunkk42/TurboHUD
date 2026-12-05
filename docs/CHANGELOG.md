@@ -4,6 +4,12 @@ Every finished change, newest first: what changed, why, how it was checked and w
 Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-05: Personal experiments allowed (`chore/license-personal-experiments`), asked for by the user after a player
+  asked to fork TurboHUD to experiment with a HUD of their own: `CONTRIBUTING.md` now gives two permissions to copy
+  the repository and change one's copy, for personal experiments (run by oneself, noncommercial) and for proposals,
+  with the changed copy, its code and builds never shared, and no program of one's own released from TurboHUD's
+  code; a HUD made from scratch stays free to make. `LICENSE.md`'s header points to both; README, User Guide and
+  RESUME say so. Tests: both permissions and the no-sharing rule. All tests pass on Linux, Ruff clean.
 - 2026-12-05: The licence made level 1 (`chore/license-strict`), chosen by the user: the PolyForm Strict License 1.0.0
   in place of PolyForm Noncommercial, so TurboHUD may be used for free for any noncommercial purpose and its code
   read, but not shared, changed or sold: one official version, the owner's. `CONTRIBUTING.md` (new) gives the extra

@@ -5,7 +5,8 @@ an official TurboHUD download (the archive or disk image, or its unpacked folder
 all its files, this license among them. You may not charge for them, change them, take parts out of
 them, or put them inside other software.
 
-Additional permission to propose changes: see CONTRIBUTING.md in TurboHUD's repository.
+Additional permissions to change your own copy, for personal experiments and to propose changes: see
+CONTRIBUTING.md in TurboHUD's repository. A changed copy is never to be shared.
 
 # PolyForm Strict License 1.0.0
 

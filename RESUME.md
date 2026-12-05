@@ -45,7 +45,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
   the settings if ticked, `--uninstall`, Settings > Apps on Windows). Move mode's place labels no longer stray to the
   middle of the screen after layout loads (fixed again in 2026.12.05.7). Licence: PolyForm Strict 1.0.0
   (`LICENSE.md`; use, and pass on unchanged official downloads for free; no changes), `CONTRIBUTING.md`
-  allows changes only to propose them;
+  allows changing one's own copy for personal experiments or proposals, never shared;
   third-party notices in every download.
 - **Latest (2026-12-04)**: a pit stop in the Standings' Gap, as on F1's timing screens: `PIT 23.4` in yellow in the
   Gap, the time standing in brackets in the Last lap, Best unchanged; the Gap never purple. Not yet seen in a race.
