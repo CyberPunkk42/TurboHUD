@@ -3,7 +3,7 @@
 TurboHUD is an overlay for Turbo Sliders Unlimited: lap times, standings, the cars around you,
 fuel, tires, a track map, a radar, flags and more, on top of the running game. It only reads
 the game; it never changes it. Every part is explained in detail in `User Guide.txt`; it is free
-to use for noncommercial purposes (`License.txt`).
+software under the GNU GPL version 3 (`License.txt`, `Notice.txt`): TurboHUD by CyberPunkk42.
 
 ## 1. Install
 

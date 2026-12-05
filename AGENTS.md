@@ -5,8 +5,8 @@ TurboHUD is a tool for Turbo Sliders Unlimited (TSU): a HUD overlay on top of th
 shipped as a bundled app for Windows, macOS and Linux (`docs/HOW_IT_WORKS.md`). The app is in
 `turbohud/` (start: `launch_turbohud.py`, or `run_turbohud.sh` / `run_turbohud.cmd`); builds come
 from `tools/build_app.py`; releases on GitHub from `.github/workflows/build.yml`, started by a
-release tag (ask the owner before pushing one). The licence is `LICENSE.md` (PolyForm Strict, with
-the permissions in its header and `CONTRIBUTING.md`).
+release tag (ask the owner before pushing one). The licence is the GPL-3.0 (`LICENSE`), with the owner's
+credit and the name kept by the additional terms in `NOTICE.md`; keep both, and the About box's credit.
 
 `AGENTS.local.md`, if it is there, holds the owner's private notes about their own machines and
 setup (not on GitHub): read it too, and follow it where it is more specific.

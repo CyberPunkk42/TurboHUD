@@ -43,9 +43,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   than the installed copy starts that one, no window; a closed window asks again next time. Install shows a
   progress bar, the installed copy starts with a clean environment (placed, with shortcuts); a clean uninstall (with
   the settings if ticked, `--uninstall`, Settings > Apps on Windows). Move mode's place labels no longer stray to the
-  middle of the screen after layout loads (fixed again in 2026.12.05.7). Licence: PolyForm Strict 1.0.0
-  (`LICENSE.md`; use, and pass on unchanged official downloads for free; no changes), `CONTRIBUTING.md`
-  allows changing one's own copy for personal experiments or proposals, never shared;
+  middle of the screen after layout loads (fixed again in 2026.12.05.7). Licence: GPL-3.0
+  (`LICENSE`) with the owner's credit, marked changes and the name kept (`NOTICE.md`, section 7), shown in About;
   third-party notices in every download.
 - **Latest (2026-12-04)**: a pit stop in the Standings' Gap, as on F1's timing screens: `PIT 23.4` in yellow in the
   Gap, the time standing in brackets in the Last lap, Best unchanged; the Gap never purple. Not yet seen in a race.

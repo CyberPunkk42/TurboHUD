@@ -71,7 +71,8 @@ behind the **^** arrow), and in the tray of your desktop's panel on Linux. Its m
 - **Relearn this track's map**: during a race, forgets the map of this track (the saved one
   too); the map is then learnt again from the next whole clean lap.
 - **Settings…**: opens the settings window (section 6).
-- **About TurboHUD…**: the name and the version you have.
+- **About TurboHUD…**: the name and the version you have, its credit and copyright (TurboHUD by
+  CyberPunkk42), its licence and where its source code is.
 - **Install TurboHUD…**: only when this TurboHUD runs from elsewhere than its install folder (the
   unpacked download, or the Mac's disk image): opens the install window (below).
 - **Uninstall TurboHUD…**: only in an installed TurboHUD (also `TurboHUD --uninstall`, and on Windows
@@ -809,11 +810,12 @@ start TurboHUD with `TURBOHUD_TRACE_MEMORY=1` set (on Linux and the Mac
 `TURBOHUD_TRACE_MEMORY=1 sh run_turbohud.sh`): the log then also names the places in TurboHUD
 whose memory grew (`memory grew:`). TurboHUD runs a little slower with it.
 
-**Licence.** `License.txt` beside the program: TurboHUD is free to use for any noncommercial purpose
-under the PolyForm Strict License 1.0.0. You may use it and pass on unchanged copies of an official
-download for free, with all its files; you may not make money from it, and a copy you change (for
-your own experiments, or to propose the change) stays with you. Ideas and improvements are welcome in
-its repository (CONTRIBUTING.md there). `Third-Party Notices.txt` and the `licenses` folder name the
+**Licence.** TurboHUD by CyberPunkk42, Copyright (C) 2026 CyberPunkk42, is free software under the GNU
+General Public License version 3 (`License.txt` beside the program), with the additional terms in
+`Notice.txt`: you may use, share and change it; a changed version stays open source under the same
+licence, keeps the credit "TurboHUD by CyberPunkk42", says that it is changed, and uses another name
+than TurboHUD. It comes with no warranty. Ideas and improvements are welcome in its repository
+(CONTRIBUTING.md there). `Third-Party Notices.txt` and the `licenses` folder name the
 other software in the download (Qt, Python, the fonts) and their licences.
 
 
