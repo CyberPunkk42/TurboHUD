@@ -30,8 +30,10 @@ reader/target/
 # Logs and data from testers: personal (names, paths, times), never on GitHub
 user_logs/
 
-# Private notes: stay on this computer, never on GitHub (the repo will be public later)
+# Private notes: stay on this computer, never on GitHub (the repository is public)
 docs/SUGGESTIONS.md
+# The owner's private notes for AI agents about their own machines and setup (AGENTS.md is public)
+AGENTS.local.md
 
 # The user's pictures in assets/resources that are not to be published (only banner_winner.png ships)
 assets/resources/checkered_flag.png
