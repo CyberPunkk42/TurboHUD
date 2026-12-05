@@ -62,6 +62,32 @@ def centred_on_main(size, screens):
     return x, y
 
 
+def show_on_main(window, native, screens=None):
+    """Size `window` to its contents and put it in the middle of the main screen, in front (on
+    Hyprland through the Native, which floats and places TurboHUD's own windows), before exec(). The
+    install window and the uninstall boxes. Returns the spot, or None without screens."""
+    window.setWindowFlag(Qt.WindowStaysOnTopHint, True)  # in front, also of a game already running
+    window.focusable = True  # on Hyprland: placed as a window taking clicks (overlay.linux.place_rank)
+    if screens is None:
+        screens = [screen.availableGeometry().getRect() for screen in QGuiApplication.screens()]
+    window.adjustSize()
+    spot = centred_on_main((window.width(), window.height()), screens)
+    QTimer.singleShot(0, lambda: _place(window, native, screens))  # once exec() has shown it
+    if spot is not None:
+        window.move(*spot)
+    return spot
+
+
+def _place(window, native, screens):
+    # Again once shown: on Wayland, Qt put the window back at (0, 0) as it showed, and Hyprland was
+    # then told that corner; and a message box takes its final size only as it shows (both seen on
+    # 2026-12-05), so the centre is worked out again from the size it has now.
+    spot = centred_on_main((window.width(), window.height()), screens)
+    if spot is not None:
+        window.move(*spot)
+    native.raise_window(window)
+
+
 @dataclass(frozen=True)
 class InstallChoice:
     install: bool  # Install (or Update) pressed; False: Run from here, or the window closed
@@ -99,8 +125,6 @@ class InstallWindow(QDialog):
     ):
         super().__init__(parent)
         self.setWindowTitle(TITLE)
-        self.setWindowFlag(Qt.WindowStaysOnTopHint, True)  # in front, also of a game already running
-        self.focusable = True  # on Hyprland: placed as a window taking clicks (overlay.linux.place_rank)
         self.setMinimumWidth(MIN_WIDTH)  # else, sized before it shows, its wrapped text made it narrow
         self._clipboard = clipboard
         self._run_here = False  # Run from here pressed, not the window closed
@@ -166,23 +190,8 @@ class InstallWindow(QDialog):
         layout.addLayout(buttons)
 
     def show_centred(self, native, screens=None):
-        """Size the window to its contents and put it in the middle of the main screen (on Hyprland
-        through the Native, which floats and places TurboHUD's own windows), before exec()."""
-        if screens is None:
-            screens = [screen.availableGeometry().getRect() for screen in QGuiApplication.screens()]
-        self.adjustSize()
-        spot = centred_on_main((self.width(), self.height()), screens)
-        QTimer.singleShot(0, lambda: self._place(native, spot))  # once exec() has shown it
-        if spot is not None:
-            self.move(*spot)
-        return spot
-
-    def _place(self, native, spot):
-        # Again once shown: on Wayland, Qt put the window back at (0, 0) as it showed, and Hyprland was
-        # then told that corner (seen on 2026-12-05).
-        if spot is not None:
-            self.move(*spot)
-        native.raise_window(self)
+        """In the middle of the main screen and in front (show_on_main), before exec()."""
+        return show_on_main(self, native, screens)
 
     def install(self):
         """Install with the window still open, a progress bar and then "installed" on it: the copy

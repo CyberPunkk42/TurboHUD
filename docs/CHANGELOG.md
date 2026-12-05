@@ -4,6 +4,21 @@ Every finished change, newest first: what changed, why, how it was checked and w
 Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-05: A clean uninstall (`feature/clean-uninstall`), asked for by the user: the player must be able to remove
+  TurboHUD cleanly. Uninstall was only in the tray menu of a running installed TurboHUD and always left the settings
+  folder; Windows did not list TurboHUD in Settings > Apps; and the Steam line, which stops TSU starting once
+  TurboHUD is gone, was only mentioned. Now the uninstall box has **Also remove my settings and layouts** (off by
+  default; only a folder named TurboHUD is removed), names what goes, and on Linux shows the exact launch option to
+  clear; **TurboHUD is uninstalled** confirms it. `TurboHUD --uninstall` does the same from a terminal, quitting a
+  running TurboHUD first; on Windows the install adds an entry in Settings > Apps (the user's own registry, no
+  administrator rights) whose Uninstall runs it. The removal helper also gets the environment from before
+  PyInstaller. The uninstall boxes open in the middle of the main screen, as the install window (`show_on_main`,
+  shared; the centre worked out again once shown, as a message box takes its size only then: seen on Hyprland). Guides, README, both read-mes and HOW_IT_WORKS updated. Tests: settings removed only when asked and
+  only TurboHUD's, both folders really removed once the process ends, PowerShell for both, the Windows entry and its
+  removal, the registry writes, `--uninstall` quitting a running one or stopping when it does not quit, the box and
+  its tick. All 1808 tests pass on Linux (17 skipped), Ruff clean. Seen on the user's Hyprland: the box, with the
+  Steam line and the tick, in the middle of the main screen (answered Cancel by the script; nothing removed). Not yet
+  a real uninstall from a built app, nor tried on Windows and the Mac.
 - 2026-12-05: The installed TurboHUD starts cleanly, and installing shows its progress (`fix/installed-copy-clean-start`),
   found by the user with build 2026.12.05.3: after **Install** the window vanished and nothing showed while the copy
   ran, so it seemed to hang; and the installed TurboHUD, started by the download, inherited its library and Qt plugin

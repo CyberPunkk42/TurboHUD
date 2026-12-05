@@ -74,9 +74,8 @@ behind the **^** arrow), and in the tray of your desktop's panel on Linux. Its m
 - **About TurboHUD…**: the name and the version you have.
 - **Install TurboHUD…**: only when this TurboHUD runs from elsewhere than its install folder (the
   unpacked download, or the Mac's disk image): opens the install window (below).
-- **Uninstall TurboHUD…**: only in an installed TurboHUD: after you confirm, removes its menu entry or
-  Start menu shortcut, its start at login and, once it has quit, its install folder. Your settings
-  and layouts stay in the settings folder (section 8). On Linux, also clear TSU's Launch Options in Steam.
+- **Uninstall TurboHUD…**: only in an installed TurboHUD (also `TurboHUD --uninstall`, and on Windows
+  **Uninstall** at TurboHUD in Settings > Apps): see "Uninstalling" below.
 - **Quit TurboHUD**: quits it (the same as Ctrl+Shift+Q).
 
 Only one TurboHUD runs at a time. Starting it again says "TurboHUD is already running"; on
@@ -120,6 +119,24 @@ the same version or newer: the installed one starts instead (unless you chose **
 which runs the download itself). An older installed TurboHUD gets the window with **Update**.
 
 The unpacked download is not removed: delete it yourself once TurboHUD is installed.
+
+### Uninstalling
+
+Three ways, all the same: **Uninstall TurboHUD…** in the icon's menu of the installed TurboHUD;
+`TurboHUD --uninstall` in a terminal (the installed program or a download; it quits a running
+TurboHUD first); on Windows, **Uninstall** at TurboHUD in Settings > Apps. A box asks first and says
+what goes:
+- now: the app menu entry (Linux) or Start menu shortcut and the entry in Settings > Apps (Windows),
+  and the start at login; then TurboHUD quits, which also takes its shortcuts out of Hyprland;
+- once it has quit: the install folder.
+- **Also remove my settings and layouts**: off by default. Ticked, the settings folder (section 8:
+  settings, layouts, the tracks' maps, the logs) goes too; otherwise it stays, and a new install
+  finds it all again.
+
+On Linux, the box also shows TSU's launch option: clear it in Steam (right-click Turbo Sliders
+Unlimited > Properties > General > Launch Options), as Steam cannot start the game while that line
+points at a TurboHUD that is gone. TurboHUD never changes Steam's settings itself. Then **TurboHUD is
+uninstalled** says it is done. The unpacked download, if you kept it, is yours to delete.
 
 
 ## 3. The sections
@@ -763,6 +780,7 @@ settings:
 | `TurboHUD --standings` | the Standings' narrow view on or off |
 | `TurboHUD --quit` | quit TurboHUD |
 | `TurboHUD --install` | start with the install window, also after **Don't ask again** (quit a running one first) |
+| `TurboHUD --uninstall` | uninstall the installed TurboHUD after asking, optionally with your settings (quits a running one first) |
 
 On Linux, live race data needs TSU started through TurboHUD: `TurboHUD --launch-option`
 prints the line for TSU's Launch Options in Steam (see `Read Me First.txt`).

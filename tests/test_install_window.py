@@ -81,6 +81,51 @@ class InstallCommandLineTests(unittest.TestCase):
     def test_install_with_none_running_starts(self):
         self.assertIsNone(app.tell_running(app.parse_args(['--install']), lambda command: None))
 
+    def test_uninstall_quits_a_running_turbohud_first(self):
+        sent, answers = [], iter(['ok', 'ok', 'ok', None])
+
+        def send(command):
+            sent.append(command)
+            return next(answers) if command == 'ping' else 'ok'
+
+        args = app.parse_args(['--uninstall'])
+        with mock.patch('time.sleep'):
+            self.assertIsNone(app.tell_running(args, send))  # then this one uninstalls
+        self.assertEqual(sent[:2], ['ping', 'quit'])
+        self.assertIsNone(app.tell_running(args, lambda command: None))  # none running
+
+    def test_uninstall_stops_when_the_running_one_does_not_quit(self):
+        with (
+            mock.patch.object(app, 'UNINSTALL_WAIT', 0),
+            contextlib.redirect_stderr(io.StringIO()) as err,
+        ):
+            self.assertEqual(app.tell_running(app.parse_args(['--uninstall']), lambda command: 'ok'), 1)
+        self.assertIn('did not quit', err.getvalue())
+
+    def test_wait_until_gives_up_after_its_time(self):
+        now = [0.0]
+        self.assertTrue(app.wait_until(lambda: True, 1, sleep=self.fail))
+        ticks = []
+
+        def sleep(seconds):
+            ticks.append(seconds)
+            now[0] += seconds
+
+        self.assertFalse(app.wait_until(lambda: False, 1, sleep=sleep, clock=lambda: now[0]))
+        self.assertEqual(len(ticks), 5)
+
+    def test_the_uninstall_box_names_what_goes_and_the_steam_line(self):
+        with tempfile.TemporaryDirectory() as root:
+            where = places(root)
+            text = app.uninstall_text(where, '"/home/u/.local/share/TurboHUD/TurboHUD" --probe %command%')
+            self.assertIn('app menu entry', text)
+            self.assertIn('settings and layouts stay', text)
+            self.assertIn('Steam cannot start the game', text)
+            self.assertIn('--probe %command%', text)
+            text = app.uninstall_text(places(root, 'windows'))
+            self.assertIn('Settings > Apps', text)
+            self.assertNotIn('Steam', text)
+
     def test_an_installed_copy_as_new_runs_in_place_of_the_window(self):
         plain, asked = app.parse_args([]), app.parse_args(['--install'])
         self.assertTrue(app.installed_instead(plain, '2026.12.05.2', '2026.12.05.2'))
@@ -228,6 +273,31 @@ class InstallWindowTests(unittest.TestCase):
             window.install_button.click()
             self.assertFalse(window.isVisible())
             self.assertIsNone(window.program)
+
+    def test_the_uninstall_box_has_the_settings_tick_off(self):
+        from PySide6.QtWidgets import QMessageBox
+
+        shown = []
+
+        class Box(QMessageBox):
+            answer = QMessageBox.Yes
+            tick = False
+
+            def exec(self):
+                shown.append((self.checkBox().text(), self.checkBox().isChecked(), self.defaultButton()))
+                self.checkBox().setChecked(self.tick)
+                return self.answer
+
+        with tempfile.TemporaryDirectory() as root:
+            where = places(root)
+            self.assertFalse(app.confirm_uninstall(where, FakeNative(), Box))
+            Box.tick = True
+            self.assertTrue(app.confirm_uninstall(where, FakeNative(), Box))
+            Box.answer = QMessageBox.Cancel
+            self.assertIsNone(app.confirm_uninstall(where, FakeNative(), Box))
+        text, ticked, _default = shown[0]
+        self.assertEqual(text, app.REMOVE_SETTINGS_LABEL)
+        self.assertFalse(ticked)
 
     def test_closing_it_runs_from_here_and_asks_again_next_time(self):
         with tempfile.TemporaryDirectory() as root:

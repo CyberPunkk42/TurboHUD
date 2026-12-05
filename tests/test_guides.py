@@ -31,6 +31,7 @@ COMMANDS = (
     '--quit',
     '--launch-option',
     '--install',
+    '--uninstall',
 )
 _TAG = re.compile(r'<[^>]+>')
 _ACTION = re.compile(r"""(?:QAction\(|addMenu\()\s*'((?:[^'\\]|\\.)+)'""")
@@ -89,10 +90,23 @@ class UserGuideTests(GuideTestCase):
         self.assertMentions(USER_GUIDE, labels)
 
     def test_installing_and_the_start_options(self):
-        from turbohud.app import INSTALL_LABEL, START_AT_LOGIN_LABEL, START_MESSAGE_LABEL, UNINSTALL_LABEL
+        from turbohud.app import (
+            INSTALL_LABEL,
+            REMOVE_SETTINGS_LABEL,
+            START_AT_LOGIN_LABEL,
+            START_MESSAGE_LABEL,
+            UNINSTALL_LABEL,
+        )
 
         self.assertMentions(
-            USER_GUIDE, [INSTALL_LABEL, UNINSTALL_LABEL, START_AT_LOGIN_LABEL, START_MESSAGE_LABEL]
+            USER_GUIDE,
+            [
+                INSTALL_LABEL,
+                UNINSTALL_LABEL,
+                REMOVE_SETTINGS_LABEL,
+                START_AT_LOGIN_LABEL,
+                START_MESSAGE_LABEL,
+            ],
         )
         self.assertMentions(QUICK_START, [INSTALL_LABEL])
 
