@@ -194,6 +194,41 @@ class InstallWindowTests(unittest.TestCase):
             self.assertFalse(window.choice().install)
             self.assertFalse(window.choice().ask_again)
 
+    def test_install_says_so_and_installs_with_the_window_open(self):
+        from turbohud.overlay.install_window import INSTALLED, INSTALLING
+
+        seen = []
+
+        def installer(choice, parent, progress):
+            seen.append((choice.install, window.install_button.text(), parent is window))
+            progress(3, 10)
+            seen.append((window.progress_bar.value(), window.progress_bar.maximum()))
+            window.reject()  # Esc while copying: it goes on
+            seen.append(window.isVisible())
+            return Path('/installed/TurboHUD')
+
+        with tempfile.TemporaryDirectory() as root:
+            window = self.window(places(root), installer=installer)
+            window.show()
+            self.assertFalse(window.progress_bar.isVisible())
+            window.install_button.click()
+            self.assertEqual(seen, [(True, INSTALLING, True), (3, 10), True])
+            self.assertFalse(window.skip_button.isEnabled())
+            self.assertEqual(window.program, Path('/installed/TurboHUD'))
+            self.assertTrue(window.choice().install)
+            # Then it says so, a moment before the installed TurboHUD starts.
+            self.assertEqual(window.install_button.text(), INSTALLED)
+            self.assertIn('TurboHUD is installed', window.text.text())
+            self.assertEqual(window.progress_bar.value(), window.progress_bar.maximum())
+
+    def test_a_failed_install_closes_it_at_once(self):
+        with tempfile.TemporaryDirectory() as root:
+            window = self.window(places(root), installer=lambda choice, parent, progress: None)
+            window.show()
+            window.install_button.click()
+            self.assertFalse(window.isVisible())
+            self.assertIsNone(window.program)
+
     def test_closing_it_runs_from_here_and_asks_again_next_time(self):
         with tempfile.TemporaryDirectory() as root:
             window = self.window(places(root))
@@ -207,8 +242,10 @@ def fake_window(choice):
     """An install window that is never shown and gives `choice`."""
 
     class Window:
-        def __init__(self, *args):
+        def __init__(self, *args, installer=None):
             self.args = args
+            self.installer = installer
+            self.program = None
 
         def setWindowIcon(self, icon):
             pass
@@ -217,6 +254,8 @@ def fake_window(choice):
             self.centred = True
 
         def exec(self):
+            if choice.install:  # as Install does: the installer runs with the window open
+                self.program = self.installer(choice)
             return 0
 
         def choice(self):

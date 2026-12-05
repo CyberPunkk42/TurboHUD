@@ -23,6 +23,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from turbohud.core.system_env import system_env
+
 APP_NAME = 'TurboHUD'
 COMMENT = 'A HUD overlay for Turbo Sliders Unlimited'
 DESKTOP_FILE = f'{APP_NAME}.desktop'  # the same name as a launcher made by hand, so it is replaced
@@ -315,12 +317,28 @@ class InstallError(Exception):
     """Installing could not be done; the text says why, for the player."""
 
 
-def _copy_bundle(bundle, staging, mac, run):
+def _copy_bundle(bundle, staging, mac, run, progress=None):
+    """Copy the bundle; `progress(done, total)` after each file (files; total 0 where unknown, the Mac)."""
     if mac:  # ditto keeps the app's links, extended attributes and signature (tools/build_app.py)
+        if progress is not None:
+            progress(0, 0)
         if not run(['ditto', str(bundle), str(staging)]):
             raise InstallError(f'could not copy {bundle.name}')
         return
-    shutil.copytree(bundle, staging, symlinks=True)
+    if progress is None:
+        shutil.copytree(bundle, staging, symlinks=True)
+        return
+    total = sum(1 for path in bundle.rglob('*') if not path.is_dir() or path.is_symlink())
+    done = 0
+
+    def copy(source, target):
+        nonlocal done
+        shutil.copy2(source, target)
+        done += 1
+        progress(done, total)
+
+    progress(0, total)
+    shutil.copytree(bundle, staging, symlinks=True, copy_function=copy)
 
 
 def _keep_customization(old, new):
@@ -339,11 +357,11 @@ def _keep_customization(old, new):
     return kept
 
 
-def install(bundle, where, run=_run_quietly):
+def install(bundle, where, run=_run_quietly, progress=None):
     """Copy the TurboHUD in `bundle` into its install folder, replacing an installed one and keeping the
     player's files in its customization/ folder. The copy is made beside the install folder first and
     renamed into place once whole, so a failed copy leaves the installed TurboHUD as it was. Returns the
-    names of the player's files kept. Raises InstallError."""
+    names of the player's files kept. `progress(done, total)`: files copied so far. Raises InstallError."""
     bundle, folder = Path(bundle), where.folder
     if same_folder(bundle, folder):
         raise InstallError('this TurboHUD is the installed one')
@@ -354,7 +372,7 @@ def install(bundle, where, run=_run_quietly):
         for leftover in (staging, old):  # from an install that was stopped halfway
             if leftover.exists():
                 shutil.rmtree(leftover)
-        _copy_bundle(bundle, staging, where.system == 'mac', run)
+        _copy_bundle(bundle, staging, where.system == 'mac', run, progress)
         if not (staging / where.program.relative_to(folder)).exists():
             raise InstallError(f'no {where.program.name} in {bundle}')
         kept = _keep_customization(folder, staging) if folder.exists() else []
@@ -398,14 +416,26 @@ def installed_version(where, run=subprocess.run):
     return words[-1] if len(words) == 2 and words[0] == APP_NAME else None
 
 
-def start_detached(program, platform=sys.platform, popen=subprocess.Popen):
-    """Start `program` on its own, to keep running when this TurboHUD quits."""
+def start_detached(program, platform=sys.platform, popen=subprocess.Popen, environ=None):
+    """Start `program` on its own, to keep running when this TurboHUD quits: with the environment from
+    before this bundled TurboHUD changed it (system_env), as the installed one is another bundle. With
+    this one's library and Qt plugin paths, the installed TurboHUD loaded the download's, and on
+    Hyprland its hyprctl did not start: no placing, no shortcuts (seen by the user on 2026-12-05)."""
     devnull = subprocess.DEVNULL
+    env = system_env(environ)
     if system(platform) == 'mac':
         app = next((p for p in Path(program).parents if p.suffix == '.app'), None)
         if app is not None:
-            return popen(['/usr/bin/open', '-n', str(app)], stdin=devnull, stdout=devnull, stderr=devnull)
-    options = {'stdin': devnull, 'stdout': devnull, 'stderr': devnull, 'cwd': str(Path(program).parent)}
+            return popen(
+                ['/usr/bin/open', '-n', str(app)], stdin=devnull, stdout=devnull, stderr=devnull, env=env
+            )
+    options = {
+        'stdin': devnull,
+        'stdout': devnull,
+        'stderr': devnull,
+        'cwd': str(Path(program).parent),
+        'env': env,
+    }
     if system(platform) == 'windows':
         options['creationflags'] = _DETACHED | getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0)
     else:
