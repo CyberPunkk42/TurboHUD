@@ -4,6 +4,11 @@ Every finished change, newest first: what changed, why, how it was checked and w
 Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-05: The install tests on Windows (`fix/ci-tests-windows`): the release workflow's Windows tests (their log sent
+  by the user) failed in 5 install tests that check the Linux and Mac steps with paths written for those systems;
+  on Windows Python writes them with backslashes and a drive letter. The tests now expect the paths as the system
+  running them writes them (the desktop entry's quoted Exec line, the app's path); the code is unchanged. All 1814
+  tests pass on Linux (17 skipped), Ruff clean; the Windows run is to come with the next tag.
 - 2026-12-05: The release workflow's tests (`fix/ci-tests`): the first release tag (`v2026.12.05.10`) stopped at the
   tests on Ubuntu and Windows (the Mac built), so no draft release was made. Reproduced in the Ubuntu 22.04
   container with Python 3.13: `test_a_text_image_is_kept_for_each_font` compared the widths of "Player" in two
