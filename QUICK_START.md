@@ -117,7 +117,8 @@ Hover over a section's name in the move-mode panel for a short explanation.
   Overtake / name vs name" when a car closes in on the one ahead or sits right behind it, or
   "Group around name" for three cars or more within a second of each other; not in the opening lap.
 - **Watched driver**: in a replay and spectating, a banner "Watching / P3 name" each time the camera turns
-  to another driver.
+  to another driver (after a second on them, or at once with **Show the watched driver at once** in
+  Settings > Sections).
 
 **Other**
 - **Clock**: your computer's clock. **Time since start** shows instead of the race sections

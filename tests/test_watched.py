@@ -96,6 +96,48 @@ class WatchedDriverTest(unittest.TestCase):
         self.assertEqual(watched.WATCHING, 'Watching')
 
 
+class AtOnceTest(unittest.TestCase):
+    """Show the watched driver at once (asked for by a player on 2026-12-06: "instantaneous, like TSU's
+    replay")."""
+
+    def test_named_at_the_first_read_at_full_strength(self):
+        seen = dict(run(WatchedDriver(at_once=True), lambda clock: 'Alpha', 9.0, step=0.1))
+        self.assertEqual(seen[0.0].name, 'Alpha')
+        self.assertEqual(seen[0.0].opacity, 1.0)  # no fade in
+
+    def test_it_still_fades_out_and_ends(self):
+        seen = dict(run(WatchedDriver(at_once=True), lambda clock: 'Alpha', 9.0))
+        self.assertEqual(seen[4.0].opacity, 1.0)
+        self.assertEqual(seen[4.5].opacity, 0.5)  # fading out over the last second
+        self.assertIsNone(seen[5.5])
+
+    def test_each_driver_flicked_to_is_named_at_once(self):
+        names = {0.0: 'Alpha', 0.5: 'Bravo', 1.0: 'Charlie', 1.5: 'Charlie'}
+        seen = run(WatchedDriver(at_once=True), lambda clock: names[clock], 1.5)
+        self.assertEqual(shown(seen), {0.0: 'Alpha', 0.5: 'Bravo', 1.0: 'Charlie', 1.5: 'Charlie'})
+        self.assertTrue(all(banner.opacity == 1.0 for _clock, banner in seen))
+
+    def test_turned_on_while_running_names_the_next_driver_at_once(self):
+        driver = WatchedDriver()
+        self.assertIsNone(driver.update('Alpha', 0.0))  # held a second, as before
+        driver.at_once = True
+        self.assertEqual(driver.update('Bravo', 0.1).name, 'Bravo')
+
+    def test_off_by_default_and_kept_in_the_settings(self):
+        import tempfile
+
+        from turbohud.core import settings as s
+
+        self.assertFalse(WatchedDriver().at_once)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'settings.json'
+            self.assertFalse(s.load_settings(path).watched_at_once)
+            s.save_settings(path, s.Settings(watched_at_once=True))
+            self.assertTrue(s.load_settings(path).watched_at_once)
+            path.write_text(json.dumps({'watched_at_once': 1}))
+            self.assertFalse(s.load_settings(path).watched_at_once)
+
+
 class RaceWatchedTest(unittest.TestCase):
     """The banner through the race sections: only while watching (a replay, or spectating), with
     the driver's place."""

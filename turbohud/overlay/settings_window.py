@@ -52,6 +52,7 @@ GROUPS = {
         'map_others',
         'compass_colourblind',
         'compass_sun',
+        'watched_at_once',
     ),
     'radar': ('radar_cone',),
     'flags': ('yellow_flags',),

@@ -447,7 +447,9 @@ race, never while you drive. Each time the camera turns to another driver, the B
 **Watching** in gold, and the driver with their place, **P3 name** (no place in the arena modes).
 The camera must stay on a driver for 1 second first, so flicking through the drivers names only
 the one you stop at. It fades in, stays and fades out, 6 seconds in all; a driver you turn to while
-it shows takes its place at once. The same driver is not named again until the camera has turned
+it shows takes its place at once. With **Show the watched driver at once** (Settings > Sections) it
+names the driver at once instead, without the second's wait or the fade in, then shows 5 seconds and
+fades out. The same driver is not named again until the camera has turned
 away from them; rewound, the replay names the driver again. Spectating, it shows only where
 TurboHUD can tell which car TSU's spectator camera follows. Where it starts depends on the
 layout for your screen; in move mode, place it like any section.
@@ -722,6 +724,9 @@ the colour choices, which are only here.
 - **Nearby cars: only the leader and the cars next to you**, **Sector bars in My laps**,
   **Gear and revs in the speed section**, **Steering in the speed section** and **Other cars
   on the track map**.
+- **Show the watched driver at once:** off by default. On, the **Watched driver** banner names the
+  driver as soon as the camera turns to them, at full strength, like TSU's replays, instead of after
+  a second on them and fading in. Flicking through the drivers then names each one.
 
 **Radar**
 - **Show in:** **Cockpit cameras** (the default: only while TSU's camera sits at the driver,

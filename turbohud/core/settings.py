@@ -191,6 +191,9 @@ class Settings:
     radar_cone: bool = True  # the proximity radar shows the slipstream behind cars ahead
     radar_cockpit_only: bool = True  # the proximity radar only while the camera sits at the driver
     sector_bars: bool = True  # the sector bars below the last and best lap
+    # The Watched driver banner names a driver as soon as the camera follows it, with no fade in (asked
+    # for by a player on 2026-12-06); off: after the camera stayed a second on it, fading in.
+    watched_at_once: bool = False
     yellow_flags: bool = True  # the yellow flag section and the yellow rings on the track map
     # TurboHUD quits once TSU has quit (asked for by drivers, 2026-11-28); off: it keeps running.
     quit_with_tsu: bool = False
@@ -525,6 +528,7 @@ def load_settings(path):
         radar_cone=data.get('radar_cone') is not False,
         radar_cockpit_only=data.get('radar_cockpit_only') is not False,
         sector_bars=data.get('sector_bars') is not False,
+        watched_at_once=data.get('watched_at_once') is True,
         yellow_flags=data.get('yellow_flags') is not False,
         gear=data.get('gear') is not False,
         steering=data.get('steering') is True,
@@ -582,6 +586,7 @@ def save_settings(path, settings):
         'radar_cone': settings.radar_cone,
         'radar_cockpit_only': settings.radar_cockpit_only,
         'sector_bars': settings.sector_bars,
+        'watched_at_once': settings.watched_at_once,
         'yellow_flags': settings.yellow_flags,
         'gear': settings.gear,
         'steering': settings.steering,
