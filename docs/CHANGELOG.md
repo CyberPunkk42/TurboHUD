@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-05: The last install test on Windows (`fix/ci-tests-windows-2`): the release run of `v2026.12.05.11` built
+  on Ubuntu and macOS, and on Windows failed one check left in `test_linux_starts_at_login_through_an_autostart_entry`
+  (read from the run's annotations): it expected `/elsewhere/TurboHUD` as Linux writes it. It now expects the path as
+  the system running the test writes it. All tests pass on Linux, Ruff clean.
 - 2026-12-05: The licence is now the GPL-3.0, with the owner's credit kept (`chore/license-gpl`), chosen by the user:
   `LICENSE` is the GNU General Public License version 3, unchanged (GitHub shows it as GPL-3.0), and `NOTICE.md`
   (new) holds the copyright `Copyright (C) 2026 CyberPunkk42`, the GPL's notice and three additional terms its
