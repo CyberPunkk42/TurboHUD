@@ -66,6 +66,28 @@ class DialogTests(unittest.TestCase):
         # settings window (Add font..., 2026-11-17)
         self.assertEqual(native.raised, [dialog, ('in front', dialog)])
 
+    def test_a_box_from_a_turbohud_window_keeps_its_own_text_colour(self):
+        # Reported by the user on 2026-12-05: About from Settings was white text on a light background,
+        # the settings window's white labels taken over.
+        from PySide6.QtWidgets import QLabel, QMessageBox, QWidget
+
+        from turbohud.overlay.dialogs import on_top
+
+        settings = QWidget()
+        settings.setStyleSheet('QLabel { color: white; }')  # as Settings, Layouts and the panel do
+        self.addCleanup(settings.close)
+        for system in (Native(False), Native(True)):
+            box = on_top(QMessageBox(settings), system)
+            box.setText('TurboHUD')
+            self.addCleanup(box.close)
+            box.show()
+            self.app.processEvents()
+            labels = [label for label in box.findChildren(QLabel) if label.text()]
+            self.assertTrue(labels)
+            for label in labels:
+                self.assertEqual(label.palette().windowText().color(), box.palette().windowText().color())
+                self.assertNotEqual(label.palette().windowText().color().name(), '#ffffff')
+
     def test_elsewhere_the_systems_own_as_before(self):
         from PySide6.QtWidgets import QFileDialog, QMessageBox
 
