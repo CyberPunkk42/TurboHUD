@@ -284,7 +284,10 @@ one `hyprctl --batch` call, as each call starts a process (a preset load, 23 win
 the HUD 1.2 to 1.4 s with one call a command). Where a batch is not taken in full, the
 commands go one by one, and on a Hyprland that takes them one by one but not in a batch
 (an older one, without the Lua commands) no batch is tried again. The monitor list each
-placing needs is kept for a second.
+placing needs is kept for a second. A window is found in Hyprland's list by TurboHUD's
+process and the window's title, skipping the windows already held by TurboHUD's other shown
+windows: move mode's place labels are one window each, titled with their section's name, and
+when they shared one title a label opening again was taken for another (2026-12-05).
 
 Shortcuts: Wayland lets no program catch keys meant for another window, so while TurboHUD
 runs it adds Ctrl+Shift+L, Q, S and 1 to 5 to Hyprland's live keys (`hyprctl eval` with

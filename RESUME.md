@@ -40,7 +40,10 @@ Kept short: the state now and what to do next. Every change, with how it was che
 - **Latest (2026-12-05)**: TurboHUD installs itself: the built app started from elsewhere offers Install (to where
   programs go, with a Start menu or app-menu entry, start at login, Linux's launch option with Copy), Update over an
   installed one, Uninstall in the tray menu; a "TurboHUD is running" message at each start. A download no newer
-  than the installed copy starts that one, no window; a closed window asks again next time. Not yet in a built app.
+  than the installed copy starts that one, no window; a closed window asks again next time. Install shows a
+  progress bar, the installed copy starts with a clean environment (placed, with shortcuts); a clean uninstall (with
+  the settings if ticked, `--uninstall`, Settings > Apps on Windows). Move mode's place labels no longer stray to the
+  middle of the screen after layout loads. Built as 2026.12.05.6; install, update and uninstall not yet all tried.
 - **Latest (2026-12-04)**: a pit stop in the Standings' Gap, as on F1's timing screens: `PIT 23.4` in yellow in the
   Gap, the time standing in brackets in the Last lap, Best unchanged; the Gap never purple. Not yet seen in a race.
 - **Latest (2026-12-04)**: the Standings' box ends at its last column: room for a clan tag or the overall place

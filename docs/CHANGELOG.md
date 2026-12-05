@@ -4,6 +4,10 @@ Every finished change, newest first: what changed, why, how it was checked and w
 Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-05: The documents brought up to date (`docs/after-place-tags`), asked for by the user: HOW_IT_WORKS says how
+  TurboHUD finds its windows in Hyprland (by title, skipping those held by its other windows), and RESUME's latest
+  entry covers this day's installing, uninstalling and place-label changes. The players' guides already said all of
+  it (the label fix changes nothing a player reads). No code changed; all tests pass.
 - 2026-12-05: No stray place labels in move mode on Hyprland (`fix/place-tags-found-wrong`), reported by the user:
   after loading and saving the layouts one by one, small empty windows with Hyprland's title bar stood in the middle of
   the screen in move mode, gone when locked. Every section's place label had the title "TurboHUD - Place", and
