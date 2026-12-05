@@ -483,7 +483,7 @@ class SectionWindow(QWidget):
         self.place_label = text
         # Beside the section, in a window of its own (PlaceLabel): above it, or below at the top.
         if self.label_window is None:
-            self.label_window = PlaceLabel(self.native)
+            self.label_window = PlaceLabel(self.native, self.windowTitle().removeprefix('TurboHUD - '))
         size = self.label_window.size_for(text)
         self.label_window.show_text(text, (*label_spot(box, size, self.screens), *size))
         self._place_timer.start()  # gone PLACE_LABEL_MS after the last move
@@ -499,7 +499,7 @@ class SectionWindow(QWidget):
         if not self._keeps_label_open() or self.screens is None:
             return
         if self.label_window is None:
-            self.label_window = PlaceLabel(self.native)
+            self.label_window = PlaceLabel(self.native, self.windowTitle().removeprefix('TurboHUD - '))
         box = self.geometry().getRect()
         size = self.label_window.size_for(place_text(box, self.screens, self.design))
         self.label_window.show_text('', (*label_spot(box, size, self.screens), *size))
@@ -1673,11 +1673,12 @@ class PlaceLabel(QWidget):
     on_canvas = False  # never drawn on the HUD canvas: its own window, in move mode only
     float_at_open = True  # Hyprland floats it as it opens, at its size (overlay.linux.FloatAtOpen)
 
-    def __init__(self, native):
+    def __init__(self, native, section=''):
         super().__init__(None, window_flags())
         self.native = native
         self.text = ''
-        self.setWindowTitle('TurboHUD - Place')
+        # A title of its own: found in Hyprland by it (overlay.hyprland.own_window).
+        self.setWindowTitle(f'TurboHUD - Place: {section}' if section else 'TurboHUD - Place')
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.setWindowFlag(Qt.WindowTransparentForInput, True)

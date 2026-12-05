@@ -121,7 +121,7 @@ class LinuxNativeTests(unittest.TestCase):
     def test_a_window_that_takes_clicks_keeps_the_focus_once_placed(self):
         # Focusing the game moved the mouse to the game's screen (reported by the user on 2026-11-20).
         hypr = FakeHypr()
-        hypr.own_window = lambda pid, title: '0xsettings'
+        hypr.own_window = lambda pid, title, taken=(): '0xsettings'
         hypr.set_focusable = lambda address, focusable: True
         native = self.native(hypr)
         native.prepare_app()
@@ -132,7 +132,7 @@ class LinuxNativeTests(unittest.TestCase):
         self.assertEqual(hypr.placed[0], '0xsettings')
         self.assertEqual(hypr.focused, [])
         section = FakeWidget()  # takes no focus: it is given back, as before
-        hypr.own_window = lambda pid, title: '0xsection'
+        hypr.own_window = lambda pid, title, taken=(): '0xsection'
         hypr.active = '0xsection'
         native._place(section, (10, 20, 300, 200), 1)
         self.assertEqual(hypr.focused, ['0xgame'])
@@ -204,11 +204,28 @@ class LinuxNativeTests(unittest.TestCase):
         float_at_open.release(id(section))
         self.assertEqual(section.size().toTuple(), (350, 200))
 
+    def test_windows_with_one_title_each_find_their_own(self):
+        # Reported by the user on 2026-12-05: a place label opening again was found as another label
+        # (same title), which was placed in its stead; it stayed unplaced, with Hyprland's title bar.
+        hypr = FakeHypr()
+        clients = ['0xfirst', '0xsecond']
+        hypr.own_window = lambda pid, title, taken=(): next((a for a in clients if a not in taken), None)
+        placed = []
+        hypr.place = lambda address, *place, focusable=False: placed.append(address) or True
+        native = self.native(hypr)
+        one, two = FakeWidget(), FakeWidget()
+        native._place(one, (0, 0, 10, 10), 1)
+        native._place(two, (50, 0, 10, 10), 1)
+        self.assertEqual(placed, ['0xfirst', '0xsecond'])
+        one.visible = False  # a hidden one's window is free again (Hyprland reuses addresses)
+        native._place(two, (50, 0, 10, 10), 1)
+        self.assertEqual(placed[-1], '0xfirst')
+
     def test_the_panel_is_placed_first_and_brought_in_front_again(self):
         # Move mode opens some 50 windows: the panel, opened last, came 2 s after the key (2026-11-20).
         hypr = FakeHypr()
         order, fronts = [], []
-        hypr.own_window = lambda pid, title: '0x' + title
+        hypr.own_window = lambda pid, title, taken=(): '0x' + title
         hypr.place = lambda address, *place, focusable=False: order.append(address) or True
         hypr.to_front = lambda address: fronts.append(address) or True
         native = self.native(hypr)
@@ -247,7 +264,7 @@ class LinuxNativeTests(unittest.TestCase):
     def test_a_window_raised_twice_while_waiting_is_placed_once(self):
         hypr = FakeHypr()
         order = []
-        hypr.own_window = lambda pid, title: '0xaaa'
+        hypr.own_window = lambda pid, title, taken=(): '0xaaa'
         hypr.place = lambda address, *place, focusable=False: order.append(place) or True
         native = self.native(hypr)
         widget = mock.Mock(focusable=False, float_at_open=False, locked=True)
@@ -278,7 +295,7 @@ class LinuxNativeTests(unittest.TestCase):
 
         hypr = FakeHypr()
         placed = []
-        hypr.own_window = lambda pid, title: '0xsection'
+        hypr.own_window = lambda pid, title, taken=(): '0xsection'
         hypr.place = lambda address, *place, focusable=False: placed.append(place) or True
         native = self.native(hypr)
         widget = QWidget()

@@ -136,6 +136,13 @@ class HyprlandTests(unittest.TestCase):
         self.assertEqual(hyprland.Hyprland(FakeHyprctl()).own_window(10, 'TurboHUD'), '0xaaa')
         self.assertIsNone(hyprland.Hyprland(FakeHyprctl()).own_window(11, 'TurboHUD'))
 
+    def test_a_window_taken_by_another_is_not_found_again(self):
+        # Reported by the user on 2026-12-05: place labels share a title, and one opening again was
+        # found as another one.
+        hypr = hyprland.Hyprland(FakeHyprctl())
+        self.assertIsNone(hypr.own_window(10, 'TurboHUD', taken={'0xaaa'}))
+        self.assertEqual(hypr.own_window(10, 'TurboHUD', taken={'0xother'}), '0xaaa')
+
     def test_geometry_and_active_window(self):
         hypr = hyprland.Hyprland(FakeHyprctl())
         self.assertEqual(hypr.geometry('0xaaa'), (40, 50, 420, 194))

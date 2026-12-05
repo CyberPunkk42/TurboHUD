@@ -232,10 +232,18 @@ class Hyprland:
             log.info('hyprctl %s failed: %s', what, error)
             return None
 
-    def own_window(self, pid, title):
-        """The address ('0x...') of this process's window with that title, or None."""
+    def own_window(self, pid, title, taken=()):
+        """The address ('0x...') of this process's window with that title, or None. Not one in
+        `taken` (the windows of TurboHUD's others with the same title): move mode's place labels share
+        one, and one opening again was found as another, which was placed in its stead while it stayed
+        in the middle of the screen with Hyprland's title bar (reported by the user on 2026-12-05)."""
         for client in self._json('clients') or []:
-            if client.get('pid') == pid and client.get('title') == title and client.get('mapped', True):
+            if (
+                client.get('pid') == pid
+                and client.get('title') == title
+                and client.get('mapped', True)
+                and client.get('address') not in taken
+            ):
                 return client.get('address')
         return None
 
