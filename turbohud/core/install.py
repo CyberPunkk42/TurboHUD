@@ -30,6 +30,9 @@ COMMENT = 'A HUD overlay for Turbo Sliders Unlimited'
 DESKTOP_FILE = f'{APP_NAME}.desktop'  # the same name as a launcher made by hand, so it is replaced
 MAC_AGENT = 'local.turbohud.TurboHUD.plist'  # tools/build_app.py's BUNDLE_ID
 WINDOWS_RUN_KEY = r'Software\Microsoft\Windows\CurrentVersion\Run'
+# Windows lists the user's own apps from here in Settings > Apps (no administrator rights needed).
+WINDOWS_APPS_KEY = r'Software\Microsoft\Windows\CurrentVersion\Uninstall\TurboHUD'
+UNINSTALL_FLAG = '--uninstall'
 NEW_SUFFIX = '.new'  # the copy being made beside the install folder, renamed into place when whole
 OLD_SUFFIX = '.old'  # the install folder it replaces, deleted once the new one is in place
 CUSTOM = 'customization'  # the player's layouts and fonts beside the program (core.presets, core.fonts)
@@ -265,6 +268,64 @@ class WindowsRun:
             pass  # not there
 
 
+class WindowsApps:
+    """TurboHUD's entry in Windows' list of apps (Settings > Apps), whose Uninstall runs
+    `TurboHUD.exe --uninstall` (asked for by the user on 2026-12-05)."""
+
+    def __init__(self, winreg=None):
+        if winreg is None:
+            import winreg
+        self.winreg = winreg
+
+    def set(self, values):
+        reg = self.winreg
+        with reg.CreateKey(reg.HKEY_CURRENT_USER, WINDOWS_APPS_KEY) as key:
+            for name, value in values.items():
+                if isinstance(value, int):
+                    reg.SetValueEx(key, name, 0, reg.REG_DWORD, value)
+                else:
+                    reg.SetValueEx(key, name, 0, reg.REG_SZ, value)
+
+    def delete(self):
+        reg = self.winreg
+        try:
+            reg.DeleteKey(reg.HKEY_CURRENT_USER, WINDOWS_APPS_KEY)
+        except OSError:
+            pass  # not there
+
+
+def folder_size_kb(folder):
+    return sum(path.stat().st_size for path in Path(folder).rglob('*') if path.is_file()) // 1024
+
+
+def apps_entry(where, version, size_kb):
+    """The values of TurboHUD's entry in Windows' list of apps."""
+    program = str(where.program)
+    return {
+        'DisplayName': APP_NAME,
+        'DisplayVersion': str(version),
+        'DisplayIcon': program,
+        'InstallLocation': str(where.folder),
+        'UninstallString': f'"{program}" {UNINSTALL_FLAG}',
+        'QuietUninstallString': f'"{program}" {UNINSTALL_FLAG}',
+        'EstimatedSize': int(size_kb),
+        'NoModify': 1,
+        'NoRepair': 1,
+    }
+
+
+def add_apps_entry(where, version, apps=None):
+    """List the installed TurboHUD in Windows' Settings > Apps (Windows only; elsewhere nothing).
+    Whether it is listed."""
+    if where.system != 'windows':
+        return False
+    try:
+        (apps or WindowsApps()).set(apps_entry(where, version, folder_size_kb(where.folder)))
+    except OSError:
+        return False
+    return True
+
+
 def launch_agent(app):
     """The Mac's LaunchAgent that opens TurboHUD.app at login."""
     return plistlib.dumps(
@@ -443,39 +504,72 @@ def start_detached(program, platform=sys.platform, popen=subprocess.Popen, envir
     return popen([str(program)], **options)
 
 
-def uninstall(where, pid=None, platform=sys.platform, registry=None, popen=subprocess.Popen):
-    """Remove the installed TurboHUD: its launcher and its start at login now, its install folder once
-    the TurboHUD with process id `pid` (this one) has quit, so a running TurboHUD never loses its own
-    files. The settings folder stays. Raises InstallError where the folder does not hold TurboHUD."""
+def is_installed_somewhere(where):
+    """Whether an installed TurboHUD is in `where` (its folder named so, holding the program)."""
+    return where.folder.name in (APP_NAME, f'{APP_NAME}.app') and where.program.exists()
+
+
+def uninstall(
+    where,
+    pid=None,
+    platform=sys.platform,
+    registry=None,
+    popen=subprocess.Popen,
+    settings_folder=None,
+    apps=None,
+):
+    """Remove the installed TurboHUD: its launcher, its start at login and (Windows) its entry in the
+    list of apps now, its install folder once the TurboHUD with process id `pid` (this one) has quit, so
+    a running TurboHUD never loses its own files. `settings_folder` (the player's settings, layouts and
+    log) goes too when given, else it stays. Raises InstallError where the folder does not hold
+    TurboHUD, or the settings folder is not TurboHUD's."""
     folder = where.folder
-    if folder.name not in (APP_NAME, f'{APP_NAME}.app') or not where.program.exists():
+    if not is_installed_somewhere(where):
         raise InstallError(f'{folder} does not hold an installed TurboHUD')
+    folders = [folder]
+    if settings_folder is not None:
+        if Path(settings_folder).name != APP_NAME:
+            raise InstallError(f'{settings_folder} is not a TurboHUD settings folder')
+        folders.append(Path(settings_folder))
     remove_launcher(where)
     if starts_at_login(where, registry):
         set_start_at_login(where, False, registry=registry)
-    remove_after_exit(folder, os.getpid() if pid is None else pid, platform, popen)
+    if where.system == 'windows':
+        (apps or WindowsApps()).delete()
+    remove_after_exit(folders, os.getpid() if pid is None else pid, platform, popen)
 
 
-def removal_command(folder, pid, platform=sys.platform):
-    """The command that waits for process `pid` to end, then deletes `folder`."""
+def removal_command(folders, pid, platform=sys.platform):
+    """The command that waits for process `pid` to end, then deletes `folders` (one or a list)."""
+    if isinstance(folders, (str, os.PathLike)):
+        folders = [folders]
     if system(platform) == 'windows':
+        paths = ','.join(powershell_quoted(folder) for folder in folders)
         script = (
             f'Wait-Process -Id {int(pid)} -ErrorAction SilentlyContinue; '
-            f'Start-Sleep -Seconds 1; Remove-Item -LiteralPath {powershell_quoted(folder)} -Recurse -Force'
+            f'Start-Sleep -Seconds 1; Remove-Item -LiteralPath {paths} -Recurse -Force'
         )
         return ['powershell', '-NoProfile', '-NonInteractive', '-Command', script]
-    script = 'while kill -0 "$1" 2>/dev/null; do sleep 0.5; done; rm -rf -- "$2"'
-    return ['/bin/sh', '-c', script, 'sh', str(int(pid)), str(folder)]
+    script = 'while kill -0 "$1" 2>/dev/null; do sleep 0.5; done; shift; rm -rf -- "$@"'
+    return ['/bin/sh', '-c', script, 'sh', str(int(pid)), *(str(folder) for folder in folders)]
 
 
-def remove_after_exit(folder, pid, platform=sys.platform, popen=subprocess.Popen):
+def remove_after_exit(folders, pid, platform=sys.platform, popen=subprocess.Popen):
+    if isinstance(folders, (str, os.PathLike)):
+        folders = [folders]
     devnull = subprocess.DEVNULL
-    options = {'stdin': devnull, 'stdout': devnull, 'stderr': devnull, 'cwd': str(Path(folder).parent)}
+    options = {
+        'stdin': devnull,
+        'stdout': devnull,
+        'stderr': devnull,
+        'cwd': str(Path(folders[0]).parent),
+        'env': system_env(),
+    }
     if system(platform) == 'windows':
         options['creationflags'] = _DETACHED | getattr(subprocess, 'CREATE_NO_WINDOW', 0)
     else:
         options['start_new_session'] = True
-    return popen(removal_command(folder, pid, platform), **options)
+    return popen(removal_command(folders, pid, platform), **options)
 
 
 def _write(path, text):

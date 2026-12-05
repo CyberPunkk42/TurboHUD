@@ -26,7 +26,8 @@ image) opens the install window. **Install** copies TurboHUD where programs go (
 Start menu (Windows) or your app menu (Linux), can start it when you log in, and starts the
 installed copy; your settings stay. **Run from here** (or closing the window) skips it. Once installed, starting the download
 again simply starts the installed TurboHUD (a newer download offers **Update**). Later, the icon's menu has
-**Install TurboHUD…**, and an installed TurboHUD has **Uninstall TurboHUD…** there.
+**Install TurboHUD…**, and an installed TurboHUD has **Uninstall TurboHUD…** there (also `TurboHUD
+--uninstall`, and Settings > Apps on Windows), which can remove your settings too.
 
 ## 2. First start
 

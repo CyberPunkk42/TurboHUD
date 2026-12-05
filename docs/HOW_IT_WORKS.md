@@ -464,10 +464,14 @@ own folder (the Mac: `TurboHUD.app`, with `ditto`) to `%LOCALAPPDATA%\Programs\T
 `~/.local/share/TurboHUD` or Applications, beside it first and renamed into place once whole, keeping the
 player's files in the old `customization/`; adds a Start menu shortcut (through PowerShell) or an app-menu
 entry; and, if asked, a start at login (the user's Run key, an XDG autostart entry, a LaunchAgent). Then it
-quits and starts the installed copy, once its single-instance lock is let go. Uninstall removes those
-entries at once and the folder from a small helper that waits for TurboHUD's process to end. All of it
-touches only TurboHUD's own files: never Steam's (the launch option is shown with a Copy button) nor the
-settings folder. Not offered from the source folder, nor with `--seconds` (the build's smoke test).
+quits and starts the installed copy, once its single-instance lock is let go (with the environment from
+before PyInstaller, `system_env`). On Windows it is also listed in Settings > Apps (the user's own
+`Uninstall\TurboHUD` key, no administrator rights), whose Uninstall runs `TurboHUD.exe --uninstall`.
+Uninstall (the tray item or `--uninstall`, which first quits a running TurboHUD through the command socket)
+removes those entries at once and the folder, with the settings folder when the player ticks it, from a
+small helper that waits for TurboHUD's process to end. All of it touches only TurboHUD's own files: never
+Steam's (the launch option is shown with a Copy button, and again at uninstall to be cleared), and the
+settings folder only when asked, and only a folder named TurboHUD. Not offered from the source folder, nor with `--seconds` (the build's smoke test).
 When the installed TurboHUD (asked with `--version`) is the same version or newer, compared as numbers
 (`install.runs_installed_instead`), the download offers nothing and starts that one instead; `--install`
 still opens the window. Closing the window counts as Run from here, but **Don't ask again** is saved only

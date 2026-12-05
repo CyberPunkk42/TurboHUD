@@ -367,6 +367,128 @@ class UninstallTests(unittest.TestCase):
                 install.uninstall(other, pid=1, platform='linux', popen=self.fail)
 
 
+class FakeApps:
+    def __init__(self):
+        self.values = None
+
+    def set(self, values):
+        self.values = dict(values)
+
+    def delete(self):
+        self.values = None
+
+
+class CleanUninstallTests(unittest.TestCase):
+    """Asked for by the user on 2026-12-05: the player must be able to uninstall TurboHUD cleanly."""
+
+    @unittest.skipIf(sys.platform == 'win32', 'runs the POSIX shell')
+    def test_the_settings_folder_goes_too_when_asked(self):
+        with tempfile.TemporaryDirectory() as root:
+            where = linux_places(root)
+            make_bundle(where.folder.parent)
+            settings = Path(root) / '.config' / 'TurboHUD'
+            settings.mkdir(parents=True)
+            (settings / 'settings.json').write_text('{}')
+            started = []
+            install.uninstall(
+                where,
+                pid=4242,
+                platform='linux',
+                popen=lambda *a, **k: started.append(a),
+                settings_folder=settings,
+            )
+            ((command,),) = started
+            self.assertEqual(command[-3:], ['4242', str(where.folder), str(settings)])
+            sleeper = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(0.5)'])
+            remover = subprocess.Popen(
+                install.removal_command([where.folder, settings], sleeper.pid, 'linux')
+            )
+            sleeper.wait()
+            remover.wait(timeout=10)
+            self.assertFalse(where.folder.exists())
+            self.assertFalse(settings.exists())
+            self.assertTrue(Path(root, '.config').exists())  # only TurboHUD's own folder
+
+    def test_by_default_the_settings_stay(self):
+        with tempfile.TemporaryDirectory() as root:
+            where = linux_places(root)
+            make_bundle(where.folder.parent)
+            started = []
+            install.uninstall(where, pid=1, platform='linux', popen=lambda *a, **k: started.append(a))
+            self.assertEqual(started[0][0][-2:], ['1', str(where.folder)])
+
+    def test_it_never_deletes_a_settings_folder_not_named_turbohud(self):
+        with tempfile.TemporaryDirectory() as root:
+            where = linux_places(root)
+            make_bundle(where.folder.parent)
+            with self.assertRaises(install.InstallError):
+                install.uninstall(where, pid=1, platform='linux', popen=self.fail, settings_folder=Path(root))
+            self.assertTrue(where.program.exists())
+
+    def test_windows_removes_both_folders_in_one_powershell(self):
+        command = install.removal_command([Path(r'C:\L\TurboHUD'), Path(r'C:\R\TurboHUD')], 7, 'win32')
+        self.assertIn("-LiteralPath 'C:\\L\\TurboHUD','C:\\R\\TurboHUD' -Recurse", command[-1])
+
+    def test_windows_lists_it_in_settings_apps_with_uninstall(self):
+        with tempfile.TemporaryDirectory() as root:
+            where = install.places(
+                'win32', environ={'LOCALAPPDATA': f'{root}/L', 'APPDATA': f'{root}/R'}, home=root
+            )
+            where.folder.mkdir(parents=True)
+            where.program.write_bytes(b'x' * 4096)
+            apps = FakeApps()
+            self.assertTrue(install.add_apps_entry(where, '2026.12.05.5', apps))
+            self.assertEqual(apps.values['DisplayName'], 'TurboHUD')
+            self.assertEqual(apps.values['DisplayVersion'], '2026.12.05.5')
+            self.assertEqual(apps.values['UninstallString'], f'"{where.program}" --uninstall')
+            self.assertEqual(apps.values['EstimatedSize'], 4)
+            self.assertEqual(apps.values['InstallLocation'], str(where.folder))
+            install.uninstall(
+                where, pid=1, platform='win32', registry=FakeRegistry(), popen=lambda *a, **k: None, apps=apps
+            )
+            self.assertIsNone(apps.values)  # gone from the list
+
+    def test_elsewhere_there_is_no_list_of_apps(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.assertFalse(install.add_apps_entry(linux_places(root), '1', apps=self))
+
+    def test_the_registry_class_writes_numbers_as_dwords(self):
+        calls = []
+
+        class Key:
+            def __enter__(self):
+                return 'key'
+
+            def __exit__(self, *a):
+                return False
+
+        class Reg:
+            HKEY_CURRENT_USER, REG_SZ, REG_DWORD = 'HKCU', 'SZ', 'DWORD'
+
+            def CreateKey(self, root, path):
+                calls.append(('create', path))
+                return Key()
+
+            def SetValueEx(self, key, name, _reserved, kind, value):
+                calls.append((name, kind, value))
+
+            def DeleteKey(self, root, path):
+                calls.append(('delete', path))
+
+        apps = install.WindowsApps(Reg())
+        apps.set({'DisplayName': 'TurboHUD', 'NoModify': 1})
+        apps.delete()
+        self.assertEqual(
+            calls,
+            [
+                ('create', install.WINDOWS_APPS_KEY),
+                ('DisplayName', 'SZ', 'TurboHUD'),
+                ('NoModify', 'DWORD', 1),
+                ('delete', install.WINDOWS_APPS_KEY),
+            ],
+        )
+
+
 class StartTests(unittest.TestCase):
     def test_the_installed_program_starts_on_its_own(self):
         calls = []

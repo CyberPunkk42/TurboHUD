@@ -68,7 +68,8 @@ backlog item 14.
    bar, then "TurboHUD is installed", and the installed copy is placed on Hyprland and has its shortcuts;
    Install puts it in `~/.local/share/TurboHUD` (Windows `%LOCALAPPDATA%\Programs\TurboHUD`, Mac Applications),
    in the app menu or Start menu, and starts it; the tray says "TurboHUD is running". Then Uninstall TurboHUD… in
-   the tray menu: entries gone, the folder gone once it has quit. On Linux, the copied launch option works in Steam.
+   the tray menu or `--uninstall` (with and without the settings tick): entries gone, the folder gone once it
+   has quit; Windows' Settings > Apps lists it and uninstalls. On Linux, the copied launch option works in Steam.
    On Windows and the Mac not yet tried at all.
 2. **A pit stop in the Gap** (`feature/pit-in-gap`, with `fix/gap-colour`): in a race, a car in the pits shows
    `PIT 23.4` in yellow in the Gap and `(4.20s)` in the Last lap, Best unchanged; with only Name, Gap and Last both

@@ -43,8 +43,9 @@ TurboHUD where programs go (Windows `%LOCALAPPDATA%\Programs\TurboHUD`, Linux
 `~/.local/share/TurboHUD`, Mac Applications), adds it to the Start menu or the app menu, can start
 it at login, and starts the installed copy; **Run from here** (or closing the window) skips it.
 Started again, the download simply starts the installed TurboHUD; a newer download offers to update
-it the same way, and **Uninstall TurboHUD…** in an installed TurboHUD's menu removes it. Your
-settings stay either way. Details: [USER_GUIDE.md](USER_GUIDE.md), "The install window".
+it the same way, and **Uninstall TurboHUD…** in an installed TurboHUD's menu (or `TurboHUD
+--uninstall`, or Settings > Apps on Windows) removes it. Your settings stay, unless you tick **Also
+remove my settings and layouts** when uninstalling. Details: [USER_GUIDE.md](USER_GUIDE.md), "The install window".
 
 ### macOS (Apple silicon)
 Needs macOS as said in the download's `Read Me First.txt`.
