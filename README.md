@@ -41,8 +41,8 @@ icon's menu shows the version you have. At each start the icon says "TurboHUD is
 **Installing:** the first start from the download opens the install window: **Install** copies
 TurboHUD where programs go (Windows `%LOCALAPPDATA%\Programs\TurboHUD`, Linux
 `~/.local/share/TurboHUD`, Mac Applications), adds it to the Start menu or the app menu, can start
-it at login, and starts the installed copy; **Run from here** skips it. A newer download updates it
-the same way, and **Uninstall TurboHUD…** in an installed TurboHUD's menu removes it. Your settings
+it at login, and starts the installed copy; **Run from here** skips it. Started again, the download
+simply starts the installed TurboHUD; a newer download offers to update it the same way, and **Uninstall TurboHUD…** in an installed TurboHUD's menu removes it. Your settings
 stay either way. Details: [USER_GUIDE.md](USER_GUIDE.md), "The install window".
 
 ### macOS (Apple silicon)

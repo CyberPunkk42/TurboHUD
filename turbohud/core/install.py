@@ -120,6 +120,23 @@ def offer_wanted(bundle, where, ask, asked_by_hand=False):
     return ask or asked_by_hand
 
 
+def version_key(version):
+    """A version ('2026.12.05', '2026.12.05.2') as numbers to compare, or None for one that is no
+    such version ('dev', None)."""
+    try:
+        return tuple(int(part) for part in str(version).split('.'))
+    except ValueError:
+        return None
+
+
+def runs_installed_instead(installed, version):
+    """Whether a TurboHUD started from elsewhere starts the installed one in place of offering to
+    install (asked for by the user on 2026-12-05): the installed one is the same version or newer. An
+    older one, or either version unknown, gets the offer (Update)."""
+    old, new = version_key(installed), version_key(version)
+    return old is not None and new is not None and old >= new
+
+
 # Launchers -------------------------------------------------------------------------------------
 
 

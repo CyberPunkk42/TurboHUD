@@ -4,6 +4,14 @@ Every finished change, newest first: what changed, why, how it was checked and w
 Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-05: Starting the download once TurboHUD is installed runs the installed copy (`feature/run-installed-copy`),
+  asked for by the user: the download still offered to install when the same version was installed. Now, when the
+  installed TurboHUD is the same version or newer (`2026.12.05.2` compared as numbers), the download opens no window,
+  starts the installed one and quits; an older one gets the window with **Update**, none installed **Install**;
+  `--install` still opens the window, and **Don't ask again** still runs the download itself. A double-click in
+  Omarchy's file manager still starts no program (its own limit; other file managers, Explorer and Finder do).
+  Guides, README updated. Tests: versions compared, same/newer/older/unknown/`dev`, `--install`. All 1790 tests pass
+  on Linux (17 skipped), Ruff clean. Not yet seen in a built app.
 - 2026-12-05: The install window in the middle of the main screen (`fix/install-window-main-screen`), asked for by
   the user: on Hyprland it opened on whichever screen had the focus, on the user's PC the small one above the game's,
   and went unseen (it was then closed, so TurboHUD ran from the download). Now it is centred on the largest screen

@@ -530,9 +530,19 @@ def install_places():
     return install.places(), install.bundle_of()
 
 
-def ask_and_install(settings, settings_path, native, icon, where, bundle, window_class=None):
+def installed_instead(args, installed, version=__version__):
+    """Whether this TurboHUD, which would offer to install, starts the installed one instead: that one
+    is the same version or newer, and --install did not ask for the window (asked for by the user on
+    2026-12-05: a double-click on the download simply runs TurboHUD once it is installed)."""
+    from turbohud.core import install
+
+    return not args.install and install.runs_installed_instead(installed, version)
+
+
+def ask_and_install(settings, settings_path, native, icon, where, bundle, window_class=None, installed=False):
     """Show the install window and install where the player says so: (settings, the installed
-    program to start in place of this one, or None to go on here)."""
+    program to start in place of this one, or None to go on here). `installed`: the installed
+    version, when already asked (None: none installed)."""
     from PySide6.QtWidgets import QMessageBox
 
     from turbohud.core import install
@@ -540,7 +550,8 @@ def ask_and_install(settings, settings_path, native, icon, where, bundle, window
 
     if window_class is None:
         from turbohud.overlay.install_window import InstallWindow as window_class
-    installed = install.installed_version(where)
+    if installed is False:
+        installed = install.installed_version(where)
     option = launch_option(frozen=True, executable=where.program) if where.system == 'linux' else None
     window = window_class(__version__, bundle, where, installed, option, install.starts_at_login(where))
     window.setWindowIcon(icon)
@@ -689,7 +700,11 @@ def run(args, folder):
     if args.install and bundle is None:
         log.info('--install: only the built TurboHUD installs, not the source folder')
     if args.seconds is None and install.offer_wanted(bundle, where, settings.ask_install, args.install):
-        settings, program = ask_and_install(settings, path, native, icon, where, bundle)
+        installed = install.installed_version(where)
+        if installed_instead(args, installed):
+            log.info('TurboHUD %s is installed in %s: it starts instead', installed, where.folder)
+            return where.program  # main() starts it once this one has let go of its lock
+        settings, program = ask_and_install(settings, path, native, icon, where, bundle, installed=installed)
         if program is not None:
             return program  # main() starts it once this one has let go of its lock
 

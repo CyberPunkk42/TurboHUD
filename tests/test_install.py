@@ -193,6 +193,27 @@ class InstallTests(unittest.TestCase):
             self.assertIsNone(install.installed_version(where, run=answer('something else entirely')))
 
 
+class InstalledInsteadTests(unittest.TestCase):
+    """Asked for by the user on 2026-12-05: once installed, starting the download runs TurboHUD."""
+
+    def test_versions_compare_as_numbers(self):
+        self.assertEqual(install.version_key('2026.12.05.2'), (2026, 12, 5, 2))
+        self.assertGreater(install.version_key('2026.12.05.10'), install.version_key('2026.12.05.9'))
+        self.assertGreater(install.version_key('2026.12.05.2'), install.version_key('2026.12.05'))
+        for no_version in ('dev', None, '', '2026.12.x'):
+            self.assertIsNone(install.version_key(no_version))
+
+    def test_the_same_or_a_newer_installed_version_runs_instead(self):
+        self.assertTrue(install.runs_installed_instead('2026.12.05.2', '2026.12.05.2'))
+        self.assertTrue(install.runs_installed_instead('2026.12.06', '2026.12.05.2'))
+
+    def test_an_older_or_unknown_one_is_offered_the_update(self):
+        self.assertFalse(install.runs_installed_instead('2026.12.05', '2026.12.05.2'))
+        self.assertFalse(install.runs_installed_instead('2026.11.28', '2026.12.05'))
+        self.assertFalse(install.runs_installed_instead(None, '2026.12.05'))  # none installed
+        self.assertFalse(install.runs_installed_instead('2026.12.05', 'dev'))
+
+
 class LauncherTests(unittest.TestCase):
     def test_the_desktop_entry_starts_the_installed_program_with_its_icon(self):
         text = install.desktop_entry('/home/u/.local/share/TurboHUD/TurboHUD', '/i/icon.png')

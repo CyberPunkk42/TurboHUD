@@ -110,6 +110,10 @@ main screen (the largest, where the HUD first goes) and in front:
   stays as it was and TurboHUD runs from here.
 - **Run from here**: no install; TurboHUD starts from where it is.
 
+Once TurboHUD is installed, starting the download again opens no window when the installed TurboHUD is
+the same version or newer: the installed one starts instead (unless you chose **Don't ask again**,
+which runs the download itself). An older installed TurboHUD gets the window with **Update**.
+
 The unpacked download is not removed: delete it yourself once TurboHUD is installed.
 
 
