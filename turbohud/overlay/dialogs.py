@@ -6,15 +6,26 @@ opened behind the move-mode panel, the layouts window and the sections (reported
 2026-11-15). Where the Native asks for it (`dialogs_on_top`, the Mac), these use Qt's own file
 window, which TurboHUD can put on its level like its other windows; elsewhere the system's own, as
 before.
+
+Every one of them also keeps the text colour of its own look: one opened from a TurboHUD window
+(Settings, Layouts, the move-mode panel) took over that window's white text, meant for its dark
+background, on the light background of the system's look (the About box, reported by the user on
+2026-12-05: white on beige, barely readable).
 """
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 
+# The text in the dialog's own colour (its palette's), not the white a TurboHUD window gives its labels:
+# a widget's own style sheet wins over its parent's.
+OWN_TEXT_COLOUR = 'QLabel, QCheckBox, QRadioButton { color: palette(window-text); }'
+
 
 def on_top(dialog, native):
     """`dialog` made to open above TurboHUD's windows where the system needs it (the Mac): on top,
-    raised to TurboHUD's level as it opens, and taking the keyboard (a name is typed in it)."""
+    raised to TurboHUD's level as it opens, and taking the keyboard (a name is typed in it). On every
+    system its text keeps its own colour (OWN_TEXT_COLOUR)."""
+    dialog.setStyleSheet(OWN_TEXT_COLOUR)
     if not getattr(native, 'dialogs_on_top', False):
         return dialog
     if isinstance(dialog, QFileDialog):

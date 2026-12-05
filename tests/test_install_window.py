@@ -320,6 +320,9 @@ def fake_window(choice):
         def setWindowIcon(self, icon):
             pass
 
+        def setStyleSheet(self, sheet):
+            pass
+
         def show_centred(self, native):
             self.centred = True
 

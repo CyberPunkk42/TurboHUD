@@ -14,6 +14,15 @@ Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`
   RESUME say so. No build had gone out under the
   noncommercial licence (only the user's own 2026.12.05.8). Tests: the licence and the contributing permission. All
   tests pass on Linux, Ruff clean.
+- 2026-12-05: Readable About and warning boxes (`fix/readable-dialogs`), reported by the user on Omarchy: About,
+  opened from Settings, was white text on a light beige background, barely readable. A box opened from a TurboHUD
+  window (Settings, Layouts, the move-mode panel) took over that window's style sheet, whose white labels are meant
+  for its dark background, while the box kept the light background of the system's look; from the tray menu (no
+  window behind it) it was fine. Now every box going through `dialogs.on_top` (About, the warnings of Export, Import,
+  Save design and Add font, the file windows) keeps its own text colour (`OWN_TEXT_COLOUR`). Test: a box from a
+  window with white labels has its own text colour, on Linux and the Mac (fails without the fix). All 1814 tests
+  pass on Linux (17 skipped), Ruff clean. Seen on the user's Hyprland: About from the real Settings window, black on
+  light grey.
 - 2026-12-05: A licence (`chore/license`), chosen by the user: the PolyForm Noncommercial License 1.0.0 (`LICENSE.md`,
   the publisher's text unchanged under the Required Notice `Copyright (c) 2026 CyberPunkk42`), so the community may
   use, share and change TurboHUD as long as nobody makes money from it; the README adds that forks must use another
