@@ -128,6 +128,7 @@ class Native:
             hypr = hyprland.Hyprland() if hyprland.available() else None
         self.hypr = hypr
         self.addresses = {}  # id(widget) -> its window in Hyprland, once found
+        self.widgets = {}  # id(widget) -> the widget, for the addresses that are taken (_taken)
         self.previous = None  # the window that had the focus before TurboHUD appeared
         # Wayland: switching click-through must not re-create the window, which would
         # make Hyprland tile it again.
@@ -192,8 +193,16 @@ class Native:
             elif later and widget.isVisible():
                 self.hypr.to_front(address)
 
+    def _taken(self, widget):
+        """The Hyprland windows of TurboHUD's other shown widgets: not this one's, whatever its title."""
+        return {
+            address
+            for key, address in self.addresses.items()
+            if key != id(widget) and key in self.widgets and self.widgets[key].isVisible()
+        }
+
     def _place(self, widget, target, tries, place_tries=PLACE_TRIES):
-        address = self.hypr.own_window(os.getpid(), widget.windowTitle())
+        address = self.hypr.own_window(os.getpid(), widget.windowTitle(), taken=self._taken(widget))
         if address is None:
             if tries > 1:
                 QTimer.singleShot(FIND_STEP_MS, lambda: self._place(widget, target, tries - 1))
@@ -201,6 +210,7 @@ class Native:
                 log.info('Hyprland: TurboHUD window not found; it may not stay on top')
             return
         self.addresses[id(widget)] = address
+        self.widgets[id(widget)] = widget
         self._run.append((widget, address))
         ok = self.hypr.place(address, *target, focusable=getattr(widget, 'focusable', False))
         if not ok and place_tries > 1:

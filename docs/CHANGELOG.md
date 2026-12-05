@@ -4,6 +4,16 @@ Every finished change, newest first: what changed, why, how it was checked and w
 Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-05: No stray place labels in move mode on Hyprland (`fix/place-tags-found-wrong`), reported by the user:
+  after loading and saving the layouts one by one, small empty windows with Hyprland's title bar stood in the middle of
+  the screen in move mode, gone when locked. Every section's place label had the title "TurboHUD - Place", and
+  TurboHUD finds a window in Hyprland by its title: a label opening again (a layout showing a hidden section, Battle or
+  Watched driver) was found as another label, which was placed in its stead, and stayed where Hyprland opened it.
+  Now each label has its section's name in its title, and a window already held by another of TurboHUD's shown
+  windows is never taken (`hyprland.own_window`'s `taken`). Tests: two windows of one title each find their own, and
+  a hidden one's window is free again. All 1810 tests pass on Linux (17 skipped), Ruff clean. Seen on the user's
+  Hyprland, from the source folder: move mode, layouts 1 to 5 and back loaded, all 19 labels by their sections and
+  none in the middle.
 - 2026-12-05: A clean uninstall (`feature/clean-uninstall`), asked for by the user: the player must be able to remove
   TurboHUD cleanly. Uninstall was only in the tray menu of a running installed TurboHUD and always left the settings
   folder; Windows did not list TurboHUD in Settings > Apps; and the Steam line, which stops TSU starting once
