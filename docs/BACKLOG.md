@@ -89,8 +89,24 @@ Done on the Mac (2026-11-15) and Windows (2026-11-16, off by default there, item
   with Homebrew's Python the app needs macOS 27, `--any-macos`). A Developer ID and notarisation would
   remove the Open Anyway step.
 - Linux: the `.tar.gz` tried by players on other distros and desktops; an AppImage instead.
-- Before the repository goes public: the privacy check, a licence, a README for players (`QUICK_START.md`
-  and `USER_GUIDE.md` ship since 2026-11-12 and 2026-11-15).
+
+## 4b. Free code signing through SignPath Foundation (Windows)
+Smart App Control blocks the unsigned TurboHUD with no Run anyway (seen on the Windows PC with
+`v2026.12.05.12`), and SmartScreen warns at each new version. No paid certificate (TurboHUD earns
+nothing); SignPath Foundation signs open-source projects for free with its own certificate (the
+publisher then reads "SignPath Foundation"). Their application needs, as their terms say (check
+signpath.org before applying):
+- An OSI-approved licence with no commercial restriction: the GPL-3.0; ask whether `NOTICE.md`'s
+  section 7 terms (the credit, the name) are fine with them.
+- A public, maintained project with releases already out, and no malware or unwanted software.
+- Every signed file built in CI from the public source: the release workflow, with their GitHub
+  connector, sends the Windows build for signing; never a local build.
+- A "Code signing policy" in the README: who commits, reviews and approves releases, and that
+  TurboHUD sends no data anywhere (a short privacy note).
+- Two-factor sign-in on GitHub and SignPath for everyone in those roles; each signing request
+  approved by hand.
+Then: the workflow's Windows job signs `TurboHUD.exe` and the reader before zipping; the guides' part
+"When Windows warns or blocks" shortened. The Mac (Apple's $99 a year) stays as it is.
 
 ## 5. Linux: other desktops
 On Hyprland the shortcuts are in its live keymap (still to press them in a race). KDE and GNOME: on top

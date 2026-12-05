@@ -10,7 +10,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   blocked the installed `v2026.12.05.12` on the Windows PC: the User Guide has a new part, "When Windows warns or
   blocks" (SmartScreen's **Run anyway**; Smart App Control, which has none and lets TurboHUD run only when turned
   off, the player's choice for the whole PC; the open code, the builds on GitHub and the checksums). README and the
-  Quick Start point to it. Signing stays undecided: no paid certificate. Docs only; the guide tests pass.
+  Quick Start point to it. The backlog's item 4b: free code signing through SignPath Foundation, with what their
+  application needs (no paid certificate); the done "before the repository goes public" line left item 4. Docs
+  only; the guide tests pass.
 
 - 2026-12-05: The last install test on Windows (`fix/ci-tests-windows-2`): the release run of `v2026.12.05.11` built
   on Ubuntu and macOS, and on Windows failed one check left in `test_linux_starts_at_login_through_an_autostart_entry`
