@@ -4,6 +4,13 @@ Every finished change, newest first: what changed, why, how it was checked and w
 Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-05: The release workflow's tests (`fix/ci-tests`): the first release tag (`v2026.12.05.10`) stopped at the
+  tests on Ubuntu and Windows (the Mac built), so no draft release was made. Reproduced in the Ubuntu 22.04
+  container with Python 3.13: `test_a_text_image_is_kept_for_each_font` compared the widths of "Player" in two
+  fonts, the same 73 px on a fresh system with few fonts; it now checks that each font keeps its own image. The
+  Windows failure could not be read without logging in to GitHub, so a failed test now also goes into the run's
+  annotations (its name and traceback), readable by anyone. All 1814 tests pass on Linux and in the Ubuntu 22.04
+  container (17 skipped), Ruff clean. Windows not yet seen.
 - 2026-12-05: Ready for releases on GitHub (`chore/github-releases`), asked for by the user: releases for Windows, Linux
   and macOS. The workflow's release tag (`vYYYY.MM.DD[.N]`) builds all three on GitHub's machines and drafts a
   release; its Windows build now gets the Rust reader first (`tools/get_rust.sh` in Git Bash), which it lacked, so

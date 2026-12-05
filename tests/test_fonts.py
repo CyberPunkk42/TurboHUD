@@ -432,7 +432,10 @@ class SectionFontPainterTests(unittest.TestCase):
         usual = self.painter.text_image('Player', 20, white, black, 1.0)[0]
         with self.painter.using(self.family):
             own = self.painter.text_image('Player', 20, white, black, 1.0)[0]
-        self.assertNotEqual(own.width(), usual.width())
+            self.assertIs(self.painter.text_image('Player', 20, white, black, 1.0)[0], own)  # kept
+        # Its own image, not the global font's: not by their widths, which were the same 73 px on a
+        # fresh Ubuntu 22.04 with few fonts (GitHub's build machine, 2026-12-05).
+        self.assertIsNot(own, usual)
         self.assertIs(self.painter.text_image('Player', 20, white, black, 1.0)[0], usual)
 
 

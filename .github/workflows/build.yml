@@ -48,8 +48,17 @@ jobs:
         if: runner.os == 'Windows'
         shell: bash
         run: sh tools/get_rust.sh
+      # A failed test also goes into the run's annotations, which can be read without logging in.
       - name: Tests
-        run: python -B -m unittest discover -s tests
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! python -B -m unittest discover -s tests 2>&1 | tee test-output.txt; then
+            grep -E '^(FAIL|ERROR):' test-output.txt | while read -r line; do echo "::error title=Test::$line"; done
+            details=$(grep -E -A25 '^(FAIL|ERROR):' test-output.txt | head -150 | python -c "import sys; print(sys.stdin.read().replace('%', '%25').replace('\r', '').replace('\n', '%0A'))")
+            echo "::error title=Test details::$details"
+            exit 1
+          fi
       - name: Build and smoke test
         shell: bash
         run: |
