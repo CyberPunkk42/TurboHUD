@@ -158,6 +158,13 @@ def group_tint_default(platform=None):
     return (sys.platform if platform is None else platform) != 'win32'
 
 
+def hide_behind_default(platform=None):
+    """Hide the HUD while TSU is not in front, before the player chose: on (asked for by the user on
+    2026-12-06), but off on the Mac until it is seen telling TSU in CrossOver from other apps there, so
+    no player there loses the HUD over the game to a wrong guess."""
+    return (sys.platform if platform is None else platform) != 'darwin'
+
+
 @dataclass(frozen=True)
 class Settings:
     placement: tuple = DEFAULT_PLACEMENT  # the whole HUD before it had sections; new sections start here
@@ -194,6 +201,9 @@ class Settings:
     yellow_flags: bool = True  # the yellow flag section and the yellow rings on the track map
     # TurboHUD quits once TSU has quit (asked for by drivers, 2026-11-28); off: it keeps running.
     quit_with_tsu: bool = False
+    # The HUD draws nothing while another program than TSU or TurboHUD is in front, as after Alt+Tab
+    # (asked for by the user on 2026-12-06; core.front). Its default by system: hide_behind_default.
+    hide_behind: bool = field(default_factory=hide_behind_default)
     # The built app offers to install itself when started from elsewhere than its install folder (asked
     # for by the user on 2026-12-05); off once the player ticks Don't ask again (core.install).
     ask_install: bool = True
@@ -529,6 +539,9 @@ def load_settings(path):
         gear=data.get('gear') is not False,
         steering=data.get('steering') is True,
         quit_with_tsu=data.get('quit_with_tsu') is True,
+        hide_behind=data['hide_behind']
+        if isinstance(data.get('hide_behind'), bool)
+        else hide_behind_default(),
         ask_install=data.get('ask_install') is not False,
         start_message=data.get('start_message') is not False,
         classes=data.get('classes') is not False,
@@ -586,6 +599,7 @@ def save_settings(path, settings):
         'gear': settings.gear,
         'steering': settings.steering,
         'quit_with_tsu': settings.quit_with_tsu,
+        'hide_behind': settings.hide_behind,
         'ask_install': settings.ask_install,
         'start_message': settings.start_message,
         'classes': settings.classes,

@@ -23,6 +23,8 @@ nothing to other players or servers, and gives no control over the car.
   appear when the cars stand on the grid, before the lights, stay after you finish until
   the race is over, and go away in the lobby and the menus. Online, finding the race takes a
   few seconds after the event starts.
+- **When you switch away from TSU.** After Alt+Tab to another program, the HUD hides until TSU
+  is in front again (**Hide the HUD when TSU is not in front**, Settings > Race; section 6).
 - **What TurboHUD is waiting for.** Rest the pointer on the TurboHUD icon: its tooltip says
   "TurboHUD - " and what it is doing ("waiting for game", "waiting for race", racing,
   replay ...), and warns when something is wrong (for example when another program has
@@ -743,6 +745,13 @@ the colour choices, which are only here.
   track map move less smoothly, and a track first learnt at 5 gets a coarser line.
 
 **TurboHUD**
+- **Hide the HUD when TSU is not in front:** on by default on Windows and Hyprland, off by default on the
+  Mac (not yet tried there). On, the sections draw nothing while another program is in front, as after
+  Alt+Tab to a browser or Discord, or on Hyprland on a workspace without TSU, and come back as soon as
+  TSU is in front again. TurboHUD's own windows (the settings) count as TSU; move mode never hides
+  anything. TurboHUD keeps reading the race meanwhile, so everything is up to date when it shows. Only
+  on Windows, the Mac and Hyprland: other Linux desktops do not say which program is in front, and
+  the option is not there.
 - **Quit TurboHUD when TSU quits:** off by default. On, TurboHUD quits by itself once TSU has been
   closed for about 10 seconds, so you need not quit it by hand. Started before TSU, it waits for the
   game as usual; a moment's lost connection while TSU still runs does not count. It goes by TurboHUD
