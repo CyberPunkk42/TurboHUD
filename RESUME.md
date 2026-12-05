@@ -67,7 +67,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
-Details of each: its entry in `docs/CHANGELOG.md`. Checks on the Mac and Windows, and rare cases not yet seen:
+Details of each: its entry in `docs/CHANGELOG.md` (earlier months in `docs/changelog/`). Checks on the Mac and Windows, and rare cases not yet seen:
 backlog item 14.
 1. **Installing** (`feature/install-wizard`, `fix/install-window-main-screen`, `feature/run-installed-copy`): a
    build started from the unpacked folder opens the install window in the middle of the main screen, and once

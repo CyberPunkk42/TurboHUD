@@ -2,7 +2,7 @@
 
 TSU stores lap times as whole numbers in steps of 0.1 ms (its `lapTimeIn100us`), so a
 lap of 1:35.421 is 954210 to 954219: easy to search for exactly. Start TSU through
-`tsu_memory_probe.py` (see experiments/README.md), drive a lap, then:
+`tsu_memory_probe.py` (the repository's top folder; see experiments/README.md), drive a lap, then:
 
     python3 -B experiments/tsu_memory_scan.py find 1:35.421     # the lap time the game showed
     (drive another lap)

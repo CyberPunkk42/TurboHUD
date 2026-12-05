@@ -15,7 +15,7 @@ setup (not on GitHub): read it too, and follow it where it is more specific.
 1. Read `RESUME.md`: the current state, what to try next and working notes.
 2. Read `docs/BACKLOG.md`: open items ordered by value, and ideas for later.
 3. As needed: `docs/HOW_IT_WORKS.md` (how it works, the stack, the code layout),
-   `docs/CHANGELOG.md` (every change, newest first), `experiments/README.md` (probe results and
+   `docs/CHANGELOG.md` (every change, newest first; earlier months in `docs/changelog/`), `experiments/README.md` (probe results and
    race measurements).
 
 ## The documents
@@ -24,7 +24,8 @@ Each thing is written once, in one place; link to it instead of copying it.
 - `RESUME.md`: short (about a page): the current state and what to try next. No history.
 - `docs/BACKLOG.md`: open work only, a few lines per item; a finished item leaves it, and ideas
   not planned go under "Nice to have".
-- `docs/CHANGELOG.md`: the only history.
+- `docs/CHANGELOG.md`: the only history, the current month; when a month is over, its entries move
+  to `docs/changelog/<year>-<month>.md`, linked from the top of `docs/CHANGELOG.md`.
 - `docs/HOW_IT_WORKS.md`: how TurboHUD works, why it is built as it is, and where the code is.
 - `experiments/README.md`: what the probes and measurements found.
 Make no new document without asking the owner.

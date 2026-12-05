@@ -1,9 +1,9 @@
 # Experiments
 
 Throwaway probes that answer one question each before TurboHUD's design is fixed.
-They are not part of the app, with one exception: `tsu_memory_probe.py` is what the
-Steam launch option runs on Linux (it only starts the app's probe, see below), so it
-must stay where it is.
+They are not part of the app. The memory probe's launcher, `tsu_memory_probe.py`, which the
+Steam launch option runs for a TurboHUD from the source, is in the repository's top folder
+since 2026-12-05 (see below).
 
 ## Overlay probe (`overlay_probe.py`)
 
@@ -214,8 +214,9 @@ would include only the parts it uses.
 Question: can TurboHUD read TSU's memory on Linux, and only TSU's, without changing the
 system?
 
-The probe is now part of the app (`turbohud/tsu/probe.py`); `tsu_memory_probe.py` here
-only starts it, so the Steam launch option keeps its path. Likewise the lap reader's
+The probe is now part of the app (`turbohud/tsu/probe.py`); `tsu_memory_probe.py` in the
+repository's top folder only starts it, for a TurboHUD run from the source (the built app has
+`--probe`). Likewise the lap reader's
 logic is in `turbohud/core/il2cpp.py` and `turbohud/core/race.py`, and
 `tsu_lap_reader.py` is a terminal view of what the overlay shows.
 
@@ -226,10 +227,10 @@ the right ends when the game quits. It only reads (`process_vm_readv`), never wr
 and never pauses the game. If the probe fails, the game still runs.
 
 ### Run it
-1. Without the game: `python3 -B experiments/tsu_memory_probe.py --self-test`. It reads
+1. Without the game: `python3 -B tsu_memory_probe.py --self-test`. It reads
    a program it started (should work) and the terminal (should be refused).
 2. In Steam: Turbo Sliders Unlimited > Properties > General > Launch Options:
-   `python3 /home/<user>/Work/workspace/tsu_repositories/TurboHUD/experiments/tsu_memory_probe.py %command%`
+   `python3 /home/<user>/<folder>/TurboHUD/tsu_memory_probe.py %command%`
 3. Start TSU from Steam and wait until the menu shows.
 4. Read `~/.config/TurboHUD/memory_probe.log`. `OK: read 16 bytes of GameAssembly.so`
    means it works.

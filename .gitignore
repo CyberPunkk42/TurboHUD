@@ -2,13 +2,9 @@
 __pycache__/
 *.pyc
 
-# Per-user state
-settings/preferences.json
-
 # Real liveries and game data stay on this computer only. TSU writes the
 # player's Steam ID into every export (exportId), so none of them are published.
-samples/*
-!samples/README.md
+samples/
 
 # Build outputs
 build/
