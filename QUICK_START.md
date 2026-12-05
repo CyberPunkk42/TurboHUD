@@ -12,7 +12,9 @@ software under the GNU GPL version 3 (`License.txt`, `Notice.txt`): TurboHUD by 
    ZIP does not work).
 2. Open the extracted `TurboHUD` folder and double-click `TurboHUD.exe`.
 3. If "Windows protected your PC" appears: **More info**, then **Run anyway** (only the
-   first time; TurboHUD is not signed with a paid certificate yet).
+   first time; TurboHUD is not signed with a paid certificate yet). If "Smart App Control
+   blocked a file" appears instead, there is no Run anyway: see "When Windows warns or
+   blocks" in `User Guide.txt`.
 
 **macOS** (TSU in CrossOver): open the disk image, drag `TurboHUD.app` onto
 **Applications**, and follow `Read Me First.txt` for the first start.

@@ -121,6 +121,20 @@ which runs the download itself). An older installed TurboHUD gets the window wit
 
 The unpacked download is not removed: delete it yourself once TurboHUD is installed.
 
+### When Windows warns or blocks
+
+TurboHUD is free and not signed with a code-signing certificate, so Windows does not know it yet:
+- **"Windows protected your PC"** (SmartScreen): click **More info**, then **Run anyway**. It asks
+  once for each new version.
+- **"Smart App Control blocked a file that may be unsafe"**: Smart App Control, which is on in some
+  Windows 11 PCs, lets only signed or well-known apps run and has no **Run anyway**. TurboHUD runs
+  only with it off (Windows Security > App & browser control > Smart App Control settings). That
+  setting is for the whole PC, so it is your choice; on older Windows 11 versions it cannot be turned
+  on again without reinstalling Windows.
+
+TurboHUD's code is open on GitHub, each release is built there from it, and each download has a
+`.sha256` checksum to check the file against.
+
 ### Uninstalling
 
 Three ways, all the same: **Uninstall TurboHUD…** in the icon's menu of the installed TurboHUD;

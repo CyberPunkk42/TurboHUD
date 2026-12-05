@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-05: Windows' warnings in the guides (`docs/windows-warning`), asked for by the user after Smart App Control
+  blocked the installed `v2026.12.05.12` on the Windows PC: the User Guide has a new part, "When Windows warns or
+  blocks" (SmartScreen's **Run anyway**; Smart App Control, which has none and lets TurboHUD run only when turned
+  off, the player's choice for the whole PC; the open code, the builds on GitHub and the checksums). README and the
+  Quick Start point to it. Signing stays undecided: no paid certificate. Docs only; the guide tests pass.
+
 - 2026-12-05: The last install test on Windows (`fix/ci-tests-windows-2`): the release run of `v2026.12.05.11` built
   on Ubuntu and macOS, and on Windows failed one check left in `test_linux_starts_at_login_through_an_autostart_entry`
   (read from the run's annotations): it expected `/elsewhere/TurboHUD` as Linux writes it. It now expects the path as
