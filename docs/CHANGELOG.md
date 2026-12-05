@@ -4,6 +4,12 @@ Every finished change, newest first: what changed, why, how it was checked and w
 Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-05: Ready for releases on GitHub (`chore/github-releases`), asked for by the user: releases for Windows, Linux
+  and macOS. The workflow's release tag (`vYYYY.MM.DD[.N]`) builds all three on GitHub's machines and drafts a
+  release; its Windows build now gets the Rust reader first (`tools/get_rust.sh` in Git Bash), which it lacked, so
+  the Windows download would have read TSU in Python. The README points to the Releases page as the official
+  downloads. The repository was found public (forked since 2026-11-13), so AGENTS.md, RESUME and HOW_IT_WORKS no
+  longer say private. Not yet run: the first tag waits for the user.
 - 2026-12-05: Personal experiments allowed (`chore/license-personal-experiments`), asked for by the user after a player
   asked to fork TurboHUD to experiment with a HUD of their own: `CONTRIBUTING.md` now gives two permissions to copy
   the repository and change one's copy, for personal experiments (run by oneself, noncommercial) and for proposals,

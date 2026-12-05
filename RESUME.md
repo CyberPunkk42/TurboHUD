@@ -63,7 +63,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   swings with the wheels; not yet seen in a race (To try next).
 - **Builds**: `tools/build_app.py` (PyInstaller) on each system: a Windows ZIP and a Mac disk image with
   the Rust reader, and a Linux `.tar.gz` built in Ubuntu 22.04 (`sh tools/build_linux.sh <version>`).
-  The repository is kept in step with a private GitHub repository.
+  The GitHub repository is public; releases come from a `v…` tag through the Actions workflow
+  (draft release with all three, published by the user).
 
 ## To try next (most recent first)
 Details of each: its entry in `docs/CHANGELOG.md`. Checks on the Mac and Windows, and rare cases not yet seen:

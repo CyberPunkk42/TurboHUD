@@ -24,6 +24,10 @@ explains every section, menu item, button and option.
 
 ## Install and first start
 
+**Downloads:** the [Releases page](https://github.com/CyberPunkk42/TurboHUD/releases) has the
+newest TurboHUD for Windows (`.zip`), macOS on Apple silicon (`.dmg`) and Linux (`.tar.gz`), each
+with its `.sha256` checksum. These are the official downloads.
+
 Nothing else needs to be installed: Python and Qt are inside the download. TurboHUD is
 not signed with a paid certificate yet, so Windows and macOS ask once whether to trust
 it. After that it starts with a double-click.

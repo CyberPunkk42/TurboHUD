@@ -480,11 +480,13 @@ When the installed TurboHUD (asked with `--version`) is the same version or newe
 still opens the window. Closing the window counts as Run from here, but **Don't ask again** is saved only
 with that button, so a closed window asks again at the next start.
 
-PyInstaller builds only for the system it runs on, so each release is built locally
-with `tools/build_app.py` on each system, from `main`. The Windows and Mac builds carry
-the Rust reader (`tools/get_rust.sh` builds it first). A GitHub Actions workflow
-(`.github/workflows/build.yml`) runs only for a release tag, a pull request or by hand,
-none of which is used.
+PyInstaller builds only for the system it runs on. Releases on GitHub (since 2026-12-05) come
+from the GitHub Actions workflow (`.github/workflows/build.yml`): a tag `vYYYY.MM.DD[.N]` on `main`,
+pushed only once the user agrees, builds and smoke-tests TurboHUD on GitHub's Windows, macOS and
+Ubuntu 22.04 machines, after the tests on each, and makes a draft release with the three archives and
+their checksums, which the user publishes. The Windows and Mac builds carry the Rust reader
+(`tools/get_rust.sh` builds it first: a workflow step on Windows, `tools/build_app.py` on the Mac).
+Local builds with `tools/build_app.py` (Linux: `tools/build_linux.sh`) are for trying a change.
 
 Without paid code signing, each system warns once on first start:
 - Windows SmartScreen: **More info**, then **Run anyway**.

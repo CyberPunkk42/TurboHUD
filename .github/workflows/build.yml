@@ -1,6 +1,6 @@
 # Builds the ready-to-run app on each system with tools/build_app.py and smoke-tests it.
 # Pull requests that touch the app or the build, and manual runs, keep the builds as
-# workflow artifacts. A release tag (vYYYY.MM.DD, pushed only after the user agrees)
+# workflow artifacts. A release tag (vYYYY.MM.DD[.N], pushed only after the user agrees)
 # also makes a draft GitHub release with the three archives, for the user to publish.
 name: Build
 
@@ -42,6 +42,12 @@ jobs:
           libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-util1 libxcb-xkb1
       - name: Install build tools
         run: python -m pip install --disable-pip-version-check -r requirements-build.txt
+      # The Rust reader goes in the Windows download (tools/build_app.py; without it the app reads TSU
+      # in Python, slower). The Mac build sets it up itself.
+      - name: Rust reader (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: sh tools/get_rust.sh
       - name: Tests
         run: python -B -m unittest discover -s tests
       - name: Build and smoke test
