@@ -161,6 +161,10 @@ class Native:
             return 'always on top through Qt'
         target = (widget.x(), widget.y(), widget.width(), widget.height())
         self.last_placements[id(widget)] = target
+        # Found again (_place): a window shown again is a new one for Hyprland, which reuses addresses,
+        # so the one known may now be another of TurboHUD's. Kept, it was taken for that one's, and
+        # 4 place labels were not found after move mode ended and began again (2026-12-05).
+        self.addresses.pop(id(widget), None)
         if not self.waiting:
             QTimer.singleShot(FIND_STEP_MS, self._place_next)
         self._order += 1

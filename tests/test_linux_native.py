@@ -221,6 +221,45 @@ class LinuxNativeTests(unittest.TestCase):
         native._place(two, (50, 0, 10, 10), 1)
         self.assertEqual(placed[-1], '0xfirst')
 
+    def test_windows_shown_again_find_their_new_windows(self):
+        # Reported by the user on 2026-12-05: locked and in move mode again, the place labels were new
+        # windows at each other's old addresses, and 4 were not found (each address seen as another's).
+        hypr = FakeHypr()
+        windows = {'TurboHUD - A': '0x1', 'TurboHUD - B': '0x2'}
+        hypr.own_window = lambda pid, title, taken=(): next(
+            (address for name, address in windows.items() if name == title and address not in taken), None
+        )
+        placed = []
+        hypr.place = lambda address, *place, focusable=False: placed.append(address) or True
+        native = self.native(hypr)
+
+        class Window(FakeWidget):
+            def __init__(self, title):
+                self.title = title
+
+            def windowTitle(self):
+                return self.title
+
+            def x(self):
+                return 0
+
+            y = width = height = x
+
+        a, b = Window('TurboHUD - A'), Window('TurboHUD - B')
+        for window in (a, b):
+            native.raise_window(window)
+        native._place_next()
+        native._place_next()
+        self.assertEqual(sorted(placed), ['0x1', '0x2'])
+        windows = {'TurboHUD - A': '0x2', 'TurboHUD - B': '0x1'}  # shown again: swapped
+        placed.clear()
+        for window in (a, b):
+            native.raise_window(window)
+        native._place_next()
+        native._place_next()
+        self.assertEqual(native.addresses[id(a)], '0x2')
+        self.assertEqual(native.addresses[id(b)], '0x1')
+
     def test_the_panel_is_placed_first_and_brought_in_front_again(self):
         # Move mode opens some 50 windows: the panel, opened last, came 2 s after the key (2026-11-20).
         hypr = FakeHypr()
