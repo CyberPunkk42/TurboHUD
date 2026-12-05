@@ -39,8 +39,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   longer freezes the HUD. The race reads seen working (2026-11-28); the preset load not yet (To try next).
 - **Latest (2026-12-05)**: TurboHUD installs itself: the built app started from elsewhere offers Install (to where
   programs go, with a Start menu or app-menu entry, start at login, Linux's launch option with Copy), Update over an
-  installed one, Uninstall in the tray menu; a "TurboHUD is running" message at each start; a download as old as or older than the
-  installed copy starts that one, no window. Not yet in a built app.
+  installed one, Uninstall in the tray menu; a "TurboHUD is running" message at each start. A download no newer
+  than the installed copy starts that one, no window; a closed window asks again next time. Not yet in a built app.
 - **Latest (2026-12-04)**: a pit stop in the Standings' Gap, as on F1's timing screens: `PIT 23.4` in yellow in the
   Gap, the time standing in brackets in the Last lap, Best unchanged; the Gap never purple. Not yet seen in a race.
 - **Latest (2026-12-04)**: the Standings' box ends at its last column: room for a clan tag or the overall place
