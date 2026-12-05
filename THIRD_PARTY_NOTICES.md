@@ -1,6 +1,6 @@
 # Third-party software in TurboHUD
 
-TurboHUD itself is under the PolyForm Noncommercial License 1.0.0 (`LICENSE.md`). The download also
+TurboHUD itself is under the PolyForm Strict License 1.0.0 (`LICENSE.md`). The download also
 holds other people's software, each under its own licence, which TurboHUD's licence does not change.
 Their licence texts are in the `licenses` folder beside this file (in the source: `licenses/`).
 

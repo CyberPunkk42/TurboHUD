@@ -24,11 +24,18 @@ from turbohud import app
 class LicenceTests(unittest.TestCase):
     """TurboHUD's licence, chosen by the user on 2026-12-05, ships in every download."""
 
-    def test_the_licence_is_polyform_noncommercial_with_the_notice(self):
+    def test_the_licence_is_polyform_strict_with_the_copyright(self):
+        # Level 1, chosen by the user on 2026-12-05: use only; no sharing, no changes but proposals.
         text = build_app.LICENSE.read_text(encoding='utf-8')
-        self.assertTrue(text.startswith('Required Notice: Copyright (c) 2026 CyberPunkk42'))
-        self.assertIn('# PolyForm Noncommercial License 1.0.0', text)
-        self.assertIn('Any noncommercial purpose is a permitted purpose.', text)
+        self.assertTrue(text.startswith('Copyright (c) 2026 CyberPunkk42'))
+        self.assertIn('# PolyForm Strict License 1.0.0', text)
+        self.assertIn('other than distributing the software or making changes', text)
+        self.assertIn('CONTRIBUTING.md', text)
+        # Asked for by the user on 2026-12-05: unchanged copies of an official download, for free.
+        self.assertIn('you may pass on unchanged copies of\nan official TurboHUD download', text)
+        self.assertIn('for free only', text)
+        contributing = (build_app.ROOT / 'CONTRIBUTING.md').read_text(encoding='utf-8')
+        self.assertIn('only** to propose', contributing)
 
     def test_every_licence_the_notice_names_ships(self):
         notice = build_app.THIRD_PARTY.read_text(encoding='utf-8')
