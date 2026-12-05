@@ -39,7 +39,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   longer freezes the HUD. The race reads seen working (2026-11-28); the preset load not yet (To try next).
 - **Latest (2026-12-05)**: TurboHUD installs itself: the built app started from elsewhere offers Install (to where
   programs go, with a Start menu or app-menu entry, start at login, Linux's launch option with Copy), Update over an
-  installed one, Uninstall in the tray menu; a "TurboHUD is running" message at each start. Not yet in a built app.
+  installed one, Uninstall in the tray menu; a "TurboHUD is running" message at each start; a download as old as or older than the
+  installed copy starts that one, no window. Not yet in a built app.
 - **Latest (2026-12-04)**: a pit stop in the Standings' Gap, as on F1's timing screens: `PIT 23.4` in yellow in the
   Gap, the time standing in brackets in the Last lap, Best unchanged; the Gap never purple. Not yet seen in a race.
 - **Latest (2026-12-04)**: the Standings' box ends at its last column: room for a clan tag or the overall place
@@ -61,8 +62,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
 ## To try next (most recent first)
 Details of each: its entry in `docs/CHANGELOG.md`. Checks on the Mac and Windows, and rare cases not yet seen:
 backlog item 14.
-1. **Installing** (`feature/install-wizard`, `fix/install-window-main-screen`): a build started from the unpacked
-   folder opens the install window in the middle of the main screen;
+1. **Installing** (`feature/install-wizard`, `fix/install-window-main-screen`, `feature/run-installed-copy`): a
+   build started from the unpacked folder opens the install window in the middle of the main screen, and once
+   installed, the same download started again starts the installed copy with no window;
    Install puts it in `~/.local/share/TurboHUD` (Windows `%LOCALAPPDATA%\Programs\TurboHUD`, Mac Applications),
    in the app menu or Start menu, and starts it; the tray says "TurboHUD is running". Then Uninstall TurboHUD… in
    the tray menu: entries gone, the folder gone once it has quit. On Linux, the copied launch option works in Steam.

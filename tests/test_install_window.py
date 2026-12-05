@@ -81,6 +81,14 @@ class InstallCommandLineTests(unittest.TestCase):
     def test_install_with_none_running_starts(self):
         self.assertIsNone(app.tell_running(app.parse_args(['--install']), lambda command: None))
 
+    def test_an_installed_copy_as_new_runs_in_place_of_the_window(self):
+        plain, asked = app.parse_args([]), app.parse_args(['--install'])
+        self.assertTrue(app.installed_instead(plain, '2026.12.05.2', '2026.12.05.2'))
+        self.assertTrue(app.installed_instead(plain, '2026.12.06', '2026.12.05.2'))
+        self.assertFalse(app.installed_instead(plain, '2026.12.05', '2026.12.05.2'))  # Update offered
+        self.assertFalse(app.installed_instead(plain, None, '2026.12.05.2'))  # Install offered
+        self.assertFalse(app.installed_instead(asked, '2026.12.05.2', '2026.12.05.2'))  # --install: window
+
 
 @unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
 class InstallWindowTests(unittest.TestCase):
