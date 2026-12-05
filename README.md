@@ -30,7 +30,9 @@ installed, as Python and Qt are inside.
 
 - **Windows:** extract the ZIP (right-click > **Extract All**; it does not start from inside the
   ZIP) and double-click `TurboHUD.exe`. If "Windows protected your PC" appears, click **More info**,
-  then **Run anyway**.
+  then **Run anyway**. If "Smart App Control blocked a file" appears instead, Windows allows no
+  exception: TurboHUD runs only with Smart App Control off, your choice for the whole PC (see "When
+  Windows warns or blocks" in the [User Guide](USER_GUIDE.md)).
 - **macOS:** open the disk image and drag `TurboHUD.app` onto **Applications**. At the first start
   macOS "could not verify" it: click **Done**, then **System Settings > Privacy & Security > Open
   Anyway**.
