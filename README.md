@@ -224,14 +224,15 @@ Windows and the Mac first with `sh tools/get_rust.sh`. The Linux build is made i
 
 ## License
 
-TurboHUD is free for any noncommercial use under the
-[PolyForm Noncommercial License 1.0.0](LICENSE.md): you may use it, share it and change it, as long
-as nobody makes money from it. Copyright (c) 2026 CyberPunkk42.
+TurboHUD is free to use for any noncommercial purpose under the
+[PolyForm Strict License 1.0.0](LICENSE.md). Copyright (c) 2026 CyberPunkk42. You may use it and read
+its code; you may not share copies, publish changed versions, or make money from it. Get TurboHUD
+from this repository's downloads only, so every player has the official version.
 
-**The name.** "TurboHUD" is the name of the official version in this repository. Forks and changed
-versions are welcome under the license, but must use another name and say that they are not the
-official TurboHUD, so players always know which one they have. Ideas and improvements for TurboHUD
-itself are welcome here.
+**Contributing.** Ideas, bug reports and improvements are welcome: [CONTRIBUTING.md](CONTRIBUTING.md)
+gives the permission to copy the repository and make changes only to propose them here, as a pull
+request. CyberPunkk42 decides what goes into TurboHUD. "TurboHUD" is the name of the official
+version in this repository only.
 
 TurboHUD is made by a player and is not affiliated with or endorsed by the makers of Turbo Sliders
 Unlimited. The download also holds other software under its own licences (Qt, Python, fonts):

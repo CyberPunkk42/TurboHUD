@@ -58,7 +58,7 @@ QUICK_START_NAME = 'Quick Start.txt'
 USER_GUIDE = ROOT / 'USER_GUIDE.md'
 USER_GUIDE_NAME = 'User Guide.txt'
 GUIDES = ((QUICK_START, QUICK_START_NAME), (USER_GUIDE, USER_GUIDE_NAME))  # in every download
-# TurboHUD's licence (PolyForm Noncommercial 1.0.0, chosen by the user on 2026-12-05), the third-party
+# TurboHUD's licence (PolyForm Strict 1.0.0, chosen by the user on 2026-12-05), the third-party
 # notice and the licences it names, in every download: the licences of Qt and Python ask for their texts.
 LICENSE = ROOT / 'LICENSE.md'
 THIRD_PARTY = ROOT / 'THIRD_PARTY_NOTICES.md'

@@ -4,6 +4,14 @@ Every finished change, newest first: what changed, why, how it was checked and w
 Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-05: The licence made level 1 (`chore/license-strict`), chosen by the user: the PolyForm Strict License 1.0.0
+  in place of PolyForm Noncommercial, so TurboHUD may be used for free for any noncommercial purpose and its code
+  read, but not shared, changed or sold: one official version, the owner's. `CONTRIBUTING.md` (new) gives the extra
+  permission to copy the repository and make changes only to propose them here, with contributors agreeing their
+  change may be used in TurboHUD under any licence. `LICENSE.md` holds the publisher's text unchanged under the
+  copyright line; README, both guides, the third-party notice and RESUME say so. No build had gone out under the
+  noncommercial licence (only the user's own 2026.12.05.8). Tests: the licence and the contributing permission. All
+  tests pass on Linux, Ruff clean.
 - 2026-12-05: A licence (`chore/license`), chosen by the user: the PolyForm Noncommercial License 1.0.0 (`LICENSE.md`,
   the publisher's text unchanged under the Required Notice `Copyright (c) 2026 CyberPunkk42`), so the community may
   use, share and change TurboHUD as long as nobody makes money from it; the README adds that forks must use another
