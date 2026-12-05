@@ -4,6 +4,15 @@ Every finished change, newest first: what changed, why, how it was checked and w
 Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-05: Place labels found again after move mode ends and begins (`fix/place-tags-reused-addresses`), reported
+  by the user with build 2026.12.05.6: started from the launcher (which switches the running TurboHUD to move mode),
+  4 place labels stood in the middle of the screen, "not found" in the log. Locked, the labels close; in move mode
+  again they are new windows, and Hyprland had given them each other's old addresses. TurboHUD still held the old
+  ones, so each label's new window counted as taken by another (the `taken` of the fix before) and none was found.
+  Now a window's address is forgotten as it is shown again (`Native.raise_window`) and found anew. Test: two windows
+  shown again at swapped addresses each find their own (fails without the fix). All 1811 tests pass on Linux (17
+  skipped), Ruff clean. Seen on the user's Hyprland from the source folder: four rounds of move mode, lock and
+  move mode again with layout loads, and a second start: all 17 labels by their sections each time, none not found.
 - 2026-12-05: The documents brought up to date (`docs/after-place-tags`), asked for by the user: HOW_IT_WORKS says how
   TurboHUD finds its windows in Hyprland (by title, skipping those held by its other windows), and RESUME's latest
   entry covers this day's installing, uninstalling and place-label changes. The players' guides already said all of
