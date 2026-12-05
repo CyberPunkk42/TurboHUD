@@ -4,6 +4,13 @@ Every finished change, newest first: what changed, why, how it was checked and w
 Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-05: The agent notes split into public and private (`chore/agents-public-private`), chosen by the user now that
+  the repository is public: `AGENTS.md` keeps the project's rules (documents, GitHub, personal data, branches,
+  working rules), useful to anyone's agent, and no longer describes the owner's machines, remotes, game-data folders
+  or privacy-check terms; it dropped a line saying the public account name contains a machine's user name. Those
+  notes moved to `AGENTS.local.md`, gitignored and loaded by `CLAUDE.md` beside `AGENTS.md`, to be copied by hand to
+  each of the owner's machines. Two outdated lines corrected ("public later"; releases made locally). Older versions
+  stay in the history, which is not rewritten. No code changed; all tests pass.
 - 2026-12-05: The release workflow's tests (`fix/ci-tests`): the first release tag (`v2026.12.05.10`) stopped at the
   tests on Ubuntu and Windows (the Mac built), so no draft release was made. Reproduced in the Ubuntu 22.04
   container with Python 3.13: `test_a_text_image_is_kept_for_each_font` compared the widths of "Player" in two
