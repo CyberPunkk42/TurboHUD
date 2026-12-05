@@ -105,8 +105,10 @@ main screen (the largest, where the HUD first goes) and in front:
   opens at a start;
   **Install TurboHUD…** and `--install` still open it.
 - **Install** (or **Update**, when a TurboHUD is installed already: the window says which version):
-  copies TurboHUD into its install folder, replacing the installed one, then quits and starts the
-  installed copy. Your settings, layouts and fonts stay, also those in its `customization/` folder.
+  copies TurboHUD into its install folder, replacing the installed one. The button says
+  **Installing…** and a bar shows how far the copy is (a few seconds; the window cannot be closed
+  meanwhile); then the window says **TurboHUD is installed**, the button **Installed**, and a moment
+  later this TurboHUD quits and starts the installed copy. Your settings, layouts and fonts stay, also those in its `customization/` folder.
   If the installed TurboHUD is running, quit it first. If something goes wrong, the installed one
   stays as it was and TurboHUD runs from here.
 - **Run from here**: no install; TurboHUD starts from where it is.

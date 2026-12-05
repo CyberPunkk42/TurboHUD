@@ -7,7 +7,7 @@ options in Steam with a Copy button, as TurboHUD never writes Steam's files.
 
 from dataclasses import dataclass
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QCoreApplication, Qt, QTimer
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QProgressBar,
     QPushButton,
     QVBoxLayout,
 )
@@ -25,6 +26,16 @@ from turbohud.core.hud import centred, main_screen
 TITLE = 'Install TurboHUD'
 INSTALL = 'Install'
 UPDATE = 'Update'
+INSTALLING = 'Installing…'
+INSTALLED = 'Installed'
+SHOW_DONE_MS = 1500  # how long "installed" stays before the installed TurboHUD starts
+
+
+def installed_text(folder):
+    """What the window says once installed (rich text)."""
+    return f'<p><b>TurboHUD is installed</b> in <code>{folder}</code>.</p><p>Starting it now…</p>'
+
+
 RUN_HERE = 'Run from here'
 MENU_LABELS = {'linux': 'Add TurboHUD to the app menu', 'windows': 'Add TurboHUD to the Start menu'}
 LOGIN_LABEL = 'Start TurboHUD when I log in'
@@ -84,6 +95,7 @@ class InstallWindow(QDialog):
         login=False,
         parent=None,
         clipboard=None,
+        installer=None,
     ):
         super().__init__(parent)
         self.setWindowTitle(TITLE)
@@ -92,8 +104,13 @@ class InstallWindow(QDialog):
         self.setMinimumWidth(MIN_WIDTH)  # else, sized before it shows, its wrapped text made it narrow
         self._clipboard = clipboard
         self._run_here = False  # Run from here pressed, not the window closed
+        self._install = False  # Install (Update) pressed
+        self._busy = False  # installing: the window does not close
+        self._installer = installer  # installs, given the choice: the program to start, or None
+        self.program = None  # what the installer gave
         layout = QVBoxLayout(self)
-        text = QLabel(intro(version, bundle, where.folder, installed))
+        self._folder = where.folder
+        self.text = text = QLabel(intro(version, bundle, where.folder, installed))
         text.setTextFormat(Qt.RichText)
         text.setWordWrap(True)
         layout.addWidget(text)
@@ -131,13 +148,19 @@ class InstallWindow(QDialog):
             'Run from here at every start; Install TurboHUD... in the tray menu still installs'
         )
         layout.addWidget(self.ask_box)
+        self.progress_bar = QProgressBar()  # shown once Install is pressed
+        policy = self.progress_bar.sizePolicy()
+        policy.setRetainSizeWhenHidden(True)  # its room kept: Hyprland does not grow a placed window
+        self.progress_bar.setSizePolicy(policy)
+        self.progress_bar.setVisible(False)
+        layout.addWidget(self.progress_bar)
         buttons = QHBoxLayout()
         buttons.addStretch(1)
         self.skip_button = QPushButton(RUN_HERE)
         self.skip_button.clicked.connect(self.run_here)
         self.install_button = QPushButton(UPDATE if installed else INSTALL)
         self.install_button.setDefault(True)
-        self.install_button.clicked.connect(self.accept)
+        self.install_button.clicked.connect(self.install)
         buttons.addWidget(self.skip_button)
         buttons.addWidget(self.install_button)
         layout.addLayout(buttons)
@@ -161,6 +184,48 @@ class InstallWindow(QDialog):
             self.move(*spot)
         native.raise_window(self)
 
+    def install(self):
+        """Install with the window still open, a progress bar and then "installed" on it: the copy
+        takes a few seconds, and with the window gone at once nothing showed meanwhile (the user
+        thought it hung, 2026-12-05)."""
+        self._install = True
+        self.install_button.setText(INSTALLING)
+        for button in (self.install_button, self.skip_button):
+            button.setEnabled(False)
+        self.progress_bar.setVisible(True)
+        self.show_progress(0, 0)
+        if self._installer is None:
+            self.accept()
+            return
+        self._busy = True
+        try:
+            self.program = self._installer(self.choice(), self, self.show_progress)
+        finally:
+            self._busy = False
+        if self.program is None:  # it said why; TurboHUD runs from here
+            self.accept()
+            return
+        self.show_progress(1, 1)
+        self.text.setText(installed_text(self._folder))
+        self.install_button.setText(INSTALLED)
+        QTimer.singleShot(SHOW_DONE_MS, self.accept)
+
+    def show_progress(self, done, total):
+        """Files copied of `total` (0: not known, a moving bar)."""
+        self.progress_bar.setRange(0, total)
+        self.progress_bar.setValue(done)
+        QCoreApplication.processEvents()
+
+    def reject(self):
+        if not self._busy:  # Esc or the X while copying: it goes on
+            super().reject()
+
+    def closeEvent(self, event):
+        if self._busy:
+            event.ignore()
+        else:
+            super().closeEvent(event)
+
     def run_here(self):
         self._run_here = True
         self.reject()
@@ -173,7 +238,7 @@ class InstallWindow(QDialog):
     def choice(self):
         """What the player chose, once the window has closed."""
         return InstallChoice(
-            install=self.result() == QDialog.Accepted,
+            install=self._install,
             launcher=self.menu_box is not None and self.menu_box.isChecked(),
             login=self.login_box.isChecked(),
             # Don't ask again counts only with Run from here: a window closed (X, Esc) asks again next

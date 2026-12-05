@@ -64,7 +64,8 @@ Details of each: its entry in `docs/CHANGELOG.md`. Checks on the Mac and Windows
 backlog item 14.
 1. **Installing** (`feature/install-wizard`, `fix/install-window-main-screen`, `feature/run-installed-copy`): a
    build started from the unpacked folder opens the install window in the middle of the main screen, and once
-   installed, the same download started again starts the installed copy with no window;
+   installed, the same download started again starts the installed copy with no window; Install shows a progress
+   bar, then "TurboHUD is installed", and the installed copy is placed on Hyprland and has its shortcuts;
    Install puts it in `~/.local/share/TurboHUD` (Windows `%LOCALAPPDATA%\Programs\TurboHUD`, Mac Applications),
    in the app menu or Start menu, and starts it; the tray says "TurboHUD is running". Then Uninstall TurboHUD… in
    the tray menu: entries gone, the folder gone once it has quit. On Linux, the copied launch option works in Steam.

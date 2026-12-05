@@ -37,6 +37,19 @@ class SystemEnvTests(unittest.TestCase):
         env = {'LD_LIBRARY_PATH': f'{self.BUNDLE}:/other/lib'}
         self.assertEqual(system_env(env, frozen=True, bundle=self.BUNDLE), {'LD_LIBRARY_PATH': '/other/lib'})
 
+    def test_every_path_into_the_bundle_goes(self):
+        # Seen on 2026-12-05: the installed TurboHUD, started by the download, loaded its Qt plugins.
+        env = {
+            'LD_LIBRARY_PATH': f'/home/a/.local/share/TurboHUD/_internal:{self.BUNDLE}',
+            'LD_LIBRARY_PATH_ORIG': self.BUNDLE,
+            'QT_PLUGIN_PATH': f'{self.BUNDLE}/PySide6/Qt/plugins',
+            'PATH': f'/usr/bin:{self.BUNDLE}/bin',
+            'HOME': '/home/a',
+        }
+        self.assertEqual(
+            system_env(env, frozen=True, bundle=self.BUNDLE), {'PATH': '/usr/bin', 'HOME': '/home/a'}
+        )
+
     def test_the_input_is_left_alone(self):
         env = {'LD_LIBRARY_PATH': self.BUNDLE, 'LD_LIBRARY_PATH_ORIG': '/steam/lib'}
         system_env(env, frozen=True, bundle=self.BUNDLE)

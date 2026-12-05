@@ -553,7 +553,31 @@ def ask_and_install(settings, settings_path, native, icon, where, bundle, window
     if installed is False:
         installed = install.installed_version(where)
     option = launch_option(frozen=True, executable=where.program) if where.system == 'linux' else None
-    window = window_class(__version__, bundle, where, installed, option, install.starts_at_login(where))
+
+    def do_install(choice, parent=None, progress=None):
+        # Run by the window, which shows the copy's progress and then that it is installed.
+        try:
+            kept = install.install(bundle, where, progress=progress)
+        except install.InstallError as error:
+            log.warning('install failed: %s', error)
+            QMessageBox.warning(
+                parent, 'TurboHUD', f'TurboHUD could not be installed: {error}.\n\nIt runs from here.'
+            )
+            return None
+        log.info(
+            'installed %s in %s%s', __version__, where.folder, f', kept {", ".join(kept)}' if kept else ''
+        )
+        if choice.launcher and not install.add_launcher(where):
+            log.warning('install: no launcher made at %s', where.launcher)
+        if choice.login != install.starts_at_login(where) and not install.set_start_at_login(
+            where, choice.login
+        ):
+            log.warning('install: start at login not changed')
+        return where.program
+
+    window = window_class(
+        __version__, bundle, where, installed, option, install.starts_at_login(where), installer=do_install
+    )
     window.setWindowIcon(icon)
     window.show_centred(native)
     on_top(window, native).exec()
@@ -564,20 +588,7 @@ def ask_and_install(settings, settings_path, native, icon, where, bundle, window
             settings = replace(settings, ask_install=choice.ask_again)
             save_settings(settings_path, settings)
         return settings, None
-    try:
-        kept = install.install(bundle, where)
-    except install.InstallError as error:
-        log.warning('install failed: %s', error)
-        QMessageBox.warning(
-            None, 'TurboHUD', f'TurboHUD could not be installed: {error}.\n\nIt runs from here.'
-        )
-        return settings, None
-    log.info('installed %s in %s%s', __version__, where.folder, f', kept {", ".join(kept)}' if kept else '')
-    if choice.launcher and not install.add_launcher(where):
-        log.warning('install: no launcher made at %s', where.launcher)
-    if choice.login != install.starts_at_login(where) and not install.set_start_at_login(where, choice.login):
-        log.warning('install: start at login not changed')
-    return settings, where.program
+    return settings, window.program
 
 
 def run(args, folder):

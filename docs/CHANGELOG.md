@@ -4,6 +4,18 @@ Every finished change, newest first: what changed, why, how it was checked and w
 Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-05: The installed TurboHUD starts cleanly, and installing shows its progress (`fix/installed-copy-clean-start`),
+  found by the user with build 2026.12.05.3: after **Install** the window vanished and nothing showed while the copy
+  ran, so it seemed to hang; and the installed TurboHUD, started by the download, inherited its library and Qt plugin
+  paths (`LD_LIBRARY_PATH`, `QT_PLUGIN_PATH` into the download), so its `hyprctl` did not start: no section placed
+  or kept on top, no shortcuts. Now the installed copy starts with the environment from before PyInstaller
+  (`system_env`, which also drops every other path into the bundle), and the window stays open while installing:
+  **Installing…**, a progress bar by files copied (moving on the Mac, where `ditto` copies), then "TurboHUD is
+  installed" and **Installed** for 1.5 s before the installed copy starts; it cannot be closed while copying. Guides
+  updated. Tests: the clean environment for the start (Linux, Mac), paths into the bundle dropped, the copy's
+  progress, the window while installing and after, a failed install. All 1796 tests pass on Linux (17 skipped),
+  Ruff clean. Seen on the user's Hyprland, installing the real build into a scratch folder: the bar half-way, then
+  installed. Not yet a full install from a new build.
 - 2026-12-05: The documents brought up to date with installing (`docs/install-behaviour`), asked for by the user:
   `docs/HOW_IT_WORKS.md` says how a download starts the installed copy and what closing the window does; README and
   the Linux and Mac read-mes say both to players. No code changed; all tests pass.

@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -177,6 +178,17 @@ class InstallTests(unittest.TestCase):
             install.install(bundle, where, run=ditto)
             self.assertEqual(calls, [['ditto', str(bundle), str(where.folder.with_name('TurboHUD.app.new'))]])
             self.assertTrue(where.program.exists())
+
+    def test_the_copy_says_how_far_it_is(self):
+        with tempfile.TemporaryDirectory() as root:
+            where = linux_places(root)
+            bundle = make_bundle(Path(root) / 'Downloads')
+            seen = []
+            install.install(bundle, where, progress=lambda done, total: seen.append((done, total)))
+            total = sum(1 for p in bundle.rglob('*') if not p.is_dir())
+            self.assertEqual(seen[0], (0, total))
+            self.assertEqual(seen[-1], (total, total))
+            self.assertEqual(len(seen), total + 1)
 
     def test_the_installed_version_is_asked_of_the_installed_program(self):
         with tempfile.TemporaryDirectory() as root:
@@ -363,6 +375,22 @@ class StartTests(unittest.TestCase):
         self.assertEqual(args, ['/p/TurboHUD'])
         self.assertTrue(options['start_new_session'])
         self.assertEqual(options['cwd'], str(Path('/p')))
+
+    def test_it_starts_with_the_environment_from_before_this_bundle(self):
+        # Seen by the user on 2026-12-05: started with the download's library paths, the installed
+        # TurboHUD's hyprctl did not start.
+        calls = []
+        with mock.patch.object(install, 'system_env', return_value={'HOME': '/home/u'}) as clean:
+            install.start_detached(
+                '/p/TurboHUD', 'linux', popen=lambda *a, **k: calls.append(k), environ={'A': 'b'}
+            )
+            install.start_detached(
+                '/Applications/TurboHUD.app/Contents/MacOS/TurboHUD',
+                'darwin',
+                popen=lambda *a, **k: calls.append(k),
+            )
+        self.assertEqual([k['env'] for k in calls], [{'HOME': '/home/u'}] * 2)
+        self.assertEqual(clean.call_args_list[0].args, ({'A': 'b'},))
 
     def test_the_mac_opens_the_app(self):
         calls = []
