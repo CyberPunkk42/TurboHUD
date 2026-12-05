@@ -56,7 +56,7 @@ class InstallChoice:
     install: bool  # Install (or Update) pressed; False: Run from here, or the window closed
     launcher: bool  # add the app-menu entry or Start menu shortcut
     login: bool  # start at login
-    ask_again: bool  # offer again at the next start
+    ask_again: bool  # offer again at the next start (False only with Run from here pressed)
 
 
 def intro(version, bundle, folder, installed=None):
@@ -91,6 +91,7 @@ class InstallWindow(QDialog):
         self.focusable = True  # on Hyprland: placed as a window taking clicks (overlay.linux.place_rank)
         self.setMinimumWidth(MIN_WIDTH)  # else, sized before it shows, its wrapped text made it narrow
         self._clipboard = clipboard
+        self._run_here = False  # Run from here pressed, not the window closed
         layout = QVBoxLayout(self)
         text = QLabel(intro(version, bundle, where.folder, installed))
         text.setTextFormat(Qt.RichText)
@@ -133,7 +134,7 @@ class InstallWindow(QDialog):
         buttons = QHBoxLayout()
         buttons.addStretch(1)
         self.skip_button = QPushButton(RUN_HERE)
-        self.skip_button.clicked.connect(self.reject)
+        self.skip_button.clicked.connect(self.run_here)
         self.install_button = QPushButton(UPDATE if installed else INSTALL)
         self.install_button.setDefault(True)
         self.install_button.clicked.connect(self.accept)
@@ -160,6 +161,10 @@ class InstallWindow(QDialog):
             self.move(*spot)
         native.raise_window(self)
 
+    def run_here(self):
+        self._run_here = True
+        self.reject()
+
     def copy_option(self):
         clipboard = self._clipboard or QGuiApplication.clipboard()
         clipboard.setText(self.option_line.text())
@@ -171,5 +176,7 @@ class InstallWindow(QDialog):
             install=self.result() == QDialog.Accepted,
             launcher=self.menu_box is not None and self.menu_box.isChecked(),
             login=self.login_box.isChecked(),
-            ask_again=not self.ask_box.isChecked(),
+            # Don't ask again counts only with Run from here: a window closed (X, Esc) asks again next
+            # time, as the player may have changed their mind (asked for by the user on 2026-12-05).
+            ask_again=not (self._run_here and self.ask_box.isChecked()),
         )
