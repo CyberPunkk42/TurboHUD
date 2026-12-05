@@ -96,7 +96,8 @@ class OfferTests(unittest.TestCase):
 
     def test_the_macs_bundle_is_its_app(self):
         program = '/Volumes/TurboHUD/TurboHUD.app/Contents/MacOS/TurboHUD'
-        self.assertEqual(install.bundle_of(True, program, 'darwin'), Path('/Volumes/TurboHUD/TurboHUD.app'))
+        app = Path('/Volumes/TurboHUD/TurboHUD.app').resolve()  # on Windows with its drive letter
+        self.assertEqual(install.bundle_of(True, program, 'darwin'), app)
 
 
 class InstallTests(unittest.TestCase):
@@ -252,7 +253,8 @@ class LauncherTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             where = linux_places(root)
             self.assertTrue(install.add_launcher(where))
-            self.assertIn(f'Exec={where.program}', where.launcher.read_text())
+            # As the entry quotes it: on Windows (GitHub's test machine) the path has backslashes.
+            self.assertIn(f'Exec={install.exec_quoted(where.program)}\n', where.launcher.read_text())
             install.remove_launcher(where)
             self.assertFalse(where.launcher.exists())
             install.remove_launcher(where)  # gone already: fine
@@ -291,7 +293,7 @@ class LoginTests(unittest.TestCase):
             self.assertFalse(install.starts_at_login(where))
             self.assertTrue(install.set_start_at_login(where, True))
             self.assertTrue(install.starts_at_login(where))
-            self.assertIn(f'Exec={where.program}', where.autostart.read_text())
+            self.assertIn(f'Exec={install.exec_quoted(where.program)}\n', where.autostart.read_text())
             self.assertTrue(install.set_start_at_login(where, True, program='/elsewhere/TurboHUD'))
             self.assertIn('Exec=/elsewhere/TurboHUD', where.autostart.read_text())  # the copy running
             self.assertTrue(install.set_start_at_login(where, False))
@@ -311,7 +313,10 @@ class LoginTests(unittest.TestCase):
             where = install.places('darwin', environ={}, home=root, writable=lambda *_: True)
             self.assertTrue(install.set_start_at_login(where, True))
             agent = plistlib.loads(where.autostart.read_bytes())
-            self.assertEqual(agent['ProgramArguments'], ['/usr/bin/open', '-a', '/Applications/TurboHUD.app'])
+            app = str(
+                Path('/Applications/TurboHUD.app')
+            )  # as this system writes it (tests run on Windows too)
+            self.assertEqual(agent['ProgramArguments'], ['/usr/bin/open', '-a', app])
             self.assertTrue(agent['RunAtLoad'])
             self.assertEqual(agent['Label'], 'local.turbohud.TurboHUD')
 
@@ -521,7 +526,7 @@ class StartTests(unittest.TestCase):
             'darwin',
             popen=lambda *a, **k: calls.append(a),
         )
-        self.assertEqual(calls[0][0], ['/usr/bin/open', '-n', '/Applications/TurboHUD.app'])
+        self.assertEqual(calls[0][0], ['/usr/bin/open', '-n', str(Path('/Applications/TurboHUD.app'))])
 
 
 if __name__ == '__main__':
