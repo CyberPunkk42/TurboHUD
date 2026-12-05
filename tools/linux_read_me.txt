@@ -11,10 +11,17 @@ WHAT YOU NEED
 
 
 INSTALL
-1. Unpack this folder somewhere it can stay, for example your home folder:
+1. Unpack the download, for example into your home folder:
        tar -xzf TurboHUD-*-linux-x64.tar.gz -C ~
-   Everything TurboHUD needs is inside the folder; nothing else is installed.
-2. Start ~/TurboHUD/TurboHUD (a double-click in your file manager, or from a terminal).
+   Everything TurboHUD needs is inside the folder.
+2. Start ~/TurboHUD/TurboHUD: a double-click in your file manager, or from a terminal (some file
+   managers start no program with a double-click):
+       ~/TurboHUD/TurboHUD
+3. The install window opens. Install copies TurboHUD to ~/.local/share/TurboHUD, adds it to
+   your app menu, can start it when you log in, and starts the installed copy. It also shows
+   the line for Steam below, with a Copy button. You can then delete the unpacked folder.
+   Run from here skips installing; TurboHUD then runs from the unpacked folder.
+   A newer download installs over the old one the same way; your settings stay.
 
 
 LIVE RACE DATA: ONE STEP IN STEAM
@@ -22,10 +29,11 @@ Linux lets a program read another program's memory only if it started that progr
 has to be started through TurboHUD: then TurboHUD may read TSU's memory, and nothing else's.
 No sudo, and no change to your system.
 
-1. In a terminal, run (with the folder where you unpacked TurboHUD):
-       ~/TurboHUD/TurboHUD --launch-option
-   It prints a line like this one:
-       "/home/you/TurboHUD/TurboHUD" --probe %command%
+1. Copy the line from the install window, or print it in a terminal:
+       ~/.local/share/TurboHUD/TurboHUD --launch-option
+   (or ~/TurboHUD/TurboHUD --launch-option when you run it from the unpacked folder). It is
+   like this one:
+       "/home/you/.local/share/TurboHUD/TurboHUD" --probe %command%
 2. In Steam, right-click Turbo Sliders Unlimited > Properties > General > Launch Options,
    and paste that line (with the quotes).
 3. Start TSU from Steam as usual, and start TurboHUD (before or after; it finds the game).
@@ -55,10 +63,12 @@ it quits, and changes none of your Hyprland files.
 
 Other desktops have no shortcuts in TurboHUD. Use the tray icon's menu, or these commands
 (you can put them on keys in your desktop's keyboard settings):
-    ~/TurboHUD/TurboHUD --toggle       move mode on or off: drag and resize the sections,
-                                       tick off the ones you do not want
-    ~/TurboHUD/TurboHUD --preset 1     load a saved layout (1 to 5)
-    ~/TurboHUD/TurboHUD --quit         quit
+    TurboHUD --toggle       move mode on or off: drag and resize the sections,
+                            tick off the ones you do not want
+    TurboHUD --preset 1     load a saved layout (1 to 5)
+    TurboHUD --quit         quit
+with TurboHUD as ~/.local/share/TurboHUD/TurboHUD once installed (or ~/TurboHUD/TurboHUD in
+the unpacked folder). The app menu entry has Move mode on or off and Quit TurboHUD too.
 More in "Quick Start.txt".
 
 
@@ -79,5 +89,6 @@ can hold player names and the folders on your PC: look through them first if you
 
 
 REMOVING IT
-Clear TSU's Launch Options in Steam, quit TurboHUD and delete its folder. Its settings are in
+Clear TSU's Launch Options in Steam, then Uninstall TurboHUD... in the icon's menu (or, when
+it runs from the unpacked folder, quit it and delete that folder). Its settings are in
 ~/.config/TurboHUD.

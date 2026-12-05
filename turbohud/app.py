@@ -96,6 +96,10 @@ LEGACY_LABEL = 'TSU Legacy colours'  # the option, in the settings window's Colo
 COMPASS_COLOURBLIND_LABEL = 'Compass in colour-blind colours'  # the option, in the settings and the menu
 COMPASS_SUN_LABEL = 'Compass north from the sun'  # the option, in the settings and the menu
 QUIT_WITH_TSU_LABEL = 'Quit TurboHUD when TSU quits'  # the option, in the settings window's Race tab
+START_MESSAGE_LABEL = 'Say when TurboHUD starts'  # the option, in the settings window's Race tab
+START_AT_LOGIN_LABEL = 'Start TurboHUD when I log in'  # the option, in the settings window's Race tab
+INSTALL_LABEL = 'Install TurboHUD…'  # the tray menu, for the built app run from elsewhere
+UNINSTALL_LABEL = 'Uninstall TurboHUD…'  # the tray menu, for the installed app
 # The banners that fade in and out (overlay.window): section name -> the key of what it shows (race_sections).
 BANNERS = {'leader': 'banner', 'battle': 'battlebanner', 'watched': 'watchedbanner'}
 
@@ -332,6 +336,11 @@ def parse_args(argv):
         action='store_true',
         help="Linux: print the line for TSU's launch options in Steam (live race data)",
     )
+    parser.add_argument(
+        '--install',
+        action='store_true',
+        help='offer to install this TurboHUD (also after Don\'t ask again)',
+    )
     parser.add_argument('--seconds', type=float, help='quit after this many seconds (for tests)')
     args = parser.parse_args(argv)
     if args.seconds is not None and args.seconds <= 0:
@@ -505,6 +514,60 @@ def listen_for_commands(app, on_command):
     return True
 
 
+def start_message(lock_key=None, tray_name='tray'):
+    """What the tray icon says at a start (asked for by the user on 2026-12-05: TurboHUD opens no
+    window, so a start looked like nothing happened)."""
+    where = 'menu bar' if tray_name == 'menu bar' else 'tray'
+    text = f'Its icon in the {where} has the menu.'
+    return text + (f' {lock_key} switches move mode.' if lock_key else '')
+
+
+def install_places():
+    """The install folder and launchers of this system (core.install), and the built app this runs
+    from (None from the source folder)."""
+    from turbohud.core import install
+
+    return install.places(), install.bundle_of()
+
+
+def ask_and_install(settings, settings_path, native, icon, where, bundle, window_class=None):
+    """Show the install window and install where the player says so: (settings, the installed
+    program to start in place of this one, or None to go on here)."""
+    from PySide6.QtWidgets import QMessageBox
+
+    from turbohud.core import install
+    from turbohud.overlay.dialogs import on_top
+
+    if window_class is None:
+        from turbohud.overlay.install_window import InstallWindow as window_class
+    installed = install.installed_version(where)
+    option = launch_option(frozen=True, executable=where.program) if where.system == 'linux' else None
+    window = window_class(__version__, bundle, where, installed, option, install.starts_at_login(where))
+    window.setWindowIcon(icon)
+    on_top(window, native).exec()
+    choice = window.choice()
+    if not choice.install:
+        log.info('install: run from %s%s', bundle, '' if choice.ask_again else ", don't ask again")
+        if choice.ask_again != settings.ask_install:
+            settings = replace(settings, ask_install=choice.ask_again)
+            save_settings(settings_path, settings)
+        return settings, None
+    try:
+        kept = install.install(bundle, where)
+    except install.InstallError as error:
+        log.warning('install failed: %s', error)
+        QMessageBox.warning(
+            None, 'TurboHUD', f'TurboHUD could not be installed: {error}.\n\nIt runs from here.'
+        )
+        return settings, None
+    log.info('installed %s in %s%s', __version__, where.folder, f', kept {", ".join(kept)}' if kept else '')
+    if choice.launcher and not install.add_launcher(where):
+        log.warning('install: no launcher made at %s', where.launcher)
+    if choice.login != install.starts_at_login(where) and not install.set_start_at_login(where, choice.login):
+        log.warning('install: start at login not changed')
+    return settings, where.program
+
+
 def run(args, folder):
     import PySide6
     from PySide6.QtCore import QEvent, QObject, Qt, QTimer, QUrl, Signal
@@ -618,6 +681,16 @@ def run(args, folder):
         PySide6.__version__,
     )
     log.info('Qt platform: %s', QGuiApplication.platformName())
+    from turbohud.core import install
+
+    where, bundle = install_places()
+    installed_copy = install.is_installed(bundle, where)
+    if args.install and bundle is None:
+        log.info('--install: only the built TurboHUD installs, not the source folder')
+    if args.seconds is None and install.offer_wanted(bundle, where, settings.ask_install, args.install):
+        settings, program = ask_and_install(settings, path, native, icon, where, bundle)
+        if program is not None:
+            return program  # main() starts it once this one has let go of its lock
 
     live = start_live_race()
     pad = None
@@ -1307,6 +1380,23 @@ def run(args, folder):
                         f'In the narrow view: {tip[0].lower()}{tip[1:]}',
                     )
                 )
+        listed.append(
+            (
+                'start_message',
+                START_MESSAGE_LABEL,
+                settings.start_message,
+                'A message from the tray icon at each start, so you know TurboHUD runs (it opens no window)',
+            )
+        )
+        if bundle is not None and where is not None:  # the built app: it can start at login
+            listed.append(
+                (
+                    'start_at_login',
+                    START_AT_LOGIN_LABEL,
+                    install.starts_at_login(where),
+                    'TurboHUD starts by itself when you log in to your computer',
+                )
+            )
         if live is not None:  # TurboHUD reads TSU here, so it knows when the game quits
             listed.append(
                 (
@@ -1340,6 +1430,22 @@ def run(args, folder):
         show_option('radar_cockpit_only', only)
         save()
         log.info('proximity radar %s', 'only in cockpit cameras' if only else 'in every camera')
+
+    def set_start_message(on):
+        nonlocal settings
+        settings = replace(settings, start_message=on)
+        show_option('start_message', on)
+        save()
+        log.info('start message %s', 'on' if on else 'off')
+
+    def set_start_at_login(on):
+        program = sys.executable  # this copy: the installed one, or the one run from elsewhere
+        if not install.set_start_at_login(where, on, program=program):
+            log.warning('start at login: could not be changed')
+            show_option('start_at_login', install.starts_at_login(where))
+            return
+        show_option('start_at_login', on)
+        log.info('start at login %s', f'on ({program})' if on else 'off')
 
     def set_quit_with_tsu(on):
         nonlocal settings
@@ -1801,6 +1907,8 @@ def run(args, folder):
                 'nearby_short': set_nearby_short,
                 'sector_bars': set_sector_bars,
                 'quit_with_tsu': set_quit_with_tsu,
+                'start_message': set_start_message,
+                'start_at_login': set_start_at_login,
                 'yellow_flags': set_yellow_flags,
                 'gear': set_gear,
                 'steering': set_steering,
@@ -2574,6 +2682,45 @@ def run(args, folder):
     settings_action.triggered.connect(lambda: open_settings())
     menu.addAction(settings_action)
     menu.addAction(about_action)
+    start_instead = None  # the installed TurboHUD to start once this one has quit (Install TurboHUD...)
+
+    def install_from_menu():
+        nonlocal settings, start_instead
+        settings, program = ask_and_install(settings, path, native, icon, where, bundle)
+        if program is not None:
+            start_instead = program
+            app.quit()
+
+    def uninstall_from_menu():
+        box = QMessageBox(
+            QMessageBox.Question,
+            'Uninstall TurboHUD',
+            f'Remove TurboHUD from {where.folder}, with its menu entry and its start at login?\n\n'
+            'Your settings and layouts stay in the settings folder. On Linux, also clear the line in '
+            "TSU's Launch Options in Steam.",
+            QMessageBox.Yes | QMessageBox.Cancel,
+        )
+        box.setDefaultButton(QMessageBox.Cancel)
+        if on_top(box, native).exec() != QMessageBox.Yes:
+            return
+        try:
+            install.uninstall(where)
+        except (install.InstallError, OSError) as error:
+            log.warning('uninstall failed: %s', error)
+            warn(None, native, f'TurboHUD could not be uninstalled: {error}')
+            return
+        log.info('uninstalled from %s: quitting', where.folder)
+        app.quit()
+
+    if bundle is not None and where is not None:
+        if installed_copy:
+            uninstall_action = QAction(UNINSTALL_LABEL, menu)
+            uninstall_action.triggered.connect(lambda: uninstall_from_menu())
+            menu.addAction(uninstall_action)
+        else:
+            install_action = QAction(INSTALL_LABEL, menu)
+            install_action.triggered.connect(lambda: install_from_menu())
+            menu.addAction(install_action)
     menu.addSeparator()
     menu.addAction(quit_action)
     tray.setContextMenu(menu)
@@ -2609,6 +2756,10 @@ def run(args, folder):
     if shortcut_note:
         log.warning(shortcut_note)
         tray.setToolTip(tray_text('starting', shortcut_note))
+    if settings.start_message and args.seconds is None and tray.isVisible() and tray.supportsMessages():
+        lock_key = (lock_keys[0] if lock_keys else LOCK_KEY) if shortcuts else None
+        tray_name = 'menu bar' if sys.platform == 'darwin' else 'tray'
+        tray.showMessage('TurboHUD is running', start_message(lock_key, tray_name), icon, 6000)
 
     def on_command(command):
         """A command from the command line (turbohud.control): 'ok' or an error text."""
@@ -2858,7 +3009,7 @@ def run(args, folder):
     native.unregister_hotkeys()
     tray.hide()
     log.info('done')
-    return 0
+    return start_instead or 0
 
 
 def command_of(args):
@@ -2881,6 +3032,12 @@ def tell_running(args, send=None):
         # A plain start (or --move) while TurboHUD runs: move mode there, no second copy.
         if send('ping') != 'ok':
             return None
+        if getattr(args, 'install', False):
+            print(
+                'TurboHUD is running: quit it first (--quit), then start this one with --install.',
+                file=sys.stderr,
+            )
+            return 1
         send('move')
         print('TurboHUD is already running: switched it to move mode (quit it with --quit).')
         return 0
@@ -2936,6 +3093,12 @@ def main(argv=None):
         return 0
     setup_log(folder)
     try:
-        return run(args, folder)
+        result = run(args, folder)
     finally:
         lock.unlock()
+    if isinstance(result, Path):  # installed: the installed TurboHUD runs in place of this one
+        from turbohud.core import install
+
+        install.start_detached(result)
+        return 0
+    return result

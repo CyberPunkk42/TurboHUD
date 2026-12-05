@@ -458,6 +458,17 @@ Each release is a ready-to-run app with Python and Qt inside, built by PyInstall
   Unpack and run. The bundled app is also the memory probe: Steam's launch option is
   `"…/TurboHUD" --probe %command%` (`TurboHUD --launch-option` prints it).
 
+**Installing** (since 2026-12-05): the built app, started from elsewhere than its install folder, offers
+to install itself (`turbohud/core/install.py`, the window in `overlay/install_window.py`): it copies its
+own folder (the Mac: `TurboHUD.app`, with `ditto`) to `%LOCALAPPDATA%\Programs\TurboHUD`,
+`~/.local/share/TurboHUD` or Applications, beside it first and renamed into place once whole, keeping the
+player's files in the old `customization/`; adds a Start menu shortcut (through PowerShell) or an app-menu
+entry; and, if asked, a start at login (the user's Run key, an XDG autostart entry, a LaunchAgent). Then it
+quits and starts the installed copy, once its single-instance lock is let go. Uninstall removes those
+entries at once and the folder from a small helper that waits for TurboHUD's process to end. All of it
+touches only TurboHUD's own files: never Steam's (the launch option is shown with a Copy button) nor the
+settings folder. Not offered from the source folder, nor with `--seconds` (the build's smoke test).
+
 PyInstaller builds only for the system it runs on, so each release is built locally
 with `tools/build_app.py` on each system, from `main`. The Windows and Mac builds carry
 the Rust reader (`tools/get_rust.sh` builds it first). A GitHub Actions workflow
@@ -509,7 +520,8 @@ and Ruff (RESUME.md, "Working notes").
 launch_turbohud.py      start file; the bundles run the same code
 QUICK_START.md, USER_GUIDE.md  the players' guides, in every download (Quick Start.txt, User Guide.txt)
 run_turbohud.sh/.cmd    start from the source, setting up PySide6 in .buildtools/venv;
-                        also --toggle, --move, --lock, --settings, --preset N, --standings, --quit (Linux, macOS)
+                        also --toggle, --move, --lock, --settings, --preset N, --standings, --quit (Linux, macOS);
+                        --install opens the install window (the built app only)
 requirements.txt        PySide6, pinned; requirements-build.txt adds PyInstaller
 turbohud/
   app.py                start-up: settings, log, section windows, tray menu, shortcuts,
@@ -537,6 +549,7 @@ turbohud/
     memory.py           TurboHUD's own memory for the log: the total, its parts (Python, the C heap,
                         the drawn texts) and, with TURBOHUD_TRACE_MEMORY=1, where Python's grew
     system_env.py       the environment for system programs TurboHUD starts (TSU, hyprctl)
+    install.py          installing the built app, its launcher and start at login, uninstalling
   tsu/                  the game
     probe.py            Linux: the memory probe (started with TSU by the launch option)
     client.py           the race in a background thread; Linux: talks to the probe
@@ -562,6 +575,7 @@ turbohud/
     layouts_window.py   presets (named, the one in use), Load by itself, layout files and the
                         design screen, opened from the move-mode panel
     class_sheet.py      the list of car classes, opened from the settings
+    install_window.py   the install window: menu entry, start at login, the Steam launch option
     windows.py          Win32: RegisterHotKey, focus hand-back
     macos.py            Cocoa: window level above Fullscreen, all Spaces; Carbon hotkeys
     linux.py            Linux: Hyprland or XWayland; shortcuts on Hyprland only
@@ -585,7 +599,7 @@ tests/                  unit tests on any system
 ```
 
 A tray icon (the menu bar on the Mac) offers Move mode, Options (the on/off options),
-Relearn this track's map, Settings…, About and Quit;
+Relearn this track's map, Settings…, About, Install TurboHUD… or Uninstall TurboHUD…, and Quit;
 on Linux desktops other than Hyprland, which have no shortcuts in TurboHUD, the commands
 above can be bound to a key in the desktop's own settings. First build sizes: Windows 40 MB ZIP, Mac 28 MB ZIP (75 MB
 unpacked), Linux 74 MB `.tar.gz` (with Qt's X11 libraries packed in).

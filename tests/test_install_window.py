@@ -1,0 +1,235 @@
+"""The install window, and the app's install offer, start message and --install (asked for by the
+user on 2026-12-05). Everything in temporary folders; nothing is installed for real."""
+
+import contextlib
+import importlib.util
+import io
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # test_install.make_bundle
+
+from turbohud import app
+from turbohud.core import install
+from turbohud.core.settings import Settings, load_settings
+
+
+class FakeNative:
+    name = 'test'
+
+    def raise_window(self, widget):
+        return 'shown'
+
+
+class FakeClipboard:
+    text = ''
+
+    def setText(self, text):
+        self.text = text
+
+
+def places(root, system='linux'):
+    if system == 'linux':
+        return install.places('linux', environ={}, home=root)
+    return install.places('win32', environ={'LOCALAPPDATA': f'{root}/L', 'APPDATA': f'{root}/R'}, home=root)
+
+
+class StartMessageTests(unittest.TestCase):
+    def test_it_says_where_the_icon_is_and_the_move_mode_key(self):
+        self.assertEqual(
+            app.start_message('Ctrl+Shift+L'),
+            'Its icon in the tray has the menu. Ctrl+Shift+L switches move mode.',
+        )
+        self.assertEqual(app.start_message(None, 'menu bar'), 'Its icon in the menu bar has the menu.')
+
+    def test_the_settings_keep_both_new_options_on_by_default(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / 'settings.json'
+            loaded = load_settings(path)
+            self.assertTrue(loaded.ask_install)
+            self.assertTrue(loaded.start_message)
+            from turbohud.core.settings import save_settings
+
+            save_settings(path, Settings(ask_install=False, start_message=False))
+            loaded = load_settings(path)
+            self.assertFalse(loaded.ask_install)
+            self.assertFalse(loaded.start_message)
+
+
+class InstallCommandLineTests(unittest.TestCase):
+    def test_install_is_an_option_of_a_start(self):
+        self.assertTrue(app.parse_args(['--install']).install)
+        self.assertFalse(app.parse_args([]).install)
+
+    def test_install_with_turbohud_running_says_to_quit_it_first(self):
+        sent = []
+
+        def send(command):
+            sent.append(command)
+            return 'ok'
+
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(app.tell_running(app.parse_args(['--install']), send), 1)
+        self.assertEqual(sent, ['ping'])  # not switched to move mode
+        self.assertIn('quit it first', err.getvalue())
+
+    def test_install_with_none_running_starts(self):
+        self.assertIsNone(app.tell_running(app.parse_args(['--install']), lambda command: None))
+
+
+@unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
+class InstallWindowTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+        if sys.platform == 'win32':  # offscreen finds no fonts there without this
+            os.environ.setdefault(
+                'QT_QPA_FONTDIR', os.path.join(os.environ.get('WINDIR', r'C:\Windows'), 'Fonts')
+            )
+        from PySide6.QtWidgets import QApplication
+
+        cls.app = QApplication.instance() or QApplication([])
+
+    def window(self, where, **options):
+        from turbohud.overlay.install_window import InstallWindow
+
+        return InstallWindow('2026.12.05', Path('/home/u/Downloads/TurboHUD'), where, **options)
+
+    def test_linux_offers_the_menu_entry_and_shows_the_launch_option_to_copy(self):
+        from turbohud.overlay.install_window import COPIED, INSTALL, MENU_LABELS
+
+        with tempfile.TemporaryDirectory() as root:
+            where = places(root)
+            option = app.launch_option(frozen=True, executable=where.program)
+            clipboard = FakeClipboard()
+            window = self.window(where, launch_option=option, clipboard=clipboard)
+            self.assertEqual(window.menu_box.text(), MENU_LABELS['linux'])
+            self.assertTrue(window.menu_box.isChecked())
+            self.assertFalse(window.login_box.isChecked())
+            self.assertEqual(window.install_button.text(), INSTALL)
+            self.assertEqual(window.option_line.text(), f'"{where.program}" --probe %command%')
+            window.copy_button.click()
+            self.assertEqual(clipboard.text, option)
+            self.assertEqual(window.copy_button.text(), COPIED)
+
+    def test_windows_offers_the_start_menu_and_no_launch_option(self):
+        from turbohud.overlay.install_window import MENU_LABELS
+
+        with tempfile.TemporaryDirectory() as root:
+            window = self.window(places(root, 'windows'))
+            self.assertEqual(window.menu_box.text(), MENU_LABELS['windows'])
+            self.assertIsNone(window.option_line)
+
+    def test_the_mac_has_no_menu_tick(self):
+        where = install.places('darwin', environ={}, home='/Users/u', writable=lambda *_: True)
+        self.assertIsNone(self.window(where).menu_box)
+
+    def test_an_installed_version_makes_it_an_update(self):
+        from turbohud.overlay.install_window import UPDATE
+
+        with tempfile.TemporaryDirectory() as root:
+            window = self.window(places(root), installed='2026.11.28', login=True)
+            self.assertEqual(window.install_button.text(), UPDATE)
+            self.assertTrue(window.login_box.isChecked())  # as it is now
+
+    def test_the_choice_follows_the_buttons_and_ticks(self):
+        with tempfile.TemporaryDirectory() as root:
+            window = self.window(places(root))
+            window.login_box.setChecked(True)
+            window.menu_box.setChecked(False)
+            window.install_button.click()
+            choice = window.choice()
+            self.assertTrue(choice.install)
+            self.assertFalse(choice.launcher)
+            self.assertTrue(choice.login)
+            window = self.window(places(root))
+            window.ask_box.setChecked(True)
+            window.skip_button.click()
+            self.assertFalse(window.choice().install)
+            self.assertFalse(window.choice().ask_again)
+
+
+def fake_window(choice):
+    """An install window that is never shown and gives `choice`."""
+
+    class Window:
+        def __init__(self, *args):
+            self.args = args
+
+        def setWindowIcon(self, icon):
+            pass
+
+        def exec(self):
+            return 0
+
+        def choice(self):
+            return choice
+
+    return Window
+
+
+@unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
+class AskAndInstallTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+        from PySide6.QtWidgets import QApplication
+
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        from test_install import make_bundle
+
+        self.root = tempfile.TemporaryDirectory()
+        self.addCleanup(self.root.cleanup)
+        root = Path(self.root.name)
+        self.where = places(root)
+        self.bundle = make_bundle(root / 'Downloads')
+        self.settings_path = root / 'config' / 'settings.json'
+
+    def ask(self, choice):
+        from turbohud.overlay.install_window import InstallChoice
+
+        return app.ask_and_install(
+            Settings(),
+            self.settings_path,
+            FakeNative(),
+            None,
+            self.where,
+            self.bundle,
+            window_class=fake_window(InstallChoice(**choice)),
+        )
+
+    def test_install_copies_adds_the_menu_entry_and_gives_the_program_to_start(self):
+        settings, program = self.ask({'install': True, 'launcher': True, 'login': True, 'ask_again': True})
+        self.assertEqual(program, self.where.program)
+        self.assertTrue(self.where.program.exists())
+        self.assertTrue(self.where.launcher.exists())
+        self.assertTrue(self.where.autostart.exists())
+        self.assertTrue(settings.ask_install)
+
+    def test_run_from_here_with_dont_ask_again_is_saved(self):
+        settings, program = self.ask({'install': False, 'launcher': True, 'login': False, 'ask_again': False})
+        self.assertIsNone(program)
+        self.assertFalse(settings.ask_install)
+        self.assertFalse(load_settings(self.settings_path).ask_install)
+        self.assertFalse(self.where.folder.exists())  # nothing installed
+
+    def test_a_failed_install_says_so_and_runs_from_here(self):
+        with (
+            mock.patch.object(install, 'install', side_effect=install.InstallError('disk full')),
+            mock.patch('PySide6.QtWidgets.QMessageBox.warning') as warning,
+        ):
+            _, program = self.ask({'install': True, 'launcher': True, 'login': False, 'ask_again': True})
+        self.assertIsNone(program)
+        self.assertIn('disk full', warning.call_args[0][2])
+        self.assertFalse(self.where.launcher.exists())
+
+
+if __name__ == '__main__':
+    unittest.main()

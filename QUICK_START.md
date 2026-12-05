@@ -16,15 +16,23 @@ the game; it never changes it. Every part is explained in detail in `User Guide.
 **macOS** (TSU in CrossOver): open the disk image, drag `TurboHUD.app` onto
 **Applications**, and follow `Read Me First.txt` for the first start.
 
-**Linux**: unpack the `.tar.gz` and start `TurboHUD`. Live race data needs TSU started with a
-launch option in Steam: `TurboHUD --launch-option` prints it, and `Read Me First.txt` says where
-it goes.
+**Linux**: unpack the `.tar.gz` and start `TurboHUD` (from a terminal if a double-click in
+your file manager does nothing: `./TurboHUD/TurboHUD`). Live race data needs TSU started with a
+launch option in Steam: the install window shows it with a **Copy** button, `TurboHUD
+--launch-option` prints it, and `Read Me First.txt` says where it goes.
+
+**Installing it (Windows, Linux, Mac):** the first start from the unpacked folder (or the disk
+image) opens the install window. **Install** copies TurboHUD where programs go, adds it to the
+Start menu (Windows) or your app menu (Linux), can start it when you log in, and starts the
+installed copy; your settings stay. **Run from here** skips it. Later, the icon's menu has
+**Install TurboHUD…**, and an installed TurboHUD has **Uninstall TurboHUD…** there.
 
 ## 2. First start
 
 - TurboHUD has no window of its own: look for its icon (a speedometer) in the taskbar's
   notification area (Windows; maybe behind the **^** arrow), the menu bar (Mac) or your panel's
-  tray (Linux). Once TSU runs, a small **Clock** shows.
+  tray (Linux). Once TSU runs, a small **Clock** shows. At each start the icon says "TurboHUD is
+  running" (off with **Say when TurboHUD starts** in Settings > Race).
 - Start TSU, before or after TurboHUD. The race sections appear when the cars stand on the
   grid; online and in replays, finding the race takes up to about 10 seconds.
 - Nothing showing? Rest the pointer on the icon: it says what TurboHUD is waiting for.

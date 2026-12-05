@@ -30,6 +30,7 @@ COMMANDS = (
     '--standings',
     '--quit',
     '--launch-option',
+    '--install',
 )
 _TAG = re.compile(r'<[^>]+>')
 _ACTION = re.compile(r"""(?:QAction\(|addMenu\()\s*'((?:[^'\\]|\\.)+)'""")
@@ -86,6 +87,14 @@ class UserGuideTests(GuideTestCase):
         labels = tray_labels()
         self.assertIn('Quit TurboHUD', labels)  # the reading of app.py still finds the menu
         self.assertMentions(USER_GUIDE, labels)
+
+    def test_installing_and_the_start_options(self):
+        from turbohud.app import INSTALL_LABEL, START_AT_LOGIN_LABEL, START_MESSAGE_LABEL, UNINSTALL_LABEL
+
+        self.assertMentions(
+            USER_GUIDE, [INSTALL_LABEL, UNINSTALL_LABEL, START_AT_LOGIN_LABEL, START_MESSAGE_LABEL]
+        )
+        self.assertMentions(QUICK_START, [INSTALL_LABEL])
 
     def test_every_lap_times_column(self):
         from turbohud.app import LAP_COLUMN_OPTIONS
@@ -148,6 +157,21 @@ class UserGuideWindowTests(GuideTestCase):
         for _mode, text in EVENT_MODES:
             self.assertIn(label(text), names)  # every kind of event is read from the window
         self.assertMentions(USER_GUIDE, names)
+
+    def test_every_install_window_control(self):
+        from turbohud.core import install
+        from turbohud.overlay.install_window import STEAM_HEADING, STEAM_TEXT, InstallWindow
+
+        where = install.places('linux', environ={}, home='/home/u')
+        window = InstallWindow(
+            '2026.12.05', '/home/u/Downloads/TurboHUD', where, launch_option='"x" --probe %command%'
+        )
+        # Left out: the steps in Steam, which the guide says in its own words, and the intro with its folders.
+        names = self.names(window, leave_out=[STEAM_TEXT])
+        names = [name for name in names if not name.startswith('this turbohud')]
+        for expected in ('install', 'run from here', 'copy', "don't ask again"):
+            self.assertIn(expected, names)  # the window is read as meant
+        self.assertMentions(USER_GUIDE, [*names, STEAM_HEADING])
 
     def test_every_settings_window_control(self):
         from turbohud.core.settings import Theme

@@ -72,10 +72,44 @@ behind the **^** arrow), and in the tray of your desktop's panel on Linux. Its m
   too); the map is then learnt again from the next whole clean lap.
 - **Settings…**: opens the settings window (section 6).
 - **About TurboHUD…**: the name and the version you have.
+- **Install TurboHUD…**: only when this TurboHUD runs from elsewhere than its install folder (the
+  unpacked download, or the Mac's disk image): opens the install window (below).
+- **Uninstall TurboHUD…**: only in an installed TurboHUD: after you confirm, removes its menu entry or
+  Start menu shortcut, its start at login and, once it has quit, its install folder. Your settings
+  and layouts stay in the settings folder (section 8). On Linux, also clear TSU's Launch Options in Steam.
 - **Quit TurboHUD**: quits it (the same as Ctrl+Shift+Q).
 
 Only one TurboHUD runs at a time. Starting it again says "TurboHUD is already running"; on
-the Mac and Linux it also switches the running one to move mode.
+the Mac and Linux it also switches the running one to move mode. At each start the icon shows a
+short message, "TurboHUD is running", so you know it started (**Say when TurboHUD starts**).
+
+### The install window
+
+TurboHUD runs from wherever you unpacked it, but it can install itself where programs go:
+- Windows: `%LOCALAPPDATA%\Programs\TurboHUD`, with a shortcut in the Start menu
+- Linux: `~/.local/share/TurboHUD`, with an entry in your app menu (and the launcher)
+- macOS: `TurboHUD.app` in Applications (in your own `~/Applications` when the main one cannot be
+  written to)
+
+The window opens when TurboHUD starts from elsewhere (the first start of a download), from
+**Install TurboHUD…** in the icon's menu, or with `TurboHUD --install`:
+- **Add TurboHUD to the app menu** (Linux) or **Add TurboHUD to the Start menu** (Windows): on by
+  default. The app menu entry also has **Move mode on or off** and **Quit TurboHUD**.
+- **Start TurboHUD when I log in**: off by default (also in Settings > Race).
+- **Live race data: TSU's launch option in Steam** (Linux): the line for TSU's Launch Options, for the
+  installed TurboHUD. **Copy** puts it on the clipboard; in Steam, right-click Turbo Sliders
+  Unlimited > Properties > General > Launch Options and paste it there, in place of an older
+  TurboHUD line. TurboHUD never changes Steam's settings itself.
+- **Don't ask again**: with **Run from here**, the window no longer opens at a start;
+  **Install TurboHUD…** and `--install` still open it.
+- **Install** (or **Update**, when a TurboHUD is installed already: the window says which version):
+  copies TurboHUD into its install folder, replacing the installed one, then quits and starts the
+  installed copy. Your settings, layouts and fonts stay, also those in its `customization/` folder.
+  If the installed TurboHUD is running, quit it first. If something goes wrong, the installed one
+  stays as it was and TurboHUD runs from here.
+- **Run from here**: no install; TurboHUD starts from where it is.
+
+The unpacked download is not removed: delete it yourself once TurboHUD is installed.
 
 
 ## 3. The sections
@@ -671,6 +705,12 @@ the colour choices, which are only here.
   closed for about 10 seconds, so you need not quit it by hand. Started before TSU, it waits for the
   game as usual; a moment's lost connection while TSU still runs does not count. It goes by TurboHUD
   reading TSU live, so on Linux TSU must be started with the launch option.
+- **Say when TurboHUD starts:** on by default. At each start the icon shows "TurboHUD is running", with
+  the move mode key, as TurboHUD opens no window of its own.
+- **Start TurboHUD when I log in:** off by default; only in the downloaded app (not run from the source).
+  On, the TurboHUD you are using starts when you log in to your computer (Linux: an entry in
+  `~/.config/autostart`; Windows: TurboHUD in the user's startup programs; Mac: a login item in
+  `~/Library/LaunchAgents`). Off removes that entry.
 
 **More**: a new option not placed under a heading yet, when there is one.
 
@@ -712,6 +752,7 @@ settings:
 | `TurboHUD --preset 1` | load layout preset 1 (or 2 to 5) |
 | `TurboHUD --standings` | the Standings' narrow view on or off |
 | `TurboHUD --quit` | quit TurboHUD |
+| `TurboHUD --install` | start with the install window, also after **Don't ask again** (quit a running one first) |
 
 On Linux, live race data needs TSU started through TurboHUD: `TurboHUD --launch-option`
 prints the line for TSU's Launch Options in Steam (see `Read Me First.txt`).
