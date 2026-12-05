@@ -9,9 +9,9 @@ only start on this Mac's macOS or newer, and the build stops.
 
 - Windows: releases/TurboHUD-<version>-windows-x64.zip, holding TurboHUD/TurboHUD.exe
 - macOS:   releases/TurboHUD-<version>-macos-arm64.dmg, holding TurboHUD.app, a link to
-           Applications to drag it onto, and a read-me (tools/mac_read_me.txt)
+           Applications to drag it onto, and a read-me (packaging/mac_read_me.txt)
 - Linux:   releases/TurboHUD-<version>-linux-x64.tar.gz, holding TurboHUD/TurboHUD and a read-me
-           (tools/linux_read_me.txt) with the launch option for live race data; build it in
+           (packaging/linux_read_me.txt) with the launch option for live race data; build it in
            Ubuntu 22.04 (tools/build_linux.sh) so it starts on older distros too
 
 Each archive gets a .sha256 file next to it. --smoke then starts the built app for a few
@@ -47,8 +47,8 @@ WINNER_PICTURE = ROOT / 'assets' / 'resources' / 'banner_winner.png'
 FONTS = ROOT / 'assets' / 'fonts'
 ICON = ROOT / 'assets' / 'tsu_turbo_hud.png'  # PyInstaller turns it into .ico / .icns with Pillow
 BUNDLE_ID = 'local.turbohud.TurboHUD'  # holds nothing personal: it goes out with the app
-MAC_READ_ME = ROOT / 'tools' / 'mac_read_me.txt'
-LINUX_READ_ME = ROOT / 'tools' / 'linux_read_me.txt'
+MAC_READ_ME = ROOT / 'packaging' / 'mac_read_me.txt'
+LINUX_READ_ME = ROOT / 'packaging' / 'linux_read_me.txt'
 READ_ME_NAME = 'Read Me First.txt'
 # The players' guide, in every download next to the app (asked for by the user on 2026-11-12); a
 # .txt opens with a double-click everywhere, and its Markdown reads as plain text.

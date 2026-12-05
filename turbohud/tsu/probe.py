@@ -10,7 +10,7 @@ Set it up once, in Steam: right-click Turbo Sliders Unlimited > Properties > Gen
 Launch Options. With the downloaded app (`TurboHUD --launch-option` prints the line):
     "/home/<user>/TurboHUD/TurboHUD" --probe %command%
 From the source folder:
-    python3 /home/<user>/Work/workspace/tsu_repositories/TurboHUD/experiments/tsu_memory_probe.py %command%
+    python3 /home/<user>/<folder>/TurboHUD/tsu_memory_probe.py %command%
 Clear the field again to start TSU normally.
 
 When TSU is running, the probe finds the game's process (TSU.x64), reads the first bytes
@@ -25,8 +25,8 @@ map, reading bytes (a piece, many pieces, or whole pages), and searching for byt
 patterns, all in TSU only. TurboHUD's live race data (turbohud.tsu.client) and the search
 tool `experiments/tsu_memory_scan.py` use it. The socket goes away when the game quits.
 
-`experiments/tsu_memory_probe.py` only starts this module, so the launch option keeps
-its path. Without Steam: `python3 experiments/tsu_memory_probe.py --self-test` starts a small
+`tsu_memory_probe.py` (the repository's top folder) only starts this module, so the launch option keeps
+its path. Without Steam: `python3 tsu_memory_probe.py --self-test` starts a small
 program, reads its memory (should work) and tries to read the terminal's (should be
 refused, showing the system's protection is untouched).
 """

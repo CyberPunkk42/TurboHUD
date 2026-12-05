@@ -68,7 +68,7 @@ the menus only the Clock shows; while TurboHUD waits for TSU, nothing does.
 1. **The game, TSU.** Unchanged. Nothing is installed into it, injected into it or
    patched in it. TurboHUD never writes to the game's memory or to its folders.
 2. **The probe** (`turbohud/tsu/probe.py`; the downloaded app is the probe itself with
-   `--probe`, a start from the source uses `experiments/tsu_memory_probe.py`).
+   `--probe`, a start from the source uses `tsu_memory_probe.py` in the repository's top folder).
    A small Python program that Steam runs through the launch option. It starts TSU as
    its own child process, and then answers read-only questions about the game's memory
    from TurboHUD. That is all it does.
@@ -597,8 +597,9 @@ assets/                 the icon; presets/ (the shipped layouts per screen size,
                         starting/ the five starting presets); preview/ (move mode's made-up
                         race); resources/ (the winner banner's picture); fonts/ (free fonts
                         for every player, OFL or Apache 2.0, with their licences and read-me)
-experiments/            the probes that settled the design; tsu_memory_probe.py is what
-                        the Steam launch option runs from the source
+experiments/            the probes and measurements that settled the design
+tsu_memory_probe.py     what the Steam launch option runs for a TurboHUD from the source
+packaging/              the read-me texts that go into the downloads
 reader/                 the reader in Rust (a Windows program, no dependencies): in the
                         bottle on macOS, beside TSU on Windows; answers as bottle_reader.py does
 tools/build_app.py      PyInstaller build, archive and smoke test for this system

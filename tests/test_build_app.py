@@ -355,7 +355,7 @@ class AppArgsTests(unittest.TestCase):
         )
         self.assertEqual(
             app.launch_option(frozen=False, source='/src/TurboHUD'),
-            'python3 "/src/TurboHUD/experiments/tsu_memory_probe.py" %command%',
+            'python3 "/src/TurboHUD/tsu_memory_probe.py" %command%',
         )
 
     def test_launch_option_prints_it_and_starts_nothing(self):

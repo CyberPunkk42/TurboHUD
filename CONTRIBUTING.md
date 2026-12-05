@@ -48,7 +48,7 @@ Guide's section 7).
 
 The terminal shows TurboHUD's log while it runs; Ctrl+C there quits it. On Linux, live race data from
 the source needs TSU's Launch Options in Steam set to
-`python3 /home/<user>/<folder>/TurboHUD/experiments/tsu_memory_probe.py %command%` (with the path
+`python3 /home/<user>/<folder>/TurboHUD/tsu_memory_probe.py %command%` (with the path
 to your copy; `sh run_turbohud.sh --launch-option` prints it).
 
 ### Tests and formatting
@@ -80,8 +80,9 @@ player can see updates the guides in the same change.
 | `tests/` | the tests, one file per module or topic |
 | `reader/` | the Rust reader that reads TSU beside it on Windows and in the Mac's CrossOver bottle |
 | `assets/` | the icon, fonts, shipped layouts and the preview race |
-| `tools/` | build, release and maintenance scripts, and the read-me texts of the downloads |
+| `tools/` | build, release and maintenance scripts |
+| `packaging/` | the read-me texts that go into the downloads |
 | `experiments/` | probes and measurements of the game (findings in `experiments/README.md`) |
-| `docs/` | `HOW_IT_WORKS.md` (how and why), `BACKLOG.md` (open work), `CHANGELOG.md` (every change), screenshots |
+| `docs/` | `HOW_IT_WORKS.md` (how and why), `BACKLOG.md` (open work), `CHANGELOG.md` (every change; earlier months in `changelog/`), screenshots |
 
 `AGENTS.md` holds the project's rules for AI agents, which are the same as for anyone working on it.
