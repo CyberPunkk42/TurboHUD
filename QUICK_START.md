@@ -24,7 +24,7 @@ launch option in Steam: the install window shows it with a **Copy** button, `Tur
 **Installing it (Windows, Linux, Mac):** the first start from the unpacked folder (or the disk
 image) opens the install window. **Install** copies TurboHUD where programs go, adds it to the
 Start menu (Windows) or your app menu (Linux), can start it when you log in, and starts the
-installed copy; your settings stay. **Run from here** skips it. Once installed, starting the download
+installed copy; your settings stay. **Run from here** (or closing the window) skips it. Once installed, starting the download
 again simply starts the installed TurboHUD (a newer download offers **Update**). Later, the icon's menu has
 **Install TurboHUD…**, and an installed TurboHUD has **Uninstall TurboHUD…** there.
 

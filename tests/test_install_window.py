@@ -194,6 +194,14 @@ class InstallWindowTests(unittest.TestCase):
             self.assertFalse(window.choice().install)
             self.assertFalse(window.choice().ask_again)
 
+    def test_closing_it_runs_from_here_and_asks_again_next_time(self):
+        with tempfile.TemporaryDirectory() as root:
+            window = self.window(places(root))
+            window.ask_box.setChecked(True)
+            window.reject()  # what the X and Esc do
+            self.assertFalse(window.choice().install)
+            self.assertTrue(window.choice().ask_again)  # the tick is kept only with Run from here
+
 
 def fake_window(choice):
     """An install window that is never shown and gives `choice`."""

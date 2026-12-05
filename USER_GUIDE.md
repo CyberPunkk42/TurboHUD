@@ -101,7 +101,8 @@ main screen (the largest, where the HUD first goes) and in front:
   installed TurboHUD. **Copy** puts it on the clipboard; in Steam, right-click Turbo Sliders
   Unlimited > Properties > General > Launch Options and paste it there, in place of an older
   TurboHUD line. TurboHUD never changes Steam's settings itself.
-- **Don't ask again**: with **Run from here**, the window no longer opens at a start;
+- **Don't ask again**: with **Run from here** (not when the window is closed), the window no longer
+  opens at a start;
   **Install TurboHUD…** and `--install` still open it.
 - **Install** (or **Update**, when a TurboHUD is installed already: the window says which version):
   copies TurboHUD into its install folder, replacing the installed one, then quits and starts the
@@ -109,6 +110,8 @@ main screen (the largest, where the HUD first goes) and in front:
   If the installed TurboHUD is running, quit it first. If something goes wrong, the installed one
   stays as it was and TurboHUD runs from here.
 - **Run from here**: no install; TurboHUD starts from where it is.
+- Closing the window (its X, or Esc) does the same as **Run from here**, but asks again at the next
+  start even with **Don't ask again** ticked: that tick counts only with **Run from here**.
 
 Once TurboHUD is installed, starting the download again opens no window when the installed TurboHUD is
 the same version or newer: the installed one starts instead (unless you chose **Don't ask again**,
