@@ -9,7 +9,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
   settings window. Start from the source with `run_turbohud.sh` / `run_turbohud.cmd`.
 - **Live race data on all three systems**, offline, hotlapping, Custom races, hosting and as an online
   client or spectator, and replays:
-  - Linux: through the memory probe that Steam starts with TSU (launch option, README).
+  - Linux: through the memory probe that Steam starts with TSU (launch option, User Guide section 9).
   - macOS (TSU in CrossOver): the Rust reader (`reader/`) inside the bottle, with no setup; races
     confirmed by the user on 2026-11-08. Locked, every section is drawn in one window per screen.
   - Windows: the same Rust reader beside TSU (since 2026-11-11); a window per section; the overlay shows

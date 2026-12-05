@@ -813,6 +813,69 @@ whose memory grew (`memory grew:`). TurboHUD runs a little slower with it.
 under the PolyForm Strict License 1.0.0. You may use it and pass on unchanged copies of an official
 download for free, with all its files; you may not make money from it, and a copy you change (for
 your own experiments, or to propose the change) stays with you. Ideas and improvements are welcome in
-its
-repository (CONTRIBUTING.md there). `Third-Party Notices.txt` and the
-`licenses` folder name the other software in the download (Qt, Python, the fonts) and their licences.
+its repository (CONTRIBUTING.md there). `Third-Party Notices.txt` and the `licenses` folder name the
+other software in the download (Qt, Python, the fonts) and their licences.
+
+
+## 9. Live race data on each system
+
+TurboHUD only reads the game, and each system allows that in its own way. It never pauses the game
+or changes it. How it works, and what it does to RAM and the game, is in `docs/HOW_IT_WORKS.md` in
+TurboHUD's repository.
+
+**Linux.** Linux lets a program read another program's memory only if it started that program. So
+TurboHUD's small memory probe starts TSU: then it may read TSU's memory, and nothing else's, with no
+sudo and no change to the system.
+1. In Steam, right-click Turbo Sliders Unlimited > **Properties** > **General** > **Launch
+   Options**, and enter the line for your TurboHUD. The install window shows it with a **Copy**
+   button, and `TurboHUD --launch-option` prints it, for example
+   `"/home/<user>/.local/share/TurboHUD/TurboHUD" --probe %command%` (enter it again if TurboHUD
+   moves).
+2. Start TSU from Steam, and start TurboHUD (before or after; it finds the game).
+3. The race sections appear when the cars stand on the grid, before the lights; in the menus, the
+   lobby and while a race loads only the clock shows (hover over the TurboHUD icon to see what it
+   waits for). They stay after you finish until the race is over.
+
+Clear the launch option to start TSU without the probe, and before you uninstall TurboHUD: while it
+names a TurboHUD that is gone, Steam cannot start the game. The probe writes what it did to
+`~/.config/TurboHUD/memory_probe.log`.
+
+**macOS.** TSU runs in a CrossOver bottle, and macOS lets no Mac program read its memory. A Windows
+program in the same bottle may, so TurboHUD runs a small read-only reader there (a Windows program
+written in Rust, inside the app); nothing is installed into the bottle, and there is no launch
+option. Start TSU in CrossOver and TurboHUD, in either order; online, finding the race takes about
+5 s after the event starts.
+- If TSU stutters, set the graphics of its bottle to D3DMetal in CrossOver and restart TSU. On the
+  one Mac where this was tried, TSU stuttered on the default and ran well on D3DMetal. TurboHUD only
+  reads this setting: while it is anything else, `turbohud.log` and the icon's text say so.
+- If TSU's bottle cannot be told apart from others, set `TURBOHUD_BOTTLE` to its name.
+- The throttle, brake and steering bars move in TSU's own steps (thirds) on the Mac, as the
+  controller is read only on Windows and Linux.
+- The reader's errors are in `bottle_reader.log`, next to `turbohud.log`.
+
+**Windows.** Windows lets a program read another of the same user, so there is no launch option:
+TurboHUD starts its small read-only reader (`turbohud-reader.exe`, in the download) beside TSU.
+Start TSU and TurboHUD in either order; online, finding the race takes a few seconds after the
+event starts (about 6 s at most).
+
+If the HUD lags or TSU stutters, `turbohud.log` shows how long the race reads took, TurboHUD's own
+memory, and when each search ran; it is replaced at the next start, so look before starting
+TurboHUD again.
+
+**Linux desktops.** On Hyprland (for example Omarchy) TurboHUD asks Hyprland to float and pin its
+own windows above the game, without a frame and without taking the keyboard focus, and adds its
+shortcuts while it runs (section 7); your Hyprland files are not changed. On X11 Qt keeps it on top.
+On other Wayland desktops (KDE, GNOME ...) TurboHUD runs through XWayland, where those desktops keep
+a window on top (not yet tried there; `TURBOHUD_PLATFORM=wayland` keeps Wayland). Where the desktop
+has no tray, TurboHUD starts in move mode, so **Close** quits it.
+
+To have a key of your own for a command (section 7), bind it in your desktop's key settings
+yourself, on a combination that is still free (on Hyprland `hyprctl binds` lists the taken ones).
+On Omarchy, whose bindings are in Lua, a line in `~/.config/hypr/bindings.lua`:
+`o.bind("SUPER + SHIFT + H", "TurboHUD move mode", "/home/<user>/.local/share/TurboHUD/TurboHUD --toggle")`.
+With a classic `hyprland.conf`:
+`bind = SUPER SHIFT, H, exec, /home/<user>/.local/share/TurboHUD/TurboHUD --toggle`.
+
+**The look by hand.** In `settings.json`, `theme` sets the text colour, accent colour, outline colour
+(`#rrggbb` or `#rrggbbaa`) and `scale` (0.5 to 3), as Settings > Look does. Change it while TurboHUD
+is closed.
