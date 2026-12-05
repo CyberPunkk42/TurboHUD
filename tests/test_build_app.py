@@ -31,6 +31,9 @@ class LicenceTests(unittest.TestCase):
         self.assertIn('# PolyForm Strict License 1.0.0', text)
         self.assertIn('other than distributing the software or making changes', text)
         self.assertIn('CONTRIBUTING.md', text)
+        # Asked for by the user on 2026-12-05: unchanged copies of an official download, for free.
+        self.assertIn('you may pass on unchanged copies of\nan official TurboHUD download', text)
+        self.assertIn('for free only', text)
         contributing = (build_app.ROOT / 'CONTRIBUTING.md').read_text(encoding='utf-8')
         self.assertIn('only** to propose', contributing)
 

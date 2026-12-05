@@ -1,5 +1,11 @@
 Copyright (c) 2026 CyberPunkk42 (https://github.com/CyberPunkk42/TurboHUD). All rights not granted below are reserved.
-Contributing: see CONTRIBUTING.md for the extra permission to propose changes.
+
+Additional permission to pass on copies: besides the license below, you may pass on unchanged copies of
+an official TurboHUD download (the archive or disk image, or its unpacked folder), for free only, with
+all its files, this license among them. You may not charge for them, change them, take parts out of
+them, or put them inside other software.
+
+Additional permission to propose changes: see CONTRIBUTING.md in TurboHUD's repository.
 
 # PolyForm Strict License 1.0.0
 

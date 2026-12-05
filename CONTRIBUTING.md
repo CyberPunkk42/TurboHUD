@@ -11,8 +11,9 @@ through it first.
 
 ## Proposing a change
 
-TurboHUD's licence (`LICENSE.md`, PolyForm Strict 1.0.0) lets you use it and read its code, but not
-change or share it. On top of that, CyberPunkk42 gives you this permission:
+TurboHUD's licence (`LICENSE.md`, PolyForm Strict 1.0.0) lets you use it, read its code and pass on
+unchanged copies of an official download, but not change it. On top of that, CyberPunkk42 gives you
+this permission:
 
 - You may copy this repository (a fork or a clone) and make changes in your copy, **only** to propose
   them for TurboHUD: as a pull request or a patch sent to this repository.
