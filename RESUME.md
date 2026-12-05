@@ -61,7 +61,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 ## To try next (most recent first)
 Details of each: its entry in `docs/CHANGELOG.md`. Checks on the Mac and Windows, and rare cases not yet seen:
 backlog item 14.
-1. **Installing** (`feature/install-wizard`): a build started from the unpacked folder opens the install window;
+1. **Installing** (`feature/install-wizard`, `fix/install-window-main-screen`): a build started from the unpacked
+   folder opens the install window in the middle of the main screen;
    Install puts it in `~/.local/share/TurboHUD` (Windows `%LOCALAPPDATA%\Programs\TurboHUD`, Mac Applications),
    in the app menu or Start menu, and starts it; the tray says "TurboHUD is running". Then Uninstall TurboHUD… in
    the tray menu: entries gone, the folder gone once it has quit. On Linux, the copied launch option works in Steam.

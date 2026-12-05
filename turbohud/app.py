@@ -544,6 +544,7 @@ def ask_and_install(settings, settings_path, native, icon, where, bundle, window
     option = launch_option(frozen=True, executable=where.program) if where.system == 'linux' else None
     window = window_class(__version__, bundle, where, installed, option, install.starts_at_login(where))
     window.setWindowIcon(icon)
+    window.show_centred(native)
     on_top(window, native).exec()
     choice = window.choice()
     if not choice.install:

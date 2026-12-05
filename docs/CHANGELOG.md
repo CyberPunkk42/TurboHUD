@@ -4,6 +4,16 @@ Every finished change, newest first: what changed, why, how it was checked and w
 Each branch adds its dated entry at the top. Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-05: The install window in the middle of the main screen (`fix/install-window-main-screen`), asked for by
+  the user: on Hyprland it opened on whichever screen had the focus, on the user's PC the small one above the game's,
+  and went unseen (it was then closed, so TurboHUD ran from the download). Now it is centred on the largest screen
+  (`hud.main_screen`, as for the first layout), stays on top, and on Hyprland is floated and placed there through the
+  Native like TurboHUD's other windows taking clicks. Found while checking on Hyprland: Qt put the shown window back
+  at (0, 0), so the centre is given again once it shows; and sized before showing, its wrapped text made it 231 px
+  wide, so it is at least 560. Guide updated. Tests: the centre with the user's two screens either way round, one
+  screen left of the origin, none; the window asking the desktop to place it there. All 1786 tests pass on Linux
+  (17 skipped), Ruff clean. Checked on the user's Hyprland: the window, opened through the Native, at (2280, 577),
+  560×286, the middle of the 5120×1440 screen. Not yet seen in a built app, nor on Windows and the Mac.
 - 2026-12-05: TurboHUD installs itself (`feature/install-wizard`), asked for by the user: on Linux a double-click on
   the unpacked program did nothing (Omarchy's file manager starts no program that way), TurboHUD opens no window
   so a start that worked looked the same, and installing by hand took several steps on every system. Now the built

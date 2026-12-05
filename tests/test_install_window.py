@@ -137,6 +137,39 @@ class InstallWindowTests(unittest.TestCase):
             self.assertEqual(window.install_button.text(), UPDATE)
             self.assertTrue(window.login_box.isChecked())  # as it is now
 
+    # Reported by the user on 2026-12-05: on Hyprland it opened on the small screen above the game's.
+    SCREENS = ((0, 0, 5120, 1440), (1280, -1440, 2560, 1440))  # the main screen below a smaller one
+
+    def test_it_opens_in_the_middle_of_the_main_screen(self):
+        from turbohud.overlay.install_window import centred_on_main
+
+        self.assertEqual(centred_on_main((552, 302), self.SCREENS), (2284, 569))
+        self.assertEqual(centred_on_main((552, 302), list(reversed(self.SCREENS))), (2284, 569))
+        self.assertEqual(centred_on_main((400, 200), [(-1920, 0, 1920, 1080)]), (-1160, 440))
+        self.assertIsNone(centred_on_main((400, 200), []))
+
+    def test_it_asks_the_desktop_to_place_it_there_in_front(self):
+        from PySide6.QtCore import Qt
+
+        class Native:
+            def __init__(self):
+                self.raised = []
+
+            def raise_window(self, widget):
+                self.raised.append((widget.x(), widget.y(), widget.width(), widget.height()))
+
+        with tempfile.TemporaryDirectory() as root:
+            window = self.window(places(root))
+            native = Native()
+            x, y = window.show_centred(native, self.SCREENS)
+            self.assertEqual((window.x(), window.y()), (x, y))
+            self.assertEqual(x, (5120 - window.width()) // 2)
+            self.assertEqual(y, (1440 - window.height()) // 2)
+            self.assertTrue(window.windowFlags() & Qt.WindowStaysOnTopHint)
+            self.assertTrue(window.focusable)  # Hyprland: placed as a window taking clicks
+            self.app.processEvents()
+            self.assertEqual(native.raised, [(x, y, window.width(), window.height())])
+
     def test_the_choice_follows_the_buttons_and_ticks(self):
         with tempfile.TemporaryDirectory() as root:
             window = self.window(places(root))
@@ -163,6 +196,9 @@ def fake_window(choice):
 
         def setWindowIcon(self, icon):
             pass
+
+        def show_centred(self, native):
+            self.centred = True
 
         def exec(self):
             return 0
