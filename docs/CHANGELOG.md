@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Tried Start TSU with TurboHUD with a local test build (2026.12.05.90) and a hosted AI race spectated by
+  the user: installed over the old one, TSU started through Steam from the last step, the race read throughout (about
+  16 reads a second, 2.6 ms each, none over 50 ms, no connection dropped), memory level at about 250 MB (the text
+  images' 64 MB limit), slow frames only at move mode and style switches, TurboHUD quit 10 s after TSU closed. The
+  empty speedometer, Slipstream and lap sections were the spectator's (no car of their own): a spectator seeing the
+  same as a driver is now first in the backlog (`docs/spectator-visuals`).
 - 2026-12-06: `docs/HOW_IT_WORKS.md` for Start TSU with TurboHUD (`docs/start-tsu`, asked for by the user): how it
   starts the game on each system, when it does not, the `--login` mark of the start at login, and
   `core/start_game.py` in the code layout.

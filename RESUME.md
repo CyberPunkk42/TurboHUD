@@ -85,8 +85,10 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
-- **Start TSU with TurboHUD** (2026-12-06): try a start from the Start menu or app menu; TurboHUD quits
-  with the game. Not tried on the Mac (CrossOver bottle's Steam): ask the Mac tester.
+- **A spectator sees the same as a driver** (backlog "Next"): before the next release (the user, 2026-12-06).
+- **Start TSU with TurboHUD** (2026-12-06): tried with test build 2026.12.05.90: the install window and its
+  last step, TSU started through Steam, TurboHUD quit 10 s after TSU closed. Left: a start from the Start
+  menu itself, and the Mac (CrossOver bottle's Steam): ask the Mac tester.
 Details of each: its entry in `docs/CHANGELOG.md` (earlier months in `docs/changelog/`). Checks on the Mac and Windows, and rare cases not yet seen:
 backlog item 14.
 1. **HUD styles** (`feature/hud-styles`): set Settings > Look > Style to each of Broadcast, Cockpit and Minimal and
