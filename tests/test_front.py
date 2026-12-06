@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from turbohud.core import settings as s
-from turbohud.core.front import FRONT_EVERY, FrontWatch, is_game, runs_game
+from turbohud.core.front import FRONT_EVERY, FrontWatch, front_is_tsu, is_game, runs_game
 
 
 class Asked:
@@ -112,6 +112,21 @@ class OptionTests(unittest.TestCase):
 
 
 @unittest.skipUnless(sys.platform == 'win32', 'Windows only')
+class MacTsuInFrontTests(unittest.TestCase):
+    # Where Space goes on the Mac (Hide TSU's own HUD, asked for by the user on 2026-12-07): TSU in front only.
+    def test_tsu_in_front(self):
+        runs = {7: True, 8: False}.get
+        self.assertTrue(front_is_tsu(7, 1, runs))
+        self.assertFalse(front_is_tsu(8, 1, runs))  # another app
+
+    def test_turbohud_in_front_is_not_tsu(self):
+        self.assertFalse(front_is_tsu(1, 1, lambda pid: True))  # its own windows: Space would not reach TSU
+
+    def test_unknown(self):
+        self.assertIsNone(front_is_tsu(0, 1, lambda pid: True))  # no app in front
+        self.assertIsNone(front_is_tsu(9, 1, lambda pid: None))  # ps did not say
+
+
 class WindowsAnswerTests(unittest.TestCase):
     def test_tsu_turbohud_another_program_or_not_known(self):
         from turbohud.overlay.windows import front_answer, program_of

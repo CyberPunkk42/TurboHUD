@@ -48,3 +48,13 @@ class FrontWatch:
             return False
         self.veiled = veiled
         return True
+
+
+def front_is_tsu(pid, own_pid, runs):
+    """The Mac (overlay.macos.tsu_in_front): whether the app in front, process `pid`, is TSU itself: not TurboHUD (`own_pid`), and `runs(pid)`
+    (whether it runs TSU.exe) says so; None where that cannot be told."""
+    if pid <= 0:
+        return None
+    if pid == own_pid:
+        return False
+    return runs(pid)

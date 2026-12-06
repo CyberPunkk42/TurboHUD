@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-07: Hide TSU's own HUD on the Mac (reported by the user: on the Mac TSU's HUD stayed when a race began; the
+  option was Windows only). `overlay/macos.py` now presses Space for TSU with Quartz key events (`press_space`) and
+  tells when TSU itself is the app in front (`tsu_in_front`, `core.front.front_is_tsu`), so the option shows on the
+  Mac too. macOS posts keys only for an app with the Accessibility permission: TurboHUD asks for it (the system's own
+  window) as it starts with the option on, or as it is turned on, never on the grid. Guides, README and HOW_IT_WORKS
+  updated. Tests: the front-app check. Not yet seen on a Mac (the Quartz calls run only there).
 - 2026-12-07: Resizing the Standings or Nearby cars in move mode no longer snaps back (reported by the Mac tester: most
   sections went back to their width and height after a resize). Two causes found, on every system, for the boxes
   fitted to the race's rows: move mode's check every quarter second measured them by their 20 sample rows and put
