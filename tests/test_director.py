@@ -1,0 +1,163 @@
+"""The auto director (turbohud.core.director, asked for by the user on 2026-12-07): while spectating, TSU's
+camera turned to the battles with its own keys, learned from what the camera does."""
+
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from turbohud.core import director as d
+from turbohud.core.director import AutoDirector
+from turbohud.core.settings import Settings, load_settings, save_settings
+
+CARS = ('Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo')
+
+
+class FakeTsu:
+    """TSU's spectator camera: `next_key` and `prev_key` go round CARS, any other key does nothing."""
+
+    def __init__(self, next_key='right', prev_key='left', on='Alpha'):
+        self.next_key, self.prev_key = next_key, prev_key
+        self.on = on
+        self.pressed = []
+        self.front = True
+
+    def press(self, key):
+        self.pressed.append(key)
+        index = CARS.index(self.on)
+        if key == self.next_key:
+            self.on = CARS[(index + 1) % len(CARS)]
+        elif key == self.prev_key:
+            self.on = CARS[(index - 1) % len(CARS)]
+        return True
+
+
+class FakeBattles:
+    def __init__(self, order=CARS, held=()):
+        self.order, self._held = order, list(held)
+
+    def held(self):
+        return self._held
+
+
+def spectating(followed, hud=False, replay=False, spectating=True):
+    return SimpleNamespace(spectating=spectating, replay=replay, followed=followed, native_hud=hud)
+
+
+class DirectorTest(unittest.TestCase):
+    def setUp(self):
+        self.tsu = FakeTsu()
+        self.director = AutoDirector(self.tsu.press, lambda: self.tsu.front)
+
+    def run_for(self, seconds, battles, start=0.0, step=0.1, wanted=True, **state):
+        for i in range(int(seconds / step) + 1):
+            self.director.update(wanted, spectating(self.tsu.on, **state), battles, start + i * step)
+
+    def test_turns_to_the_attacker_of_the_highest_battle(self):
+        battles = FakeBattles(held=[(2, ('Bravo', 'Charlie')), (4, ('Delta', 'Echo'))])
+        self.run_for(5.0, battles)
+        self.assertEqual(self.tsu.on, 'Charlie')  # the car behind, fighting for P2
+        self.assertEqual(self.tsu.pressed, ['right', 'right'])
+        self.assertTrue(self.director.keys_known)
+
+    def test_learns_the_keys_when_the_first_do_nothing(self):
+        self.tsu = FakeTsu(next_key='down', prev_key='up')
+        self.director = AutoDirector(self.tsu.press, lambda: self.tsu.front)
+        with self.assertLogs('turbohud.core.director', 'INFO') as said:
+            self.run_for(8.0, FakeBattles(held=[(1, ('Alpha', 'Charlie'))]))
+        self.assertEqual(self.tsu.on, 'Charlie')
+        self.assertEqual(self.tsu.pressed[0], 'right')  # tried first, did nothing
+        self.assertNotIn('right', self.tsu.pressed[1:])
+        self.assertIn('down turns the camera to the next car', '\n'.join(said.output))
+
+    def test_gives_up_when_no_key_turns_the_camera(self):
+        self.tsu = FakeTsu(next_key='x', prev_key='y')
+        self.director = AutoDirector(self.tsu.press, lambda: self.tsu.front)
+        with self.assertLogs('turbohud.core.director', 'INFO'):
+            self.run_for(10.0, FakeBattles(held=[(1, ('Alpha', 'Charlie'))]))
+        self.assertTrue(self.director.given_up)
+        self.assertEqual(self.tsu.pressed, ['right', 'down'])
+
+    def test_goes_the_shorter_way_round_once_it_knows_the_order(self):
+        battles = FakeBattles(held=[(4, ('Delta', 'Echo'))])
+        self.run_for(14.0, battles)  # Alpha to Echo: 4 presses of right, learning the order
+        self.assertEqual(self.tsu.on, 'Echo')
+        battles._held = [(1, ('Alpha', 'Bravo'))]
+        self.tsu.pressed.clear()
+        self.run_for(
+            5.0, battles, start=14.1
+        )  # Echo to Bravo: back 3 is known; on 2 is not (Echo to Alpha unseen)
+        self.assertEqual(self.tsu.on, 'Bravo')
+        self.assertEqual(self.tsu.pressed, ['left', 'left', 'left'])
+        battles._held = [(3, ('Charlie', 'Alpha'))]
+        self.tsu.pressed.clear()
+        self.run_for(5.0, battles, start=40.0)  # Bravo to Alpha: back one, known from the presses
+        self.assertEqual(self.tsu.on, 'Alpha')
+        self.assertEqual(self.tsu.pressed, ['left'])
+
+    def test_a_shot_lasts_its_least_then_the_field_in_turn(self):
+        battles = FakeBattles(held=[(3, ('Charlie', 'Delta'))])
+        self.run_for(2.0, battles)
+        self.assertEqual(self.tsu.on, 'Delta')
+        battles._held = [(1, ('Alpha', 'Bravo'))]  # a higher battle at once: the shot lasts first
+        self.run_for(d.SHOT_MIN - 4, battles, start=2.1)
+        self.assertEqual(self.tsu.on, 'Delta')
+        self.run_for(8.0, battles, start=d.SHOT_MIN - 1.8)
+        self.assertEqual(self.tsu.on, 'Bravo')
+        battles._held = []  # no battle: the field from the leader
+        self.run_for(d.SHOT_MIN + 3, battles, start=30.0)
+        self.assertEqual(self.tsu.on, 'Alpha')
+
+    def test_left_alone_when_the_player_turns_the_camera(self):
+        battles = FakeBattles(held=[(1, ('Alpha', 'Bravo'))])
+        self.run_for(3.0, battles)
+        self.assertEqual(self.tsu.on, 'Bravo')
+        self.tsu.on = 'Echo'  # by hand
+        self.tsu.pressed.clear()
+        with self.assertLogs('turbohud.core.director', 'INFO') as said:
+            self.run_for(d.HANDS_OFF - 1, battles, start=20.0)
+        self.assertEqual((self.tsu.on, self.tsu.pressed), ('Echo', []))
+        self.assertIn('turned by hand', '\n'.join(said.output))
+        self.run_for(3.0, battles, start=20.0 + d.HANDS_OFF + 0.5)
+        self.assertEqual(self.tsu.on, 'Bravo')
+
+    def test_never_without_the_option_tsu_in_front_its_hud_hidden_or_in_a_replay_or_driving(self):
+        battles = FakeBattles(held=[(1, ('Alpha', 'Bravo'))])
+        self.run_for(3.0, battles, wanted=False)
+        self.run_for(3.0, battles, hud=True)  # TSU's own HUD in the way
+        self.run_for(3.0, battles, replay=True)
+        self.run_for(3.0, battles, spectating=False)  # driving
+        self.tsu.front = False
+        self.run_for(3.0, battles)
+        self.assertEqual(self.tsu.pressed, [])
+        self.assertFalse(AutoDirector(None, None).available)
+
+
+class OptionTest(unittest.TestCase):
+    def test_off_by_default_and_saved(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'settings.json'
+            self.assertFalse(load_settings(path).auto_director)
+            save_settings(path, Settings(auto_director=True))
+            self.assertTrue(load_settings(path).auto_director)
+            path.write_text(json.dumps({'auto_director': 'yes'}))
+            self.assertFalse(load_settings(path).auto_director)
+
+
+@unittest.skipUnless(sys.platform == 'win32', 'Windows only')
+class WindowsTest(unittest.TestCase):
+    def test_the_arrow_keys_by_scan_code_as_extended_keys(self):
+        from turbohud.overlay import windows
+
+        inputs = windows.key_inputs(*windows.ARROW_KEYS['right'])
+        self.assertEqual([i.u.ki.wScan for i in inputs], [0x4D, 0x4D])
+        down = windows.KEYEVENTF_SCANCODE | windows.KEYEVENTF_EXTENDEDKEY
+        self.assertEqual([i.u.ki.dwFlags for i in inputs], [down, down | windows.KEYEVENTF_KEYUP])
+
+
+if __name__ == '__main__':
+    unittest.main()

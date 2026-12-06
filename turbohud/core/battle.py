@@ -82,6 +82,8 @@ class Battles:
         self._shown_at = {}  # key -> race clock when its banner last began
         self._banner = None  # (place, names, race clock when it began)
         self._clock = None
+        self.order = ()  # the drivers' names in race order at the last update (the auto director's)
+        self._found = []  # the battles at the last update, as _battles gives them
 
     def update(self, order, clock, gap_of, out=frozenset()):
         """The Battle to show now, or None. `order`: the players in race order (the standings');
@@ -91,7 +93,8 @@ class Battles:
         if self._clock is not None and clock < self._clock - 1.0:
             self.reset()
         self._clock = clock
-        battles = self._battles(order, clock, gap_of, out)
+        battles = self._found = self._battles(order, clock, gap_of, out)
+        self.order = tuple(player.name for player in order if player.name not in out)
         if self._banner is None or clock - self._banner[2] > self.shown:
             self._banner = None
             for place, key, names in battles:  # the highest place first
@@ -106,6 +109,15 @@ class Battles:
                             self._shown_at[('pair', *pair)] = clock
                     break
         return self._showing(clock)
+
+    def held(self):
+        """[(place fought for, the drivers' names)] of every battle now that has lasted `hold` seconds, the
+        highest place first, banner or not: what the auto director (core.director) turns the camera to."""
+        if self._clock is None:
+            return []
+        return [
+            (place, names) for place, key, names in self._found if self._clock - self._since[key] >= self.hold
+        ]
 
     def _battles(self, order, clock, gap_of, out):
         """[(place fought for, key, the drivers' names)] of the battles now, the highest place

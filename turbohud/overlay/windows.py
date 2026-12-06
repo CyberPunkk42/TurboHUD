@@ -75,6 +75,9 @@ INPUT_KEYBOARD = 1
 KEYEVENTF_KEYUP = 0x0002
 KEYEVENTF_SCANCODE = 0x0008  # the key by its place on the keyboard, as a real press: games read those
 SPACE_SCAN = 0x39  # Space's scan code
+KEYEVENTF_EXTENDEDKEY = 0x0001  # the arrow keys are extended keys (beside the number pad's)
+# The keys the auto director presses (core.director), by name: (scan code, extended).
+ARROW_KEYS = {'left': (0x4B, True), 'right': (0x4D, True), 'up': (0x48, True), 'down': (0x50, True)}
 
 
 class KEYBDINPUT(ctypes.Structure):
@@ -102,10 +105,16 @@ user32.SendInput.restype = wintypes.UINT
 
 def space_inputs():
     """Space down and up, by scan code: the two INPUTs SendInput takes."""
+    return key_inputs(SPACE_SCAN)
+
+
+def key_inputs(scan, extended=False):
+    """A key down and up by its scan code (`extended`: an arrow key's): the two INPUTs SendInput takes."""
     inputs = (INPUT * 2)()
-    for item, flags in zip(inputs, (KEYEVENTF_SCANCODE, KEYEVENTF_SCANCODE | KEYEVENTF_KEYUP)):
+    down = KEYEVENTF_SCANCODE | (KEYEVENTF_EXTENDEDKEY if extended else 0)
+    for item, flags in zip(inputs, (down, down | KEYEVENTF_KEYUP)):
         item.type = INPUT_KEYBOARD
-        item.u.ki = KEYBDINPUT(0, SPACE_SCAN, flags, 0, 0)
+        item.u.ki = KEYBDINPUT(0, scan, flags, 0, 0)
     return inputs
 
 
@@ -228,6 +237,16 @@ class Native:
         sent = user32.SendInput(len(inputs), inputs, ctypes.sizeof(INPUT))
         if sent != len(inputs):
             log.info('Space not pressed (error %d)', ctypes.get_last_error())
+        return sent == len(inputs)
+
+    def press_key(self, name):
+        """Press and let go of an arrow key by name (ARROW_KEYS), as the keyboard would: to TSU in front,
+        its keys for the next and previous car while spectating (core.director). True if Windows took both."""
+        scan, extended = ARROW_KEYS[name]
+        inputs = key_inputs(scan, extended)
+        sent = user32.SendInput(len(inputs), inputs, ctypes.sizeof(INPUT))
+        if sent != len(inputs):
+            log.info('%s not pressed (error %d)', name, ctypes.get_last_error())
         return sent == len(inputs)
 
     def raise_window(self, widget):

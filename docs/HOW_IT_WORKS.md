@@ -562,6 +562,16 @@ counts as TSU), since the key goes to the window in front. Windows' `SendInput` 
 event; shown again later is the player's choice, left so; still shown after 3 s (Space bound to something
 else) means no press again this session. Linux and the Mac have no `press_space` yet, and no option.
 
+**Auto director** (since 2026-12-07, `core/director.py`, Windows only, off by default): while spectating, the
+camera is turned to the battles with TSU's keys for the next and previous car (`Native.press_key`, the arrow
+keys by scan code as extended keys). The target: `Battles.held()` (every battle that has lasted
+`BATTLE_HOLD`, banner or not; the director keeps `Battles` updated while on, even with the Battle section
+off), its attacker; with none, `Battles.order` in turn. The keys are learned, not assumed: a press of Right,
+then of Down, is checked against the camera's car (`LapState.followed`); the one that turns it is kept for the
+session, neither means given up. TSU's car order is learned from the presses, so it goes the shorter known
+way round. One press at a time, each checked; a turn of the camera without a press of its own is the
+player's (left alone 30 s). Safe as the HUD hider: spectating only, TSU in front, TSU's HUD not shown.
+
 PyInstaller builds only for the system it runs on. Releases on GitHub (since 2026-12-05) come
 from the GitHub Actions workflow (`.github/workflows/build.yml`): a tag `vYYYY.MM.DD[.N]` on `main`,
 pushed only once the user agrees, builds and smoke-tests TurboHUD on GitHub's Windows, macOS and

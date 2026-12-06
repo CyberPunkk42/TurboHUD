@@ -220,6 +220,9 @@ class Settings:
     # TurboHUD presses Space once an event to hide TSU's own HUD, where the system lets it (core.native_hud;
     # asked for by the user on 2026-12-06). On by default: TurboHUD shows the same; Space shows it again.
     hide_tsu_hud: bool = True
+    # While spectating, TurboHUD turns TSU's camera to the battles with TSU's keys for the next and previous car
+    # (core.director, asked for by the user on 2026-12-07); off at first.
+    auto_director: bool = False
     # The HUD draws nothing while another program than TSU or TurboHUD is in front, as after Alt+Tab
     # (asked for by the user on 2026-12-06; core.front). Its default by system: hide_behind_default.
     hide_behind: bool = field(default_factory=hide_behind_default)
@@ -574,6 +577,7 @@ def load_settings(path):
         quit_with_tsu=data.get('quit_with_tsu') is True,
         start_tsu=data.get('start_tsu') is True,
         hide_tsu_hud=data.get('hide_tsu_hud') is not False,
+        auto_director=data.get('auto_director') is True,
         hide_behind=data['hide_behind']
         if isinstance(data.get('hide_behind'), bool)
         else hide_behind_default(),
@@ -642,6 +646,7 @@ def save_settings(path, settings):
         'quit_with_tsu': settings.quit_with_tsu,
         'start_tsu': settings.start_tsu,
         'hide_tsu_hud': settings.hide_tsu_hud,
+        'auto_director': settings.auto_director,
         'hide_behind': settings.hide_behind,
         'ask_install': settings.ask_install,
         'start_message': settings.start_message,

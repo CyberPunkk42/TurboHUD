@@ -91,6 +91,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Auto director** (2026-12-07): spectate an AI race with the option on (Settings > Race), TSU in front; the log says which
+  key turned the camera (`auto director: ... turns the camera`), each shot (`auto director: on ...`) and any give-up.
 - **Keep the watched driver shown** (2026-12-07): spectating or in a replay, the Watched driver banner should stay
   while the camera follows a driver and fade out when it turns away.
 - **Tire wear on the compound rings** (2026-12-06, asked for by a player): an option, off by default; check in a race

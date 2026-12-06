@@ -6,8 +6,10 @@ version (install, first start, shortcuts), see `Quick Start.txt`.
 
 TurboHUD is an overlay for Turbo Sliders Unlimited (TSU). It sits on top of the running
 game, lets every click through to it, and only reads the game: it never changes it, sends
-nothing to other players or servers, and gives no control over the car. The one key it presses is
-Space, once a race on Windows, to hide TSU's own HUD (**Hide TSU's own HUD**, which you can turn off).
+nothing to other players or servers, and gives no control over the car. The keys it presses, on
+Windows only: Space, once a race, to hide TSU's own HUD (**Hide TSU's own HUD**, which you can turn
+off), and while you spectate with **Auto director: the camera follows the battles** on (off by
+default), TSU's keys for the next and previous car.
 
 
 ## 1. How TurboHUD works on screen
@@ -899,6 +901,18 @@ the colour choices, which are only here.
   Press Space to bring TSU's HUD back: TurboHUD leaves it for the rest of that race and hides it again
   in the next. If you gave Space another job in TSU's controls and TSU's HUD stays, TurboHUD does not
   press it again until it starts anew. Nothing of TSU's settings is changed.
+- **Auto director: the camera follows the battles:** off by default, only on Windows for now. While
+  you spectate a race, TurboHUD works the camera for you, like a TV director: it turns to the closest
+  battle (the highest place fought for, shown from the car attacking), and with no battle it goes
+  through the field from the leader, 20 seconds on each car. Each shot lasts at least 12 seconds, so
+  the camera does not flick about. It turns the camera with TSU's own keys for the next and previous
+  car, as you would: it tries the Right arrow first and, if the camera does not move, the Down arrow,
+  and keeps the one that works (its log says which); if neither works it stops for the session. It
+  presses only while you spectate (never while you drive or in a replay), only while TSU is the
+  program in front and only while TSU's own HUD is hidden (**Hide TSU's own HUD** does that). Turn
+  the camera yourself and it leaves it alone for 30 seconds. With **Keep the watched driver shown**
+  the Watched driver banner names each car it turns to. Handy for leaving an AI race running on a
+  stream or a second screen.
 - **Start TSU with TurboHUD:** off by default (the install window ticks it for a first install). On,
   starting TurboHUD also starts Turbo Sliders Unlimited, as Steam's Play button does, and TurboHUD
   quits about 10 seconds after you close the game, whatever **Quit TurboHUD when TSU quits** says.

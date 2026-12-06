@@ -1,0 +1,197 @@
+"""The auto director, the Race Director mode's fourth part (asked for by the user on 2026-12-07: an AI race
+left running, watched without anyone at the helm): while spectating, TurboHUD turns TSU's camera to the
+battles by pressing TSU's own keys for the next and previous car, as the spectator would.
+
+Which car: the highest battle that has lasted a moment (core.battle.Battles.held), shown from the car
+behind (the one attacking); with none, the field in race order from the leader, SHOT_QUIET seconds each.
+A shot lasts at least SHOT_MIN seconds, so the camera does not flick; a battle for a higher place than the
+one shown takes over after that, and a shot of a battle that is over ends then too.
+
+How: TSU's keys for the next car are not known for certain (the user believed the arrow keys, left and
+right or up and down), so the director learns them. It presses a pair's "next" key and watches the car the
+camera follows (LapState.followed): changed within KEY_CHECK seconds, the pair works and is kept for the
+session; not, it tries the next pair; with none working it gives up for the session and says so in the
+log. It learns the order TSU goes through the cars in from what it sees after each press, and goes the
+shorter way round once it knows it. One press at a time, PRESS_GAP apart, each one checked.
+
+It presses only where it is safe, as the HUD hider (core.native_hud) does:
+- spectating a race (not a replay, not driving), the option on;
+- TSU's own HUD reads as hidden (the user: the keys work only without it), or is not read;
+- TSU itself is the program in front.
+When the camera turns to another car without a press of its own, the player has taken the camera: the
+director leaves it alone for HANDS_OFF seconds.
+
+The system's Native presses the keys (`press_key`, by name) and tells whether TSU is in front; on a system
+without them nothing is pressed. No Qt here.
+"""
+
+import logging
+
+log = logging.getLogger(__name__)
+
+SHOT_MIN = 12.0  # seconds a shot lasts at least
+SHOT_QUIET = 20.0  # seconds on each car in turn while there is no battle
+PRESS_GAP = 0.35  # seconds between two presses
+PRESS_WAIT = 1.0  # seconds a known key's press is waited on before it is taken as missed
+KEY_CHECK = 1.5  # seconds for the camera to turn after a press before the key is taken as not working
+LATE_TURN = 2.0  # seconds after a press of its own in which a turn of the camera is taken as its own
+HANDS_OFF = 30.0  # seconds left alone after the player turned the camera themselves
+KEY_PAIRS = (('right', 'left'), ('down', 'up'))  # (next car, previous car), tried in this order
+
+
+class AutoDirector:
+    """Turns the spectator camera to the battles; `update` each frame."""
+
+    def __init__(self, press, tsu_in_front, pairs=KEY_PAIRS):
+        self.press = press  # press(key name) -> True if it went out
+        self.tsu_in_front = tsu_in_front
+        self.pairs = pairs
+        self._pair = 0  # the pair being tried or kept
+        self.keys_known = False  # a press of the pair turned the camera
+        self.given_up = False  # no pair turned it: nothing more this session
+        self._after = {}  # name -> the car the camera went to after it with the pair's "next" key
+        self._before = {}  # with its "previous" key
+        self.reset()
+
+    @property
+    def available(self):
+        return self.press is not None and self.tsu_in_front is not None
+
+    def reset(self):
+        """Forget the shot (out of the race, or the option turned off); the keys learned are kept."""
+        self._target = None  # (name, why) the camera is being turned to, or is on
+        self._shot_since = None  # when the camera got to the target
+        self._pressed = None  # (when, the key, which way, the car followed before it)
+        self._last_seen = None  # the car followed at the last update
+        self._hands_off_until = None
+        self._last_press_at = None
+        self._quiet_index = 0
+        self._presses = 0  # presses towards the target: too many and it is taken as out of reach
+
+    def update(self, wanted, state, battles, now):
+        """`wanted`: the option is on; `state`: the race (LapState) or None; `battles`: the Battles kept
+        up to date, or None; `now`: time.monotonic(). Returns the key pressed, or None."""
+        if not wanted or state is None or not getattr(state, 'spectating', False) or state.replay:
+            if self._target is not None:
+                self.reset()
+            return None
+        if self.given_up or not self.available:
+            return None
+        followed = getattr(state, 'followed', None)
+        if self._watch_presses(followed, now):
+            return None
+        if self._hands_off_until is not None and now < self._hands_off_until:
+            return None
+        self._hands_off_until = None
+        self._choose(followed, battles, now)
+        if self._target is None or followed is None or followed == self._target[0]:
+            return None
+        if self._pressed is not None or getattr(state, 'native_hud', None) is True:
+            return None  # one press at a time; TSU's HUD in the way
+        if self.tsu_in_front() is not True:
+            return None
+        key, way = self._way(followed, self._target[0])
+        if not self.press(key):
+            log.info('auto director: %s could not be pressed: given up', key)
+            self.given_up = True
+            return None
+        self._pressed, self._last_press_at = (now, key, way, followed), now
+        self._presses += 1
+        return key
+
+    def _watch_presses(self, followed, now):
+        """Learn from the camera since the last press; True while waiting on it."""
+        last, self._last_seen = self._last_seen, followed
+        if self._pressed is None:
+            ours = self._last_press_at is not None and now - self._last_press_at < LATE_TURN
+            if last is not None and followed is not None and followed != last and not ours:
+                log.info('auto director: the camera was turned by hand: left alone for %d s', HANDS_OFF)
+                self._hands_off_until = now + HANDS_OFF
+                self._target, self._shot_since = None, None
+            return False
+        at, key, way, before = self._pressed
+        if followed is not None and followed != before:
+            (self._after if way == 'next' else self._before)[before] = followed
+            if not self.keys_known:
+                self.keys_known = True
+                log.info('auto director: %s turns the camera to the next car', key)
+            (self._before if way == 'next' else self._after).setdefault(followed, before)
+            if self._target is not None and followed == self._target[0]:
+                self._shot_since = now
+                log.info('auto director: on %s (%s)', followed, self._target[1])
+            self._pressed = None
+            return now - at < PRESS_GAP
+        if now - at < (PRESS_WAIT if self.keys_known else KEY_CHECK):
+            return True
+        if self.keys_known:
+            self._pressed = None  # one press not taken: pressed again
+            return False
+        self._pressed = None
+        self._pair += 1
+        if self._pair >= len(self.pairs):
+            log.info('auto director: no key turned the camera (%s): given up for the session', self._tried())
+            self.given_up = True
+            return True
+        log.info('auto director: %s did not turn the camera; trying %s', key, self.pairs[self._pair][0])
+        return False
+
+    def _tried(self):
+        return ', '.join(pair[0] for pair in self.pairs)
+
+    def _choose(self, followed, battles, now):
+        """Set the target: the highest battle, else the next car of the field in turn."""
+        if self._target is not None and self._shot_since is None:
+            if followed == self._target[0]:
+                self._shot_since = now  # there already, or got there
+            elif self._presses > max(len(battles.order) if battles is not None else 0, 1) + 2:
+                log.info('auto director: %s not reached: on to another', self._target[0])
+                self._target = None
+        on_it = self._shot_since is not None
+        lasted = now - self._shot_since if on_it else 0.0
+        if self._target is not None and not on_it and followed != self._target[0]:
+            return  # still turning to it
+        held = battles.held() if battles is not None else []
+        order = battles.order if battles is not None else ()
+        best = None
+        if held:
+            place, names = held[0]
+            best = (names[1] if len(names) > 1 else names[0], f'battle for P{place}')
+        current_battle = self._target is not None and self._target[1].startswith('battle')
+        if self._target is not None and on_it and lasted < SHOT_MIN:
+            return  # the shot lasts its least
+        if best is not None:
+            if self._target is None or self._target[0] != best[0]:
+                self._set(best)
+            return
+        if not order:
+            return
+        if self._target is not None and on_it and not current_battle and lasted < SHOT_QUIET:
+            return
+        if self._target is not None and not current_battle and not on_it:
+            return
+        self._quiet_index %= len(order)
+        name = order[self._quiet_index]
+        self._quiet_index += 1
+        self._set((name, f'P{order.index(name) + 1}, no battle'))
+
+    def _set(self, target):
+        self._target, self._shot_since, self._presses = target, None, 0
+        log.info('auto director: to %s (%s)', target[0], target[1])
+
+    def _way(self, followed, target):
+        """(key, 'next' or 'previous') for the shorter way round, as far as the order is known."""
+        nxt, prev = self.pairs[self._pair]
+        ahead = self._steps(self._after, followed, target)
+        back = self._steps(self._before, followed, target)
+        if back is not None and (ahead is None or back < ahead):
+            return prev, 'previous'
+        return nxt, 'next'
+
+    @staticmethod
+    def _steps(links, start, target):
+        name, steps = start, 0
+        while name in links and steps < 40:
+            name, steps = links[name], steps + 1
+            if name == target:
+                return steps
+        return None

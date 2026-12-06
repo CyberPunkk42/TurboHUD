@@ -14,6 +14,7 @@ from pathlib import Path
 
 from turbohud import __version__
 from turbohud.core import stalls
+from turbohud.core.director import AutoDirector
 from turbohud.core.front import FrontWatch
 from turbohud.core.game_watch import GameWatch
 from turbohud.core.hud import (
@@ -109,6 +110,7 @@ START_TSU_LABEL = 'Start TSU with TurboHUD'  # the option, in the settings windo
 START_MESSAGE_LABEL = 'Say when TurboHUD starts'  # the option, in the settings window's Race tab
 HIDE_BEHIND_LABEL = 'Hide the HUD when TSU is not in front'  # the option, in the settings window's Race tab
 TYRE_WEAR_LABEL = 'Tire wear on the compound rings'
+AUTO_DIRECTOR_LABEL = 'Auto director: the camera follows the battles'  # the option, in the Race tab
 HIDE_TSU_HUD_LABEL = "Hide TSU's own HUD"  # the option, in the settings window's Race tab
 START_AT_LOGIN_LABEL = 'Start TurboHUD when I log in'  # the option, in the settings window's Race tab
 INSTALL_LABEL = 'Install TurboHUD…'  # the tray menu, for the built app run from elsewhere
@@ -906,6 +908,8 @@ def run(args, folder):
     session_presets = SessionPresets()  # the preset each kind of event loads this session
     # Presses Space once an event to hide TSU's own HUD (core.native_hud); only where the system can.
     native_hud = NativeHudHider(getattr(native, 'press_space', None), getattr(native, 'tsu_in_front', None))
+    # While spectating, turns TSU's camera to the battles with its own keys (core.director); where the system can.
+    director = AutoDirector(getattr(native, 'press_key', None), getattr(native, 'tsu_in_front', None))
     standings_room = StandingsRoom()  # what the Standings' optional columns need to know of the drivers
     if live is not None:
         from turbohud.core.battle import Battles
@@ -998,7 +1002,7 @@ def run(args, folder):
                 fastest_laps.reset()
             battle = windows.get('battle')
             watching_battles = battle is not None and battle.wanted
-            if not watching_battles:
+            if not watching_battles and not settings.auto_director:
                 battles.reset()
             watched = windows.get('watched')
             naming_watched = watched is not None and watched.wanted
@@ -1023,7 +1027,7 @@ def run(args, folder):
                 settings.radar_cockpit_only,
                 settings.nearby_short,
                 lead_changes if following else None,
-                battles if watching_battles else None,
+                battles if watching_battles or settings.auto_director else None,
                 watched_driver if naming_watched else None,
                 compass_sun=settings.compass_sun,
                 fastest_laps=fastest_laps if timing_fastest else None,
@@ -1694,6 +1698,20 @@ def run(args, folder):
                     ),
                 )
             )
+        if live is not None and director.available:
+            listed.append(
+                (
+                    'auto_director',
+                    AUTO_DIRECTOR_LABEL,
+                    settings.auto_director,
+                    (
+                        "While you spectate a race, TurboHUD turns TSU's camera to the closest battle, else"
+                        " through the field from the leader, pressing TSU's keys for the next car (only with"
+                        " TSU in front and its own HUD hidden); turn the camera yourself and it leaves it"
+                        ' alone for 30 seconds'
+                    ),
+                )
+            )
         if live is not None:  # TurboHUD reads TSU here, so it knows when the game quits
             listed.append(
                 (
@@ -1771,6 +1789,15 @@ def run(args, folder):
             install.set_start_at_login(where, True, program=sys.executable)
         save()
         log.info('start TSU with TurboHUD %s', 'on' if on else 'off')
+
+    def set_auto_director(on):
+        nonlocal settings
+        settings = replace(settings, auto_director=on)
+        show_option('auto_director', on)
+        if not on:
+            director.reset()
+        save()
+        log.info('auto director %s', 'on' if on else 'off')
 
     def set_hide_tsu_hud(on):
         nonlocal settings
@@ -2359,6 +2386,7 @@ def run(args, folder):
                 'quit_with_tsu': set_quit_with_tsu,
                 'start_tsu': set_start_tsu,
                 'hide_behind': set_hide_behind,
+                'auto_director': set_auto_director,
                 'hide_tsu_hud': set_hide_tsu_hud,
                 'start_message': set_start_message,
                 'start_at_login': set_start_at_login,
@@ -3459,6 +3487,7 @@ def run(args, folder):
             racing = snapshot.status == RACING
             moment = time.monotonic()
             native_hud.update(settings.hide_tsu_hud, snapshot.state, on_grid(snapshot, moment), moment)
+            director.update(settings.auto_director and racing, snapshot.state, battles, moment)
             due, fresh = pacer.due(snapshot.read_at, racing, time.monotonic())
             if not due:
                 return
