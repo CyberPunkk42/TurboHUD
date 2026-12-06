@@ -6,6 +6,7 @@ import math
 import time
 from dataclasses import dataclass, field, replace
 
+from turbohud.core import class_registry
 from turbohud.core.stalls import STALL, clock_text, slowest_parts
 
 MARGIN = 14  # space between the box's edge and the text, before scaling
@@ -265,6 +266,19 @@ def snug_width(lines, reserve, width, margin, measure):
     the user on 2026-11-13: the lap times' columns close to the names, after a field for a
     20-letter name (LAP_NAME_SHOWN), so the list keeps its width whoever joins."""
     return min(width, lines_width(list(lines) + list(reserve), measure) + 2 * margin)
+
+
+def drawn_width(lines, reserve, width, scale, measure):
+    """How wide a snug section's rows are drawn (draw_hud) in a box `width` wide: to just after its last
+    column, the room of a column the race does not have (unused_dropped) left out. A HUD style's panel
+    ends there, so a list whose race has no classes or clan tags shows no empty room at its right
+    (asked for by the user on 2026-12-06; in Classic that room is see-through)."""
+
+    def steady(text, size):
+        return measure(steady_text(text), size)
+
+    margin = round(MARGIN * scale)
+    return snug_width(lines, unused_dropped(lines, reserve), width, margin, steady)
 
 
 def middle_right(lines, width, margin, measure):
@@ -810,7 +824,32 @@ COLOUR_BLIND = {
     '#c77dff': '#cc79a7',  # purple: the fastest lap or sector of anyone
     '#c9a227': '#d55e00',  # dark yellow: a sector slower than your best
     '#ffe14d': '#f0e442',  # yellow: lifting, half a bar, less downforce
+    # The HUD styles' accents (turbohud.core.styles, asked for by the user on 2026-12-06): Broadcast's red
+    # strip behind a heading and on a banner to the palette's blue, which white text reads on, and
+    # Minimal's yellow line to its yellow. Cockpit's blue stays.
+    '#e10600': '#0072b2',
+    '#ffd23f': '#f0e442',
 }
+# The car classes' colours (class_registry, the Standings' class lines, names and strips): each category's
+# to an Okabe-Ito colour of its own (asked for by the user on 2026-12-06), so GT3's blue and GT4's red, or
+# the Formula red and the Touring green, stay apart; the Custom grey stays. Their paler kind too (a class
+# known from a driver's car, class_registry.paler).
+CLASS_COLOUR_BLIND = {
+    class_registry.PROTOTYPE.color: '#cc79a7',  # purple to reddish purple
+    class_registry.GT.color: '#56b4e9',  # blue to sky blue
+    class_registry.FORMULA.color: '#d55e00',  # red to vermillion
+    class_registry.TOURING.color: '#009e73',  # green to bluish green
+    class_registry.STOCK.color: '#e69f00',  # orange to orange
+    class_registry.RALLY.color: '#f0e442',  # brown to yellow
+    class_registry.ONE_MAKE.color: '#0072b2',  # gold to blue
+}
+COLOUR_BLIND.update({colour.lower(): blind for colour, blind in CLASS_COLOUR_BLIND.items()})
+COLOUR_BLIND.update(
+    {
+        class_registry.paler(colour).lower(): class_registry.paler(blind)
+        for colour, blind in CLASS_COLOUR_BLIND.items()
+    }
+)
 # TSU's own colours (asked for by the user on 2026-11-21, read from a screenshot of TSU's HUD): each value
 # has its colour, whatever is left of it: health red, tires teal, fuel olive yellow. With Legacy colours on,
 # the car sections' bars are in these.
@@ -940,6 +979,8 @@ CLOCK_SECTIONS = (
 def base_size(section, scale, measure):
     """(width, height) of a section at scale 1 of its own: as wide as its usual content
     (the first sample, and its pedal bars) and as tall as its tallest."""
+    if section.layout in GAUGE_LAYOUTS:
+        return gauges_size(section.samples[0], scale, measure, section.layout == GAUGES_STACKED)
     if section.bar:
         return round(section.bar[0] * scale), round(section.bar[1] * scale)
     sizes = [content_size(rows, scale, measure, section.spacing) for rows in section.samples]
@@ -947,6 +988,131 @@ def base_size(section, scale, measure):
     below = (level_space(scale) if section.level else 0) + (steer_space(scale) if section.steer else 0)
     height = max(h for _w, h in sizes) + below
     return sizes[0][0] + extra + end_room(section, height), height
+
+
+# The Cockpit style's Car status (turbohud.core.styles, asked for by the user on 2026-12-06, from the
+# concept): one panel holding a gauge for each row, side by side (GAUGES_LAYOUT) or, with the option
+# "Car status gauges one under another", one under another (GAUGES_STACKED). A gauge is a ring for the
+# row's bar with its value inside; side by side its name and note go below the ring, one under another at
+# its right. Its rows come laid out (styles.laid_out): the name as `text`, the value as `right`, the note
+# as `tail`, the bar as `level`. Sized here, so its box fits, drags and takes a text size as any section.
+GAUGES_LAYOUT = 'cockpit-gauges'
+GAUGES_STACKED = 'cockpit-gauges-stacked'
+GAUGE_LAYOUTS = (GAUGES_LAYOUT, GAUGES_STACKED)
+GAUGE_RING = 3.0  # the ring's width across side by side, in medium text sizes
+GAUGE_RING_STACKED = 2.4  # one under another
+GAUGE_STROKE = 0.1  # its line, as a share of its width across
+GAUGE_VALUE = 0.72  # the value inside it, in medium text sizes (smaller where it would not fit)
+GAUGE_PAD = 10  # round a gauge in the panel, at scale 1
+GAUGE_GAP = 5  # between a gauge's ring and its name
+GAUGE_LINE = 1.3  # a line of the name or note, in small text sizes
+
+
+@dataclass(frozen=True)
+class GaugeBox:
+    """Where a gauge's parts go, from its own top left in the panel; every gauge has the same."""
+
+    width: float
+    height: float
+    ring: float  # the ring's width across
+    ring_left: float
+    ring_top: float
+    text_left: float | None  # one under another: where the name and note begin; side by side None, centred
+    label_baseline: float  # the name's (one under another: where there is no note)
+    note_baseline: float  # the note's
+    value_size: int
+    label_size: int
+    line: float  # from the name's baseline to the note's
+    stacked: bool
+
+
+def _gauge_measures(scale, stacked):
+    sizes = Sizes.for_scale(scale)
+    ring = round((GAUGE_RING_STACKED if stacked else GAUGE_RING) * sizes.medium)
+    pad, gap = max(2, round(GAUGE_PAD * scale)), max(1, round(GAUGE_GAP * scale))
+    return sizes, ring, pad, gap, GAUGE_LINE * sizes.small
+
+
+def gauge_box(rows, scale, measure, stacked=False):
+    """The GaugeBox of each gauge of `rows` (the widest name or note sets their width)."""
+    sizes, ring, pad, gap, line = _gauge_measures(scale, stacked)
+    value_size = max(6, round(GAUGE_VALUE * sizes.medium))
+    widest = max(
+        (
+            measure(steady_text(text), sizes.small)
+            for row in rows
+            for text in (row.text, row.tail.strip())
+            if text
+        ),
+        default=0,
+    )
+    if stacked:
+        height = 2 * pad + ring
+        middle = pad + ring / 2 + sizes.small * 0.35  # a single line's baseline, level with the ring's middle
+        return GaugeBox(
+            2 * pad + ring + 2 * gap + widest,
+            height,
+            ring,
+            pad,
+            pad,
+            pad + ring + 2 * gap,
+            middle,
+            middle + line / 2,
+            value_size,
+            sizes.small,
+            line,
+            True,
+        )
+    label_baseline = pad + ring + gap + sizes.small
+    return GaugeBox(
+        max(ring, widest) + 2 * pad,
+        _across_height(rows, scale),
+        ring,
+        None,
+        pad,
+        None,
+        label_baseline,
+        label_baseline + line,
+        value_size,
+        sizes.small,
+        line,
+        False,
+    )
+
+
+def _across_height(rows, scale):
+    _sizes, ring, pad, gap, line = _gauge_measures(scale, False)
+    lines = 2 if any(row.tail.strip() for row in rows) else 1
+    return round(2 * pad + ring + gap + lines * line)
+
+
+def gauges_height(rows, scale, stacked=False):
+    """How tall the panel of gauges for `rows` is: one gauge's height side by side, all of theirs one
+    under another."""
+    if stacked:
+        _sizes, ring, pad, _gap, _line = _gauge_measures(scale, True)
+        return round(max(1, len(rows)) * (2 * pad + ring))
+    return _across_height(rows, scale)
+
+
+def gauges_size(rows, scale, measure, stacked=False):
+    """(width, height) of the panel of gauges for `rows`."""
+    if not rows:
+        return 1, 1
+    box = gauge_box(rows, scale, measure, stacked)
+    if stacked:
+        return round(box.width), round(len(rows) * box.height)
+    return round(len(rows) * box.width), round(box.height)
+
+
+def gauge_places(count, box, width=None, centred=False):
+    """The top left of each of `count` gauges (GaugeBox `box`) in a box `width` wide: side by side or one
+    under another from the top left, or in the middle across with `centred` (its Mid text)."""
+    whole = box.width if box.stacked else count * box.width
+    left = max(0.0, (width - whole) / 2) if centred and width is not None else 0.0
+    if box.stacked:
+        return [(left, index * box.height) for index in range(count)]
+    return [(left + index * box.width, 0.0) for index in range(count)]
 
 
 def end_room(section, height):
@@ -1149,6 +1315,8 @@ def _text_ink_span(section, scale, ink):
 
 def tight_height(section, scale, ink):
     """A text section's normal height: its box fits closely round its content."""
+    if section.layout in GAUGE_LAYOUTS:
+        return gauges_height(section.samples[0], scale, section.layout == GAUGES_STACKED)
     top, bottom = ink_span(section, scale, ink)
     return round(bottom - top + 2 * max(1, round(TIGHT_PAD * scale)))
 
@@ -1177,12 +1345,13 @@ def fitted_scale(section, height, scale, ink, width=None, rows=(), measure=None)
     return scale
 
 
-def tint_height(section, rows, height, scale, ink):
+def tint_height(section, rows, height, scale, ink, follow=False):
     """How far down from the top of a box `height` tall the tint goes behind `rows` drawn at `scale`:
     for a section whose tint follows its rows (Section.tint_to_rows: Car status, asked for by the user
     on 2026-11-20), just below the last row where it shows fewer rows than its sample, so the empty
-    room below is see-through; else the whole box."""
-    if not section.tint_to_rows or not rows or len(rows) >= len(section.samples[0]):
+    room below is see-through; else the whole box. With `follow`, any section's (a HUD style's panel
+    behind the standings with fewer drivers than its box holds, asked for by the user on 2026-12-06)."""
+    if not (section.tint_to_rows or follow) or not rows or len(rows) >= len(section.samples[0]):
         return height
     _top, bottom = ink_span(replace(section, samples=(tuple(rows),)), scale, ink)
     if rows[-1].level:  # down to the bottom of its bar

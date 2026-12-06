@@ -50,6 +50,8 @@ from turbohud.core.hud import (
     BANNER_SHADE,
     COLOUR_BLIND,
     FONT_SIZES,
+    GAUGE_LAYOUTS,
+    GAUGES_STACKED,
     LEADER_GREY,
     MARGIN,
     SPACINGS,
@@ -65,10 +67,14 @@ from turbohud.core.hud import (
     content_shift,
     content_size,
     drawn_scale,
+    drawn_width,
     end_room,
     fitting_scale,
     font_for_height,
     font_scale,
+    gauge_box,
+    gauge_places,
+    gauges_size,
     group_tint_boxes,
     has_tint,
     help_lines,
@@ -102,6 +108,7 @@ from turbohud.core.race import (
     RadarView,
     radar_arrow,
     radar_car_size,
+    radar_class_colour,
     radar_edge_blips,
     rev_lights,
 )
@@ -126,11 +133,13 @@ from turbohud.hud.painter import (
     AHEAD_COLOR,
     BEHIND_COLOR,
     DRAFT_COLOR,
+    GAUGE_LINE_COLOUR,
     LIFT_COLOR,
     cap_height,
     colours,
     draw_bars,
     draw_delta_bar,
+    draw_gauge,
     draw_hud,
     draw_level,
     draw_rev_dots,
@@ -443,6 +452,8 @@ class SectionWindow(QWidget):
         self.asked_size = None
         self.group = ''  # sections of the same group move together (move mode)
         self.text_centred = False  # its text in the middle of its box (an option)
+        # Car status in the Cockpit style: its gauges one under another (Settings.gauges_stacked)
+        self.gauges_stacked = False
         self.delta_view = None  # the delta bar's content (a DeltaBarView)
         self.banner = None  # the race leader banner's core.leader.Banner while it shows
         self.preview_winner = False  # move mode shows the race winner's banner (the panel's 🏁)
@@ -514,7 +525,7 @@ class SectionWindow(QWidget):
     @property
     def measure(self):
         """text_width in this section's font, for turbohud.core.hud's `measure`."""
-        return measures(self.family)[0]
+        return measures(self.family, self.style.text == 'plain')[0]
 
     @property
     def ink(self):
@@ -530,7 +541,10 @@ class SectionWindow(QWidget):
     def laid(self):
         """Its section as its HUD style lays it out (core.styles.laid_out): what its box is sized and
         drawn by. `section` stays the app's, as the race and the options make it."""
-        return laid_out(self.section, layout_of(self.style.name, self.section.name, self.text_centred))
+        return laid_out(
+            self.section,
+            layout_of(self.style.name, self.section.name, self.text_centred, self.gauges_stacked),
+        )
 
     @property
     def family(self):
@@ -900,6 +914,9 @@ class SectionWindow(QWidget):
                 replace(row, level=legacy_bar(row.level, row.level[2])) if len(row.level) > 2 else row
                 for row in rows
             ]
+        if section.layout in GAUGE_LAYOUTS:  # the Cockpit Car status: a panel of gauges
+            self._paint_gauges(painter, rows, section)
+            return
         painter.save()  # the race leader banner fades as a whole: restored at the end
         winner = False
         if section.banner and self.locked and self.banner is not None:
@@ -948,13 +965,24 @@ class SectionWindow(QWidget):
             if self.opacity is not None and not section.banner:
                 self._paint_blue_frame(painter, scale)  # the blue flag too (turbohud.core.flagstack)
         elif style.panel and rows:  # a HUD style's panel: always, also in move mode, to see it
-            self._paint_panel(painter, tint_height(section, rows, self.height(), scale, text_ink))
+            panel_width = self.width()
+            if section.snug and not (self.text_centred and text_can_centre(section)):
+                # Only as wide as its columns are drawn (hud.drawn_width): no empty room at the right.
+                reserve = (
+                    hud_lines(steady_rows(section.samples[0]), scale, section.spacing) if self.rows else ()
+                )
+                lines = hud_lines(rows, scale, section.spacing)
+                panel_width = min(
+                    panel_width, drawn_width(lines, reserve, self.width() - inset, scale, text_advance)
+                )
+            panel_height = tint_height(section, rows, self.height(), scale, text_ink, follow=section.snug)
+            self._paint_panel(painter, panel_height, panel_width)
             if style.header and has_heading(rows):
-                self._paint_header(painter, rows, scale, down)
+                self._paint_header(painter, rows, scale, down, panel_width)
                 heading = rows[0]  # white on the strip, its accent colour would not read there
                 rows = [replace(heading, color='text', middle_color='text', right_color='text'), *rows[1:]]
             if style.name == 'broadcast':
-                self._paint_row_marks(painter, rows, scale, down)
+                self._paint_row_marks(painter, rows, scale, down, panel_width)
         elif self.locked and self.backdrop and rows and own_tint:
             # Car status: to just below its last row where the event has fewer (Section.tint_to_rows).
             self._paint_backdrop(painter, height=tint_height(section, rows, self.height(), scale, text_ink))
@@ -1083,11 +1111,12 @@ class SectionWindow(QWidget):
             box.setHeight(min(height, box.height()))
         painter.drawRoundedRect(box, 6, 6)
 
-    def _paint_panel(self, painter, height=None):
+    def _paint_panel(self, painter, height=None, width=None):
         """A HUD style's panel behind the whole section (turbohud.core.styles): its colour, corners
-        and edge. height: only that much of it from the top, as the tint (hud.tint_height)."""
+        and edge. height: only that much of it from the top, as the tint (hud.tint_height); width: only
+        that much from the left (a snug list's columns, hud.drawn_width)."""
         style = self.style
-        box = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+        box = QRectF(0, 0, width or self.width(), self.height()).adjusted(0.5, 0.5, -0.5, -0.5)
         if height is not None:
             box.setHeight(min(height, box.height()))
         radius = min(style.radius, box.height() / 2)
@@ -1095,7 +1124,7 @@ class SectionWindow(QWidget):
         painter.setBrush(QColor(*style.panel))
         painter.drawRoundedRect(box, radius, radius)
 
-    def _paint_header(self, painter, rows, scale, down):
+    def _paint_header(self, painter, rows, scale, down, width=None):
         """The Broadcast style's accent strip behind a section's heading: its first row where that is a
         heading over more rows (styles.has_heading), from the top to halfway to the next row."""
         lines = hud_lines(rows, scale, self.section.spacing)
@@ -1105,11 +1134,49 @@ class SectionWindow(QWidget):
         style = self.style
         outline = QPainterPath()
         radius = min(style.radius, self.height() / 2)
-        outline.addRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), radius, radius)
+        width = width or self.width()
+        outline.addRoundedRect(
+            QRectF(0, 0, width, self.height()).adjusted(0.5, 0.5, -0.5, -0.5), radius, radius
+        )
         painter.save()
         painter.setClipPath(outline)
-        painter.fillRect(QRectF(0, 0, self.width(), min(bottom, self.height())), QColor(style.accent))
+        painter.fillRect(QRectF(0, 0, width, min(bottom, self.height())), QColor(shaded(style.accent)))
         painter.restore()
+
+    def _paint_gauges(self, painter, rows, section):
+        """The Cockpit Car status (hud.gauges_size): one panel with a gauge for each row the event has,
+        side by side or one under another, from the top left or in the middle with Mid text; sized as the
+        sample sizes them, smaller where the box is smaller, a thin line between two gauges."""
+        if not rows:
+            return
+        stacked = section.layout == GAUGES_STACKED
+        scale = font_scale(self.font) if self.font is not None else self.theme.scale
+        width, height = gauges_size(section.samples[0], scale, text_width, stacked)
+        shrink = min(1.0, self.width() / width if width else 1.0, self.height() / height if height else 1.0)
+        if 0 < shrink < 1:
+            scale *= shrink
+        box = gauge_box(section.samples[0], scale, text_width, stacked)
+        places = gauge_places(len(rows), box, self.width(), self.text_centred)
+        style = self.style
+        left, top = places[0]
+        right, bottom = places[-1][0] + box.width, places[-1][1] + box.height
+        panel = QRectF(left, top, right - left, bottom - top).adjusted(0.5, 0.5, -0.5, -0.5)
+        radius = min(style.radius, panel.height() / 2, panel.width() / 2)
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setPen(QPen(QColor(*style.edge), 1) if style.edge else Qt.NoPen)
+        painter.setBrush(QColor(*style.panel))
+        painter.drawRoundedRect(panel, radius, radius)
+        painter.setPen(QPen(QColor(*GAUGE_LINE_COLOUR), 1))
+        inset = box.ring_top
+        for x, y in places[1:]:
+            if stacked:
+                painter.drawLine(QPointF(x + inset, y), QPointF(x + box.width - inset, y))
+            else:
+                painter.drawLine(QPointF(x, y + inset), QPointF(x, y + box.height - inset))
+        painter.restore()
+        for (x, y), row in zip(places, rows):
+            draw_gauge(painter, x, y, box, row, self.theme)
 
     def _paint_rev_dots(self, painter, rows, scale):
         """The Minimal speed's rev lights: round lights in the row above the gear (styles.SPEED_DOTS_ROW),
@@ -1126,7 +1193,7 @@ class SectionWindow(QWidget):
             painter, QRectF((self.width() - span) / 2, top, span, cap_height(line.size)), level.colours
         )
 
-    def _paint_row_marks(self, painter, rows, scale, down):
+    def _paint_row_marks(self, painter, rows, scale, down, width=None):
         """The Broadcast style's marks on a list: a faint line between its rows, the player's own row
         lit, and each driver's class colour as a strip at the left (Row.own, Row.class_color)."""
         if len(rows) < 3:
@@ -1134,16 +1201,17 @@ class SectionWindow(QWidget):
         lines = hud_lines(rows, scale, self.section.spacing)
         bands = row_bands(lines, cap_height)
         strip = max(3.0, 4 * scale)
+        width = width or self.width()
         painter.save()
         painter.setPen(Qt.NoPen)
         for index, (row, (top, bottom)) in enumerate(zip(rows, bands)):
             top, bottom = top + down, bottom + down
             if row.own:
-                painter.fillRect(QRectF(0, top, self.width(), bottom - top), QColor(*OWN_ROW))
+                painter.fillRect(QRectF(0, top, width, bottom - top), QColor(*OWN_ROW))
             if row.class_color:
                 painter.fillRect(QRectF(0, top, strip, bottom - top), QColor(shaded(row.class_color)))
             if index:
-                painter.fillRect(QRectF(0, top, self.width(), 1), QColor(*ROW_LINE))
+                painter.fillRect(QRectF(0, top, width, 1), QColor(*ROW_LINE))
         painter.restore()
 
     def _paint_shade(self, painter):
@@ -1173,7 +1241,7 @@ class SectionWindow(QWidget):
             painter.setBrush(QColor(*style.panel))
             painter.drawRoundedRect(box, style.radius, style.radius)
             block = max(4.0, box.height() * BANNER_BLOCK)
-            painter.fillRect(QRectF(0, 0, block, box.height()), QColor(style.accent))
+            painter.fillRect(QRectF(0, 0, block, box.height()), QColor(shaded(style.accent)))
         elif style.name == 'cockpit':
             radius = box.height() / 2
             painter.setPen(QPen(QColor(*style.edge), 1) if style.edge else Qt.NoPen)
@@ -1181,14 +1249,14 @@ class SectionWindow(QWidget):
             painter.drawRoundedRect(box.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius)
             dot = box.height() * 0.12
             painter.setPen(Qt.NoPen)
-            painter.setBrush(QColor(style.accent))
+            painter.setBrush(QColor(shaded(style.accent)))
             painter.drawEllipse(QPointF(radius * 0.8, box.center().y()), dot, dot)
         else:  # Minimal: only a short accent line under the text
             thick = max(2.0, box.height() * 0.05)
             width = box.width() * 0.3
             painter.fillRect(
                 QRectF((box.width() - width) / 2, box.height() - thick - 1, width, thick),
-                QColor(style.accent),
+                QColor(shaded(style.accent)),
             )
 
     def _paint_winner(self, painter, flag_width):
@@ -1429,6 +1497,9 @@ class SectionWindow(QWidget):
             painter.drawPolygon(QPolygonF([QPointF(*point) for point in points]))
             painter.restore()
 
+        def class_colour(blip):  # its class's colour, in colour-blind colours where chosen
+            return radar_class_colour(blip.class_color, self.colour_blind)
+
         for blip in view.blips:
             if abs(blip.ahead) > view.view:
                 continue  # an arrow at the edge, drawn last (edge)
@@ -1437,7 +1508,7 @@ class SectionWindow(QWidget):
                 car(blip.ahead, blip.side, blip.angle, color)
             else:
                 # Another class: filled in its class's colour, the warning (red, yellow) as its outline.
-                car(blip.ahead, blip.side, blip.angle, blip.class_color)
+                car(blip.ahead, blip.side, blip.angle, class_colour(blip))
                 if color != RADAR_OTHER:
                     painter.save()
                     painter.translate(centre.x() + blip.side * per_unit, centre.y() - blip.ahead * per_unit)
@@ -1460,7 +1531,7 @@ class SectionWindow(QWidget):
         car(0.0, 0.0, 0.0, RADAR_ME)
         painter.setClipping(False)
         for blip in radar_edge_blips(view):  # behind, beyond the radar's reach: an arrow at its edge
-            color = blip.class_color or blip_color(blip)  # another class: its colour
+            color = class_colour(blip) or blip_color(blip)  # another class: its colour
             edge(blip, RADAR_ARROW_OTHER if color == RADAR_OTHER else color)
         painter.setOpacity(1.0)
         if not self.locked:

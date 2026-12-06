@@ -16,7 +16,7 @@ fonts ship in assets/fonts. Drawing is in turbohud.overlay (painter.styled); thi
 import functools
 from dataclasses import dataclass, replace
 
-from turbohud.core.hud import Row
+from turbohud.core.hud import GAUGE_LAYOUTS, GAUGES_LAYOUT, GAUGES_STACKED, Row
 
 CLASSIC = 'classic'
 
@@ -153,18 +153,27 @@ def card_track(width, height):
 # The section's samples are laid out the same way (laid_out), so its box is sized for the layout.
 MINIMAL_STATUS = 'minimal-status'  # Car status: the name and value on a line, its thin bar, the note below
 MINIMAL_SPEED = 'minimal-speed'  # the speed: the rev lights as dots above the gear
-LAYOUTS = {('minimal', 'carstatus'): MINIMAL_STATUS, ('minimal', 'speed'): MINIMAL_SPEED}
+COCKPIT_GAUGES = GAUGES_LAYOUT  # Car status: a panel of ring gauges side by side (hud.gauges_size)
+COCKPIT_GAUGES_STACKED = GAUGES_STACKED  # ... one under another (the option, Settings.gauges_stacked)
+LAYOUTS = {
+    ('minimal', 'carstatus'): MINIMAL_STATUS,
+    ('minimal', 'speed'): MINIMAL_SPEED,
+    ('cockpit', 'carstatus'): COCKPIT_GAUGES,
+}
 
 
 CENTRED_AS_THEY_COME = (MINIMAL_STATUS,)  # with Mid text on, these keep their rows as they come
 
 
-def layout_of(style_name, section_name, centred=False):
+def layout_of(style_name, section_name, centred=False, stacked=False):
     """The layout a section is laid out in by a style: one of LAYOUTS, or '' as its rows come. With
     `centred` (its Mid text), a layout whose rows span the box (the Minimal Car status, a name at the
-    left and its value at the right) keeps the rows as they come, so Mid text centres them as before."""
+    left and its value at the right) keeps the rows as they come, so Mid text centres them as before.
+    With `stacked` (Settings.gauges_stacked), the Cockpit gauges one under another."""
     layout = LAYOUTS.get((style_name, section_name), '')
-    return '' if centred and layout in CENTRED_AS_THEY_COME else layout
+    if centred and layout in CENTRED_AS_THEY_COME:
+        return ''
+    return COCKPIT_GAUGES_STACKED if stacked and layout == COCKPIT_GAUGES else layout
 
 
 def laid_out_rows(rows, layout):
@@ -173,6 +182,8 @@ def laid_out_rows(rows, layout):
         return [laid for row in rows for laid in _status_rows(row)]
     if layout == MINIMAL_SPEED:
         return _speed_rows(rows)
+    if layout in GAUGE_LAYOUTS:
+        return [_gauge_row(row) for row in rows]
     return list(rows)
 
 
@@ -209,6 +220,29 @@ def _status_rows(row):
         return [head]
     colour = row.tail_color if row.tail else row.color
     return [head, Row('', 'small', right=note, right_color=colour)]
+
+
+def _gauge_row(row):
+    """A Car status row as a Cockpit gauge card: its name as the text, its value at the right in the
+    row's colour (inside the ring), what follows the value as the tail in its own colour (the note
+    under the name), its bar kept (the ring). 'Health 78%' + '  less downforce' -> 'Health', '78%',
+    'less downforce'."""
+    name, _space, rest = row.text.partition(' ')
+    value, _gap, after = rest.partition('  ')
+    note = (after + row.tail).strip()
+    value = value.strip()
+    if not row.level and ' ' in value:  # no ring (fuel to finish): the number big, its unit below
+        value, _space, unit = value.partition(' ')
+        note = f'{unit} {note}'.strip()
+    return replace(
+        row,
+        text=name,
+        color='text',
+        right=value,
+        right_color=row.color,
+        tail=note,
+        tail_color=row.tail_color if row.tail else row.color,
+    )
 
 
 SPEED_DOTS_ROW = Row(' ', 'small', centred=True)  # the room for the Minimal speed's rev lights

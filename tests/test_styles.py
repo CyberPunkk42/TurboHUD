@@ -234,6 +234,99 @@ class LayoutTests(unittest.TestCase):
         single = preview_sections(assets)['laptimes'][1:]
         self.assertEqual({row.class_color for row in single}, {''})
 
+    def test_cockpit_car_status_as_gauge_cards_keeps_each_rows_value_colour_note_and_bar(self):
+        from turbohud.core.hud import Row
+
+        self.assertEqual(styles.layout_of('cockpit', 'carstatus'), styles.COCKPIT_GAUGES)
+        rows = [
+            Row(
+                'Health 78%',
+                'medium',
+                'lift',
+                tail='  less downforce',
+                tail_color='lift',
+                level=(0.78, 'lift', 'health'),
+            ),
+            Row(
+                'Fuel 62.0%',
+                'medium',
+                tail='  ~9.9 laps  +0.07%',
+                tail_color='ahead',
+                level=(0.62, 'ahead', 'fuel'),
+            ),
+            Row('Finish +4.8 laps', 'medium', 'ahead'),
+        ]
+        cards = [
+            (r.text, r.right, r.right_color, r.tail, r.tail_color, r.level)
+            for r in styles.laid_out_rows(rows, styles.COCKPIT_GAUGES)
+        ]
+        self.assertEqual(
+            cards,
+            [
+                ('Health', '78%', 'lift', 'less downforce', 'lift', (0.78, 'lift', 'health')),
+                ('Fuel', '62.0%', 'text', '~9.9 laps  +0.07%', 'ahead', (0.62, 'ahead', 'fuel')),
+                ('Finish', '+4.8', 'ahead', 'laps', 'ahead', ()),  # no ring: the number big, its unit below
+            ],
+        )
+
+    def test_gauges_size_their_panel_side_by_side_or_one_under_another_and_take_a_text_size(self):
+        from turbohud.core.hud import font_for_height, gauge_box, gauge_places, text_box
+
+        def measure(text, size):
+            return len(text) * size * 0.6
+
+        def ink(text, size):
+            return size * 0.75, size * 0.2
+
+        across = styles.laid_out(self.section('carstatus'), styles.COCKPIT_GAUGES)
+        stacked = styles.laid_out(self.section('carstatus'), styles.COCKPIT_GAUGES_STACKED)
+        for section in (across, stacked):
+            small = text_box(section, (0, 0, 0, 0), 14, measure, ink)
+            big = text_box(section, (0, 0, 0, 0), 28, measure, ink)
+            self.assertGreater(big[2], small[2])
+            self.assertGreater(big[3], small[3])
+            self.assertEqual(font_for_height(section, big[3], ink), 28)  # a drag to that height: that size
+        wide = text_box(across, (0, 0, 0, 0), 18, measure, ink)
+        tall = text_box(stacked, (0, 0, 0, 0), 18, measure, ink)
+        self.assertGreater(wide[2], 2 * wide[3])  # four gauges side by side: wide, not tall
+        self.assertGreater(tall[3], tall[2])  # one under another: tall
+        box = gauge_box(across.samples[0], 1.0, measure)
+        self.assertEqual(gauge_places(2, box), [(0.0, 0.0), (box.width, 0.0)])
+        middle = (500 - 2 * box.width) / 2
+        self.assertEqual(gauge_places(2, box, 500, centred=True), [(middle, 0.0), (middle + box.width, 0.0)])
+        box = gauge_box(stacked.samples[0], 1.0, measure, stacked=True)
+        self.assertEqual(gauge_places(3, box), [(0.0, 0.0), (0.0, box.height), (0.0, 2 * box.height)])
+
+    def test_one_under_another_only_for_the_cockpit_car_status(self):
+        from turbohud.core.hud import Row
+
+        self.assertEqual(
+            styles.layout_of('cockpit', 'carstatus', stacked=True), styles.COCKPIT_GAUGES_STACKED
+        )
+        self.assertEqual(styles.layout_of('minimal', 'carstatus', stacked=True), styles.MINIMAL_STATUS)
+        self.assertEqual(styles.layout_of('classic', 'carstatus', stacked=True), '')
+        rows = styles.laid_out_rows(
+            [Row('Tires 62%', 'medium', level=(0.62, 'ahead', 'tires'))], styles.COCKPIT_GAUGES_STACKED
+        )
+        self.assertEqual(
+            (rows[0].text, rows[0].right, rows[0].level), ('Tires', '62%', (0.62, 'ahead', 'tires'))
+        )
+
+    def test_the_option_is_off_by_default_and_kept_in_the_settings(self):
+        import json
+        import tempfile
+        from pathlib import Path
+
+        from turbohud.core import settings as s
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'settings.json'
+            self.assertFalse(s.load_settings(path).gauges_stacked)
+            s.save_settings(path, s.Settings(gauges_stacked=True))
+            self.assertTrue(s.load_settings(path).gauges_stacked)
+            path.write_text(json.dumps({'gauges_stacked': 1}))
+            self.assertFalse(s.load_settings(path).gauges_stacked)
+
 
 class SavedStyleTests(unittest.TestCase):
     def setUp(self):
@@ -424,6 +517,97 @@ class DrawnStyleTests(unittest.TestCase):
         ]
         self.assertTrue(lit)  # green lights at the top, above the gear
 
+    def test_a_panel_ends_where_the_standings_columns_end_without_classes_or_tags(self):
+        from dataclasses import replace
+
+        from turbohud.core.hud import text_box
+
+        for style in ('broadcast', 'cockpit'):
+            window = self.window('laptimes', own=style)
+            sample = window.laid.samples[0]
+            self.assertTrue(any(row.overall for row in sample))  # made room for the overall place
+            window.setGeometry(*text_box(window.laid, (0, 0, 0, 0), 16, window.measure, window.ink))
+            middle = window.height() // 2
+
+            def panel_end(rows, window=window, middle=middle):
+                window.show_content(rows)
+                image = self.image(window)
+                return max(x for x in range(image.width()) if image.pixelColor(x, middle).alpha() > 0)
+
+            full = panel_end(list(sample))  # with classes and tags: to about the box's right edge
+            self.assertGreaterEqual(full, window.width() - 3, style)  # plain text: no outline's room past it
+            bare = panel_end([replace(row, overall='', tag='') for row in sample])  # a race without them
+            self.assertLess(bare, full - 40, style)  # their room not left empty at the right
+            window.show_content(list(sample)[:5])  # fewer drivers than the box holds: no panel below them
+            image = self.image(window)
+            self.assertGreater(image.pixelColor(20, 5).alpha(), 0, style)
+            self.assertEqual(image.pixelColor(20, image.height() - 5).alpha(), 0, style)
+
+    def test_colour_blind_colours_turn_the_broadcast_red_blue(self):
+        from turbohud.core.hud import COLOUR_BLIND, Row
+
+        rows = [Row('Driver', 'small', 'accent')] + [Row(f'{i}. A driver', 'small') for i in (1, 2, 3)]
+        red, blue = (225, 6, 0), tuple(int(COLOUR_BLIND['#e10600'][i : i + 2], 16) for i in (1, 3, 5))
+        for colour_blind, shown, gone in ((False, red, blue), (True, blue, red)):
+            window = self.window('times', own='broadcast', size=(300, 130))
+            window.colour_blind = colour_blind
+            window.show_content(rows)
+            image = self.image(window)
+            strip = {image.pixelColor(x, 3).getRgb()[:3] for x in range(image.width())}
+            self.assertIn(shown, strip)
+            self.assertNotIn(gone, strip)
+        self.assertEqual(COLOUR_BLIND['#ffd23f'], '#f0e442')  # Minimal's line: the palette's yellow
+
+    def test_colour_blind_colours_turn_the_class_lines_and_strips(self):
+        from turbohud.core import class_registry
+        from turbohud.core.hud import COLOUR_BLIND, Row, shade
+
+        gt3, gt4 = class_registry.class_colors({'GT3', 'GT4'}).values()
+        blind = {shade(gt3, COLOUR_BLIND), shade(gt4, COLOUR_BLIND)}
+        self.assertEqual(len(blind), 2)  # still apart
+        self.assertNotIn(gt3.lower(), blind)
+        self.assertEqual(
+            shade(class_registry.paler(gt4), COLOUR_BLIND), class_registry.paler(shade(gt4, COLOUR_BLIND))
+        )
+        rows = [Row('Driver', 'small', 'accent')]
+        rows += [Row('1. A driver', 'small', class_color=gt3)]
+        rows += [Row('2. A driver', 'small', class_color=gt4, rule='GT4', rule_color=gt4)]
+        rows += [Row('3. A driver', 'small', class_color=gt4)]
+
+        def rgb(colour):
+            return tuple(int(colour[i : i + 2], 16) for i in (1, 3, 5))
+
+        for style in ('classic', 'broadcast'):
+            for colour_blind in (False, True):
+                window = self.window('times', own=style, size=(300, 130))
+                window.colour_blind = colour_blind
+                window.show_content(rows)
+                image = self.image(window)
+                seen = {
+                    image.pixelColor(x, y).getRgb()[:3]
+                    for x in range(image.width())
+                    for y in range(image.height())
+                }
+                wanted = shade(gt4, COLOUR_BLIND) if colour_blind else gt4
+                other = gt4 if colour_blind else shade(gt4, COLOUR_BLIND)
+
+                def near(colour, seen=seen):
+                    return any(max(abs(a - b) for a, b in zip(rgb(colour), pixel)) <= 3 for pixel in seen)
+
+                self.assertTrue(near(wanted), (style, colour_blind))  # the GT4 line (and strip) in it
+                self.assertFalse(near(other), (style, colour_blind))
+
+    def test_the_radars_class_colours_turn_apart_in_colour_blind_colours(self):
+        from turbohud.core import race
+        from turbohud.core.hud import COLOUR_BLIND, shade
+
+        blind = [race.radar_class_colour(c, True) for c in race.RADAR_CLASS_COLORS]
+        self.assertEqual(len(set(blind)), len(blind))  # all apart
+        warnings = {shade(c, COLOUR_BLIND) for c in ('#ff6b6b', '#ffe14d')}
+        self.assertFalse(set(blind) & warnings)  # and apart from the warnings
+        self.assertEqual(race.radar_class_colour('#4c8dff', False), '#4c8dff')
+        self.assertIsNone(race.radar_class_colour(None, True))
+
     def test_the_broadcast_list_lights_your_row_and_marks_each_class(self):
         from turbohud.core.hud import Row
 
@@ -440,6 +624,50 @@ class DrawnStyleTests(unittest.TestCase):
         self.assertLess(len(lit), image.height() / 3)  # only yours
         self.assertIn((47, 123, 255), strip)  # the others' class, blue
         self.assertIn((229, 72, 77), strip)  # yours, red
+
+    def test_one_under_another_the_window_draws_one_panel_with_a_gauge_per_row(self):
+        from turbohud.core.hud import Row, text_box
+
+        window = self.window('carstatus', own='cockpit')
+        window.font = 18
+        window.gauges_stacked = True
+        window.setGeometry(*text_box(window.laid, (0, 0, 0, 0), 18, window.measure, window.ink))
+        self.assertGreater(window.height(), window.width())
+        rows = [Row('Health 100%', 'medium', level=(1.0, 'ahead', 'health'))]
+        rows += [Row('Tires 100%', 'medium', level=(1.0, 'behind', 'tires'))]
+        window.show_content(rows)
+        image = self.image(window)
+        quarter = image.width() // 4
+
+        def colours(top, bottom):
+            return {image.pixelColor(x, y).getRgb()[:3] for x in range(quarter) for y in range(top, bottom)}
+
+        band = window.height() // 4  # the sample has four gauges: each a quarter
+        self.assertIn((94, 224, 122), colours(0, band))  # health's ring at the top
+        self.assertNotIn((94, 224, 122), colours(band, 2 * band))
+        self.assertEqual(
+            image.pixelColor(quarter, window.height() - 3).alpha(), 0
+        )  # no panel below the event's rows
+
+    def test_the_cockpit_gauges_draw_each_ring_in_its_bars_colour(self):
+        from turbohud.core.hud import Row, text_box
+
+        window = self.window('carstatus', own='cockpit')
+        window.font = 18
+        window.setGeometry(*text_box(window.laid, (0, 0, 0, 0), 18, window.measure, window.ink))
+        window.show_content([Row('Health 100%', 'medium', level=(1.0, 'ahead', 'health'))])
+
+        def ring_colours():
+            image = self.image(window)
+            return {
+                image.pixelColor(x, y).getRgb()[:3]
+                for x in range(image.width() // 4)
+                for y in range(image.height() // 2)
+            }
+
+        self.assertIn((94, 224, 122), ring_colours())  # full: TurboHUD's green all round
+        window.legacy = True  # TSU's Legacy colours: the ring takes health's
+        self.assertNotIn((94, 224, 122), ring_colours())
 
     def test_the_cockpit_card_shows_the_lap_and_the_last_and_best(self):
         from turbohud.core.hud import Row

@@ -6,6 +6,55 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Plain-text styles measured without an outline (`feature/cockpit-gauges`), from the user's screenshot: the
+  Broadcast Standings' panel ended about 14 px short of its box. Boxes were measured with the dark outline Classic
+  draws round each text, which Broadcast and Cockpit (Style.text 'plain') do not draw; their sections are now measured
+  without it (`painter.measures(family, plain)`), so the box ends with the panel. Test: the panel reaches the box's edge
+  (failed before).
+- 2026-12-06: Style fonts loaded before boxes are sized (`feature/cockpit-gauges`), from the user's screenshot: the
+  Broadcast Standings' box (narrow view) ran on a third past its panel. The shipped fonts were handed to Qt only when
+  the font list was asked for (Settings, the move panel), at start only with a global font chosen; so a style's font
+  (Barlow Condensed) was measured in Qt's stand-in, kept in the measure caches, and drawn narrower once loaded. Now the
+  app loads its fonts at start before any box is fitted (`own_fonts()`), and a newly loaded font file forgets every
+  kept measure (`painter.forget_fonts`). The likely cause of the first "space at the right" too. Test: a new font file
+  clears the kept widths, a known one keeps them. Checked on a copy of the user's settings: the box 446 px wide, was
+  567.
+- 2026-12-06: Radar class colours in colour-blind colours (`feature/cockpit-gauges`), agreed with the user: the radar's
+  own class colours (`RADAR_CLASS_COLORS`) went through `COLOUR_BLIND` only where one was the "ahead" green, so two
+  classes could both look blue. They now have a colour-blind set of their own (`RADAR_CLASS_BLIND`,
+  `radar_class_colour`): Okabe-Ito blue, bluish green, reddish purple and sky blue, apart from each other and from the
+  radar's warnings. Guide updated. Test: all apart and apart from the warnings; rendered.
+- 2026-12-06: Class colours in colour-blind colours (`feature/cockpit-gauges`), asked by the user: the GT3 and GT4
+  lines in the Standings kept their blue and red with colour-blind colours on, in every style. The class categories'
+  colours (class_registry) were not in `COLOUR_BLIND`; now each maps to an Okabe-Ito colour of its own
+  (`CLASS_COLOUR_BLIND`: GT blue to sky blue, Formula red to vermillion, Touring green to bluish green, ...; Custom's
+  grey stays), their paler kind for classes known from the car too, so the class lines, names and Broadcast strips
+  follow. Guide updated. Tests: GT3 and GT4 still apart, the pale kind, the GT4 line drawn in its colour with and
+  without colour-blind colours in Classic and Broadcast; rendered.
+- 2026-12-06: Style accents in colour-blind colours (`feature/cockpit-gauges`), reported by the user: the Broadcast
+  Standings' red header strip stayed red with colour-blind friendly colours on. The styles' accents now go through the
+  colour-blind map like every other colour (`shaded(style.accent)`: the heading strip and the banners' block, dot and
+  line), and `COLOUR_BLIND` maps Broadcast's red to the Okabe-Ito blue (white text reads on it) and Minimal's yellow
+  to its yellow; Cockpit's blue stays. Guide updated. Test: the strip red without, blue with colour-blind colours.
+- 2026-12-06: Standings panel without empty room (`feature/cockpit-gauges`), reported by the user: in Broadcast (and
+  Cockpit) the Standings showed empty panel at its right. The box keeps room for the overall place and clan tags, which
+  a race without classes or tags gives back to the right edge (`unused_dropped`); see-through in Classic, it showed on
+  a panel. The panel now ends where the columns are drawn (`hud.drawn_width`) and, with fewer drivers than the box
+  holds, under the last row (`tint_height(follow=)`); the header strip, row lines and own row with it. Tests: the
+  panel's right end with and without classes and tags, and its bottom with 5 drivers, in both styles; rendered.
+- 2026-12-06: Cockpit gauges (`feature/cockpit-gauges`), the next of the concepts' looks: the Cockpit style's Car status
+  as a row of cards, one for each of health, tires, fuel and fuel to finish the event has, each with a ring that fills
+  round as far as its bar (in the bar's colour, so Legacy and colour-blind colours too), the value inside in the row's
+  colour (JetBrains Mono), the name and the note (laps, damage, fuel to spare) below; fuel to finish without a ring,
+  its number big. Laid out from the race's rows (`styles.COCKPIT_GAUGES`) and sized by `hud.gauges_size`, so the box
+  fits, a corner drag sets the text size and the cards shrink in a narrower box; Mid text centres them. Guide and
+  HOW_IT_WORKS updated. Tests: the cards' values, colours, notes and bars, their size and text size, Mid text, the
+  ring's colour with and without Legacy colours. All tests pass on Windows, Ruff clean; rendered and looked at. Not
+  yet seen over TSU. Then, asked for by the user: the gauges in one panel instead of separate cards (a thin line
+  between two), side by side, or one under another with the new option **Car status gauges one under another**
+  (Settings > Sections, `Settings.gauges_stacked`), each then with its name and note at the right of its ring; the box
+  refitted on switching. Tests: both orders' sizes, places and text sizes, the option only for the Cockpit Car
+  status, kept in the settings and in the Sections tab, the stacked panel drawn with no panel below the event's rows.
 - 2026-12-06: HUD styles (`feature/hud-styles`), asked for by the user after the concepts on the design canvas: a
   choice between TurboHUD's own look and modern ones, mixed per section (the user's example: Broadcast standings,
   Cockpit delta bar, Minimal gauges), in the concepts' fonts. `core/styles.py` holds four styles as data: **Classic**

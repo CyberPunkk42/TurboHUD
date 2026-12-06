@@ -21,6 +21,7 @@ from PySide6.QtGui import (
 from turbohud.core.hud import (
     COLUMN_GAP,
     FLAG_WIDTH,
+    GAUGE_STROKE,
     MARGIN,
     TYRE_WIDTH,
     before_right,
@@ -80,14 +81,29 @@ _loaded = {}  # font file path -> the families it holds, once given to Qt
 def load_font_files(paths):
     """Give Qt the font files at `paths` (each once): {family: file name} of those it could read,
     sorted by name. A file Qt cannot read is left out (and logged by the caller)."""
-    families = {}
+    families, new = {}, False
     for path in sorted(str(p) for p in paths):
         if path not in _loaded:
             loaded = QFontDatabase.addApplicationFont(path)
             _loaded[path] = tuple(QFontDatabase.applicationFontFamilies(loaded)) if loaded >= 0 else ()
+            new = new or bool(_loaded[path])
         for family in _loaded[path]:
             families.setdefault(family, path.replace('\\', '/').rsplit('/', 1)[-1])
+    if new:
+        forget_fonts()
     return dict(sorted(families.items(), key=lambda item: item[0].lower()))
+
+
+def forget_fonts():
+    """Forget every text measured and drawn, by font: a family asked for before its file was loaded was
+    measured in Qt's stand-in font, wider or narrower (seen by the user on 2026-12-06: the Broadcast
+    Standings' box sized in a stand-in for Barlow Condensed, its text then drawn narrower in it)."""
+    global _pieces_size
+    for cached in (_hud_font, _metrics, _advance, _path, _cap, _ink, _width):
+        cached.cache_clear()
+    _pieces.clear()
+    _pieces_size = 0
+    forget_measures()
 
 
 def font_family():
@@ -270,10 +286,19 @@ def _rev_dots(painter, rect, fill, colour):
 
 
 @cache
-def measures(family):
+def measures(family, plain=False):
     """(text_width, text_ink) for a section in `family` (None: the global font), to hand to
     turbohud.core.hud as `measure` and `ink`. The same two each time for a family: core keeps
-    box heights by `ink`, so each font gets its own."""
+    box heights by `ink`, so each font gets its own. `plain`: its text drawn with no outline (a HUD
+    style's, Style.text 'plain'), so measured without one, or its box would end that much past its
+    panel (seen by the user on 2026-12-06)."""
+    if plain:
+        outlined, ink = measures(family)
+
+        def bare(text, size):
+            return outlined(text, size) - outline_width(size)
+
+        return bare, ink
     if family is None:
         return text_width, text_ink
 
@@ -1195,6 +1220,77 @@ def _cockpit_card(painter, width, height, fill, colour, text, theme, rows):
                 _pick(colors, shade_name),
                 CLEAR,
             )
+
+
+GAUGE_LABEL = (201, 209, 221)  # a Cockpit gauge's name
+GAUGE_LINE_COLOUR = (255, 255, 255, 28)  # the thin line between two gauges in their panel
+
+
+def draw_gauge(painter, x, y, box, row, theme):
+    """A Cockpit gauge (hud.GaugeBox `box`) at (x, y) in its panel: a ring lit round from the top as far
+    as the row's bar is full (its colour; Legacy and colour-blind colours as the bar's), the value inside
+    it in the row's colour, the name and note below it, or at its right one under another. A row without
+    a bar (fuel to finish) has its value there, bigger, with no ring."""
+    style = current_style()
+    colors = _theme_colours(theme)
+    ring_left = (box.width - box.ring) / 2 if box.ring_left is None else box.ring_left
+    ring = QRectF(x + ring_left, y + box.ring_top, box.ring, box.ring)
+    stroke = max(2.0, box.ring * GAUGE_STROKE)
+    inner = ring.adjusted(stroke / 2, stroke / 2, -stroke / 2, -stroke / 2)
+    if row.level:
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing)
+        fill, colour = min(max(row.level[0], 0.0), 1.0), row.level[1]
+        painter.setBrush(Qt.NoBrush)
+        painter.setPen(QPen(QColor(*PILL_TRACK), stroke, Qt.SolidLine, Qt.FlatCap))
+        painter.drawEllipse(inner)
+        if fill > 0:
+            painter.setPen(QPen(_pick(colors, colour), stroke, Qt.SolidLine, Qt.RoundCap))
+            painter.drawArc(inner, 90 * 16, -round(fill * 360 * 16))
+        painter.restore()
+    value = row.right
+    if value:
+        size = box.value_size if row.level else round(box.value_size * (1.3 if box.stacked else 1.6))
+        room = inner.width() - 2 * stroke if row.level or box.stacked else box.width - 2 * box.ring_top
+        with using(style.numbers) if style.numbers else _same_font():
+            while size > 6 and text_advance(value, size) > room:
+                size -= 1
+            baseline = ring.center().y() + cap_height(size) / 2
+            _centred_text(
+                painter, value, size, ring.x(), ring.width(), baseline, _pick(colors, row.right_color), CLEAR
+            )
+    note = row.tail.strip()
+    label_baseline = box.label_baseline
+    if box.stacked and note:  # the name and note together level with the ring's middle
+        label_baseline -= box.line / 2
+    for text, baseline, colour in (
+        (row.text, label_baseline, QColor(*GAUGE_LABEL)),
+        (note, box.note_baseline, _pick(colors, row.tail_color)),
+    ):
+        if not text:
+            continue
+        size = box.label_size
+        if box.text_left is None:
+            while size > 6 and text_advance(text, size) > box.width - 2:
+                size -= 1
+            _centred_text(painter, text, size, x, box.width, y + baseline, colour, CLEAR)
+        else:
+            room = box.width - box.text_left - box.ring_top
+            while size > 6 and text_advance(text, size) > room:
+                size -= 1
+            outlined_text(painter, x + box.text_left, y + baseline, text, size, colour, CLEAR)
+
+
+def _theme_colours(theme):
+    """{name: QColor} of the theme's colours and TurboHUD's own, for _pick."""
+    return {
+        'text': QColor(theme.text_color),
+        'accent': QColor(theme.accent_color),
+        'ahead': QColor(shaded(AHEAD_COLOR)),
+        'behind': QColor(shaded(BEHIND_COLOR)),
+        'lift': QColor(shaded(LIFT_COLOR)),
+        'draft': QColor(shaded(DRAFT_COLOR)),
+    }
 
 
 class _same_font:

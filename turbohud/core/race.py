@@ -4307,6 +4307,16 @@ OTHER_CLASS = 'Other'  # in a multi-class race, the drivers whose clan tag names
 # The proximity radar's colours for the classes (asked for by the user on 2026-11-11): none the radar
 # already uses (red beside, yellow closing in, grey, white for the player, cyan for the slipstream).
 RADAR_CLASS_COLORS = ('#4c8dff', '#3ecf7a', '#b06cff', '#ff6fb5')
+# The same in colour-blind friendly colours (asked for by the user on 2026-12-06): Okabe-Ito colours apart from
+# each other and from the radar's warnings (orange, yellow) and own car (white). Their own, not hud.COLOUR_BLIND:
+# the green is also the "ahead" green, which turns sky blue there.
+RADAR_CLASS_BLIND = dict(zip(RADAR_CLASS_COLORS, ('#0072b2', '#009e73', '#cc79a7', '#56b4e9'), strict=True))
+
+
+def radar_class_colour(colour, colour_blind):
+    """A radar class colour (RADAR_CLASS_COLORS) as the radar draws it: in RADAR_CLASS_BLIND's with
+    `colour_blind`; None stays None (a car of the local class)."""
+    return RADAR_CLASS_BLIND.get(colour, colour) if colour_blind and colour else colour
 
 
 def radar_class_colors(classes):

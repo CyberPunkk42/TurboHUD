@@ -201,6 +201,21 @@ class PainterTests(unittest.TestCase):
         self.assertTrue(self.painter.set_family(''))
         self.assertAlmostEqual(self.painter.text_width('Playername 1234', 20), usual)
 
+    # Seen by the user on 2026-12-06: the Broadcast Standings' box sized in a stand-in for Barlow Condensed,
+    # measured before its file was loaded and kept, its text then drawn narrower in the real font.
+    def test_a_newly_loaded_font_file_forgets_what_was_measured(self):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        shutil.copy(SHIPPED / 'Rajdhani-Bold.ttf', folder / 'Again.ttf')  # a new file: loaded anew
+        with self.painter.using('A family not loaded yet'):
+            self.painter.text_width('Playername 1234', 20)
+        self.assertGreater(self.painter._width.cache_info().currsize, 0)
+        self.painter.load_font_files(fonts.font_files(folder))
+        self.assertEqual(self.painter._width.cache_info().currsize, 0)  # measured again, in the real font
+        self.painter.text_width('Playername 1234', 20)
+        self.painter.load_font_files(fonts.font_files(folder))  # nothing new: kept
+        self.assertGreater(self.painter._width.cache_info().currsize, 0)
+
     def test_the_shipped_fonts_load(self):
         families = self.painter.load_font_files(fonts.font_files(SHIPPED))
         for family in (
