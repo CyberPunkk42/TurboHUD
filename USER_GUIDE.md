@@ -753,7 +753,10 @@ the colour choices, which are only here.
 
   In a style with a panel (Broadcast, Cockpit) the **Standings**' panel ends after its last
   column and under its last driver: room kept in the box for columns the race doesn't have
-  (classes, clan tags) or for more drivers stays see-through, as in Classic.
+  (classes, clan tags) stays see-through, as in Classic. In every style the **Standings**' box is as
+  tall as the drivers in the race (10 drivers, not room for 20), so in move mode its frame and
+  background end under the last driver too; between races it keeps its size, and the preview in move
+  mode fills it with 20.
 
   A style only changes how a section looks: every section shows what it shows in Classic, with
   the same options, colours (lap colours, colour-blind friendly and Legacy colours), columns, text

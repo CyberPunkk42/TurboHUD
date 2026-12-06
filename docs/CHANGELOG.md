@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: The Standings' box is as tall as the drivers in the race (asked for by the user: its background as high
+  as there are drivers, not room for 20). The box takes the height of its first that many sample rows
+  (`hud.first_rows`, `app.fit_standings_rows`), its width as it is, refitted when the rows' number changes or something
+  else set its height (a preset, a column, a text size); between races it stays. A corner drag in move mode sizes the
+  text by those rows, so it does not jump back. In every style. Tests: `first_rows`, the box in each style. Not yet seen
+  in a race.
 - 2026-12-06: The Car status box fits the rows the race shows (reported by the user after the test race: the panel,
   drawn to its rows, shorter than its box in an event with fewer than its four rows, as the Cockpit gauges and the
   banners were). When the kinds of rows change (`hud.status_kinds`), the section takes only those sample rows

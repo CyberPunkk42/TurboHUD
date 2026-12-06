@@ -24,6 +24,7 @@ from turbohud.core.hud import (
     common_font,
     default_tint,
     drawing_place,
+    first_rows,
     font_of_box,
     font_scale,
     is_text_section,
@@ -1862,6 +1863,30 @@ def run(args, folder):
             resize_sections({'carstatus': box})
             log.info('car status: its box made for %s', ', '.join(kinds))
 
+    def fit_standings_rows(window, rows):
+        """The Standings' box as tall as the rows it shows (hud.first_rows): 10 drivers, not the 20 its
+        samples hold (asked for by the user on 2026-12-06). Its width as it is. Without rows (between races)
+        the box stays; refitted when the rows' number changes, or when something else set its height (a
+        preset, a column, a text size)."""
+        if not rows:
+            return
+        x, y, width, height = window.placement()
+        if getattr(window, 'rows_fit', None) == (len(rows), height):
+            return
+        tall = text_box(
+            first_rows(window.laid, len(rows)),
+            (x, y, width, height),
+            window.font,
+            window.measure,
+            window.ink,
+            True,
+            False,
+        )[3]
+        window.rows_fit = (len(rows), tall)
+        if tall != height:
+            resize_sections({window.section.name: (x, y, width, tall)})
+            log.info('standings: its box made for %d rows', len(rows))
+
     def fit_standings_room(facts):
         """The Standings' box refitted where the drivers now need other optional columns (a clan
         tag, the overall place) than it was made for: before their rows are drawn, so no row is
@@ -3394,6 +3419,8 @@ def run(args, folder):
                 rows = list_with_lap(current)  # the lap and the time left on top, as in the concepts
             elif name == 'lap' and lap_in_standings(windows):
                 rows = []  # shown on top of the Standings instead (asked for by the user on 2026-12-06)
+            if name == 'laptimes':
+                fit_standings_rows(window, rows)
             if window.show_content(
                 rows,
                 current.get('pedals'),

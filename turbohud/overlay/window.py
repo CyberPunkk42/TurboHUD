@@ -73,6 +73,7 @@ from turbohud.core.hud import (
     drawn_width,
     end_room,
     fitting_scale,
+    first_rows,
     font_for_height,
     font_scale,
     gauge_box,
@@ -834,13 +835,14 @@ class SectionWindow(QWidget):
         than the text needs. The opposite edges stay put."""
         x, y, width, height = resized(box, edges, dx, dy, (1, 1))
         corner = len(edges) == 2
+        # The Standings' box fitted to the race's rows (app.fit_standings_rows): sized by those rows.
+        fit = getattr(self, 'rows_fit', None)
+        laid = first_rows(self.laid, fit[0]) if fit else self.laid
         if corner:
-            font = font_for_height(self.laid, height, self.ink)
+            font = font_for_height(laid, height, self.ink)
             if font != self.font:
                 self.font = self.own_font = font
-        fitted = text_box(
-            self.laid, (x, y, width, height), self.font, self.measure, self.ink, keep_height=not corner
-        )
+        fitted = text_box(laid, (x, y, width, height), self.font, self.measure, self.ink, keep_height=not corner)
         if 'top' in edges:  # the bottom edge stays put
             fitted = (fitted[0], box[1] + box[3] - fitted[3], *fitted[2:])
         if 'left' in edges:  # the right edge stays put

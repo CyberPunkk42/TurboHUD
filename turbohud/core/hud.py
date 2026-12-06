@@ -977,6 +977,15 @@ def car_status_section(section, kinds):
     return replace(section, samples=(kept,)) if kept else section
 
 
+def first_rows(section, count):
+    """`section` with only the first `count` rows of each sample: the Standings' box as tall as the drivers
+    in the race, not the 20 its samples hold (asked for by the user on 2026-12-06: its background as high
+    as there are drivers). The section as it is where `count` is not fewer."""
+    if count <= 0 or all(count >= len(rows) for rows in section.samples):
+        return section
+    return replace(section, samples=tuple(rows[:count] for rows in section.samples))
+
+
 def players_section(section, short):
     """Nearby cars made for its short list (`short`: the leader, the car ahead, you and the car
     behind, asked for by players on 2026-11-15), so its box is 4 rows tall, or as it is."""
