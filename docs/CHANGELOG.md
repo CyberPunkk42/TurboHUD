@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: The Broadcast bottom bar's gear is white, red near the shift (reported by the user: it went from red to
+  white as the revs rose). It was drawn in Broadcast's red accent and, near the shift, in Classic's light red, which
+  looked white on the navy panel; now the text's white, and the accent near the shift (`painter.bar_gear_colour`).
+  Test: the colour at low revs and near the shift. Not yet seen over TSU.
 - 2026-12-07: Keep the watched driver shown (asked for by the user: with the Standings off, as when streaming, the
   watched driver's name was gone after a few seconds): an option in Settings > Sections, on by default. The Watched
   driver banner stays at full strength for as long as the camera follows the driver and fades out once it turns away

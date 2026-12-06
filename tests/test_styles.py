@@ -337,6 +337,14 @@ class LayoutTests(unittest.TestCase):
             ],
         )
 
+    def test_the_bar_gear_white_and_red_near_the_shift(self):
+        # The user (2026-12-06): in Broadcast the gear went from red to white as the revs rose.
+        from turbohud.hud.painter import bar_gear_colour
+
+        self.assertEqual(bar_gear_colour('text', '#ffffff', '#e10600'), '#ffffff')  # low revs: white
+        self.assertEqual(bar_gear_colour('', '#ffffff', '#e10600'), '#ffffff')
+        self.assertEqual(bar_gear_colour('behind', '#ffffff', '#e10600'), '#e10600')  # near the shift: red
+
     def test_minimal_speed_side_by_side_keeps_each_rows_colour_and_the_options(self):
         from turbohud.core.hud import LAP_SLOT, Row, speed_parts, speed_section
 
