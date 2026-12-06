@@ -1352,7 +1352,12 @@ class SectionWindow(QWidget):
         painter.setPen(Qt.NoPen)
         painter.setBrush(QColor(*style.panel[:3], 235))
         painter.drawRoundedRect(QRectF(0, 0, end, self.height()), style.radius, style.radius)
+        slab = QPainterPath()
+        slab.addRoundedRect(QRectF(0, 0, end, self.height()), style.radius, style.radius)
+        painter.save()
+        painter.setClipPath(slab)  # the block's left corners as round as the slab's, as in the concept
         painter.fillRect(QRectF(0, 0, box.block, self.height()), QColor(shaded(style.accent)))
+        painter.restore()
         if winner:
             self._paint_checkers(painter, inset)
         draw_leader_text(painter, box, rows, self.height(), self.theme)
@@ -1378,7 +1383,12 @@ class SectionWindow(QWidget):
         title = title_of(row) if row is not None else ''
         if title:
             right = min(end, sizes.margin + text_advance(title, size) + text_advance(TITLE_GAP, size) / 2)
+            slab = QPainterPath()
+            slab.addRoundedRect(QRectF(start, 0, end, self.height()), style.radius, style.radius)
+            painter.save()
+            painter.setClipPath(slab)  # its left corners as round as the slab's, as in the concept
             painter.fillRect(QRectF(start, 0, right, self.height()), QColor(shaded(FASTEST_ACCENT)))
+            painter.restore()
         return start
 
     def _paint_winner(self, painter, flag_width):
