@@ -16,7 +16,16 @@ fonts ship in assets/fonts. Drawing is in turbohud.overlay (painter.styled); thi
 import functools
 from dataclasses import dataclass, replace
 
-from turbohud.core.hud import GAUGE_LAYOUTS, GAUGES_LAYOUT, GAUGES_STACKED, LAP_SLOT, SPEED_ROW_LAYOUT, Row
+from turbohud.core.hud import (
+    BAR_DELTA_SLOT,
+    BAR_LAYOUT,
+    GAUGE_LAYOUTS,
+    GAUGES_LAYOUT,
+    GAUGES_STACKED,
+    LAP_SLOT,
+    SPEED_ROW_LAYOUT,
+    Row,
+)
 
 CLASSIC = 'classic'
 
@@ -159,7 +168,10 @@ COCKPIT_GAUGES_STACKED = GAUGES_STACKED  # ... one under another (the option, Se
 # lap's purple at the left, the driver and the time after it (overlay.window paints the block).
 BROADCAST_FASTEST = 'broadcast-fastest'
 TITLE_GAP = '    '  # between the title in its block and the driver: the block ends halfway across
+BROADCAST_BAR = BAR_LAYOUT  # the speed as the bottom bar: lap, delta, gear and speed, pedals
+
 LAYOUTS = {
+    ('broadcast', 'speed'): BROADCAST_BAR,
     ('broadcast', 'fastest'): BROADCAST_FASTEST,
     ('minimal', 'carstatus'): MINIMAL_STATUS,
     ('minimal', 'speed'): MINIMAL_SPEED,
@@ -185,7 +197,7 @@ def laid_out_rows(rows, layout):
     """`rows` (a section's, as the race makes them) laid out in `layout`."""
     if layout == MINIMAL_STATUS:
         return [laid for row in rows for laid in _status_rows(row)]
-    if layout == MINIMAL_SPEED:
+    if layout in (MINIMAL_SPEED, BROADCAST_BAR):
         return _speed_rows(rows)
     if layout in GAUGE_LAYOUTS:
         return [_gauge_row(row) for row in rows]
@@ -220,6 +232,11 @@ def laid_out(section, layout):
         # Room for the running lap at the right (speed_with_lap), and the rev lights above the gear (the
         # window paints them there), not below the text.
         samples = tuple((*sample, LAP_SAMPLE) for sample in samples)
+        return replace(section, samples=samples, level=False, layout=layout)
+    if layout == BROADCAST_BAR:
+        # Room for the running lap and the delta (speed_with_lap); the rev lights in the bar (the window
+        # paints them beside the gear), not below the text.
+        samples = tuple((*sample, LAP_SAMPLE, DELTA_SAMPLE) for sample in samples)
         return replace(section, samples=samples, level=False, layout=layout)
     return replace(section, samples=samples, layout=layout)
 
@@ -278,13 +295,24 @@ def _speed_rows(rows):
     return [replace(row, tail=row.tail.upper()) if row.tail and row.slot != LAP_SLOT else row for row in rows]
 
 
-def speed_with_lap(contents):
+DELTA_SAMPLE = Row('+00.00', 'big', slot=BAR_DELTA_SLOT)  # the delta's room in the Broadcast bar
+
+
+def speed_with_lap(contents, delta=False):
     """The Minimal speed's rows from the app's `contents` {section name: rows}: the speed's, and the
-    running lap's (the Current lap section's first row) at its right, marked by its slot (hud.LAP_SLOT)."""
+    running lap's (the Current lap section's first row) at its right, marked by its slot (hud.LAP_SLOT).
+    With `delta` (the Broadcast bar), the Delta to best's number too (hud.BAR_DELTA_SLOT), '-' in white
+    without a best lap yet."""
     rows = list(contents.get('speed', []))
     lap = contents.get('current', [])
     if rows and lap:
         rows.append(replace(lap[0], slot=LAP_SLOT, tail='', centred=False))
+    if rows and delta:
+        shown = contents.get('delta', [])
+        if shown and shown[0].tail:  # the number, with ' vs best' after it
+            rows.append(replace(shown[0], slot=BAR_DELTA_SLOT, tail='', centred=False))
+        else:
+            rows.append(Row('-', 'big', slot=BAR_DELTA_SLOT))
     return rows
 
 

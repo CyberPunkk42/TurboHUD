@@ -19,6 +19,11 @@ from PySide6.QtGui import (
 )
 
 from turbohud.core.hud import (
+    BAR_BRAKE,
+    BAR_DELTA_LABEL,
+    BAR_LAP_LABEL,
+    BAR_THROTTLE,
+    CAP_SHARE,
     COLUMN_GAP,
     FLAG_WIDTH,
     GAUGE_STROKE,
@@ -1332,6 +1337,133 @@ def draw_speed_row(painter, box, parts, theme, revs=None):
                 painter, column.left, box.label_baseline, LAP_LABEL, box.label_size, label_colour, outline
             )
             outlined_text(painter, column.left, box.baseline, row.text, box.number_size, colour, outline)
+
+
+BAR_LINE = (255, 255, 255, 34)  # the faint line between the Broadcast bar's columns
+BAR_BLOCK_EVEN = (255, 255, 255, 46)  # the delta's block with no gain or loss (white text)
+
+
+def draw_bar(painter, box, parts, theme, accent, revs=None, pedals=(None, None)):
+    """The Broadcast bottom bar (hud.BarBox `box`) on its panel: the running lap under CURRENT, the delta
+    on a block in its colour under VS BEST, the gear in `accent` (red near the shift, as in Classic) with
+    the speed and its unit beside it under the rev lights as segments (`revs`: hud.Sectors' colours), and
+    THR and BRK as bars across (`pedals`: throttle, brake, 0 to 1 or None), a faint line between them.
+    `parts`: hud.speed_parts of the rows shown; a column whose row is missing stays empty."""
+    colors = _theme_colours(theme)
+    outline = _rgba(theme.outline_color)
+    label_colour = QColor(theme.text_color)
+    label_colour.setAlpha(SPEED_LABEL_ALPHA)
+    white = QColor(theme.text_color)
+    cap = box.label_size * CAP_SHARE
+    top = box.label_baseline - cap
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    for index, column in enumerate(box.columns):
+        if index:  # the line between it and the column before
+            gap = column.left - (box.columns[index - 1].left + box.columns[index - 1].width)
+            x = column.left - gap / 2
+            painter.fillRect(QRectF(x, top, 1, box.baseline - top), QColor(*BAR_LINE))
+        row = parts.get('speed' if column.kind == 'pedals' else column.kind)
+        if row is None:
+            continue
+        if column.kind == 'lap':
+            outlined_text(
+                painter, column.left, box.label_baseline, BAR_LAP_LABEL, box.label_size, label_colour, outline
+            )
+            outlined_text(
+                painter,
+                column.left,
+                box.baseline,
+                row.text,
+                box.number_size,
+                _pick(colors, row.color),
+                outline,
+            )
+        elif column.kind == 'delta':
+            outlined_text(
+                painter,
+                column.left,
+                box.label_baseline,
+                BAR_DELTA_LABEL,
+                box.label_size,
+                label_colour,
+                outline,
+            )
+            tall = box.number_size * CAP_SHARE
+            block = QRectF(
+                column.left, box.baseline - tall - box.block_pad, column.width, tall + 2 * box.block_pad
+            )
+            even = row.color in ('', 'text')
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(QColor(*BAR_BLOCK_EVEN) if even else _pick(colors, row.color))
+            painter.drawRoundedRect(block, 2, 2)
+            _centred_text(
+                painter, row.text, box.number_size, column.left, column.width, box.baseline, white, outline
+            )
+        elif column.kind == 'speed':
+            gear = parts.get('gear')
+            left = column.left
+            if gear is not None and box.gear_width:
+                colour = (
+                    _pick(colors, gear.color) if gear.color not in ('', 'text') else QColor(shaded(accent))
+                )
+                _centred_text(
+                    painter, gear.text, box.gear_size, left, box.gear_width, box.baseline, colour, outline
+                )
+                left += box.gear_width + 2 * box.unit_gap
+            unit = speed_label(row)
+            number_width = (
+                column.left + column.width - left - box.unit_gap - text_advance(unit, box.label_size)
+            )
+            right = left + number_width
+            outlined_text(
+                painter,
+                right - text_advance(row.text, box.number_size),
+                box.baseline,
+                row.text,
+                box.number_size,
+                _pick(colors, row.color),
+                outline,
+            )
+            outlined_text(
+                painter, right + box.unit_gap, box.baseline, unit, box.label_size, label_colour, outline
+            )
+            if revs:
+                draw_rev_segments(painter, QRectF(left, top, column.left + column.width - left, cap), revs)
+        else:  # the pedals: THR on the labels' line, BRK on the numbers'
+            width = column.width - text_advance(BAR_BRAKE, box.label_size) - 2 * box.unit_gap
+            throttle, brake = pedals
+            for name, fill, colour, baseline in (
+                (BAR_THROTTLE, throttle, AHEAD_COLOR, box.label_baseline),
+                (BAR_BRAKE, brake, BEHIND_COLOR, box.baseline),
+            ):
+                outlined_text(painter, column.left, baseline, name, box.label_size, label_colour, outline)
+                rect = QRectF(column.left + column.width - width, baseline - cap, width, cap)
+                painter.setPen(Qt.NoPen)
+                painter.setBrush(QColor(*SEGMENT_OFF))
+                painter.drawRoundedRect(rect, 2, 2)
+                if fill:
+                    painter.setBrush(QColor(shaded(colour)))
+                    painter.drawRoundedRect(
+                        QRectF(rect.x(), rect.y(), rect.width() * min(max(fill, 0.0), 1.0), rect.height()),
+                        2,
+                        2,
+                    )
+    painter.restore()
+
+
+def draw_rev_segments(painter, rect, colours):
+    """The Broadcast bar's rev lights (hud.Sectors' `colours`, None for an unlit one) as cells in a row
+    across `rect`, each lit one in its colour."""
+    count = len(colours)
+    if not count or rect.width() <= 0:
+        return
+    painter.save()
+    painter.setPen(Qt.NoPen)
+    for (x, w), colour in zip(segment_boxes(rect.x(), rect.width(), count), colours):
+        painter.setBrush(QColor(shaded(colour)) if colour else QColor(*SEGMENT_OFF))
+        painter.drawRect(QRectF(x, rect.y(), w, rect.height()))
+    painter.restore()
 
 
 def _theme_colours(theme):
