@@ -436,7 +436,7 @@ laps of the race are no news (every first lap is the fastest so far), nor is a f
 before TurboHUD was looking (started or ticked mid-race): only a lap that beats one already known
 shows. In a race or a hotlapping session, also while watching or spectating; not in the arena
 modes. In the **Broadcast** style it is the TV pill: **FASTEST LAP** in a purple block, then the
-driver and the time; the other styles draw it as their other banners, with a purple accent. Its
+driver and the time, as long as the text in the middle of its box; the other styles draw it as their other banners, with a purple accent. Its
 first place is in the middle, below the Battle banner. Untick it in the panel if you do not want it.
 
 **Battle**
@@ -685,7 +685,8 @@ the colour choices, which are only here.
     Barlow Condensed font, a red strip behind a heading row (the Standings' Driver, Gap, Best),
     bars of separate blocks. The **Race leader** banner as on TV: a red block at its left with
     P1 in it, then NEW RACE LEADER (or RACE WINNER) small over the driver's name in capitals, the
-    banner only as long as the name (the winner's whole, with the checkered flag at its end). In the
+    banner only as long as the name, in the middle of its box (the winner's whole, with the
+    checkered flag at its end). In the
     **Standings** a faint line between the rows, your own row lit yellow, and in a race of
     several classes each driver's class colour as a strip at the left. **Speed and pedals** is the
     TV bottom bar, one dark slab with a faint line between its parts: your running lap under

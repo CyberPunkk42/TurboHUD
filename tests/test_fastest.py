@@ -146,11 +146,17 @@ class DrawingTest(unittest.TestCase):
         painter.end()
         return image
 
-    def test_broadcast_paints_a_purple_block_at_the_left_and_no_slab_past_the_time(self):
+    def test_broadcast_paints_a_purple_block_and_its_slab_in_the_middle_of_the_box(self):
         image = self.image('broadcast')
         middle = image.height() // 2
-        self.assertEqual(image.pixelColor(2, middle).getRgb()[:3], (199, 125, 255))  # the purple block
-        self.assertEqual(image.pixelColor(image.width() - 2, middle).alpha(), 0)  # a short name: no slab
+        row = [image.pixelColor(x, middle) for x in range(image.width())]
+        purple = [x for x, c in enumerate(row) if c.getRgb()[:3] == (199, 125, 255)]
+        drawn = [x for x, c in enumerate(row) if c.alpha() > 0]
+        self.assertTrue(purple)  # the title's block
+        self.assertEqual(purple[0], drawn[0])  # at the slab's left end
+        self.assertEqual(row[1].alpha(), 0)  # a short name: no slab at either end of the box,
+        self.assertEqual(row[-2].alpha(), 0)
+        self.assertLessEqual(abs(drawn[0] - (image.width() - 1 - drawn[-1])), 3)  # the slab in its middle
 
     def test_classic_keeps_its_banner(self):
         image = self.image('classic')

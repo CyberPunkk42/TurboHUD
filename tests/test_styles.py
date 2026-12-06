@@ -752,9 +752,14 @@ class DrawnStyleTests(unittest.TestCase):
         window.show_content([Row('New Race Leader  -  Ada', 'title', '#ffffff', centred=True)])
         image = self.image(window)
         middle = image.height() // 2
-        left = image.pixelColor(3, 3)
-        self.assertTrue(left.red() > 200 and left.green() < 60, left.name())  # the accent block
-        self.assertEqual(image.pixelColor(image.width() - 3, middle).alpha(), 0)  # no slab past a short name
+        drawn = [x for x in range(image.width()) if image.pixelColor(x, middle).alpha() > 0]
+        first = image.pixelColor(drawn[0] + 2, 3)
+        self.assertTrue(
+            first.red() > 200 and first.green() < 60, first.name()
+        )  # the accent block at its left
+        self.assertEqual(image.pixelColor(2, middle).alpha(), 0)  # a short name: no slab at either end,
+        self.assertEqual(image.pixelColor(image.width() - 3, middle).alpha(), 0)
+        self.assertLessEqual(abs(drawn[0] - (image.width() - 1 - drawn[-1])), 3)  # in the middle of the box
         window.preview_winner = True
         window.set_locked(False)
         rows = styles.laid_out_rows(window.rows, window.laid.layout)

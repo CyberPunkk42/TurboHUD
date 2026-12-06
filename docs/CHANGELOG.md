@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Broadcast banners in the middle of their box (`fix/centre-styled-banners`), reported by the user with
+  screenshots: the Fastest lap pill and the new leader's P1 banner were drawn from their box's left edge, ending after
+  the text, so in a box wider than the text (the shipped and saved layouts' banner boxes span the screen's middle)
+  they hung left of the middle. Both now sit in the middle of the box; the winner's banner still fills it, with its
+  flag. Guide updated. Tests: both drawn in the middle, no slab at either end of a wide box, the block at the slab's
+  left; rendered in a 779-pixel box as in the user's layout.
 - 2026-12-06: Race leader banner as in the concepts (`feature/leader-banner-styles`): in Broadcast a block of the
   accent at the left with P1 in it, then NEW RACE LEADER (RACE WINNER) small in the concept's pale blue over the
   name in capitals, the slab ending after the name (the winner's whole, the checkered flag at its end); geometry
