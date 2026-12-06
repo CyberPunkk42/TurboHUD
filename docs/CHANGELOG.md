@@ -27,6 +27,8 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   far battles meant many cars flashing past, which the user finds ugly. Now the way (Up or Down) is chosen once per
   target and kept, the battle shown is the one nearest the car on screen, and with no battle the camera moves on one
   car down the order (one press).
+  At the race's end finished cars could not be reached (TSU's camera skips them): the director's order now leaves out
+  finished and retired cars (`Battles.order`).
 - 2026-12-06: Keep the watched driver shown (asked for by the user: with the Standings off, as when streaming, the
   watched driver's name was gone after a few seconds): an option in Settings > Sections, on by default. The Watched
   driver banner stays at full strength for as long as the camera follows the driver and fades out once it turns away

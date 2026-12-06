@@ -70,6 +70,13 @@ def first_shown(seen):
 
 
 class BattlesTest(unittest.TestCase):
+    def test_its_order_for_the_auto_director_leaves_out_finished_and_retired_cars(self):
+        # TSU's spectator camera skips finished cars (the user's AI race, 2026-12-06).
+        battles = Battles()
+        cars = [Car('A', finished=True), Car('B'), Car('C'), Car('D')]
+        battles.update(cars, 10.0, lambda ahead, behind: None, out=frozenset({'D'}))
+        self.assertEqual(battles.order, ('B', 'C'))
+
     def test_a_car_closing_in_within_a_second_shows_after_the_hold(self):
         battles = Battles()
         # B closes on A from 0.95 s at 0.1 s a second: closing from 1.5 s on (half the span compared),

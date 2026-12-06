@@ -82,7 +82,7 @@ class Battles:
         self._shown_at = {}  # key -> race clock when its banner last began
         self._banner = None  # (place, names, race clock when it began)
         self._clock = None
-        self.order = ()  # the drivers' names in race order at the last update (the auto director's)
+        self.order = ()  # the drivers' names in race order at the last update, those still racing (the auto director's)
         self._found = []  # the battles at the last update, as _battles gives them
 
     def update(self, order, clock, gap_of, out=frozenset()):
@@ -94,7 +94,9 @@ class Battles:
             self.reset()
         self._clock = clock
         battles = self._found = self._battles(order, clock, gap_of, out)
-        self.order = tuple(player.name for player in order if player.name not in out)
+        # Without the cars out of the race or finished: TSU's spectator camera leaves those out of its next and
+        # previous car (the user's AI race, 2026-12-06: finished cars could not be reached).
+        self.order = tuple(p.name for p in order if p.name not in out and not getattr(p, 'finished', False))
         if self._banner is None or clock - self._banner[2] > self.shown:
             self._banner = None
             for place, key, names in battles:  # the highest place first
