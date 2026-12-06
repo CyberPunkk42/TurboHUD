@@ -709,7 +709,10 @@ the colour choices, which are only here.
     and red near the shift, the speed and its unit under the gear; the pedal bars at its sides
     and the steering bar below. Without **Gear and revs** the speed shows as in Classic.
   - **Minimal**: no boxes. The Rajdhani font with a soft shadow, thin line bars, the delta in its
-    colour over a thin line, and a short yellow line under a banner's text. **Car status** has
+    colour over a thin line, and a short yellow line under a banner's text. Set to Minimal, the
+    **Delta bar**'s box grows tall enough for your last and best lap: LAST and BEST with their
+    times, in the colours **My laps** gives them, side by side under the delta (a box made
+    shorter again shows only the delta over its line). **Car status** has
     each name at the left and its value at the right in its colour, the thin bar under them and
     what follows the value (laps, damage, fuel to spare) below at the right. **Speed and pedals**
     is laid out side by side: the speed under its unit (KM/H or MPH) at the left, the gear in the

@@ -401,7 +401,22 @@ def card_rows(contents):
     return [*contents.get('current', []), *contents.get('times', [])]
 
 
-def card_height(width, height):
-    """The delta bar's height for the whole Cockpit card in a box `width` wide: at least CARD_SHARE of
-    its width; taller ones stay."""
-    return max(height, round(width * CARD_SHARE))
+MINIMAL_DELTA_SHARE = 0.24  # the Minimal delta with LAST and BEST under it: its height, a share of its width
+CARD_STYLES = {'cockpit': CARD_SHARE, 'minimal': MINIMAL_DELTA_SHARE}  # delta bars with the laps beside
+
+
+def card_height(width, height, style='cockpit'):
+    """The delta bar's height for the whole Cockpit card (or the Minimal delta with LAST and BEST under
+    it) in a box `width` wide: at least that style's share of its width; taller ones stay."""
+    return max(height, round(width * CARD_STYLES.get(style, CARD_SHARE)))
+
+
+def minimal_delta_layout(height):
+    """(delta's size, its baseline, line top, line thickness, laps' size, their baseline) of the Minimal
+    delta bar `height` tall with LAST and BEST under it (as in the concept): the delta big, the thin line
+    under it, the laps below."""
+    size = max(8, round(height * 0.46))
+    baseline = height * 0.5
+    top, thick = line_band(height * 0.6, height * 0.1)
+    small = max(7, round(height * 0.2))
+    return size, baseline, top, thick, small, height - max(3.0, height * 0.08)

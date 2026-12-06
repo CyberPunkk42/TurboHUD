@@ -58,6 +58,7 @@ from turbohud.core.styles import (
     dot_centres,
     line_band,
     lit_count,
+    minimal_delta_layout,
     segment_boxes,
 )
 
@@ -1150,6 +1151,10 @@ def _styled_delta_bar(painter, width, height, fill, trend, text, theme, rows=())
         else:
             _centred_text(painter, text, size, 0, width, baseline, colour, CLEAR)
         return
+    if rows and height >= CARD_FULL_LEAST and card_parts(rows)[1]:
+        painter.restore()
+        _minimal_with_laps(painter, width, height, fill, colour, text, theme, rows)
+        return
     # Minimal
     top, thick = line_band(height * 0.78, height * 0.16)
     line = QRectF(width * 0.05, top, width * 0.9, thick)
@@ -1169,6 +1174,41 @@ def _styled_delta_bar(painter, width, height, fill, trend, text, theme, rows=())
 
 
 CARD_LABEL = (142, 153, 171)  # the Cockpit card's labels (Last, Best): a quiet grey
+MINIMAL_LABEL = (255, 255, 255, 180)  # the Minimal delta's labels (LAST, BEST): white, a little faint
+
+
+def _minimal_with_laps(painter, width, height, fill, colour, text, theme, rows):
+    """The Minimal delta bar with room for it (CARD_FULL_LEAST), as in the concept: the delta big in its
+    colour, the thin line under it filled from the middle, and LAST and BEST with their times (My laps'
+    row, in its colours) side by side under that, in the middle."""
+    size, baseline, top, thick, small, laps_baseline = minimal_delta_layout(height)
+    shadow = _rgba(SHADOW_OUTLINE)
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setPen(Qt.NoPen)
+    line = QRectF(width * 0.15, top, width * 0.7, thick)
+    painter.setBrush(QColor(*LINE_UNDER))
+    painter.drawRect(line.adjusted(-1, -1, 1, 1))
+    painter.setBrush(QColor(*LINE_TRACK))
+    painter.drawRect(line)
+    reach = abs(min(max(fill, -1.0), 1.0)) * line.width() / 2
+    middle = line.center().x()
+    painter.setBrush(colour)
+    painter.drawRect(QRectF(middle - reach if fill < 0 else middle, line.y(), reach, line.height()))
+    painter.fillRect(QRectF(middle - 1, line.y() - thick, 2, thick * 3), QColor('white'))
+    painter.restore()
+    _centred_text(painter, text, size, 0, width, baseline, colour, shadow)
+    colors = _theme_colours(theme)
+    pieces = []
+    for label, value, shade_name in card_parts(rows)[1]:
+        pieces.append((label.upper() + ' ', QColor(*MINIMAL_LABEL)))
+        pieces.append((value, _pick(colors, shade_name)))
+    gap = text_advance('    ', small)
+    whole = sum(text_advance(piece, small) for piece, _colour in pieces) + gap * (len(pieces) // 2 - 1)
+    x = (width - whole) / 2
+    for index, (piece, piece_colour) in enumerate(pieces):
+        outlined_text(painter, x, laps_baseline, piece, small, piece_colour, shadow)
+        x += text_advance(piece, small) + (gap if index % 2 else 0)
 
 
 def _cockpit_card(painter, width, height, fill, colour, text, theme, rows):
