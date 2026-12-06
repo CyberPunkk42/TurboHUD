@@ -726,7 +726,7 @@ the colour choices, which are only here.
     TV bottom bar, one dark slab with a faint line between its parts: your running lap under
     CURRENT (as the **Current lap** section shows it), the delta to your best lap under VS BEST
     on a block in its colour (red behind, green ahead, grey even; "-" before you have a best
-    lap), the gear in red with the speed and its unit beside it under the rev lights as blocks
+    lap), the gear in white (red near the shift) with the speed and its unit beside it under the rev lights as blocks
     (with **Gear and revs** on; the speed alone without), and THR and BRK as bars across, filling
     from the left; the steering bar below it with **Steering** on. Untick **Current lap** and
     **Delta to best** if you do not want them twice.
