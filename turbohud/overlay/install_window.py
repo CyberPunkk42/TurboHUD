@@ -195,8 +195,12 @@ class InstallWindow(QDialog):
         self.start_tsu_box.setToolTip(START_TSU_TIP)
         layout.addWidget(self.start_tsu_box)
         self.start_tsu_note = QLabel(START_TSU_TIP)  # said under it, not only in a tip: every player sees it
+        self.start_tsu_note.setTextFormat(Qt.RichText)  # as the notice: plain text wrapped too tall
         self.start_tsu_note.setWordWrap(True)
-        self.start_tsu_note.setStyleSheet('QLabel { color: palette(mid); margin-left: 22px; }')
+        # Lighter than the text, still readable on the dark window; indented under the box's text. An indent,
+        # not a style sheet margin: that made the wrapped label count itself far too tall.
+        self.start_tsu_note.setStyleSheet('QLabel { color: #aab4c3; }')
+        self.start_tsu_note.setIndent(26)
         layout.addWidget(self.start_tsu_note)
         self.login_box = QCheckBox(LOGIN_LABEL)
         self.login_box.setChecked(login)
@@ -247,8 +251,15 @@ class InstallWindow(QDialog):
         buttons.addWidget(self.install_button)
         layout.addLayout(buttons)
 
+    def fit_height(self):
+        """As tall as its texts wrapped at its width need: Qt sizes a window from its wrapped labels' own
+        guess, which left a gap under each (seen on 2026-12-06 with the Start TSU with TurboHUD note)."""
+        self.adjustSize()
+        self.resize(self.width(), self.layout().totalHeightForWidth(self.width()))
+
     def show_centred(self, native, screens=None):
         """In the middle of the main screen and in front (show_on_main), before exec()."""
+        self.fit_height()
         return show_on_main(self, native, screens)
 
     def pressed(self):
@@ -304,7 +315,7 @@ class InstallWindow(QDialog):
         self.install_button.setText(START)
         self.install_button.setEnabled(True)
         self.install_button.setFocus()
-        self.adjustSize()  # no empty room where the options were
+        self.fit_height()  # no empty room where the options were
 
     def open_folder(self):
         """The install folder in the system's file manager."""

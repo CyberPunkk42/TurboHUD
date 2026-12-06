@@ -13,7 +13,8 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   quits when the game has closed. In Settings > Race and in the install window, ticked for a first install, a note
   under it and a line on the last step saying what it does. The start at login now adds `--login`
   (`install.LOGIN_FLAG`), so the game never starts at login; an entry from before is written again when the option
-  is turned on. A start at login while TurboHUD runs no longer switches it to move mode. Guides and README updated.
+  is turned on. A start at login while TurboHUD runs no longer switches it to move mode. The install window is now as tall as its texts need
+  (`InstallWindow.fit_height`: Qt sized it from its wrapped labels' own guess, a gap under each). Guides and README updated.
   Tests: the link, the Mac's bottle and command, when it starts, the setting, the installer's last step, the login
   entries.
 - 2026-12-06: The Cockpit Car status box exactly as large as its panel of gauges (`fix/gauges-box`, reported by the user:
