@@ -690,6 +690,36 @@ class DrawnStyleTests(unittest.TestCase):
         self.assertFalse(green_at_right(Sectors(('#5ee07a',) * 3 + (None,) * 7)))  # low revs: the left only
         self.assertTrue(green_at_right(Sectors(('#5ee07a',) * 9 + (None,))))  # high: round to the right
 
+    def test_the_minimal_delta_shows_last_and_best_under_it_where_tall_enough(self):
+        from turbohud.core.hud import Row
+        from turbohud.overlay.window import DELTA_BAR_SAMPLE
+
+        self.assertEqual(styles.card_height(360, 36, 'minimal'), round(360 * styles.MINIMAL_DELTA_SHARE))
+        self.assertEqual(styles.card_height(360, 200, 'minimal'), 200)  # a taller box stays
+        contents = {
+            'current': [Row('1:18.4', 'big')],
+            'times': [Row('Last 1:22.935', 'medium', 'accent', tail='   Best 1:21.569', tail_color='ahead')],
+        }
+
+        def yellow_low(height):
+            window = self.window('deltabar', own='minimal', size=(360, height))
+            window.show_content(styles.card_rows(contents))
+            window.set_locked(True)
+            window.delta_view = DELTA_BAR_SAMPLE
+            image = self.image(window)
+            return any(
+                image.pixelColor(x, y).red() > 200
+                and image.pixelColor(x, y).green() > 170
+                and image.pixelColor(x, y).blue() < 120
+                for x in range(image.width())
+                for y in range(image.height() * 2 // 3, image.height())
+            )
+
+        self.assertTrue(
+            yellow_low(styles.card_height(360, 36, 'minimal'))
+        )  # Last in its yellow, at the bottom
+        self.assertFalse(yellow_low(36))  # short: the delta over its line, as before
+
     def test_a_panel_ends_where_the_standings_columns_end_without_classes_or_tags(self):
         from dataclasses import replace
 

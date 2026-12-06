@@ -755,7 +755,14 @@ def run(args, folder):
         text_box,
     )
     from turbohud.core.hud import players_section as nearby_section
-    from turbohud.core.styles import BROADCAST_BAR, MINIMAL_SPEED, card_height, card_rows, speed_with_lap
+    from turbohud.core.styles import (
+        BROADCAST_BAR,
+        CARD_STYLES,
+        MINIMAL_SPEED,
+        card_height,
+        card_rows,
+        speed_with_lap,
+    )
     from turbohud.hud.painter import (
         cached_images,
         load_font_files,
@@ -2304,10 +2311,10 @@ def run(args, folder):
         """The delta bar in the Cockpit style made tall enough for its whole card (styles.card_height):
         the running lap, the delta, the bar, the last and best lap. Its width and a taller box stay."""
         window = windows.get('deltabar')
-        if window is None or window.style.name != 'cockpit':
+        if window is None or window.style.name not in CARD_STYLES:
             return
         x, y, width, height = window.placement()
-        taller = card_height(width, height)
+        taller = card_height(width, height, window.style.name)
         if taller != height:
             resize_sections({'deltabar': (x, y, width, taller)})
 
@@ -3260,7 +3267,7 @@ def run(args, folder):
             elif name in BANNERS:
                 blue = None  # the banners draw no blue frame
             rows = current.get(name, [])
-            if name == 'deltabar' and window.style.name == 'cockpit':
+            if name == 'deltabar' and window.style.name in CARD_STYLES:
                 rows = card_rows(current)  # its card shows the running lap and the last and best lap
             elif name == 'speed' and window.laid.layout in (MINIMAL_SPEED, BROADCAST_BAR):
                 # Side by side with the running lap (and the delta in the bar), as in the concepts.

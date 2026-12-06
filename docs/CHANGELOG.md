@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Minimal delta with LAST and BEST (`feature/minimal-delta`), from the Minimal concept: set to Minimal,
+  the Delta bar's box grows (`styles.card_height` per style, `CARD_STYLES`) and shows the delta big in its colour, the
+  thin line under it, and LAST and BEST with their times in My laps' colours side by side below
+  (`painter._minimal_with_laps`, `styles.minimal_delta_layout`); the app hands it the same rows as the Cockpit card.
+  A shorter box keeps the delta over its line. Guide and RESUME updated. Tests: the height per style, the laps drawn
+  only where tall enough; rendered beside the Cockpit card.
 - 2026-12-06: Cockpit speed dial (`feature/cockpit-speed-ring`), from the Cockpit concept: with Gear and revs on, the
   Cockpit **Speed and pedals** is a dial, the gear big in a ring open at the bottom that fills round with the revs (in
   the last lit rev light's colour: green, then yellow and red near the shift), the speed and unit under the gear, the
