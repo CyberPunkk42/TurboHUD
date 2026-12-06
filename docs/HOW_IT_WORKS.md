@@ -566,10 +566,12 @@ else) means no press again this session. Linux and the Mac have no `press_space`
 camera is turned to the battles with TSU's keys for the next and previous car (`Native.press_key`, the arrow
 keys by scan code as extended keys). The target: `Battles.held()` (every battle that has lasted
 `BATTLE_HOLD`, banner or not; the director keeps `Battles` updated while on, even with the Battle section
-off), its attacker; with none, `Battles.order` in turn. The keys are learned, not assumed: a press of Right,
+off), the one whose attacker is nearest the car on screen in places; with none, the next car down
+`Battles.order` (one press: cars flashing past on a long way look ugly). Down and Up go one place down and up
+the race order in TSU, so it presses towards the target by the race order, the way chosen once per target and
+kept (TSU's order and TurboHUD's can differ for two close cars, and turning back went to and fro). The keys are learned, not assumed: a press of Right,
 then of Down, is checked against the camera's car (`LapState.followed`); the one that turns it is kept for the
-session, neither means given up. TSU's car order is learned from the presses, so it goes the shorter known
-way round. One press at a time, each checked; a turn of the camera without a press of its own is the
+session, neither means given up. One press at a time, each checked; a turn of the camera without a press of its own is the
 player's (left alone 30 s). Safe as the HUD hider: spectating only, TSU in front, TSU's HUD not shown.
 On and off also by Ctrl+Shift+D (`HOTKEY_DIRECTOR` on Windows and the Mac, a Hyprland bind running
 `--director`, the control socket's `director`) and the tray's Options menu; on the Mac and Linux the key

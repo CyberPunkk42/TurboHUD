@@ -97,6 +97,27 @@ class DirectorTest(unittest.TestCase):
         self.assertEqual(self.tsu.on, 'Bravo')
         self.assertEqual(self.tsu.pressed, ['left'])  # one place up, not round the field
 
+    def test_the_battle_nearest_the_car_on_screen(self):
+        # The user (AI race, 2026-12-06): the cars flashing past on a long way look ugly.
+        self.tsu.on = 'Delta'
+        battles = FakeBattles(held=[(1, ('Alpha', 'Bravo')), (4, ('Delta', 'Echo'))])
+        self.run_for(3.0, battles)
+        self.assertEqual((self.tsu.on, self.tsu.pressed), ('Echo', ['right']))
+
+    def test_no_back_and_forth_where_tsus_order_differs(self):
+        # The user's AI race (2026-12-06): two cars close together in another order in TSU than in TurboHUD's;
+        # Up gave one, Down the other, 21 times, and the target was given up.
+        battles = FakeBattles(order=('Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'))
+        self.tsu.order = ['Alpha', 'Bravo', 'Delta', 'Charlie', 'Echo']
+        self.run_for(1.0, battles)  # keys learned on the way to Bravo (the next down from Alpha)
+        self.tsu.on = 'Bravo'
+        self.director._target, self.director._shot_since = None, None
+        battles._held = [(3, ('Bravo', 'Charlie'))]
+        self.tsu.pressed.clear()
+        self.run_for(4.0, battles, start=10.0)
+        self.assertEqual(self.tsu.on, 'Charlie')
+        self.assertLessEqual(len(self.tsu.pressed), 3)
+
     def test_goes_the_shorter_way_round_once_it_knows_the_order(self):
         battles = FakeBattles(held=[(4, ('Delta', 'Echo'))])
         self.run_for(14.0, battles)  # Alpha to Echo: 4 presses of right, learning the order
@@ -123,9 +144,9 @@ class DirectorTest(unittest.TestCase):
         self.assertEqual(self.tsu.on, 'Delta')
         self.run_for(8.0, battles, start=d.SHOT_MIN - 1.8)
         self.assertEqual(self.tsu.on, 'Bravo')
-        battles._held = []  # no battle: the field from the leader
+        battles._held = []  # no battle: the next car down the order, one press (the user: no quick jumps)
         self.run_for(d.SHOT_MIN + 3, battles, start=30.0)
-        self.assertEqual(self.tsu.on, 'Alpha')
+        self.assertEqual(self.tsu.on, 'Charlie')
 
     def test_a_battle_shot_stays_while_its_car_still_fights(self):
         battles = FakeBattles(held=[(3, ('Charlie', 'Delta'))])

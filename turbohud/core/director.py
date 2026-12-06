@@ -2,11 +2,13 @@
 left running, watched without anyone at the helm): while spectating, TurboHUD turns TSU's camera to the
 battles by pressing TSU's own keys for the next and previous car, as the spectator would.
 
-Which car: the highest battle that has lasted a moment (core.battle.Battles.held), shown from the car
-behind (the one attacking); with none, the field in race order from the leader, SHOT_QUIET seconds each.
+Which car: of the battles that have lasted a moment (core.battle.Battles.held), the one nearest the car on
+screen, shown from the car behind (the one attacking); with none, the next car down the order, SHOT_QUIET
+seconds each. Near, so the camera passes few cars on its way: TSU has only next and previous car, and the
+cars flashing past looked ugly to the user (their AI race, 2026-12-06).
 A shot lasts at least SHOT_MIN seconds, so the camera does not flick. A battle shot stays while its car is
 still in a battle, up to SHOT_BATTLE seconds (in the user's AI race it hopped between battles every 12 s as
-they came and went); then, or once that fight is over, the highest battle takes over.
+they came and went); then, or once that fight is over, the nearest battle takes over.
 
 How: TSU's keys for the next car are not known for certain (the user believed the arrow keys, left and
 right or up and down; in their AI race on 2026-12-06 it was Down, and it goes one place down the race
@@ -71,8 +73,8 @@ class AutoDirector:
         self._last_seen = None  # the car followed at the last update
         self._hands_off_until = None
         self._last_press_at = None
-        self._quiet_index = 0
         self._presses = 0  # presses towards the target: too many and it is taken as out of reach
+        self._heading = None  # 'next' or 'previous': the way chosen for the target, kept until it is reached
         self._order = ()  # the drivers' names in race order (Battles.order), the way TSU's keys go
 
     def update(self, wanted, state, battles, now):
@@ -97,7 +99,14 @@ class AutoDirector:
             return None  # one press at a time; TSU's HUD in the way
         if self.tsu_in_front() is not True:
             return None
-        key, way = self._way(followed, self._target[0])
+        if self.keys_known and self._heading is not None:
+            # On the way chosen at the first press, not back: where TSU's order and TurboHUD's differ for two
+            # close cars, turning back went to and fro between them (the user's AI race, 2026-12-06).
+            way = self._heading
+            key = self.pairs[self._pair][0 if way == 'next' else 1]
+        else:
+            key, way = self._way(followed, self._target[0])
+        self._heading = way if self.keys_known else None
         if not self.press(key):
             log.info('auto director: %s could not be pressed: given up', key)
             self.given_up = True
@@ -146,7 +155,7 @@ class AutoDirector:
         return ', '.join(pair[0] for pair in self.pairs)
 
     def _choose(self, followed, battles, now):
-        """Set the target: the highest battle, else the next car of the field in turn."""
+        """Set the target: the nearest battle, else the next car down the order."""
         if self._target is not None and self._shot_since is None:
             if followed == self._target[0]:
                 self._shot_since = now  # there already, or got there
@@ -160,10 +169,13 @@ class AutoDirector:
         held = battles.held() if battles is not None else []
         order = self._order = tuple(battles.order) if battles is not None else ()
         best = None
-        if held:
-            place, names = held[0]
-            best = (names[1] if len(names) > 1 else names[0], f'battle for P{place}')
         current_battle = self._target is not None and self._target[1].startswith('battle')
+        if current_battle and on_it and lasted >= SHOT_BATTLE:
+            others = [battle for battle in held if self._target[0] not in battle[1]]
+            held = others or held  # long enough on that fight: another, if there is one
+        if held:
+            place, names = self._nearest(held, followed, order)
+            best = (names[1] if len(names) > 1 else names[0], f'battle for P{place}')
         if self._target is not None and on_it and lasted < SHOT_MIN:
             return  # the shot lasts its least
         if (
@@ -183,13 +195,30 @@ class AutoDirector:
             return
         if self._target is not None and not current_battle and not on_it:
             return
-        self._quiet_index %= len(order)
-        name = order[self._quiet_index]
-        self._quiet_index += 1
+        # The next car down the order from the one shown, one press (the user: the quick jumps through the
+        # cars between look ugly); from the last car, the leader.
+        index = order.index(followed) + 1 if followed in order else 0
+        name = order[index % len(order)]
         self._set((name, f'P{order.index(name) + 1}, no battle'))
+
+    @staticmethod
+    def _nearest(held, followed, order):
+        """The battle to show of those held: the one nearest the car on screen in places, the higher place on
+        a tie, so the camera passes as few cars as it can on its way (the user: those quick jumps look ugly)."""
+        if followed not in order:
+            return held[0]
+        here = order.index(followed)
+
+        def distance(battle):
+            place, names = battle
+            car = names[1] if len(names) > 1 else names[0]
+            return (abs(order.index(car) - here) if car in order else len(order), place)
+
+        return min(held, key=distance)
 
     def _set(self, target):
         self._target, self._shot_since, self._presses = target, None, 0
+        self._heading = None
         log.info('auto director: to %s (%s)', target[0], target[1])
 
     def _way(self, followed, target):

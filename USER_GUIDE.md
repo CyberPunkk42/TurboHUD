@@ -902,11 +902,11 @@ the colour choices, which are only here.
   in the next. If you gave Space another job in TSU's controls and TSU's HUD stays, TurboHUD does not
   press it again until it starts anew. Nothing of TSU's settings is changed.
 - **Auto director: the camera follows the battles:** off by default, only on Windows for now. While
-  you spectate a race, TurboHUD works the camera for you, like a TV director: it turns to the closest
-  battle (the highest place fought for, shown from the car attacking), and with no battle it goes
-  through the field from the leader, 20 seconds on each car. Each shot lasts at least 12 seconds, so
-  the camera does not flick about, and it stays with a battle while that car is still fighting (up to
-  30 seconds) before a battle for a higher place takes over. It turns the camera with TSU's own keys
+  you spectate a race, TurboHUD works the camera for you, like a TV director: it turns to a battle
+  (shown from the car attacking), the one nearest the car on screen, so few cars flash past on the
+  way; with no battle it moves on to the next car down the order, 20 seconds on each. Each shot lasts
+  at least 12 seconds, so the camera does not flick about, and it stays with a battle while that car
+  is still fighting (up to 30 seconds) before moving to another battle. It turns the camera with TSU's own keys
   for the next and previous car, as you would: it tries the Right arrow first and, if the camera does
   not move, the Down arrow (in TSU it is Down and Up, one place down or up the race order), keeps the
   one that works (its log says which), and presses only as often as there are places between the two

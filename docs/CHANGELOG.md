@@ -22,6 +22,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   in 2 s): it now presses towards the target in the race order, once per place between them. It also hopped between
   battles every 12 s as they came and went: a battle shot now stays while its car still fights, up to 30 s
   (`SHOT_BATTLE`). Reads stayed at 2.5-3.3 ms.
+  Build 2026.12.06.97 in a second AI race: still up to 21 camera changes for one move. Two cars close together were in
+  another order in TSU than in TurboHUD, and Up and Down went to and fro between them until the car was given up; and
+  far battles meant many cars flashing past, which the user finds ugly. Now the way (Up or Down) is chosen once per
+  target and kept, the battle shown is the one nearest the car on screen, and with no battle the camera moves on one
+  car down the order (one press).
 - 2026-12-06: Keep the watched driver shown (asked for by the user: with the Standings off, as when streaming, the
   watched driver's name was gone after a few seconds): an option in Settings > Sections, on by default. The Watched
   driver banner stays at full strength for as long as the camera follows the driver and fades out once it turns away
