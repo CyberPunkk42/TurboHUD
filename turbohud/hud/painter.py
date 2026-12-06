@@ -36,6 +36,7 @@ from turbohud.core.hud import (
     first_column,
     fitted_name,
     forget_measures,
+    gear_blend,
     lead_right,
     middle_right,
     overall_right,
@@ -1424,11 +1425,14 @@ BAR_LINE = (255, 255, 255, 34)  # the faint line between the Broadcast bar's col
 BAR_BLOCK_EVEN = (255, 255, 255, 46)  # the delta's block with no gain or loss (white text)
 
 
-def bar_gear_colour(name, text, accent):
+def bar_gear_colour(name, text, accent, share=None):
     """The Broadcast bar's gear colour: the text's (white) while the revs are low, yellow with the yellow rev
     lights (the row's 'lift', asked for by the user on 2026-12-07), the style's red accent near the shift (the
     row's 'behind', red in Classic). It was the other way round, the accent at low revs and Classic's light red
-    near the shift, which looked white on the navy panel (reported by the user, 2026-12-06)."""
+    near the shift, which looked white on the navy panel (reported by the user, 2026-12-06). With the rev bar's
+    `share` the colour glides from the text's to yellow to the accent (hud.gear_blend, asked for on 2026-12-07)."""
+    if share is not None:
+        return gear_blend(share, text, LIFT_COLOR, accent)
     if name == 'behind':
         return accent
     if name == 'lift':
@@ -1497,7 +1501,8 @@ def draw_bar(painter, box, parts, theme, accent, revs=None, pedals=(None, None))
             gear = parts.get('gear')
             left = column.left
             if gear is not None and box.gear_width:
-                colour = QColor(shaded(bar_gear_colour(gear.color, theme.text_color, accent)))
+                share = getattr(revs, 'share', None)
+                colour = QColor(shaded(bar_gear_colour(gear.color, theme.text_color, accent, share)))
                 _centred_text(
                     painter, gear.text, box.gear_size, left, box.gear_width, box.baseline, colour, outline
                 )

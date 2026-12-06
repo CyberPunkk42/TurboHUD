@@ -38,12 +38,14 @@ from turbohud.core.fastest import TITLE as FASTEST_TITLE
 from turbohud.core.flags import flag_code, flag_text
 from turbohud.core.hud import (
     BANNER_TEXT,
+    GEAR_STOPS,
     NEARBY_SHORT_ROWS,
     OVERTAKE_COLOUR,
     Row,
     Sectors,
     blend,
     clock,
+    gear_blend,
     local_time_rows,
 )
 from turbohud.core.il2cpp import ARRAY_DATA, ARRAY_LENGTH, LIST_ITEMS, SIMPLE_TYPES, NotFound, ReadError
@@ -3607,11 +3609,12 @@ def rev_lights(share):
 
 
 def gear_colour(share):
-    """The gear's colour for a rev bar `share` full: that of the last rev light lit, so that it changes with
-    the lights (asked for by the user on 2026-12-07: yellow while the yellow lights are lit, as the red near the
-    shift was): 'text' (white) with only green ones, 'lift' (yellow), 'behind' (red)."""
-    top = next((colour for colour in reversed(rev_lights(share)) if colour), None)
-    return {REV_LIGHTS[5]: 'lift', REV_LIGHTS[-1]: 'behind'}.get(top, 'text')
+    """The gear's colour for a rev bar `share` full, in step with the rev lights (asked for by the user on
+    2026-12-07): 'text' (the theme's white) at low revs, else a blend gliding to the yellow lights' yellow and
+    then to the red lights' red (hud.gear_blend), back the same way as the revs fall."""
+    if share <= GEAR_STOPS[0][0]:
+        return 'text'
+    return gear_blend(share, '#ffffff', REV_LIGHTS[5], REV_LIGHTS[-1])
 
 
 def rev_share(pitch):

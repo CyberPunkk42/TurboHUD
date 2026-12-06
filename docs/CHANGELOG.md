@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-07: The gear's colour glides with the revs (asked for by the user: a seamless change from white to yellow
+  to red and back). `hud.gear_blend` blends along the rev bar: white to 45%, to the yellow lights' yellow by 60%, kept
+  to 75%, to red by 90% (`GEAR_STOPS`), the same way back as the revs fall. In Classic, Cockpit and Minimal the gear
+  row takes the blend (`race.gear_colour`); in Broadcast the bar blends from its text colour to its own red accent,
+  from the rev bar's share. Tests: the colours at each stop, and no jump between 1% steps.
 - 2026-12-07: The Standings and Nearby cars can be resized in a race (the Mac tester's log: still snapping back after
   the fix earlier today). In a race their boxes are fitted to the rows on every frame, and a height that differed
   from the fitted one was taken for one set elsewhere and fitted again: during the drag itself, so the box went back

@@ -394,18 +394,39 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual(
             bar_gear_colour('lift', '#ffffff', '#e10600'), '#ffe14d'
         )  # the yellow lights' yellow
+        # With the rev bar's share (the user, 2026-12-07: seamless): white, the yellow, then the style's red.
+        self.assertEqual(bar_gear_colour('text', '#ffffff', '#e10600', 0.3), '#ffffff')
+        self.assertEqual(bar_gear_colour('lift', '#ffffff', '#e10600', 0.7), '#ffe14d')
+        self.assertEqual(bar_gear_colour('behind', '#ffffff', '#e10600', 1.0), '#e10600')
 
     def test_the_gear_follows_the_rev_lights(self):
-        # The user (2026-12-07): the gear yellow while the revs are in the yellow, as it is red in the red.
-        from turbohud.core.race import REV_LIGHTS, gear_colour, rev_lights
+        # The user (2026-12-07): the gear yellow while the revs are in the yellow, as it is red in the red, and
+        # gliding from one to the next, both ways.
+        from turbohud.core.race import REV_LIGHTS, gear_colour
 
         self.assertEqual(gear_colour(0.0), 'text')
-        self.assertEqual(gear_colour(0.5), 'text')  # green lights only: white
-        for share in (0.6, 0.7, 0.8):
-            self.assertEqual(rev_lights(share)[5], REV_LIGHTS[5])
-            self.assertEqual(gear_colour(share), 'lift', share)  # the yellow lights lit
-        self.assertEqual(gear_colour(0.9), 'behind')  # a red light lit
-        self.assertEqual(gear_colour(1.0), 'behind')
+        self.assertEqual(gear_colour(0.45), 'text')  # green lights only: white
+        self.assertEqual(gear_colour(0.65), REV_LIGHTS[5])  # the yellow lights lit: their yellow
+        self.assertEqual(gear_colour(0.75), REV_LIGHTS[5])
+        self.assertEqual(gear_colour(0.9), REV_LIGHTS[-1])  # the red lights: their red
+        self.assertEqual(gear_colour(1.0), REV_LIGHTS[-1])
+
+    def test_the_gear_colour_glides(self):
+        from itertools import pairwise
+
+        from turbohud.core.hud import gear_blend
+
+        def rgb(colour):
+            return [int(colour[i : i + 2], 16) for i in (1, 3, 5)]
+
+        shares = [0.4 + step / 100 for step in range(56)]
+        colours = [rgb(gear_blend(share, '#ffffff', '#ffe14d', '#ff6b6b')) for share in shares]
+        for before, after in pairwise(colours):
+            self.assertLessEqual(
+                max(abs(a - b) for a, b in zip(before, after)), 40
+            )  # no jump from step to step
+        middle = rgb(gear_blend(0.525, '#ffffff', '#ffe14d', '#ff6b6b'))
+        self.assertTrue(rgb('#ffe14d')[2] < middle[2] < 255)  # halfway from white to yellow
 
     def test_minimal_speed_side_by_side_keeps_each_rows_colour_and_the_options(self):
         from turbohud.core.hud import LAP_SLOT, Row, speed_parts, speed_section
