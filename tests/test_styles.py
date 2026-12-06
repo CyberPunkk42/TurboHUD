@@ -219,6 +219,27 @@ class LayoutTests(unittest.TestCase):
         self.assertFalse(laid.level)
         self.assertEqual(set(speed_parts(laid.samples[0])), {'gear', 'speed', 'lap', 'delta'})
 
+    def test_cockpit_dial_only_with_the_gear_and_takes_a_text_size(self):
+        from turbohud.core.hud import font_for_height, speed_section, text_box
+
+        def measure(text, size):
+            return len(text) * size * 0.6
+
+        def ink(text, size):
+            return size * 0.75, size * 0.2
+
+        self.assertEqual(styles.layout_of('cockpit', 'speed'), styles.COCKPIT_RING)
+        plain = speed_section(self.section('speed'), False)
+        self.assertEqual(styles.laid_out(plain, styles.COCKPIT_RING).layout, '')  # no gear: as it comes
+        for steer in (True, False):
+            section = styles.laid_out(speed_section(self.section('speed'), True, steer), styles.COCKPIT_RING)
+            self.assertEqual(section.layout, styles.COCKPIT_RING)
+            self.assertTrue(section.pedals and not section.level)
+            small = text_box(section, (0, 0, 0, 0), 14, measure, ink)
+            big = text_box(section, (0, 0, 0, 0), 28, measure, ink)
+            self.assertGreater(big[2], small[2])
+            self.assertEqual(font_for_height(section, big[3], ink), 28, steer)
+
     def test_broadcast_bar_box_is_wide_and_takes_a_text_size(self):
         from turbohud.core.hud import font_for_height, speed_section, text_box
 
@@ -646,6 +667,28 @@ class DrawnStyleTests(unittest.TestCase):
         self.assertTrue(found(0.2, 0.55, red))  # the delta's block, red when behind
         self.assertTrue(found(0.5, 0.8, green))  # the rev lights beside the gear
         self.assertTrue(found(0.75, 1.0, green))  # full throttle
+
+    def test_the_cockpit_dial_lights_its_ring_as_far_as_the_revs(self):
+        from turbohud.core.hud import Row, Sectors, speed_section, text_box
+
+        window = self.window('speed', own='cockpit')
+        window.section = speed_section(window.section, True)
+        window.font = 20
+        window.setGeometry(*text_box(window.laid, (0, 0, 0, 0), 20, window.measure, window.ink))
+        window.set_locked(True)
+        rows = [Row('5', 'big'), Row('154', 'medium', tail=' km/h', slot='000')]
+
+        def green_at_right(level):
+            window.show_content(rows, (0.0, 0.0), level=level)
+            image = self.image(window)
+            return any(
+                image.pixelColor(x, y).green() > 180 and image.pixelColor(x, y).red() < 140
+                for x in range(int(image.width() * 0.62), int(image.width() * 0.85))
+                for y in range(int(image.height() * 0.15), int(image.height() * 0.6))
+            )
+
+        self.assertFalse(green_at_right(Sectors(('#5ee07a',) * 3 + (None,) * 7)))  # low revs: the left only
+        self.assertTrue(green_at_right(Sectors(('#5ee07a',) * 9 + (None,))))  # high: round to the right
 
     def test_a_panel_ends_where_the_standings_columns_end_without_classes_or_tags(self):
         from dataclasses import replace

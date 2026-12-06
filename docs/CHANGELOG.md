@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Cockpit speed dial (`feature/cockpit-speed-ring`), from the Cockpit concept: with Gear and revs on, the
+  Cockpit **Speed and pedals** is a dial, the gear big in a ring open at the bottom that fills round with the revs (in
+  the last lit rev light's colour: green, then yellow and red near the shift), the speed and unit under the gear, the
+  pedal bars at the sides and steering below as before. Without Gear and revs it stays as it comes (no revs to show).
+  Geometry `hud.ring_box`, drawing `painter.draw_ring_speed`. Guide, HOW_IT_WORKS and RESUME updated. Tests: only with
+  the gear, the box and its text size with and without steering, the ring lit as far as the revs; rendered.
 - 2026-12-06: Broadcast bottom bar (`feature/broadcast-bottom-bar`, built on `feature/minimal-speed-row`), the last of
   the concepts' pieces the user asked for: in the Broadcast style **Speed and pedals** is the TV bottom bar, one slab
   with faint lines between CURRENT and the running lap, VS BEST and the delta on a block in its colour ("-" before a

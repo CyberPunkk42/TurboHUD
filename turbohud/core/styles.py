@@ -23,6 +23,7 @@ from turbohud.core.hud import (
     GAUGES_LAYOUT,
     GAUGES_STACKED,
     LAP_SLOT,
+    RING_LAYOUT,
     SPEED_ROW_LAYOUT,
     Row,
 )
@@ -170,12 +171,15 @@ BROADCAST_FASTEST = 'broadcast-fastest'
 TITLE_GAP = '    '  # between the title in its block and the driver: the block ends halfway across
 BROADCAST_BAR = BAR_LAYOUT  # the speed as the bottom bar: lap, delta, gear and speed, pedals
 
+COCKPIT_RING = RING_LAYOUT  # the speed as a dial: the gear in a ring of the revs, the speed under it
+
 LAYOUTS = {
     ('broadcast', 'speed'): BROADCAST_BAR,
     ('broadcast', 'fastest'): BROADCAST_FASTEST,
     ('minimal', 'carstatus'): MINIMAL_STATUS,
     ('minimal', 'speed'): MINIMAL_SPEED,
     ('cockpit', 'carstatus'): COCKPIT_GAUGES,
+    ('cockpit', 'speed'): COCKPIT_RING,
 }
 
 
@@ -232,6 +236,10 @@ def laid_out(section, layout):
         # Room for the running lap at the right (speed_with_lap), and the rev lights above the gear (the
         # window paints them there), not below the text.
         samples = tuple((*sample, LAP_SAMPLE) for sample in samples)
+        return replace(section, samples=samples, level=False, layout=layout)
+    if layout == COCKPIT_RING:
+        if not any(row.style == 'big' and not row.slot for row in section.samples[0]):
+            return section  # no gear, no revs: the speed as it comes
         return replace(section, samples=samples, level=False, layout=layout)
     if layout == BROADCAST_BAR:
         # Room for the running lap and the delta (speed_with_lap); the rev lights in the bar (the window
