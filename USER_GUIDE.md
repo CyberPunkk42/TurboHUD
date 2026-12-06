@@ -905,7 +905,9 @@ the colour choices, which are only here.
   you spectate a race or watch a replay, TurboHUD works the camera for you, like a TV director: it turns to a battle
   (shown from the car attacking), the one nearest the car on screen; with no battle it goes through
   the field from the leader to the last car, 20 seconds on each, and round again, passing by a car
-  shown in the last minute. TSU can only go
+  shown in the last minute. In a multi-class race (with **Car classes**) the classes take turns: each
+  new shot goes to the next class's best battle, or to that class's leader when it has none, so the
+  prototypes up front are shown as well as the GT battles. A pace or safety car is never shown. TSU can only go
   to the next or previous car, so a longer move passes the cars in between: TurboHUD fades its own
   black screen in over the game for a moment, makes the move behind it and fades out on the new
   car, like a cut on TV (the HUD stays on top). One car on is a plain switch (if it lands on the

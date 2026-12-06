@@ -41,8 +41,9 @@ class FakeTsu:
 
 
 class FakeBattles:
-    def __init__(self, order=CARS, held=(), near=()):
+    def __init__(self, order=CARS, held=(), near=(), classes=None):
         self.order, self._held, self.near = order, list(held), set(near)
+        self.classes = dict(classes or {})
 
     def held(self):
         return self._held
@@ -277,6 +278,44 @@ class DirectorTest(unittest.TestCase):
                 seen.append(self.tsu.on)
         start = seen.index('Alpha')  # reached behind the cover (Bravo passed unseen)
         self.assertEqual(seen[start:], ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Alpha'])
+
+    def test_classes_in_turn_in_a_multi_class_race(self):
+        # The user's replay (2026-12-06): the camera stayed with the GT battles and never reached the LMP cars; the
+        # user chose classes in turn: each class's best battle, else its leader.
+        classes = {'Alpha': 'LMP', 'Bravo': 'LMP', 'Charlie': 'GT3', 'Delta': 'GT3', 'Echo': 'GT3'}
+        self.tsu.on = 'Delta'
+        battles = FakeBattles(held=[(4, ('Delta', 'Echo'))], classes=classes)
+        seen = []
+        for i in range(int(80 / 0.1)):
+            self.director.update(True, spectating(self.tsu.on), battles, i * 0.1)
+            if self.director._shot_since is not None and (not seen or seen[-1] != self.tsu.on):
+                seen.append(self.tsu.on)  # the shots, not the cars passed behind the cover
+        self.assertIn('Alpha', seen)  # the LMP leader, though the only battle is in GT3
+        self.assertIn('Echo', seen)  # and the GT3 battle in turn
+        shots = [name for name in seen if name in ('Alpha', 'Echo')]
+        self.assertEqual(shots[:3], ['Alpha', 'Echo', 'Alpha'])
+
+    def test_a_battle_in_each_class_in_turn(self):
+        classes = {'Alpha': 'LMP', 'Bravo': 'LMP', 'Charlie': 'GT3', 'Delta': 'GT3', 'Echo': 'GT3'}
+        self.tsu.on = 'Echo'
+        battles = FakeBattles(held=[(1, ('Alpha', 'Bravo')), (3, ('Charlie', 'Delta'))], classes=classes)
+        self.run_for(5.0, battles)
+        self.assertEqual(self.tsu.on, 'Bravo')  # LMP's first, though GT3's is nearer
+        self.run_for(d.SHOT_BATTLE + 5, battles, start=5.1)
+        self.assertEqual(self.tsu.on, 'Delta')
+
+    def test_never_the_pace_car(self):
+        # The user's replay (2026-12-06): PACECAR 1 was taken for P1.
+        battles = FakeBattles(order=('PACECAR 1', 'Bravo', 'Charlie', 'Delta', 'Echo'))
+        self.tsu.order = ['PACECAR 1', 'Bravo', 'Charlie', 'Delta', 'Echo']
+        self.tsu.on = 'Delta'
+        seen = []
+        for i in range(int(150 / 0.1)):
+            self.director.update(True, spectating(self.tsu.on), battles, i * 0.1)
+            if self.director._shot_since is not None and (not seen or seen[-1] != self.tsu.on):
+                seen.append(self.tsu.on)
+        self.assertNotIn('PACECAR 1', seen)
+        self.assertIn('Bravo', seen)
 
     def test_left_alone_when_the_player_turns_the_camera(self):
         battles = FakeBattles(held=[(1, ('Alpha', 'Bravo'))])

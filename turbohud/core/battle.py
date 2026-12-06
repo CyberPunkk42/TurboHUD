@@ -85,15 +85,17 @@ class Battles:
         self.order = ()  # the drivers' names in race order at the last update, those still racing (the auto director's)
         self._found = []  # the battles at the last update, as _battles gives them
         self.near = frozenset()  # the cars within `gap` of the one ahead or behind at the last update
+        self.classes = {}  # name -> its class in a multi-class race, at the last update ({} in one class)
 
-    def update(self, order, clock, gap_of, out=frozenset()):
+    def update(self, order, clock, gap_of, out=frozenset(), classes=None):
         """The Battle to show now, or None. `order`: the players in race order (the standings');
         `clock`: the race clock in seconds; `gap_of(ahead, behind)`: how far `behind` is behind
         `ahead` in seconds, or None where not known (a lap or more apart, no positions);
-        `out`: names of cars out of the race (retired)."""
+        `out`: names of cars out of the race (retired); `classes`: name -> class in a multi-class race."""
         if self._clock is not None and clock < self._clock - 1.0:
             self.reset()
         self._clock = clock
+        self.classes = dict(classes or {})
         battles = self._found = self._battles(order, clock, gap_of, out)
         # Without the cars out of the race or finished: TSU's spectator camera leaves those out of its next and
         # previous car (the user's AI race, 2026-12-06: finished cars could not be reached).

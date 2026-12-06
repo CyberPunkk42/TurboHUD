@@ -42,11 +42,19 @@ replay, the director tries again every REPLAY_RETRY seconds instead of giving up
 pressed (REPLAY_KEY_PAIRS): while the controls show, Right fast-forwards the replay; once they are gone, Down and
 Up go to the next and previous car as while spectating (the user's replay on build .101, 2026-12-06).
 
+In a multi-class race (Battles.classes, the Standings' classes) the classes take turns (the user's choice on
+2026-12-06, after a replay in which the camera stayed with the GT battles and never reached the LMP cars): at
+each new shot the next class's best battle (its highest place), else that class's leader; a long move is made
+behind the cover. A pace or safety car is never shown (the replay's PACECAR 1 was taken for P1).
+
 The system's Native presses the keys (`press_key`, by name) and tells whether TSU is in front; on a system
 without them nothing is pressed. No Qt here.
 """
 
 import logging
+import re
+
+from turbohud.core.class_registry import CLASS_TAGS
 
 log = logging.getLogger(__name__)
 
@@ -63,6 +71,8 @@ HANDS_OFF = 30.0  # seconds left alone after the player turned the camera themse
 FADE = 0.25  # seconds TurboHUD's black cover takes to fade in before the presses (and out after them)
 COVER_FROM = 2  # a move of this many cars or more is made behind the cover; one car is a plain cut
 COVER_MOST = 4.0  # seconds the cover stays at most, whatever happens
+NOT_SHOWN = frozenset({'PC', 'SC'})  # pace and safety cars' class codes: never a shot
+NOT_SHOWN_NAME = re.compile(r'^\W*(pace|safety)\s*car\b', re.IGNORECASE)  # or by name, as PACECAR 1
 KEY_PAIRS = (('right', 'left'), ('down', 'up'))  # (next car, previous car), tried in this order
 REPLAY_KEY_PAIRS = (('down', 'up'),)  # in a replay: Right fast-forwards it while TSU's replay controls show
 REPLAY_RETRY = 5.0  # seconds before the keys are tried again in a replay where none turned the camera
@@ -103,6 +113,7 @@ class AutoDirector:
         self._cover_since = None  # when the cover was asked for, while a move is made behind it
         self._round_started = False  # the round of the field has begun (at the leader)
         self._shown = {}  # name -> when its shot was last on screen
+        self._last_class = None  # in a multi-class race, the class of the last shot chosen
 
     @property
     def cover(self):
@@ -277,7 +288,12 @@ class AutoDirector:
             )
         ):
             return  # its car still fights: stay with it, as a TV director does (the user's AI race, 2026-12-06)
-        if best is not None:
+        classes = getattr(battles, 'classes', None) or {}
+        turns = self._class_turns(order, classes)
+        if len(turns) >= 2:
+            self._classes_in_turn(held, order, classes, turns, on_it, lasted, current_battle)
+            return
+        if best is not None and not self._not_shown(best[0], classes):
             if self._target is None or self._target[0] != best[0]:
                 self._set(best)
             return
@@ -300,12 +316,52 @@ class AutoDirector:
             why = f'towards the battle of {toward}'
         if toward is None:  # not one shown a moment ago: to and fro between two cars (the user's race, .99)
             for step in range(len(order)):
-                shown = self._shown.get(order[(index + step) % len(order)])
-                if shown is None or now - shown >= RECENT:
+                name = order[(index + step) % len(order)]
+                shown = self._shown.get(name)
+                if (shown is None or now - shown >= RECENT) and not self._not_shown(name, classes):
                     index += step
                     break
         name = order[index % len(order)]
         self._set((name, f'P{order.index(name) + 1}, {why}'))
+
+    @staticmethod
+    def _not_shown(name, classes):
+        return classes.get(name) in NOT_SHOWN or bool(NOT_SHOWN_NAME.match(name or ''))
+
+    def _class_turns(self, order, classes):
+        """The classes racing, in the class list's order (Prototype before GT), without pace and safety cars."""
+        rank = {tag: index for index, tag in enumerate(CLASS_TAGS)}
+        found = []
+        for name in order:
+            group = classes.get(name)
+            if group is not None and group not in found and not self._not_shown(name, classes):
+                found.append(group)
+        return sorted(found, key=lambda group: (rank.get(group, len(rank)), found.index(group)))
+
+    def _classes_in_turn(self, held, order, classes, turns, on_it, lasted, current_battle):
+        """A multi-class race: the next class's best battle (its highest place), else its leader."""
+        turn = (
+            turns[(turns.index(self._last_class) + 1) % len(turns)] if self._last_class in turns else turns[0]
+        )
+        fights = sorted(
+            (place, names)
+            for place, names in held
+            if classes.get(names[1] if len(names) > 1 else names[0]) == turn
+        )
+        if self._target is not None and on_it and not current_battle and lasted < SHOT_QUIET and not fights:
+            return  # a class leader shown: its 20 s, unless the next class has a battle
+        self._last_class = turn
+        if fights:
+            place, names = fights[0]
+            target = (names[1] if len(names) > 1 else names[0], f'battle for P{place}, {turn}')
+        else:
+            leader = next(
+                (n for n in order if classes.get(n) == turn and not self._not_shown(n, classes)), None
+            )
+            if leader is None:
+                return
+            target = (leader, f'P{order.index(leader) + 1}, {turn} leader, no battle')
+        self._set(target)
 
     def _places(self, followed, target):
         """How many presses apart two cars are in the race order, the shorter way round; None if not known."""

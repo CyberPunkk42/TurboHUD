@@ -52,6 +52,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   a replay only Down and Up are pressed (`REPLAY_KEY_PAIRS`), tried again every 5 s (`REPLAY_RETRY`) while no key
   turns the camera. Tests: the hider and the director in a replay (never Right; keys taken for a while), the
   replay's followed car.
+  In that replay (a multi-class race) the camera stayed with the GT battles near the car on screen and never reached
+  the LMP cars, and its round began at PACECAR 1 as P1. The user chose classes in turn: in a multi-class race each new
+  shot goes to the next class's best battle (its highest place), else that class's leader, Prototype before GT
+  (`Battles.classes`, from the Standings' classes); pace and safety cars are never a shot. Tests: classes in turn
+  (with and without a battle in each), the pace car, the classes kept by `Battles`. Not yet seen in a race (build .103).
 - 2026-12-06: Keep the watched driver shown (asked for by the user: with the Standings off, as when streaming, the
   watched driver's name was gone after a few seconds): an option in Settings > Sections, on by default. The Watched
   driver banner stays at full strength for as long as the camera follows the driver and fades out once it turns away

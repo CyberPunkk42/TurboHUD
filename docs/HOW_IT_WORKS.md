@@ -580,7 +580,10 @@ player's (left alone 30 s). Safe as the HUD hider: spectating or a replay (not p
 not shown. In a replay (`LapState.followed` is then the replay camera's car) only Down and Up are pressed
 (`REPLAY_KEY_PAIRS`): while TSU's replay controls (pause, fast forward) show, Right fast-forwards and the keys
 turn no camera; once they are gone Down and Up work as while spectating (the user's replay on build .101,
-2026-12-06). With no key turning the camera there, it tries again every `REPLAY_RETRY` seconds.
+2026-12-06). With no key turning the camera there, it tries again every `REPLAY_RETRY` seconds. In a
+multi-class race (`Battles.classes`, from `car_classes` as the Standings have them) the classes take turns: each new
+shot the next class's highest battle, else its leader (`_classes_in_turn`); pace and safety cars (class PC or SC,
+or named so) are never a shot.
 On and off also by Ctrl+Shift+D (`HOTKEY_DIRECTOR` on Windows and the Mac, a Hyprland bind running
 `--director`, the control socket's `director`) and the tray's Options menu; on the Mac and Linux the key
 turns the option but nothing presses keys there yet (no `press_key`).

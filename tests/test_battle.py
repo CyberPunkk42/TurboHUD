@@ -77,6 +77,15 @@ class BattlesTest(unittest.TestCase):
         battles.update(cars, 10.0, lambda ahead, behind: None, out=frozenset({'D'}))
         self.assertEqual(battles.order, ('B', 'C'))
 
+    def test_it_keeps_the_classes_for_the_auto_director(self):
+        battles = Battles()
+        battles.update(
+            [Car('A'), Car('B')], 10.0, lambda ahead, behind: None, classes={'A': 'LMP', 'B': 'GT3'}
+        )
+        self.assertEqual(battles.classes, {'A': 'LMP', 'B': 'GT3'})
+        battles.update([Car('A'), Car('B')], 11.0, lambda ahead, behind: None)
+        self.assertEqual(battles.classes, {})
+
     def test_a_steady_gap_under_a_second_is_still_a_fight_for_the_auto_director(self):
         # The user's AI race on build .99 (2026-12-06): battle shots ended after their 12 s as the gap stopped
         # shrinking; the director stays while the cars are close (Battles.fighting).
