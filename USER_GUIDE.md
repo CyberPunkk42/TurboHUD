@@ -702,7 +702,8 @@ the colour choices, which are only here.
     **Delta to best** if you do not want them twice.
   - **Cockpit**: like a car's dashboard. Rounded dark cards with a thin light edge, the Inter
     font, rounded pill bars, a dot of the compound's colour for a tire, and banners as rounded
-    pills. **Car status** is one panel of ring gauges side by side, one for each of Health, Tires,
+    pills. In the **Standings** each position is on a rounded badge in the driver's class colour
+    (a faint grey one in a race of one class) and your own row is lit yellow in a rounded band. **Car status** is one panel of ring gauges side by side, one for each of Health, Tires,
     Fuel and fuel to finish that the event has: a ring that fills round as far as the bar would (in
     the bar's colour), the value inside it, the name and what follows the value (laps, damage, fuel
     to spare) below; fuel to finish has no ring, its number big and "laps" below. With **Car status

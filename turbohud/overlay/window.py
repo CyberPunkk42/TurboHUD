@@ -49,6 +49,7 @@ from PySide6.QtWidgets import (
 from turbohud.core.hud import (
     BANNER_SHADE,
     COLOUR_BLIND,
+    FLAG_WIDTH,
     FONT_SIZES,
     GAUGE_LAYOUTS,
     GAUGES_STACKED,
@@ -134,6 +135,7 @@ from turbohud.core.styles import (
     laid_out,
     laid_out_rows,
     layout_of,
+    position_part,
     row_bands,
     section_family,
     style_of,
@@ -189,6 +191,8 @@ CHECKER_LIGHT, CHECKER_DARK = '#f2f2f2', '#111111'
 BLUE_FRAME_EDGE = 3  # the blue frame's top and bottom on the yellow box, in pixels at scale 1
 BACKDROP = (0, 0, 0, 40)  # the light tint behind a section's text (option), RGBA
 OWN_ROW = (255, 210, 63, 42)  # the Broadcast list's own row: the accent's yellow, faint
+BADGE_PLAIN = (255, 255, 255, 30)  # a Cockpit position badge in a race of one class
+BADGE_ALPHA = 150  # a class colour's badge: strong enough to see the class, the white number on it reads
 ROW_LINE = (255, 255, 255, 16)  # the faint line between the rows of a Broadcast list
 BANNER_BLOCK = 0.14  # the Broadcast banner's accent block at its left, as a share of its height
 BANNER_PANEL_ALPHA = 230  # the Cockpit banner's pill: nearly solid, as it sits over the road
@@ -1016,6 +1020,8 @@ class SectionWindow(QWidget):
                 rows = [replace(heading, color='text', middle_color='text', right_color='text'), *rows[1:]]
             if style.name == 'broadcast' and section.layout != BROADCAST_BAR:
                 self._paint_row_marks(painter, rows, scale, down, panel_width)
+            elif style.name == 'cockpit':
+                self._paint_badges(painter, rows, scale, down, panel_width)
         elif self.locked and self.backdrop and rows and own_tint:
             # Car status: to just below its last row where the event has fewer (Section.tint_to_rows).
             self._paint_backdrop(painter, height=tint_height(section, rows, self.height(), scale, text_ink))
@@ -1288,6 +1294,46 @@ class SectionWindow(QWidget):
                 painter.fillRect(QRectF(0, top, strip, bottom - top), QColor(shaded(row.class_color)))
             if index:
                 painter.fillRect(QRectF(0, top, width, 1), QColor(*ROW_LINE))
+        painter.restore()
+
+    def _paint_badges(self, painter, rows, scale, down, width=None):
+        """The Cockpit style's marks on a list, as in its concept: the player's own row lit in a rounded
+        band, and each position on a rounded badge in the driver's class colour (Row.own,
+        Row.class_color; a faint one in a race of one class)."""
+        if len(rows) < 3:
+            return
+        lines = hud_lines(rows, scale, self.section.spacing)
+        bands = row_bands(lines, cap_height)
+        width = width or self.width()
+        inset = max(2.0, 3 * scale)
+        left = round(MARGIN * scale)
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setPen(Qt.NoPen)
+        for row, line, (top, bottom) in zip(rows, lines, bands):
+            top, bottom = top + down, bottom + down
+            tall = bottom - top
+            if row.own:
+                painter.setBrush(QColor(*OWN_ROW))
+                band = QRectF(inset, top + 1, width - 2 * inset, tall - 2)
+                painter.drawRoundedRect(band, tall * 0.3, tall * 0.3)
+            position = position_part(row.text)
+            if not position:
+                continue
+            x = left + (FLAG_WIDTH * line.size if row.flag else 0)
+            start = text_advance(position, line.size) - text_advance(position.strip(), line.size)
+            pad = line.size * 0.15  # inside the space before the name: the badge never touches it
+            badge = QRectF(
+                x + start - pad,
+                top + tall * 0.14,
+                text_advance(position.strip(), line.size) + 2 * pad,
+                min(tall * 0.72, self.height() - 1 - (top + tall * 0.14)),
+            )
+            colour = QColor(shaded(row.class_color)) if row.class_color else QColor(*BADGE_PLAIN)
+            if row.class_color:
+                colour.setAlpha(BADGE_ALPHA)
+            painter.setBrush(colour)
+            painter.drawRoundedRect(badge, badge.height() * 0.28, badge.height() * 0.28)
         painter.restore()
 
     def _paint_shade(self, painter):

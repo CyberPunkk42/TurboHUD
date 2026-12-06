@@ -240,6 +240,13 @@ def _leader_rows(row):
     ]
 
 
+def position_part(text):
+    """The position at the start of a list row's text, with its padding (' 1. Name' -> ' 1.'), or ''
+    where it starts with none: what the Cockpit Standings put on a badge in the class colour."""
+    head, dot, _rest = text.partition('. ')
+    return head + dot.strip() if dot and head.strip().isdigit() else ''
+
+
 def title_of(row):
     """The title at the start of a row laid out by _title_row ('FASTEST LAP'), or ''."""
     title, gap, _name = row.text.partition(TITLE_GAP)

@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Cockpit Standings as in the concept (`feature/cockpit-standings`): each position on a rounded badge in the
+  driver's class colour (faint grey in a race of one class; the colour-blind mapping applies), and the own row lit
+  yellow in a rounded band (`window._paint_badges`, `styles.position_part`). The tire dot was there already. Guide and
+  RESUME updated. Tests: the position found in a row's text (not a dot in a name), the badges drawn in the class
+  colour; rendered beside Broadcast in a two-class race, full and narrow.
 - 2026-12-06: Install window's last step and Windows' warning (`fix/installer-done-step`), from players' reports to the
   user: after Install the window closed by itself 1.5 s after "installed", so players never saw where TurboHUD went.
   It now stays on a last step: TurboHUD is installed in the folder (selectable), how to start it from now on (the
