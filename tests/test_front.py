@@ -279,5 +279,41 @@ class VeilTests(unittest.TestCase):
         self.assertEqual(window.rows[0].text, 'Last 1:01.000')  # what came meanwhile
 
 
+@unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
+class ResizeByHandTests(unittest.TestCase):
+    setUpClass = VeilTests.setUpClass
+    window = VeilTests.window
+
+    # Reported for the Mac on 2026-12-07: a resized section went back at once. In a race the Standings and Nearby
+    # cars are fitted to their rows on every frame, so the app leaves them alone while this says a resize goes on.
+    def mouse(self, window, kind, x, y):
+        from PySide6.QtCore import QPointF, Qt
+        from PySide6.QtGui import QMouseEvent
+
+        point = QPointF(x, y)
+        return QMouseEvent(
+            kind, point, window.mapToGlobal(point), Qt.LeftButton, Qt.LeftButton, Qt.NoModifier
+        )
+
+    def test_a_resize_by_hand_is_known_while_it_lasts_and_logged(self):
+        from PySide6.QtGui import QMouseEvent
+
+        window = self.window()
+        window.set_locked(False)
+        window.activateWindow = lambda: None
+        resized = []
+        window.text_resized.connect(resized.append)
+        corner = (window.width() - 2, window.height() - 2)
+        self.assertFalse(window.resizing_by_hand)
+        with self.assertLogs('turbohud.overlay.window', 'INFO') as logged:
+            window.mousePressEvent(self.mouse(window, QMouseEvent.MouseButtonPress, *corner))
+            self.assertTrue(window.resizing_by_hand)
+            window.mouseReleaseEvent(self.mouse(window, QMouseEvent.MouseButtonRelease, *corner))
+        self.assertFalse(window.resizing_by_hand)
+        self.assertEqual(resized, ['times'])
+        self.assertTrue(any('resized by hand at' in line for line in logged.output))
+        self.assertTrue(any('resized by hand to' in line for line in logged.output))
+
+
 if __name__ == '__main__':
     unittest.main()

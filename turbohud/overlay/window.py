@@ -800,6 +800,12 @@ class SectionWindow(QWidget):
         if self.text:
             # Height sets its text size, width adds room: followed here, to size the text live.
             self._resizing = (edges, event.globalPosition(), self.geometry().getRect())
+            log.info(
+                'section %s: resized by hand at %s from %s',
+                self.section.name,
+                '+'.join(edges),
+                self._resizing[2],
+            )
             return
         flags = Qt.Edges()
         for name in edges:
@@ -807,6 +813,12 @@ class SectionWindow(QWidget):
         if not self.windowHandle().startSystemResize(flags):
             # The desktop cannot (macOS): resize it here, following the pointer.
             self._resizing = (edges, event.globalPosition(), self.geometry().getRect())
+            log.info(
+                'section %s: resized by hand at %s from %s',
+                self.section.name,
+                '+'.join(edges),
+                self._resizing[2],
+            )
 
     def mouseMoveEvent(self, event):
         if self._resizing is not None and self.text:
@@ -824,9 +836,18 @@ class SectionWindow(QWidget):
             self.setCursor(RESIZE_CURSORS.get(frozenset(self._edges_at(event)), Qt.OpenHandCursor))
 
     def mouseReleaseEvent(self, _event):
+        if self._resizing is not None:
+            # Where the drag left it: a size put back afterwards shows in the log as a later place (reported for the
+            # Mac on 2026-12-07, with no trace of the drags in its log).
+            log.info('section %s: resized by hand to %s', self.section.name, self.geometry().getRect())
         if self._resizing is not None and self.text:
             self.text_resized.emit(self.section.name)
         self._resizing = None
+
+    @property
+    def resizing_by_hand(self):
+        """Whether the player is resizing it now (its edge or corner held, followed here)."""
+        return self._resizing is not None
 
     def _resize_text(self, edges, box, dx, dy):
         """A text section dragged at `edges` by (dx, dy) from `box` (asked for by the user on
