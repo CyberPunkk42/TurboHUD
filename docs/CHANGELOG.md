@@ -15,6 +15,8 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   car order from its presses and goes the shorter known way. Only spectating, TSU in front and its HUD hidden; a turn
   by hand leaves the camera alone 30 s. Tests: a pretend TSU camera (the battle's attacker, keys learned, given up,
   the shorter way, a shot's least, by hand, the safety checks), the setting, the arrow keys' input. Not yet seen live.
+  Switched on and off also under Options in the icon's menu and by Ctrl+Shift+D (the user: a key for every system;
+  Windows and Mac hotkeys, a Hyprland bind, `--director` on the command line), which widens Hyprland's keys to 9.
 - 2026-12-07: Keep the watched driver shown (asked for by the user: with the Standings off, as when streaming, the
   watched driver's name was gone after a few seconds): an option in Settings > Sections, on by default. The Watched
   driver banner stays at full strength for as long as the camera follows the driver and fades out once it turns away

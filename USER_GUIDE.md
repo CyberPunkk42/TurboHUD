@@ -910,7 +910,8 @@ the colour choices, which are only here.
   and keeps the one that works (its log says which); if neither works it stops for the session. It
   presses only while you spectate (never while you drive or in a replay), only while TSU is the
   program in front and only while TSU's own HUD is hidden (**Hide TSU's own HUD** does that). Turn
-  the camera yourself and it leaves it alone for 30 seconds. With **Keep the watched driver shown**
+  the camera yourself and it leaves it alone for 30 seconds. Switch it on and off quickly with
+  **Ctrl+Shift+D** or under **Options** in the icon's menu. With **Keep the watched driver shown**
   the Watched driver banner names each car it turns to. Handy for leaving an AI race running on a
   stream or a second screen.
 - **Start TSU with TurboHUD:** off by default (the install window ticks it for a first install). On,
@@ -946,6 +947,7 @@ At the bottom, below every tab:
 | **Ctrl+Shift+F12** | The same, when another program has Ctrl+Shift+L | Windows, Hyprland |
 | **Ctrl+Shift+1** to **Ctrl+Shift+5** | Load layout preset 1 to 5 | Windows, Mac, Hyprland |
 | **Ctrl+Shift+S** | The Standings' narrow view on / off | Windows, Mac, Hyprland |
+| **Ctrl+Shift+D** | The **Auto director** on / off (it works the camera on Windows only, for now) | Windows, Mac, Hyprland |
 | **Ctrl+Shift+Q** | Quit TurboHUD | Windows, Mac, Hyprland |
 | **Arrow keys** (Shift: 10 px) | Nudge the selected section | move mode |
 
@@ -970,6 +972,7 @@ settings:
 | `TurboHUD --settings` | open the settings window |
 | `TurboHUD --preset 1` | load layout preset 1 (or 2 to 5) |
 | `TurboHUD --standings` | the Standings' narrow view on or off |
+| `TurboHUD --director` | the Auto director on or off |
 | `TurboHUD --quit` | quit TurboHUD |
 | `TurboHUD --install` | start with the install window, also after **Don't ask again** (quit a running one first) |
 | `TurboHUD --uninstall` | uninstall the installed TurboHUD after asking, optionally with your settings (quits a running one first) |

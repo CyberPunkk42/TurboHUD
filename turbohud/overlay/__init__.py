@@ -25,6 +25,9 @@ LOCK_KEY, LOCK_KEY_BACKUP = 'Ctrl+Shift+L', 'Ctrl+Shift+F12'
 # Tab, TSU's own key for its list: a system-wide shortcut takes its key from the game.
 HOTKEY_STANDINGS = 9
 STANDINGS_KEY = 'Ctrl+Shift+S'
+# The auto director on or off (core.director, asked for by the user on 2026-12-07); D for director.
+HOTKEY_DIRECTOR = 10
+DIRECTOR_KEY = 'Ctrl+Shift+D'
 
 
 def choose_platform(environ=None, platform=sys.platform):

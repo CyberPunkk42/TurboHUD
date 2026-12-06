@@ -83,7 +83,7 @@ slipstream cones, how soon it shows), the yellow and blue flags, how often the r
 **Hide the HUD when TSU is not in front** (after Alt+Tab; on by default, but off on the Mac),
 **Hide TSU's own HUD** (Windows: TurboHUD presses Space once a race; Space brings it back; on by default),
 **Auto director: the camera follows the battles** (Windows, while spectating: TurboHUD turns TSU's camera to the
-closest battle, else through the field; off by default),
+closest battle, else through the field; off by default; also **Ctrl+Shift+D** and the icon's menu),
 **Quit TurboHUD when TSU quits** (off by default), and the on/off options also under **Options** in the icon's menu. **Car classes** lists the
 class codes you can put in your clan tag; **About** shows your version.
 
@@ -148,11 +148,12 @@ Hover over a section's name in the move-mode panel for a short explanation.
 | **Ctrl+Shift+F12** | The same, if another program has Ctrl+Shift+L (see below) | Windows, Hyprland |
 | **Ctrl+Shift+1** to **Ctrl+Shift+5** | Load layout preset 1 to 5, also during a race | Windows, Mac, Hyprland |
 | **Ctrl+Shift+S** | The Standings' narrow view on / off (its columns: Settings > Sections) | Windows, Mac, Hyprland |
+| **Ctrl+Shift+D** | The Auto director on / off: while spectating, the camera follows the battles (Windows) | Windows, Mac, Hyprland |
 | **Ctrl+Shift+Q** | Quit TurboHUD | Windows, Mac, Hyprland |
 
 They work while you play. On Hyprland (Omarchy, for example) TurboHUD adds them while it runs,
 on keys nothing else uses. Other Linux desktops: use the icon's menu, or `TurboHUD --toggle`,
-`--preset 1`, `--standings` and `--quit` (a key on your desktop can run them).
+`--preset 1`, `--standings`, `--director` and `--quit` (a key on your desktop can run them).
 
 ## Ctrl+Shift+L does nothing? (AMD graphics cards)
 

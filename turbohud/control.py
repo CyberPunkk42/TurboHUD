@@ -6,6 +6,7 @@
     run_turbohud.sh --settings   open the settings window
     run_turbohud.sh --preset 1   load layout preset 1 (or 2 to 5)
     run_turbohud.sh --standings  the Standings' narrow view on or off
+    run_turbohud.sh --director   the auto director on or off
     run_turbohud.sh --quit       quit TurboHUD
 
 Where the system has no shortcuts for TurboHUD (Linux), these can be bound to keys in
@@ -32,6 +33,7 @@ COMMANDS = (
     'preset4',
     'preset5',
     'standings',
+    'director',
 )
 TIMEOUT = 2.0  # seconds for the running TurboHUD to answer
 

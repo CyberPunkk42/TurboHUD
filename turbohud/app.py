@@ -378,6 +378,9 @@ def parse_args(argv):
         action='store_true',
         help="switch a running TurboHUD's Standings to its narrow view or back",
     )
+    commands.add_argument(
+        '--director', action='store_true', help="switch a running TurboHUD's auto director on or off"
+    )
     commands.add_argument('--quit', action='store_true', help='quit a running TurboHUD')
     parser.add_argument(
         '--launch-option',
@@ -820,6 +823,8 @@ def run(args, folder):
         use_game_flags,
     )
     from turbohud.overlay import (
+        DIRECTOR_KEY,
+        HOTKEY_DIRECTOR,
         HOTKEY_LOCK,
         HOTKEY_LOCK_BACKUP,
         HOTKEY_PRESETS,
@@ -1794,6 +1799,7 @@ def run(args, folder):
         nonlocal settings
         settings = replace(settings, auto_director=on)
         show_option('auto_director', on)
+        director_action.setChecked(on)
         if not on:
             director.reset()
         save()
@@ -3205,6 +3211,11 @@ def run(args, folder):
     clan_tags_action = QAction('Clan tags in the standings', menu, checkable=True)
     clan_tags_action.setChecked(settings.clan_tags)
     clan_tags_action.triggered.connect(lambda checked: set_clan_tags(checked))
+    director_action = QAction(f'{AUTO_DIRECTOR_LABEL} ({DIRECTOR_KEY})', menu, checkable=True)
+    director_action.setChecked(settings.auto_director)
+    director_action.triggered.connect(lambda checked: set_auto_director(checked))
+    if live is not None and director.available:
+        options_menu.addAction(director_action)
     tyre_wear_action = QAction(TYRE_WEAR_LABEL, menu, checkable=True)
     tyre_wear_action.setChecked(settings.tyre_wear)
     tyre_wear_action.triggered.connect(lambda checked: set_tyre_wear_shown(checked))
@@ -3283,6 +3294,9 @@ def run(args, folder):
         elif number == HOTKEY_STANDINGS:
             log.info('%s pressed', STANDINGS_KEY)
             QTimer.singleShot(0, lambda: set_standings_narrow(not settings.standings_narrow))
+        elif number == HOTKEY_DIRECTOR:
+            log.info('%s pressed', DIRECTOR_KEY)
+            QTimer.singleShot(0, lambda: set_auto_director(not settings.auto_director))
         elif number in HOTKEY_PRESETS:
             preset = HOTKEY_PRESETS[number]
             log.info('Ctrl+Shift+%d pressed', preset)
@@ -3313,6 +3327,7 @@ def run(args, folder):
             'lock': lambda: set_locked(True),
             'settings': open_settings,
             'standings': lambda: set_standings_narrow(not settings.standings_narrow),
+            'director': lambda: set_auto_director(not settings.auto_director),
             'quit': app.quit,
             **{f'preset{number}': partial(load_preset_by_hand, number) for number in PRESETS},
         }
@@ -3594,7 +3609,7 @@ def run(args, folder):
 
 def command_of(args):
     """The command for a running TurboHUD that the arguments ask for, or None."""
-    for name in ('toggle', 'lock', 'settings', 'standings', 'quit'):
+    for name in ('toggle', 'lock', 'settings', 'standings', 'director', 'quit'):
         if getattr(args, name):
             return name
     return f'preset{args.preset}' if args.preset else None

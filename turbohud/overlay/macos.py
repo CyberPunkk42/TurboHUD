@@ -11,7 +11,7 @@ import subprocess
 from ctypes import c_bool, c_char_p, c_int32, c_long, c_uint32, c_ulong, c_void_p
 
 from turbohud.core.front import runs_game
-from turbohud.overlay import HOTKEY_LOCK, HOTKEY_PRESETS, HOTKEY_QUIT, HOTKEY_STANDINGS
+from turbohud.overlay import HOTKEY_DIRECTOR, HOTKEY_LOCK, HOTKEY_PRESETS, HOTKEY_QUIT, HOTKEY_STANDINGS
 
 WINDOW_LEVEL = 1000  # NSScreenSaverWindowLevel
 NS_WINDOW_BELOW = -1  # NSWindowOrderingMode: with no window to go by, the back of the level
@@ -24,6 +24,7 @@ COLLECTION_BEHAVIOR = (1 << 0) | (1 << 4) | (1 << 6) | (1 << 8)
 KEY_L = 0x25
 KEY_Q = 0x0C
 KEY_S = 0x01  # kVK_ANSI_S
+KEY_D = 0x02  # kVK_ANSI_D
 KEYS_PRESET = {1: 0x12, 2: 0x13, 3: 0x14, 4: 0x15, 5: 0x17}  # the keys 1 to 5 (kVK_ANSI_1 ...)
 CARBON_CONTROL = 1 << 12
 CARBON_SHIFT = 1 << 9
@@ -223,6 +224,7 @@ class Native:
         for number, preset in HOTKEY_PRESETS.items():
             register(KEYS_PRESET[preset], number)
         register(KEY_S, HOTKEY_STANDINGS)
+        register(KEY_D, HOTKEY_DIRECTOR)
         return status == 0 and lock and quit_
 
     def unregister_hotkeys(self):

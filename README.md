@@ -62,6 +62,7 @@ once TSU runs, and the race sections when a race starts.
 | **Ctrl+Shift+L** | Move mode: drag, size and arrange the sections, show or hide them |
 | **Ctrl+Shift+1** to **5** | Load one of five layouts |
 | **Ctrl+Shift+S** | The standings' narrow view |
+| **Ctrl+Shift+D** | The auto director: while spectating, the camera follows the battles (Windows) |
 | **Ctrl+Shift+Q** | Quit |
 
 The keys work on Windows, macOS and Hyprland (for example Omarchy); on other Linux desktops use
