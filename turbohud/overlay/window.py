@@ -1276,7 +1276,7 @@ class SectionWindow(QWidget):
         down = max(0.0, (self.height() - box.height) / 2)
         painter.translate(0, down)
         if dial:
-            draw_ring_speed(painter, box, speed_parts(rows), theme, revs)
+            draw_ring_speed(painter, box, speed_parts(rows), theme, revs, getattr(level, 'share', None))
         elif bar:
             pedals = self.pedals or ((None, None) if self.locked else PEDALS_SAMPLE)
             draw_bar(painter, box, speed_parts(rows), theme, self.style.accent, revs, pedals)

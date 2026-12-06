@@ -1595,9 +1595,11 @@ def row_bars(lines, width, scale):
 @dataclass(frozen=True)
 class Sectors:
     """The sector bars below the last and best lap: one colour per sector of the lap
-    shown ('#rrggbb', or None while that sector is still to come)."""
+    shown ('#rrggbb', or None while that sector is still to come). As the speed's rev lights, also `share`:
+    how full the rev bar is, 0 to 1, before it was rounded to lights (the Cockpit dial's ring, smooth)."""
 
     colours: tuple
+    share: float | None = None
 
 
 SECTOR_GAP = 4  # between two sector bars, at scale 1, at most

@@ -733,7 +733,7 @@ the colour choices, which are only here.
     colours **Current lap** and **My laps** give them. Set to Cockpit, the delta bar's box grows
     tall enough for the card (a box shorter than about a third of its width shows only the delta
     and the bar). With **Gear and revs** on, **Speed and pedals** is a dial: the gear big in the
-    middle of a ring that fills round from the bottom left with the revs, green and then yellow
+    middle of a ring that fills smoothly round from the bottom left with the revs, green and then yellow
     and red near the shift, the speed and its unit under the gear; the pedal bars at its sides
     and the steering bar below. Without **Gear and revs** the speed shows as in Classic.
   - **Minimal**: no boxes. The Rajdhani font with a soft shadow, thin line bars, the delta in its

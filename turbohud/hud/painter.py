@@ -1560,11 +1560,12 @@ def draw_leader_text(painter, box, rows, height, theme, right):
 RING_SWEEP = 270  # the Cockpit dial's ring, in degrees: open at the bottom
 
 
-def draw_ring_speed(painter, box, parts, theme, revs=None):
+def draw_ring_speed(painter, box, parts, theme, revs=None, share=None):
     """The Cockpit dial (hud.RingBox `box`): a ring open at the bottom lit round from its bottom left as far
-    as the rev lights are lit (`revs`: hud.Sectors' colours, None for an unlit one), in the colour of the
-    last lit one (green, then yellow and red near the shift), the gear big in its middle in its colour,
-    the speed and its unit under it. `parts`: hud.speed_parts of the rows shown."""
+    as the revs go (`share`, 0 to 1: smooth, asked for by the user on 2026-12-06, as it jumped from light to
+    light; without it, as far as the rev lights `revs` are lit: hud.Sectors' colours, None for an unlit
+    one), in the colour of the last lit light (green, then yellow and red near the shift), the gear big in
+    its middle in its colour, the speed and its unit under it. `parts`: hud.speed_parts of the rows shown."""
     colors = _theme_colours(theme)
     outline = _rgba(theme.outline_color)
     ring = QRectF(box.ring_left, box.ring_top, box.ring, box.ring)
@@ -1577,9 +1578,14 @@ def draw_ring_speed(painter, box, parts, theme, revs=None):
     painter.setPen(QPen(QColor(*PILL_TRACK), stroke, Qt.SolidLine, Qt.RoundCap))
     painter.drawArc(inner, start, -RING_SWEEP * 16)
     lit = [colour for colour in (revs or ()) if colour]
-    if lit:
+    if share is None and lit:
         share = len(lit) / len(revs)
-        painter.setPen(QPen(QColor(shaded(lit[-1])), stroke, Qt.SolidLine, Qt.RoundCap))
+    colour = (
+        lit[-1] if lit else next((c for c in (revs or ()) if c), None)
+    )  # the first light's, before it lights
+    if share and colour:
+        share = min(max(share, 0.0), 1.0)
+        painter.setPen(QPen(QColor(shaded(colour)), stroke, Qt.SolidLine, Qt.RoundCap))
         painter.drawArc(inner, start, -round(share * RING_SWEEP * 16))
     painter.restore()
     middle = ring.center().y()
