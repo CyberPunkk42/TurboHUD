@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Tried test build 2026.12.06.91 with the user (a race driven, then one spectated, AI): TSU's own HUD read
+  live as shown at each event's start; TurboHUD waited while TSU was not in front, pressed Space once TSU was, and read
+  it hidden a second later, in both events; the player's own Space presses were read and left alone. Spectating, the
+  camera's car was followed through each switch. TurboHUD quit 10 s after TSU. The user saw no issue but the Car status
+  panel shorter than its box when the race has fewer rows than its four (fixed next).
 - 2026-12-06: Hide TSU's own HUD (asked for by the user: TurboHUD hides TSU's HUD as if the player pressed Space,
   TSU's own key for it; Space brings it back). Windows only, an option in Settings > Race, on by default. TSU's
   metadata showed Space runs `TS.PlayerHUD.ToggleHUDVisibility`, which sets `RankingListGUI.m_hudVisible`; the reader
