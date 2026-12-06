@@ -577,9 +577,10 @@ kept (TSU's order and TurboHUD's can differ for two close cars, and turning back
 then of Down, is checked against the camera's car (`LapState.followed`); the one that turns it is kept for the
 session, neither means given up. One press at a time, each checked; a turn of the camera without a press of its own is the
 player's (left alone 30 s). Safe as the HUD hider: spectating or a replay (not paused), TSU in front, TSU's HUD
-not shown. In a replay (`LapState.followed` is then the replay camera's car) the keys are learned afresh, and
-with none turning the camera it tries again every `REPLAY_RETRY` seconds instead of giving up: TSU's replay
-controls (pause, fast forward) take the keys while they show (the user, 2026-12-06).
+not shown. In a replay (`LapState.followed` is then the replay camera's car) only Down and Up are pressed
+(`REPLAY_KEY_PAIRS`): while TSU's replay controls (pause, fast forward) show, Right fast-forwards and the keys
+turn no camera; once they are gone Down and Up work as while spectating (the user's replay on build .101,
+2026-12-06). With no key turning the camera there, it tries again every `REPLAY_RETRY` seconds.
 On and off also by Ctrl+Shift+D (`HOTKEY_DIRECTOR` on Windows and the Mac, a Hyprland bind running
 `--director`, the control socket's `director`) and the tray's Options menu; on the Mac and Linux the key
 turns the option but nothing presses keys there yet (no `press_key`).

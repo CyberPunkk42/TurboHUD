@@ -44,12 +44,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   battle shot stays while its car is within a second of the car ahead or behind (`Battles.fighting`, up to
   `SHOT_BATTLE`); the round of the field passes by cars shown in the last minute (`RECENT`); and a one-car cut that
   misses brings the cover before the next press. Tests: each case (failing before), the whole suite.
-  In replays too (the user on 2026-12-06, in a replay on build .100: the camera did not switch drivers and TSU's HUD
-  stayed; Space hides TSU's HUD in a replay as well): the HUD hider presses Space in a replay (a miss there leaves
-  only that replay alone), and the director works there, not while paused, with the replay camera's car as
-  `LapState.followed`; it learns the keys afresh, and where none turns the camera it tries again every 5 s
-  (`REPLAY_RETRY`), as TSU's replay controls take the keys while they show. Tests: the hider and the director in a
-  replay (with keys taken for a while), the replay's followed car. Not yet tried in a replay (build .101).
+  Hide TSU's own HUD in replays too (the user on 2026-12-06, in a replay on build .100: TSU's HUD stayed; Space hides it
+  in a replay as well): the hider presses Space there (a miss leaves only that replay alone); seen working on build
+  .101. The director works in replays too, not while paused, with the
+  replay camera's car as `LapState.followed`. Tried on .101: while TSU's replay controls (pause, fast forward) showed,
+  Right fast-forwarded the replay and no key turned the camera; once they were gone Down went to the next car. So in
+  a replay only Down and Up are pressed (`REPLAY_KEY_PAIRS`), tried again every 5 s (`REPLAY_RETRY`) while no key
+  turns the camera. Tests: the hider and the director in a replay (never Right; keys taken for a while), the
+  replay's followed car.
 - 2026-12-06: Keep the watched driver shown (asked for by the user: with the Standings off, as when streaming, the
   watched driver's name was gone after a few seconds): an option in Settings > Sections, on by default. The Watched
   driver banner stays at full strength for as long as the camera follows the driver and fades out once it turns away

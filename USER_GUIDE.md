@@ -916,10 +916,11 @@ the colour choices, which are only here.
   for the next and previous car, as you would: it tries the Right arrow first and, if the camera does
   not move, the Down arrow (in TSU it is Down and Up, one place down or up the race order), keeps the
   one that works (its log says which), and presses only as often as there are places between the two
-  cars; if neither works it stops for the session. In a replay it learns the keys again, and while
-  TSU's replay controls (pause, fast forward) show they take the keys, so it tries again every few
-  seconds until the controls are gone. It presses only while you spectate or watch a replay (never
-  while you drive, nor while the replay is paused), only while TSU is the
+  cars; if neither works it stops for the session. In a replay it presses only Down and Up (there
+  Right fast-forwards while TSU's replay controls show), and while those controls are on screen the
+  keys do nothing, so it tries again every few seconds until they are gone. It presses only while
+  you spectate or watch a replay (never while you drive, nor while the replay is paused), only
+  while TSU is the
   program in front and only while TSU's own HUD is hidden (**Hide TSU's own HUD** does that). Turn
   the camera yourself and it leaves it alone for 30 seconds. Switch it on and off quickly with
   **Ctrl+Shift+D** or under **Options** in the icon's menu. With **Keep the watched driver shown**

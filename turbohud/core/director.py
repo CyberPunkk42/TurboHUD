@@ -38,7 +38,9 @@ director leaves it alone for HANDS_OFF seconds.
 
 In a replay (asked for by the user on 2026-12-06) the keys are learned afresh, as they may differ, and TSU's
 replay controls (pause, fast forward) take the keys while they show: so where no key turned the camera in a
-replay, the director tries again every REPLAY_RETRY seconds instead of giving up.
+replay, the director tries again every REPLAY_RETRY seconds instead of giving up. There only Down and Up are
+pressed (REPLAY_KEY_PAIRS): while the controls show, Right fast-forwards the replay; once they are gone, Down and
+Up go to the next and previous car as while spectating (the user's replay on build .101, 2026-12-06).
 
 The system's Native presses the keys (`press_key`, by name) and tells whether TSU is in front; on a system
 without them nothing is pressed. No Qt here.
@@ -62,16 +64,17 @@ FADE = 0.25  # seconds TurboHUD's black cover takes to fade in before the presse
 COVER_FROM = 2  # a move of this many cars or more is made behind the cover; one car is a plain cut
 COVER_MOST = 4.0  # seconds the cover stays at most, whatever happens
 KEY_PAIRS = (('right', 'left'), ('down', 'up'))  # (next car, previous car), tried in this order
+REPLAY_KEY_PAIRS = (('down', 'up'),)  # in a replay: Right fast-forwards it while TSU's replay controls show
 REPLAY_RETRY = 5.0  # seconds before the keys are tried again in a replay where none turned the camera
 
 
 class AutoDirector:
     """Turns the spectator camera to the battles; `update` each frame."""
 
-    def __init__(self, press, tsu_in_front, pairs=KEY_PAIRS):
+    def __init__(self, press, tsu_in_front, pairs=KEY_PAIRS, replay_pairs=REPLAY_KEY_PAIRS):
         self.press = press  # press(key name) -> True if it went out
         self.tsu_in_front = tsu_in_front
-        self.pairs = pairs
+        self.spectating_pairs, self.replay_pairs = pairs, replay_pairs
         self._pair = 0  # the pair being tried or kept
         self.keys_known = False  # a press of the pair turned the camera
         self.given_up = False  # no pair turned it: nothing more this session
@@ -159,7 +162,7 @@ class AutoDirector:
             # On the way chosen at the first press, not back: where TSU's order and TurboHUD's differ for two
             # close cars, turning back went to and fro between them (the user's AI race, 2026-12-06).
             way = self._heading
-            key = self.pairs[self._pair][0 if way == 'next' else 1]
+            key = self.keys[self._pair][0 if way == 'next' else 1]
         else:
             key, way = self._way(followed, self._target[0])
         if self._heading is None:
@@ -202,7 +205,7 @@ class AutoDirector:
             return False
         self._pressed = None
         self._pair += 1
-        if self._pair >= len(self.pairs):
+        if self._pair >= len(self.keys):
             self.given_up, self._pair = True, 0
             if self._replay:  # TSU's replay controls may have taken the keys: again in a moment
                 self._retry_at = now + REPLAY_RETRY
@@ -216,8 +219,13 @@ class AutoDirector:
                     'auto director: no key turned the camera (%s): given up for the session', self._tried()
                 )
             return True
-        log.info('auto director: %s did not turn the camera; trying %s', key, self.pairs[self._pair][0])
+        log.info('auto director: %s did not turn the camera; trying %s', key, self.keys[self._pair][0])
         return False
+
+    @property
+    def keys(self):
+        """The (next car, previous car) key pairs to try: in a replay never Right, which fast-forwards it."""
+        return self.replay_pairs if self._replay else self.spectating_pairs
 
     def _learn_afresh(self):
         self._pair, self.keys_known, self.given_up, self._retry_at = 0, False, False, None
@@ -225,7 +233,7 @@ class AutoDirector:
         self.reset()
 
     def _tried(self):
-        return ', '.join(pair[0] for pair in self.pairs)
+        return ', '.join(pair[0] for pair in self.keys)
 
     def _choose(self, followed, battles, now):
         """Set the target: the nearest battle, else the next car down the order."""
@@ -335,7 +343,7 @@ class AutoDirector:
         in the user's AI race on 2026-12-06: Down went P1, P2, P3 ... and wrapped round to P1), so the number
         of presses is the places between the two cars; where the race order lacks one of them, the shorter
         way round as far as the presses have shown it."""
-        nxt, prev = self.pairs[self._pair]
+        nxt, prev = self.keys[self._pair]
         order = self._order
         if followed in order and target in order:
             down = (order.index(target) - order.index(followed)) % len(order)

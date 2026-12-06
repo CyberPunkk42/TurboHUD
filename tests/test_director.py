@@ -291,14 +291,19 @@ class DirectorTest(unittest.TestCase):
         self.run_for(3.0, battles, start=20.0 + d.HANDS_OFF + 0.5)
         self.assertEqual(self.tsu.on, 'Bravo')
 
-    def test_in_a_replay_too_with_its_keys_learned_afresh(self):
-        # The user (2026-12-06): in a replay the camera did not switch drivers.
+    def test_in_a_replay_only_down_and_up_never_right(self):
+        # The user's replay on build .101 (2026-12-06): Right fast-forwarded the replay while TSU's replay
+        # controls showed; once they were gone, Down went to the next car.
+        self.tsu = FakeTsu(next_key='down', prev_key='up')
+        self.director = AutoDirector(self.tsu.press, lambda: self.tsu.front)
         battles = FakeBattles(held=[(1, ('Alpha', 'Bravo'))])
-        self.run_for(3.0, battles)  # spectating: right learned
-        self.tsu.on = self.director._last_seen = 'Alpha'
-        self.tsu.pressed.clear()
-        self.run_for(3.0, battles, start=10.0, replay=True, spectating=False)
-        self.assertEqual((self.tsu.on, self.tsu.pressed), ('Bravo', ['right']))  # learned again, at once
+        self.run_for(3.0, battles, replay=True, spectating=False)
+        self.assertEqual((self.tsu.on, self.tsu.pressed), ('Bravo', ['down']))
+        battles._held = [(2, ('Charlie', 'Delta'))]
+        self.director._target, self.director._shot_since = None, None
+        self.run_for(30.0, battles, start=10.0, replay=True, spectating=False)
+        self.assertEqual(self.tsu.on, 'Delta')
+        self.assertNotIn('right', self.tsu.pressed)
 
     def test_in_a_replay_it_tries_the_keys_again_while_its_controls_take_them(self):
         # The user (2026-12-06): TSU's replay controls (pause, fast forward) take the keys while they show.
