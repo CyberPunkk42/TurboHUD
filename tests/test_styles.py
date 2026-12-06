@@ -761,6 +761,34 @@ class DrawnStyleTests(unittest.TestCase):
         self.assertEqual(rows[0].text, 'NEW RACE LEADER')  # the winner's title comes in move mode, below
         self.image(window)  # draws the winner's (RACE WINNER and the flag) without an error
 
+    def test_the_cockpit_standings_put_each_position_on_a_badge_in_its_class_colour(self):
+        from turbohud.core.hud import Row
+
+        self.assertEqual(styles.position_part(' 1. Ada'), ' 1.')
+        self.assertEqual(styles.position_part('12. Ada'), '12.')
+        self.assertEqual(styles.position_part('Driver'), '')
+        self.assertEqual(styles.position_part('Mr. Ada'), '')  # a dot in a name is no position
+        from turbohud.core.hud import text_box
+
+        window = self.window('laptimes', own='cockpit')
+        window.setGeometry(*text_box(window.laid, (0, 0, 0, 0), 16, window.measure, window.ink))
+        rows = [Row('Driver', 'small', 'accent', right='Last', right_color='accent')] + [
+            Row(f' {i}. A driver', 'small', right='1:22.157', class_color='#2f7bff', own=i == 2)
+            for i in (1, 2, 3)
+        ]
+        window.show_content(rows)
+        image = self.image(window)
+        blue = any(
+            image.pixelColor(x, y).blue() > 150 and image.pixelColor(x, y).red() < 120
+            for x in range(image.width() // 5)
+            for y in range(image.height())
+        )
+        self.assertTrue(blue)  # the badges, at the left
+        broadcast = self.window('laptimes', own='broadcast')
+        broadcast.setGeometry(*window.geometry().getRect())
+        broadcast.show_content([replace(row, class_color='') for row in rows])
+        self.image(broadcast)  # its own marks, no badges: draws without an error
+
     def test_a_panel_ends_where_the_standings_columns_end_without_classes_or_tags(self):
         from dataclasses import replace
 
