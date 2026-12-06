@@ -103,14 +103,19 @@ main screen (the largest, where the HUD first goes) and in front:
   installed TurboHUD. **Copy** puts it on the clipboard; in Steam, right-click Turbo Sliders
   Unlimited > Properties > General > Launch Options and paste it there, in place of an older
   TurboHUD line. TurboHUD never changes Steam's settings itself.
+- **About the Windows warning** (Windows): a yellow note on why Windows may have said "Windows
+  protected your PC" or "unknown publisher" when you started TurboHUD (it is not signed with a paid
+  certificate; **More info**, then **Run anyway**). See "When Windows warns or blocks" below.
 - **Don't ask again**: with **Run from here** (not when the window is closed), the window no longer
   opens at a start;
   **Install TurboHUD…** and `--install` still open it.
 - **Install** (or **Update**, when a TurboHUD is installed already: the window says which version):
   copies TurboHUD into its install folder, replacing the installed one. The button says
   **Installing…** and a bar shows how far the copy is (a few seconds; the window cannot be closed
-  meanwhile); then the window says **TurboHUD is installed**, the button **Installed**, and a moment
-  later this TurboHUD quits and starts the installed copy. Your settings, layouts and fonts stay, also those in its `customization/` folder.
+  meanwhile); then the window says **TurboHUD is installed** and the folder it is in (which you can
+  select and copy), and how to start it from now on. It stays until you are done with it:
+  **Open folder** shows that folder, and **Start TurboHUD** (or closing the window) quits this
+  TurboHUD and starts the installed copy. Your settings, layouts and fonts stay, also those in its `customization/` folder.
   If the installed TurboHUD is running, quit it first. If something goes wrong, the installed one
   stays as it was and TurboHUD runs from here.
 - **Run from here**: no install; TurboHUD starts from where it is.

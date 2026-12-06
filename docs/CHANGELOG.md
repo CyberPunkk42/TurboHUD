@@ -6,6 +6,15 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Install window's last step and Windows' warning (`fix/installer-done-step`), from players' reports to the
+  user: after Install the window closed by itself 1.5 s after "installed", so players never saw where TurboHUD went.
+  It now stays on a last step: TurboHUD is installed in the folder (selectable), how to start it from now on (the
+  Start menu or app menu where that was ticked), **Open folder** and **Start TurboHUD**; closing it starts the
+  installed copy too, as before. On Windows the window has a yellow note on the "Windows protected your PC" /
+  "unknown publisher" warning (not signed with a paid certificate; More info, Run anyway), as the user asked. Paths
+  in the window's text are escaped (a folder with & or < showed wrong). Guides and RESUME updated. Tests: the last
+  step stays (no timer), Start TurboHUD and closing it start the installed one, the folder and the menu hint in it,
+  the note only on Windows; both steps rendered.
 - 2026-12-06: Race leader banner as in the concepts (`feature/leader-banner-styles`): in Broadcast a block of the
   accent at the left with P1 in it, then NEW RACE LEADER (RACE WINNER) small in the concept's pale blue over the
   name in capitals, the slab ending after the name (the winner's whole, the checkered flag at its end); geometry
