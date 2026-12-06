@@ -211,7 +211,7 @@ class LayoutTests(unittest.TestCase):
 
     def test_a_standings_box_is_as_tall_as_its_drivers(self):
         # Asked for by the user on 2026-12-06: its background as high as there are drivers, not 20.
-        from turbohud.core.hud import first_rows, text_box
+        from turbohud.core.hud import content_shift, first_rows, font_scale, text_box
 
         def measure(text, size):
             return len(text) * size * 0.6
@@ -231,6 +231,12 @@ class LayoutTests(unittest.TestCase):
             twelve = text_box(first_rows(laid, 12), (0, 0, full[2], full[3]), 20, measure, ink, True, False)
             self.assertLess(twelve[3], full[3], style)
             self.assertEqual(twelve[2], full[2], style)  # its width as it is
+            # Placed by its fitted rows it sits as the full list does in its full box; placed by its 20 samples it
+            # went up, its top cut off (reported by the user on 2026-12-06 with 12 drivers).
+            scale = font_scale(20)
+            at_top = content_shift(laid, full[3], scale, ink)
+            self.assertEqual(content_shift(first_rows(laid, 12), twelve[3], scale, ink), at_top, style)
+            self.assertLess(content_shift(laid, twelve[3], scale, ink), at_top, style)
 
     def test_which_sections_a_style_lays_out(self):
         self.assertEqual(styles.layout_of('minimal', 'carstatus'), styles.MINIMAL_STATUS)

@@ -72,8 +72,8 @@ from turbohud.core.hud import (
     drawn_scale,
     drawn_width,
     end_room,
-    fitting_scale,
     first_rows,
+    fitting_scale,
     font_for_height,
     font_scale,
     gauge_box,
@@ -842,7 +842,9 @@ class SectionWindow(QWidget):
             font = font_for_height(laid, height, self.ink)
             if font != self.font:
                 self.font = self.own_font = font
-        fitted = text_box(laid, (x, y, width, height), self.font, self.measure, self.ink, keep_height=not corner)
+        fitted = text_box(
+            laid, (x, y, width, height), self.font, self.measure, self.ink, keep_height=not corner
+        )
         if 'top' in edges:  # the bottom edge stays put
             fitted = (fitted[0], box[1] + box[3] - fitted[3], *fitted[2:])
         if 'left' in edges:  # the right edge stays put
@@ -930,6 +932,12 @@ class SectionWindow(QWidget):
         # Its rows laid out as its HUD style lays this section out (core.styles.laid_out): the same rows, in
         # their colours and with their bars, only placed otherwise; its samples too, which size its box.
         section = self.laid
+        fit = getattr(self, 'rows_fit', None)
+        if fit:
+            # The Standings' box fitted to the race's rows (app.fit_standings_rows): placed by those rows, as
+            # its box was made, not by its 20 samples, which pushed the list up and cut off its top (reported
+            # by the user on 2026-12-06 with 12 drivers).
+            section = first_rows(section, fit[0])
         rows = laid_out_rows(self.rows, section.layout) if self.rows else self.rows
         if not self.locked:
             painter.setPen(QPen(QColor(*BORDER), 2))

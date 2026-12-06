@@ -10,8 +10,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   as there are drivers, not room for 20). The box takes the height of its first that many sample rows
   (`hud.first_rows`, `app.fit_standings_rows`), its width as it is, refitted when the rows' number changes or something
   else set its height (a preset, a column, a text size); between races it stays. A corner drag in move mode sizes the
-  text by those rows, so it does not jump back. In every style. Tests: `first_rows`, the box in each style. Not yet seen
-  in a race.
+  text by those rows, so it does not jump back. The window places its rows by the same rows (`rows_fit`): in test build
+  2026.12.06.92 it still placed them by the 20 samples, so with 12 drivers the list was pushed up and its top cut off
+  (seen by the user); reproduced and fixed. Seen in a race: the box made for 14 rows (12 drivers). Tests:
+  `first_rows`, the box and the list's place in each style.
 - 2026-12-06: The Car status box fits the rows the race shows (reported by the user after the test race: the panel,
   drawn to its rows, shorter than its box in an event with fewer than its four rows, as the Cockpit gauges and the
   banners were). When the kinds of rows change (`hud.status_kinds`), the section takes only those sample rows
