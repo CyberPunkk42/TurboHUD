@@ -60,6 +60,7 @@ from turbohud.core.hud import (
     WINNER_PICTURE,
     WINNER_SIZE,
     Sectors,
+    Sizes,
     base_size,
     beside,
     centred_text,
@@ -114,12 +115,14 @@ from turbohud.core.race import (
 )
 from turbohud.core.settings import GROUPS
 from turbohud.core.styles import (
+    BROADCAST_FASTEST,
     CLASSIC,
     MINIMAL_SPEED,
     SHADOW_OUTLINE,
     SPEED_DOTS_ROW,
     STYLE_TIPS,
     STYLES,
+    TITLE_GAP,
     has_heading,
     laid_out,
     laid_out_rows,
@@ -127,6 +130,7 @@ from turbohud.core.styles import (
     row_bands,
     section_family,
     style_of,
+    title_of,
 )
 from turbohud.core.trackmap import MapDot, TrackMapView, map_transform, outline_from_path, road_width
 from turbohud.hud.painter import (
@@ -265,6 +269,7 @@ CONE_STEPS = 8  # points along a slipstream cone's far edge
 CONE_OUT, CONE_IN = 30, 80  # a slipstream cone's opacity (0-255): elsewhere, local car in it
 RADAR_EDGE = (120, 130, 150, 200)
 RADAR_LINES = (120, 130, 150, 90)
+FASTEST_ACCENT = '#c77dff'  # the fastest lap banner's block, dot or line: race.SESSION_BEST_COLOR
 RADAR_ME = '#f2f2f2'
 RADAR_OTHER = '#8c95a3'  # a car near but not counting (far to the side, or further away)
 RADAR_ARROW_OTHER = '#d3d9e2'  # such a car's arrow at the edge: lighter, to be seen (2026-11-12)
@@ -957,7 +962,10 @@ class SectionWindow(QWidget):
             if section.banner and winner and style.name == CLASSIC and self._paint_winner(painter, inset):
                 pass  # the user's picture: black, the checkered flag at the right end
             elif section.banner:
-                self._paint_shade(painter)
+                if section.layout == BROADCAST_FASTEST:
+                    self._paint_title_block(painter, rows, scale)
+                else:
+                    self._paint_shade(painter)
                 if winner:
                     self._paint_checkers(painter, inset)  # where the picture is missing
             else:
@@ -1236,12 +1244,14 @@ class SectionWindow(QWidget):
     def _paint_styled_banner(self, painter, style):
         """_paint_shade in a HUD style (turbohud.core.styles)."""
         box = QRectF(self.rect())
+        # The fastest lap banner in the fastest lap's purple, as in F1's graphics; the others in the style's.
+        accent = FASTEST_ACCENT if self.section.name == 'fastest' else style.accent
         painter.setPen(Qt.NoPen)
         if style.name == 'broadcast':
             painter.setBrush(QColor(*style.panel))
             painter.drawRoundedRect(box, style.radius, style.radius)
             block = max(4.0, box.height() * BANNER_BLOCK)
-            painter.fillRect(QRectF(0, 0, block, box.height()), QColor(shaded(style.accent)))
+            painter.fillRect(QRectF(0, 0, block, box.height()), QColor(shaded(accent)))
         elif style.name == 'cockpit':
             radius = box.height() / 2
             painter.setPen(QPen(QColor(*style.edge), 1) if style.edge else Qt.NoPen)
@@ -1249,15 +1259,35 @@ class SectionWindow(QWidget):
             painter.drawRoundedRect(box.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius)
             dot = box.height() * 0.12
             painter.setPen(Qt.NoPen)
-            painter.setBrush(QColor(shaded(style.accent)))
+            painter.setBrush(QColor(shaded(accent)))
             painter.drawEllipse(QPointF(radius * 0.8, box.center().y()), dot, dot)
         else:  # Minimal: only a short accent line under the text
             thick = max(2.0, box.height() * 0.05)
             width = box.width() * 0.3
             painter.fillRect(
                 QRectF((box.width() - width) / 2, box.height() - thick - 1, width, thick),
-                QColor(shaded(style.accent)),
+                QColor(shaded(accent)),
             )
+
+    def _paint_title_block(self, painter, rows, scale):
+        """The Broadcast fastest lap banner (styles.BROADCAST_FASTEST): its slab as long as its text, a
+        name shorter than the box was made for leaving no empty slab, and the block of the fastest lap's
+        purple from the left edge to halfway into the gap after the title, which the text draws in."""
+        style = self.style
+        sizes = Sizes.for_scale(scale)
+        row = rows[0] if rows else None
+        size = sizes.title if row is None or row.style == 'title' else sizes.medium
+        end = self.width()
+        if row is not None:
+            end = min(end, 2 * sizes.margin + text_advance(row.text + row.tail, size))
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QColor(*style.panel))
+        painter.drawRoundedRect(QRectF(0, 0, end, self.height()), style.radius, style.radius)
+        title = title_of(row) if row is not None else ''
+        if not title:
+            return
+        right = min(end, sizes.margin + text_advance(title, size) + text_advance(TITLE_GAP, size) / 2)
+        painter.fillRect(QRectF(0, 0, right, self.height()), QColor(shaded(FASTEST_ACCENT)))
 
     def _paint_winner(self, painter, flag_width):
         """The race winner's banner from the user's picture (WINNER_PICTURE), the flag part

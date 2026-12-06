@@ -429,6 +429,16 @@ seconds in all, each fade taking two thirds of a second. Not at the start (the l
 the arena modes; spectating, it shows too. Between banners nothing of it is drawn. Untick it
 in the panel if you do not want it; ticked again, it starts from the leader at that moment.
 
+**Fastest lap**
+A banner when a driver beats the fastest lap of the race so far: **Fastest Lap - name** and the
+time in the fastest lap's purple. It fades in, stays and fades out, 6 seconds in all. The first
+laps of the race are no news (every first lap is the fastest so far), nor is a fastest lap set
+before TurboHUD was looking (started or ticked mid-race): only a lap that beats one already known
+shows. In a race or a hotlapping session, also while watching or spectating; not in the arena
+modes. In the **Broadcast** style it is the TV pill: **FASTEST LAP** in a purple block, then the
+driver and the time; the other styles draw it as their other banners, with a purple accent. Its
+first place is in the middle, below the Battle banner. Untick it in the panel if you do not want it.
+
 **Battle**
 The first part of a Race Director mode: only while you watch, in a replay or spectating, never
 while you drive. On a banner shaded from grey to black, in three rows: **Battle for P3**, **Possible

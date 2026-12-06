@@ -714,6 +714,25 @@ EVERY_RACE_SECTION = (
         tip='A new race leader, once they have led for 5 s, and the race winner as they finish',
     ),
     Section(
+        'fastest',
+        'Fastest lap',
+        (
+            (
+                Row(
+                    'Fastest Lap  -  Playername1234567',
+                    'title',
+                    BANNER_TEXT,
+                    centred=True,
+                    tail='  0:00.000',
+                    tail_color='#c77dff',
+                ),
+            ),
+        ),
+        background=BANNER_BACK,
+        banner=True,
+        tip='A driver beating the fastest lap of the race, with the time (asked for on 2026-12-06)',
+    ),
+    Section(
         'battle',
         'Battle',
         (
@@ -899,6 +918,7 @@ PANEL_CATEGORIES = (
             'yellowflag',
             'shortcut',
             'leader',
+            'fastest',
             'battle',
             'watched',
         ),
@@ -1748,6 +1768,7 @@ DELTA_BAR_DOWN = 0.07  # how far below the blue flag the delta bar goes first, o
 
 BANNER_DOWN = 0.12  # the race leader banner's first place: this share of the screen below the top centre
 BATTLE_DOWN = 0.17  # the battle warning's: below the race leader banner
+FASTEST_DOWN = 0.22  # the fastest lap banner's: below the battle warning
 WATCHED_DOWN = 0.75  # the watched driver's: in the middle below the radar, as a TV broadcast's driver name
 
 
@@ -1763,7 +1784,9 @@ def drawing_place(section, size, screen, margin=LAYOUT_MARGIN):
         # The race leader banner under the blue flag, clear of the lap title; the battle below it;
         # the watched driver's low in the middle.
         x, y, width, height = top_centre(size, screen)
-        down = {'battle': BATTLE_DOWN, 'watched': WATCHED_DOWN}.get(section.name, BANNER_DOWN)
+        down = {'battle': BATTLE_DOWN, 'watched': WATCHED_DOWN, 'fastest': FASTEST_DOWN}.get(
+            section.name, BANNER_DOWN
+        )
         return (x, y + round(screen[3] * down), width, height)
     if section.drawing == 'delta':  # below where the blue flag goes
         x, y, width, height = top_centre(size, screen)

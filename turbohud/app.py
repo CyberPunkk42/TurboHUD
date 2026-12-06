@@ -29,6 +29,7 @@ from turbohud.core.hud import (
     more_lap_rows_place,
     players_section,
     sector_bar_place,
+    text_box,
     tight_height,
     tight_place,
 )
@@ -107,7 +108,12 @@ UNINSTALL_LABEL = 'Uninstall TurboHUD…'  # the tray menu, for the installed ap
 REMOVE_SETTINGS_LABEL = 'Also remove my settings and layouts'  # in the uninstall box, off by default
 UNINSTALLED = 'TurboHUD is uninstalled.'
 # The banners that fade in and out (overlay.window): section name -> the key of what it shows (race_sections).
-BANNERS = {'leader': 'banner', 'battle': 'battlebanner', 'watched': 'watchedbanner'}
+BANNERS = {
+    'leader': 'banner',
+    'battle': 'battlebanner',
+    'watched': 'watchedbanner',
+    'fastest': 'fastestbanner',
+}
 
 
 def upgrade_layout(settings, path, ink, measure=None):
@@ -216,12 +222,13 @@ def first_start_layout(settings, screen, layout, measure, ink, folder=None):
     if not default:
         return settings
     log.info('first start: the layout for %dx%d', screen[2], screen[3])
-    return with_layout(settings, default, screen, sections)
+    return with_layout(settings, default, screen, sections, measure, ink)
 
 
-def with_layout(settings, places, screen, sections):
+def with_layout(settings, places, screen, sections, measure=None, ink=None):
     """The settings with `places` (from `screen`'s top left, each text size written out) as the
-    sections' places on `screen`: the text size most have becomes the global one."""
+    sections' places on `screen`: the text size most have becomes the global one. With `measure` and
+    `ink`, a banner the layout was made without gets its first place too."""
     from turbohud.core import presets
 
     laid = presets.kept_sections(presets.absolute(places, screen), sections)
@@ -234,6 +241,10 @@ def with_layout(settings, places, screen, sections):
         if name not in laid and section.bar:
             box = drawing_place(section, section.bar, screen)
             laid[name] = SectionPlace(*box, tint=default_tint(section))
+        elif name not in laid and section.banner and measure is not None:
+            # A banner added since (the fastest lap's, 2026-12-06): at its own first place, at the common size.
+            size = text_box(section, (0, 0, 0, 0), font_size, measure, ink)[2:]
+            laid[name] = SectionPlace(*drawing_place(section, size, screen), tint=default_tint(section))
     for name, place in in_fuels_place(laid).items():
         if name in sections:
             laid[name] = replace(place, visible=False)  # off at first (hud.OFF_AT_FIRST)
@@ -265,7 +276,9 @@ def start_layout(settings, screen, layout, measure, ink, folder, shipped=None):
     own = presets.custom_for(screen[2:], folder) if folder is not None else None
     if own is not None and own[0] != settings.applied_preset:
         log.info('the layout for %dx%d from customization/display_presets', screen[2], screen[3])
-        settings = with_layout(settings, presets.on_screen(own[1], screen[2:]), screen, sections)
+        settings = with_layout(
+            settings, presets.on_screen(own[1], screen[2:]), screen, sections, measure, ink
+        )
         settings = replace(settings, applied_preset=own[0])
     elif first:
         settings = first_start_layout(settings, screen, layout, measure, ink, shipped)
@@ -831,6 +844,7 @@ def run(args, folder):
     standings_room = StandingsRoom()  # what the Standings' optional columns need to know of the drivers
     if live is not None:
         from turbohud.core.battle import Battles
+        from turbohud.core.fastest import FastestLaps
         from turbohud.core.leader import LeadChanges
         from turbohud.core.race import (
             RACING,
@@ -881,6 +895,7 @@ def run(args, folder):
         event_modes = EventModes()
         retirements = Retirements()
         lead_changes = LeadChanges()
+        fastest_laps = FastestLaps()
         battles = Battles()
         watched_driver = WatchedDriver(at_once=settings.watched_at_once)
         steering_values = SteeringValues()  # TSU's steering values, by device, for the log
@@ -910,6 +925,11 @@ def run(args, folder):
             following = leader is not None and leader.wanted
             if not following:
                 lead_changes.reset()
+            # The same for the fastest lap banner: ticked again, only a lap from then on is told.
+            fastest = windows.get('fastest')
+            timing_fastest = fastest is not None and fastest.wanted
+            if not timing_fastest:
+                fastest_laps.reset()
             battle = windows.get('battle')
             watching_battles = battle is not None and battle.wanted
             if not watching_battles:
@@ -940,6 +960,7 @@ def run(args, folder):
                 battles if watching_battles else None,
                 watched_driver if naming_watched else None,
                 compass_sun=settings.compass_sun,
+                fastest_laps=fastest_laps if timing_fastest else None,
             )
             if not settings.yellow_flags:
                 yellow_flags.reset()  # turned on again, it starts afresh

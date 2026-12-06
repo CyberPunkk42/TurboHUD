@@ -427,6 +427,8 @@ def preview_sections(
         sections['shortcut'] = race.shortcut_rows(state, {NAMES[LOCAL]: 2.4})
     if not sections.get('leader'):
         sections['leader'] = [Row(f'New Race Leader  -  {NAMES[0]}', 'title', BANNER_TEXT, centred=True)]
+    if not sections.get('fastest'):
+        sections['fastest'] = race.fastest_rows(NAMES[-2], 810580)  # 1:21.058, the preview's fastest
     if not sections.get('battle'):
         sections['battle'] = [
             Row('Battle for P2', 'title', BANNER_TEXT, centred=True),
