@@ -484,7 +484,10 @@ The camera must stay on a driver for 1 second first, so flicking through the dri
 the one you stop at. It fades in, stays and fades out, 6 seconds in all; a driver you turn to while
 it shows takes its place at once. With **Show the watched driver at once** (Settings > Sections) it
 names the driver at once instead, without the second's wait or the fade in, then shows 5 seconds and
-fades out. The same driver is not named again until the camera has turned
+fades out. With **Keep the watched driver shown** (Settings > Sections, on by default) the banner stays
+for as long as the camera follows that driver, so their name is always on screen even with the
+Standings off (when streaming, say), and fades out only when the camera turns away; turned back to
+them before the fade ends, it comes back up. The same driver is not named again until the camera has turned
 away from them; rewound, the replay names the driver again. Spectating, it shows only where
 TurboHUD can tell which car TSU's spectator camera follows. Where it starts depends on the
 layout for your screen; in move mode, place it like any section.
@@ -855,6 +858,9 @@ the colour choices, which are only here.
 - **Show the watched driver at once:** off by default. On, the **Watched driver** banner names the
   driver as soon as the camera turns to them, at full strength, like TSU's replays, instead of after
   a second on them and fading in. Flicking through the drivers then names each one.
+- **Keep the watched driver shown:** on by default. The **Watched driver** banner stays for as long
+  as the camera follows that driver, instead of a few seconds each time, and fades out once the
+  camera turns away. Handy with the Standings off, so viewers of a stream always see who is shown.
 - **Car status gauges one under another:** off by default. In the **Cockpit** style, **Car status**
   shows Health, Tires and Fuel as ring gauges in one panel side by side; on, one under another, its
   box refitted. It changes nothing in the other styles.

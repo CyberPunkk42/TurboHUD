@@ -205,6 +205,9 @@ class Settings:
     # The Watched driver banner names a driver as soon as the camera follows it, with no fade in (asked
     # for by a player on 2026-12-06); off: after the camera stayed a second on it, fading in.
     watched_at_once: bool = False
+    # The Watched driver banner stays for as long as the camera follows that driver (asked for by the user on
+    # 2026-12-07, for streams without the Standings); off: a few seconds, as the other banners.
+    watched_stays: bool = True
     # Car status in the Cockpit style: its gauges one under another in their panel (asked for by the user
     # on 2026-12-06); off: side by side.
     gauges_stacked: bool = False
@@ -563,6 +566,7 @@ def load_settings(path):
         radar_cockpit_only=data.get('radar_cockpit_only') is not False,
         sector_bars=data.get('sector_bars') is not False,
         watched_at_once=data.get('watched_at_once') is True,
+        watched_stays=data.get('watched_stays') is not False,
         gauges_stacked=data.get('gauges_stacked') is True,
         yellow_flags=data.get('yellow_flags') is not False,
         gear=data.get('gear') is not False,
@@ -630,6 +634,7 @@ def save_settings(path, settings):
         'radar_cockpit_only': settings.radar_cockpit_only,
         'sector_bars': settings.sector_bars,
         'watched_at_once': settings.watched_at_once,
+        'watched_stays': settings.watched_stays,
         'gauges_stacked': settings.gauges_stacked,
         'yellow_flags': settings.yellow_flags,
         'gear': settings.gear,

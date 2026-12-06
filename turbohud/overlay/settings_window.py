@@ -55,6 +55,7 @@ GROUPS = {
         'compass_colourblind',
         'compass_sun',
         'watched_at_once',
+        'watched_stays',
         'gauges_stacked',
     ),
     'radar': ('radar_cone',),

@@ -13,7 +13,12 @@ starts afresh, so the driver is named again.
 
 **Show the watched driver at once** (an option, asked for by a player on 2026-12-06: "instantaneous,
 like TSU's replay"): the banner names a driver at the first read the camera follows it, at full
-strength with no fade in; it still fades out at the end."""
+strength with no fade in; it still fades out at the end.
+
+**Keep the watched driver shown** (an option, on by default, asked for by the user on 2026-12-07: with the
+Standings off, as when streaming, the name was gone after a few seconds): the banner stays for as long as
+the camera follows that driver, and fades out only once it turns away (to no driver, or to another, who is
+then named as above). Back on a driver before the fade ends, the banner comes back up from where it was."""
 
 from dataclasses import dataclass
 
@@ -38,9 +43,10 @@ class WatchedDriver:
     """Follows the driver the camera follows from one read to the next and says when the
     banner shows (`update`)."""
 
-    def __init__(self, hold=WATCH_HOLD, shown=BANNER_SHOWN, fade=BANNER_FADE, at_once=False):
+    def __init__(self, hold=WATCH_HOLD, shown=BANNER_SHOWN, fade=BANNER_FADE, at_once=False, stays=False):
         self.hold, self.shown, self.fade = hold, shown, fade
         self.at_once = at_once  # the option: named at once, no fade in (changed while running)
+        self.stays = stays  # the option: shown while the camera follows the driver (changed while running)
         self.reset()
 
     def reset(self):
@@ -49,6 +55,7 @@ class WatchedDriver:
         self._candidate = None  # (name, race clock since when the camera follows it), not named yet
         self._banner = None  # (name, race clock when it began)
         self._clock = None
+        self._out = None  # kept shown (stays): (race clock when it began fading out, its opacity then)
 
     def update(self, name, clock):
         """The Watched to show now, or None. `name`: the driver the camera follows, or None where
@@ -58,18 +65,22 @@ class WatchedDriver:
         self._clock = clock
         if name is None or name == self._named:
             self._candidate = None
-            return self._showing(clock)
+            return self._showing(clock, name)
         if self._candidate is None or self._candidate[0] != name:
             self._candidate = (name, clock)
         if self.at_once or clock - self._candidate[1] >= self.hold:
             began = clock
-            if self.at_once or self._showing(clock) is not None:
+            if self.at_once or self._showing(clock, name) is not None:
                 began = clock - self.fade  # at full strength: at once, or in the place of one shown
-            self._named, self._candidate = name, None
+            self._named, self._candidate, self._out = name, None, None
             self._banner = (name, began)
-        return self._showing(clock)
+        return self._showing(clock, name)
 
-    def _showing(self, clock):
+    def _showing(self, clock, following=None):
+        """The Watched to show at `clock`, the camera following `following` (a name or None)."""
+        if self.stays:
+            return self._kept(clock, following)
+        self._out = None
         if self._banner is None:
             return None
         name, began = self._banner
@@ -77,5 +88,28 @@ class WatchedDriver:
         if opacity is None:
             if clock - began > self.shown:
                 self._banner = None
+            return None
+        return Watched(name, opacity)
+
+    def _kept(self, clock, following):
+        """_showing with Keep the watched driver shown: up while the camera follows the driver named,
+        fading out over `fade` seconds once it does not."""
+        if self._banner is None:
+            if following is None or following != self._named:
+                return None
+            self._banner, self._out = (following, clock), None  # back on it after the fade: in again
+        name, began = self._banner
+        fade = self.fade if self.fade > 0 else 1e-9
+        if following == name:
+            if self._out is not None:  # back on it while fading out: up again from where it got to
+                now = max(0.0, self._out[1] - (clock - self._out[0]) / fade)
+                began = clock - now * fade
+                self._banner, self._out = (name, began), None
+            return Watched(name, max(0.0, min(1.0, (clock - began) / fade)))
+        if self._out is None:
+            self._out = (clock, max(0.0, min(1.0, (clock - began) / fade)))
+        opacity = self._out[1] - (clock - self._out[0]) / fade
+        if opacity <= 0:
+            self._banner = self._out = None
             return None
         return Watched(name, opacity)

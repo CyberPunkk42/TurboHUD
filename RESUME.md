@@ -91,6 +91,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Keep the watched driver shown** (2026-12-07): spectating or in a replay, the Watched driver banner should stay
+  while the camera follows a driver and fade out when it turns away.
 - **Tire wear on the compound rings** (2026-12-06, asked for by a player): an option, off by default; check in a race
   with tire wear that each car's ring empties as its tires wear and fills after a stop.
 - Build 2026.12.06.94 (boxes fitted to the race's rows, the smooth Cockpit dial, Tint strength): the user found no

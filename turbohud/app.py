@@ -102,6 +102,7 @@ LEGACY_LABEL = 'TSU Legacy colours'  # the option, in the settings window's Colo
 COMPASS_COLOURBLIND_LABEL = 'Compass in colour-blind colours'  # the option, in the settings and the menu
 COMPASS_SUN_LABEL = 'Compass north from the sun'  # the option, in the settings and the menu
 WATCHED_AT_ONCE_LABEL = 'Show the watched driver at once'  # the option, in the settings window
+WATCHED_STAYS_LABEL = 'Keep the watched driver shown'  # the option, in the settings window
 GAUGES_STACKED_LABEL = 'Car status gauges one under another'  # the option, in the settings window
 QUIT_WITH_TSU_LABEL = 'Quit TurboHUD when TSU quits'  # the option, in the settings window's Race tab
 START_TSU_LABEL = 'Start TSU with TurboHUD'  # the option, in the settings window's Race tab and the installer
@@ -962,7 +963,7 @@ def run(args, folder):
         lead_changes = LeadChanges()
         fastest_laps = FastestLaps()
         battles = Battles()
-        watched_driver = WatchedDriver(at_once=settings.watched_at_once)
+        watched_driver = WatchedDriver(at_once=settings.watched_at_once, stays=settings.watched_stays)
         steering_values = SteeringValues()  # TSU's steering values, by device, for the log
 
         def contents():
@@ -1527,6 +1528,18 @@ def run(args, folder):
                     ),
                 )
             )
+            listed.append(
+                (
+                    'watched_stays',
+                    WATCHED_STAYS_LABEL,
+                    settings.watched_stays,
+                    (
+                        'While watching, the Watched driver banner stays for as long as the camera follows that'
+                        ' driver, so their name is always on screen (with the Standings off, say, when'
+                        ' streaming); off: it shows a few seconds each time the camera turns to a driver'
+                    ),
+                )
+            )
         if any(section.name == 'carstatus' for section in layout):
             listed.append(
                 (
@@ -1772,6 +1785,15 @@ def run(args, folder):
         show_option('quit_with_tsu', on)
         save()
         log.info('quit with TSU %s', 'on' if on else 'off')
+
+    def set_watched_stays(on):
+        nonlocal settings
+        settings = replace(settings, watched_stays=on)
+        show_option('watched_stays', on)
+        if live is not None:
+            watched_driver.stays = on
+        save()
+        log.info('watched driver kept shown %s', 'on' if on else 'off')
 
     def set_watched_at_once(on):
         nonlocal settings
@@ -2332,6 +2354,7 @@ def run(args, folder):
                 'nearby_short': set_nearby_short,
                 'sector_bars': set_sector_bars,
                 'watched_at_once': set_watched_at_once,
+                'watched_stays': set_watched_stays,
                 'gauges_stacked': set_gauges_stacked,
                 'quit_with_tsu': set_quit_with_tsu,
                 'start_tsu': set_start_tsu,
