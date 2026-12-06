@@ -795,6 +795,10 @@ the colour choices, which are only here.
 **Sections**
 - **Light tint behind all sections**, **One tint for each group** (Mac and Windows; see section 2),
   **Move mode grid** and **Speed in mph**.
+- **Tint strength**: a slider for how strong the tint behind the sections is, and the panels of the
+  Broadcast and Cockpit styles too (also the group tints). In the middle ("as made") everything looks
+  as it was designed; to the left lighter, clear at the end; to the right darker, solid at the end. It
+  changes at once as you move it and is kept; the **Tint** of each section still turns it on or off.
 
 ### Colours
 

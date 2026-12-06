@@ -100,8 +100,55 @@ def style_value(value):
 
 
 def style_of(own, hud_style=CLASSIC):
-    """The Style a section is drawn in: its own (`own`, a name or None), else the global one."""
-    return STYLES.get(own) or STYLES.get(hud_style) or STYLES[CLASSIC]
+    """The Style a section is drawn in: its own (`own`, a name or None), else the global one; its panel at
+    the tint strength chosen (set_tint_strength)."""
+    return _at_strength(STYLES.get(own) or STYLES.get(hud_style) or STYLES[CLASSIC], _tint[0])
+
+
+# The tint's strength (asked for by the user on 2026-12-06: the tint behind the sections adjustable), in
+# percent: TINT_DEFAULT draws every style's tint and panel as designed, 0 clear, 100 solid.
+TINT_DEFAULT = 50
+TINT_STEP = 5
+_tint = [TINT_DEFAULT]
+
+
+def tint_value(value):
+    """A tint strength from a file: a whole number from 0 to 100, else TINT_DEFAULT."""
+    if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= 100:
+        return TINT_DEFAULT
+    return value
+
+
+def set_tint_strength(strength):
+    """The tint strength every section is drawn at from now on (Settings.tint_strength)."""
+    _tint[0] = tint_value(strength)
+
+
+def tint_strength():
+    return _tint[0]
+
+
+def tinted(rgba, strength=None):
+    """`rgba` (r, g, b, a) at a tint strength (tint_strength by default): its own alpha at TINT_DEFAULT,
+    less towards clear at 0, more towards solid at 100. () stays ()."""
+    if not rgba:
+        return rgba
+    strength = _tint[0] if strength is None else strength
+    *rgb, alpha = rgba
+    if strength <= TINT_DEFAULT:
+        alpha = alpha * strength / TINT_DEFAULT
+    else:
+        alpha += (255 - alpha) * (strength - TINT_DEFAULT) / (100 - TINT_DEFAULT)
+    return (*rgb, round(alpha))
+
+
+@functools.lru_cache(maxsize=32)
+def _at_strength(style, strength):
+    return (
+        style
+        if strength == TINT_DEFAULT or not style.panel
+        else replace(style, panel=tinted(style.panel, strength))
+    )
 
 
 def section_family(own_family, style):
