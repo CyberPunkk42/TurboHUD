@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Class colours in colour-blind colours (`feature/cockpit-gauges`), asked by the user: the GT3 and GT4
+  lines in the Standings kept their blue and red with colour-blind colours on, in every style. The class categories'
+  colours (class_registry) were not in `COLOUR_BLIND`; now each maps to an Okabe-Ito colour of its own
+  (`CLASS_COLOUR_BLIND`: GT blue to sky blue, Formula red to vermillion, Touring green to bluish green, ...; Custom's
+  grey stays), their paler kind for classes known from the car too, so the class lines, names and Broadcast strips
+  follow. Guide updated. Tests: GT3 and GT4 still apart, the pale kind, the GT4 line drawn in its colour with and
+  without colour-blind colours in Classic and Broadcast; rendered.
 - 2026-12-06: Style accents in colour-blind colours (`feature/cockpit-gauges`), reported by the user: the Broadcast
   Standings' red header strip stayed red with colour-blind friendly colours on. The styles' accents now go through the
   colour-blind map like every other colour (`shaded(style.accent)`: the heading strip and the banners' block, dot and

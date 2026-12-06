@@ -558,6 +558,45 @@ class DrawnStyleTests(unittest.TestCase):
             self.assertNotIn(gone, strip)
         self.assertEqual(COLOUR_BLIND['#ffd23f'], '#f0e442')  # Minimal's line: the palette's yellow
 
+    def test_colour_blind_colours_turn_the_class_lines_and_strips(self):
+        from turbohud.core import class_registry
+        from turbohud.core.hud import COLOUR_BLIND, Row, shade
+
+        gt3, gt4 = class_registry.class_colors({'GT3', 'GT4'}).values()
+        blind = {shade(gt3, COLOUR_BLIND), shade(gt4, COLOUR_BLIND)}
+        self.assertEqual(len(blind), 2)  # still apart
+        self.assertNotIn(gt3.lower(), blind)
+        self.assertEqual(
+            shade(class_registry.paler(gt4), COLOUR_BLIND), class_registry.paler(shade(gt4, COLOUR_BLIND))
+        )
+        rows = [Row('Driver', 'small', 'accent')]
+        rows += [Row('1. A driver', 'small', class_color=gt3)]
+        rows += [Row('2. A driver', 'small', class_color=gt4, rule='GT4', rule_color=gt4)]
+        rows += [Row('3. A driver', 'small', class_color=gt4)]
+
+        def rgb(colour):
+            return tuple(int(colour[i : i + 2], 16) for i in (1, 3, 5))
+
+        for style in ('classic', 'broadcast'):
+            for colour_blind in (False, True):
+                window = self.window('times', own=style, size=(300, 130))
+                window.colour_blind = colour_blind
+                window.show_content(rows)
+                image = self.image(window)
+                seen = {
+                    image.pixelColor(x, y).getRgb()[:3]
+                    for x in range(image.width())
+                    for y in range(image.height())
+                }
+                wanted = shade(gt4, COLOUR_BLIND) if colour_blind else gt4
+                other = gt4 if colour_blind else shade(gt4, COLOUR_BLIND)
+
+                def near(colour, seen=seen):
+                    return any(max(abs(a - b) for a, b in zip(rgb(colour), pixel)) <= 3 for pixel in seen)
+
+                self.assertTrue(near(wanted), (style, colour_blind))  # the GT4 line (and strip) in it
+                self.assertFalse(near(other), (style, colour_blind))
+
     def test_the_broadcast_list_lights_your_row_and_marks_each_class(self):
         from turbohud.core.hud import Row
 

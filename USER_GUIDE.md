@@ -743,7 +743,10 @@ the colour choices, which are only here.
   colour-blind friendly colours, green turns sky blue, red orange, the fastest lap's purple reddish purple, and
   yellow and dark yellow change a little, so the colours that tell gaining from losing, full from low or
   the fastest from your own best stay apart with the common kinds of colour blindness. The bars, the
-  delta, the sector bars, the radar and the track map's dots all follow, and so do the HUD styles'
+  delta, the sector bars, the radar and the track map's dots all follow, and so do the car classes'
+  colours in a multi-class race (the class lines such as GT3 and GT4 in the **Standings**, the class
+  names and the class strips: each category gets a colour of the palette of its own, so the classes
+  stay apart), and the HUD styles'
   details: the **Broadcast** style's red strip and banner block turn blue, the **Minimal** style's
   yellow line the palette's yellow. The **Blue flag** and the
   **Yellow flag** keep their colours whatever you choose.

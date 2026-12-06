@@ -6,6 +6,7 @@ import math
 import time
 from dataclasses import dataclass, field, replace
 
+from turbohud.core import class_registry
 from turbohud.core.stalls import STALL, clock_text, slowest_parts
 
 MARGIN = 14  # space between the box's edge and the text, before scaling
@@ -829,6 +830,26 @@ COLOUR_BLIND = {
     '#e10600': '#0072b2',
     '#ffd23f': '#f0e442',
 }
+# The car classes' colours (class_registry, the Standings' class lines, names and strips): each category's
+# to an Okabe-Ito colour of its own (asked for by the user on 2026-12-06), so GT3's blue and GT4's red, or
+# the Formula red and the Touring green, stay apart; the Custom grey stays. Their paler kind too (a class
+# known from a driver's car, class_registry.paler).
+CLASS_COLOUR_BLIND = {
+    class_registry.PROTOTYPE.color: '#cc79a7',  # purple to reddish purple
+    class_registry.GT.color: '#56b4e9',  # blue to sky blue
+    class_registry.FORMULA.color: '#d55e00',  # red to vermillion
+    class_registry.TOURING.color: '#009e73',  # green to bluish green
+    class_registry.STOCK.color: '#e69f00',  # orange to orange
+    class_registry.RALLY.color: '#f0e442',  # brown to yellow
+    class_registry.ONE_MAKE.color: '#0072b2',  # gold to blue
+}
+COLOUR_BLIND.update({colour.lower(): blind for colour, blind in CLASS_COLOUR_BLIND.items()})
+COLOUR_BLIND.update(
+    {
+        class_registry.paler(colour).lower(): class_registry.paler(blind)
+        for colour, blind in CLASS_COLOUR_BLIND.items()
+    }
+)
 # TSU's own colours (asked for by the user on 2026-11-21, read from a screenshot of TSU's HUD): each value
 # has its colour, whatever is left of it: health red, tires teal, fuel olive yellow. With Legacy colours on,
 # the car sections' bars are in these.
