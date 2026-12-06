@@ -169,6 +169,10 @@ Each one's details are in its changelog entry.
 
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.
+- **Click a name in the Standings to watch that driver** (the user, 2026-12-06): while spectating, a click on a
+  driver turns TSU's camera to them with the auto director's presses (`core.director`: Down/Up go one place
+  down/up the race order). Needs the Standings to take clicks while spectating (locked sections let the mouse
+  through to TSU today) and the row under the pointer (`hud.first_rows` and the window's row bands).
 - **The `sun:` log line without the location** (`location not read (Bad address)` at every event): the compass
   does not use it.
 - **Offered earlier, not taken up:** the Mac's one-window canvas only as large as its sections; the
