@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Style details from the concepts (`feature/style-details`), asked for by the user before a release: the
+  Broadcast Car status under a small CAR heading in the concept's pale blue (no accent strip), each name at the left
+  and its value with its note at the right in one colour, the block bars kept (`styles.BROADCAST_STATUS`; with Mid
+  text as before); the Minimal Standings' names and column headings in capitals (`styles.MINIMAL_LIST`; times, gaps,
+  tags and colours as they come). Checked the rest against the three concepts: the track map already follows each.
+  Guide and RESUME updated. Tests: the heading, the split rows and their colours and bars, no heading without rows,
+  Mid text, the capitals; rendered in the four styles.
 - 2026-12-06: Broadcast banners in the middle of their box (`fix/centre-styled-banners`), reported by the user with
   screenshots: the Fastest lap pill and the new leader's P1 banner were drawn from their box's left edge, ending after
   the text, so in a box wider than the text (the shipped and saved layouts' banner boxes span the screen's middle)

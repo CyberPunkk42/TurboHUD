@@ -695,7 +695,10 @@ the colour choices, which are only here.
     checkered flag at its end). A box made larger for another style shrinks to it around its
     middle. In the
     **Standings** a faint line between the rows, your own row lit yellow, and in a race of
-    several classes each driver's class colour as a strip at the left. **Speed and pedals** is the
+    several classes each driver's class colour as a strip at the left. **Car status** has a small
+    CAR heading, each name at the left and its value with what follows it (laps, damage) at the
+    right in its colour, its bar of blocks under them (with **Mid text** on, as in Classic).
+    **Speed and pedals** is the
     TV bottom bar, one dark slab with a faint line between its parts: your running lap under
     CURRENT (as the **Current lap** section shows it), the delta to your best lap under VS BEST
     on a block in its colour (red behind, green ahead, grey even; "-" before you have a best
@@ -720,7 +723,8 @@ the colour choices, which are only here.
     and red near the shift, the speed and its unit under the gear; the pedal bars at its sides
     and the steering bar below. Without **Gear and revs** the speed shows as in Classic.
   - **Minimal**: no boxes. The Rajdhani font with a soft shadow, thin line bars, the delta in its
-    colour over a thin line, and a short yellow line under a banner's text. The **Race leader**
+    colour over a thin line, and a short yellow line under a banner's text. In the **Standings**
+    the drivers' names and the column headings are in capitals. The **Race leader**
     banner has NEW RACE LEADER (or RACE WINNER) small in yellow over the driver's name in
     capitals. Set to Minimal, the
     **Delta bar**'s box grows tall enough for your last and best lap: LAST and BEST with their

@@ -110,12 +110,53 @@ class LayoutTests(unittest.TestCase):
     def test_which_sections_a_style_lays_out(self):
         self.assertEqual(styles.layout_of('minimal', 'carstatus'), styles.MINIMAL_STATUS)
         self.assertEqual(styles.layout_of('minimal', 'speed'), styles.MINIMAL_SPEED)
-        for style, name in (('classic', 'carstatus'), ('broadcast', 'times'), ('minimal', 'laptimes')):
+        for style, name in (('classic', 'carstatus'), ('broadcast', 'times'), ('minimal', 'times')):
             self.assertEqual(styles.layout_of(style, name), '')
         # With Mid text, Car status centred as before; the speed is centred in any layout.
         self.assertEqual(styles.layout_of('minimal', 'carstatus', centred=True), '')
         self.assertEqual(styles.layout_of('minimal', 'speed', centred=True), styles.MINIMAL_SPEED)
         self.assertEqual(styles.layout_of('broadcast', 'speed', centred=True), styles.BROADCAST_BAR)
+
+    def test_broadcast_car_status_under_a_car_heading_name_left_value_right(self):
+        from turbohud.core.hud import Row
+
+        self.assertEqual(styles.layout_of('broadcast', 'carstatus'), styles.BROADCAST_STATUS)
+        self.assertEqual(styles.layout_of('broadcast', 'carstatus', centred=True), '')  # Mid text: as before
+        health = Row(
+            'Health 78%', 'medium', 'lift', tail='  less downforce', tail_color='lift', level=(0.78, 'lift')
+        )
+        fuel = Row('Fuel 62.0%', 'medium', tail='  ~9.9 laps', tail_color='ahead', level=(0.62, 'ahead'))
+        finish = Row('Finish +4.8 laps', 'medium', 'ahead')
+        laid = styles.laid_out_rows([health, fuel, finish], styles.BROADCAST_STATUS)
+        self.assertEqual(laid[0], styles.CAR_HEADING)
+        self.assertFalse(styles.has_heading(laid))  # a quiet label, no accent strip
+        self.assertEqual(
+            (laid[1].text, laid[1].right, laid[1].right_color), ('Health', '78%  less downforce', 'lift')
+        )
+        self.assertEqual(laid[1].level, (0.78, 'lift'))  # its bar kept
+        self.assertEqual((laid[2].right, laid[2].right_color), ('62.0%  ~9.9 laps', 'ahead'))
+        self.assertEqual((laid[3].text, laid[3].right, laid[3].right_color), ('Finish', '+4.8 laps', 'ahead'))
+        self.assertEqual(styles.laid_out_rows([], styles.BROADCAST_STATUS), [])  # nothing shown: no heading
+
+    def test_minimal_standings_names_and_headings_in_capitals(self):
+        from turbohud.core.hud import Row
+
+        self.assertEqual(styles.layout_of('minimal', 'laptimes'), styles.MINIMAL_LIST)
+        heading = Row('Driver', 'small', 'accent', right='Last', middle='Best', lead='Gap', overall='Ovr')
+        driver = Row(' 1. Ada Example', 'small', right='1:22.157', tag='abc', own=True)
+        laid_heading, laid_driver = styles.laid_out_rows([heading, driver], styles.MINIMAL_LIST)
+        self.assertEqual(
+            (
+                laid_heading.text,
+                laid_heading.right,
+                laid_heading.middle,
+                laid_heading.lead,
+                laid_heading.overall,
+            ),
+            ('DRIVER', 'LAST', 'BEST', 'GAP', 'OVR'),
+        )
+        self.assertEqual(laid_driver.text, ' 1. ADA EXAMPLE')
+        self.assertEqual((laid_driver.right, laid_driver.tag, laid_driver.own), ('1:22.157', 'abc', True))
 
     def test_the_apps_section_is_left_as_it_is(self):
         section = self.section('carstatus')
