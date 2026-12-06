@@ -123,6 +123,54 @@ class AtOnceTest(unittest.TestCase):
         driver.at_once = True
         self.assertEqual(driver.update('Bravo', 0.1).name, 'Bravo')
 
+    def test_kept_shown_while_the_camera_follows_the_driver(self):
+        # Asked for by the user on 2026-12-07: with the Standings off, as when streaming, the name must stay.
+        seen = dict(run(WatchedDriver(stays=True), lambda clock: 'Alpha', 60.0))
+        self.assertIsNone(seen[0.5])  # still held a second first
+        self.assertEqual(seen[1.5].opacity, 0.5)  # fading in as before
+        self.assertEqual({seen[c].opacity for c in (2.0, 7.5, 30.0, 60.0)}, {1.0})  # then up for good
+
+    def test_kept_shown_fades_out_once_the_camera_turns_away(self):
+        def name_at(clock):
+            return 'Alpha' if clock < 20 else None if clock < 30 else 'Bravo'
+
+        seen = dict(run(WatchedDriver(stays=True), name_at, 40.0))
+        self.assertEqual(seen[19.5].name, 'Alpha')
+        self.assertEqual(seen[20.0].opacity, 1.0)  # fading out from here
+        self.assertEqual(seen[20.5].opacity, 0.5)
+        self.assertIsNone(seen[21.0])
+        self.assertIsNone(seen[29.5])  # no driver followed: nothing
+        self.assertEqual(seen[31.0].name, 'Bravo')  # the next named after the hold
+        self.assertEqual(seen[40.0].opacity, 1.0)
+
+    def test_kept_shown_with_at_once_switches_at_once(self):
+        driver = WatchedDriver(stays=True, at_once=True)
+        seen = dict(run(driver, lambda clock: 'Alpha' if clock < 10 else 'Bravo', 20.0))
+        self.assertEqual((seen[0.0].name, seen[0.0].opacity), ('Alpha', 1.0))
+        self.assertEqual((seen[10.0].name, seen[10.0].opacity), ('Bravo', 1.0))
+        self.assertEqual(seen[20.0].name, 'Bravo')
+
+    def test_kept_shown_comes_back_on_the_same_driver(self):
+        driver = WatchedDriver(stays=True)
+        seen = dict(run(driver, lambda clock: 'Alpha' if clock < 10 or clock >= 10.5 else 'Bravo', 15.0))
+        self.assertEqual(seen[10.0].opacity, 1.0)  # Bravo for half a second: not held, Alpha fades
+        self.assertEqual(seen[10.5].opacity, 0.5)  # back on Alpha: up again from there
+        self.assertEqual(seen[11.0].opacity, 1.0)
+        self.assertEqual(seen[15.0].name, 'Alpha')
+        later = dict(run(driver, lambda clock: 'Alpha', 30.0, start=25.0))
+        self.assertEqual(later[30.0].opacity, 1.0)
+
+    def test_kept_shown_by_default_and_saved(self):
+        import tempfile
+
+        from turbohud.core import settings as s
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'settings.json'
+            self.assertTrue(s.load_settings(path).watched_stays)
+            s.save_settings(path, s.Settings(watched_stays=False))
+            self.assertFalse(s.load_settings(path).watched_stays)
+
     def test_off_by_default_and_kept_in_the_settings(self):
         import tempfile
 

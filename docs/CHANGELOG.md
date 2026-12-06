@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-07: Keep the watched driver shown (asked for by the user: with the Standings off, as when streaming, the
+  watched driver's name was gone after a few seconds): an option in Settings > Sections, on by default. The Watched
+  driver banner stays at full strength for as long as the camera follows the driver and fades out once it turns away
+  (to no driver, or to another, then named as before, after the hold or at once); turned back before the fade ends,
+  it comes back up from where it got to (`WatchedDriver.stays`, `_kept`). Off: the 6 s banner as before. Tests: kept
+  up, fading out on turning away, with Show the watched driver at once, back on the same driver, the setting. Not yet
+  seen over TSU.
 - 2026-12-06: Tire wear on the compound rings (asked for by a player, with a TV timing screen's picture): an option,
   off by default (Settings > Sections > Standings and the Options menu), that lights each driver's compound ring in
   the Standings and Nearby cars only as far round as their tires have left, clockwise from 12 o'clock, the worn part
