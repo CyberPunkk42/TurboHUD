@@ -137,8 +137,9 @@ banner while spectating, from the camera TSU's cockpit view is read from (`spect
 live, the log says whether it reads; (4) a Spectating kind of event for the presets (Layouts > Load by
 itself), to see. All seen working by the user in replays and spectating (2026-11-28). (5) The auto director
 (`turbohud/core/director.py`, 2026-12-06): the camera turned to the battles with TSU's keys, while
-spectating; not yet seen live (which keys work is learned and logged). What is left: tune the parts
-(`SHOT_*`, `HANDS_OFF`) from what the user sees; replays (their keys may differ).
+spectating; tried in AI races with builds .96-.99 (Down/Up learned each session). What is left: tune the parts
+(`SHOT_*`, `RECENT`, `HANDS_OFF`) from what the user sees; remember the learned key between sessions (Right is
+tried for 1.5 s first each time); replays (their keys may differ).
 
 ## 10. TurboHUD's memory grows on Linux (found 2026-11-20)
 189 to 542 MB in 18 min of racing. Found: the drawn-text images (capped at 64 MB, as meant) and the text

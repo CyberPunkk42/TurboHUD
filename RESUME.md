@@ -93,8 +93,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
 ## To try next (most recent first)
 - **Auto director** (2026-12-06, branch `feature/auto-director`, not merged): tried in AI races with builds .96-.98
   (TSU: Down/Up go one place down/up the live race order and wrap round; Right does nothing; finished cars are
-  skipped). Build 2026.12.06.99 adds the black fade for moves of 2+ cars and the round from P1: try it in an AI race
-  (how the fade looks; the log's `auto director:` lines), then merge if the user likes it.
+  skipped); build .99 (black fade for moves of 2+ cars, the round from P1) worked in a third. Build 2026.12.06.100
+  keeps a battle shot while its cars stay within a second, skips cars shown in the last minute, and covers a one-car
+  cut that misses: try it in an AI race (no more to and fro every 12 s; how the fade looks), then merge if liked.
 - **Keep the watched driver shown** (2026-12-06): spectating or in a replay, the Watched driver banner should stay
   while the camera follows a driver and fade out when it turns away.
 - **Tire wear on the compound rings** (2026-12-06, asked for by a player): an option, off by default; check in a race

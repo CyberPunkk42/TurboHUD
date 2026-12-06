@@ -41,11 +41,14 @@ class FakeTsu:
 
 
 class FakeBattles:
-    def __init__(self, order=CARS, held=()):
-        self.order, self._held = order, list(held)
+    def __init__(self, order=CARS, held=(), near=()):
+        self.order, self._held, self.near = order, list(held), set(near)
 
     def held(self):
         return self._held
+
+    def fighting(self, name):
+        return name in self.near
 
 
 def spectating(followed, hud=False, replay=False, spectating=True):
@@ -210,6 +213,56 @@ class DirectorTest(unittest.TestCase):
         battles._held = [(3, ('Charlie', 'Delta'))]  # that fight over (after its least): the one left
         self.run_for(d.SHOT_MIN + 2, battles, start=40.0)
         self.assertEqual(self.tsu.on, 'Delta')
+
+    def test_a_battle_shot_stays_while_its_car_is_still_close_though_no_longer_a_battle(self):
+        # The user's AI race on build .99 (2026-12-06): every battle shot ended after its 12 s.
+        battles = FakeBattles(held=[(3, ('Charlie', 'Delta'))])
+        self.director._round_started = True  # the round of the field goes on from the car shown
+        self.run_for(2.0, battles)
+        self.assertEqual(self.tsu.on, 'Delta')
+        battles._held, battles.near = [], {'Charlie', 'Delta'}  # the gap no longer shrinks
+        self.run_for(d.SHOT_BATTLE - 5, battles, start=2.1)
+        self.assertEqual(self.tsu.on, 'Delta')
+        battles.near = set()  # apart: the round of the field goes on
+        self.run_for(3.0, battles, start=d.SHOT_BATTLE)
+        self.assertEqual(self.tsu.on, 'Echo')
+
+    def test_the_round_of_the_field_passes_by_a_car_shown_a_moment_ago(self):
+        # The user's AI race on build .99 (2026-12-06): a battle came and went, and the camera went to and fro
+        # between the attacker and the car behind it every 12 s.
+        self.tsu.on = 'Delta'
+        battles = FakeBattles()
+        self.director._round_started = True
+        self.run_for(3.0, battles)
+        self.assertEqual(self.tsu.on, 'Echo')  # the next car down
+        battles._held = [(3, ('Charlie', 'Delta'))]
+        self.run_for(d.SHOT_QUIET, battles, start=3.1)
+        self.assertEqual(self.tsu.on, 'Delta')
+        battles._held = []  # over: not back to Echo, shown a moment ago
+        self.run_for(d.SHOT_MIN + 1, battles, start=d.SHOT_QUIET + 3.2)
+        self.assertEqual(self.tsu.on, 'Alpha')
+
+    def test_a_one_car_cut_that_misses_goes_on_behind_the_cover(self):
+        # The user's AI race on build .99 (2026-12-06): TSU had two close cars the other way round, and nine cars
+        # flashed past on a one-car move.
+        battles = FakeBattles(held=[(1, ('Alpha', 'Bravo'))])
+        self.run_for(3.0, battles)  # keys learned
+        self.director._target, self.director._shot_since = None, None
+        self.tsu.order = ['Alpha', 'Bravo', 'Delta', 'Charlie', 'Echo']  # TSU: Delta ahead of Charlie
+        battles._held = [(2, ('Bravo', 'Charlie'))]
+        self.tsu.pressed.clear()
+        presses = []
+        for i in range(60):
+            now = 10.0 + i * 0.05
+            before = len(self.tsu.pressed)
+            self.director.update(True, spectating(self.tsu.on), battles, now)
+            if len(self.tsu.pressed) > before:
+                presses.append((now, self.director.cover))
+        self.assertEqual(self.tsu.on, 'Charlie')
+        self.assertFalse(presses[0][1])  # one car: a plain cut
+        self.assertTrue(all(cover for _now, cover in presses[1:]))  # missed: the rest in the dark
+        self.assertGreaterEqual(presses[1][0] - presses[0][0], d.FADE)
+        self.assertFalse(self.director.cover)
 
     def test_without_battles_the_field_from_the_leader_20_s_each(self):
         # The user (2026-12-06): no battle, then P1 to the last car, about 20 s on each, as a TV director.

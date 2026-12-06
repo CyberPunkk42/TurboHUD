@@ -36,6 +36,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   cars or more is made behind TurboHUD's own black cover, faded in over a quarter second and out on the new car, under
   the sections (`CoverWindow`); one car is a plain cut. Without battles the round of the field starts at the leader,
   20 s each (the user: as a TV director, P1 to the last car).
+  Build 2026.12.06.99 in a third AI race (about 20 minutes, 58 cuts, a move of up to 6 cars within a second; it waited
+  while TSU was not in front, in move mode and with the settings window open): battle shots mostly ended after their
+  least, 12 s (a battle counts only while the gap shrinks, so two cars running steadily 0.6 s apart dropped out), and
+  the camera went to and fro between the same two cars every 12 s as such a battle came and went; and where TSU had two
+  close cars the other way round, a one-car cut went down 4 and back up 5, all seen (no cover for one car). Now a
+  battle shot stays while its car is within a second of the car ahead or behind (`Battles.fighting`, up to
+  `SHOT_BATTLE`); the round of the field passes by cars shown in the last minute (`RECENT`); and a one-car cut that
+  misses brings the cover before the next press. Tests: each case (failing before), the whole suite.
 - 2026-12-06: Keep the watched driver shown (asked for by the user: with the Standings off, as when streaming, the
   watched driver's name was gone after a few seconds): an option in Settings > Sections, on by default. The Watched
   driver banner stays at full strength for as long as the camera follows the driver and fades out once it turns away

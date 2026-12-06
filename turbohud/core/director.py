@@ -21,7 +21,13 @@ back on the order seen after its presses. One press at a time, PRESS_GAP apart, 
 
 A move past COVER_FROM cars or more is made behind a black cover TurboHUD fades in over TSU (`cover`; the
 app draws it, overlay.window.CoverWindow): TSU shows every car it passes for an instant, which the user found
-ugly; behind the cover the move looks like one cut, as on TV. One car on is a plain cut.
+ugly; behind the cover the move looks like one cut, as on TV. One car on is a plain cut; if that press misses
+the target (TSU's order differs from TurboHUD's for two close cars), the cover comes before the next press (the
+user's AI race on build .99, 2026-12-06: nine cars flashed past on a one-car move).
+
+A battle shot stays while its car is still close to another (Battles.fighting, looser than a battle), and the
+round of the field passes by the cars shown in the last RECENT seconds: as a battle came and went, the camera
+went to and fro between the same two cars every 12 s (the same race).
 
 It presses only where it is safe, as the HUD hider (core.native_hud) does:
 - spectating a race (not a replay, not driving), the option on;
@@ -41,6 +47,7 @@ log = logging.getLogger(__name__)
 SHOT_MIN = 12.0  # seconds a shot lasts at least
 SHOT_QUIET = 20.0  # seconds on each car in turn while there is no battle
 SHOT_BATTLE = 30.0  # seconds a battle shot stays while its car still fights, before another takes over
+RECENT = 60.0  # seconds after a car's shot in which the round of the field passes it by
 MAX_JUMP = 6  # places at most the camera jumps to a battle; one further away is neared a car at a time
 PRESS_GAP = 0.35  # seconds between two presses
 PRESS_WAIT = 1.0  # seconds a known key's press is waited on before it is taken as missed
@@ -85,6 +92,7 @@ class AutoDirector:
         self._order = ()  # the drivers' names in race order (Battles.order), the way TSU's keys go
         self._cover_since = None  # when the cover was asked for, while a move is made behind it
         self._round_started = False  # the round of the field has begun (at the leader)
+        self._shown = {}  # name -> when its shot was last on screen
 
     @property
     def cover(self):
@@ -125,11 +133,11 @@ class AutoDirector:
         if self.tsu_in_front() is not True:
             return None
         places = self._places(followed, self._target[0])
-        if self.keys_known and self._presses == 0 and places is not None and places >= COVER_FROM:
-            if self._cover_since is None:
-                self._cover_since = now  # dark first, then the presses: the cars between are not seen
-            if now - self._cover_since < FADE:
-                return None
+        far = self._presses == 0 and places is not None and places >= COVER_FROM
+        if self.keys_known and self._cover_since is None and (far or self._presses > 0):
+            self._cover_since = now  # dark first, then the presses: the cars between are not seen
+        if self._cover_since is not None and now - self._cover_since < FADE:
+            return None
         expected = self._places(followed, self._target[0])
         if self._heading is not None and expected is not None and self._presses > self._expected + 2:
             self._heading = None  # far more presses than places: the way was wrong (lap 1's changing order)
@@ -200,6 +208,8 @@ class AutoDirector:
                 self._target = None
         on_it = self._shot_since is not None
         lasted = now - self._shot_since if on_it else 0.0
+        if on_it:
+            self._shown[self._target[0]] = now
         if self._target is not None and not on_it and followed != self._target[0]:
             return  # still turning to it
         held = battles.held() if battles is not None else []
@@ -224,7 +234,10 @@ class AutoDirector:
             current_battle
             and on_it
             and lasted < SHOT_BATTLE
-            and any(self._target[0] in names for _p, names in held)
+            and (
+                any(self._target[0] in names for _p, names in held)
+                or getattr(battles, 'fighting', lambda _name: False)(self._target[0])
+            )
         ):
             return  # its car still fights: stay with it, as a TV director does (the user's AI race, 2026-12-06)
         if best is not None:
@@ -248,6 +261,12 @@ class AutoDirector:
             down = (order.index(toward) - order.index(followed)) % len(order)
             index = order.index(followed) + (1 if down <= len(order) - down else -1)
             why = f'towards the battle of {toward}'
+        if toward is None:  # not one shown a moment ago: to and fro between two cars (the user's race, .99)
+            for step in range(len(order)):
+                shown = self._shown.get(order[(index + step) % len(order)])
+                if shown is None or now - shown >= RECENT:
+                    index += step
+                    break
         name = order[index % len(order)]
         self._set((name, f'P{order.index(name) + 1}, {why}'))
 

@@ -77,6 +77,18 @@ class BattlesTest(unittest.TestCase):
         battles.update(cars, 10.0, lambda ahead, behind: None, out=frozenset({'D'}))
         self.assertEqual(battles.order, ('B', 'C'))
 
+    def test_a_steady_gap_under_a_second_is_still_a_fight_for_the_auto_director(self):
+        # The user's AI race on build .99 (2026-12-06): battle shots ended after their 12 s as the gap stopped
+        # shrinking; the director stays while the cars are close (Battles.fighting).
+        battles = Battles()
+        run(battles, [A, B, C], lambda clock: gaps(AB=0.6, BC=1.5), 10.0)
+        self.assertEqual(battles.held(), [])
+        self.assertTrue(battles.fighting('Alpha'))
+        self.assertTrue(battles.fighting('Bravo'))
+        self.assertFalse(battles.fighting('Charlie'))
+        run(battles, [A, B, C], lambda clock: gaps(AB=1.4), 11.0, start=10.5)
+        self.assertFalse(battles.fighting('Bravo'))
+
     def test_a_car_closing_in_within_a_second_shows_after_the_hold(self):
         battles = Battles()
         # B closes on A from 0.95 s at 0.1 s a second: closing from 1.5 s on (half the span compared),

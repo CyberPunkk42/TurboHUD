@@ -84,6 +84,7 @@ class Battles:
         self._clock = None
         self.order = ()  # the drivers' names in race order at the last update, those still racing (the auto director's)
         self._found = []  # the battles at the last update, as _battles gives them
+        self.near = frozenset()  # the cars within `gap` of the one ahead or behind at the last update
 
     def update(self, order, clock, gap_of, out=frozenset()):
         """The Battle to show now, or None. `order`: the players in race order (the standings');
@@ -121,6 +122,13 @@ class Battles:
             (place, names) for place, key, names in self._found if self._clock - self._since[key] >= self.hold
         ]
 
+    def fighting(self, name):
+        """Whether `name` is still close to the car ahead or behind (within `gap`), closing in or not and at
+        once: looser than a battle, so the auto director stays with a fight whose gap stops shrinking for a moment
+        (the user's AI race on build .99, 2026-12-06: battle shots ended after their least, 12 s, and the camera
+        went to and fro between two cars as a battle came and went)."""
+        return name in self.near
+
     def _battles(self, order, clock, gap_of, out):
         """[(place fought for, key, the drivers' names)] of the battles now, the highest place
         first: the groups, and the pairs not in one. The gaps' history and the times since kept
@@ -139,6 +147,12 @@ class Battles:
             history.append((clock, seconds))
             self._gaps[pair] = history
         seen = {(order[i].name, order[i + 1].name) for i in gaps}
+        self.near = frozenset(
+            name
+            for i, seconds in gaps.items()
+            if seconds <= self.gap
+            for name in (order[i].name, order[i + 1].name)
+        )
         for pair in list(self._gaps):
             if pair not in seen:  # no longer neighbours, or one is out: start afresh
                 self._gaps.pop(pair, None)
