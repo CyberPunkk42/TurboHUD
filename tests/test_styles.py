@@ -759,6 +759,16 @@ class DrawnStyleTests(unittest.TestCase):
         self.assertGreater(
             image.pixelColor(image.width() - 3, middle).alpha(), 0
         )  # the slab to the box's end
+        white = [
+            x
+            for x in range(image.width())
+            for y in range(image.height())
+            if min(image.pixelColor(x, y).getRgb()[:3]) > 220 and x > image.width() * 0.25
+        ]
+        block = next(x for x in range(image.width()) if image.pixelColor(x, 4).red() < 150)  # the block's end
+        self.assertAlmostEqual(
+            (min(white) + max(white)) / 2, (block + image.width()) / 2, delta=6
+        )  # the name centred
         window.preview_winner = True
         window.set_locked(False)
         rows = styles.laid_out_rows(window.rows, window.laid.layout)

@@ -1360,7 +1360,7 @@ class SectionWindow(QWidget):
         painter.restore()
         if winner:
             self._paint_checkers(painter, inset)
-        draw_leader_text(painter, box, rows, self.height(), self.theme)
+        draw_leader_text(painter, box, rows, self.height(), self.theme, end - (inset if winner else 0))
         painter.translate(-start, 0)
 
     def _paint_title_block(self, painter, rows, scale):

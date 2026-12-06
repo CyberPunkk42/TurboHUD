@@ -16,7 +16,8 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   ("can the box only be as wide as the graphic element itself?"): the two Broadcast banners' boxes are exactly their
   graphic (`hud.GRAPHIC_LAYOUTS` in `text_box`: no width or height kept from a larger box, which shrinks around its
   middle, so a Classic-sized box saved before becomes the banner's at the next start or style change), and the slab
-  fills its box. The user's 779x76 leader box becomes 508x76 at its text size 23.
+  fills its box. The user's 779x76 leader box becomes 508x76 at its text size 23. Then, asked for by the user: the leader
+  banner's title and name each in the middle of the room after the P1 block (before the flag on the winner's).
 - 2026-12-06: Race leader banner as in the concepts (`feature/leader-banner-styles`): in Broadcast a block of the
   accent at the left with P1 in it, then NEW RACE LEADER (RACE WINNER) small in the concept's pale blue over the
   name in capitals, the slab ending after the name (the winner's whole, the checkered flag at its end); geometry

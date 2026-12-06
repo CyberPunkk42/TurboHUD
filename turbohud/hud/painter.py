@@ -1496,26 +1496,31 @@ def draw_bar(painter, box, parts, theme, accent, revs=None, pedals=(None, None))
 LEADER_TITLE = (159, 184, 216)  # the Broadcast leader banner's title: the concept's pale blue
 
 
-def draw_leader_text(painter, box, rows, height, theme):
+def draw_leader_text(painter, box, rows, height, theme, right):
     """The Broadcast leader banner's texts (hud.LeaderBox `box`) in a box `height` tall: P1 in the middle of
-    its block, then the title (rows[0]) small and the name (rows[1]) under it, in capitals, from the left,
-    the pair in the middle of the height."""
+    its block, then the title (rows[0]) small and the name (rows[1]) under it, in capitals, each in the
+    middle of the room from the block to `right` (the box's end, or the winner's flag; asked for by the user
+    on 2026-12-06), the pair in the middle of the height."""
     down = (height - box.height) / 2
     white = QColor(theme.text_color)
     badge_baseline = height / 2 + cap_height(box.badge_size) / 2
     _centred_text(painter, LEADER_BADGE, box.badge_size, 0, box.block, badge_baseline, white, CLEAR)
     title, name = (rows[0].text, rows[1].text) if len(rows) > 1 else ('', rows[0].text if rows else '')
+    room = max(0.0, right - box.block)
     if title:
-        outlined_text(
+        _centred_text(
             painter,
-            box.text_left,
-            down + box.title_baseline,
             title.upper(),
             box.title_size,
+            box.block,
+            room,
+            down + box.title_baseline,
             QColor(*LEADER_TITLE),
             CLEAR,
         )
-    outlined_text(painter, box.text_left, down + box.name_baseline, name.upper(), box.name_size, white, CLEAR)
+    _centred_text(
+        painter, name.upper(), box.name_size, box.block, room, down + box.name_baseline, white, CLEAR
+    )
 
 
 RING_SWEEP = 270  # the Cockpit dial's ring, in degrees: open at the bottom
