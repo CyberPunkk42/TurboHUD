@@ -71,6 +71,44 @@ kernel32.QueryFullProcessImageNameW.argtypes = [
 ]
 kernel32.QueryFullProcessImageNameW.restype = wintypes.BOOL
 kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+INPUT_KEYBOARD = 1
+KEYEVENTF_KEYUP = 0x0002
+KEYEVENTF_SCANCODE = 0x0008  # the key by its place on the keyboard, as a real press: games read those
+SPACE_SCAN = 0x39  # Space's scan code
+
+
+class KEYBDINPUT(ctypes.Structure):
+    _fields_ = [
+        ('wVk', wintypes.WORD),
+        ('wScan', wintypes.WORD),
+        ('dwFlags', wintypes.DWORD),
+        ('time', wintypes.DWORD),
+        ('dwExtraInfo', ctypes.c_size_t),
+    ]
+
+
+class _INPUT_UNION(ctypes.Union):
+    # Room for the largest member (MOUSEINPUT), so the size matches Windows' INPUT.
+    _fields_ = [('ki', KEYBDINPUT), ('padding', ctypes.c_byte * 32)]
+
+
+class INPUT(ctypes.Structure):
+    _fields_ = [('type', wintypes.DWORD), ('u', _INPUT_UNION)]
+
+
+user32.SendInput.argtypes = [wintypes.UINT, ctypes.POINTER(INPUT), ctypes.c_int]
+user32.SendInput.restype = wintypes.UINT
+
+
+def space_inputs():
+    """Space down and up, by scan code: the two INPUTs SendInput takes."""
+    inputs = (INPUT * 2)()
+    for item, flags in zip(inputs, (KEYEVENTF_SCANCODE, KEYEVENTF_SCANCODE | KEYEVENTF_KEYUP)):
+        item.type = INPUT_KEYBOARD
+        item.u.ki = KEYBDINPUT(0, SPACE_SCAN, flags, 0, 0)
+    return inputs
+
+
 PROCESS_QUERY_LIMITED_INFORMATION = 0x1000  # enough for a program's path, also of another user's
 NAMES_KEPT = 64  # programs' names kept by window (front_program), cleared beyond
 
@@ -165,6 +203,32 @@ class Native:
                 self.programs.clear()
             self.programs[key] = program_of(pid.value)
         return front_answer(pid.value, os.getpid(), self.programs.get(key))
+
+    def tsu_in_front(self):
+        """Whether TSU itself is the program in front (not TurboHUD's own windows): where a key press
+        goes (core.native_hud)."""
+        hwnd = user32.GetForegroundWindow()
+        if not hwnd:
+            return None
+        pid = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        if not pid.value or pid.value == os.getpid():
+            return False
+        key = (hwnd, pid.value)
+        if key not in self.programs:
+            if len(self.programs) >= NAMES_KEPT:
+                self.programs.clear()
+            self.programs[key] = program_of(pid.value)
+        return is_game(self.programs.get(key))
+
+    def press_space(self):
+        """Press and let go of Space, as the keyboard would: to TSU in front, TSU's own key for hiding
+        its HUD (core.native_hud). True if Windows took both."""
+        inputs = space_inputs()
+        sent = user32.SendInput(len(inputs), inputs, ctypes.sizeof(INPUT))
+        if sent != len(inputs):
+            log.info('Space not pressed (error %d)', ctypes.get_last_error())
+        return sent == len(inputs)
 
     def raise_window(self, widget):
         return 'always on top through Qt'

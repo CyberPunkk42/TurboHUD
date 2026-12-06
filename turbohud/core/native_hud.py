@@ -1,0 +1,71 @@
+"""Hide TSU's own HUD: once an event, TurboHUD presses Space, TSU's own key for hiding its HUD, as the
+player would (asked for by the user on 2026-12-06: TurboHUD shows the same and more). The player shows
+it again with Space; TurboHUD then leaves it for the rest of the event.
+
+It presses only where it is safe:
+- the race is on the grid or running (core.race.on_grid), not a replay (Space does other things there);
+- TSU's HUD reads as shown (LapState.native_hud): Space toggles, so a press on a hidden HUD would show it;
+- TSU itself is the program in front (the key goes to the window in front), not TurboHUD's own windows.
+If TSU's HUD still shows after the press (Space bound to something else, say), TurboHUD gives up for the
+session and says so in the log.
+
+The system's Native presses the key (`press_space`) and tells whether TSU is in front (`tsu_in_front`);
+on a system without them nothing is pressed. No Qt here.
+"""
+
+import logging
+
+log = logging.getLogger(__name__)
+
+PRESS_AFTER = 1.0  # seconds on the grid before the press: TSU's HUD settles as the event begins
+CHECK_AFTER = 3.0  # seconds after the press for the HUD to read hidden (it is read about once a second)
+
+
+class NativeHudHider:
+    """Presses Space once an event while TSU's own HUD shows; `update` each frame."""
+
+    def __init__(self, press, tsu_in_front):
+        self.press = press  # sends Space to the window in front; True if it went out
+        self.tsu_in_front = tsu_in_front  # True only while TSU itself is in front
+        self._grid_since = None  # when the event was first seen on the grid
+        self._done = False  # this event needs nothing more
+        self._pressed_at = None  # when Space was pressed in this event
+        self.given_up = False  # a press did not hide it: none again this session
+
+    @property
+    def available(self):
+        return self.press is not None and self.tsu_in_front is not None
+
+    def update(self, wanted, state, grid, now):
+        """`wanted`: the option is on; `state`: the race (LapState) or None; `grid`: on the grid or
+        racing (race.on_grid); `now`: time.monotonic(). Returns True when it pressed Space."""
+        if state is None or not grid:
+            self._grid_since, self._done, self._pressed_at = None, False, None  # the next event afresh
+            return False
+        if self._grid_since is None:
+            self._grid_since = now
+        if self._done or self.given_up or not self.available or state.replay:
+            return False
+        shown = state.native_hud
+        if self._pressed_at is not None:
+            if shown is False:
+                log.info("TSU's own HUD: hidden by TurboHUD (Space shows it again)")
+                self._done = True
+            elif now - self._pressed_at >= CHECK_AFTER:
+                log.info("TSU's own HUD: still shown after Space: not pressed again this session")
+                self.given_up, self._done = True, True
+            return False
+        if shown is False:
+            self._done = True  # hidden already (by the player, or kept from the event before)
+            return False
+        if not wanted or shown is not True or now - self._grid_since < PRESS_AFTER:
+            return False
+        if self.tsu_in_front() is not True:
+            return False  # pressed once TSU is in front again
+        if not self.press():
+            log.info("TSU's own HUD: Space could not be pressed")
+            self.given_up, self._done = True, True
+            return False
+        self._pressed_at = now
+        log.info("TSU's own HUD: Space pressed to hide it")
+        return True

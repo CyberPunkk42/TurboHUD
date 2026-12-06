@@ -52,6 +52,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   Cockpit Standings' class-colour position badges, the
   race leader banner as in the concepts in Broadcast (P1 block) and Minimal, and a Fastest lap
   banner (the Broadcast TV pill in that style). Not yet seen over TSU.
+- **Latest (2026-12-06)**: Hide TSU's own HUD (Settings > Race, on by default, Windows): TurboHUD presses Space,
+  TSU's own key, once a race while TSU's HUD shows and TSU is in front. Not yet tried with TSU.
 - **Latest (2026-12-06)**: spectating, the car TSU's spectator camera follows is read as yours, as in a replay:
   every section shows for it (speed, slipstream, laps, delta, car status). Not yet seen over TSU.
 - **Latest (2026-12-06)**: Show the watched driver at once, an option in Settings > Sections (off by default): the Watched
@@ -87,6 +89,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Hide TSU's own HUD** (2026-12-06, Windows): in a race and spectating, TSU's HUD should go about a second after
+  the grid, Space bring it back for that race, and the next race hide it again; the log says `TSU's own HUD: ...`.
+  Not yet tried with TSU (the path to its HUD state is from the game's metadata, not yet read live).
 - **A spectator sees the same as a driver** (2026-12-06): spectate a race and check the speedometer, Slipstream,
   Current lap, Delta to best, My laps and Car status follow the car the camera follows, and change with it.
 - **Start TSU with TurboHUD** (2026-12-06): works on Windows (test build 2026.12.05.90): the install window,

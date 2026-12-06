@@ -6,6 +6,15 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Hide TSU's own HUD (asked for by the user: TurboHUD hides TSU's HUD as if the player pressed Space,
+  TSU's own key for it; Space brings it back). Windows only, an option in Settings > Race, on by default. TSU's
+  metadata showed Space runs `TS.PlayerHUD.ToggleHUDVisibility`, which sets `RankingListGUI.m_hudVisible`; the reader
+  reads it through `EventController.m_gameGUI.m_gameHUD.m_playerHUDs[0].m_rankingListGUI` (`LapState.native_hud`,
+  logged as `TSU's own HUD: ...`). `core/native_hud.py` presses once an event, a second after the grid, only while it
+  reads shown (Space toggles), with TSU itself in front and not in a replay; still shown 3 s after, it gives up for
+  the session. Windows sends Space by its scan code through `SendInput`. The guides and README now say this is the
+  one key TurboHUD presses. Tests: the reader (a List and an array of player HUDs, read at full reads), when it
+  presses and when not, the option saved, the key's INPUTs. Not yet tried with TSU: the path is from the metadata.
 - 2026-12-06: A spectator sees the same as a driver (the backlog's "Next", asked for by the user after spectating a
   hosted AI race): spectating, the car the spectator camera follows (`LapReader._spectator_target`, the camera the
   watched-driver banner already read) is read as the local player (`_watched`), as a replay's camera's driver: the

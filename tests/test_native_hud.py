@@ -1,0 +1,102 @@
+"""Hiding TSU's own HUD with its Space key (turbohud.core.native_hud, asked for by the user on 2026-12-06)."""
+
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from turbohud.core.native_hud import CHECK_AFTER, PRESS_AFTER, NativeHudHider
+from turbohud.core.settings import Settings, load_settings, save_settings
+
+
+def race(shown, replay=False):
+    return SimpleNamespace(native_hud=shown, replay=replay)
+
+
+class HiderTest(unittest.TestCase):
+    def setUp(self):
+        self.pressed = []
+        self.front = True
+        self.hider = NativeHudHider(lambda: self.pressed.append(1) or True, lambda: self.front)
+
+    def run_for(self, shown, start, seconds, wanted=True, step=0.25, **state):
+        for i in range(int(seconds / step) + 1):
+            self.hider.update(wanted, race(shown, **state), True, start + i * step)
+
+    def test_once_an_event_while_its_hud_shows_after_a_moment_on_the_grid(self):
+        self.hider.update(True, race(True), True, 10.0)
+        self.assertEqual(self.pressed, [])  # just on the grid: TSU's HUD settles first
+        self.assertTrue(self.hider.update(True, race(True), True, 10.0 + PRESS_AFTER))
+        self.run_for(True, 11.5, 1.0)  # not read hidden yet: not pressed again
+        self.run_for(False, 12.5, 2.0)
+        self.run_for(True, 15.0, 10.0)  # the player brings it back with Space: left so
+        self.assertEqual(len(self.pressed), 1)
+        self.hider.update(True, None, False, 30.0)  # the lobby: the next event afresh
+        self.run_for(True, 31.0, 2.0)
+        self.assertEqual(len(self.pressed), 2)
+
+    def test_never_on_a_hidden_hud_or_unread_or_in_a_replay(self):
+        self.run_for(False, 0.0, 3.0)  # hidden already: a press would show it
+        self.run_for(True, 3.0, 3.0)  # and the player then shows it: theirs
+        self.hider.update(True, None, False, 10.0)
+        self.run_for(None, 11.0, 3.0)  # not read
+        self.hider.update(True, None, False, 20.0)
+        self.run_for(True, 21.0, 3.0, replay=True)  # Space does other things in a replay
+        self.assertEqual(self.pressed, [])
+
+    def test_only_with_tsu_itself_in_front_and_the_option_on(self):
+        self.front = False  # TurboHUD's settings window, or another program, in front
+        self.run_for(True, 0.0, 3.0)
+        self.run_for(True, 3.0, 3.0, wanted=False)
+        self.assertEqual(self.pressed, [])
+        self.front = True
+        self.run_for(True, 6.0, 1.0)
+        self.assertEqual(len(self.pressed), 1)
+
+    def test_gives_up_for_the_session_when_space_does_not_hide_it(self):
+        with self.assertLogs('turbohud.core.native_hud', 'INFO') as logged:
+            self.run_for(True, 0.0, PRESS_AFTER + CHECK_AFTER + 1)
+        self.assertIn('not pressed again this session', ' '.join(logged.output))
+        self.hider.update(True, None, False, 20.0)
+        self.run_for(True, 21.0, 5.0)
+        self.assertEqual(len(self.pressed), 1)
+
+    def test_nothing_where_the_system_cannot_press(self):
+        hider = NativeHudHider(None, None)
+        self.assertFalse(hider.available)
+        self.assertFalse(hider.update(True, race(True), True, 5.0))
+
+
+class OptionTest(unittest.TestCase):
+    def test_on_by_default_and_saved(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'settings.json'
+            self.assertTrue(load_settings(path).hide_tsu_hud)
+            save_settings(path, Settings(hide_tsu_hud=False))
+            self.assertFalse(load_settings(path).hide_tsu_hud)
+            path.write_text(json.dumps({'hide_tsu_hud': 'no'}))
+            self.assertTrue(load_settings(path).hide_tsu_hud)
+
+
+@unittest.skipUnless(sys.platform == 'win32', 'Windows only')
+class WindowsTest(unittest.TestCase):
+    def test_space_by_its_scan_code_down_and_up(self):
+        import ctypes
+
+        from turbohud.overlay import windows
+
+        self.assertEqual(ctypes.sizeof(windows.INPUT), 40)  # Windows' INPUT on 64 bits
+        inputs = windows.space_inputs()
+        self.assertEqual([i.u.ki.wScan for i in inputs], [0x39, 0x39])
+        self.assertEqual(
+            [i.u.ki.dwFlags for i in inputs],
+            [windows.KEYEVENTF_SCANCODE, windows.KEYEVENTF_SCANCODE | windows.KEYEVENTF_KEYUP],
+        )
+
+
+if __name__ == '__main__':
+    unittest.main()
