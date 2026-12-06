@@ -2187,6 +2187,26 @@ class CarTests(unittest.TestCase):
         self.assertEqual(read(4 * 300 + 1, compounds=2), (1, 2))  # in a tire change
         self.assertEqual(read(1, compounds=9), (1, None))  # more than TSU allows: not a count
 
+    def test_reader_reads_each_cars_tires_left_for_the_compound_rings(self):
+        # Asked for by a player on 2026-12-06: how much of their tires each car has left, as on TV.
+        def left(ticks, compounds=3, endurances=(600, 4320, 1500)):
+            reader = build(
+                [10_000],
+                laps_completed=0,
+                clock=20_000,
+                limit=0,
+                name='A',
+                car=(1.0, 2.0),
+                tire_ticks=ticks,
+                compounds=compounds,
+                endurances=endurances,
+            )
+            return next(p for p in reader.read().players if p.local).tires_left
+
+        self.assertAlmostEqual(left(1), 1 - 576_000 / 3_456_000)  # the medium's endurance
+        self.assertAlmostEqual(left(0), 0.0)  # 576,000 is past the soft's 480,000: none, not less
+        self.assertAlmostEqual(left(4 * 300 + 1), 1 - 576_000 * 0.5 / 3_456_000)  # half way through a change
+
     def test_reader_reads_the_tracks_name_once_an_event(self):
         def read(track):
             reader = build(

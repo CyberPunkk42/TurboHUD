@@ -6,6 +6,17 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Tire wear on the compound rings (asked for by a player, with a TV timing screen's picture): an option,
+  off by default (Settings > Sections > Standings and the Options menu), that lights each driver's compound ring in
+  the Standings and Nearby cars only as far round as their tires have left, clockwise from 12 o'clock, the worn part
+  faint; the Cockpit dot becomes a pie. TurboHUD's letters and colours stay (the picture showed a yellow ring as S).
+  The reader adds each car's `VehicleState.tireWear` to its once-a-second slow read (against its compound's limit, a
+  tire change counted as done so far; None without tire wear in the event), so two more small reads a car a second
+  from pages already read; rows change in steps of 2.5 %. Tests: the reader, the rows, the ring with the option off
+  and on, the setting. Not yet seen over TSU. The user also asked whether the many small changes cost speed: build
+  2026.12.06.94's log (a race with move mode and style switches) showed reads of 2.2-2.5 ms (one of 53 ms in 4
+  minutes), frames 62 ms apart (16 reads a second) with drawing 10-16 % of the time, slow frames only at move mode
+  and style switches, and memory levelling at about 300 MB as the text caches filled, as on 2026-11-28.
 - 2026-12-06: Tint strength (asked for by the user: the tint behind the sections adjustable): a slider in Settings >
   Look, beside the tint options, from 0 (clear) through 50 (as made, the default) to 100 (solid), in steps of 5. It scales
   the alpha of Classic's tint, the group tints and the Broadcast and Cockpit panels (`styles.tinted`, applied in

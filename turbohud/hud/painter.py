@@ -883,28 +883,68 @@ def draw_rule(painter, x, right, line, color, outline):
 TYRE_RING = 0.13  # a tire compound ring's line, in font sizes
 TYRE_LETTER = 0.78  # its letter's size, as a share of the line's
 TYRE_INSIDE = (0, 0, 0, 150)  # behind the letter, so it reads on any background
+TYRE_WORN = (255, 255, 255, 45)  # the worn part of a ring showing the tires left
+_tyre_wear = [False]  # the option Tire wear on the compound rings (Settings.tyre_wear)
+
+
+def set_tyre_wear(on):
+    """Whether the compound rings show how much of its tires each car has left (asked for by a player on
+    2026-12-06, as on TV timing screens): from 12 o'clock clockwise, the worn part faint."""
+    _tyre_wear[0] = bool(on)
+
+
+def tyre_wear_shown():
+    return _tyre_wear[0]
+
+
+def _tyre_left(line):
+    """The share of its ring a line's compound lights, 0 to 1; None for the whole ring as ever."""
+    left = getattr(line, 'tyre_left', None)
+    if left is None or not _tyre_wear[0] or left >= 1:
+        return None  # new tires: the whole ring, as drawn without the option
+    return max(left, 0.0)
 
 
 def draw_tyre(painter, right, line, outline):
     """A tire compound as in F1: its letter in a ring of its colour, the column ending at
-    `right`, centred on the line's text."""
+    `right`, centred on the line's text; with the tires left shown (set_tyre_wear), the ring lit
+    only that far round."""
     size = line.size
     radius = (TYRE_WIDTH * size - TYRE_RING * size) / 2
     centre = QPointF(right - TYRE_WIDTH * size / 2, line.baseline - cap_height(size) / 2)
     color = QColor(line.tyre_color or '#ffffff')
+    left = _tyre_left(line)
     if current_style().name == 'cockpit':  # a dot of the compound's colour, as on a dashboard
+        dot = radius * 0.45
         painter.save()
         painter.setRenderHint(QPainter.Antialiasing)
         painter.setPen(QPen(QColor(0, 0, 0, 120), 1))
-        painter.setBrush(color)
-        painter.drawEllipse(centre, radius * 0.45, radius * 0.45)
+        painter.setBrush(color if left is None else QColor(*TYRE_WORN))
+        painter.drawEllipse(centre, dot, dot)
+        if left:  # the dot a pie of the tires left
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(color)
+            painter.drawPie(
+                QRectF(centre.x() - dot, centre.y() - dot, dot * 2, dot * 2), 90 * 16, -round(left * 5760)
+            )
         painter.restore()
         return
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing)
-    painter.setPen(QPen(color, max(1.5, TYRE_RING * size)))
+    width = max(1.5, TYRE_RING * size)
     painter.setBrush(QColor(*TYRE_INSIDE))
-    painter.drawEllipse(centre, radius, radius)
+    if left is None:
+        painter.setPen(QPen(color, width))
+        painter.drawEllipse(centre, radius, radius)
+    else:
+        painter.setPen(QPen(QColor(*TYRE_WORN), width))
+        painter.drawEllipse(centre, radius, radius)
+        if left:
+            pen = QPen(color, width)
+            pen.setCapStyle(Qt.FlatCap)
+            painter.setPen(pen)
+            box = QRectF(centre.x() - radius, centre.y() - radius, radius * 2, radius * 2)
+            painter.drawArc(box, 90 * 16, -round(left * 5760))  # from 12 o'clock, clockwise
     painter.restore()
     letter = max(6, round(size * TYRE_LETTER))
     x = centre.x() - text_advance(line.tyre, letter) / 2

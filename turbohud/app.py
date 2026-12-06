@@ -107,6 +107,7 @@ QUIT_WITH_TSU_LABEL = 'Quit TurboHUD when TSU quits'  # the option, in the setti
 START_TSU_LABEL = 'Start TSU with TurboHUD'  # the option, in the settings window's Race tab and the installer
 START_MESSAGE_LABEL = 'Say when TurboHUD starts'  # the option, in the settings window's Race tab
 HIDE_BEHIND_LABEL = 'Hide the HUD when TSU is not in front'  # the option, in the settings window's Race tab
+TYRE_WEAR_LABEL = 'Tire wear on the compound rings'
 HIDE_TSU_HUD_LABEL = "Hide TSU's own HUD"  # the option, in the settings window's Race tab
 START_AT_LOGIN_LABEL = 'Start TurboHUD when I log in'  # the option, in the settings window's Race tab
 INSTALL_LABEL = 'Install TurboHUD…'  # the tray menu, for the built app run from elsewhere
@@ -810,6 +811,7 @@ def run(args, folder):
         cached_images,
         load_font_files,
         set_family,
+        set_tyre_wear,
         text_ink,
         text_width,
         use_game_flags,
@@ -854,6 +856,7 @@ def run(args, folder):
     path = folder / SETTINGS_FILE
     settings = load_settings(path)
     set_tint_strength(settings.tint_strength)  # every section's tint and panel drawn at it
+    set_tyre_wear(settings.tyre_wear)  # the compound rings showing the tires left
     log.info(
         'TurboHUD %s on %s, Python %s, PySide6 %s',
         __version__,
@@ -1604,6 +1607,17 @@ def run(args, folder):
                     ),
                 )
             )
+            listed.append(
+                (
+                    'tyre_wear',
+                    TYRE_WEAR_LABEL,
+                    settings.tyre_wear,
+                    (
+                        "Each driver's tire compound ring lit only as far round as their tires have left, the"
+                        ' worn part faint (in events with tire wear)'
+                    ),
+                )
+            )
             for column, label, tip in LAP_COLUMN_OPTIONS:
                 listed.append((f'column_{column}', label, column in settings.lap_columns, tip))
             listed.append(
@@ -1914,6 +1928,18 @@ def run(args, folder):
         refit_standings()
         save()
         log.info('classes in the lap times %s', 'on' if shown else 'off')
+
+    def set_tyre_wear_shown(shown):
+        """The option Tire wear on the compound rings, from the menu or the settings window."""
+        nonlocal settings
+        settings = replace(settings, tyre_wear=shown)
+        set_tyre_wear(shown)
+        tyre_wear_action.setChecked(shown)
+        show_option('tyre_wear', shown)
+        for window in windows.values():
+            window.update()
+        save()
+        log.info('tire wear on the compound rings %s', 'on' if shown else 'off')
 
     def set_clan_tags(shown):
         nonlocal settings
@@ -2318,6 +2344,7 @@ def run(args, folder):
                 'steering': set_steering,
                 'classes': set_classes,
                 'clan_tags': set_clan_tags,
+                'tyre_wear': set_tyre_wear_shown,
                 **{f'column_{c}': (lambda shown, c=c: set_lap_column(c, shown)) for c in LAP_COLUMNS},
                 'standings_narrow': set_standings_narrow,
                 **{f'narrow_{c}': (lambda shown, c=c: set_narrow_column(c, shown)) for c in LAP_COLUMNS},
@@ -3127,9 +3154,13 @@ def run(args, folder):
     clan_tags_action = QAction('Clan tags in the standings', menu, checkable=True)
     clan_tags_action.setChecked(settings.clan_tags)
     clan_tags_action.triggered.connect(lambda checked: set_clan_tags(checked))
+    tyre_wear_action = QAction(TYRE_WEAR_LABEL, menu, checkable=True)
+    tyre_wear_action.setChecked(settings.tyre_wear)
+    tyre_wear_action.triggered.connect(lambda checked: set_tyre_wear_shown(checked))
     if any(section.name == 'laptimes' for section in layout):
         options_menu.addAction(classes_action)
         options_menu.addAction(clan_tags_action)
+        options_menu.addAction(tyre_wear_action)
     nearby_short_action = QAction(
         'Nearby cars: only the leader and the cars next to you', menu, checkable=True
     )

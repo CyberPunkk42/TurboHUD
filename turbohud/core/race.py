@@ -623,6 +623,9 @@ class PlayerState:
     tag: str = ''  # the clan tag (TS.PlayerProfile.teamTag: 'FTR' for [FTR]); it may name a class
     car: str = ''  # the car's name (TS.VehicleProperties.name): the class of a driver without a tag
     compound: int | None = None  # its tire compound's index (tireCompoundAndChangeTicks); None: not read
+    # How much of its tires it has left, 0 to 1 (VehicleState.tireWear against its compound's limit, read once
+    # a second); None without tire wear in the event or not read (asked for by a player on 2026-12-06).
+    tires_left: float | None = None
     # On a pit box, where TSU repairs, refuels and changes tires (CarStateUpdater.inPit; in_pit is the whole
     # pit area). Seen in a replay on the user's PC (2026-11-13): on while the car stood in its box being
     # serviced, off as it left, and off for a car stopped in the pit lane outside a box. None: not read.
@@ -2073,7 +2076,7 @@ class LapReader:
             finished = False
         checkpoints = self._checkpoint_times(stats, laps_completed)
         in_pit, position, velocity, forward, draft_drag = False, None, None, None, None
-        forward_speed = wheel_grips = wheel_layers = spawns = compound = in_box = disabled = None
+        forward_speed = wheel_grips = wheel_layers = spawns = compound = in_box = disabled = tires_left = None
         car = ''
         shortcut = jump_start = wrecked = False
         try:
@@ -2092,7 +2095,9 @@ class LapReader:
             slow = self._kept_slow.get(player)
             if self._full or local or slow is None:
                 slow = self._kept_slow[player] = self._slow_state(vehicle, updater)
-            area, wrecked, compound, spawns, jump_start, wheel_grips, wheel_layers, disabled = slow
+            area, wrecked, compound, spawns, jump_start, wheel_grips, wheel_layers, disabled, tires_left = (
+                slow
+            )
             in_pit = in_pit or area
             if updater is not None:
                 velocity, forward = (
@@ -2145,6 +2150,7 @@ class LapReader:
             compound=compound,
             in_box=in_box,
             disabled=disabled,
+            tires_left=tires_left,
         )
 
     def _read_compounds(self, updater):
@@ -2179,10 +2185,11 @@ class LapReader:
 
     def _slow_state(self, vehicle, updater):
         """(in the pit area, wrecked, tire compound, respawns, jump start, wheel grips, wheel
-        layers, disabled flags) of a car: what changes slowly, read once a second for the other cars."""
+        layers, disabled flags, tires left) of a car: what changes slowly, read once a second for the
+        other cars."""
         memory = self.il.memory
         area = wrecked = jump_start = False
-        compound = spawns = grips = layers = disabled = None
+        compound = spawns = grips = layers = disabled = tires_left = None
         try:
             # The whole pit area, from its entrance to its exit, not only the pit box.
             state = self._ref('vehicle', vehicle, 'm_state')
@@ -2194,7 +2201,9 @@ class LapReader:
             except (NotFound, ReadError):
                 pass
             try:
-                compound = self._number('vstate', state, 'tireCompoundAndChangeTicks') & COMPOUND_MASK
+                value = self._number('vstate', state, 'tireCompoundAndChangeTicks')
+                compound = value & COMPOUND_MASK
+                tires_left = self._tires_left(state, updater, compound, value >> COMPOUND_BITS)
             except (NotFound, ReadError):
                 pass
             spawns = self._number('vstate', state, 'spawnCount')
@@ -2210,7 +2219,21 @@ class LapReader:
             pass
         if updater is not None:
             grips, layers = self._wheels(updater)[1:]
-        return area, wrecked, compound, spawns, jump_start, grips, layers, disabled
+        return area, wrecked, compound, spawns, jump_start, grips, layers, disabled, tires_left
+
+    def _tires_left(self, state, updater, compound, ticks):
+        """How much of its tires a car has left, 0 to 1: its VehicleState.tireWear against its compound's
+        limit (tire_limits), as the player's own Tires; a tire change under way counts as done so far, as
+        the game holds the wear until it ends (CarState.tire_wear_shown). None where the event has no tire
+        wear (its CarStateUpdater.m_tireWearEnabled) or it is not read."""
+        if updater is None or not self.il.memory.u8(
+            updater + self._offset('updater', updater, 'm_tireWearEnabled')
+        ):
+            return None
+        wear = self.il.memory.i32(state + self._offset('vstate', state, 'tireWear'))
+        change = ticks / TIRE_CHANGE_END if 0 < ticks <= TIRE_CHANGE_END else 0.0
+        most = self._tire_limits[compound if compound < len(self._tire_limits) else 0]
+        return min(max(1 - wear * (1 - change) / most, 0.0), 1.0) if most else None
 
     def _wheels(self, updater, surfaces=True):
         """(speed along the car, the grip under each of its four wheels, those surfaces'
@@ -4675,11 +4698,19 @@ def _last_lap_colour(laps, fastest):
     return SESSION_BEST_COLOR if fastest is not None and last <= fastest else PERSONAL_BEST_COLOR
 
 
+TYRE_LEFT_STEPS = 40  # how finely the tires left are drawn round the ring: a row changes only every 2.5 %
+
+
 def _tyre_column(player, compounds, wet=False):
     """The tire column's letter and colour for `player` (compound_mark; WET_MARK on a wet
-    track); nothing if unknown."""
+    track), and how much of its tires it has left, for the ring (Row.tyre_left; shown with the
+    option Tire wear on the compound rings); nothing if unknown."""
     mark = WET_MARK if wet else compound_mark(player.compound, compounds)
-    return {'tyre': mark[0], 'tyre_color': mark[1]} if mark else {}
+    if not mark:
+        return {}
+    left = getattr(player, 'tires_left', None)
+    left = None if left is None else round(left * TYRE_LEFT_STEPS) / TYRE_LEFT_STEPS
+    return {'tyre': mark[0], 'tyre_color': mark[1], 'tyre_left': left}
 
 
 def _only_columns(row, columns):

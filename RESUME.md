@@ -91,12 +91,10 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
-- **Boxes fit the race's rows** (2026-12-06): in build 2026.12.06.93 (a race of 12 drivers) the log showed the Car
-  status box made for its 3 rows and the Standings for 14, refitted after view and style switches. Not yet confirmed
-  on screen: the Standings from P1 (build .92 cut off the top); after an update, Close on the last step and nothing
-  starting.
-- **Tint strength and the Cockpit dial** (2026-12-06): Settings > Look > Tint strength lightens and darkens every tint
-  and panel at once; the Cockpit dial's ring fills smoothly with the revs. Neither yet seen over TSU.
+- **Tire wear on the compound rings** (2026-12-06, asked for by a player): an option, off by default; check in a race
+  with tire wear that each car's ring empties as its tires wear and fills after a stop.
+- Build 2026.12.06.94 (boxes fitted to the race's rows, the smooth Cockpit dial, Tint strength): the user found no
+  issue; its log showed the same speed and memory as before (`docs/CHANGELOG.md`, 2026-12-06).
 - **Start TSU with TurboHUD** (2026-12-06): works on Windows (test build 2026.12.05.90): the install window,
   TSU started through Steam from its last step and from the Start menu, TurboHUD quit 10 s after TSU
   closed. Left: the Mac (CrossOver bottle's Steam): ask the Mac tester.
