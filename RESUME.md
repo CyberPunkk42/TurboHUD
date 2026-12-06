@@ -3,7 +3,7 @@
 Kept short: the state now and what to do next. Every change, with how it was checked, is in
 `docs/CHANGELOG.md`; open work in `docs/BACKLOG.md`; how it works in `docs/HOW_IT_WORKS.md`.
 
-## Current state (2026-12-05)
+## Current state (2026-12-06)
 - **The app** (`turbohud/`, Python with Qt): a see-through, click-through HUD over TSU with a locked
   mode and a move mode (Ctrl+Shift+L, or Ctrl+Shift+F12; quit Ctrl+Shift+Q), a tray icon, and a
   settings window. Start from the source with `run_turbohud.sh` / `run_turbohud.cmd`.
@@ -41,6 +41,12 @@ Kept short: the state now and what to do next. Every change, with how it was che
   Open folder and Close (it closed itself before, players missed where it went; nothing starts by itself after an
   install, as starting TurboHUD and TSU at once felt forced); on Windows a note explains
   the "Windows protected your PC" warning (not signed). Not yet tried from a real download.
+- **Latest (2026-12-06)**: the auto director (Settings > Race, Ctrl+Shift+D, off by default, Windows): while
+  spectating or in a replay, TurboHUD turns TSU's camera with its own keys (Down/Up; never Right in a replay, where it
+  fast-forwards) to the nearest battle, a group from its front car, else round the field from P1, 20 s each; moves of
+  2+ cars behind a black fade; in a multi-class race the classes in turn; never the pace car. Tried in AI races and a
+  multi-class replay (builds .96-.105). Also: Hide TSU's own HUD in replays too; Start TSU with TurboHUD leaves a
+  running TSU alone; the Broadcast bar's gear white, red near the shift; Nearby cars' box as tall as its cars.
 - **Latest (2026-12-06)**: HUD styles: Classic (as before) or the modern Broadcast, Cockpit and Minimal, in Settings >
   Look > Style and per section in move mode's General tab (Style), so they mix; four free fonts added for them. The
   Broadcast Standings, Cockpit delta card and Minimal Car status and speed laid out as in the concepts, and the
@@ -91,25 +97,17 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
-- **Auto director** (2026-12-06, branch `feature/auto-director`, not merged): tried in AI races with builds .96-.98
-  (TSU: Down/Up go one place down/up the live race order and wrap round; Right does nothing; finished cars are
-  skipped); build .99 (black fade for moves of 2+ cars, the round from P1) worked in a third. Build 2026.12.06.100
-  keeps a battle shot while its cars stay within a second, skips cars shown in the last minute, and covers a one-car
-  cut that misses: try it in an AI race (no more to and fro every 12 s; how the fade looks), then merge if liked.
-  Build .102: Hide TSU's own HUD also in replays (seen on .101); the director in replays presses only Down and Up
-  (Right fast-forwards there while TSU's replay controls show): try it in a replay, nothing should speed up.
-  Build .103: in a multi-class race the classes take turns (each class's best battle, else its leader); never the
-  pace car: try it in the multi-class replay (the LMP cars shown too).
-  Build .104: the black cover at most once a move (it stayed on in .101 while a car could not be reached).
-  Build .105: a group of three or more shown from its front car, a new front car once it holds the place 3 s.
+- **Build 2026.12.06.106** (`main`, all merged 2026-12-06): in the multi-class replay, lap 11's three-car fight shown
+  from its front car with no black screen left on, the LMP cars in turn with the GT battles, the pace car never shown,
+  nothing fast-forwarded; in an AI race no to and fro every 12 s and battle shots past 12 s (the log's `auto director:`
+  lines); the Broadcast gear white, red near the shift; Nearby cars' box shorter in the lead and with the short list;
+  TurboHUD quit and started again over a running TSU: `start TSU: TSU is already running`, Steam not asked.
 - **Keep the watched driver shown** (2026-12-06): spectating or in a replay, the Watched driver banner should stay
   while the camera follows a driver and fade out when it turns away.
 - **Tire wear on the compound rings** (2026-12-06, asked for by a player): an option, off by default; check in a race
   with tire wear that each car's ring empties as its tires wear and fills after a stop.
 - Build 2026.12.06.94 (boxes fitted to the race's rows, the smooth Cockpit dial, Tint strength): the user found no
   issue; its log showed the same speed and memory as before (`docs/CHANGELOG.md`, 2026-12-06).
-- **Start TSU with TurboHUD over a running TSU** (2026-12-06, `fix/start-tsu-when-running`): with TSU running,
-  quit TurboHUD and start it again: the log says `start TSU: TSU is already running`, Steam is not asked.
 - **Start TSU with TurboHUD** (2026-12-06): works on Windows (test build 2026.12.05.90): the install window,
   TSU started through Steam from its last step and from the Start menu, TurboHUD quit 10 s after TSU
   closed. Left: the Mac (CrossOver bottle's Steam): ask the Mac tester.
