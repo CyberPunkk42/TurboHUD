@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Cockpit's Standings badges clear of the class lines (`fix/standings-badges`, reported by the user: the
+  squares crossed the GT3 and GT4 lines): a badge at most `painter.BADGE_SIDE` (1.2) font sizes, its top below the line
+  (`RULE_MIDDLE`). The styled Standings' lap line sized for its widest, the leader a lap ahead (`LIST_LAP_SAMPLE`), and
+  a spectator's "Spectating · Lap 3/10" at the left with the time left at the right. Tests for both; rendered with
+  the user's row spacing.
 - 2026-12-06: The styled Standings finished (`feature/style-details`): the lap and the time left on their top line in
   Broadcast, Cockpit and Minimal, as in the concepts (`styles.LIST_LAYOUTS`, `styles.list_with_lap`), Race progress
   empty meanwhile (`app.lap_in_standings`, asked for by the user); positions taken out of the text into `Row.badge`

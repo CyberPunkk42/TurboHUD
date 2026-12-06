@@ -132,7 +132,17 @@ class LayoutTests(unittest.TestCase):
                 self.assertEqual(laid.badge, '12')
                 self.assertTrue(laid.text.startswith(styles.BADGE_ROOM))
         section = styles.laid_out(self.section('laptimes'), styles.COCKPIT_LIST)
-        self.assertEqual(section.samples[0][0].text, 'LAP 13/13')  # its box has room for the lap
+        top = section.samples[0][0]  # its box has room for the widest lap: the leader a lap ahead
+        self.assertEqual((top.text, top.tail, top.right), ('LAP 13/13', ' · Leader 13', '21:00 LEFT'))
+        layout = styles.COCKPIT_LIST
+        (spectating,) = styles.laid_out_rows([Row('Spectating  -  Lap 3/10  -  7:14 left', 'title')], layout)
+        self.assertEqual((spectating.text, spectating.right), ('SPECTATING · LAP 3/10', '7:14 LEFT'))
+        (untimed,) = styles.laid_out_rows([Row('Spectating  -  Lap 3', 'title')], layout)
+        self.assertEqual((untimed.text, untimed.right), ('SPECTATING · LAP 3', ''))
+        from turbohud.hud import painter
+
+        # A badge's top (its middle 0.36 font sizes up) below a class line in the gap above its row.
+        self.assertLess(0.36 + painter.BADGE_SIDE / 2, painter.RULE_MIDDLE)
         self.assertEqual(styles.layout_of('classic', 'laptimes'), '')
 
     def test_race_progress_shows_nothing_while_the_styled_standings_show_the_lap(self):

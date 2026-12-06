@@ -1494,6 +1494,9 @@ def draw_bar(painter, box, parts, theme, accent, revs=None, pedals=(None, None))
 
 
 BADGE_RADIUS = 0.18  # a Cockpit position badge's corners, as a share of its side: a square, softened
+# A Cockpit badge's side, in font sizes: its top (its middle 0.36 above the baseline) stays clear of a
+# class line (RULE_MIDDLE above it; reported by the user on 2026-12-06: the squares crossed it).
+BADGE_SIDE = 1.2
 BADGE_FAINT = 150  # a Minimal position's alpha: fainter than the name, as in the concept
 
 
