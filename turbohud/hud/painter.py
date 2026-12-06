@@ -1452,6 +1452,54 @@ def draw_bar(painter, box, parts, theme, accent, revs=None, pedals=(None, None))
     painter.restore()
 
 
+RING_SWEEP = 270  # the Cockpit dial's ring, in degrees: open at the bottom
+
+
+def draw_ring_speed(painter, box, parts, theme, revs=None):
+    """The Cockpit dial (hud.RingBox `box`): a ring open at the bottom lit round from its bottom left as far
+    as the rev lights are lit (`revs`: hud.Sectors' colours, None for an unlit one), in the colour of the
+    last lit one (green, then yellow and red near the shift), the gear big in its middle in its colour,
+    the speed and its unit under it. `parts`: hud.speed_parts of the rows shown."""
+    colors = _theme_colours(theme)
+    outline = _rgba(theme.outline_color)
+    ring = QRectF(box.ring_left, box.ring_top, box.ring, box.ring)
+    stroke = max(3.0, box.ring * GAUGE_STROKE * 0.8)
+    inner = ring.adjusted(stroke / 2, stroke / 2, -stroke / 2, -stroke / 2)
+    start = 225 * 16  # the bottom left, counter-clockwise from three o'clock
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setBrush(Qt.NoBrush)
+    painter.setPen(QPen(QColor(*PILL_TRACK), stroke, Qt.SolidLine, Qt.RoundCap))
+    painter.drawArc(inner, start, -RING_SWEEP * 16)
+    lit = [colour for colour in (revs or ()) if colour]
+    if lit:
+        share = len(lit) / len(revs)
+        painter.setPen(QPen(QColor(shaded(lit[-1])), stroke, Qt.SolidLine, Qt.RoundCap))
+        painter.drawArc(inner, start, -round(share * RING_SWEEP * 16))
+    painter.restore()
+    middle = ring.center().y()
+    gear = parts.get('gear')
+    if gear is not None:
+        baseline = middle + cap_height(box.gear_size) * 0.45
+        _centred_text(
+            painter,
+            gear.text,
+            box.gear_size,
+            ring.x(),
+            ring.width(),
+            baseline,
+            _pick(colors, gear.color),
+            outline,
+        )
+    speed = parts.get('speed')
+    if speed is not None:
+        text = speed.text + speed.tail
+        baseline = ring.y() + ring.height() * 0.8
+        _centred_text(
+            painter, text, box.speed_size, ring.x(), ring.width(), baseline, QColor(*GAUGE_LABEL), outline
+        )
+
+
 def draw_rev_segments(painter, rect, colours):
     """The Broadcast bar's rev lights (hud.Sectors' `colours`, None for an unlit one) as cells in a row
     across `rect`, each lit one in its colour."""

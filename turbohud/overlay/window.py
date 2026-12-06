@@ -91,6 +91,7 @@ from turbohud.core.hud import (
     place_text,
     resize_edges,
     resized,
+    ring_box,
     row_bars,
     sector_bars,
     speed_parts,
@@ -121,6 +122,7 @@ from turbohud.core.styles import (
     BROADCAST_BAR,
     BROADCAST_FASTEST,
     CLASSIC,
+    COCKPIT_RING,
     MINIMAL_SPEED,
     SHADOW_OUTLINE,
     STYLE_TIPS,
@@ -150,6 +152,7 @@ from turbohud.hud.painter import (
     draw_gauge,
     draw_hud,
     draw_level,
+    draw_ring_speed,
     draw_sectors,
     draw_speed_row,
     draw_steer,
@@ -1001,7 +1004,11 @@ class SectionWindow(QWidget):
         elif self.locked and self.backdrop and rows and own_tint:
             # Car status: to just below its last row where the event has fewer (Section.tint_to_rows).
             self._paint_backdrop(painter, height=tint_height(section, rows, self.height(), scale, text_ink))
-        if section.layout in (MINIMAL_SPEED, BROADCAST_BAR):  # the speed side by side: drawn on its own
+        if section.layout in (
+            MINIMAL_SPEED,
+            BROADCAST_BAR,
+            COCKPIT_RING,
+        ):  # the speed side by side: drawn on its own
             if rows:
                 self._paint_speed_row(painter, rows, section, scale)
             painter.restore()
@@ -1202,8 +1209,11 @@ class SectionWindow(QWidget):
         its edges, the rev lights above the gear (in move mode a sample) and the steering bar below. The
         Broadcast bar the same way (hud.bar_box, painter.draw_bar), its pedal bars inside it."""
         bar = section.layout == BROADCAST_BAR
+        dial = section.layout == COCKPIT_RING
 
         def boxed(scale, width=None):
+            if dial:
+                return ring_box(scale, section.pedals, section.steer, width)
             if bar:
                 return bar_box(section.samples[0], scale, text_width, section.steer, width)
             return speed_row_box(section.samples[0], scale, text_width, section.pedals, section.steer, width)
@@ -1229,7 +1239,9 @@ class SectionWindow(QWidget):
             theme = dataclasses.replace(theme, outline_color='#00000000')
         down = max(0.0, (self.height() - box.height) / 2)
         painter.translate(0, down)
-        if bar:
+        if dial:
+            draw_ring_speed(painter, box, speed_parts(rows), theme, revs)
+        elif bar:
             pedals = self.pedals or ((None, None) if self.locked else PEDALS_SAMPLE)
             draw_bar(painter, box, speed_parts(rows), theme, self.style.accent, revs, pedals)
         else:

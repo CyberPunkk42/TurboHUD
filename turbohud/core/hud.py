@@ -1005,6 +1005,8 @@ def base_size(section, scale, measure):
         return speed_row_size(section, scale, measure)
     if section.layout == BAR_LAYOUT:
         return bar_size(section, scale, measure)
+    if section.layout == RING_LAYOUT:
+        return ring_size(section, scale, measure)
     if section.bar:
         return round(section.bar[0] * scale), round(section.bar[1] * scale)
     sizes = [content_size(rows, scale, measure, section.spacing) for rows in section.samples]
@@ -1372,6 +1374,52 @@ def bar_box(rows, scale, measure, steer=False, width=None):
     )
 
 
+# The Cockpit style's speed as the concept's dial (asked for by the user on 2026-12-06): the gear big in
+# the middle of a ring that fills round with the revs (270 degrees, from the bottom left), the speed and
+# its unit under the gear inside it, the pedal bars at the box's edges and the steering bar below. Only
+# with Gear and revs on (no revs to show without); else the speed as it comes.
+RING_LAYOUT = 'cockpit-ring'
+RING_ACROSS = 4.4  # the ring's width across, in big text sizes
+RING_PAD = 6  # above and below the ring, at scale 1
+
+
+@dataclass(frozen=True)
+class RingBox:
+    """Where the Cockpit dial's parts go, from the box's top left (ring_box)."""
+
+    width: float
+    height: float
+    ring: float  # its width across
+    ring_left: float
+    ring_top: float
+    gear_size: int
+    speed_size: int
+    steer_top: float
+
+
+def ring_box(scale, pedals=True, steer=False, width=None):
+    """The RingBox at `scale`; with `width`, the ring in the middle of a box that wide."""
+    sizes = Sizes.for_scale(scale)
+    ring = round(sizes.big * RING_ACROSS)
+    pad = max(1, round(RING_PAD * scale))
+    side = pedal_space(scale) // 2 if pedals else 0
+    whole = ring + 2 * (side + sizes.margin)
+    left = side + sizes.margin
+    if width is not None and width > whole:
+        left += (width - whole) / 2
+    height = pad + ring + pad
+    steer_top = height
+    if steer:
+        height += steer_space(scale) + pad
+    return RingBox(whole, height, ring, left, pad, round(sizes.big * SPEED_GEAR), sizes.small, steer_top)
+
+
+def ring_size(section, scale, measure):
+    """(width, height) of the Cockpit dial's box for `section` at `scale` (no text widths needed)."""
+    box = ring_box(scale, section.pedals, section.steer)
+    return round(box.width), round(box.height)
+
+
 def bar_size(section, scale, measure):
     """(width, height) of the Broadcast bar's box for `section` (laid out) at `scale`."""
     box = bar_box(section.samples[0], scale, measure, section.steer)
@@ -1584,6 +1632,8 @@ def tight_height(section, scale, ink):
         return speed_row_size(section, scale, lambda text, size: 0)[1]  # its height needs no widths
     if section.layout == BAR_LAYOUT:
         return bar_size(section, scale, lambda text, size: 0)[1]
+    if section.layout == RING_LAYOUT:
+        return ring_size(section, scale, None)[1]
     top, bottom = ink_span(section, scale, ink)
     return round(bottom - top + 2 * max(1, round(TIGHT_PAD * scale)))
 
