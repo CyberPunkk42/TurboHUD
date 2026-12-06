@@ -6,9 +6,10 @@ options in Steam with a Copy button, as TurboHUD never writes Steam's files.
 """
 
 from dataclasses import dataclass
+from html import escape
 
-from PySide6.QtCore import QCoreApplication, Qt, QTimer
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtCore import QCoreApplication, Qt, QTimer, QUrl
+from PySide6.QtGui import QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import (
     QCheckBox,
     QDialog,
@@ -27,13 +28,31 @@ TITLE = 'Install TurboHUD'
 INSTALL = 'Install'
 UPDATE = 'Update'
 INSTALLING = 'Installing…'
-INSTALLED = 'Installed'
-SHOW_DONE_MS = 1500  # how long "installed" stays before the installed TurboHUD starts
+START = 'Start TurboHUD'  # once installed: the installed copy starts when pressed (or the window closes)
+OPEN_FOLDER = 'Open folder'
 
 
-def installed_text(folder):
-    """What the window says once installed (rich text)."""
-    return f'<p><b>TurboHUD is installed</b> in <code>{folder}</code>.</p><p>Starting it now…</p>'
+def installed_text(folder, launcher=False, system=''):
+    """What the window says once installed (rich text): where, and how to start it later. It stays until
+    the player presses Start TurboHUD (asked for by the user on 2026-12-06: players did not see where it
+    went, as the window closed by itself a moment after)."""
+    later = {
+        'windows': 'From now on, start it from the Start menu (TurboHUD).',
+        'linux': 'From now on, start it from your app menu (TurboHUD).',
+    }.get(system if launcher else '', 'From now on, start it from that folder.')
+    return (
+        f'<p><b>TurboHUD is installed</b> in:</p><p><code>{escape(str(folder))}</code></p>'
+        f'<p>{later} The download you started it from can be deleted.</p>'
+    )
+
+
+UNSIGNED_TEXT = (
+    '<b>About the Windows warning.</b> If Windows said "Windows protected your PC" or "unknown publisher" '
+    'when you started TurboHUD: that is because TurboHUD is free and not signed with a paid code-signing '
+    'certificate, not because something is wrong with it. Choose <b>More info</b>, then <b>Run anyway</b>; '
+    "Windows asks once for each new version you download. TurboHUD's code is open on GitHub and every "
+    'release is built there.'
+)
 
 
 RUN_HERE = 'Run from here'
@@ -100,12 +119,12 @@ def intro(version, bundle, folder, installed=None):
     """What the window says first (rich text)."""
     if installed:
         return (
-            f'<p>TurboHUD <b>{installed}</b> is installed in <code>{folder}</code>.</p>'
+            f'<p>TurboHUD <b>{installed}</b> is installed in <code>{escape(str(folder))}</code>.</p>'
             f'<p>Update it to this TurboHUD, <b>{version}</b>? Your settings and layouts stay.</p>'
         )
     return (
-        f'<p>This TurboHUD (<b>{version}</b>) runs from <code>{bundle}</code>.</p>'
-        f'<p>Install it in <code>{folder}</code>, where it stays and starts from the menu. Your settings '
+        f'<p>This TurboHUD (<b>{version}</b>) runs from <code>{escape(str(bundle))}</code>.</p>'
+        f'<p>Install it in <code>{escape(str(folder))}</code>, where it stays and starts from the menu. Your settings '
         'and layouts stay where they are.</p>'
     )
 
@@ -132,12 +151,25 @@ class InstallWindow(QDialog):
         self._busy = False  # installing: the window does not close
         self._installer = installer  # installs, given the choice: the program to start, or None
         self.program = None  # what the installer gave
+        self._done = False  # installed: Start TurboHUD (or closing the window) starts it
         layout = QVBoxLayout(self)
         self._folder = where.folder
+        self._system = where.system
         self.text = text = QLabel(intro(version, bundle, where.folder, installed))
         text.setTextFormat(Qt.RichText)
         text.setWordWrap(True)
         layout.addWidget(text)
+
+        self.notice = None
+        if where.system == 'windows':  # the unsigned app's warning, explained where the player sees it
+            self.notice = QLabel(UNSIGNED_TEXT)
+            self.notice.setTextFormat(Qt.RichText)
+            self.notice.setWordWrap(True)
+            self.notice.setStyleSheet(
+                'QLabel { background: rgba(255, 210, 63, 40); border: 1px solid rgba(255, 210, 63, 160);'
+                ' border-radius: 4px; padding: 8px; }'
+            )
+            layout.addWidget(self.notice)
 
         self.menu_box = None
         if where.system in MENU_LABELS:
@@ -179,12 +211,16 @@ class InstallWindow(QDialog):
         self.progress_bar.setVisible(False)
         layout.addWidget(self.progress_bar)
         buttons = QHBoxLayout()
+        self.open_button = QPushButton(OPEN_FOLDER)  # shown once installed
+        self.open_button.clicked.connect(self.open_folder)
+        self.open_button.setVisible(False)
+        buttons.addWidget(self.open_button)
         buttons.addStretch(1)
         self.skip_button = QPushButton(RUN_HERE)
         self.skip_button.clicked.connect(self.run_here)
         self.install_button = QPushButton(UPDATE if installed else INSTALL)
         self.install_button.setDefault(True)
-        self.install_button.clicked.connect(self.install)
+        self.install_button.clicked.connect(self.pressed)
         buttons.addWidget(self.skip_button)
         buttons.addWidget(self.install_button)
         layout.addLayout(buttons)
@@ -193,10 +229,17 @@ class InstallWindow(QDialog):
         """In the middle of the main screen and in front (show_on_main), before exec()."""
         return show_on_main(self, native, screens)
 
+    def pressed(self):
+        """Install (Update), or once installed Start TurboHUD."""
+        if self._done:
+            self.accept()
+        else:
+            self.install()
+
     def install(self):
-        """Install with the window still open, a progress bar and then "installed" on it: the copy
+        """Install with the window still open, a progress bar and then where it is installed: the copy
         takes a few seconds, and with the window gone at once nothing showed meanwhile (the user
-        thought it hung, 2026-12-05)."""
+        thought it hung, 2026-12-05). The window then stays until Start TurboHUD (2026-12-06)."""
         self._install = True
         self.install_button.setText(INSTALLING)
         for button in (self.install_button, self.skip_button):
@@ -215,9 +258,25 @@ class InstallWindow(QDialog):
             self.accept()
             return
         self.show_progress(1, 1)
-        self.text.setText(installed_text(self._folder))
-        self.install_button.setText(INSTALLED)
-        QTimer.singleShot(SHOW_DONE_MS, self.accept)
+        self._done = True
+        launcher = self.menu_box is not None and self.menu_box.isChecked()
+        self.text.setText(installed_text(self._folder, launcher, self._system))
+        self.text.setTextInteractionFlags(Qt.TextSelectableByMouse)  # the folder can be copied
+        for box in (self.menu_box, self.login_box, self.ask_box, self.notice, self.progress_bar):
+            if box is not None:
+                box.setVisible(False)
+        if self.option_line is not None:
+            self.option_line.parentWidget().setVisible(True)  # the launch option still to paste (Linux)
+        self.skip_button.setVisible(False)
+        self.open_button.setVisible(True)
+        self.install_button.setText(START)
+        self.install_button.setEnabled(True)
+        self.install_button.setFocus()
+        self.adjustSize()  # no empty room where the options were
+
+    def open_folder(self):
+        """The install folder in the system's file manager."""
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(self._folder)))
 
     def show_progress(self, done, total):
         """Files copied of `total` (0: not known, a moving bar)."""
@@ -226,7 +285,9 @@ class InstallWindow(QDialog):
         QCoreApplication.processEvents()
 
     def reject(self):
-        if not self._busy:  # Esc or the X while copying: it goes on
+        if self._done:  # installed: closing it starts the installed TurboHUD, as Start TurboHUD does
+            self.accept()
+        elif not self._busy:  # Esc or the X while copying: it goes on
             super().reject()
 
     def closeEvent(self, event):

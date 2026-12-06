@@ -240,7 +240,7 @@ class InstallWindowTests(unittest.TestCase):
             self.assertFalse(window.choice().ask_again)
 
     def test_install_says_so_and_installs_with_the_window_open(self):
-        from turbohud.overlay.install_window import INSTALLED, INSTALLING
+        from turbohud.overlay.install_window import INSTALLING, START
 
         seen = []
 
@@ -261,10 +261,44 @@ class InstallWindowTests(unittest.TestCase):
             self.assertFalse(window.skip_button.isEnabled())
             self.assertEqual(window.program, Path('/installed/TurboHUD'))
             self.assertTrue(window.choice().install)
-            # Then it says so, a moment before the installed TurboHUD starts.
-            self.assertEqual(window.install_button.text(), INSTALLED)
+            # Then it says where, and stays until Start TurboHUD (players missed it closing by itself).
+            self.assertEqual(window.install_button.text(), START)
+            self.assertTrue(window.install_button.isEnabled())
             self.assertIn('TurboHUD is installed', window.text.text())
-            self.assertEqual(window.progress_bar.value(), window.progress_bar.maximum())
+            self.assertIn(str(places(root).folder), window.text.text())
+            self.assertIn('app menu', window.text.text())  # the menu entry was ticked
+            self.assertTrue(window.isVisible())
+            self.assertTrue(window.open_button.isVisibleTo(window))
+            self.assertFalse(window.skip_button.isVisibleTo(window))
+            from PySide6.QtWidgets import QApplication, QDialog
+
+            QApplication.processEvents()
+            self.assertTrue(window.isVisible())  # no timer closes it
+            window.install_button.click()
+            self.assertFalse(window.isVisible())
+            self.assertEqual(window.result(), QDialog.Accepted)  # the installed TurboHUD starts
+
+    def test_closing_it_once_installed_starts_the_installed_one_too(self):
+        with tempfile.TemporaryDirectory() as root:
+            window = self.window(places(root), installer=lambda choice, parent, progress: Path('/i/TurboHUD'))
+            window.show()
+            window.install_button.click()
+            window.close()
+            from PySide6.QtWidgets import QDialog
+
+            self.assertEqual(window.result(), QDialog.Accepted)
+            self.assertTrue(window.choice().install)
+
+    def test_windows_explains_its_warning_about_an_unsigned_app(self):
+        from turbohud.overlay.install_window import UNSIGNED_TEXT
+
+        with tempfile.TemporaryDirectory() as root:
+            window = self.window(places(root, 'windows'))
+            self.assertIsNotNone(window.notice)
+            self.assertEqual(window.notice.text(), UNSIGNED_TEXT)
+            for words in ('Windows protected your PC', 'More info', 'Run anyway', 'not signed'):
+                self.assertIn(words, UNSIGNED_TEXT)
+            self.assertIsNone(self.window(places(root)).notice)  # Linux: no such warning
 
     def test_a_failed_install_closes_it_at_once(self):
         with tempfile.TemporaryDirectory() as root:
