@@ -109,6 +109,8 @@ class LapState:
     cockpit: bool | None = None
     # While spectating: the driver TSU's spectator camera follows (spectated_driver); None: not read.
     followed: str | None = None
+    # Whether TSU's own HUD shows (native_hud: Space hides and shows it); None: not read.
+    native_hud: bool | None = None
 
     @property
     def lap_times(self):
@@ -722,6 +724,7 @@ class LapReader:
         self._sun = None  # the track's sunDirection (_read_sun), read with its name
         self._hotlapping_for, self._hotlapping = None, False  # see _hotlapping_event
         self._camera_logged = 'unread'  # the camera view last logged (cockpit_camera)
+        self._native_logged = 'unread'  # TSU's own HUD shown or hidden, last logged (native_hud)
         self._spectated_logged = 'unread'  # the spectator camera's driver last logged (spectated_driver)
         self._cars = {}  # vehicle object -> (its car's name, when read)
         self._gates = None  # checkpoint lines, ((x1, z1), (x2, z2)) each
@@ -1461,6 +1464,7 @@ class LapReader:
             sun_direction=self._sun,  # read with the track's name, just before
             hotlapping=self._hotlapping_event(state_object),
             cockpit=self.cockpit_camera(),
+            native_hud=self.native_hud(),
         )
         live = state.live_fuel_trend(self._fuel_marks, self._fuel_history)
         if live is not None:
@@ -1554,6 +1558,38 @@ class LapReader:
             log.info('camera: %s', {True: 'at the driver', False: 'outside the car'}.get(cockpit, 'not read'))
         return cockpit
 
+    def native_hud(self):
+        """Whether TSU's own HUD shows: Space (TSU's "hide UI" key) runs TS.PlayerHUD.ToggleHUDVisibility,
+        which sets m_hudVisible on its ranking list (found in the game's metadata on 2026-12-06). Reached
+        as the race controller's TS.EventController.m_gameGUI (TS.GameGUI) .m_gameHUD (TS.GameHUD)
+        .m_playerHUDs[0] (TS.PlayerHUD, the main player's) .m_rankingListGUI (TS.RankingListGUI)
+        .m_hudVisible. None where it cannot be read (before the HUD is made, at an event's start). Read
+        at the full reads only (about once a second): it changes only with a key press."""
+        if not self._full and self._native_logged != 'unread':
+            return self._native_logged
+        try:
+            gui = self._ref('event controller', self._listener, 'm_gameGUI')
+            game_hud = self._ref('game gui', gui, 'm_gameHUD')
+            huds = self._ref('game hud', game_hud, 'm_playerHUDs')
+            player_hud = next(hud for hud in self._items(huds) if hud)
+            ranking = self._ref('player hud', player_hud, 'm_rankingListGUI')
+            shown = bool(self.il.memory.u8(ranking + self._offset('ranking list', ranking, 'm_hudVisible')))
+        except (NotFound, OSError, StopIteration, TypeError):
+            shown = None
+        if shown != self._native_logged:
+            self._native_logged = shown
+            log.info("TSU's own HUD: %s", {True: 'shown', False: 'hidden'}.get(shown, 'not read'))
+        return shown
+
+    def _items(self, items):
+        """The references in a List<T> or a T[] (an array: its length at ARRAY_LENGTH)."""
+        if self.il.class_name(items).endswith('[]'):
+            size = self.il.memory.i32(items + ARRAY_LENGTH)
+            if not 0 <= size <= 64:
+                raise NotFound('implausible array length')
+            return list(struct.unpack(f'<{size}Q', self.il.memory.read(items + ARRAY_DATA, 8 * size)))
+        return self.il.list_items(items)
+
     def _hotlapping_event(self, state):
         """Whether the event is hotlapping, as qualifying is run (the user, 2026-11-13: the
         player list and lap times kept race order in qualifying): EventState.m_eventStats
@@ -1635,6 +1671,7 @@ class LapReader:
             on_a_track=self._on_a_track(),
             hotlapping=self._hotlapping_event(state),
             followed=self.spectated_driver(state, players),
+            native_hud=self.native_hud(),
         )
 
     def spectated_driver(self, state, players):

@@ -11,7 +11,8 @@ flags, a radar, a track map, and banners for a new race leader, the winner, a ne
 battle. It works offline, in hotlaps and Custom races, online (as a guest, a host or a spectator)
 and in TSU's replays, on **Windows**, **macOS** (TSU in CrossOver, Apple silicon) and **Linux** (TSU's
 native version). It only reads the game: it never changes it, sends nothing to other players or
-servers, and gives no control over the car.
+servers, and gives no control over the car (its one key press: Space, once a race on Windows, to hide
+TSU's own HUD; an option).
 
 ## Download
 

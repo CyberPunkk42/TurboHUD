@@ -60,6 +60,7 @@ GROUPS = {
     'flags': ('yellow_flags',),
     'app': (
         'hide_behind',
+        'hide_tsu_hud',
         'start_tsu',
         'quit_with_tsu',
         'start_message',

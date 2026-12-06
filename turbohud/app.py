@@ -33,6 +33,7 @@ from turbohud.core.hud import (
     tight_height,
     tight_place,
 )
+from turbohud.core.native_hud import NativeHudHider
 from turbohud.core.settings import (
     LAP_COLUMNS,
     LAYOUT_VERSION,
@@ -103,6 +104,7 @@ QUIT_WITH_TSU_LABEL = 'Quit TurboHUD when TSU quits'  # the option, in the setti
 START_TSU_LABEL = 'Start TSU with TurboHUD'  # the option, in the settings window's Race tab and the installer
 START_MESSAGE_LABEL = 'Say when TurboHUD starts'  # the option, in the settings window's Race tab
 HIDE_BEHIND_LABEL = 'Hide the HUD when TSU is not in front'  # the option, in the settings window's Race tab
+HIDE_TSU_HUD_LABEL = "Hide TSU's own HUD"  # the option, in the settings window's Race tab
 START_AT_LOGIN_LABEL = 'Start TurboHUD when I log in'  # the option, in the settings window's Race tab
 INSTALL_LABEL = 'Install TurboHUD…'  # the tray menu, for the built app run from elsewhere
 UNINSTALL_LABEL = 'Uninstall TurboHUD…'  # the tray menu, for the installed app
@@ -890,6 +892,8 @@ def run(args, folder):
     from turbohud.core.race import SessionPresets, StandingsRoom
 
     session_presets = SessionPresets()  # the preset each kind of event loads this session
+    # Presses Space once an event to hide TSU's own HUD (core.native_hud); only where the system can.
+    native_hud = NativeHudHider(getattr(native, 'press_space', None), getattr(native, 'tsu_in_front', None))
     standings_room = StandingsRoom()  # what the Standings' optional columns need to know of the drivers
     if live is not None:
         from turbohud.core.battle import Battles
@@ -907,6 +911,7 @@ def run(args, folder):
             Standings,
             SteeringValues,
             YellowFlags,
+            on_grid,
             race_sections,
             standings_section,
             status_text,
@@ -1642,6 +1647,18 @@ def run(args, folder):
                     ),
                 )
             )
+        if live is not None and native_hud.available:  # reads TSU's HUD, and can press its key
+            listed.append(
+                (
+                    'hide_tsu_hud',
+                    HIDE_TSU_HUD_LABEL,
+                    settings.hide_tsu_hud,
+                    (
+                        "TurboHUD presses Space once a race to hide TSU's own HUD, only while it shows and"
+                        ' TSU is in front; press Space to bring it back for that race'
+                    ),
+                )
+            )
         if live is not None:  # TurboHUD reads TSU here, so it knows when the game quits
             listed.append(
                 (
@@ -1719,6 +1736,13 @@ def run(args, folder):
             install.set_start_at_login(where, True, program=sys.executable)
         save()
         log.info('start TSU with TurboHUD %s', 'on' if on else 'off')
+
+    def set_hide_tsu_hud(on):
+        nonlocal settings
+        settings = replace(settings, hide_tsu_hud=on)
+        show_option('hide_tsu_hud', on)
+        save()
+        log.info("hide TSU's own HUD %s", 'on' if on else 'off')
 
     def set_quit_with_tsu(on):
         nonlocal settings
@@ -2219,6 +2243,7 @@ def run(args, folder):
                 'quit_with_tsu': set_quit_with_tsu,
                 'start_tsu': set_start_tsu,
                 'hide_behind': set_hide_behind,
+                'hide_tsu_hud': set_hide_tsu_hud,
                 'start_message': set_start_message,
                 'start_at_login': set_start_at_login,
                 'yellow_flags': set_yellow_flags,
@@ -3309,6 +3334,8 @@ def run(args, folder):
                 app.quit()
                 return
             racing = snapshot.status == RACING
+            moment = time.monotonic()
+            native_hud.update(settings.hide_tsu_hud, snapshot.state, on_grid(snapshot, moment), moment)
             due, fresh = pacer.due(snapshot.read_at, racing, time.monotonic())
             if not due:
                 return

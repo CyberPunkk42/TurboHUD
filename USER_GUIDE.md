@@ -6,7 +6,8 @@ version (install, first start, shortcuts), see `Quick Start.txt`.
 
 TurboHUD is an overlay for Turbo Sliders Unlimited (TSU). It sits on top of the running
 game, lets every click through to it, and only reads the game: it never changes it, sends
-nothing to other players or servers, and gives no control over the car.
+nothing to other players or servers, and gives no control over the car. The one key it presses is
+Space, once a race on Windows, to hide TSU's own HUD (**Hide TSU's own HUD**, which you can turn off).
 
 
 ## 1. How TurboHUD works on screen
@@ -25,6 +26,9 @@ nothing to other players or servers, and gives no control over the car.
   few seconds after the event starts.
 - **When you switch away from TSU.** After Alt+Tab to another program, the HUD hides until TSU
   is in front again (**Hide the HUD when TSU is not in front**, Settings > Race; section 6).
+- **TSU's own HUD.** On Windows, TurboHUD hides TSU's own HUD once a race, by pressing Space for you
+  (TSU's own key for it). Press Space to bring it back for that race (**Hide TSU's own HUD**,
+  Settings > Race; section 6).
 - **What TurboHUD is waiting for.** Rest the pointer on the TurboHUD icon: its tooltip says
   "TurboHUD - " and what it is doing ("waiting for game", "waiting for race", racing,
   replay ...), and warns when something is wrong (for example when another program has
@@ -867,6 +871,13 @@ the colour choices, which are only here.
   anything. TurboHUD keeps reading the race meanwhile, so everything is up to date when it shows. Only
   on Windows, the Mac and Hyprland: other Linux desktops do not say which program is in front, and
   the option is not there.
+- **Hide TSU's own HUD:** on by default, only on Windows for now. Once each race (also hotlapping and
+  spectating), about a second after the cars are on the grid, TurboHUD presses Space, TSU's own key for
+  hiding its HUD, as you would. It presses only while TSU's HUD shows (Space shows a hidden one again),
+  only while TSU itself is the program in front, and never in a replay (Space does other things there).
+  Press Space to bring TSU's HUD back: TurboHUD leaves it for the rest of that race and hides it again
+  in the next. If you gave Space another job in TSU's controls and TSU's HUD stays, TurboHUD does not
+  press it again until it starts anew. Nothing of TSU's settings is changed.
 - **Start TSU with TurboHUD:** off by default (the install window ticks it for a first install). On,
   starting TurboHUD also starts Turbo Sliders Unlimited, as Steam's Play button does, and TurboHUD
   quits about 10 seconds after you close the game, whatever **Quit TurboHUD when TSU quits** says.

@@ -161,7 +161,9 @@ def build(
     )
     server_class = g.klass('TS', 'Server', [('m_eventListener', 0x18, False)])
     base_controller = g.klass(
-        'TS', 'EventController', [('m_audio', 0x10, False), ('m_eventState', 0x48, False)]
+        'TS',
+        'EventController',
+        [('m_audio', 0x10, False), ('m_gameGUI', 0x18, False), ('m_eventState', 0x48, False)],
     )
     controller_class = g.klass(
         'TS',
@@ -1743,6 +1745,49 @@ class CarTests(unittest.TestCase):
         g.q(audio + 0x88, cameras)
         g.q(g.client_controller + 0x10, audio)
         return chooser
+
+    def show_native_hud(self, reader, shown, array=False):
+        """Give the race controller TSU's own HUD: m_gameGUI.m_gameHUD.m_playerHUDs[0]
+        .m_rankingListGUI.m_hudVisible; the ranking list's address, to flip it."""
+        g = reader.game
+        ranking = g.alloc_obj(g.klass('TS', 'RankingListGUI', [('m_hudVisible', 0x40, False)]))
+        g.put(ranking + 0x40, bytes([shown]))
+        player_hud = g.alloc_obj(g.klass('TS', 'PlayerHUD', [('m_rankingListGUI', 0x58, False)]))
+        g.q(player_hud + 0x58, ranking)
+        if array:
+            huds = g.alloc_obj(g.klass('TS', 'PlayerHUD[]', []))
+            g.put(huds + 0x18, struct.pack('<i', 2))
+            g.q(huds + 0x20, player_hud)
+        else:
+            huds = g.list_of([player_hud])
+        game_hud = g.alloc_obj(g.klass('TS', 'GameHUD', [('m_playerHUDs', 0x40, False)]))
+        g.q(game_hud + 0x40, huds)
+        gui = g.alloc_obj(g.klass('TS', 'GameGUI', [('m_gameHUD', 0x10, False)]))
+        g.q(gui + 0x10, game_hud)
+        g.q(g.client_controller + 0x18, gui)
+        return ranking
+
+    def test_tsus_own_hud_is_read_shown_or_hidden(self):
+        now = [100.0]
+        reader = self.spectated(now)
+        self.assertIsNone(reader.read().native_hud)  # no HUD made yet
+        ranking = self.show_native_hud(reader, True)
+        now[0] += race.FULL_READ_EVERY
+        reader.plan_read()
+        with self.assertLogs(race.log, 'INFO') as logged:
+            self.assertTrue(reader.read().native_hud)
+        self.assertIn("TSU's own HUD: shown", ' '.join(logged.output))
+        reader.game.put(ranking + 0x40, bytes([0]))  # Space pressed
+        reader.plan_read()
+        self.assertTrue(reader.read().native_hud)  # a quick read keeps the last value
+        now[0] += race.FULL_READ_EVERY
+        reader.plan_read()
+        self.assertFalse(reader.read().native_hud)
+
+    def test_tsus_own_hud_is_read_from_an_array_too(self):
+        reader = self.spectated([100.0])
+        self.show_native_hud(reader, False, array=True)
+        self.assertFalse(reader.read().native_hud)
 
     def test_spectating_reads_the_driver_the_camera_follows(self):
         reader = self.spectated([100.0], car=(1.0, 2.0))
