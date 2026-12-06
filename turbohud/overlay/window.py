@@ -390,6 +390,9 @@ class SectionWindow(QWidget):
         self.backdrop = False  # its tint (its own option): behind the text while locked, the map's square
         self.locked = True
         self.wanted = True  # the player wants it shown
+        # Draws nothing while another program than TSU is in front (core.front): its window stays, so
+        # nothing needs placing again when TSU comes back.
+        self.veiled = False
         # The last size TurboHUD asked for (width, height), for a window held to its size as it opens
         # on Hyprland (overlay.linux.FloatAtOpen), which then gives it this size.
         self.asked_size = None
@@ -611,7 +614,15 @@ class SectionWindow(QWidget):
             self.banner,
             self.steering,
         ) = content
-        return self.wanted
+        return self.wanted and not self.veiled
+
+    def set_veiled(self, veiled):
+        """Draw nothing (TSU is not in front) or draw again what it has. Its window stays where it is,
+        see-through and click-through, so showing it again opens nothing a desktop could misplace."""
+        if veiled == self.veiled:
+            return
+        self.veiled = veiled
+        self.update()
 
     def set_locked(self, locked):
         if locked == self.locked:
@@ -775,15 +786,15 @@ class SectionWindow(QWidget):
         section = self.section
         if section.drawing or section.bar or section.background:
             return False
-        return self.wanted and self.locked and self.backdrop and bool(self.rows)
+        return self.wanted and not self.veiled and self.locked and self.backdrop and bool(self.rows)
 
     def draw(self, painter, own_tint=True, faded=True):
         """Draw the section into `painter`, its top-left corner at (0, 0) and as large as
         this window: on the window itself, or on a HudCanvas that holds every section.
         `own_tint` False: no tint of its own, as its group's one tint is behind it.
         `faded` False: the race leader banner at full strength (_paint_faded fades it).
-        In its own font where it has one (own_family)."""
-        if not self.wanted:
+        In its own font where it has one (own_family). Nothing while veiled (TSU not in front)."""
+        if not self.wanted or self.veiled:
             return
         with using(self.own_family), colours(COLOUR_BLIND if self.colour_blind else {}):
             self._draw(painter, own_tint, faded)

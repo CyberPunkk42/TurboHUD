@@ -14,6 +14,7 @@ from pathlib import Path
 
 from turbohud import __version__
 from turbohud.core import stalls
+from turbohud.core.front import FrontWatch
 from turbohud.core.game_watch import GameWatch
 from turbohud.core.hud import (
     CLOCK_SECTIONS,
@@ -97,6 +98,7 @@ COMPASS_COLOURBLIND_LABEL = 'Compass in colour-blind colours'  # the option, in 
 COMPASS_SUN_LABEL = 'Compass north from the sun'  # the option, in the settings and the menu
 QUIT_WITH_TSU_LABEL = 'Quit TurboHUD when TSU quits'  # the option, in the settings window's Race tab
 START_MESSAGE_LABEL = 'Say when TurboHUD starts'  # the option, in the settings window's Race tab
+HIDE_BEHIND_LABEL = 'Hide the HUD when TSU is not in front'  # the option, in the settings window's Race tab
 START_AT_LOGIN_LABEL = 'Start TurboHUD when I log in'  # the option, in the settings window's Race tab
 INSTALL_LABEL = 'Install TurboHUD…'  # the tray menu, for the built app run from elsewhere
 UNINSTALL_LABEL = 'Uninstall TurboHUD…'  # the tray menu, for the installed app
@@ -1522,6 +1524,18 @@ def run(args, folder):
                     'TurboHUD starts by itself when you log in to your computer',
                 )
             )
+        if getattr(native, 'tells_front', False):  # this system says which program is in front
+            listed.append(
+                (
+                    'hide_behind',
+                    HIDE_BEHIND_LABEL,
+                    settings.hide_behind,
+                    (
+                        'The sections draw nothing while another program is in front, as after Alt+Tab,'
+                        ' and come back with TSU; never in move mode'
+                    ),
+                )
+            )
         if live is not None:  # TurboHUD reads TSU here, so it knows when the game quits
             listed.append(
                 (
@@ -1571,6 +1585,13 @@ def run(args, folder):
             return
         show_option('start_at_login', on)
         log.info('start at login %s', f'on ({program})' if on else 'off')
+
+    def set_hide_behind(on):
+        nonlocal settings
+        settings = replace(settings, hide_behind=on)
+        show_option('hide_behind', on)
+        save()
+        log.info('hide the HUD when TSU is not in front %s', 'on' if on else 'off')
 
     def set_quit_with_tsu(on):
         nonlocal settings
@@ -2032,6 +2053,7 @@ def run(args, folder):
                 'nearby_short': set_nearby_short,
                 'sector_bars': set_sector_bars,
                 'quit_with_tsu': set_quit_with_tsu,
+                'hide_behind': set_hide_behind,
                 'start_message': set_start_message,
                 'start_at_login': set_start_at_login,
                 'yellow_flags': set_yellow_flags,
@@ -3014,8 +3036,20 @@ def run(args, folder):
 
     apply_reads()
 
+    front = FrontWatch(getattr(native, 'game_in_front', None))
+
     def tick():
         nonlocal last_seen, shown_status, drawn_before, flags_used
+        if front.update(settings.hide_behind, locked, time.monotonic()):
+            for window in windows.values():
+                window.set_veiled(front.veiled)
+            if group_tints is not None:
+                group_tints.refresh()
+            log.info(
+                'TSU %s: the HUD %s',
+                'not in front' if front.veiled else 'in front',
+                'hidden' if front.veiled else 'shown',
+            )
         if game_flags and not flags_used:
             flags_used = True
             if game_flags[0] is not None:

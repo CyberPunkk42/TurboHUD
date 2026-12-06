@@ -2,10 +2,12 @@
 
 import ctypes
 import logging
+import os
 from ctypes import wintypes
 
 from PySide6.QtCore import QAbstractNativeEventFilter, QCoreApplication
 
+from turbohud.core.front import is_game
 from turbohud.overlay import (
     HOTKEY_LOCK,
     HOTKEY_LOCK_BACKUP,
@@ -59,6 +61,45 @@ user32.AttachThreadInput.argtypes = [wintypes.DWORD, wintypes.DWORD, wintypes.BO
 user32.AttachThreadInput.restype = wintypes.BOOL
 kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
 kernel32.GetCurrentThreadId.restype = wintypes.DWORD
+kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+kernel32.OpenProcess.restype = wintypes.HANDLE
+kernel32.QueryFullProcessImageNameW.argtypes = [
+    wintypes.HANDLE,
+    wintypes.DWORD,
+    wintypes.LPWSTR,
+    ctypes.POINTER(wintypes.DWORD),
+]
+kernel32.QueryFullProcessImageNameW.restype = wintypes.BOOL
+kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+PROCESS_QUERY_LIMITED_INFORMATION = 0x1000  # enough for a program's path, also of another user's
+NAMES_KEPT = 64  # programs' names kept by window (front_program), cleared beyond
+
+
+def program_of(pid):
+    """The path of a process's program, or None where Windows does not say."""
+    handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+    if not handle:
+        return None
+    try:
+        size = wintypes.DWORD(1024)
+        buffer = ctypes.create_unicode_buffer(size.value)
+        if not kernel32.QueryFullProcessImageNameW(handle, 0, buffer, ctypes.byref(size)):
+            return None
+        return buffer.value
+    finally:
+        kernel32.CloseHandle(handle)
+
+
+def front_answer(pid, own_pid, program):
+    """core.front's answer for the window in front: True for TurboHUD's own or TSU's, False for
+    another program's, None where it is not known (no window in front, or no program found)."""
+    if not pid:
+        return None
+    if pid == own_pid:
+        return True
+    if program is None:
+        return None
+    return is_game(program)
 
 
 def lowest(order, wanted):
@@ -100,13 +141,30 @@ class Native:
     # A window per section stays (one per screen cost DWM three times the GPU, 2026-11-16), so one tint
     # for each group is a window of its own behind each group (turbohud.overlay.window.GroupTints).
     group_tint_windows = True
+    tells_front = True  # game_in_front: the foreground window's program
 
     def __init__(self):
         self.previous = None
         self.filter = None
+        self.programs = {}  # (window, process) -> its program's path: asked once for each window
 
     def prepare_app(self):
         pass
+
+    def game_in_front(self):
+        """Whether TSU or TurboHUD is the program in front (core.front): the foreground window's
+        process, by its program's name."""
+        hwnd = user32.GetForegroundWindow()
+        if not hwnd:
+            return None  # none in front for a moment, as while Alt+Tab switches
+        pid = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        key = (hwnd, pid.value)
+        if key not in self.programs and pid.value and pid.value != os.getpid():
+            if len(self.programs) >= NAMES_KEPT:
+                self.programs.clear()
+            self.programs[key] = program_of(pid.value)
+        return front_answer(pid.value, os.getpid(), self.programs.get(key))
 
     def raise_window(self, widget):
         return 'always on top through Qt'

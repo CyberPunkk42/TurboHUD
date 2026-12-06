@@ -73,6 +73,7 @@ on global (one of the free fonts TurboHUD comes with, such as Bebas Neue or Orbi
 **Add font...** picks a `.ttf` or `.otf` file and uses it at once; **Fonts folder...** opens `customization/fonts`), km/h or mph, a tint behind
 the sections, which standings columns show, the radar (cockpit cameras or every camera, its
 slipstream cones, how soon it shows), the yellow and blue flags, how often the race is read,
+**Hide the HUD when TSU is not in front** (after Alt+Tab; on by default, but off on the Mac),
 **Quit TurboHUD when TSU quits** (off by default), and the on/off options also under **Options** in the icon's menu. **Car classes** lists the
 class codes you can put in your clan tag; **About** shows your version.
 

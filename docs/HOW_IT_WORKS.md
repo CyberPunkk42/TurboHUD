@@ -300,6 +300,20 @@ restart of Hyprland ends them, also after TurboHUD crashed. A TurboHUD that did 
 leaves them until then (pressing them does nothing), and the next start
 takes them over.
 
+## Hidden while TSU is not in front
+
+With **Hide the HUD when TSU is not in front** on (`core/front.py`), the sections draw nothing
+while another program is in front, as after Alt+Tab. Their windows stay where they are,
+see-through and click-through, so nothing opens again for a desktop to misplace when TSU comes
+back; the race is read all the while. Each system's Native says what is in front
+(`game_in_front`): Windows by the foreground window's program (`TSU.exe`, asked every quarter
+second, the program's path kept for each window); Hyprland by its focus events on the event
+socket, asking `hyprctl activewindow` only when the focus moves, and the process's name in
+`/proc` (`TSU.x64`, or `TSU.exe` through Proton); the Mac by the frontmost app, TSU's when its
+command line runs `TSU.exe` in CrossOver (off by default there until seen working). TurboHUD's
+own windows count as TSU, a moment with no window in front changes nothing, and move mode never
+hides the HUD. Other Linux desktops cannot tell, and the option is not offered there.
+
 ## Commands from the command line (Linux, macOS)
 
 `run_turbohud.sh --toggle`, `--move`, `--lock`, `--settings`, `--preset 1` (or 2 to 5),

@@ -6,6 +6,21 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: The HUD hidden while TSU is not in front (`feature/hide-when-tsu-not-in-front`), asked for by the user:
+  after Alt+Tab the sections stayed on top of the browser or Discord. Now, with **Hide the HUD when TSU is not in
+  front** (Settings > Race, first under TurboHUD; on by default on Windows and Hyprland, off on the Mac until seen
+  there), every section draws nothing while another program is in front and draws again with TSU; their windows stay,
+  so nothing is placed again, and the race is read all the while. `core.front.FrontWatch` asks the system's Native at
+  most every 0.25 s, only while locked; TurboHUD's own windows count as TSU, and "no window in front" (mid Alt+Tab)
+  changes nothing. Windows: the foreground window's program (`QueryFullProcessImageNameW`, kept per window). Hyprland:
+  `activewindow` events on the event socket, then `hyprctl activewindow` and the process's `comm` (`TSU.x64`, or
+  `TSU.exe` through Proton); an empty workspace hides it. The Mac: the frontmost app, TSU's when `ps` shows it runs
+  `TSU.exe`. Not offered where the system cannot tell (other Linux desktops). Guides and HOW_IT_WORKS updated. Tests:
+  TSU's names, the watch (hide, show, not known, a question each quarter second, move mode, the option off), the
+  Windows, Linux and Mac answers, the events read, the option kept and its defaults, the settings window's tick, a
+  veiled section drawing nothing and no tint. All 1831 tests pass on Windows (31 skipped), Ruff clean; on this PC
+  Windows' answer named Notepad in front, not TSU. Not yet seen over TSU, on Hyprland or on the Mac.
+
 - 2026-12-05: Windows' warnings in the guides (`docs/windows-warning`), asked for by the user after Smart App Control
   blocked the installed `v2026.12.05.12` on the Windows PC: the User Guide has a new part, "When Windows warns or
   blocks" (SmartScreen's **Run anyway**; Smart App Control, which has none and lets TurboHUD run only when turned

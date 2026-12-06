@@ -55,7 +55,12 @@ GROUPS = {
     ),
     'radar': ('radar_cone',),
     'flags': ('yellow_flags',),
-    'app': ('quit_with_tsu', 'start_message', 'start_at_login'),  # TurboHUD itself, in the Race tab
+    'app': (
+        'hide_behind',
+        'quit_with_tsu',
+        'start_message',
+        'start_at_login',
+    ),  # TurboHUD itself, in the Race tab
 }
 # The radar's cameras (asked for by the user on 2026-11-15: in the views from outside the car too):
 # (radar_cockpit_only, button, tooltip)

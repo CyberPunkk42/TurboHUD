@@ -6,8 +6,11 @@ experiments/."""
 import ctypes
 import ctypes.util
 import logging
+import os
+import subprocess
 from ctypes import c_bool, c_char_p, c_int32, c_long, c_uint32, c_ulong, c_void_p
 
+from turbohud.core.front import runs_game
 from turbohud.overlay import HOTKEY_LOCK, HOTKEY_PRESETS, HOTKEY_QUIT, HOTKEY_STANDINGS
 
 WINDOW_LEVEL = 1000  # NSScreenSaverWindowLevel
@@ -54,6 +57,17 @@ def cls(name):
     return objc.objc_getClass(name.encode())
 
 
+def command_line(pid):
+    """A process's command line, or None where ps does not say."""
+    try:
+        result = subprocess.run(
+            ['ps', '-o', 'args=', '-p', str(pid)], capture_output=True, text=True, timeout=2, check=False
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return result.stdout.strip() or None
+
+
 class EventTypeSpec(ctypes.Structure):
     _fields_ = [('eventClass', c_uint32), ('eventKind', c_uint32)]
 
@@ -84,12 +98,36 @@ class Native:
     # File and message windows open on TurboHUD's level, above its windows (turbohud.overlay.dialogs):
     # the system's own opened behind them (reported by the user on 2026-11-15).
     dialogs_on_top = True
+    tells_front = True  # game_in_front: the frontmost app
 
     def __init__(self):
         self.app = send(cls('NSApplication'), 'sharedApplication')
         self.previous = None
         self.handler = None
         self.hotkeys = []
+        self.games = {}  # process -> whether it runs TSU (game_in_front): ps asked once for each
+
+    def game_in_front(self):
+        """Whether TSU or TurboHUD is the app in front (core.front): the frontmost app's process, TSU's
+        when its command line runs TSU.exe. Not yet seen in CrossOver: off by default on the Mac
+        (settings.hide_behind_default)."""
+        workspace = send(cls('NSWorkspace'), 'sharedWorkspace')
+        front = send(workspace, 'frontmostApplication')
+        if not front:
+            return None
+        pid = send(front, 'processIdentifier', restype=c_int32)
+        if pid <= 0:
+            return None
+        if pid == os.getpid():
+            return True
+        if pid not in self.games:
+            args = command_line(pid)
+            if args is None:
+                return None
+            if len(self.games) >= 64:
+                self.games.clear()
+            self.games[pid] = runs_game(args)
+        return self.games[pid]
 
     def prepare_app(self):
         # An accessory app: no Dock icon, and it may show over another app's full screen.

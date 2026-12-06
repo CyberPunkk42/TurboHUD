@@ -251,6 +251,15 @@ class Hyprland:
         active = self._json('activewindow')
         return active.get('address') if isinstance(active, dict) else None
 
+    def active_pid(self):
+        """The process of the window with the focus: 0 where none has it (an empty workspace), None
+        where Hyprland did not answer."""
+        active = self._json('activewindow')
+        if not isinstance(active, dict):
+            return None
+        pid = active.get('pid')
+        return pid if isinstance(pid, int) and pid > 0 else 0
+
     def geometry(self, address):
         """(x, y, width, height) of a floating window as Hyprland has it, or None. A tiled
         window's place is the layout's, not TurboHUD's, so it is never taken."""

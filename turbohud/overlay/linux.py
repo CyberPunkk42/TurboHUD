@@ -19,6 +19,7 @@ from PySide6.QtCore import QEvent, QObject, Qt, QTimer
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QApplication, QDialog, QWidget
 
+from turbohud.core.front import is_game
 from turbohud.overlay import LOCK_KEY, LOCK_KEY_BACKUP, hyprland
 
 APP_ID = 'TurboHUD'  # the Wayland app id, which desktops show as the window's class
@@ -113,6 +114,30 @@ def own_command(args, frozen=None, executable=None, source=None):
     return [executable, '-B', str(source), *args]
 
 
+def program_name(pid, proc_root='/proc'):
+    """A process's name as Linux keeps it (`comm`: 'TSU.x64'), or None once it is gone."""
+    try:
+        return (Path(proc_root) / str(pid) / 'comm').read_text(encoding='utf-8', errors='replace').strip()
+    except OSError:
+        return None
+
+
+def front_answer(pid, own_pid, name):
+    """core.front's answer for the window with the focus: True for TurboHUD's own or TSU's (natively, or
+    through Proton as TSU.exe), False for another program's or none (an empty workspace), None where
+    Hyprland did not say."""
+    if pid is None:
+        return None
+    if pid == own_pid:
+        return True
+    return bool(pid) and is_game(name)
+
+
+def focus_changed(lines):
+    """Whether Hyprland's events say the focus went to another window."""
+    return any(line.startswith(('activewindow>>', 'activewindowv2>>')) for line in lines)
+
+
 def shortcut_name(args):
     name = SHORTCUT_NAMES[args[0]]
     return f'{name} {args[1]}' if len(args) > 1 else name
@@ -139,6 +164,48 @@ class Native:
         self.waiting = {}
         self._order = 0
         self._run = []  # the windows placed since the line was last empty: (widget, its address)
+        # What is in front (game_in_front), kept from Hyprland's focus events: asked when the focus
+        # moves, not a few times a second (each question is a hyprctl process).
+        self.front = None
+        self.front_events = None  # the event socket for it, once watched
+
+    @property
+    def tells_front(self):
+        """Whether this desktop says which program is in front: Hyprland does."""
+        return self.hypr is not None
+
+    def game_in_front(self):
+        """Whether TSU or TurboHUD has the focus (core.front); None where not known. The first
+        question starts watching Hyprland's focus events."""
+        if self.hypr is None:
+            return None
+        if self.front_events is None:
+            self._watch_front()
+        return self.front
+
+    def _watch_front(self):
+        from PySide6.QtNetwork import QLocalSocket
+
+        self._ask_front()
+        path = hyprland.event_socket()
+        self.front_events = QLocalSocket()
+        if path is None:
+            log.info('Hyprland: no event socket; the HUD does not hide when TSU is not in front')
+            self.front = None
+            return
+        self.front_text = ''
+        self.front_events.readyRead.connect(self._read_front_events)
+        self.front_events.connectToServer(path)
+
+    def _read_front_events(self):
+        self.front_text += bytes(self.front_events.readAll()).decode('utf-8', 'replace')
+        *lines, self.front_text = self.front_text.split('\n')
+        if focus_changed(lines):
+            self._ask_front()
+
+    def _ask_front(self):
+        pid = self.hypr.active_pid()
+        self.front = front_answer(pid, os.getpid(), program_name(pid) if pid else None)
 
     @property
     def keeps_labels_open(self):
@@ -379,7 +446,10 @@ class Native:
         self._bind_all()
 
     def unregister_hotkeys(self):
-        """Take TurboHUD's keys out of Hyprland's keymap again: only those still its own."""
+        """Take TurboHUD's keys out of Hyprland's keymap again: only those still its own. The focus
+        events end too (TurboHUD quits)."""
+        if self.front_events is not None:
+            self.front_events.abort()
         events = getattr(self, 'events', None)
         if events is not None:
             events.readyRead.disconnect(self._read_events)

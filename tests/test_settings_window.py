@@ -187,6 +187,24 @@ class SettingsWindowTests(unittest.TestCase):
         window.options['quit_with_tsu'].click()
         self.assertEqual(got, [('quit_with_tsu', True)])
 
+    # Asked for by the user on 2026-12-06: the HUD hidden after Alt+Tab, first of TurboHUD's own options.
+    def test_hide_behind_is_first_under_turbohud_in_the_race_tab(self):
+        options = (
+            ('quit_with_tsu', 'Quit TurboHUD when TSU quits', False, 'tip'),
+            ('hide_behind', 'Hide the HUD when TSU is not in front', True, 'tip'),
+        )
+        window = self.window(options=options)
+        tabs = [window.tabs.tabText(index) for index in range(window.tabs.count())]
+        race = window.tabs.widget(tabs.index('Race'))
+        self.assertIs(window.options['hide_behind'].parent(), race)
+        layout = race.layout()
+        places = {key: layout.indexOf(box) for key, box in window.options.items()}
+        self.assertLess(places['hide_behind'], places['quit_with_tsu'])
+        got = []
+        window.option_changed.connect(lambda key, on: got.append((key, on)))
+        window.options['hide_behind'].click()
+        self.assertEqual(got, [('hide_behind', False)])
+
     def test_colour_blind_off_all_or_chosen_sections(self):
         # Asked for by the user on 2026-11-21: for every section or the ones chosen.
         sections = [('fuel', 'Fuel'), ('radar', 'Radar'), ('times', 'My laps')]
