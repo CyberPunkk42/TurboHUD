@@ -360,7 +360,8 @@ only to the games it starts. On the Mac the bars always move in TSU's steps.
 The race leader on top, then the car ahead of you and the car behind you on the track, with
 you always in the same row, whatever lap each car is on. With **Nearby cars: only the leader
 and the cars next to you** turned off (the icon's Options menu, or the settings window), it
-shows the 3 cars ahead and the 3 behind instead, and its box grows to their rows. Each row has the place, the
+shows the 3 cars ahead and the 3 behind instead, and its box grows to their rows. Either way the box is
+only as tall as the cars there are: in the lead, say, with no car ahead, it is shorter. Each row has the place, the
 flag, the name (up to 18 letters), **PIT** with its timers while in the pits (the name then
 gives up letters to them and ends in "…"), the clan tag (in a race with classes: the class
 and the place in it, `GT3 P7`, in the class's colour), the tire compound, and the live gap to

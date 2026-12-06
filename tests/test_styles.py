@@ -209,6 +209,31 @@ class LayoutTests(unittest.TestCase):
                 self.assertLess(box[3], full[3], style)  # shorter: fitted to the one row
                 self.assertEqual(box[:3], (5, 7, full[2] + 100), style)  # its corner and added width kept
 
+    def test_a_nearby_cars_box_is_as_tall_as_its_cars(self):
+        # Reported by the user on 2026-12-06: the box stayed as it was with fewer cars ahead or behind, and with
+        # the short list (the leader, the car ahead, you, the car behind).
+        from turbohud.app import ROW_FITTED
+        from turbohud.core.hud import first_rows, players_section, text_box
+
+        def measure(text, size):
+            return len(text) * size * 0.6
+
+        def ink(text, size):
+            return size * 0.75, size * 0.2
+
+        self.assertIn('players', ROW_FITTED)  # refitted to its rows at each frame, as the Standings
+        base = self.section('players')
+        for short in (False, True):
+            laid = players_section(base, short)
+            held = len(laid.samples[0])
+            full = text_box(laid, (0, 0, 0, 0), 20, measure, ink)
+            fewer = text_box(
+                first_rows(laid, held - 1), (0, 0, full[2], full[3]), 20, measure, ink, True, False
+            )
+            self.assertLess(fewer[3], full[3], short)  # P1, say: no car ahead
+            again = text_box(first_rows(laid, held), (0, 0, full[2], fewer[3]), 20, measure, ink, True, False)
+            self.assertEqual(again[3], full[3], short)  # all its cars again: as tall as before
+
     def test_a_standings_box_is_as_tall_as_its_drivers(self):
         # Asked for by the user on 2026-12-06: its background as high as there are drivers, not 20.
         from turbohud.core.hud import content_shift, first_rows, font_scale, text_box
