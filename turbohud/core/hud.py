@@ -267,6 +267,19 @@ def snug_width(lines, reserve, width, margin, measure):
     return min(width, lines_width(list(lines) + list(reserve), measure) + 2 * margin)
 
 
+def drawn_width(lines, reserve, width, scale, measure):
+    """How wide a snug section's rows are drawn (draw_hud) in a box `width` wide: to just after its last
+    column, the room of a column the race does not have (unused_dropped) left out. A HUD style's panel
+    ends there, so a list whose race has no classes or clan tags shows no empty room at its right
+    (asked for by the user on 2026-12-06; in Classic that room is see-through)."""
+
+    def steady(text, size):
+        return measure(steady_text(text), size)
+
+    margin = round(MARGIN * scale)
+    return snug_width(lines, unused_dropped(lines, reserve), width, margin, steady)
+
+
 def middle_right(lines, width, margin, measure):
     """Where the middle column ends (it is right-aligned there) in a box `width` wide:
     before the widest right column, with a gap."""
@@ -1306,12 +1319,13 @@ def fitted_scale(section, height, scale, ink, width=None, rows=(), measure=None)
     return scale
 
 
-def tint_height(section, rows, height, scale, ink):
+def tint_height(section, rows, height, scale, ink, follow=False):
     """How far down from the top of a box `height` tall the tint goes behind `rows` drawn at `scale`:
     for a section whose tint follows its rows (Section.tint_to_rows: Car status, asked for by the user
     on 2026-11-20), just below the last row where it shows fewer rows than its sample, so the empty
-    room below is see-through; else the whole box."""
-    if not section.tint_to_rows or not rows or len(rows) >= len(section.samples[0]):
+    room below is see-through; else the whole box. With `follow`, any section's (a HUD style's panel
+    behind the standings with fewer drivers than its box holds, asked for by the user on 2026-12-06)."""
+    if not (section.tint_to_rows or follow) or not rows or len(rows) >= len(section.samples[0]):
         return height
     _top, bottom = ink_span(replace(section, samples=(tuple(rows),)), scale, ink)
     if rows[-1].level:  # down to the bottom of its bar

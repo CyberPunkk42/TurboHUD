@@ -695,6 +695,10 @@ the colour choices, which are only here.
     has its rev lights as round dots above the gear (with **Gear and revs** on), the unit in
     capitals, and thin pedal and steering bars. Its sections keep their **Tint** option.
 
+  In a style with a panel (Broadcast, Cockpit) the **Standings**' panel ends after its last
+  column and under its last driver: room kept in the box for columns the race doesn't have
+  (classes, clan tags) or for more drivers stays see-through, as in Classic.
+
   A style only changes how a section looks: every section shows what it shows in Classic, with
   the same options, colours (lap colours, colour-blind friendly and Legacy colours), columns, text
   sizes, line spacing, groups and presets. **Mid text** on Car status keeps its rows centred as in

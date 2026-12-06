@@ -517,6 +517,32 @@ class DrawnStyleTests(unittest.TestCase):
         ]
         self.assertTrue(lit)  # green lights at the top, above the gear
 
+    def test_a_panel_ends_where_the_standings_columns_end_without_classes_or_tags(self):
+        from dataclasses import replace
+
+        from turbohud.core.hud import text_box
+
+        for style in ('broadcast', 'cockpit'):
+            window = self.window('laptimes', own=style)
+            sample = window.laid.samples[0]
+            self.assertTrue(any(row.overall for row in sample))  # made room for the overall place
+            window.setGeometry(*text_box(window.laid, (0, 0, 0, 0), 16, window.measure, window.ink))
+            middle = window.height() // 2
+
+            def panel_end(rows, window=window, middle=middle):
+                window.show_content(rows)
+                image = self.image(window)
+                return max(x for x in range(image.width()) if image.pixelColor(x, middle).alpha() > 0)
+
+            full = panel_end(list(sample))  # with classes and tags: to about the box's right edge
+            self.assertGreater(full, window.width() * 0.95, style)
+            bare = panel_end([replace(row, overall='', tag='') for row in sample])  # a race without them
+            self.assertLess(bare, full - 40, style)  # their room not left empty at the right
+            window.show_content(list(sample)[:5])  # fewer drivers than the box holds: no panel below them
+            image = self.image(window)
+            self.assertGreater(image.pixelColor(20, 5).alpha(), 0, style)
+            self.assertEqual(image.pixelColor(20, image.height() - 5).alpha(), 0, style)
+
     def test_the_broadcast_list_lights_your_row_and_marks_each_class(self):
         from turbohud.core.hud import Row
 

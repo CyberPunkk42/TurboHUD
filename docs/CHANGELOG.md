@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Standings panel without empty room (`feature/cockpit-gauges`), reported by the user: in Broadcast (and
+  Cockpit) the Standings showed empty panel at its right. The box keeps room for the overall place and clan tags, which
+  a race without classes or tags gives back to the right edge (`unused_dropped`); see-through in Classic, it showed on
+  a panel. The panel now ends where the columns are drawn (`hud.drawn_width`) and, with fewer drivers than the box
+  holds, under the last row (`tint_height(follow=)`); the header strip, row lines and own row with it. Tests: the
+  panel's right end with and without classes and tags, and its bottom with 5 drivers, in both styles; rendered.
 - 2026-12-06: Cockpit gauges (`feature/cockpit-gauges`), the next of the concepts' looks: the Cockpit style's Car status
   as a row of cards, one for each of health, tires, fuel and fuel to finish the event has, each with a ring that fills
   round as far as its bar (in the bar's colour, so Legacy and colour-blind colours too), the value inside in the row's
