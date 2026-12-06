@@ -51,8 +51,10 @@ class FakeBattles:
         return name in self.near
 
 
-def spectating(followed, hud=False, replay=False, spectating=True):
-    return SimpleNamespace(spectating=spectating, replay=replay, followed=followed, native_hud=hud)
+def spectating(followed, hud=False, replay=False, spectating=True, paused=False):
+    return SimpleNamespace(
+        spectating=spectating, replay=replay, followed=followed, native_hud=hud, paused=paused
+    )
 
 
 class DirectorTest(unittest.TestCase):
@@ -289,11 +291,36 @@ class DirectorTest(unittest.TestCase):
         self.run_for(3.0, battles, start=20.0 + d.HANDS_OFF + 0.5)
         self.assertEqual(self.tsu.on, 'Bravo')
 
-    def test_never_without_the_option_tsu_in_front_its_hud_hidden_or_in_a_replay_or_driving(self):
+    def test_in_a_replay_too_with_its_keys_learned_afresh(self):
+        # The user (2026-12-06): in a replay the camera did not switch drivers.
+        battles = FakeBattles(held=[(1, ('Alpha', 'Bravo'))])
+        self.run_for(3.0, battles)  # spectating: right learned
+        self.tsu.on = self.director._last_seen = 'Alpha'
+        self.tsu.pressed.clear()
+        self.run_for(3.0, battles, start=10.0, replay=True, spectating=False)
+        self.assertEqual((self.tsu.on, self.tsu.pressed), ('Bravo', ['right']))  # learned again, at once
+
+    def test_in_a_replay_it_tries_the_keys_again_while_its_controls_take_them(self):
+        # The user (2026-12-06): TSU's replay controls (pause, fast forward) take the keys while they show.
+        self.tsu = FakeTsu(next_key='down', prev_key='up')
+        working = self.tsu.press
+        self.tsu.press = lambda key: self.tsu.pressed.append(key) or True  # the controls show: nothing turns
+        self.director = AutoDirector(lambda key: self.tsu.press(key), lambda: self.tsu.front)
+        battles = FakeBattles(held=[(1, ('Alpha', 'Bravo'))])
+        with self.assertLogs('turbohud.core.director', 'INFO') as said:
+            self.run_for(4.0, battles, replay=True, spectating=False)
+        self.assertIn('again in', ' '.join(said.output))
+        self.assertTrue(self.director.given_up)
+        self.tsu.press = working  # the controls gone
+        self.run_for(d.REPLAY_RETRY + 5, battles, start=4.1, replay=True, spectating=False)
+        self.assertEqual(self.tsu.on, 'Bravo')
+        self.assertFalse(self.director.given_up)
+
+    def test_never_without_the_option_tsu_in_front_its_hud_hidden_a_replay_paused_or_driving(self):
         battles = FakeBattles(held=[(1, ('Alpha', 'Bravo'))])
         self.run_for(3.0, battles, wanted=False)
         self.run_for(3.0, battles, hud=True)  # TSU's own HUD in the way
-        self.run_for(3.0, battles, replay=True)
+        self.run_for(3.0, battles, replay=True, paused=True)
         self.run_for(3.0, battles, spectating=False)  # driving
         self.tsu.front = False
         self.run_for(3.0, battles)

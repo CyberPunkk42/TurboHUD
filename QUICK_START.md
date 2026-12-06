@@ -3,7 +3,7 @@
 TurboHUD is an overlay for Turbo Sliders Unlimited: lap times, standings, the cars around you,
 fuel, tires, a track map, a radar, flags and more, on top of the running game. It only reads
 the game; it never changes it (on Windows it presses Space once a race to hide TSU's own HUD, and
-while spectating with the Auto director on, the keys for the next car; both options). Every part is explained in detail in `User Guide.txt`; it is free
+while spectating or in a replay with the Auto director on, the keys for the next car; both options). Every part is explained in detail in `User Guide.txt`; it is free
 software under the GNU GPL version 3 (`License.txt`, `Notice.txt`): TurboHUD by CyberPunkk42.
 
 ## 1. Install
@@ -82,7 +82,7 @@ the sections (how strong on the **Tint strength** slider), which standings colum
 slipstream cones, how soon it shows), the yellow and blue flags, how often the race is read,
 **Hide the HUD when TSU is not in front** (after Alt+Tab; on by default, but off on the Mac),
 **Hide TSU's own HUD** (Windows: TurboHUD presses Space once a race; Space brings it back; on by default),
-**Auto director: the camera follows the battles** (Windows, while spectating: TurboHUD turns TSU's camera to the
+**Auto director: the camera follows the battles** (Windows, while spectating or in a replay: TurboHUD turns TSU's camera to the
 closest battle, else through the field; off by default; also **Ctrl+Shift+D** and the icon's menu),
 **Quit TurboHUD when TSU quits** (off by default), and the on/off options also under **Options** in the icon's menu. **Car classes** lists the
 class codes you can put in your clan tag; **About** shows your version.

@@ -8,7 +8,7 @@ TurboHUD is an overlay for Turbo Sliders Unlimited (TSU). It sits on top of the 
 game, lets every click through to it, and only reads the game: it never changes it, sends
 nothing to other players or servers, and gives no control over the car. The keys it presses, on
 Windows only: Space, once a race, to hide TSU's own HUD (**Hide TSU's own HUD**, which you can turn
-off), and while you spectate with **Auto director: the camera follows the battles** on (off by
+off), and while you spectate or watch a replay with **Auto director: the camera follows the battles** on (off by
 default), TSU's keys for the next and previous car.
 
 
@@ -897,12 +897,12 @@ the colour choices, which are only here.
 - **Hide TSU's own HUD:** on by default, only on Windows for now. Once each race (also hotlapping and
   spectating), about a second after the cars are on the grid, TurboHUD presses Space, TSU's own key for
   hiding its HUD, as you would. It presses only while TSU's HUD shows (Space shows a hidden one again),
-  only while TSU itself is the program in front, and never in a replay (Space does other things there).
+  only while TSU itself is the program in front; in a replay too, as Space hides TSU's HUD there as well.
   Press Space to bring TSU's HUD back: TurboHUD leaves it for the rest of that race and hides it again
   in the next. If you gave Space another job in TSU's controls and TSU's HUD stays, TurboHUD does not
   press it again until it starts anew. Nothing of TSU's settings is changed.
 - **Auto director: the camera follows the battles:** off by default, only on Windows for now. While
-  you spectate a race, TurboHUD works the camera for you, like a TV director: it turns to a battle
+  you spectate a race or watch a replay, TurboHUD works the camera for you, like a TV director: it turns to a battle
   (shown from the car attacking), the one nearest the car on screen; with no battle it goes through
   the field from the leader to the last car, 20 seconds on each, and round again, passing by a car
   shown in the last minute. TSU can only go
@@ -916,8 +916,10 @@ the colour choices, which are only here.
   for the next and previous car, as you would: it tries the Right arrow first and, if the camera does
   not move, the Down arrow (in TSU it is Down and Up, one place down or up the race order), keeps the
   one that works (its log says which), and presses only as often as there are places between the two
-  cars; if neither works it stops for the session. It
-  presses only while you spectate (never while you drive or in a replay), only while TSU is the
+  cars; if neither works it stops for the session. In a replay it learns the keys again, and while
+  TSU's replay controls (pause, fast forward) show they take the keys, so it tries again every few
+  seconds until the controls are gone. It presses only while you spectate or watch a replay (never
+  while you drive, nor while the replay is paused), only while TSU is the
   program in front and only while TSU's own HUD is hidden (**Hide TSU's own HUD** does that). Turn
   the camera yourself and it leaves it alone for 30 seconds. Switch it on and off quickly with
   **Ctrl+Shift+D** or under **Options** in the icon's menu. With **Keep the watched driver shown**

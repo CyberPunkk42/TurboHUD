@@ -915,7 +915,7 @@ def run(args, folder):
     session_presets = SessionPresets()  # the preset each kind of event loads this session
     # Presses Space once an event to hide TSU's own HUD (core.native_hud); only where the system can.
     native_hud = NativeHudHider(getattr(native, 'press_space', None), getattr(native, 'tsu_in_front', None))
-    # While spectating, turns TSU's camera to the battles with its own keys (core.director); where the system can.
+    # While spectating or in a replay, turns TSU's camera to the battles with its own keys (core.director); where the system can.
     director = AutoDirector(getattr(native, 'press_key', None), getattr(native, 'tsu_in_front', None))
     cover_window = (
         None  # the director's black cover over TSU (overlay.window.CoverWindow), made when first needed
@@ -1715,7 +1715,7 @@ def run(args, folder):
                     AUTO_DIRECTOR_LABEL,
                     settings.auto_director,
                     (
-                        "While you spectate a race, TurboHUD turns TSU's camera to the closest battle, else"
+                        "While you spectate a race or watch a replay, TurboHUD turns TSU's camera to the closest battle, else"
                         " through the field from the leader, pressing TSU's keys for the next car (only with"
                         " TSU in front and its own HUD hidden); turn the camera yourself and it leaves it"
                         ' alone for 30 seconds'

@@ -555,7 +555,8 @@ own "hide UI" key, once an event, as the player would; TSU's memory and files st
 (`LapReader.native_hud`, at the full reads) through the race controller's `m_gameGUI.m_gameHUD
 .m_playerHUDs[0].m_rankingListGUI.m_hudVisible` (found in the game's metadata on 2026-12-06) into
 `LapState.native_hud`. Space toggles, so `NativeHudHider` presses only while that reads shown, a second
-after the cars are on the grid (`race.on_grid`), never in a replay (Space does other things there), and
+after the cars are on the grid (`race.on_grid`), in a replay too (Space hides TSU's HUD there as well, the
+user, 2026-12-06; a miss there leaves only that replay alone), and
 only with TSU itself in front (`Native.tsu_in_front`: not TurboHUD's own windows, which `game_in_front`
 counts as TSU), since the key goes to the window in front. Windows' `SendInput` sends Space by its scan code
 (`Native.press_space`), which games read as a real key. After one press it waits: hidden, done for the
@@ -575,7 +576,10 @@ the race order in TSU, so it presses towards the target by the race order, the w
 kept (TSU's order and TurboHUD's can differ for two close cars, and turning back went to and fro). The keys are learned, not assumed: a press of Right,
 then of Down, is checked against the camera's car (`LapState.followed`); the one that turns it is kept for the
 session, neither means given up. One press at a time, each checked; a turn of the camera without a press of its own is the
-player's (left alone 30 s). Safe as the HUD hider: spectating only, TSU in front, TSU's HUD not shown.
+player's (left alone 30 s). Safe as the HUD hider: spectating or a replay (not paused), TSU in front, TSU's HUD
+not shown. In a replay (`LapState.followed` is then the replay camera's car) the keys are learned afresh, and
+with none turning the camera it tries again every `REPLAY_RETRY` seconds instead of giving up: TSU's replay
+controls (pause, fast forward) take the keys while they show (the user, 2026-12-06).
 On and off also by Ctrl+Shift+D (`HOTKEY_DIRECTOR` on Windows and the Mac, a Hyprland bind running
 `--director`, the control socket's `director`) and the tray's Options menu; on the Mac and Linux the key
 turns the option but nothing presses keys there yet (no `press_key`).

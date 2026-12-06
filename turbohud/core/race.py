@@ -1380,7 +1380,9 @@ class LapReader:
         state = self._read_race()
         if self._replay is None:
             return state
-        return dataclasses.replace(state, replay=True, paused=self.replay_paused())
+        # The driver the replay camera follows (the local player), for the auto director as while spectating.
+        followed = state.followed or next((p.name for p in state.players if p.local), None)
+        return dataclasses.replace(state, replay=True, paused=self.replay_paused(), followed=followed)
 
     def _read_race(self):
         memory = self.il.memory

@@ -39,14 +39,22 @@ class HiderTest(unittest.TestCase):
         self.run_for(True, 31.0, 2.0)
         self.assertEqual(len(self.pressed), 2)
 
-    def test_never_on_a_hidden_hud_or_unread_or_in_a_replay(self):
+    def test_never_on_a_hidden_hud_or_unread(self):
         self.run_for(False, 0.0, 3.0)  # hidden already: a press would show it
         self.run_for(True, 3.0, 3.0)  # and the player then shows it: theirs
         self.hider.update(True, None, False, 10.0)
         self.run_for(None, 11.0, 3.0)  # not read
-        self.hider.update(True, None, False, 20.0)
-        self.run_for(True, 21.0, 3.0, replay=True)  # Space does other things in a replay
         self.assertEqual(self.pressed, [])
+
+    def test_in_a_replay_too_and_a_miss_there_leaves_only_that_replay(self):
+        # The user (2026-12-06): Space hides TSU's HUD in a replay as well; it had stayed up.
+        with self.assertLogs('turbohud.core.native_hud', 'INFO') as logged:
+            self.run_for(True, 0.0, PRESS_AFTER + CHECK_AFTER + 1, replay=True)
+        self.assertEqual(len(self.pressed), 1)
+        self.assertIn('in the replay', ' '.join(logged.output))
+        self.hider.update(True, None, False, 20.0)
+        self.run_for(True, 21.0, 2.0)  # the next event: pressed again
+        self.assertEqual(len(self.pressed), 2)
 
     def test_only_with_tsu_itself_in_front_and_the_option_on(self):
         self.front = False  # TurboHUD's settings window, or another program, in front

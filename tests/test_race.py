@@ -3743,6 +3743,7 @@ class ReplayTests(unittest.TestCase):
         self.assertFalse(state.spectating)
         me = next(p for p in state.players if p.local)
         self.assertEqual(me.name, 'Followed')
+        self.assertEqual(state.followed, 'Followed')  # the auto director's camera car in a replay too
         self.assertEqual(state.laps_completed, 1)  # the followed driver's own laps
         self.assertEqual(reader._replay, reader.game.replay_player)  # not the earlier one
 

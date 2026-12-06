@@ -30,11 +30,15 @@ round of the field passes by the cars shown in the last RECENT seconds: as a bat
 went to and fro between the same two cars every 12 s (the same race).
 
 It presses only where it is safe, as the HUD hider (core.native_hud) does:
-- spectating a race (not a replay, not driving), the option on;
+- spectating a race or watching a replay (not driving), the option on; not while the replay stands paused;
 - TSU's own HUD reads as hidden (the user: the keys work only without it), or is not read;
 - TSU itself is the program in front.
 When the camera turns to another car without a press of its own, the player has taken the camera: the
 director leaves it alone for HANDS_OFF seconds.
+
+In a replay (asked for by the user on 2026-12-06) the keys are learned afresh, as they may differ, and TSU's
+replay controls (pause, fast forward) take the keys while they show: so where no key turned the camera in a
+replay, the director tries again every REPLAY_RETRY seconds instead of giving up.
 
 The system's Native presses the keys (`press_key`, by name) and tells whether TSU is in front; on a system
 without them nothing is pressed. No Qt here.
@@ -58,6 +62,7 @@ FADE = 0.25  # seconds TurboHUD's black cover takes to fade in before the presse
 COVER_FROM = 2  # a move of this many cars or more is made behind the cover; one car is a plain cut
 COVER_MOST = 4.0  # seconds the cover stays at most, whatever happens
 KEY_PAIRS = (('right', 'left'), ('down', 'up'))  # (next car, previous car), tried in this order
+REPLAY_RETRY = 5.0  # seconds before the keys are tried again in a replay where none turned the camera
 
 
 class AutoDirector:
@@ -72,6 +77,8 @@ class AutoDirector:
         self.given_up = False  # no pair turned it: nothing more this session
         self._after = {}  # name -> the car the camera went to after it with the pair's "next" key
         self._before = {}  # with its "previous" key
+        self._replay = None  # whether the keys were learned in a replay (True) or spectating (False)
+        self._retry_at = None  # in a replay with no key found: when to try the keys again
         self.reset()
 
     @property
@@ -113,10 +120,17 @@ class AutoDirector:
         return key
 
     def _update(self, wanted, state, battles, now):
-        if not wanted or state is None or not getattr(state, 'spectating', False) or state.replay:
+        replay = bool(getattr(state, 'replay', False)) if state is not None else False
+        watching = state is not None and (replay or getattr(state, 'spectating', False))
+        if not wanted or not watching or getattr(state, 'paused', False):
             if self._target is not None:
                 self.reset()
             return None
+        if self._replay is not None and self._replay != replay:
+            self._learn_afresh()  # from spectating to a replay or back: its keys may differ
+        self._replay = replay
+        if self._retry_at is not None and now >= self._retry_at:
+            self._retry_at, self.given_up = None, False
         if self.given_up or not self.available:
             return None
         followed = getattr(state, 'followed', None)
@@ -189,11 +203,26 @@ class AutoDirector:
         self._pressed = None
         self._pair += 1
         if self._pair >= len(self.pairs):
-            log.info('auto director: no key turned the camera (%s): given up for the session', self._tried())
-            self.given_up = True
+            self.given_up, self._pair = True, 0
+            if self._replay:  # TSU's replay controls may have taken the keys: again in a moment
+                self._retry_at = now + REPLAY_RETRY
+                log.info(
+                    'auto director: no key turned the replay camera (%s): again in %d s',
+                    self._tried(),
+                    REPLAY_RETRY,
+                )
+            else:
+                log.info(
+                    'auto director: no key turned the camera (%s): given up for the session', self._tried()
+                )
             return True
         log.info('auto director: %s did not turn the camera; trying %s', key, self.pairs[self._pair][0])
         return False
+
+    def _learn_afresh(self):
+        self._pair, self.keys_known, self.given_up, self._retry_at = 0, False, False, None
+        self._after, self._before = {}, {}
+        self.reset()
 
     def _tried(self):
         return ', '.join(pair[0] for pair in self.pairs)
