@@ -121,11 +121,13 @@ from turbohud.core.race import (
 )
 from turbohud.core.settings import GROUPS
 from turbohud.core.styles import (
+    BADGE_ROOM,
     BROADCAST_BAR,
     BROADCAST_FASTEST,
     BROADCAST_LEADER,
     CLASSIC,
     COCKPIT_RING,
+    MINIMAL_LIST,
     MINIMAL_SPEED,
     SHADOW_OUTLINE,
     STYLE_TIPS,
@@ -135,7 +137,6 @@ from turbohud.core.styles import (
     laid_out,
     laid_out_rows,
     layout_of,
-    position_part,
     row_bands,
     section_family,
     style_of,
@@ -157,6 +158,7 @@ from turbohud.hud.painter import (
     draw_hud,
     draw_leader_text,
     draw_level,
+    draw_position,
     draw_ring_speed,
     draw_sectors,
     draw_speed_row,
@@ -1022,6 +1024,8 @@ class SectionWindow(QWidget):
                 self._paint_row_marks(painter, rows, scale, down, panel_width)
             elif style.name == 'cockpit':
                 self._paint_badges(painter, rows, scale, down, panel_width)
+        elif section.layout == MINIMAL_LIST and rows:  # no panel: its faint positions only
+            self._paint_badges(painter, rows, scale, down)
         elif self.locked and self.backdrop and rows and own_tint:
             # Car status: to just below its last row where the event has fewer (Section.tint_to_rows).
             self._paint_backdrop(painter, height=tint_height(section, rows, self.height(), scale, text_ink))
@@ -1297,43 +1301,46 @@ class SectionWindow(QWidget):
         painter.restore()
 
     def _paint_badges(self, painter, rows, scale, down, width=None):
-        """The Cockpit style's marks on a list, as in its concept: the player's own row lit in a rounded
-        band, and each position on a rounded badge in the driver's class colour (Row.own,
-        Row.class_color; a faint one in a race of one class)."""
+        """The Cockpit and Minimal Standings' marks, as in their concepts: Cockpit's own row lit in a rounded
+        band, and each position (Row.badge) drawn in the room its text keeps (styles.BADGE_ROOM): on Cockpit
+        a square badge in the driver's class colour (a faint one in a race of one class), every badge the
+        same size; on Minimal faint, without a badge (painter.draw_position)."""
         if len(rows) < 3:
             return
+        cockpit = self.style.name == 'cockpit'
         lines = hud_lines(rows, scale, self.section.spacing)
         bands = row_bands(lines, cap_height)
         width = width or self.width()
         inset = max(2.0, 3 * scale)
         left = round(MARGIN * scale)
+        outline = None if cockpit else SHADOW_OUTLINE
         painter.save()
         painter.setRenderHint(QPainter.Antialiasing)
         painter.setPen(Qt.NoPen)
+        side = None
         for row, line, (top, bottom) in zip(rows, lines, bands):
             top, bottom = top + down, bottom + down
             tall = bottom - top
-            if row.own:
+            if cockpit and row.own:
                 painter.setBrush(QColor(*OWN_ROW))
                 band = QRectF(inset, top + 1, width - 2 * inset, tall - 2)
                 painter.drawRoundedRect(band, tall * 0.3, tall * 0.3)
-            position = position_part(row.text)
-            if not position:
+            if not row.badge:
                 continue
             x = left + (FLAG_WIDTH * line.size if row.flag else 0)
-            start = text_advance(position, line.size) - text_advance(position.strip(), line.size)
-            pad = line.size * 0.15  # inside the space before the name: the badge never touches it
-            badge = QRectF(
-                x + start - pad,
-                top + tall * 0.14,
-                text_advance(position.strip(), line.size) + 2 * pad,
-                min(tall * 0.72, self.height() - 1 - (top + tall * 0.14)),
+            room = text_advance(
+                BADGE_ROOM[:-1], line.size
+            )  # its digits' room (rstrip takes figure spaces too)
+            fill = None
+            if cockpit:
+                if side is None:  # one size for every badge: the first row's, the rows are alike
+                    side = min(tall * 0.78, room * 0.92)
+                fill = QColor(shaded(row.class_color)) if row.class_color else QColor(*BADGE_PLAIN)
+                if row.class_color:
+                    fill.setAlpha(BADGE_ALPHA)
+            draw_position(
+                painter, x, room, line.baseline + down, line.size, row.badge, fill, side or 0.0, outline
             )
-            colour = QColor(shaded(row.class_color)) if row.class_color else QColor(*BADGE_PLAIN)
-            if row.class_color:
-                colour.setAlpha(BADGE_ALPHA)
-            painter.setBrush(colour)
-            painter.drawRoundedRect(badge, badge.height() * 0.28, badge.height() * 0.28)
         painter.restore()
 
     def _paint_shade(self, painter):

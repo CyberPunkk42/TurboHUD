@@ -107,15 +107,97 @@ class LayoutTests(unittest.TestCase):
 
         return replace(next(s for s in RACE_SECTIONS if s.name == name), **changes)
 
+    def test_styled_standings_get_the_lap_on_top_and_their_positions_apart(self):
+        from turbohud.core.hud import Row
+
+        lap = Row('Lap 10/15  -  7:14 left', 'title', tail=' · Leader 11', tail_color='text@1.00')
+        heading = Row('Driver', 'small', 'accent', right='Last', right_color='accent')
+        driver = Row(' 12. Ada Example', 'small', right='1:22.157', class_color='#2f7bff')
+        rows = styles.list_with_lap({'lap': [lap], 'laptimes': [heading, driver]})
+        self.assertEqual(rows, [lap, heading, driver])
+        self.assertEqual(
+            styles.list_with_lap({'lap': [lap], 'laptimes': []}), []
+        )  # no Standings: no lap either
+        for name in ('broadcast', 'cockpit', 'minimal'):
+            self.assertIn(styles.layout_of(name, 'laptimes'), styles.LIST_LAYOUTS)
+            top, _heading, laid = styles.laid_out_rows(rows, styles.layout_of(name, 'laptimes'))
+            self.assertEqual(
+                (top.text, top.right, top.style, top.tail),
+                ('LAP 10/15', '7:14 LEFT', 'small', ' · Leader 11'),
+            )
+            self.assertTrue(styles.has_heading([top, laid]))  # Broadcast's strip behind it
+            if name == 'broadcast':
+                self.assertEqual((laid.text, laid.badge), (driver.text, ''))  # its own position as it was
+            else:
+                self.assertEqual(laid.badge, '12')
+                self.assertTrue(laid.text.startswith(styles.BADGE_ROOM))
+        section = styles.laid_out(self.section('laptimes'), styles.COCKPIT_LIST)
+        self.assertEqual(section.samples[0][0].text, 'LAP 13/13')  # its box has room for the lap
+        self.assertEqual(styles.layout_of('classic', 'laptimes'), '')
+
+    def test_race_progress_shows_nothing_while_the_styled_standings_show_the_lap(self):
+        from types import SimpleNamespace
+
+        from turbohud.app import lap_in_standings
+
+        def standings(layout, wanted=True):
+            return {'laptimes': SimpleNamespace(wanted=wanted, laid=SimpleNamespace(layout=layout))}
+
+        self.assertTrue(lap_in_standings(standings(styles.COCKPIT_LIST)))
+        self.assertFalse(lap_in_standings(standings('')))  # Classic: Race progress as before
+        self.assertFalse(lap_in_standings(standings(styles.MINIMAL_LIST, wanted=False)))  # Standings off
+        self.assertFalse(lap_in_standings({}))
+
     def test_which_sections_a_style_lays_out(self):
         self.assertEqual(styles.layout_of('minimal', 'carstatus'), styles.MINIMAL_STATUS)
         self.assertEqual(styles.layout_of('minimal', 'speed'), styles.MINIMAL_SPEED)
-        for style, name in (('classic', 'carstatus'), ('broadcast', 'times'), ('minimal', 'laptimes')):
+        for style, name in (('classic', 'carstatus'), ('broadcast', 'times'), ('minimal', 'times')):
             self.assertEqual(styles.layout_of(style, name), '')
         # With Mid text, Car status centred as before; the speed is centred in any layout.
         self.assertEqual(styles.layout_of('minimal', 'carstatus', centred=True), '')
         self.assertEqual(styles.layout_of('minimal', 'speed', centred=True), styles.MINIMAL_SPEED)
         self.assertEqual(styles.layout_of('broadcast', 'speed', centred=True), styles.BROADCAST_BAR)
+
+    def test_broadcast_car_status_under_a_car_heading_name_left_value_right(self):
+        from turbohud.core.hud import Row
+
+        self.assertEqual(styles.layout_of('broadcast', 'carstatus'), styles.BROADCAST_STATUS)
+        self.assertEqual(styles.layout_of('broadcast', 'carstatus', centred=True), '')  # Mid text: as before
+        health = Row(
+            'Health 78%', 'medium', 'lift', tail='  less downforce', tail_color='lift', level=(0.78, 'lift')
+        )
+        fuel = Row('Fuel 62.0%', 'medium', tail='  ~9.9 laps', tail_color='ahead', level=(0.62, 'ahead'))
+        finish = Row('Finish +4.8 laps', 'medium', 'ahead')
+        laid = styles.laid_out_rows([health, fuel, finish], styles.BROADCAST_STATUS)
+        self.assertEqual(laid[0], styles.CAR_HEADING)
+        self.assertFalse(styles.has_heading(laid))  # a quiet label, no accent strip
+        self.assertEqual(
+            (laid[1].text, laid[1].right, laid[1].right_color), ('Health', '78%  less downforce', 'lift')
+        )
+        self.assertEqual(laid[1].level, (0.78, 'lift'))  # its bar kept
+        self.assertEqual((laid[2].right, laid[2].right_color), ('62.0%  ~9.9 laps', 'ahead'))
+        self.assertEqual((laid[3].text, laid[3].right, laid[3].right_color), ('Finish', '+4.8 laps', 'ahead'))
+        self.assertEqual(styles.laid_out_rows([], styles.BROADCAST_STATUS), [])  # nothing shown: no heading
+
+    def test_minimal_standings_names_and_headings_in_capitals(self):
+        from turbohud.core.hud import Row
+
+        self.assertEqual(styles.layout_of('minimal', 'laptimes'), styles.MINIMAL_LIST)
+        heading = Row('Driver', 'small', 'accent', right='Last', middle='Best', lead='Gap', overall='Ovr')
+        driver = Row(' 1. Ada Example', 'small', right='1:22.157', tag='abc', own=True)
+        laid_heading, laid_driver = styles.laid_out_rows([heading, driver], styles.MINIMAL_LIST)
+        self.assertEqual(
+            (
+                laid_heading.text,
+                laid_heading.right,
+                laid_heading.middle,
+                laid_heading.lead,
+                laid_heading.overall,
+            ),
+            ('DRIVER', 'LAST', 'BEST', 'GAP', 'OVR'),
+        )
+        self.assertEqual((laid_driver.text, laid_driver.badge), (styles.BADGE_ROOM + 'ADA EXAMPLE', '1'))
+        self.assertEqual((laid_driver.right, laid_driver.tag, laid_driver.own), ('1:22.157', 'abc', True))
 
     def test_the_apps_section_is_left_as_it_is(self):
         section = self.section('carstatus')
@@ -778,7 +860,7 @@ class DrawnStyleTests(unittest.TestCase):
     def test_the_cockpit_standings_put_each_position_on_a_badge_in_its_class_colour(self):
         from turbohud.core.hud import Row
 
-        self.assertEqual(styles.position_part(' 1. Ada'), ' 1.')
+        self.assertEqual(styles.position_part(' 1. Ada'), ' 1.')  # what goes on the badge
         self.assertEqual(styles.position_part('12. Ada'), '12.')
         self.assertEqual(styles.position_part('Driver'), '')
         self.assertEqual(styles.position_part('Mr. Ada'), '')  # a dot in a name is no position

@@ -176,7 +176,9 @@ length (such as 10:00) and counts down only once the lights are out, so it never
 will go out (with 5 lights TSU puts them out at random). For a few seconds after the
 leader starts a new lap that you are not on yet, "Leader 4" fades in at its end, and
 "Final lap" when the leader starts the last one. Before a race it may say what TurboHUD
-is waiting for. Spectating, it says "Spectating" with the leader's lap.
+is waiting for. Spectating, it says "Spectating" with the leader's lap. In the Broadcast, Cockpit
+and Minimal styles the **Standings** show this on their top line instead ("LAP 10/15" at the left,
+"7:14 LEFT" at the right), and Race progress stays empty while the Standings are on.
 
 **Current lap**
 The time of the lap you are driving, counting up, in white. When you cross the line, it
@@ -695,7 +697,10 @@ the colour choices, which are only here.
     checkered flag at its end). A box made larger for another style shrinks to it around its
     middle. In the
     **Standings** a faint line between the rows, your own row lit yellow, and in a race of
-    several classes each driver's class colour as a strip at the left. **Speed and pedals** is the
+    several classes each driver's class colour as a strip at the left. **Car status** has a small
+    CAR heading, each name at the left and its value with what follows it (laps, damage) at the
+    right in its colour, its bar of blocks under them (with **Mid text** on, as in Classic).
+    **Speed and pedals** is the
     TV bottom bar, one dark slab with a faint line between its parts: your running lap under
     CURRENT (as the **Current lap** section shows it), the delta to your best lap under VS BEST
     on a block in its colour (red behind, green ahead, grey even; "-" before you have a best
@@ -705,8 +710,8 @@ the colour choices, which are only here.
     **Delta to best** if you do not want them twice.
   - **Cockpit**: like a car's dashboard. Rounded dark cards with a thin light edge, the Inter
     font, rounded pill bars, a dot of the compound's colour for a tire, and banners as rounded
-    pills. In the **Standings** each position is on a rounded badge in the driver's class colour
-    (a faint grey one in a race of one class) and your own row is lit yellow in a rounded band. **Car status** is one panel of ring gauges side by side, one for each of Health, Tires,
+    pills. In the **Standings** each position is on a square badge in the driver's class colour
+    (a faint grey one in a race of one class), every badge the same size, and your own row is lit yellow in a rounded band. **Car status** is one panel of ring gauges side by side, one for each of Health, Tires,
     Fuel and fuel to finish that the event has: a ring that fills round as far as the bar would (in
     the bar's colour), the value inside it, the name and what follows the value (laps, damage, fuel
     to spare) below; fuel to finish has no ring, its number big and "laps" below. With **Car status
@@ -720,7 +725,8 @@ the colour choices, which are only here.
     and red near the shift, the speed and its unit under the gear; the pedal bars at its sides
     and the steering bar below. Without **Gear and revs** the speed shows as in Classic.
   - **Minimal**: no boxes. The Rajdhani font with a soft shadow, thin line bars, the delta in its
-    colour over a thin line, and a short yellow line under a banner's text. The **Race leader**
+    colour over a thin line, and a short yellow line under a banner's text. In the **Standings**
+    the drivers' names and the column headings are in capitals, the positions fainter. The **Race leader**
     banner has NEW RACE LEADER (or RACE WINNER) small in yellow over the driver's name in
     capitals. Set to Minimal, the
     **Delta bar**'s box grows tall enough for your last and best lap: LAST and BEST with their

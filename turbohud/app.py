@@ -210,6 +210,16 @@ def upgrade_layout(settings, path, ink, measure=None):
     return settings
 
 
+def lap_in_standings(windows):
+    """Whether the Standings show the lap and the time left on top (a HUD style's list layout,
+    styles.LIST_LAYOUTS) while they are on: then the Race progress section shows nothing, not the same
+    twice (asked for by the user on 2026-12-06)."""
+    from turbohud.core.styles import LIST_LAYOUTS
+
+    standings = windows.get('laptimes')
+    return standings is not None and standings.wanted and standings.laid.layout in LIST_LAYOUTS
+
+
 def first_start_layout(settings, screen, layout, measure, ink, folder=None):
     """The settings with the shipped layout for `screen` (x, y, width, height) where no section
     has a place yet (a first start): assets/presets' one for its size, else the nearest fitted
@@ -758,9 +768,11 @@ def run(args, folder):
     from turbohud.core.styles import (
         BROADCAST_BAR,
         CARD_STYLES,
+        LIST_LAYOUTS,
         MINIMAL_SPEED,
         card_height,
         card_rows,
+        list_with_lap,
         speed_with_lap,
     )
     from turbohud.hud.painter import (
@@ -3272,6 +3284,10 @@ def run(args, folder):
             elif name == 'speed' and window.laid.layout in (MINIMAL_SPEED, BROADCAST_BAR):
                 # Side by side with the running lap (and the delta in the bar), as in the concepts.
                 rows = speed_with_lap(current, delta=window.laid.layout == BROADCAST_BAR)
+            elif name == 'laptimes' and window.laid.layout in LIST_LAYOUTS:
+                rows = list_with_lap(current)  # the lap and the time left on top, as in the concepts
+            elif name == 'lap' and lap_in_standings(windows):
+                rows = []  # shown on top of the Standings instead (asked for by the user on 2026-12-06)
             if window.show_content(
                 rows,
                 current.get('pedals'),

@@ -81,6 +81,9 @@ class Row:
     # neither: the own row has its accent colour already.
     own: bool = False
     class_color: str = ''
+    # A list's position drawn by the HUD style apart from the text (turbohud.core.styles: the Cockpit
+    # Standings' square badge, the Minimal's faint number), the text keeping room for it; '' none.
+    badge: str = ''
 
 
 FLAG_WIDTH = 1.5  # a flag's room before the text, in font sizes
