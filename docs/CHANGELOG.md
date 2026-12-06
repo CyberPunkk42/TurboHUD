@@ -6,6 +6,15 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Cockpit gauges (`feature/cockpit-gauges`), the next of the concepts' looks: the Cockpit style's Car status
+  as a row of cards, one for each of health, tires, fuel and fuel to finish the event has, each with a ring that fills
+  round as far as its bar (in the bar's colour, so Legacy and colour-blind colours too), the value inside in the row's
+  colour (JetBrains Mono), the name and the note (laps, damage, fuel to spare) below; fuel to finish without a ring,
+  its number big. Laid out from the race's rows (`styles.COCKPIT_GAUGES`) and sized by `hud.gauges_size`, so the box
+  fits, a corner drag sets the text size and the cards shrink in a narrower box; Mid text centres them. Guide and
+  HOW_IT_WORKS updated. Tests: the cards' values, colours, notes and bars, their size and text size, Mid text, the
+  ring's colour with and without Legacy colours. All tests pass on Windows, Ruff clean; rendered and looked at. Not
+  yet seen over TSU.
 - 2026-12-06: HUD styles (`feature/hud-styles`), asked for by the user after the concepts on the design canvas: a
   choice between TurboHUD's own look and modern ones, mixed per section (the user's example: Broadcast standings,
   Cockpit delta bar, Minimal gauges), in the concepts' fonts. `core/styles.py` holds four styles as data: **Classic**

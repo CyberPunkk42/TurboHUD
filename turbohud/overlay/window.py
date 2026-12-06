@@ -50,6 +50,7 @@ from turbohud.core.hud import (
     BANNER_SHADE,
     COLOUR_BLIND,
     FONT_SIZES,
+    GAUGES_LAYOUT,
     LEADER_GREY,
     MARGIN,
     SPACINGS,
@@ -69,6 +70,9 @@ from turbohud.core.hud import (
     fitting_scale,
     font_for_height,
     font_scale,
+    gauge_box,
+    gauge_lefts,
+    gauges_size,
     group_tint_boxes,
     has_tint,
     help_lines,
@@ -131,6 +135,7 @@ from turbohud.hud.painter import (
     colours,
     draw_bars,
     draw_delta_bar,
+    draw_gauge_card,
     draw_hud,
     draw_level,
     draw_rev_dots,
@@ -900,6 +905,9 @@ class SectionWindow(QWidget):
                 replace(row, level=legacy_bar(row.level, row.level[2])) if len(row.level) > 2 else row
                 for row in rows
             ]
+        if section.layout == GAUGES_LAYOUT:  # the Cockpit Car status: a card for each row
+            self._paint_gauges(painter, rows, section)
+            return
         painter.save()  # the race leader banner fades as a whole: restored at the end
         winner = False
         if section.banner and self.locked and self.banner is not None:
@@ -1110,6 +1118,21 @@ class SectionWindow(QWidget):
         painter.setClipPath(outline)
         painter.fillRect(QRectF(0, 0, self.width(), min(bottom, self.height())), QColor(style.accent))
         painter.restore()
+
+    def _paint_gauges(self, painter, rows, section):
+        """The Cockpit Car status (hud.gauges_size): a card for each row the event has, side by side
+        from the left, or in the middle with Mid text; the cards as the sample sizes them, smaller
+        where the box is narrower."""
+        if not rows:
+            return
+        scale = font_scale(self.font) if self.font is not None else self.theme.scale
+        needed = gauges_size(section.samples[0], scale, text_width)[0]
+        if needed > self.width() > 0:
+            scale *= self.width() / needed
+        box = gauge_box(section.samples[0], scale, text_width)
+        lefts = gauge_lefts(len(rows), box.width, scale, self.width(), self.text_centred)
+        for left, row in zip(lefts, rows):
+            draw_gauge_card(painter, left, box, row, self.theme)
 
     def _paint_rev_dots(self, painter, rows, scale):
         """The Minimal speed's rev lights: round lights in the row above the gear (styles.SPEED_DOTS_ROW),

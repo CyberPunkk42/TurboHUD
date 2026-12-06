@@ -678,7 +678,11 @@ the colour choices, which are only here.
     several classes each driver's class colour as a strip at the left.
   - **Cockpit**: like a car's dashboard. Rounded dark cards with a thin light edge, the Inter
     font, rounded pill bars, a dot of the compound's colour for a tire, and banners as rounded
-    pills. The **Delta bar** is a card: your running lap at the left and the delta at the right
+    pills. **Car status** is a row of cards, one for each of health, tires, fuel and fuel to
+    finish that the event has: a ring that fills round as far as the bar would (in the bar's
+    colour), the value inside it, the name and what follows the value (laps, damage, fuel to spare)
+    below; fuel to finish has no ring, its number big and "laps" below. With **Mid text** the cards
+    sit in the middle of the box. The **Delta bar** is a card: your running lap at the left and the delta at the right
     (in JetBrains Mono), the bar across the middle, and your last and best lap below, in the
     colours **Current lap** and **My laps** give them. Set to Cockpit, the delta bar's box grows
     tall enough for the card (a box shorter than about a third of its width shows only the delta
@@ -693,7 +697,7 @@ the colour choices, which are only here.
   A style only changes how a section looks: every section shows what it shows in Classic, with
   the same options, colours (lap colours, colour-blind friendly and Legacy colours), columns, text
   sizes, line spacing, groups and presets. **Mid text** on Car status keeps its rows centred as in
-  Classic, in the Minimal look.
+  Classic in the Minimal look, and centres the cards in Cockpit.
 
   A style draws its box always, in move mode too, so a section's **Tint** does nothing in
   Broadcast and Cockpit, and such a section is never under a group's tint. The radar, the compass

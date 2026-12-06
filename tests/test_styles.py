@@ -234,6 +234,61 @@ class LayoutTests(unittest.TestCase):
         single = preview_sections(assets)['laptimes'][1:]
         self.assertEqual({row.class_color for row in single}, {''})
 
+    def test_cockpit_car_status_as_gauge_cards_keeps_each_rows_value_colour_note_and_bar(self):
+        from turbohud.core.hud import Row
+
+        self.assertEqual(styles.layout_of('cockpit', 'carstatus'), styles.COCKPIT_GAUGES)
+        rows = [
+            Row(
+                'Health 78%',
+                'medium',
+                'lift',
+                tail='  less downforce',
+                tail_color='lift',
+                level=(0.78, 'lift', 'health'),
+            ),
+            Row(
+                'Fuel 62.0%',
+                'medium',
+                tail='  ~9.9 laps  +0.07%',
+                tail_color='ahead',
+                level=(0.62, 'ahead', 'fuel'),
+            ),
+            Row('Finish +4.8 laps', 'medium', 'ahead'),
+        ]
+        cards = [
+            (r.text, r.right, r.right_color, r.tail, r.tail_color, r.level)
+            for r in styles.laid_out_rows(rows, styles.COCKPIT_GAUGES)
+        ]
+        self.assertEqual(
+            cards,
+            [
+                ('Health', '78%', 'lift', 'less downforce', 'lift', (0.78, 'lift', 'health')),
+                ('Fuel', '62.0%', 'text', '~9.9 laps  +0.07%', 'ahead', (0.62, 'ahead', 'fuel')),
+                ('Finish', '+4.8', 'ahead', 'laps', 'ahead', ()),  # no ring: the number big, its unit below
+            ],
+        )
+
+    def test_gauge_cards_size_their_box_and_take_a_text_size(self):
+        from turbohud.core.hud import font_for_height, gauge_lefts, text_box
+
+        section = styles.laid_out(self.section('carstatus'), styles.COCKPIT_GAUGES)
+
+        def measure(text, size):
+            return len(text) * size * 0.6
+
+        def ink(text, size):
+            return size * 0.75, size * 0.2
+
+        small = text_box(section, (0, 0, 0, 0), 14, measure, ink)
+        big = text_box(section, (0, 0, 0, 0), 28, measure, ink)
+        self.assertGreater(small[2], 4 * small[3] / 2)  # four cards side by side: wide, not tall
+        self.assertGreater(big[2], small[2])
+        self.assertGreater(big[3], small[3])
+        self.assertEqual(font_for_height(section, big[3], ink), 28)  # a drag to that height: that size
+        self.assertEqual(gauge_lefts(2, 100, 1.0), [0.0, 108.0])
+        self.assertEqual(gauge_lefts(2, 100, 1.0, 308, centred=True), [50.0, 158.0])  # Mid text
+
 
 class SavedStyleTests(unittest.TestCase):
     def setUp(self):
@@ -440,6 +495,26 @@ class DrawnStyleTests(unittest.TestCase):
         self.assertLess(len(lit), image.height() / 3)  # only yours
         self.assertIn((47, 123, 255), strip)  # the others' class, blue
         self.assertIn((229, 72, 77), strip)  # yours, red
+
+    def test_the_cockpit_gauges_draw_each_ring_in_its_bars_colour(self):
+        from turbohud.core.hud import Row, text_box
+
+        window = self.window('carstatus', own='cockpit')
+        window.font = 18
+        window.setGeometry(*text_box(window.laid, (0, 0, 0, 0), 18, window.measure, window.ink))
+        window.show_content([Row('Health 100%', 'medium', level=(1.0, 'ahead', 'health'))])
+
+        def ring_colours():
+            image = self.image(window)
+            return {
+                image.pixelColor(x, y).getRgb()[:3]
+                for x in range(image.width() // 4)
+                for y in range(image.height() // 2)
+            }
+
+        self.assertIn((94, 224, 122), ring_colours())  # full: TurboHUD's green all round
+        window.legacy = True  # TSU's Legacy colours: the ring takes health's
+        self.assertNotIn((94, 224, 122), ring_colours())
 
     def test_the_cockpit_card_shows_the_lap_and_the_last_and_best(self):
         from turbohud.core.hud import Row

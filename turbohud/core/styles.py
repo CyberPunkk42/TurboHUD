@@ -16,7 +16,7 @@ fonts ship in assets/fonts. Drawing is in turbohud.overlay (painter.styled); thi
 import functools
 from dataclasses import dataclass, replace
 
-from turbohud.core.hud import Row
+from turbohud.core.hud import GAUGES_LAYOUT, Row
 
 CLASSIC = 'classic'
 
@@ -153,7 +153,12 @@ def card_track(width, height):
 # The section's samples are laid out the same way (laid_out), so its box is sized for the layout.
 MINIMAL_STATUS = 'minimal-status'  # Car status: the name and value on a line, its thin bar, the note below
 MINIMAL_SPEED = 'minimal-speed'  # the speed: the rev lights as dots above the gear
-LAYOUTS = {('minimal', 'carstatus'): MINIMAL_STATUS, ('minimal', 'speed'): MINIMAL_SPEED}
+COCKPIT_GAUGES = GAUGES_LAYOUT  # Car status: a card for each row with a ring for its bar (hud.gauges_size)
+LAYOUTS = {
+    ('minimal', 'carstatus'): MINIMAL_STATUS,
+    ('minimal', 'speed'): MINIMAL_SPEED,
+    ('cockpit', 'carstatus'): COCKPIT_GAUGES,
+}
 
 
 CENTRED_AS_THEY_COME = (MINIMAL_STATUS,)  # with Mid text on, these keep their rows as they come
@@ -173,6 +178,8 @@ def laid_out_rows(rows, layout):
         return [laid for row in rows for laid in _status_rows(row)]
     if layout == MINIMAL_SPEED:
         return _speed_rows(rows)
+    if layout == COCKPIT_GAUGES:
+        return [_gauge_row(row) for row in rows]
     return list(rows)
 
 
@@ -209,6 +216,29 @@ def _status_rows(row):
         return [head]
     colour = row.tail_color if row.tail else row.color
     return [head, Row('', 'small', right=note, right_color=colour)]
+
+
+def _gauge_row(row):
+    """A Car status row as a Cockpit gauge card: its name as the text, its value at the right in the
+    row's colour (inside the ring), what follows the value as the tail in its own colour (the note
+    under the name), its bar kept (the ring). 'Health 78%' + '  less downforce' -> 'Health', '78%',
+    'less downforce'."""
+    name, _space, rest = row.text.partition(' ')
+    value, _gap, after = rest.partition('  ')
+    note = (after + row.tail).strip()
+    value = value.strip()
+    if not row.level and ' ' in value:  # no ring (fuel to finish): the number big, its unit below
+        value, _space, unit = value.partition(' ')
+        note = f'{unit} {note}'.strip()
+    return replace(
+        row,
+        text=name,
+        color='text',
+        right=value,
+        right_color=row.color,
+        tail=note,
+        tail_color=row.tail_color if row.tail else row.color,
+    )
 
 
 SPEED_DOTS_ROW = Row(' ', 'small', centred=True)  # the room for the Minimal speed's rev lights

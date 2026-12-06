@@ -21,6 +21,7 @@ from PySide6.QtGui import (
 from turbohud.core.hud import (
     COLUMN_GAP,
     FLAG_WIDTH,
+    GAUGE_STROKE,
     MARGIN,
     TYRE_WIDTH,
     before_right,
@@ -1195,6 +1196,70 @@ def _cockpit_card(painter, width, height, fill, colour, text, theme, rows):
                 _pick(colors, shade_name),
                 CLEAR,
             )
+
+
+GAUGE_LABEL = (201, 209, 221)  # a Cockpit gauge card's name
+
+
+def draw_gauge_card(painter, x, box, row, theme):
+    """A Cockpit gauge card (hud.GaugeBox `box`) at `x`: a rounded card, a ring lit round from the top
+    as far as the row's bar is full (its colour; Legacy and colour-blind colours as the bar's), the value
+    inside it in the row's colour, the name and note below. A row without a bar (fuel to finish) has its
+    value there with no ring."""
+    style = current_style()
+    colors = _theme_colours(theme)
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setPen(QPen(QColor(*style.edge), 1) if style.edge else Qt.NoPen)
+    painter.setBrush(QColor(*style.panel))
+    radius = min(style.radius, box.width / 4)
+    painter.drawRoundedRect(QRectF(x + 0.5, 0.5, box.width - 1, box.height - 1), radius, radius)
+    ring = QRectF(x + (box.width - box.ring) / 2, box.pad, box.ring, box.ring)
+    stroke = max(2.0, box.ring * GAUGE_STROKE)
+    inner = ring.adjusted(stroke / 2, stroke / 2, -stroke / 2, -stroke / 2)
+    if row.level:
+        fill, colour = row.level[0], row.level[1]
+        painter.setBrush(Qt.NoBrush)
+        painter.setPen(QPen(QColor(*PILL_TRACK), stroke, Qt.SolidLine, Qt.FlatCap))
+        painter.drawEllipse(inner)
+        fill = min(max(fill, 0.0), 1.0)
+        if fill > 0:
+            pen = QPen(_pick(colors, colour), stroke, Qt.SolidLine, Qt.RoundCap)
+            painter.setPen(pen)
+            painter.drawArc(inner, 90 * 16, -round(fill * 360 * 16))
+    painter.restore()
+    value = row.right
+    if value:
+        size = box.value_size if row.level else round(box.value_size * 1.6)
+        room = inner.width() - 2 * stroke if row.level else box.width - 2 * box.pad
+        with using(style.numbers) if style.numbers else _same_font():
+            while size > 6 and text_advance(value, size) > room:
+                size -= 1
+            baseline = ring.center().y() + cap_height(size) / 2
+            _centred_text(
+                painter, value, size, ring.x(), ring.width(), baseline, _pick(colors, row.right_color), CLEAR
+            )
+    for text, baseline, colour in (
+        (row.text, box.label_baseline, QColor(*GAUGE_LABEL)),
+        (row.tail.strip(), box.note_baseline, _pick(colors, row.tail_color)),
+    ):
+        if text:
+            size = box.label_size
+            while size > 6 and text_advance(text, size) > box.width - 2:
+                size -= 1
+            _centred_text(painter, text, size, x, box.width, baseline, colour, CLEAR)
+
+
+def _theme_colours(theme):
+    """{name: QColor} of the theme's colours and TurboHUD's own, for _pick."""
+    return {
+        'text': QColor(theme.text_color),
+        'accent': QColor(theme.accent_color),
+        'ahead': QColor(shaded(AHEAD_COLOR)),
+        'behind': QColor(shaded(BEHIND_COLOR)),
+        'lift': QColor(shaded(LIFT_COLOR)),
+        'draft': QColor(shaded(DRAFT_COLOR)),
+    }
 
 
 class _same_font:
