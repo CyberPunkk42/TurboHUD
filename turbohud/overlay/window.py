@@ -83,6 +83,7 @@ from turbohud.core.hud import (
     hud_lines,
     is_text_section,
     label_spot,
+    leader_box,
     legacy_bar,
     level_bar,
     panel_categories,
@@ -121,6 +122,7 @@ from turbohud.core.settings import GROUPS
 from turbohud.core.styles import (
     BROADCAST_BAR,
     BROADCAST_FASTEST,
+    BROADCAST_LEADER,
     CLASSIC,
     COCKPIT_RING,
     MINIMAL_SPEED,
@@ -151,6 +153,7 @@ from turbohud.hud.painter import (
     draw_delta_bar,
     draw_gauge,
     draw_hud,
+    draw_leader_text,
     draw_level,
     draw_ring_speed,
     draw_sectors,
@@ -939,10 +942,22 @@ class SectionWindow(QWidget):
         elif section.banner and not self.locked and self.preview_winner:
             # Move mode, with the panel's 🏁 on: the winner's banner, to see and place it (2026-11-17).
             winner = True
-            rows = [replace(row, text=row.text.replace(NEW_LEADER, WINNER, 1)) for row in rows]
+            rows = [
+                replace(
+                    row,
+                    text=row.text.replace(NEW_LEADER, WINNER, 1).replace(
+                        NEW_LEADER.upper(), WINNER.upper(), 1
+                    ),
+                )
+                for row in rows
+            ]
         # After the text: the winner's checkered flag. Only with the flag: kept for every banner, it
         # put a new leader's text that far left of the middle (reported by the user on 2026-11-17).
         inset = end_room(section, self.height()) if winner else 0
+        if section.layout == BROADCAST_LEADER and rows:  # P1 in its block, the title over the name
+            self._paint_leader_banner(painter, rows, winner, inset)
+            painter.restore()
+            return
         bars = pedal_space(self.theme.scale) if section.pedals else 0
         if self.font is not None:
             # Its text size, whatever the box (text_box fits it); only a live text wider than the box
@@ -1321,6 +1336,23 @@ class SectionWindow(QWidget):
                 QRectF((box.width() - width) / 2, box.height() - thick - 1, width, thick),
                 QColor(shaded(accent)),
             )
+
+    def _paint_leader_banner(self, painter, rows, winner, inset):
+        """The Broadcast race leader banner (hud.leader_box), as in the concept: its slab as long as its text
+        (the whole box for the winner, the flag at its right end), a block of the accent at the left with P1
+        in it, then the title small over the driver's name, in capitals. Its size follows the box's height."""
+        style = self.style
+        sample = leader_box(self.laid.samples[0], 1.0, text_width, self.laid.end)
+        scale = self.height() / sample.height if sample.height else 1.0
+        box = leader_box(rows, scale, text_width)
+        end = self.width() if winner else min(self.width(), box.width)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QColor(*style.panel[:3], 235))
+        painter.drawRoundedRect(QRectF(0, 0, end, self.height()), style.radius, style.radius)
+        painter.fillRect(QRectF(0, 0, box.block, self.height()), QColor(shaded(style.accent)))
+        if winner:
+            self._paint_checkers(painter, inset)
+        draw_leader_text(painter, box, rows, self.height(), self.theme)
 
     def _paint_title_block(self, painter, rows, scale):
         """The Broadcast fastest lap banner (styles.BROADCAST_FASTEST): its slab as long as its text, a

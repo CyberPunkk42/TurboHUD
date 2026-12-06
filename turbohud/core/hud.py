@@ -1007,6 +1007,8 @@ def base_size(section, scale, measure):
         return bar_size(section, scale, measure)
     if section.layout == RING_LAYOUT:
         return ring_size(section, scale, measure)
+    if section.layout == LEADER_LAYOUT:
+        return leader_size(section, scale, measure)
     if section.bar:
         return round(section.bar[0] * scale), round(section.bar[1] * scale)
     sizes = [content_size(rows, scale, measure, section.spacing) for rows in section.samples]
@@ -1420,6 +1422,58 @@ def ring_size(section, scale, measure):
     return round(box.width), round(box.height)
 
 
+# The Broadcast style's race leader banner as in the concept (asked for by the user on 2026-12-06): a block
+# of the accent at the left with P1 in it, then the title small (NEW RACE LEADER, RACE WINNER) over the
+# driver's name; the winner's checkered flag at the right end as in every style. Its rows come laid out as
+# two (styles.LEADER_ROWS): the title, then the name.
+LEADER_LAYOUT = 'broadcast-leader'
+LEADER_BADGE = 'P1'
+LEADER_BADGE_SIZE = 1.25  # P1's size, in title text sizes
+LEADER_PAD = 9  # round the text and in the block, at scale 1
+LEADER_GAP = 4  # between the title and the name, at scale 1
+
+
+@dataclass(frozen=True)
+class LeaderBox:
+    """Where the Broadcast leader banner's parts go, from the box's top left (leader_box)."""
+
+    width: float
+    height: float
+    block: float  # the P1 block's width
+    text_left: float
+    badge_size: int
+    title_size: int  # the small title's
+    name_size: int
+    title_baseline: float
+    name_baseline: float
+
+
+def leader_box(rows, scale, measure, end=0.0):
+    """The LeaderBox for `rows` (the title row, then the name's) at `scale`; `end`: the share of its height
+    kept at the right end for the winner's flag (Section.end)."""
+    sizes = Sizes.for_scale(scale)
+    title, name = (rows[0].text, rows[1].text) if len(rows) > 1 else ('', rows[0].text if rows else '')
+    small, big = sizes.small, sizes.title
+    badge = round(big * LEADER_BADGE_SIZE)
+    pad = max(1, round(LEADER_PAD * scale))
+    gap = max(1, round(LEADER_GAP * scale))
+    block = measure(LEADER_BADGE, badge) + 2 * pad
+    text = max(measure(title.upper(), small), measure(name.upper(), big))
+    title_baseline = pad + small * CAP_SHARE
+    name_baseline = title_baseline + gap + big * CAP_SHARE
+    height = name_baseline + pad
+    width = block + 2 * pad + text + round(end * height)
+    return LeaderBox(
+        width, round(height), block, block + pad, badge, small, big, title_baseline, name_baseline
+    )
+
+
+def leader_size(section, scale, measure):
+    """(width, height) of the Broadcast leader banner's box for `section` (laid out) at `scale`."""
+    box = leader_box(section.samples[0], scale, measure or (lambda text, size: 0), section.end)
+    return round(box.width), round(box.height)
+
+
 def bar_size(section, scale, measure):
     """(width, height) of the Broadcast bar's box for `section` (laid out) at `scale`."""
     box = bar_box(section.samples[0], scale, measure, section.steer)
@@ -1634,6 +1688,8 @@ def tight_height(section, scale, ink):
         return bar_size(section, scale, lambda text, size: 0)[1]
     if section.layout == RING_LAYOUT:
         return ring_size(section, scale, None)[1]
+    if section.layout == LEADER_LAYOUT:
+        return leader_size(section, scale, None)[1]
     top, bottom = ink_span(section, scale, ink)
     return round(bottom - top + 2 * max(1, round(TIGHT_PAD * scale)))
 

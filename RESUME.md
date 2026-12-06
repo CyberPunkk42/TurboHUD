@@ -42,8 +42,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   Broadcast Standings, Cockpit delta card and Minimal Car status and speed laid out as in the concepts, and the
   Cockpit Car status as ring gauge cards, the Minimal speed side by side with the running lap, the Broadcast
   speed as the TV bottom bar (lap, delta block, gear and speed under segment lights, THR and BRK), the Cockpit
-  speed as a dial (the gear in a ring of the revs), the Minimal delta with LAST and BEST under it, and a
-  Fastest lap
+  speed as a dial (the gear in a ring of the revs), the Minimal delta with LAST and BEST under it, the
+  race leader banner as in the concepts in Broadcast (P1 block) and Minimal, and a Fastest lap
   banner (the Broadcast TV pill in that style). Not yet seen over TSU.
 - **Latest (2026-12-06)**: Show the watched driver at once, an option in Settings > Sections (off by default): the Watched
   driver banner names the driver as soon as the camera turns to them, no fade in. Not yet seen in a replay.
@@ -88,7 +88,8 @@ backlog item 14.
    columns, gear and steering options as in Classic. Car status in Cockpit: Health, Tires and Fuel as ring gauges in one
    panel, the rings in the bars' colours, Mid text centring them; Settings > Sections > Car status gauges one under
    another stacks them. The Fastest lap banner when a driver beats the race's fastest lap (not the first laps); in
-   Broadcast the purple FASTEST LAP block. Delta bar in Minimal: LAST
+   Broadcast the purple FASTEST LAP block. Race leader in Broadcast and
+   Minimal: the title over the name, the winner's flag. Delta bar in Minimal: LAST
    and BEST under the delta. Speed in Cockpit: the
    dial's ring following the revs, red near the shift. Speed in Broadcast: the
    bottom bar, the delta block's colour, the pedal bars filling, the gear red near the shift.

@@ -683,7 +683,9 @@ the colour choices, which are only here.
   - **Classic**: TurboHUD's own look, outlined text right over the game (the default).
   - **Broadcast**: like a TV race graphic. Dark navy boxes with square corners, the condensed
     Barlow Condensed font, a red strip behind a heading row (the Standings' Driver, Gap, Best),
-    bars of separate blocks, a race leader banner with a red block at its left. In the
+    bars of separate blocks. The **Race leader** banner as on TV: a red block at its left with
+    P1 in it, then NEW RACE LEADER (or RACE WINNER) small over the driver's name in capitals, the
+    banner only as long as the name (the winner's whole, with the checkered flag at its end). In the
     **Standings** a faint line between the rows, your own row lit yellow, and in a race of
     several classes each driver's class colour as a strip at the left. **Speed and pedals** is the
     TV bottom bar, one dark slab with a faint line between its parts: your running lap under
@@ -709,7 +711,9 @@ the colour choices, which are only here.
     and red near the shift, the speed and its unit under the gear; the pedal bars at its sides
     and the steering bar below. Without **Gear and revs** the speed shows as in Classic.
   - **Minimal**: no boxes. The Rajdhani font with a soft shadow, thin line bars, the delta in its
-    colour over a thin line, and a short yellow line under a banner's text. Set to Minimal, the
+    colour over a thin line, and a short yellow line under a banner's text. The **Race leader**
+    banner has NEW RACE LEADER (or RACE WINNER) small in yellow over the driver's name in
+    capitals. Set to Minimal, the
     **Delta bar**'s box grows tall enough for your last and best lap: LAST and BEST with their
     times, in the colours **My laps** gives them, side by side under the delta (a box made
     shorter again shows only the delta over its line). **Car status** has

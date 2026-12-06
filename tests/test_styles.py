@@ -240,6 +240,30 @@ class LayoutTests(unittest.TestCase):
             self.assertGreater(big[2], small[2])
             self.assertEqual(font_for_height(section, big[3], ink), 28, steer)
 
+    def test_leader_banner_in_two_rows_in_broadcast_and_minimal(self):
+        from turbohud.core.hud import Row, font_for_height, text_box
+
+        row = Row('New Race Leader  -  Ada Example', 'title', '#ffffff', centred=True)
+        for layout in (styles.BROADCAST_LEADER, styles.MINIMAL_LEADER):
+            title, name = styles.laid_out_rows([row], layout)
+            self.assertEqual((title.text, title.style, title.color), ('NEW RACE LEADER', 'small', 'accent'))
+            self.assertEqual((name.text, name.style, name.color), ('ADA EXAMPLE', 'title', '#ffffff'))
+        self.assertEqual(styles.layout_of('broadcast', 'leader'), styles.BROADCAST_LEADER)
+        self.assertEqual(styles.layout_of('minimal', 'leader'), styles.MINIMAL_LEADER)
+        self.assertEqual(styles.layout_of('cockpit', 'leader'), '')
+
+        def measure(text, size):
+            return len(text) * size * 0.6
+
+        def ink(text, size):
+            return size * 0.75, size * 0.2
+
+        section = styles.laid_out(self.section('leader'), styles.BROADCAST_LEADER)
+        small = text_box(section, (0, 0, 0, 0), 14, measure, ink)
+        big = text_box(section, (0, 0, 0, 0), 28, measure, ink)
+        self.assertGreater(big[2], small[2])
+        self.assertEqual(font_for_height(section, big[3], ink), 28)
+
     def test_broadcast_bar_box_is_wide_and_takes_a_text_size(self):
         from turbohud.core.hud import font_for_height, speed_section, text_box
 
@@ -719,6 +743,23 @@ class DrawnStyleTests(unittest.TestCase):
             yellow_low(styles.card_height(360, 36, 'minimal'))
         )  # Last in its yellow, at the bottom
         self.assertFalse(yellow_low(36))  # short: the delta over its line, as before
+
+    def test_the_broadcast_leader_banner_has_its_p1_block_and_ends_after_the_name(self):
+        from turbohud.core.hud import Row
+
+        window = self.window('leader', own='broadcast', size=(600, 60))
+        window.set_locked(True)
+        window.show_content([Row('New Race Leader  -  Ada', 'title', '#ffffff', centred=True)])
+        image = self.image(window)
+        middle = image.height() // 2
+        left = image.pixelColor(3, 3)
+        self.assertTrue(left.red() > 200 and left.green() < 60, left.name())  # the accent block
+        self.assertEqual(image.pixelColor(image.width() - 3, middle).alpha(), 0)  # no slab past a short name
+        window.preview_winner = True
+        window.set_locked(False)
+        rows = styles.laid_out_rows(window.rows, window.laid.layout)
+        self.assertEqual(rows[0].text, 'NEW RACE LEADER')  # the winner's title comes in move mode, below
+        self.image(window)  # draws the winner's (RACE WINNER and the flag) without an error
 
     def test_a_panel_ends_where_the_standings_columns_end_without_classes_or_tags(self):
         from dataclasses import replace
