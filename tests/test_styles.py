@@ -164,23 +164,56 @@ class LayoutTests(unittest.TestCase):
             ],
         )
 
-    def test_minimal_speed_puts_the_rev_lights_above_the_gear_and_keeps_the_options(self):
-        from turbohud.core.hud import Row, speed_section
+    def test_minimal_speed_side_by_side_keeps_each_rows_colour_and_the_options(self):
+        from turbohud.core.hud import LAP_SLOT, Row, speed_parts, speed_section
 
+        gear = Row('5', 'big', 'behind')  # red near the shift, as in Classic
         speed = Row('154', 'medium', 'lift', tail=' km/h', tail_color='lift', slot='000')
-        laid = styles.laid_out_rows([Row('5', 'big', 'behind'), speed], styles.MINIMAL_SPEED)
-        self.assertIs(laid[0], styles.SPEED_DOTS_ROW)
-        self.assertEqual(laid[1], Row('5', 'big', 'behind'))  # red near the shift, as in Classic
+        lap = Row('1:18.4', 'big', 'accent')
+        rows = styles.speed_with_lap({'speed': [gear, speed], 'current': [lap]})
+        laid = styles.laid_out_rows(rows, styles.MINIMAL_SPEED)
+        parts = speed_parts(laid)
+        self.assertEqual(parts['gear'], gear)
         self.assertEqual(
-            (laid[2].text, laid[2].tail, laid[2].color, laid[2].slot), ('154', ' KM/H', 'lift', '000')
+            (parts['speed'].text, parts['speed'].tail, parts['speed'].color), ('154', ' KM/H', 'lift')
         )
         self.assertEqual(
-            styles.laid_out_rows([speed], styles.MINIMAL_SPEED)[0].tail, ' KM/H'
-        )  # no gear: no lights
+            (parts['lap'].text, parts['lap'].color, parts['lap'].slot), ('1:18.4', 'accent', LAP_SLOT)
+        )
+        self.assertEqual(
+            set(speed_parts(styles.laid_out_rows([speed], styles.MINIMAL_SPEED))), {'speed'}
+        )  # no gear
+        self.assertEqual(styles.speed_with_lap({'current': [lap]}), [])  # no speed (menus): nothing
         section = speed_section(self.section('speed'), True, True)
         laid_section = styles.laid_out(section, styles.MINIMAL_SPEED)
         self.assertTrue(laid_section.pedals and laid_section.steer)  # pedal bars and steering stay
-        self.assertFalse(laid_section.level)  # its lights above, no room for them below
+        self.assertFalse(laid_section.level)  # its lights above the gear, no room for them below
+        self.assertEqual(set(speed_parts(laid_section.samples[0])), {'gear', 'speed', 'lap'})
+
+    def test_minimal_speed_box_is_wide_not_tall_and_takes_a_text_size(self):
+        from turbohud.core.hud import font_for_height, speed_section, text_box
+
+        def measure(text, size):
+            return len(text) * size * 0.6
+
+        def ink(text, size):
+            return size * 0.75, size * 0.2
+
+        for gear, steer in ((True, True), (True, False), (False, False)):
+            section = styles.laid_out(speed_section(self.section('speed'), gear, steer), styles.MINIMAL_SPEED)
+            small = text_box(section, (0, 0, 0, 0), 14, measure, ink)
+            big = text_box(section, (0, 0, 0, 0), 28, measure, ink)
+            self.assertGreater(small[2], small[3])
+            self.assertGreater(big[2], small[2])
+            self.assertEqual(
+                font_for_height(section, big[3], ink), 28, (gear, steer)
+            )  # a drag to that height
+        with_steer = styles.laid_out(speed_section(self.section('speed'), True, True), styles.MINIMAL_SPEED)
+        without = styles.laid_out(speed_section(self.section('speed'), True, False), styles.MINIMAL_SPEED)
+        self.assertGreater(
+            text_box(with_steer, (0, 0, 0, 0), 18, measure, ink)[3],
+            text_box(without, (0, 0, 0, 0), 18, measure, ink)[3],
+        )
 
     def test_row_bands_follow_each_other(self):
         from turbohud.core.hud import Row, hud_lines
@@ -386,6 +419,10 @@ class DrawnStyleTests(unittest.TestCase):
         from PySide6.QtWidgets import QApplication
 
         cls.app = QApplication.instance() or QApplication([])
+        from turbohud.hud.painter import load_font_files
+
+        # The styles' fonts, as the app loads them at start: else a style's font is measured in a stand-in.
+        load_font_files(sorted((Path(__file__).resolve().parents[1] / 'assets' / 'fonts').glob('*.ttf')))
 
     def window(self, name, own=None, hud='classic', size=(300, 120)):
         from turbohud.core.hud import RACE_SECTIONS
@@ -495,27 +532,40 @@ class DrawnStyleTests(unittest.TestCase):
         minimal = text_box(window.laid, (0, 0, 0, 0), 18, window.measure, window.ink)
         self.assertGreater(minimal[3], classic[3])  # a note row under each bar
 
-    def test_the_minimal_speed_draws_its_rev_lights_above_the_gear(self):
+    def test_the_minimal_speed_draws_speed_gear_under_its_lights_and_lap_side_by_side(self):
         from turbohud.core.hud import Row, Sectors, speed_section, text_box
 
         window = self.window('speed', own='minimal')
         window.section = speed_section(window.section, True)
-        window.setGeometry(*text_box(window.laid, (0, 0, 0, 0), 20, window.measure, window.ink))
         window.font = 20
-        window.show_content(
-            [Row('5', 'big'), Row('154', 'medium', tail=' km/h', slot='000')],
-            (1.0, 0.0),
-            level=Sectors(('#5ee07a',) * 4 + (None,) * 6),
+        window.setGeometry(*text_box(window.laid, (0, 0, 0, 0), 20, window.measure, window.ink))
+        window.set_locked(True)
+        rows = styles.speed_with_lap(
+            {
+                'speed': [Row('5', 'big'), Row('154', 'medium', tail=' km/h', slot='000')],
+                'current': [Row('1:18.4', 'big')],
+            }
         )
+        window.show_content(rows, (1.0, 0.0), level=Sectors(('#5ee07a',) * 4 + (None,) * 6))
         image = self.image(window)
-        top = image.height() // 6
-        lit = [
-            image.pixelColor(x, y)
-            for x in range(image.width())
-            for y in range(top)
-            if image.pixelColor(x, y).green() > 180 and image.pixelColor(x, y).red() < 140
-        ]
-        self.assertTrue(lit)  # green lights at the top, above the gear
+        self.assertGreater(window.width(), 2 * window.height())  # side by side
+
+        def ink(left, right, top, bottom, test):
+            return [
+                (x, y)
+                for x in range(int(left), int(right))
+                for y in range(int(top), int(bottom))
+                if test(image.pixelColor(x, y))
+            ]
+
+        third = image.width() / 3
+        lights = ink(third, 2 * third, 0, image.height() / 3, lambda c: c.green() > 180 and c.red() < 140)
+        self.assertTrue(lights)  # green lights at the top, in the middle, above the gear
+        white = lambda c: c.red() > 200 and c.green() > 200 and c.blue() > 200 and c.alpha() > 200
+        bottom = (image.height() / 2, image.height())
+        self.assertTrue(ink(image.width() * 0.1, third, *bottom, white))  # the speed at the left
+        self.assertTrue(ink(third, 2 * third, *bottom, white))  # the gear in the middle
+        self.assertTrue(ink(2 * third, image.width() * 0.95, *bottom, white))  # the lap at the right
 
     def test_a_panel_ends_where_the_standings_columns_end_without_classes_or_tags(self):
         from dataclasses import replace

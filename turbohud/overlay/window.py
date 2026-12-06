@@ -92,6 +92,8 @@ from turbohud.core.hud import (
     resized,
     row_bars,
     sector_bars,
+    speed_parts,
+    speed_row_box,
     steady_rows,
     steer_bar,
     steer_top,
@@ -119,7 +121,6 @@ from turbohud.core.styles import (
     CLASSIC,
     MINIMAL_SPEED,
     SHADOW_OUTLINE,
-    SPEED_DOTS_ROW,
     STYLE_TIPS,
     STYLES,
     TITLE_GAP,
@@ -146,8 +147,8 @@ from turbohud.hud.painter import (
     draw_gauge,
     draw_hud,
     draw_level,
-    draw_rev_dots,
     draw_sectors,
+    draw_speed_row,
     draw_steer,
     measures,
     outlined_text,
@@ -994,6 +995,11 @@ class SectionWindow(QWidget):
         elif self.locked and self.backdrop and rows and own_tint:
             # Car status: to just below its last row where the event has fewer (Section.tint_to_rows).
             self._paint_backdrop(painter, height=tint_height(section, rows, self.height(), scale, text_ink))
+        if section.layout == MINIMAL_SPEED:  # the Minimal speed side by side: drawn on its own
+            if rows:
+                self._paint_speed_row(painter, rows, section, scale)
+            painter.restore()
+            return
         if section.pedals and rows:  # no bars without a speed (menu, no game)
             throttle, brake = self.pedals or (None, None)
             draw_bars(painter, pedal_bars(self.width(), self.height(), scale, throttle, brake))
@@ -1038,8 +1044,6 @@ class SectionWindow(QWidget):
         )
         for bar in row_bars(hud_lines(rows, scale, spacing), self.width() - inset, scale):
             draw_level(painter, bar)  # Car status: a bar under each of its rows
-        if section.layout == MINIMAL_SPEED and rows and rows[0] is SPEED_DOTS_ROW:
-            self._paint_rev_dots(painter, rows, scale)
         if section.level and rows:
             sample = (
                 SECTORS_SAMPLE
@@ -1186,20 +1190,39 @@ class SectionWindow(QWidget):
         for (x, y), row in zip(places, rows):
             draw_gauge(painter, x, y, box, row, self.theme)
 
-    def _paint_rev_dots(self, painter, rows, scale):
-        """The Minimal speed's rev lights: round lights in the row above the gear (styles.SPEED_DOTS_ROW),
-        across the gear's width and more, between the pedal bars. In move mode a sample."""
-        level = self.level if self.locked or self.level is not None else REVS_SAMPLE
-        if not isinstance(level, Sectors):
-            return
-        line, gear = hud_lines(rows, scale, self.section.spacing)[:2]
-        inner = pedal_space(scale) // 2 if self.section.pedals else 0
-        room = self.width() - 2 * inner
-        span = min(room * 0.8, max(text_advance('0', gear.size) * 3.2, len(level.colours) * line.size * 0.9))
-        top = line.baseline - cap_height(line.size)
-        draw_rev_dots(
-            painter, QRectF((self.width() - span) / 2, top, span, cap_height(line.size)), level.colours
+    def _paint_speed_row(self, painter, rows, section, scale):
+        """The Minimal speed side by side (hud.speed_row_box, painter.draw_speed_row): its columns as the
+        sample sizes them, smaller where the box is smaller, in the middle of the box; the pedal bars at
+        its edges, the rev lights above the gear (in move mode a sample) and the steering bar below."""
+        box = speed_row_box(section.samples[0], scale, text_width, section.pedals, section.steer)
+        shrink = min(
+            1.0,
+            self.width() / box.width if box.width else 1.0,
+            self.height() / box.height if box.height else 1.0,
         )
+        if 0 < shrink < 1:
+            scale *= shrink
+        box = speed_row_box(
+            section.samples[0], scale, text_width, section.pedals, section.steer, self.width()
+        )
+        if section.pedals:
+            throttle, brake = self.pedals or (None, None)
+            draw_bars(painter, pedal_bars(self.width(), self.height(), scale, throttle, brake))
+        level = self.level if self.locked or self.level is not None else REVS_SAMPLE
+        revs = level.colours if isinstance(level, Sectors) else None
+        theme = self.theme
+        if self.style.text == 'shadow':
+            theme = dataclasses.replace(theme, outline_color=SHADOW_OUTLINE)
+        down = max(0.0, (self.height() - box.height) / 2)
+        painter.translate(0, down)
+        draw_speed_row(painter, box, speed_parts(rows), theme, revs)
+        if section.steer:
+            inner = pedal_space(scale) // 2 if section.pedals else 0
+            steering = self.steering if self.locked or self.steering is not None else STEER_SAMPLE
+            painter.translate(inner, 0)
+            draw_steer(painter, steer_bar(self.width() - 2 * inner, box.steer_top, scale, steering))
+            painter.translate(-inner, 0)
+        painter.translate(0, -down)
 
     def _paint_row_marks(self, painter, rows, scale, down, width=None):
         """The Broadcast style's marks on a list: a faint line between its rows, the player's own row

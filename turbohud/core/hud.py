@@ -1001,6 +1001,8 @@ def base_size(section, scale, measure):
     (the first sample, and its pedal bars) and as tall as its tallest."""
     if section.layout in GAUGE_LAYOUTS:
         return gauges_size(section.samples[0], scale, measure, section.layout == GAUGES_STACKED)
+    if section.layout == SPEED_ROW_LAYOUT:
+        return speed_row_size(section, scale, measure)
     if section.bar:
         return round(section.bar[0] * scale), round(section.bar[1] * scale)
     sizes = [content_size(rows, scale, measure, section.spacing) for rows in section.samples]
@@ -1133,6 +1135,139 @@ def gauge_places(count, box, width=None, centred=False):
     if box.stacked:
         return [(left, index * box.height) for index in range(count)]
     return [(left + index * box.width, 0.0) for index in range(count)]
+
+
+# The Minimal style's speed (turbohud.core.styles, asked for by the user on 2026-12-06, from the concept):
+# side by side, the speed with its unit above it at the left, the rev lights as dots above the gear in the
+# middle (with Gear and revs on), and the running lap with LAP above it at the right; the pedal bars at
+# the box's edges and the steering bar below, as in any style. Its rows come laid out (styles.laid_out):
+# the gear a 'big' row without a slot, the speed the row with its unit in `tail`, the running lap the row
+# whose slot is LAP_SLOT. Sized here, so its box fits, drags and takes a text size as any section.
+SPEED_ROW_LAYOUT = 'minimal-speed'
+LAP_SLOT = '0:00.000'  # the running lap's row: as wide as the widest lap time
+SPEED_GEAR = 1.75  # the gear's size, in big text sizes
+SPEED_APART = 22  # between two columns, at scale 1
+SPEED_LABEL_GAP = 4  # between a label (or the rev lights) and the number under it, at scale 1
+SPEED_PAD = 6  # above and below, at scale 1
+CAP_SHARE = 0.72  # a capital's height, as a share of its font size: to place the columns before drawing
+
+
+@dataclass(frozen=True)
+class SpeedColumn:
+    """One column of the Minimal speed: its kind ('speed', 'gear' or 'lap'), its row, where it starts and
+    how wide it is."""
+
+    kind: str
+    row: Row
+    left: float
+    width: float
+
+
+@dataclass(frozen=True)
+class SpeedRowBox:
+    """Where the Minimal speed's parts go, from the box's top left (speed_row_box)."""
+
+    width: float
+    height: float
+    columns: tuple  # SpeedColumn, left to right
+    label_size: int
+    number_size: int
+    gear_size: int
+    baseline: float  # every number's and the gear's
+    label_baseline: float  # the labels' (KM/H, LAP)
+    dots_top: float  # the rev lights' band above the gear
+    dots_height: float
+    steer_top: float  # where the steering bar goes, with Steering on
+
+
+def speed_parts(rows):
+    """{'gear': row, 'speed': row, 'lap': row} of the Minimal speed's rows (each where there is one)."""
+    parts = {}
+    for row in rows:
+        if row.slot == LAP_SLOT:
+            parts['lap'] = row
+        elif row.tail.strip():
+            parts['speed'] = row
+        elif row.style == 'big' and 'gear' not in parts and not row.slot:
+            parts['gear'] = row
+    return parts
+
+
+def speed_label(row):
+    """The label above the speed: its unit in capitals ('KM/H')."""
+    return row.tail.strip().upper()
+
+
+LAP_LABEL = 'LAP'
+
+
+def speed_row_box(rows, scale, measure, pedals=True, steer=False, width=None):
+    """The SpeedRowBox for `rows` (a section's sample: the box keeps its size as the numbers change) at
+    `scale`; with `width`, its columns in the middle of a box that wide (else from its left)."""
+    sizes = Sizes.for_scale(scale)
+    parts = speed_parts(rows)
+    label, number = sizes.small, sizes.big
+    gear = round(sizes.big * SPEED_GEAR)
+    apart = round(SPEED_APART * scale)
+    label_gap = max(1, round(SPEED_LABEL_GAP * scale))
+    pad = max(1, round(SPEED_PAD * scale))
+
+    def steady(text, size):
+        return measure(steady_text(text), size) if text else 0
+
+    widths = []
+    if 'speed' in parts:
+        row = parts['speed']
+        widths.append(
+            ('speed', row, max(steady(row.slot or row.text, number), steady(speed_label(row), label)))
+        )
+    if 'gear' in parts:
+        row = parts['gear']
+        widths.append(('gear', row, max(steady('0', gear), REV_DOTS_SHARE * gear)))
+    if 'lap' in parts:
+        row = parts['lap']
+        widths.append(('lap', row, max(steady(LAP_SLOT, number), steady(LAP_LABEL, label))))
+    side = pedal_space(scale) // 2 if pedals else 0  # the pedal bars' room at each edge
+    content = sum(w for _kind, _row, w in widths) + apart * max(0, len(widths) - 1)
+    whole = content + 2 * (side + sizes.margin)
+    start = side + sizes.margin
+    if width is not None and width > whole:
+        start += (width - whole) / 2
+    columns, x = [], start
+    for kind, row, w in widths:
+        columns.append(SpeedColumn(kind, row, x, w))
+        x += w + apart
+    tall_side = label * CAP_SHARE + label_gap + number * CAP_SHARE
+    dots = label * CAP_SHARE
+    tall_gear = (dots + label_gap + gear * CAP_SHARE) if 'gear' in parts else 0
+    content_height = max(tall_side, tall_gear)
+    baseline = pad + content_height
+    steer_top = baseline + round(STEER_GAP * scale) + pad // 2
+    height = baseline + pad + (steer_space(scale) if steer else 0)
+    return SpeedRowBox(
+        whole,
+        round(height),
+        tuple(columns),
+        label,
+        number,
+        gear,
+        baseline,
+        baseline - number * CAP_SHARE - label_gap,
+        baseline - gear * CAP_SHARE - label_gap - dots,
+        dots,
+        steer_top,
+    )
+
+
+REV_DOTS_SHARE = (
+    1.6  # the rev lights' width above the gear, in gear sizes (the gear's column at least that wide)
+)
+
+
+def speed_row_size(section, scale, measure):
+    """(width, height) of the Minimal speed's box for `section` (laid out) at `scale`."""
+    box = speed_row_box(section.samples[0], scale, measure, section.pedals, section.steer)
+    return round(box.width), round(box.height)
 
 
 def end_room(section, height):
@@ -1337,6 +1472,8 @@ def tight_height(section, scale, ink):
     """A text section's normal height: its box fits closely round its content."""
     if section.layout in GAUGE_LAYOUTS:
         return gauges_height(section.samples[0], scale, section.layout == GAUGES_STACKED)
+    if section.layout == SPEED_ROW_LAYOUT:
+        return speed_row_size(section, scale, lambda text, size: 0)[1]  # its height needs no widths
     top, bottom = ink_span(section, scale, ink)
     return round(bottom - top + 2 * max(1, round(TIGHT_PAD * scale)))
 

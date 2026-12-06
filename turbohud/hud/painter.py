@@ -22,6 +22,7 @@ from turbohud.core.hud import (
     COLUMN_GAP,
     FLAG_WIDTH,
     GAUGE_STROKE,
+    LAP_LABEL,
     MARGIN,
     TYRE_WIDTH,
     before_right,
@@ -34,6 +35,7 @@ from turbohud.core.hud import (
     overall_right,
     shade,
     snug_width,
+    speed_label,
     steady_text,
     tag_left,
     tyre_right,
@@ -1279,6 +1281,57 @@ def draw_gauge(painter, x, y, box, row, theme):
             while size > 6 and text_advance(text, size) > room:
                 size -= 1
             outlined_text(painter, x + box.text_left, y + baseline, text, size, colour, CLEAR)
+
+
+SPEED_LABEL_ALPHA = 190  # the Minimal speed's labels (KM/H, LAP): a little fainter than the numbers
+
+
+def draw_speed_row(painter, box, parts, theme, revs=None):
+    """The Minimal speed side by side (hud.SpeedRowBox `box`): the speed right-aligned under its unit,
+    the gear in the middle under the rev lights (`revs`: hud.Sectors' colours, None for an unlit one;
+    None: none), the running lap left-aligned under LAP. `parts`: hud.speed_parts of the rows shown, each
+    in its own colour; a column whose row is missing stays empty."""
+    colors = _theme_colours(theme)
+    outline = _rgba(theme.outline_color)
+    label_colour = QColor(theme.text_color)
+    label_colour.setAlpha(SPEED_LABEL_ALPHA)
+    for column in box.columns:
+        row = parts.get(column.kind)
+        if row is None:
+            continue
+        colour = _pick(colors, row.color)
+        right = column.left + column.width
+        if column.kind == 'speed':
+            label = speed_label(row)
+            outlined_text(
+                painter,
+                right - text_advance(label, box.label_size),
+                box.label_baseline,
+                label,
+                box.label_size,
+                label_colour,
+                outline,
+            )
+            outlined_text(
+                painter,
+                right - text_advance(row.text, box.number_size),
+                box.baseline,
+                row.text,
+                box.number_size,
+                colour,
+                outline,
+            )
+        elif column.kind == 'gear':
+            if revs:
+                draw_rev_dots(painter, QRectF(column.left, box.dots_top, column.width, box.dots_height), revs)
+            _centred_text(
+                painter, row.text, box.gear_size, column.left, column.width, box.baseline, colour, outline
+            )
+        else:
+            outlined_text(
+                painter, column.left, box.label_baseline, LAP_LABEL, box.label_size, label_colour, outline
+            )
+            outlined_text(painter, column.left, box.baseline, row.text, box.number_size, colour, outline)
 
 
 def _theme_colours(theme):

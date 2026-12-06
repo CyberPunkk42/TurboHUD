@@ -6,6 +6,15 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Minimal speed side by side (`feature/minimal-speed-row`), the second of the concepts' pieces the user
+  asked for: in the Minimal style **Speed and pedals** is laid out as in the concept, the speed under its unit at the
+  left, the gear under its rev lights (dots) in the middle, and the running lap under LAP at the right (the app gives
+  it the Current lap's row, `styles.speed_with_lap`, as the Cockpit delta card). Its geometry is `hud.speed_row_box`
+  (sized from the sample, so the box fits, takes a text size and shrinks its columns in a smaller box); the pedal
+  bars at the edges and the steering bar below as before; without Gear and revs no middle column. Replaces the
+  stacked Minimal speed. Also: the drawn style tests load the shipped fonts as the app does (one failed run alone).
+  Guide, HOW_IT_WORKS and RESUME updated. Tests: the rows and their colours, the options kept, the box's size and
+  text size with and without gear and steering, the three columns and the lights drawn; rendered.
 - 2026-12-06: Fastest lap banner (`feature/fastest-lap`), the first of the concepts' pieces the user asked for: a new
   banner section, **Fastest lap**, "Fastest Lap - name" and the time in purple when a driver beats the race's fastest
   lap so far (`core/fastest.py`'s FastestLaps on the drivers' lap times and the race clock, as LeadChanges; the first

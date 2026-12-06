@@ -16,7 +16,7 @@ fonts ship in assets/fonts. Drawing is in turbohud.overlay (painter.styled); thi
 import functools
 from dataclasses import dataclass, replace
 
-from turbohud.core.hud import GAUGE_LAYOUTS, GAUGES_LAYOUT, GAUGES_STACKED, Row
+from turbohud.core.hud import GAUGE_LAYOUTS, GAUGES_LAYOUT, GAUGES_STACKED, LAP_SLOT, SPEED_ROW_LAYOUT, Row
 
 CLASSIC = 'classic'
 
@@ -152,7 +152,7 @@ def card_track(width, height):
 # their colours, with their bars and options, so the section shows and does what it does in Classic.
 # The section's samples are laid out the same way (laid_out), so its box is sized for the layout.
 MINIMAL_STATUS = 'minimal-status'  # Car status: the name and value on a line, its thin bar, the note below
-MINIMAL_SPEED = 'minimal-speed'  # the speed: the rev lights as dots above the gear
+MINIMAL_SPEED = SPEED_ROW_LAYOUT  # the speed side by side: speed, the gear under its rev lights, the lap
 COCKPIT_GAUGES = GAUGES_LAYOUT  # Car status: a panel of ring gauges side by side (hud.gauges_size)
 COCKPIT_GAUGES_STACKED = GAUGES_STACKED  # ... one under another (the option, Settings.gauges_stacked)
 # The fastest lap banner in Broadcast (the concept's pill): its title in capitals in a block of the fastest
@@ -217,7 +217,9 @@ def laid_out(section, layout):
         return section
     samples = tuple(tuple(laid_out_rows(sample, layout)) for sample in section.samples)
     if layout == MINIMAL_SPEED:
-        # Its rev lights sit above the gear (in the row _speed_rows puts there), not below the text.
+        # Room for the running lap at the right (speed_with_lap), and the rev lights above the gear (the
+        # window paints them there), not below the text.
+        samples = tuple((*sample, LAP_SAMPLE) for sample in samples)
         return replace(section, samples=samples, level=False, layout=layout)
     return replace(section, samples=samples, layout=layout)
 
@@ -267,15 +269,22 @@ def _gauge_row(row):
     )
 
 
-SPEED_DOTS_ROW = Row(' ', 'small', centred=True)  # the room for the Minimal speed's rev lights
+LAP_SAMPLE = Row('0:00.000', 'big', slot=LAP_SLOT)  # the running lap's room in the Minimal speed
 
 
 def _speed_rows(rows):
-    """The speed in the Minimal layout: with the gear (the Gear and revs option), room for the rev
-    lights above it; the unit in capitals. Without the gear: the speed alone, as in Classic."""
-    rows = [replace(row, tail=row.tail.upper()) if row.tail else row for row in rows]
-    if len(rows) > 1 and rows[0].style == 'big':  # the gear, above the speed
-        return [SPEED_DOTS_ROW, *rows]
+    """The speed in the Minimal layout (hud.speed_row_box): its rows as they come, the unit in capitals;
+    the running lap's row, where the app adds it (speed_with_lap), kept."""
+    return [replace(row, tail=row.tail.upper()) if row.tail and row.slot != LAP_SLOT else row for row in rows]
+
+
+def speed_with_lap(contents):
+    """The Minimal speed's rows from the app's `contents` {section name: rows}: the speed's, and the
+    running lap's (the Current lap section's first row) at its right, marked by its slot (hud.LAP_SLOT)."""
+    rows = list(contents.get('speed', []))
+    lap = contents.get('current', [])
+    if rows and lap:
+        rows.append(replace(lap[0], slot=LAP_SLOT, tail='', centred=False))
     return rows
 
 
