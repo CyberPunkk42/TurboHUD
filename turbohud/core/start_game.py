@@ -5,6 +5,9 @@ Steam to start the game, as the Play button does: it changes nothing of Steam's 
     Windows, Linux  the link steam://rungameid/1478340, which the system hands to Steam
     macOS           TSU runs in a CrossOver bottle: that bottle's Steam, through CrossOver's wine
 
+TSU already running (TurboHUD closed and started again during a session) is not started again: the user,
+2026-12-06, saw Steam asked a second time (`tsu_running`).
+
 No Qt here: the app passes how to open a link.
 """
 
@@ -57,6 +60,41 @@ def mac_command(home, wine=None):
         return None
     steam = 'C:\\Program Files (x86)\\Steam\\steam.exe'
     return [str(wine), '--bottle', bottle, steam, STEAM_LINK]
+
+
+def tsu_running(system, proc_root='/proc', ps=None, find_windows=None):
+    """Whether TSU runs now: True or False, None where it cannot be told (then it is started as before).
+    Windows: a program called TSU.exe; the Mac: TSU.exe run by CrossOver's Wine (`ps`); Linux: TSU.x64."""
+    from turbohud.core.front import is_game
+
+    try:
+        if system == 'windows':
+            if find_windows is None:
+                from turbohud.tsu.winmemory import find_process as find_windows
+            return find_windows('TSU.exe') is not None
+        if system == 'mac':
+            from turbohud.tsu.bottle import tsu_pid
+
+            if ps is None:
+                ps = lambda: (
+                    subprocess.run(
+                        ['ps', '-axww', '-o', 'pid=,args='],
+                        capture_output=True,
+                        text=True,
+                        timeout=5,
+                        check=False,
+                    ).stdout
+                )
+            return tsu_pid(ps()) is not None
+        for comm in Path(proc_root).glob('[0-9]*/comm'):
+            try:
+                if is_game(comm.read_text()):
+                    return True
+            except OSError:
+                continue  # a process that just ended
+        return False
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
 
 
 def start_tsu(system, open_link, home=None, popen=subprocess.Popen, wine=None):

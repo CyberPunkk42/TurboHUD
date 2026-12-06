@@ -65,6 +65,33 @@ class StartTsuTest(unittest.TestCase):
             self.assertEqual(start_game.mac_command(home, wine='/cx/wine')[2], 'Steam')
 
 
+class RunningTest(unittest.TestCase):
+    # The user (2026-12-06): TurboHUD closed and started again while TSU ran asked Steam to start TSU again.
+    def test_windows_by_its_program(self):
+        self.assertTrue(start_game.tsu_running('windows', find_windows=lambda name: 4242))
+        self.assertFalse(start_game.tsu_running('windows', find_windows=lambda name: None))
+
+    def test_the_mac_by_wines_command_line(self):
+        listing = '  101 /bin/zsh\n  103 C:\\Games\\TSU\\TSU.exe\n'  # Wine shows TSU by its Windows path
+        self.assertTrue(start_game.tsu_running('mac', ps=lambda: listing))
+        self.assertFalse(start_game.tsu_running('mac', ps=lambda: '  7 /usr/bin/steam\n'))
+
+    def test_linux_by_its_process_name(self):
+        with tempfile.TemporaryDirectory() as root:
+            (Path(root) / '12').mkdir()
+            (Path(root) / '12' / 'comm').write_text('bash\n')
+            self.assertFalse(start_game.tsu_running('linux', proc_root=root))
+            (Path(root) / '34').mkdir()
+            (Path(root) / '34' / 'comm').write_text('TSU.x64\n')
+            self.assertTrue(start_game.tsu_running('linux', proc_root=root))
+
+    def test_unknown_where_it_cannot_be_told(self):
+        def fails(name):
+            raise OSError('no snapshot')
+
+        self.assertIsNone(start_game.tsu_running('windows', find_windows=fails))
+
+
 class WhenTest(unittest.TestCase):
     def test_only_started_by_hand_with_the_option_on_and_tsu_read(self):
         from turbohud.app import parse_args, wants_tsu_started

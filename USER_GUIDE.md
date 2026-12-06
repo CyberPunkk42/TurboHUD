@@ -902,8 +902,9 @@ the colour choices, which are only here.
 - **Start TSU with TurboHUD:** off by default (the install window ticks it for a first install). On,
   starting TurboHUD also starts Turbo Sliders Unlimited, as Steam's Play button does, and TurboHUD
   quits about 10 seconds after you close the game, whatever **Quit TurboHUD when TSU quits** says.
-  Not when TurboHUD starts at login: only a start by hand starts the game too. A game already running
-  is only brought forward by Steam. On the Mac, TurboHUD asks the Steam in the CrossOver bottle that
+  Not when TurboHUD starts at login: only a start by hand starts the game too. With the game already
+  running (you closed TurboHUD and started it again), Steam is not asked at all; TurboHUD still quits
+  with the game. On the Mac, TurboHUD asks the Steam in the CrossOver bottle that
   has TSU. Nothing of Steam's or the game's settings is changed. TurboHUD has to read TSU live for
   this (on Linux: the launch option), so it shows only then.
 - **Quit TurboHUD when TSU quits:** off by default. On, TurboHUD quits by itself once TSU has been
