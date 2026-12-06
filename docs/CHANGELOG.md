@@ -22,7 +22,16 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   and HOW_IT_WORKS updated. Tests: the styles and their geometry, the heading, the style kept in settings and layout
   files, a window's style and font, a panel style's box and no group tint, the heading strip, the delta bar and
   bars drawn differently in each, the panel's and the settings window's lists. All tests pass on Windows, Ruff
-  clean; rendered on a made-up road and looked at. Not yet seen over TSU in a race, nor on the Mac or Linux.
+  clean; rendered on a made-up road and looked at. Then, as the user found the sections differed from the concepts,
+  layouts closer to them, doing all Classic does: the Broadcast Standings with a line between rows, the own row lit and
+  class strips (`Row.own`, `Row.class_color` from the race); the Cockpit delta bar as a card with the running lap, the
+  delta, the bar and the last and best lap in their colours (the app gives it the Current lap's and My laps' rows, and
+  grows its box to the card); the Minimal Car status (name left, value right, bar, the note below) and speed (rev
+  lights as dots above the gear, the unit in capitals), laid out from the race's rows so boxes fit by themselves (a
+  window's `laid` section); styled steering bars. Mid text on Car status keeps it centred as in Classic. Tests: the
+  layouts' rows, colours, bars and options kept, row bands, the card's parts and room, the Standings' own row and
+  classes, the laid-out box, the dots, row marks and card drawn; the app started with the mix. Not yet seen over TSU
+  in a race, nor on the Mac or Linux.
 - 2026-12-06: Show the watched driver at once (`feature/watched-at-once`), asked for by a player through the user: the
   Watched driver banner waited for the camera to stay a second on a driver, then faded in, where TSU's replays name
   the driver at once; as an option, each player's choice. **Show the watched driver at once** (Settings > Sections,

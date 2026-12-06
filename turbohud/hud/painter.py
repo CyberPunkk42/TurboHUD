@@ -39,10 +39,13 @@ from turbohud.core.hud import (
     unused_dropped,
 )
 from turbohud.core.styles import (
+    CARD_FULL_LEAST,
     CLASSIC,
     SEGMENTS,
     SHADOW_OUTLINE,
     STYLES,
+    card_layout,
+    card_parts,
     card_track,
     dot_centres,
     line_band,
@@ -235,6 +238,20 @@ def _styled_bar(painter, rect, fill, colour, across=True):
                 painter.drawRect(
                     QRectF(line.x(), line.bottom() - line.height() * fill, line.width(), line.height() * fill)
                 )
+    painter.restore()
+
+
+def draw_rev_dots(painter, rect, colours):
+    """The Minimal speed's rev lights (hud.Sectors' `colours`, None for an unlit one) as round lights
+    in a row across `rect` (a QRectF), each lit one in its colour."""
+    centres, radius = dot_centres(rect.x(), rect.width(), rect.height(), len(colours))
+    middle = rect.center().y()
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setPen(QPen(QColor(*LINE_UNDER), 1))
+    for x, colour in zip(centres, colours):
+        painter.setBrush(QColor(shaded(colour)) if colour else QColor(*LINE_TRACK))
+        painter.drawEllipse(QPointF(x, middle), radius, radius)
     painter.restore()
 
 
@@ -646,6 +663,10 @@ STEER_MIDDLE = (0, 0, 0, 170)  # the line at its middle: straight ahead
 def draw_steer(painter, bar):
     """The steering bar from turbohud.core.hud.steer_bar: a grey track, a line at its middle, lit
     faintly from the middle to the marker, which swings left and right with the steering."""
+    style = current_style()
+    if style.bars != 'classic':
+        _styled_steer(painter, bar, style)
+        return
     radius = min(bar.height / 2, 3)
     painter.setPen(QPen(QColor(0, 0, 0, 160), 1))
     painter.setBrush(QColor(*BAR_OFF))
@@ -663,6 +684,34 @@ def draw_steer(painter, bar):
         painter.setBrush(QColor(*STEER_MARK))
         rect = QRectF(bar.marker - bar.marker_width / 2, bar.y - 1, bar.marker_width, bar.height + 2)
         painter.drawRoundedRect(rect, radius, radius)
+
+
+def _styled_steer(painter, bar, style):
+    """The steering bar in a HUD style: its track as the style's bars are (a thin line in Minimal, a
+    pill in Cockpit, a flat slab in Broadcast), a tick at its middle and the marker, which swings as
+    in Classic."""
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setPen(Qt.NoPen)
+    if style.bars == 'line':
+        top, thick = line_band(bar.y, bar.height)
+        track = QRectF(bar.x, top, bar.width, thick)
+        painter.setBrush(QColor(*LINE_UNDER))
+        painter.drawRect(track.adjusted(-1, -1, 1, 1))
+        painter.setBrush(QColor(*LINE_TRACK))
+        painter.drawRect(track)
+    else:
+        track = QRectF(bar.x, bar.y, bar.width, bar.height)
+        radius = bar.height / 2 if style.bars == 'pill' else 1
+        painter.setBrush(QColor(*(PILL_TRACK if style.bars == 'pill' else SEGMENT_OFF)))
+        painter.drawRoundedRect(track, radius, radius)
+    painter.fillRect(QRectF(bar.middle - 0.75, bar.y, 1.5, bar.height), QColor(255, 255, 255, 150))
+    if bar.marker is not None:
+        width = max(bar.marker_width, 3)
+        painter.setBrush(QColor(*STEER_MARK))
+        painter.setPen(QPen(QColor(*LINE_UNDER), 1))
+        painter.drawRoundedRect(QRectF(bar.marker - width / 2, bar.y - 1, width, bar.height + 2), 2, 2)
+    painter.restore()
 
 
 def draw_sectors(painter, bars, colours):
@@ -985,12 +1034,12 @@ def delta_bar_color(trend):
     return blend(shaded(AHEAD_COLOR), shaded(BEHIND_COLOR), (trend + 1) / 2)
 
 
-def draw_delta_bar(painter, width, height, fill, trend, text, theme):
+def draw_delta_bar(painter, width, height, fill, trend, text, theme, rows=()):
     """The delta bar: a dark track with round ends, filled from the middle (right when
     ahead), green while gaining and red while losing, with the delta over it. In a HUD style its
     own look (_styled_delta_bar)."""
     if current_style().name != CLASSIC:
-        _styled_delta_bar(painter, width, height, fill, trend, text)
+        _styled_delta_bar(painter, width, height, fill, trend, text, theme, rows)
         return
     track, filled, middle = delta_bar_parts(width, height, fill)
     radius = track[3] / 2
@@ -1019,7 +1068,7 @@ def _centred_text(painter, text, size, left, width, baseline, colour, outline):
     outlined_text(painter, x, baseline, text, size, colour, outline)
 
 
-def _styled_delta_bar(painter, width, height, fill, trend, text):
+def _styled_delta_bar(painter, width, height, fill, trend, text, theme, rows=()):
     """The delta bar in a HUD style. Broadcast: a dark slab, the gain or loss a solid block from the
     middle, the delta in white over it. Cockpit: a rounded card, the delta in its colour above a thin
     track with a marker at its middle. Minimal: no box, the delta in its colour over a thin line."""
@@ -1038,6 +1087,10 @@ def _styled_delta_bar(painter, width, height, fill, trend, text):
         painter.restore()
         size = max(round(height * DELTA_BAR_TEXT), 8)
         _centred_text(painter, text, size, 0, width, (height + cap_height(size)) / 2, QColor('white'), CLEAR)
+        return
+    if style.name == 'cockpit' and rows and height >= CARD_FULL_LEAST:
+        painter.restore()
+        _cockpit_card(painter, width, height, fill, colour, text, theme, rows)
         return
     if style.name == 'cockpit':
         painter.setBrush(QColor(*style.panel))
@@ -1081,6 +1134,77 @@ def _styled_delta_bar(painter, width, height, fill, trend, text):
     size = max(round(height * 0.62), 8)
     baseline = top - height * 0.1
     _centred_text(painter, text, size, 0, width, baseline, colour, _rgba(SHADOW_OUTLINE))
+
+
+CARD_LABEL = (142, 153, 171)  # the Cockpit card's labels (Last, Best): a quiet grey
+
+
+def _cockpit_card(painter, width, height, fill, colour, text, theme, rows):
+    """The Cockpit delta bar with room for it (CARD_FULL_LEAST): a rounded card with the running lap
+    (Current lap's row, in its colour) at the left and the delta at the right, both in the style's
+    digits, the bar across the middle, and the last and best lap (My laps' row, in their colours) below."""
+    style = current_style()
+    place = card_layout(width, height)
+    colors = {
+        'text': QColor(theme.text_color),
+        'accent': QColor(theme.accent_color),
+        'ahead': QColor(shaded(AHEAD_COLOR)),
+        'behind': QColor(shaded(BEHIND_COLOR)),
+        'lift': QColor(shaded(LIFT_COLOR)),
+        'draft': QColor(shaded(DRAFT_COLOR)),
+    }
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setPen(QPen(QColor(*style.edge), 1) if style.edge else Qt.NoPen)
+    painter.setBrush(QColor(*style.panel))
+    radius = min(style.radius, height / 2)
+    painter.drawRoundedRect(QRectF(0.5, 0.5, width - 1, height - 1), radius, radius)
+    painter.setPen(Qt.NoPen)
+    tx, ty, tw, th = place.track
+    painter.setBrush(QColor(*PILL_TRACK))
+    painter.drawRoundedRect(QRectF(tx, ty, tw, th), th / 2, th / 2)
+    middle = tx + tw / 2
+    reach = abs(min(max(fill, -1.0), 1.0)) * tw / 2
+    if reach >= 1:
+        painter.setBrush(colour)
+        painter.drawRoundedRect(QRectF(middle - reach if fill < 0 else middle, ty, reach, th), th / 2, th / 2)
+    painter.fillRect(QRectF(middle - 1, ty - th * 0.5, 2, th * 2), QColor(244, 246, 250))
+    painter.restore()
+    lap, pairs = card_parts(rows)
+    right = width - place.left
+    with using(style.numbers) if style.numbers else _same_font():
+        size = place.top_size
+        if lap is not None:
+            outlined_text(painter, place.left, place.top_baseline, lap[0], size, _pick(colors, lap[1]), CLEAR)
+        x = right - text_advance(steady_text(text), size)
+        outlined_text(painter, x, place.top_baseline, text, size, colour, CLEAR)
+    small = place.bottom_size
+    for index, (label, value, shade_name) in enumerate(pairs):
+        label_width = text_advance(label + ' ', small)
+        with using(style.numbers) if style.numbers else _same_font():
+            value_width = text_advance(steady_text(value), small)
+        x = place.left if index == 0 else right - label_width - value_width
+        outlined_text(painter, x, place.bottom_baseline, label, small, QColor(*CARD_LABEL), CLEAR)
+        with using(style.numbers) if style.numbers else _same_font():
+            outlined_text(
+                painter,
+                x + label_width,
+                place.bottom_baseline,
+                value,
+                small,
+                _pick(colors, shade_name),
+                CLEAR,
+            )
+
+
+class _same_font:
+    """`with` nothing: the font as it is."""
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        return False
 
 
 def _pick(colors, name):

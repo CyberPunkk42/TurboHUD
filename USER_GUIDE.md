@@ -673,13 +673,27 @@ the colour choices, which are only here.
   - **Classic**: TurboHUD's own look, outlined text right over the game (the default).
   - **Broadcast**: like a TV race graphic. Dark navy boxes with square corners, the condensed
     Barlow Condensed font, a red strip behind a heading row (the Standings' Driver, Gap, Best),
-    bars of separate blocks, a race leader banner with a red block at its left.
+    bars of separate blocks, a race leader banner with a red block at its left. In the
+    **Standings** a faint line between the rows, your own row lit yellow, and in a race of
+    several classes each driver's class colour as a strip at the left.
   - **Cockpit**: like a car's dashboard. Rounded dark cards with a thin light edge, the Inter
-    font, rounded pill bars, a dot of the compound's colour for a tire, the delta bar as a card
-    with the delta in JetBrains Mono over a thin bar, and banners as rounded pills.
-  - **Minimal**: no boxes. The Rajdhani font with a soft shadow, thin line bars, the speed's rev
-    lights as round dots, the delta in its colour over a thin line, and a short yellow line under
-    a banner's text. Its sections keep their **Tint** option.
+    font, rounded pill bars, a dot of the compound's colour for a tire, and banners as rounded
+    pills. The **Delta bar** is a card: your running lap at the left and the delta at the right
+    (in JetBrains Mono), the bar across the middle, and your last and best lap below, in the
+    colours **Current lap** and **My laps** give them. Set to Cockpit, the delta bar's box grows
+    tall enough for the card (a box shorter than about a third of its width shows only the delta
+    and the bar).
+  - **Minimal**: no boxes. The Rajdhani font with a soft shadow, thin line bars, the delta in its
+    colour over a thin line, and a short yellow line under a banner's text. **Car status** has
+    each name at the left and its value at the right in its colour, the thin bar under them and
+    what follows the value (laps, damage, fuel to spare) below at the right. **Speed and pedals**
+    has its rev lights as round dots above the gear (with **Gear and revs** on), the unit in
+    capitals, and thin pedal and steering bars. Its sections keep their **Tint** option.
+
+  A style only changes how a section looks: every section shows what it shows in Classic, with
+  the same options, colours (lap colours, colour-blind friendly and Legacy colours), columns, text
+  sizes, line spacing, groups and presets. **Mid text** on Car status keeps its rows centred as in
+  Classic, in the Minimal look.
 
   A style draws its box always, in move mode too, so a section's **Tint** does nothing in
   Broadcast and Cockpit, and such a section is never under a group's tint. The radar, the compass

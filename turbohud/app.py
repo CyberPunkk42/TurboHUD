@@ -741,6 +741,7 @@ def run(args, folder):
         text_box,
     )
     from turbohud.core.hud import players_section as nearby_section
+    from turbohud.core.styles import card_height, card_rows
     from turbohud.hud.painter import (
         cached_images,
         load_font_files,
@@ -1101,6 +1102,8 @@ def run(args, folder):
         place = (saved.x, saved.y, saved.width, saved.height) if saved else defaults[name]
         window.own_style = saved.style if saved else None  # its HUD style (core.styles); None: global
         window.hud_style = settings.hud_style
+        # Before its box is fitted: with Mid text a layout may keep its rows as they come (styles.layout_of).
+        window.text_centred = saved.text_centred if saved else False
         if is_text_section(window.section):
             window.own_font = saved.font if saved else None
             window.font = window.own_font or settings.font_size
@@ -1119,7 +1122,7 @@ def run(args, folder):
             # A snug section (the standings) is as wide as its columns need, no more: its columns
             # sit after the names whatever the box's width, so more would only be empty room.
             snug = window.section.snug
-            place = text_box(window.section, place, window.font, window.measure, window.ink, not snug, True)
+            place = text_box(window.laid, place, window.font, window.measure, window.ink, not snug, True)
         place = fit_on_screens(place, screens)
         window.setGeometry(*place)
         window.backdrop = saved.tint if saved else default_tint(window.section, settings.backdrop)
@@ -1766,7 +1769,7 @@ def run(args, folder):
         if window is not None:
             with_nearby(window)
             place = text_box(
-                window.section,
+                window.laid,
                 tuple(window.placement()),
                 window.font,
                 window.measure,
@@ -1976,8 +1979,12 @@ def run(args, folder):
 
     @undoable
     def set_text_centred(name, centred):
-        windows[name].text_centred = centred
-        windows[name].update()
+        window = windows[name]
+        laid = window.laid
+        window.text_centred = centred
+        if window.laid != laid:  # a layout that keeps it centred (styles.layout_of): its box fitted to it
+            resize_sections({name: fitted(window)})
+        window.update()
         save()
         log.info('section %s: text %s', name, 'in the middle' if centred else 'at the left')
 
@@ -2146,7 +2153,7 @@ def run(args, folder):
             window.font = font
         boxes = {
             window.section.name: text_box(
-                window.section, tuple(window.placement()), font, window.measure, window.ink, keep_width=False
+                window.laid, tuple(window.placement()), font, window.measure, window.ink, keep_width=False
             )
             for window in members
         }
@@ -2222,6 +2229,7 @@ def run(args, folder):
             window.hud_style = name
         following = {n: w for n, w in text_windows().items() if w.own_style is None}
         resize_sections({n: fitted(w) for n, w in following.items()})
+        card_room()
         for window in windows.values():
             window.update()
 
@@ -2235,8 +2243,20 @@ def run(args, folder):
             resize_sections({name: fitted(window)})
         else:
             save()
+        card_room()
         window.update()
         log.info('section %s: style %s', name, style or 'global')
+
+    def card_room():
+        """The delta bar in the Cockpit style made tall enough for its whole card (styles.card_height):
+        the running lap, the delta, the bar, the last and best lap. Its width and a taller box stay."""
+        window = windows.get('deltabar')
+        if window is None or window.style.name != 'cockpit':
+            return
+        x, y, width, height = window.placement()
+        taller = card_height(width, height)
+        if taller != height:
+            resize_sections({'deltabar': (x, y, width, taller)})
 
     @undoable
     def all_global_style():
@@ -2300,7 +2320,7 @@ def run(args, folder):
     def fitted(window, keep_width=False):
         """A text section's box at its text size, where it is now."""
         return text_box(
-            window.section, tuple(window.placement()), window.font, window.measure, window.ink, keep_width
+            window.laid, tuple(window.placement()), window.font, window.measure, window.ink, keep_width
         )
 
     def text_windows():
@@ -2374,7 +2394,7 @@ def run(args, folder):
             pending = mover.pending.get(name)
             if box is None or (pending is not None and now < pending[1]):
                 continue
-            right = text_box(window.section, box, window.font, window.measure, window.ink)
+            right = text_box(window.laid, box, window.font, window.measure, window.ink)
             off = max(abs(a - b) for a, b in zip(box[2:], right[2:]))
             # Once per size: a desktop that keeps a box a pixel or two off is left alone.
             if off > 1 and refits.get(name) != tuple(box[2:]):
@@ -2527,7 +2547,7 @@ def run(args, folder):
                 window.own_family = place.family
                 window.section = replace(window.section, spacing=place.spacing)
                 panel.set_family(name, place.family)
-                fixed = text_box(window.section, box, window.font, window.measure, window.ink)
+                fixed = text_box(window.laid, box, window.font, window.measure, window.ink)
                 if fixed != box:
                     move_window(window, fixed, settle=True)
                     mover.known[name] = fixed
@@ -3186,8 +3206,11 @@ def run(args, folder):
                 blue = None  # no frame
             elif name in BANNERS:
                 blue = None  # the banners draw no blue frame
+            rows = current.get(name, [])
+            if name == 'deltabar' and window.style.name == 'cockpit':
+                rows = card_rows(current)  # its card shows the running lap and the last and best lap
             if window.show_content(
-                current.get(name, []),
+                rows,
                 current.get('pedals'),
                 blue,
                 current.get('radar'),

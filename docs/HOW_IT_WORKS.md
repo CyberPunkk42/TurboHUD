@@ -332,6 +332,15 @@ their own: the delta bar (three layouts), the banners (`_paint_styled_banner`) a
 square and road; the radar, the compass and the blue flag are the same in every style. A panel
 style's box is its own: such a section takes no Tint and no group tint.
 
+Some sections have a layout of their own in a style (`styles.LAYOUTS`): the Minimal Car status
+and speed. A layout only rearranges the rows the race makes (`laid_out_rows`), keeping their
+colours, bars and slots, and the section's samples are laid out the same way (`laid_out`), so its
+box is sized, fitted and dragged by the layout with no code of its own: the window's `laid` is
+what it is sized and drawn by, while `section` stays the app's (gear, steering, columns, spacing
+change it as before). Other looks are painted from the rows: the Broadcast list's row lines, own
+row and class strips (`Row.own`, `Row.class_color`, set by the race), and the Cockpit delta card,
+which the app gives the Current lap's and My laps' rows (`styles.card_rows`).
+
 ## Commands from the command line (Linux, macOS)
 
 `run_turbohud.sh --toggle`, `--move`, `--lock`, `--settings`, `--preset 1` (or 2 to 5),

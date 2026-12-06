@@ -13,7 +13,10 @@ Settings.hud_style is the global style; a section's own (SectionPlace.style) win
 fonts ship in assets/fonts. Drawing is in turbohud.overlay (painter.styled); this module holds no Qt.
 """
 
-from dataclasses import dataclass
+import functools
+from dataclasses import dataclass, replace
+
+from turbohud.core.hud import Row
 
 CLASSIC = 'classic'
 
@@ -142,3 +145,162 @@ def card_track(width, height):
     side = max(inset, min(width * 0.06, 16.0))
     top = height - inset - thick
     return (side, top, width - 2 * side, thick), (inset * 0.5, max(top - inset, 1.0))
+
+
+# Layouts (asked for by the user on 2026-12-06: the sections as in the concepts, doing all they did):
+# a style may lay a section's rows out its own way. A layout only rearranges the rows the race makes, in
+# their colours, with their bars and options, so the section shows and does what it does in Classic.
+# The section's samples are laid out the same way (laid_out), so its box is sized for the layout.
+MINIMAL_STATUS = 'minimal-status'  # Car status: the name and value on a line, its thin bar, the note below
+MINIMAL_SPEED = 'minimal-speed'  # the speed: the rev lights as dots above the gear
+LAYOUTS = {('minimal', 'carstatus'): MINIMAL_STATUS, ('minimal', 'speed'): MINIMAL_SPEED}
+
+
+CENTRED_AS_THEY_COME = (MINIMAL_STATUS,)  # with Mid text on, these keep their rows as they come
+
+
+def layout_of(style_name, section_name, centred=False):
+    """The layout a section is laid out in by a style: one of LAYOUTS, or '' as its rows come. With
+    `centred` (its Mid text), a layout whose rows span the box (the Minimal Car status, a name at the
+    left and its value at the right) keeps the rows as they come, so Mid text centres them as before."""
+    layout = LAYOUTS.get((style_name, section_name), '')
+    return '' if centred and layout in CENTRED_AS_THEY_COME else layout
+
+
+def laid_out_rows(rows, layout):
+    """`rows` (a section's, as the race makes them) laid out in `layout`."""
+    if layout == MINIMAL_STATUS:
+        return [laid for row in rows for laid in _status_rows(row)]
+    if layout == MINIMAL_SPEED:
+        return _speed_rows(rows)
+    return list(rows)
+
+
+@functools.lru_cache(maxsize=128)
+def laid_out(section, layout):
+    """`section` with its samples laid out in `layout`, and the layout named in it: what its box is
+    sized and drawn by. The section itself (the app's) is left as it is."""
+    if not layout:
+        return section
+    samples = tuple(tuple(laid_out_rows(sample, layout)) for sample in section.samples)
+    if layout == MINIMAL_SPEED:
+        # Its rev lights sit above the gear (in the row _speed_rows puts there), not below the text.
+        return replace(section, samples=samples, level=False, layout=layout)
+    return replace(section, samples=samples, layout=layout)
+
+
+def _status_rows(row):
+    """A Car status row in the Minimal layout: its name (upper case) at the left and its value at the
+    right in the row's colour, its bar under them, then what follows the value (laps, the damage) at
+    the right, smaller, in its own colour. 'Health 78%' + '  less downforce' -> 'HEALTH ... 78%' and
+    'less downforce'."""
+    name, _space, rest = row.text.partition(' ')
+    value, _gap, after = rest.partition('  ')
+    note = (after + row.tail).strip()
+    head = replace(
+        row,
+        text=name.upper(),
+        color='text',
+        tail='',
+        right=value.strip(),
+        right_color=row.color,
+    )
+    if not note:
+        return [head]
+    colour = row.tail_color if row.tail else row.color
+    return [head, Row('', 'small', right=note, right_color=colour)]
+
+
+SPEED_DOTS_ROW = Row(' ', 'small', centred=True)  # the room for the Minimal speed's rev lights
+
+
+def _speed_rows(rows):
+    """The speed in the Minimal layout: with the gear (the Gear and revs option), room for the rev
+    lights above it; the unit in capitals. Without the gear: the speed alone, as in Classic."""
+    rows = [replace(row, tail=row.tail.upper()) if row.tail else row for row in rows]
+    if len(rows) > 1 and rows[0].style == 'big':  # the gear, above the speed
+        return [SPEED_DOTS_ROW, *rows]
+    return rows
+
+
+def row_bands(lines, cap_height):
+    """[(top, bottom)] of each line's band, for the Broadcast style's row lines and marks: from
+    halfway up the gap above it to halfway down the gap below. `cap_height(size)` gives a capital's
+    height. Each line needs .baseline and .size (hud.hud_lines)."""
+    bands = []
+    for index, line in enumerate(lines):
+        top_of = line.baseline - cap_height(line.size)
+        if index:
+            above = lines[index - 1]
+            top = (above.baseline + top_of) / 2
+        else:
+            top = top_of - line.size * 0.35
+        if index + 1 < len(lines):
+            below = lines[index + 1]
+            bottom = (line.baseline + below.baseline - cap_height(below.size)) / 2
+        else:
+            bottom = line.baseline + line.size * 0.35
+        bands.append((top, bottom))
+    return bands
+
+
+CARD_FULL_LEAST = 56  # a Cockpit delta bar this tall (pixels) or more shows the whole card
+CARD_SHARE = 0.3  # the box's height for the whole card, as a share of its width (the app sizes it so)
+
+
+@dataclass(frozen=True)
+class CardLayout:
+    """Where the Cockpit delta card's parts go, in a box from (0, 0)."""
+
+    left: float  # the text's left edge; the right edge is as far in from the right
+    top_size: int  # the running lap and the delta: their text size ...
+    top_baseline: float  # ... and baseline
+    track: tuple  # the bar's track (x, y, width, height)
+    bottom_size: int  # the last and best lap: their text size ...
+    bottom_baseline: float  # ... and baseline
+
+
+def card_layout(width, height):
+    """The Cockpit delta card in a box `width` x `height`: the running lap at the left and the delta at
+    the right on top, the bar across the middle, the last and best lap below."""
+    pad = max(6.0, height * 0.12)
+    side = max(pad, min(width * 0.05, 16.0))
+    top_size = max(8, round(height * 0.28))
+    thick = max(4.0, height * 0.075)
+    bottom_size = max(7, round(height * 0.16))
+    return CardLayout(
+        left=side,
+        top_size=top_size,
+        top_baseline=pad + top_size * 0.75,
+        track=(side, height * 0.52, width - 2 * side, thick),
+        bottom_size=bottom_size,
+        bottom_baseline=height - pad,
+    )
+
+
+def card_parts(rows):
+    """The Cockpit delta card's texts from the Current lap's and My laps' rows (as the race makes them):
+    (running lap, [(label, value, colour), (label, value, colour)] for the last and best lap). Either may
+    be missing (None, or fewer pairs); colours are the rows' own, so the lap colours stay."""
+    lap, pairs = None, []
+    for row in rows:
+        if row.style == 'big' and lap is None:
+            lap = (row.text, row.color)
+        elif row.style == 'medium':
+            for text, colour in ((row.text, row.color), (row.tail, row.tail_color)):
+                label, _space, value = text.strip().partition(' ')
+                if label:
+                    pairs.append((label, value, colour))
+    return lap, pairs[:2]
+
+
+def card_rows(contents):
+    """The rows the Cockpit delta card shows besides the delta, from the sections' contents
+    ({section: rows}): the Current lap's and My laps', as those sections have them."""
+    return [*contents.get('current', []), *contents.get('times', [])]
+
+
+def card_height(width, height):
+    """The delta bar's height for the whole Cockpit card in a box `width` wide: at least CARD_SHARE of
+    its width; taller ones stay."""
+    return max(height, round(width * CARD_SHARE))

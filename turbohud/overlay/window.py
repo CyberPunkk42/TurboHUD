@@ -108,10 +108,16 @@ from turbohud.core.race import (
 from turbohud.core.settings import GROUPS
 from turbohud.core.styles import (
     CLASSIC,
+    MINIMAL_SPEED,
     SHADOW_OUTLINE,
+    SPEED_DOTS_ROW,
     STYLE_TIPS,
     STYLES,
     has_heading,
+    laid_out,
+    laid_out_rows,
+    layout_of,
+    row_bands,
     section_family,
     style_of,
 )
@@ -127,6 +133,7 @@ from turbohud.hud.painter import (
     draw_delta_bar,
     draw_hud,
     draw_level,
+    draw_rev_dots,
     draw_sectors,
     draw_steer,
     measures,
@@ -158,6 +165,8 @@ CHECKER_ROWS = 4  # the race winner's checkered flag: squares down each end of t
 CHECKER_LIGHT, CHECKER_DARK = '#f2f2f2', '#111111'
 BLUE_FRAME_EDGE = 3  # the blue frame's top and bottom on the yellow box, in pixels at scale 1
 BACKDROP = (0, 0, 0, 40)  # the light tint behind a section's text (option), RGBA
+OWN_ROW = (255, 210, 63, 42)  # the Broadcast list's own row: the accent's yellow, faint
+ROW_LINE = (255, 255, 255, 16)  # the faint line between the rows of a Broadcast list
 BANNER_BLOCK = 0.14  # the Broadcast banner's accent block at its left, as a share of its height
 BANNER_PANEL_ALPHA = 230  # the Cockpit banner's pill: nearly solid, as it sits over the road
 MAP_STYLE_ROAD = {'cockpit': (201, 211, 224, 205), 'minimal': (255, 255, 255, 230)}  # no dark edge
@@ -518,6 +527,12 @@ class SectionWindow(QWidget):
         return style_of(self.own_style, self.hud_style)
 
     @property
+    def laid(self):
+        """Its section as its HUD style lays it out (core.styles.laid_out): what its box is sized and
+        drawn by. `section` stays the app's, as the race and the options make it."""
+        return laid_out(self.section, layout_of(self.style.name, self.section.name, self.text_centred))
+
+    @property
     def family(self):
         """The font it is drawn and measured in: its own, else its style's, else None (the global one)."""
         return section_family(self.own_family, self.style)
@@ -781,11 +796,11 @@ class SectionWindow(QWidget):
         x, y, width, height = resized(box, edges, dx, dy, (1, 1))
         corner = len(edges) == 2
         if corner:
-            font = font_for_height(self.section, height, self.ink)
+            font = font_for_height(self.laid, height, self.ink)
             if font != self.font:
                 self.font = self.own_font = font
         fitted = text_box(
-            self.section, (x, y, width, height), self.font, self.measure, self.ink, keep_height=not corner
+            self.laid, (x, y, width, height), self.font, self.measure, self.ink, keep_height=not corner
         )
         if 'top' in edges:  # the bottom edge stays put
             fitted = (fitted[0], box[1] + box[3] - fitted[3], *fitted[2:])
@@ -871,12 +886,15 @@ class SectionWindow(QWidget):
         if self.section.bar:
             self._paint_bar(painter)
             return
-        rows = self.rows
+        # Its rows laid out as its HUD style lays this section out (core.styles.laid_out): the same rows, in
+        # their colours and with their bars, only placed otherwise; its samples too, which size its box.
+        section = self.laid
+        rows = laid_out_rows(self.rows, section.layout) if self.rows else self.rows
         if not self.locked:
             painter.setPen(QPen(QColor(*BORDER), 2))
             painter.setBrush(QColor(*TINT))
             painter.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 8, 8)
-            rows = rows or list(self.section.samples[0])  # something to place, also before a race
+            rows = rows or list(section.samples[0])  # something to place, also before a race
         if self.legacy:  # TSU's colour for each value's bar (hud.LEGACY_BARS), in Car status
             rows = [
                 replace(row, level=legacy_bar(row.level, row.level[2])) if len(row.level) > 2 else row
@@ -884,16 +902,16 @@ class SectionWindow(QWidget):
             ]
         painter.save()  # the race leader banner fades as a whole: restored at the end
         winner = False
-        if self.section.banner and self.locked and self.banner is not None:
+        if section.banner and self.locked and self.banner is not None:
             winner = self.banner.winner
-        elif self.section.banner and not self.locked and self.preview_winner:
+        elif section.banner and not self.locked and self.preview_winner:
             # Move mode, with the panel's 🏁 on: the winner's banner, to see and place it (2026-11-17).
             winner = True
             rows = [replace(row, text=row.text.replace(NEW_LEADER, WINNER, 1)) for row in rows]
         # After the text: the winner's checkered flag. Only with the flag: kept for every banner, it
         # put a new leader's text that far left of the middle (reported by the user on 2026-11-17).
-        inset = end_room(self.section, self.height()) if winner else 0
-        bars = pedal_space(self.theme.scale) if self.section.pedals else 0
+        inset = end_room(section, self.height()) if winner else 0
+        bars = pedal_space(self.theme.scale) if section.pedals else 0
         if self.font is not None:
             # Its text size, whatever the box (text_box fits it); only a live text wider than the box
             # is drawn smaller, to fit.
@@ -902,12 +920,12 @@ class SectionWindow(QWidget):
                 font_scale(self.font),
                 self.width() - 2 * inset,
                 text_width,
-                self.section.spacing,
-                self.section.pedals,
+                section.spacing,
+                section.pedals,
             )
         else:
             scale = drawn_scale(
-                self.section,
+                section,
                 (self.width(), self.height()),
                 rows,
                 self.base[1],
@@ -916,36 +934,31 @@ class SectionWindow(QWidget):
                 text_width,
             )
         left = 0
-        down = content_shift(self.section, self.height(), scale, text_ink)
+        down = content_shift(section, self.height(), scale, text_ink)
         style = self.style
-        if self.section.background and rows:  # its own colour, also in move mode, to see it
-            if (
-                self.section.banner
-                and winner
-                and style.name == CLASSIC
-                and self._paint_winner(painter, inset)
-            ):
+        if section.background and rows:  # its own colour, also in move mode, to see it
+            if section.banner and winner and style.name == CLASSIC and self._paint_winner(painter, inset):
                 pass  # the user's picture: black, the checkered flag at the right end
-            elif self.section.banner:
+            elif section.banner:
                 self._paint_shade(painter)
                 if winner:
                     self._paint_checkers(painter, inset)  # where the picture is missing
             else:
-                self._paint_backdrop(painter, self.section.background)
-            if self.opacity is not None and not self.section.banner:
+                self._paint_backdrop(painter, section.background)
+            if self.opacity is not None and not section.banner:
                 self._paint_blue_frame(painter, scale)  # the blue flag too (turbohud.core.flagstack)
         elif style.panel and rows:  # a HUD style's panel: always, also in move mode, to see it
-            self._paint_panel(painter, tint_height(self.section, rows, self.height(), scale, text_ink))
+            self._paint_panel(painter, tint_height(section, rows, self.height(), scale, text_ink))
             if style.header and has_heading(rows):
                 self._paint_header(painter, rows, scale, down)
                 heading = rows[0]  # white on the strip, its accent colour would not read there
                 rows = [replace(heading, color='text', middle_color='text', right_color='text'), *rows[1:]]
+            if style.name == 'broadcast':
+                self._paint_row_marks(painter, rows, scale, down)
         elif self.locked and self.backdrop and rows and own_tint:
             # Car status: to just below its last row where the event has fewer (Section.tint_to_rows).
-            self._paint_backdrop(
-                painter, height=tint_height(self.section, rows, self.height(), scale, text_ink)
-            )
-        if self.section.pedals and rows:  # no bars without a speed (menu, no game)
+            self._paint_backdrop(painter, height=tint_height(section, rows, self.height(), scale, text_ink))
+        if section.pedals and rows:  # no bars without a speed (menu, no game)
             throttle, brake = self.pedals or (None, None)
             draw_bars(painter, pedal_bars(self.width(), self.height(), scale, throttle, brake))
             # The bars keep to the window's edges however small the text gets.
@@ -956,22 +969,22 @@ class SectionWindow(QWidget):
                 text_width,
                 cap_height,
                 pedal_space(scale) // 2,
-                self.section.spacing,
+                section.spacing,
             )
-            if not self.section.level and not self.section.steer:
+            if not section.level and not section.steer:
                 down = centred_down  # with the rev lights or steering below, those are centred with the text
         painter.translate(0, down)
-        centre = self.text_centred and text_can_centre(self.section)
+        centre = self.text_centred and text_can_centre(section)
         theme = self.theme
         if style.text == 'shadow':  # the Minimal style: a faint edge, softer than the outline
             theme = dataclasses.replace(theme, outline_color=SHADOW_OUTLINE)
-        elif (self.section.background or style.text == 'plain') and rows:
+        elif (section.background or style.text == 'plain') and rows:
             # On a solid box the text needs no dark edge: on the yellow flag it smudged the letters.
             theme = dataclasses.replace(theme, outline_color='#00000000')
         # The usual content's columns are made room for too, so they stay put (draw_hud).
-        spacing = self.section.spacing
-        reserve = hud_lines(steady_rows(self.section.samples[0]), scale, spacing) if self.rows else ()
-        if self.section.pedals:
+        spacing = section.spacing
+        reserve = hud_lines(steady_rows(section.samples[0]), scale, spacing) if self.rows else ()
+        if section.pedals:
             # Between the pedal bars every line in the middle of the box, each measured with its digits
             # as zeros: the gear above the speed, and the speed in its slot, stay put (asked for by the
             # user on 2026-11-13).
@@ -985,27 +998,29 @@ class SectionWindow(QWidget):
             self.width() - left - inset,
             centre,
             reserve,
-            snug=self.section.snug,
+            snug=section.snug,
         )
         for bar in row_bars(hud_lines(rows, scale, spacing), self.width() - inset, scale):
             draw_level(painter, bar)  # Car status: a bar under each of its rows
-        if self.section.level and rows:
+        if section.layout == MINIMAL_SPEED and rows and rows[0] is SPEED_DOTS_ROW:
+            self._paint_rev_dots(painter, rows, scale)
+        if section.level and rows:
             sample = (
                 SECTORS_SAMPLE
-                if self.section.sectors
+                if section.sectors
                 else REVS_SAMPLE
-                if self.section.name == 'speed'
+                if section.name == 'speed'
                 else LEVEL_SAMPLE
             )
             level = self.level or (None if self.locked else sample)
             if self.legacy and level is not None and not isinstance(level, Sectors):
-                level = legacy_bar(level, self.section.name)  # TSU's colour for fuel, tires or health
-            if self.section.sectors and not self.sector_bars:
+                level = legacy_bar(level, section.name)  # TSU's colour for fuel, tires or health
+            if section.sectors and not self.sector_bars:
                 level = None  # turned off: the room stays, so the text keeps its size
             if level is not None:
-                content_height = content_size(rows, scale, text_width, self.section.spacing)[1]
+                content_height = content_size(rows, scale, text_width, section.spacing)[1]
                 # Between the pedal bars where the section has them (the speed's rev lights).
-                inner = pedal_space(scale) // 2 if self.section.pedals else 0
+                inner = pedal_space(scale) // 2 if section.pedals else 0
                 painter.translate(inner, 0)
                 if isinstance(level, Sectors):
                     count = len(level.colours)
@@ -1013,14 +1028,14 @@ class SectionWindow(QWidget):
                     draw_sectors(painter, bars, level.colours)
                 else:
                     bar = level_bar(self.width() - 2 * inner, content_height, scale, *level)
-                    draw_level(painter, bar, revs=self.section.name == 'speed')
+                    draw_level(painter, bar, revs=section.name == 'speed')
                 painter.translate(-inner, 0)
-        if self.section.steer and rows:
+        if section.steer and rows:
             # Below the speed and its rev lights, between the pedal bars (asked for by the user on
             # 2026-11-28): the marker in the middle going straight, at an end at full lock.
-            inner = pedal_space(scale) // 2 if self.section.pedals else 0
+            inner = pedal_space(scale) // 2 if section.pedals else 0
             steering = self.steering if self.locked or self.steering is not None else STEER_SAMPLE
-            top = steer_top(self.section, scale, text_ink)
+            top = steer_top(section, scale, text_ink)
             painter.translate(inner, 0)
             draw_steer(painter, steer_bar(self.width() - 2 * inner, top, scale, steering))
             painter.translate(-inner, 0)
@@ -1094,6 +1109,41 @@ class SectionWindow(QWidget):
         painter.save()
         painter.setClipPath(outline)
         painter.fillRect(QRectF(0, 0, self.width(), min(bottom, self.height())), QColor(style.accent))
+        painter.restore()
+
+    def _paint_rev_dots(self, painter, rows, scale):
+        """The Minimal speed's rev lights: round lights in the row above the gear (styles.SPEED_DOTS_ROW),
+        across the gear's width and more, between the pedal bars. In move mode a sample."""
+        level = self.level if self.locked or self.level is not None else REVS_SAMPLE
+        if not isinstance(level, Sectors):
+            return
+        line, gear = hud_lines(rows, scale, self.section.spacing)[:2]
+        inner = pedal_space(scale) // 2 if self.section.pedals else 0
+        room = self.width() - 2 * inner
+        span = min(room * 0.8, max(text_advance('0', gear.size) * 3.2, len(level.colours) * line.size * 0.9))
+        top = line.baseline - cap_height(line.size)
+        draw_rev_dots(
+            painter, QRectF((self.width() - span) / 2, top, span, cap_height(line.size)), level.colours
+        )
+
+    def _paint_row_marks(self, painter, rows, scale, down):
+        """The Broadcast style's marks on a list: a faint line between its rows, the player's own row
+        lit, and each driver's class colour as a strip at the left (Row.own, Row.class_color)."""
+        if len(rows) < 3:
+            return
+        lines = hud_lines(rows, scale, self.section.spacing)
+        bands = row_bands(lines, cap_height)
+        strip = max(3.0, 4 * scale)
+        painter.save()
+        painter.setPen(Qt.NoPen)
+        for index, (row, (top, bottom)) in enumerate(zip(rows, bands)):
+            top, bottom = top + down, bottom + down
+            if row.own:
+                painter.fillRect(QRectF(0, top, self.width(), bottom - top), QColor(*OWN_ROW))
+            if row.class_color:
+                painter.fillRect(QRectF(0, top, strip, bottom - top), QColor(shaded(row.class_color)))
+            if index:
+                painter.fillRect(QRectF(0, top, self.width(), 1), QColor(*ROW_LINE))
         painter.restore()
 
     def _paint_shade(self, painter):
@@ -1577,7 +1627,11 @@ class SectionWindow(QWidget):
             view = DELTA_BAR_SAMPLE
         if view is None:
             return
-        draw_delta_bar(painter, self.width(), self.height(), view.fill, view.trend, view.text, self.theme)
+        # Cockpit's card shows the running lap and the last and best lap too: the Current lap's and My
+        # laps' rows, which the app gives it as its rows (in Classic it has none).
+        draw_delta_bar(
+            painter, self.width(), self.height(), view.fill, view.trend, view.text, self.theme, self.rows
+        )
         if not self.locked:
             painter.setPen(QPen(QColor(*BORDER), 2))
             painter.setBrush(Qt.NoBrush)
