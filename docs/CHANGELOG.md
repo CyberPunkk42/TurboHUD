@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Broadcast bottom bar (`feature/broadcast-bottom-bar`, built on `feature/minimal-speed-row`), the last of
+  the concepts' pieces the user asked for: in the Broadcast style **Speed and pedals** is the TV bottom bar, one slab
+  with faint lines between CURRENT and the running lap, VS BEST and the delta on a block in its colour ("-" before a
+  best lap), the gear in the accent (red near the shift as in Classic) with the speed and unit beside it under the rev
+  lights as segments, and THR and BRK as bars across; steering below. The app hands it the Current lap's and Delta's
+  rows (`styles.speed_with_lap(delta=True)`); geometry `hud.bar_box`, drawing `painter.draw_bar`; no row lines across
+  it. Guide, HOW_IT_WORKS and RESUME updated. Tests: the rows and colours, no-best delta, the options kept, the box's
+  size and text size, the block, lights and throttle drawn; rendered with and without gear and steering.
 - 2026-12-06: Minimal speed side by side (`feature/minimal-speed-row`), the second of the concepts' pieces the user
   asked for: in the Minimal style **Speed and pedals** is laid out as in the concept, the speed under its unit at the
   left, the gear under its rev lights (dots) in the middle, and the running lap under LAP at the right (the app gives

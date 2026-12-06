@@ -110,11 +110,12 @@ class LayoutTests(unittest.TestCase):
     def test_which_sections_a_style_lays_out(self):
         self.assertEqual(styles.layout_of('minimal', 'carstatus'), styles.MINIMAL_STATUS)
         self.assertEqual(styles.layout_of('minimal', 'speed'), styles.MINIMAL_SPEED)
-        for style, name in (('classic', 'carstatus'), ('broadcast', 'speed'), ('minimal', 'laptimes')):
+        for style, name in (('classic', 'carstatus'), ('broadcast', 'times'), ('minimal', 'laptimes')):
             self.assertEqual(styles.layout_of(style, name), '')
         # With Mid text, Car status centred as before; the speed is centred in any layout.
         self.assertEqual(styles.layout_of('minimal', 'carstatus', centred=True), '')
         self.assertEqual(styles.layout_of('minimal', 'speed', centred=True), styles.MINIMAL_SPEED)
+        self.assertEqual(styles.layout_of('broadcast', 'speed', centred=True), styles.BROADCAST_BAR)
 
     def test_the_apps_section_is_left_as_it_is(self):
         section = self.section('carstatus')
@@ -189,6 +190,51 @@ class LayoutTests(unittest.TestCase):
         self.assertTrue(laid_section.pedals and laid_section.steer)  # pedal bars and steering stay
         self.assertFalse(laid_section.level)  # its lights above the gear, no room for them below
         self.assertEqual(set(speed_parts(laid_section.samples[0])), {'gear', 'speed', 'lap'})
+
+    def test_broadcast_bar_takes_the_lap_and_the_delta_and_keeps_each_colour(self):
+        from turbohud.core.hud import BAR_DELTA_SLOT, Row, speed_parts, speed_section
+
+        self.assertEqual(styles.layout_of('broadcast', 'speed'), styles.BROADCAST_BAR)
+        gear = Row('5', 'big', 'behind')
+        speed = Row('154', 'medium', 'lift', tail=' km/h', tail_color='lift', slot='000')
+        lap = Row('1:18.4', 'big', 'accent')
+        delta = Row('−0.42', 'medium', 'ahead', tail=' vs best', tail_color='ahead', slot='+00.00')
+        contents = {'speed': [gear, speed], 'current': [lap], 'delta': [delta]}
+        parts = speed_parts(
+            styles.laid_out_rows(styles.speed_with_lap(contents, delta=True), styles.BROADCAST_BAR)
+        )
+        self.assertEqual(parts['gear'], gear)
+        self.assertEqual((parts['speed'].text, parts['speed'].tail), ('154', ' KM/H'))
+        self.assertEqual((parts['lap'].text, parts['lap'].color), ('1:18.4', 'accent'))
+        self.assertEqual(
+            (parts['delta'].text, parts['delta'].color, parts['delta'].tail), ('−0.42', 'ahead', '')
+        )
+        none_yet = styles.speed_with_lap({**contents, 'delta': [Row('vs best  -', 'medium')]}, delta=True)
+        self.assertEqual(
+            speed_parts(none_yet)['delta'], Row('-', 'big', slot=BAR_DELTA_SLOT)
+        )  # no best lap yet
+        self.assertNotIn('delta', speed_parts(styles.speed_with_lap(contents)))  # Minimal: no delta
+        laid = styles.laid_out(speed_section(self.section('speed'), True, True), styles.BROADCAST_BAR)
+        self.assertTrue(laid.pedals and laid.steer)
+        self.assertFalse(laid.level)
+        self.assertEqual(set(speed_parts(laid.samples[0])), {'gear', 'speed', 'lap', 'delta'})
+
+    def test_broadcast_bar_box_is_wide_and_takes_a_text_size(self):
+        from turbohud.core.hud import font_for_height, speed_section, text_box
+
+        def measure(text, size):
+            return len(text) * size * 0.6
+
+        def ink(text, size):
+            return size * 0.75, size * 0.2
+
+        for gear, steer in ((True, True), (True, False), (False, False)):
+            section = styles.laid_out(speed_section(self.section('speed'), gear, steer), styles.BROADCAST_BAR)
+            small = text_box(section, (0, 0, 0, 0), 14, measure, ink)
+            big = text_box(section, (0, 0, 0, 0), 28, measure, ink)
+            self.assertGreater(small[2], 4 * small[3])
+            self.assertGreater(big[2], small[2])
+            self.assertEqual(font_for_height(section, big[3], ink), 28, (gear, steer))
 
     def test_minimal_speed_box_is_wide_not_tall_and_takes_a_text_size(self):
         from turbohud.core.hud import font_for_height, speed_section, text_box
@@ -566,6 +612,40 @@ class DrawnStyleTests(unittest.TestCase):
         self.assertTrue(ink(image.width() * 0.1, third, *bottom, white))  # the speed at the left
         self.assertTrue(ink(third, 2 * third, *bottom, white))  # the gear in the middle
         self.assertTrue(ink(2 * third, image.width() * 0.95, *bottom, white))  # the lap at the right
+
+    def test_the_broadcast_bar_draws_the_delta_block_the_lights_and_the_pedals(self):
+        from turbohud.core.hud import Row, Sectors, speed_section, text_box
+
+        window = self.window('speed', own='broadcast')
+        window.section = speed_section(window.section, True)
+        window.font = 20
+        window.setGeometry(*text_box(window.laid, (0, 0, 0, 0), 20, window.measure, window.ink))
+        window.set_locked(True)
+        contents = {
+            'speed': [Row('5', 'big'), Row('154', 'medium', tail=' km/h', slot='000')],
+            'current': [Row('1:18.4', 'big')],
+            'delta': [Row('+1.54', 'medium', 'behind', tail=' vs best', tail_color='behind', slot='+00.00')],
+        }
+        window.show_content(
+            styles.speed_with_lap(contents, delta=True),
+            (1.0, 0.0),
+            level=Sectors(('#5ee07a',) * 4 + (None,) * 6),
+        )
+        image = self.image(window)
+        self.assertGreater(window.width(), 4 * window.height())
+
+        def found(left, right, test):
+            return any(
+                test(image.pixelColor(x, y))
+                for x in range(int(left * image.width()), int(right * image.width()))
+                for y in range(image.height())
+            )
+
+        red = lambda c: c.red() > 220 and c.green() < 130 and c.blue() < 130
+        green = lambda c: c.green() > 180 and c.red() < 140 and c.blue() < 160
+        self.assertTrue(found(0.2, 0.55, red))  # the delta's block, red when behind
+        self.assertTrue(found(0.5, 0.8, green))  # the rev lights beside the gear
+        self.assertTrue(found(0.75, 1.0, green))  # full throttle
 
     def test_a_panel_ends_where_the_standings_columns_end_without_classes_or_tags(self):
         from dataclasses import replace

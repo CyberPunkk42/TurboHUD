@@ -983,6 +983,8 @@ def base_size(section, scale, measure):
         return gauges_size(section.samples[0], scale, measure, section.layout == GAUGES_STACKED)
     if section.layout == SPEED_ROW_LAYOUT:
         return speed_row_size(section, scale, measure)
+    if section.layout == BAR_LAYOUT:
+        return bar_size(section, scale, measure)
     if section.bar:
         return round(section.bar[0] * scale), round(section.bar[1] * scale)
     sizes = [content_size(rows, scale, measure, section.spacing) for rows in section.samples]
@@ -1161,11 +1163,14 @@ class SpeedRowBox:
 
 
 def speed_parts(rows):
-    """{'gear': row, 'speed': row, 'lap': row} of the Minimal speed's rows (each where there is one)."""
+    """{'gear': row, 'speed': row, 'lap': row, 'delta': row} of the Minimal speed's or the Broadcast bar's
+    rows (each where there is one)."""
     parts = {}
     for row in rows:
         if row.slot == LAP_SLOT:
             parts['lap'] = row
+        elif row.slot == BAR_DELTA_SLOT:
+            parts['delta'] = row
         elif row.tail.strip():
             parts['speed'] = row
         elif row.style == 'big' and 'gear' not in parts and not row.slot:
@@ -1247,6 +1252,109 @@ REV_DOTS_SHARE = (
 def speed_row_size(section, scale, measure):
     """(width, height) of the Minimal speed's box for `section` (laid out) at `scale`."""
     box = speed_row_box(section.samples[0], scale, measure, section.pedals, section.steer)
+    return round(box.width), round(box.height)
+
+
+# The Broadcast style's speed as the concept's bottom bar (asked for by the user on 2026-12-06): one slab,
+# side by side, CURRENT and the running lap, VS BEST and the delta on a block in its colour, the gear in
+# the accent with the speed and its unit beside it under the rev lights as segments, and THR and BRK as
+# bars across; the steering bar below, with Steering on. The rows as for the Minimal speed (speed_parts),
+# with the delta row marked by its slot (BAR_DELTA_SLOT).
+BAR_LAYOUT = 'broadcast-bar'
+BAR_DELTA_SLOT = '+00.00'  # the delta's row: as wide as its widest number
+BAR_LAP_LABEL = 'CURRENT'
+BAR_DELTA_LABEL = 'VS BEST'
+BAR_THROTTLE = 'THR'
+BAR_BRAKE = 'BRK'
+BAR_APART = 26  # between two columns (with a faint line in the middle), at scale 1
+BAR_BLOCK_PAD = 6  # round the delta inside its block, at scale 1
+BAR_PEDAL_LENGTH = 2.4  # a pedal bar's length, in big text sizes
+BAR_UNIT_GAP = 4  # between the speed and its unit, and the gear and the speed, at scale 1
+BAR_PAD = 9  # above and below, at scale 1
+
+
+@dataclass(frozen=True)
+class BarBox:
+    """Where the Broadcast bar's parts go, from the box's top left (bar_box). Columns: 'lap', 'delta',
+    'speed' (the gear, where there is one, then the speed) and 'pedals'."""
+
+    width: float
+    height: float
+    columns: tuple  # SpeedColumn, left to right
+    label_size: int
+    number_size: int
+    gear_size: int
+    gear_width: float  # the gear's part of the speed column; 0 without the gear
+    unit_gap: float
+    baseline: float  # every number's and the gear's
+    label_baseline: float  # the labels' and the rev lights' line (their bottom)
+    block_pad: float
+    steer_top: float
+
+
+def bar_box(rows, scale, measure, steer=False, width=None):
+    """The BarBox for `rows` (a section's sample, so the box keeps its size) at `scale`; with `width`, its
+    columns in the middle of a box that wide (else from its left)."""
+    sizes = Sizes.for_scale(scale)
+    parts = speed_parts(rows)
+    label, number = sizes.small, sizes.big
+    gear = round(sizes.big * SPEED_GEAR)
+    apart = round(BAR_APART * scale)
+    label_gap = max(1, round(SPEED_LABEL_GAP * scale))
+    block_pad = max(1, round(BAR_BLOCK_PAD * scale))
+    unit_gap = max(1, round(BAR_UNIT_GAP * scale))
+    pad = max(1, round(BAR_PAD * scale))
+
+    def steady(text, size):
+        return measure(steady_text(text), size) if text else 0
+
+    widths = []
+    if 'lap' in parts:
+        widths.append(('lap', parts['lap'], max(steady(LAP_SLOT, number), steady(BAR_LAP_LABEL, label))))
+    if 'delta' in parts:
+        block = steady(BAR_DELTA_SLOT, number) + 2 * block_pad
+        widths.append(('delta', parts['delta'], max(block, steady(BAR_DELTA_LABEL, label))))
+    gear_width = steady('0', gear) if 'gear' in parts else 0
+    if 'speed' in parts:
+        row = parts['speed']
+        speed = steady(row.slot or row.text, number) + unit_gap + steady(speed_label(row), label)
+        widths.append(('speed', row, gear_width + (unit_gap * 2 if gear_width else 0) + speed))
+        widths.append(('pedals', row, steady(BAR_BRAKE, label) + unit_gap * 2 + BAR_PEDAL_LENGTH * number))
+    content = sum(w for _kind, _row, w in widths) + apart * max(0, len(widths) - 1)
+    whole = content + 2 * sizes.margin
+    start = sizes.margin
+    if width is not None and width > whole:
+        start += (width - whole) / 2
+    columns, x = [], start
+    for kind, row, w in widths:
+        columns.append(SpeedColumn(kind, row, x, w))
+        x += w + apart
+    label_gap += block_pad  # clear of the delta's block
+    content_height = max(
+        label * CAP_SHARE + label_gap + number * CAP_SHARE, gear * CAP_SHARE if gear_width else 0
+    )
+    baseline = pad + content_height
+    steer_top = baseline + pad
+    height = baseline + pad + (steer_space(scale) + pad // 2 if steer else 0)
+    return BarBox(
+        whole,
+        round(height),
+        tuple(columns),
+        label,
+        number,
+        gear,
+        gear_width,
+        unit_gap,
+        baseline,
+        baseline - number * CAP_SHARE - label_gap,
+        block_pad,
+        steer_top,
+    )
+
+
+def bar_size(section, scale, measure):
+    """(width, height) of the Broadcast bar's box for `section` (laid out) at `scale`."""
+    box = bar_box(section.samples[0], scale, measure, section.steer)
     return round(box.width), round(box.height)
 
 
@@ -1454,6 +1562,8 @@ def tight_height(section, scale, ink):
         return gauges_height(section.samples[0], scale, section.layout == GAUGES_STACKED)
     if section.layout == SPEED_ROW_LAYOUT:
         return speed_row_size(section, scale, lambda text, size: 0)[1]  # its height needs no widths
+    if section.layout == BAR_LAYOUT:
+        return bar_size(section, scale, lambda text, size: 0)[1]
     top, bottom = ink_span(section, scale, ink)
     return round(bottom - top + 2 * max(1, round(TIGHT_PAD * scale)))
 

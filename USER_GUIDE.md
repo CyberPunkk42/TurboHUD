@@ -675,7 +675,14 @@ the colour choices, which are only here.
     Barlow Condensed font, a red strip behind a heading row (the Standings' Driver, Gap, Best),
     bars of separate blocks, a race leader banner with a red block at its left. In the
     **Standings** a faint line between the rows, your own row lit yellow, and in a race of
-    several classes each driver's class colour as a strip at the left.
+    several classes each driver's class colour as a strip at the left. **Speed and pedals** is the
+    TV bottom bar, one dark slab with a faint line between its parts: your running lap under
+    CURRENT (as the **Current lap** section shows it), the delta to your best lap under VS BEST
+    on a block in its colour (red behind, green ahead, grey even; "-" before you have a best
+    lap), the gear in red with the speed and its unit beside it under the rev lights as blocks
+    (with **Gear and revs** on; the speed alone without), and THR and BRK as bars across, filling
+    from the left; the steering bar below it with **Steering** on. Untick **Current lap** and
+    **Delta to best** if you do not want them twice.
   - **Cockpit**: like a car's dashboard. Rounded dark cards with a thin light edge, the Inter
     font, rounded pill bars, a dot of the compound's colour for a tire, and banners as rounded
     pills. **Car status** is one panel of ring gauges side by side, one for each of Health, Tires,

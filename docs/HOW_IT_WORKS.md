@@ -335,8 +335,9 @@ style's box is its own: such a section takes no Tint and no group tint.
 Some sections have a layout of their own in a style (`styles.LAYOUTS`): the Minimal Car status
 and speed, and the Cockpit Car status as one panel of ring gauges, side by side or one under
 another (`Settings.gauges_stacked`, the window's `gauges_stacked`, styles.layout_of), and the
-Minimal speed side by side with the running lap (`styles.speed_with_lap`): the layouts not made of
-rows, sized by `hud.gauges_size` and `hud.speed_row_box` (base_size and tight_height ask them). A layout only rearranges the rows the race makes (`laid_out_rows`), keeping their
+Minimal speed side by side with the running lap (`styles.speed_with_lap`), and the Broadcast speed
+as the bottom bar with the lap and the delta too: the layouts not made of rows, sized by
+`hud.gauges_size`, `hud.speed_row_box` and `hud.bar_box` (base_size and tight_height ask them). A layout only rearranges the rows the race makes (`laid_out_rows`), keeping their
 colours, bars and slots, and the section's samples are laid out the same way (`laid_out`), so its
 box is sized, fitted and dragged by the layout with no code of its own: the window's `laid` is
 what it is sized and drawn by, while `section` stays the app's (gear, steering, columns, spacing
