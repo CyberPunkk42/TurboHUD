@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-07: The gear takes the rev lights' colour (asked for by the user: in Broadcast, yellow while the revs are in
+  the yellow, as it is red in the red). `race.gear_colour` gives the colour of the last rev light lit: white with
+  green ones only, yellow with a yellow one, red with a red one (from about 85% of the bar, where it was 95%, so the
+  gear and the lights turn red together). The same in every style (Classic, Cockpit, Minimal). Tests updated.
 - 2026-12-07: Hide TSU's own HUD on the Mac (reported by the user: on the Mac TSU's HUD stayed when a race began; the
   option was Windows only). `overlay/macos.py` now presses Space for TSU with Quartz key events (`press_space`) and
   tells when TSU itself is the app in front (`tsu_in_front`, `core.front.front_is_tsu`), so the option shows on the
