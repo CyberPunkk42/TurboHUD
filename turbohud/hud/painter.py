@@ -1425,17 +1425,20 @@ BAR_BLOCK_EVEN = (255, 255, 255, 46)  # the delta's block with no gain or loss (
 
 
 def bar_gear_colour(name, text, accent):
-    """The Broadcast bar's gear colour: the text's (white) while the revs are low, the style's red accent near
-    the shift (the row's 'behind', red in Classic). It was the other way round, the accent at low revs and
-    Classic's light red near the shift, which looked white on the navy panel (reported by the user, 2026-12-06)."""
+    """The Broadcast bar's gear colour: the text's (white) while the revs are low, yellow with the yellow rev
+    lights (the row's 'lift', asked for by the user on 2026-12-07), the style's red accent near the shift (the
+    row's 'behind', red in Classic). It was the other way round, the accent at low revs and Classic's light red
+    near the shift, which looked white on the navy panel (reported by the user, 2026-12-06)."""
     if name == 'behind':
         return accent
+    if name == 'lift':
+        return LIFT_COLOR
     return name if name.startswith('#') else text
 
 
 def draw_bar(painter, box, parts, theme, accent, revs=None, pedals=(None, None)):
     """The Broadcast bottom bar (hud.BarBox `box`) on its panel: the running lap under CURRENT, the delta
-    on a block in its colour under VS BEST, the gear white and in `accent` near the shift (bar_gear_colour) with
+    on a block in its colour under VS BEST, the gear white, yellow and in `accent` near the shift (bar_gear_colour) with
     the speed and its unit beside it under the rev lights as segments (`revs`: hud.Sectors' colours), and
     THR and BRK as bars across (`pedals`: throttle, brake, 0 to 1 or None), a faint line between them.
     `parts`: hud.speed_parts of the rows shown; a column whose row is missing stays empty."""

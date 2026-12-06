@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-07: The gear takes the rev lights' colour (asked for by the user: in Broadcast, yellow while the revs are in
+  the yellow, as it is red in the red). `race.gear_colour` gives the colour of the last rev light lit: white with
+  green ones only, yellow with a yellow one, red with a red one (from about 85% of the bar, where it was 95%, so the
+  gear and the lights turn red together). The same in every style (Classic, Cockpit, Minimal). Tests updated.
 - 2026-12-07: Resizing the Standings or Nearby cars in move mode no longer snaps back (reported by the Mac tester: most
   sections went back to their width and height after a resize). Two causes found, on every system, for the boxes
   fitted to the race's rows: move mode's check every quarter second measured them by their 20 sample rows and put

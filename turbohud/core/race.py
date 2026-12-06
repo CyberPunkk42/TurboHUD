@@ -3594,7 +3594,6 @@ def _balance_text(car):
 # replay, it rose from about 0.55 to 0.9 in each gear and dropped to about 0.75 at each upshift.
 MAX_GEARS = 12  # a gear read beyond this is no gear: not read right
 REVS_LOW, REVS_TOP = 0.55, 0.9  # the pitch at the bar's start and where the sound shifts up
-REVS_SHIFT = 0.95  # share of the bar from which the gear is red: about to shift up
 # The rev bar's segments, lit one by one as the revs rise, like a GT car's or an F1 car's lights (asked
 # for by the user on 2026-11-13): green, then yellow, then red.
 REV_LIGHTS = ('#5ee07a',) * 5 + ('#ffe14d',) * 3 + ('#ff6b6b',) * 2
@@ -3605,6 +3604,14 @@ def rev_lights(share):
     colour, the rest None (unlit, grey)."""
     lit = round(min(max(share, 0.0), 1.0) * len(REV_LIGHTS))
     return tuple(colour if index < lit else None for index, colour in enumerate(REV_LIGHTS))
+
+
+def gear_colour(share):
+    """The gear's colour for a rev bar `share` full: that of the last rev light lit, so that it changes with
+    the lights (asked for by the user on 2026-12-07: yellow while the yellow lights are lit, as the red near the
+    shift was): 'text' (white) with only green ones, 'lift' (yellow), 'behind' (red)."""
+    top = next((colour for colour in reversed(rev_lights(share)) if colour), None)
+    return {REV_LIGHTS[5]: 'lift', REV_LIGHTS[-1]: 'behind'}.get(top, 'text')
 
 
 def rev_share(pitch):
@@ -3711,8 +3718,8 @@ def car_sections(car, laps_to_go=None, speed_unit='kmh'):
         sections['steering'] = car.steering  # the bar below the speed (hud.speed_section)
         sections['controller'] = car.controller  # which device TSU has active, for the app
     if car.gear is not None:
-        # The gear above the speed (hud.speed_section), red near the shift.
-        gear_color = 'behind' if rev_share(car.revs) >= REVS_SHIFT else 'text'
+        # The gear above the speed (hud.speed_section), in the colour of the rev lights lit: yellow, red near the shift.
+        gear_color = gear_colour(rev_share(car.revs))
         gear = shown_gear(car)
         sections['speed'] = [Row(gear, 'big', gear_color), *sections['speed']]
     if car.fuel_left is not None:

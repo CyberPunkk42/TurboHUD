@@ -391,6 +391,21 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual(bar_gear_colour('text', '#ffffff', '#e10600'), '#ffffff')  # low revs: white
         self.assertEqual(bar_gear_colour('', '#ffffff', '#e10600'), '#ffffff')
         self.assertEqual(bar_gear_colour('behind', '#ffffff', '#e10600'), '#e10600')  # near the shift: red
+        self.assertEqual(
+            bar_gear_colour('lift', '#ffffff', '#e10600'), '#ffe14d'
+        )  # the yellow lights' yellow
+
+    def test_the_gear_follows_the_rev_lights(self):
+        # The user (2026-12-07): the gear yellow while the revs are in the yellow, as it is red in the red.
+        from turbohud.core.race import REV_LIGHTS, gear_colour, rev_lights
+
+        self.assertEqual(gear_colour(0.0), 'text')
+        self.assertEqual(gear_colour(0.5), 'text')  # green lights only: white
+        for share in (0.6, 0.7, 0.8):
+            self.assertEqual(rev_lights(share)[5], REV_LIGHTS[5])
+            self.assertEqual(gear_colour(share), 'lift', share)  # the yellow lights lit
+        self.assertEqual(gear_colour(0.9), 'behind')  # a red light lit
+        self.assertEqual(gear_colour(1.0), 'behind')
 
     def test_minimal_speed_side_by_side_keeps_each_rows_colour_and_the_options(self):
         from turbohud.core.hud import LAP_SLOT, Row, speed_parts, speed_section
