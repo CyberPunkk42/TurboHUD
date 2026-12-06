@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Nearby cars' box as tall as its cars (reported by the user: it did not follow the cars there were,
+  in the full view nor in the short list). It was made once for its samples (the most it can show); now it is
+  refitted to the rows a race gives it, as the Standings' are (`ROW_FITTED`, `fit_standings_rows`): shorter with no
+  car ahead or behind, back to full when they are there. Test: the box with one row fewer, and back. Not yet seen
+  over TSU.
 - 2026-12-07: Keep the watched driver shown (asked for by the user: with the Standings off, as when streaming, the
   watched driver's name was gone after a few seconds): an option in Settings > Sections, on by default. The Watched
   driver banner stays at full strength for as long as the camera follows the driver and fades out once it turns away

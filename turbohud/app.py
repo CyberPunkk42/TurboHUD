@@ -105,6 +105,8 @@ WATCHED_AT_ONCE_LABEL = 'Show the watched driver at once'  # the option, in the 
 WATCHED_STAYS_LABEL = 'Keep the watched driver shown'  # the option, in the settings window
 GAUGES_STACKED_LABEL = 'Car status gauges one under another'  # the option, in the settings window
 QUIT_WITH_TSU_LABEL = 'Quit TurboHUD when TSU quits'  # the option, in the settings window's Race tab
+# The sections whose box is as tall as the rows a race gives them (fit_standings_rows), by name for the log.
+ROW_FITTED = {'laptimes': 'standings', 'players': 'nearby cars'}
 START_TSU_LABEL = 'Start TSU with TurboHUD'  # the option, in the settings window's Race tab and the installer
 START_MESSAGE_LABEL = 'Say when TurboHUD starts'  # the option, in the settings window's Race tab
 HIDE_BEHIND_LABEL = 'Hide the HUD when TSU is not in front'  # the option, in the settings window's Race tab
@@ -1906,7 +1908,9 @@ def run(args, folder):
 
     def fit_standings_rows(window, rows):
         """The Standings' box as tall as the rows it shows (hud.first_rows): 10 drivers, not the 20 its
-        samples hold (asked for by the user on 2026-12-06). Its width as it is. Without rows (between races)
+        samples hold (asked for by the user on 2026-12-06). Its width as it is. Nearby cars' too (ROW_FITTED:
+        reported by the user on 2026-12-06, its box stayed as it was with fewer cars ahead or behind, and with
+        the short list). Without rows (between races)
         the box stays; refitted when the rows' number changes, or when something else set its height (a
         preset, a column, a text size)."""
         if not rows:
@@ -1926,7 +1930,7 @@ def run(args, folder):
         window.rows_fit = (len(rows), tall)
         if tall != height:
             resize_sections({window.section.name: (x, y, width, tall)})
-            log.info('standings: its box made for %d rows', len(rows))
+            log.info('%s: its box made for %d rows', ROW_FITTED[window.section.name], len(rows))
 
     def fit_standings_room(facts):
         """The Standings' box refitted where the drivers now need other optional columns (a clan
@@ -3494,7 +3498,7 @@ def run(args, folder):
                 rows = list_with_lap(current)  # the lap and the time left on top, as in the concepts
             elif name == 'lap' and lap_in_standings(windows):
                 rows = []  # shown on top of the Standings instead (asked for by the user on 2026-12-06)
-            if name == 'laptimes':
+            if name in ROW_FITTED:
                 fit_standings_rows(window, rows)
             if window.show_content(
                 rows,
