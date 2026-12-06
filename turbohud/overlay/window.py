@@ -525,7 +525,7 @@ class SectionWindow(QWidget):
     @property
     def measure(self):
         """text_width in this section's font, for turbohud.core.hud's `measure`."""
-        return measures(self.family)[0]
+        return measures(self.family, self.style.text == 'plain')[0]
 
     @property
     def ink(self):

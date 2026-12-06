@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Plain-text styles measured without an outline (`feature/cockpit-gauges`), from the user's screenshot: the
+  Broadcast Standings' panel ended about 14 px short of its box. Boxes were measured with the dark outline Classic
+  draws round each text, which Broadcast and Cockpit (Style.text 'plain') do not draw; their sections are now measured
+  without it (`painter.measures(family, plain)`), so the box ends with the panel. Test: the panel reaches the box's edge
+  (failed before).
 - 2026-12-06: Style fonts loaded before boxes are sized (`feature/cockpit-gauges`), from the user's screenshot: the
   Broadcast Standings' box (narrow view) ran on a third past its panel. The shipped fonts were handed to Qt only when
   the font list was asked for (Settings, the move panel), at start only with a global font chosen; so a style's font

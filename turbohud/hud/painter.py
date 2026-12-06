@@ -286,10 +286,19 @@ def _rev_dots(painter, rect, fill, colour):
 
 
 @cache
-def measures(family):
+def measures(family, plain=False):
     """(text_width, text_ink) for a section in `family` (None: the global font), to hand to
     turbohud.core.hud as `measure` and `ink`. The same two each time for a family: core keeps
-    box heights by `ink`, so each font gets its own."""
+    box heights by `ink`, so each font gets its own. `plain`: its text drawn with no outline (a HUD
+    style's, Style.text 'plain'), so measured without one, or its box would end that much past its
+    panel (seen by the user on 2026-12-06)."""
+    if plain:
+        outlined, ink = measures(family)
+
+        def bare(text, size):
+            return outlined(text, size) - outline_width(size)
+
+        return bare, ink
     if family is None:
         return text_width, text_ink
 

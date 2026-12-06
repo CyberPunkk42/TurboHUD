@@ -535,7 +535,7 @@ class DrawnStyleTests(unittest.TestCase):
                 return max(x for x in range(image.width()) if image.pixelColor(x, middle).alpha() > 0)
 
             full = panel_end(list(sample))  # with classes and tags: to about the box's right edge
-            self.assertGreater(full, window.width() * 0.95, style)
+            self.assertGreaterEqual(full, window.width() - 3, style)  # plain text: no outline's room past it
             bare = panel_end([replace(row, overall='', tag='') for row in sample])  # a race without them
             self.assertLess(bare, full - 40, style)  # their room not left empty at the right
             window.show_content(list(sample)[:5])  # fewer drivers than the box holds: no panel below them
