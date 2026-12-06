@@ -17,6 +17,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   the shorter way, a shot's least, by hand, the safety checks), the setting, the arrow keys' input. Not yet seen live.
   Switched on and off also under Options in the icon's menu and by Ctrl+Shift+D (the user: a key for every system;
   Windows and Mac hotkeys, a Hyprland bind, `--director` on the command line), which widens Hyprland's keys to 9.
+  Tried in the user's AI race (build 2026.12.06.96): Right did nothing, Down turned the camera; Down and Up go one place
+  down and up the race order, so a fixed learned order went stale (the camera went round the field, up to 19 presses
+  in 2 s): it now presses towards the target in the race order, once per place between them. It also hopped between
+  battles every 12 s as they came and went: a battle shot now stays while its car still fights, up to 30 s
+  (`SHOT_BATTLE`). Reads stayed at 2.5-3.3 ms.
 - 2026-12-06: Keep the watched driver shown (asked for by the user: with the Standings off, as when streaming, the
   watched driver's name was gone after a few seconds): an option in Settings > Sections, on by default. The Watched
   driver banner stays at full strength for as long as the camera follows the driver and fades out once it turns away

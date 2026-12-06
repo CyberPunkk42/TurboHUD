@@ -905,9 +905,12 @@ the colour choices, which are only here.
   you spectate a race, TurboHUD works the camera for you, like a TV director: it turns to the closest
   battle (the highest place fought for, shown from the car attacking), and with no battle it goes
   through the field from the leader, 20 seconds on each car. Each shot lasts at least 12 seconds, so
-  the camera does not flick about. It turns the camera with TSU's own keys for the next and previous
-  car, as you would: it tries the Right arrow first and, if the camera does not move, the Down arrow,
-  and keeps the one that works (its log says which); if neither works it stops for the session. It
+  the camera does not flick about, and it stays with a battle while that car is still fighting (up to
+  30 seconds) before a battle for a higher place takes over. It turns the camera with TSU's own keys
+  for the next and previous car, as you would: it tries the Right arrow first and, if the camera does
+  not move, the Down arrow (in TSU it is Down and Up, one place down or up the race order), keeps the
+  one that works (its log says which), and presses only as often as there are places between the two
+  cars; if neither works it stops for the session. It
   presses only while you spectate (never while you drive or in a replay), only while TSU is the
   program in front and only while TSU's own HUD is hidden (**Hide TSU's own HUD** does that). Turn
   the camera yourself and it leaves it alone for 30 seconds. Switch it on and off quickly with

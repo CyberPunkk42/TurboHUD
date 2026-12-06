@@ -4,8 +4,9 @@ battles by pressing TSU's own keys for the next and previous car, as the spectat
 
 Which car: the highest battle that has lasted a moment (core.battle.Battles.held), shown from the car
 behind (the one attacking); with none, the field in race order from the leader, SHOT_QUIET seconds each.
-A shot lasts at least SHOT_MIN seconds, so the camera does not flick; a battle for a higher place than the
-one shown takes over after that, and a shot of a battle that is over ends then too.
+A shot lasts at least SHOT_MIN seconds, so the camera does not flick. A battle shot stays while its car is
+still in a battle, up to SHOT_BATTLE seconds (in the user's AI race it hopped between battles every 12 s as
+they came and went); then, or once that fight is over, the highest battle takes over.
 
 How: TSU's keys for the next car are not known for certain (the user believed the arrow keys, left and
 right or up and down; in their AI race on 2026-12-06 it was Down, and it goes one place down the race
@@ -33,6 +34,9 @@ log = logging.getLogger(__name__)
 
 SHOT_MIN = 12.0  # seconds a shot lasts at least
 SHOT_QUIET = 20.0  # seconds on each car in turn while there is no battle
+SHOT_BATTLE = (
+    30.0  # seconds a battle shot stays while its car still fights, before a higher battle takes over
+)
 PRESS_GAP = 0.35  # seconds between two presses
 PRESS_WAIT = 1.0  # seconds a known key's press is waited on before it is taken as missed
 KEY_CHECK = 1.5  # seconds for the camera to turn after a press before the key is taken as not working
@@ -162,6 +166,13 @@ class AutoDirector:
         current_battle = self._target is not None and self._target[1].startswith('battle')
         if self._target is not None and on_it and lasted < SHOT_MIN:
             return  # the shot lasts its least
+        if (
+            current_battle
+            and on_it
+            and lasted < SHOT_BATTLE
+            and any(self._target[0] in names for _p, names in held)
+        ):
+            return  # its car still fights: stay with it, as a TV director does (the user's AI race, 2026-12-06)
         if best is not None:
             if self._target is None or self._target[0] != best[0]:
                 self._set(best)

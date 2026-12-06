@@ -127,6 +127,19 @@ class DirectorTest(unittest.TestCase):
         self.run_for(d.SHOT_MIN + 3, battles, start=30.0)
         self.assertEqual(self.tsu.on, 'Alpha')
 
+    def test_a_battle_shot_stays_while_its_car_still_fights(self):
+        battles = FakeBattles(held=[(3, ('Charlie', 'Delta'))])
+        self.run_for(2.0, battles)
+        self.assertEqual(self.tsu.on, 'Delta')
+        battles._held = [(1, ('Alpha', 'Bravo')), (3, ('Charlie', 'Delta'))]  # a higher one while it goes on
+        self.run_for(d.SHOT_BATTLE - 5, battles, start=2.1)
+        self.assertEqual(self.tsu.on, 'Delta')
+        self.run_for(8.0, battles, start=d.SHOT_BATTLE - 2.8)  # long enough: the higher battle
+        self.assertEqual(self.tsu.on, 'Bravo')
+        battles._held = [(3, ('Charlie', 'Delta'))]  # that fight over (after its least): the one left
+        self.run_for(d.SHOT_MIN + 2, battles, start=40.0)
+        self.assertEqual(self.tsu.on, 'Delta')
+
     def test_left_alone_when_the_player_turns_the_camera(self):
         battles = FakeBattles(held=[(1, ('Alpha', 'Bravo'))])
         self.run_for(3.0, battles)
