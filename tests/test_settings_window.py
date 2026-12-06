@@ -205,6 +205,16 @@ class SettingsWindowTests(unittest.TestCase):
         window.options['hide_behind'].click()
         self.assertEqual(got, [('hide_behind', False)])
 
+    # Asked for by a player on 2026-12-06: the Watched driver banner at once, like TSU's replays.
+    def test_watched_at_once_is_in_the_sections_tab(self):
+        window = self.window(options=(('watched_at_once', 'Show the watched driver at once', False, 'tip'),))
+        tabs = [window.tabs.tabText(index) for index in range(window.tabs.count())]
+        self.assertIs(window.options['watched_at_once'].parent(), window.tabs.widget(tabs.index('Sections')))
+        got = []
+        window.option_changed.connect(lambda key, on: got.append((key, on)))
+        window.options['watched_at_once'].click()
+        self.assertEqual(got, [('watched_at_once', True)])
+
     def test_colour_blind_off_all_or_chosen_sections(self):
         # Asked for by the user on 2026-11-21: for every section or the ones chosen.
         sections = [('fuel', 'Fuel'), ('radar', 'Radar'), ('times', 'My laps')]

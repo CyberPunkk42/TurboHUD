@@ -96,6 +96,7 @@ NARROWER = ('laptimes', 'players')  # the boxes layout 7 makes narrower
 LEGACY_LABEL = 'TSU Legacy colours'  # the option, in the settings window's Colours tab
 COMPASS_COLOURBLIND_LABEL = 'Compass in colour-blind colours'  # the option, in the settings and the menu
 COMPASS_SUN_LABEL = 'Compass north from the sun'  # the option, in the settings and the menu
+WATCHED_AT_ONCE_LABEL = 'Show the watched driver at once'  # the option, in the settings window
 QUIT_WITH_TSU_LABEL = 'Quit TurboHUD when TSU quits'  # the option, in the settings window's Race tab
 START_MESSAGE_LABEL = 'Say when TurboHUD starts'  # the option, in the settings window's Race tab
 HIDE_BEHIND_LABEL = 'Hide the HUD when TSU is not in front'  # the option, in the settings window's Race tab
@@ -879,7 +880,7 @@ def run(args, folder):
         retirements = Retirements()
         lead_changes = LeadChanges()
         battles = Battles()
-        watched_driver = WatchedDriver()
+        watched_driver = WatchedDriver(at_once=settings.watched_at_once)
         steering_values = SteeringValues()  # TSU's steering values, by device, for the log
 
         def contents():
@@ -1417,6 +1418,18 @@ def run(args, folder):
                     ),
                 )
             )
+        if any(section.name == 'watched' for section in layout):
+            listed.append(
+                (
+                    'watched_at_once',
+                    WATCHED_AT_ONCE_LABEL,
+                    settings.watched_at_once,
+                    (
+                        'While watching, the Watched driver banner names the driver as soon as the camera'
+                        ' turns to them, like TSU\'s replays; off: after a second on them, fading in'
+                    ),
+                )
+            )
         if any(section.sectors for section in layout):
             listed.append(
                 (
@@ -1599,6 +1612,15 @@ def run(args, folder):
         show_option('quit_with_tsu', on)
         save()
         log.info('quit with TSU %s', 'on' if on else 'off')
+
+    def set_watched_at_once(on):
+        nonlocal settings
+        settings = replace(settings, watched_at_once=on)
+        show_option('watched_at_once', on)
+        if live is not None:
+            watched_driver.at_once = on
+        save()
+        log.info('watched driver at once %s', 'on' if on else 'off')
 
     def set_sector_bars(shown):
         nonlocal settings
@@ -2052,6 +2074,7 @@ def run(args, folder):
                 'compass_sun': set_compass_sun,
                 'nearby_short': set_nearby_short,
                 'sector_bars': set_sector_bars,
+                'watched_at_once': set_watched_at_once,
                 'quit_with_tsu': set_quit_with_tsu,
                 'hide_behind': set_hide_behind,
                 'start_message': set_start_message,

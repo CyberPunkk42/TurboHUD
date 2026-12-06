@@ -9,7 +9,11 @@ race clock before the banner shows, so flicking through the drivers names only t
 it shows BANNER_SHOWN seconds with the race leader banner's fade, and a driver the camera turns to
 while one shows takes its place at once, without fading in again. The same driver is not named
 again until the camera has turned away from it. A race clock that goes back (a replay rewound)
-starts afresh, so the driver is named again."""
+starts afresh, so the driver is named again.
+
+**Show the watched driver at once** (an option, asked for by a player on 2026-12-06: "instantaneous,
+like TSU's replay"): the banner names a driver at the first read the camera follows it, at full
+strength with no fade in; it still fades out at the end."""
 
 from dataclasses import dataclass
 
@@ -34,8 +38,9 @@ class WatchedDriver:
     """Follows the driver the camera follows from one read to the next and says when the
     banner shows (`update`)."""
 
-    def __init__(self, hold=WATCH_HOLD, shown=BANNER_SHOWN, fade=BANNER_FADE):
+    def __init__(self, hold=WATCH_HOLD, shown=BANNER_SHOWN, fade=BANNER_FADE, at_once=False):
         self.hold, self.shown, self.fade = hold, shown, fade
+        self.at_once = at_once  # the option: named at once, no fade in (changed while running)
         self.reset()
 
     def reset(self):
@@ -53,12 +58,13 @@ class WatchedDriver:
         self._clock = clock
         if name is None or name == self._named:
             self._candidate = None
-        elif self._candidate is None or self._candidate[0] != name:
+            return self._showing(clock)
+        if self._candidate is None or self._candidate[0] != name:
             self._candidate = (name, clock)
-        elif clock - self._candidate[1] >= self.hold:
+        if self.at_once or clock - self._candidate[1] >= self.hold:
             began = clock
-            if self._showing(clock) is not None:
-                began = clock - self.fade  # one shows: the new name takes its place at full strength
+            if self.at_once or self._showing(clock) is not None:
+                began = clock - self.fade  # at full strength: at once, or in the place of one shown
             self._named, self._candidate = name, None
             self._banner = (name, began)
         return self._showing(clock)

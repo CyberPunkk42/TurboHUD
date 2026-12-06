@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Show the watched driver at once (`feature/watched-at-once`), asked for by a player through the user: the
+  Watched driver banner waited for the camera to stay a second on a driver, then faded in, where TSU's replays name
+  the driver at once; as an option, each player's choice. **Show the watched driver at once** (Settings > Sections,
+  off by default): `WatchedDriver(at_once=True)` names the driver at the first read the camera follows them, at full
+  strength, then shows about 5 s and fades out as before; flicking through the drivers names each. Changed while
+  running, it counts from the next driver. Off: as before. Guides and HOW_IT_WORKS updated. Tests: named at once at
+  full strength, still fading out, each driver flicked to, switched on while running, off by default and kept, the
+  settings window's tick. All tests pass on Windows, Ruff clean. Not yet seen in a replay or spectating.
 - 2026-12-06: The HUD hidden while TSU is not in front (`feature/hide-when-tsu-not-in-front`), asked for by the user:
   after Alt+Tab the sections stayed on top of the browser or Discord. Now, with **Hide the HUD when TSU is not in
   front** (Settings > Race, first under TurboHUD; on by default on Windows and Hyprland, off on the Mac until seen
