@@ -20,6 +20,7 @@ from turbohud.core.hud import (
     CLOCK_SECTIONS,
     RACE_SECTIONS,
     base_size,
+    car_status_section,
     common_font,
     default_tint,
     drawing_place,
@@ -29,6 +30,7 @@ from turbohud.core.hud import (
     more_lap_rows_place,
     players_section,
     sector_bar_place,
+    status_kinds,
     text_box,
     tight_height,
     tight_place,
@@ -1841,6 +1843,25 @@ def run(args, folder):
         resize_sections({'laptimes': fitted(window, keep_width=False)})
         window.update()
 
+    def fit_car_status(rows):
+        """The Car status box as tall as the rows the race shows (hud.car_status_section): an event without
+        fuel, tire wear or damage has fewer than its four, and the panel is drawn to its rows (reported by
+        the user on 2026-12-06: the panel shorter than its box). Its width kept: room added by hand. Without
+        rows (between races) the box stays as it was."""
+        window = windows.get('carstatus')
+        kinds = status_kinds(rows or ())
+        if window is None or not kinds or getattr(window, 'kinds', None) == kinds:
+            return
+        base = next(section for section in layout if section.name == 'carstatus')
+        window.section = replace(car_status_section(base, kinds), spacing=window.section.spacing)
+        window.kinds = kinds
+        box = text_box(
+            window.laid, tuple(window.placement()), window.font, window.measure, window.ink, True, False
+        )
+        if box != tuple(window.placement()):
+            resize_sections({'carstatus': box})
+            log.info('car status: its box made for %s', ', '.join(kinds))
+
     def fit_standings_room(facts):
         """The Standings' box refitted where the drivers now need other optional columns (a clan
         tag, the overall place) than it was made for: before their rows are drawn, so no row is
@@ -2706,6 +2727,8 @@ def run(args, folder):
             panel.set_group(name, place.group)
             panel.set_text_centred(name, place.text_centred)
             panel.set_tint(name, place.tint)
+        if 'carstatus' in places and 'carstatus' in windows:
+            windows['carstatus'].kinds = None  # made again for the race's rows at the next frame
         show_all_tinted()
 
     def show_history(state):
@@ -3346,6 +3369,7 @@ def run(args, folder):
             if 'lap' not in current and live is not None:
                 current = {**preview(), **current}  # no race: the preview race, to place the sections by
         fit_standings_room(current.pop('standingsfacts', None))  # not a section: facts for its box
+        fit_car_status(current.get('carstatus'))
         together = flags_combined(current)
         if live is not None:
             text = tray_text(status_text(live.snapshot()), live.warning() or shortcut_note)

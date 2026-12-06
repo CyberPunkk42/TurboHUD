@@ -175,6 +175,40 @@ class LayoutTests(unittest.TestCase):
             wide = text_box(section, (3441, 239, 2000, 600), 15, measure, ink, True, True)
             self.assertEqual(wide, (3441, 239, *fitted[2:]))  # no room left over, nothing moved
 
+    def test_a_car_status_box_is_as_tall_as_the_rows_the_race_shows(self):
+        # Reported by the user on 2026-12-06: the panel, drawn to its rows, shorter than its box.
+        from turbohud.core.hud import Row, car_status_section, status_kinds, text_box
+
+        def measure(text, size):
+            return len(text) * size * 0.6
+
+        def ink(text, size):
+            return size * 0.75, size * 0.2
+
+        rows = [
+            Row('Tires 62%  ~15.1 laps', 'medium'),
+            Row('Fuel 62.0%', 'medium'),
+            Row('Finish +4.8 laps', 'medium'),
+        ]
+        self.assertEqual(status_kinds(rows), ('Tires', 'Fuel', 'Finish'))
+        self.assertEqual(status_kinds([]), ())
+        base = self.section('carstatus')
+        fewer = car_status_section(base, ('Tires',))
+        self.assertEqual([row.text.split()[0] for row in fewer.samples[0]], ['Tires'])
+        self.assertIs(car_status_section(base, ('Draft',)), base)  # none of its kinds: as it is
+        for style in ('classic', 'broadcast', 'cockpit', 'minimal'):
+            layout = styles.layout_of(style, 'carstatus')
+            full = text_box(styles.laid_out(base, layout), (0, 0, 0, 0), 15, measure, ink)
+            one = styles.laid_out(fewer, layout)
+            box = text_box(one, (5, 7, full[2] + 100, full[3]), 15, measure, ink, True, False)
+            if layout == styles.COCKPIT_GAUGES:
+                # Its gauges side by side, the box exactly its panel: one gauge, as tall and narrower.
+                self.assertEqual(box[3], full[3])
+                self.assertLess(box[2], full[2])
+            else:
+                self.assertLess(box[3], full[3], style)  # shorter: fitted to the one row
+                self.assertEqual(box[:3], (5, 7, full[2] + 100), style)  # its corner and added width kept
+
     def test_which_sections_a_style_lays_out(self):
         self.assertEqual(styles.layout_of('minimal', 'carstatus'), styles.MINIMAL_STATUS)
         self.assertEqual(styles.layout_of('minimal', 'speed'), styles.MINIMAL_SPEED)

@@ -962,6 +962,21 @@ def group_tint_boxes(members):
 NEARBY_SHORT_ROWS = 4  # Nearby cars' short list: the leader, the car ahead, you, the car behind
 
 
+def status_kinds(rows):
+    """The kinds of Car status rows in `rows`, in order: each row's first word ('Health', 'Tires', 'Fuel',
+    'Finish'). What its box is made for (car_status_section)."""
+    return tuple(dict.fromkeys(row.text.split(' ', 1)[0] for row in rows if row.text))
+
+
+def car_status_section(section, kinds):
+    """The Car status `section` with only the sample rows of `kinds` (status_kinds): its box as tall as
+    the rows the race shows, so the panel drawn to its rows fills it (reported by the user on 2026-12-06:
+    the panel shorter than its box in an event with fewer rows). Without kinds, or none of them among the
+    samples, the section as it is."""
+    kept = tuple(row for row in section.samples[0] if row.text.split(' ', 1)[0] in kinds)
+    return replace(section, samples=(kept,)) if kept else section
+
+
 def players_section(section, short):
     """Nearby cars made for its short list (`short`: the leader, the car ahead, you and the car
     behind, asked for by players on 2026-11-15), so its box is 4 rows tall, or as it is."""

@@ -90,6 +90,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Car status box fits its rows** (2026-12-06): in an event without fuel use, tire wear or damage, the box in move
+  mode as tall as the rows shown (the log: `car status: its box made for ...`).
 - **Start TSU with TurboHUD** (2026-12-06): works on Windows (test build 2026.12.05.90): the install window,
   TSU started through Steam from its last step and from the Start menu, TurboHUD quit 10 s after TSU
   closed. Left: the Mac (CrossOver bottle's Steam): ask the Mac tester.
