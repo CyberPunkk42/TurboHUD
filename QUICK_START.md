@@ -55,7 +55,9 @@ again simply starts the installed TurboHUD (a newer download offers **Update**).
    **Text** tab sets their text in the middle, text size, line spacing and **Font** (its own, or
    **global**: the **Global font** changes every such section at once; **Add font...** and
    **Fonts folder...** beside it add your own fonts). The General tab's **Style** gives a section
-   its own HUD style (Classic, Broadcast, Cockpit or Minimal), so you can mix them; **Global style**
+   its own HUD style (Classic, Broadcast, Cockpit or Minimal), so you can mix them (in Cockpit, Car
+   status's ring gauges go one under another with **Car status gauges one under another** in
+   Settings > Sections); **Global style**
    sets every section on global at once. It has **Undo**
    and **Redo**, and says which preset the layout is in (**Preset: 3 Race**). Its **Layouts** window
    keeps five named layouts, each with its own fonts (**Save** / **Load** presets 1 to 5), can load one by itself as a recording,

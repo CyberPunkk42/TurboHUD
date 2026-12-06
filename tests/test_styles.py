@@ -269,10 +269,8 @@ class LayoutTests(unittest.TestCase):
             ],
         )
 
-    def test_gauge_cards_size_their_box_and_take_a_text_size(self):
-        from turbohud.core.hud import font_for_height, gauge_lefts, text_box
-
-        section = styles.laid_out(self.section('carstatus'), styles.COCKPIT_GAUGES)
+    def test_gauges_size_their_panel_side_by_side_or_one_under_another_and_take_a_text_size(self):
+        from turbohud.core.hud import font_for_height, gauge_box, gauge_places, text_box
 
         def measure(text, size):
             return len(text) * size * 0.6
@@ -280,14 +278,54 @@ class LayoutTests(unittest.TestCase):
         def ink(text, size):
             return size * 0.75, size * 0.2
 
-        small = text_box(section, (0, 0, 0, 0), 14, measure, ink)
-        big = text_box(section, (0, 0, 0, 0), 28, measure, ink)
-        self.assertGreater(small[2], 4 * small[3] / 2)  # four cards side by side: wide, not tall
-        self.assertGreater(big[2], small[2])
-        self.assertGreater(big[3], small[3])
-        self.assertEqual(font_for_height(section, big[3], ink), 28)  # a drag to that height: that size
-        self.assertEqual(gauge_lefts(2, 100, 1.0), [0.0, 108.0])
-        self.assertEqual(gauge_lefts(2, 100, 1.0, 308, centred=True), [50.0, 158.0])  # Mid text
+        across = styles.laid_out(self.section('carstatus'), styles.COCKPIT_GAUGES)
+        stacked = styles.laid_out(self.section('carstatus'), styles.COCKPIT_GAUGES_STACKED)
+        for section in (across, stacked):
+            small = text_box(section, (0, 0, 0, 0), 14, measure, ink)
+            big = text_box(section, (0, 0, 0, 0), 28, measure, ink)
+            self.assertGreater(big[2], small[2])
+            self.assertGreater(big[3], small[3])
+            self.assertEqual(font_for_height(section, big[3], ink), 28)  # a drag to that height: that size
+        wide = text_box(across, (0, 0, 0, 0), 18, measure, ink)
+        tall = text_box(stacked, (0, 0, 0, 0), 18, measure, ink)
+        self.assertGreater(wide[2], 2 * wide[3])  # four gauges side by side: wide, not tall
+        self.assertGreater(tall[3], tall[2])  # one under another: tall
+        box = gauge_box(across.samples[0], 1.0, measure)
+        self.assertEqual(gauge_places(2, box), [(0.0, 0.0), (box.width, 0.0)])
+        middle = (500 - 2 * box.width) / 2
+        self.assertEqual(gauge_places(2, box, 500, centred=True), [(middle, 0.0), (middle + box.width, 0.0)])
+        box = gauge_box(stacked.samples[0], 1.0, measure, stacked=True)
+        self.assertEqual(gauge_places(3, box), [(0.0, 0.0), (0.0, box.height), (0.0, 2 * box.height)])
+
+    def test_one_under_another_only_for_the_cockpit_car_status(self):
+        from turbohud.core.hud import Row
+
+        self.assertEqual(
+            styles.layout_of('cockpit', 'carstatus', stacked=True), styles.COCKPIT_GAUGES_STACKED
+        )
+        self.assertEqual(styles.layout_of('minimal', 'carstatus', stacked=True), styles.MINIMAL_STATUS)
+        self.assertEqual(styles.layout_of('classic', 'carstatus', stacked=True), '')
+        rows = styles.laid_out_rows(
+            [Row('Tires 62%', 'medium', level=(0.62, 'ahead', 'tires'))], styles.COCKPIT_GAUGES_STACKED
+        )
+        self.assertEqual(
+            (rows[0].text, rows[0].right, rows[0].level), ('Tires', '62%', (0.62, 'ahead', 'tires'))
+        )
+
+    def test_the_option_is_off_by_default_and_kept_in_the_settings(self):
+        import json
+        import tempfile
+        from pathlib import Path
+
+        from turbohud.core import settings as s
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'settings.json'
+            self.assertFalse(s.load_settings(path).gauges_stacked)
+            s.save_settings(path, s.Settings(gauges_stacked=True))
+            self.assertTrue(s.load_settings(path).gauges_stacked)
+            path.write_text(json.dumps({'gauges_stacked': 1}))
+            self.assertFalse(s.load_settings(path).gauges_stacked)
 
 
 class SavedStyleTests(unittest.TestCase):
@@ -495,6 +533,30 @@ class DrawnStyleTests(unittest.TestCase):
         self.assertLess(len(lit), image.height() / 3)  # only yours
         self.assertIn((47, 123, 255), strip)  # the others' class, blue
         self.assertIn((229, 72, 77), strip)  # yours, red
+
+    def test_one_under_another_the_window_draws_one_panel_with_a_gauge_per_row(self):
+        from turbohud.core.hud import Row, text_box
+
+        window = self.window('carstatus', own='cockpit')
+        window.font = 18
+        window.gauges_stacked = True
+        window.setGeometry(*text_box(window.laid, (0, 0, 0, 0), 18, window.measure, window.ink))
+        self.assertGreater(window.height(), window.width())
+        rows = [Row('Health 100%', 'medium', level=(1.0, 'ahead', 'health'))]
+        rows += [Row('Tires 100%', 'medium', level=(1.0, 'behind', 'tires'))]
+        window.show_content(rows)
+        image = self.image(window)
+        quarter = image.width() // 4
+
+        def colours(top, bottom):
+            return {image.pixelColor(x, y).getRgb()[:3] for x in range(quarter) for y in range(top, bottom)}
+
+        band = window.height() // 4  # the sample has four gauges: each a quarter
+        self.assertIn((94, 224, 122), colours(0, band))  # health's ring at the top
+        self.assertNotIn((94, 224, 122), colours(band, 2 * band))
+        self.assertEqual(
+            image.pixelColor(quarter, window.height() - 3).alpha(), 0
+        )  # no panel below the event's rows
 
     def test_the_cockpit_gauges_draw_each_ring_in_its_bars_colour(self):
         from turbohud.core.hud import Row, text_box

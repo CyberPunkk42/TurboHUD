@@ -940,8 +940,8 @@ CLOCK_SECTIONS = (
 def base_size(section, scale, measure):
     """(width, height) of a section at scale 1 of its own: as wide as its usual content
     (the first sample, and its pedal bars) and as tall as its tallest."""
-    if section.layout == GAUGES_LAYOUT:
-        return gauges_size(section.samples[0], scale, measure)
+    if section.layout in GAUGE_LAYOUTS:
+        return gauges_size(section.samples[0], scale, measure, section.layout == GAUGES_STACKED)
     if section.bar:
         return round(section.bar[0] * scale), round(section.bar[1] * scale)
     sizes = [content_size(rows, scale, measure, section.spacing) for rows in section.samples]
@@ -952,38 +952,51 @@ def base_size(section, scale, measure):
 
 
 # The Cockpit style's Car status (turbohud.core.styles, asked for by the user on 2026-12-06, from the
-# concept): a card for each row side by side, with a ring for its bar and its value inside, its name and
-# note below. Its rows come laid out (styles.laid_out): the name as `text`, the value as `right`, the note
+# concept): one panel holding a gauge for each row, side by side (GAUGES_LAYOUT) or, with the option
+# "Car status gauges one under another", one under another (GAUGES_STACKED). A gauge is a ring for the
+# row's bar with its value inside; side by side its name and note go below the ring, one under another at
+# its right. Its rows come laid out (styles.laid_out): the name as `text`, the value as `right`, the note
 # as `tail`, the bar as `level`. Sized here, so its box fits, drags and takes a text size as any section.
 GAUGES_LAYOUT = 'cockpit-gauges'
-GAUGE_RING = 3.0  # the ring's width across, in medium text sizes
+GAUGES_STACKED = 'cockpit-gauges-stacked'
+GAUGE_LAYOUTS = (GAUGES_LAYOUT, GAUGES_STACKED)
+GAUGE_RING = 3.0  # the ring's width across side by side, in medium text sizes
+GAUGE_RING_STACKED = 2.4  # one under another
 GAUGE_STROKE = 0.1  # its line, as a share of its width across
 GAUGE_VALUE = 0.72  # the value inside it, in medium text sizes (smaller where it would not fit)
-GAUGE_PAD = 10  # inside a card, at scale 1
-GAUGE_GAP = 5  # between a card's ring, name and note
-GAUGE_APART = 8  # between two cards
+GAUGE_PAD = 10  # round a gauge in the panel, at scale 1
+GAUGE_GAP = 5  # between a gauge's ring and its name
 GAUGE_LINE = 1.3  # a line of the name or note, in small text sizes
 
 
 @dataclass(frozen=True)
 class GaugeBox:
-    """Where a gauge card's parts go, from the card's top left."""
+    """Where a gauge's parts go, from its own top left in the panel; every gauge has the same."""
 
     width: float
     height: float
-    ring: float  # the ring's width across; its top left at (width - ring) / 2, pad
-    pad: float
+    ring: float  # the ring's width across
+    ring_left: float
+    ring_top: float
+    text_left: float | None  # one under another: where the name and note begin; side by side None, centred
+    label_baseline: float  # the name's (one under another: where there is no note)
+    note_baseline: float  # the note's
     value_size: int
     label_size: int
-    label_baseline: float  # the name's
-    note_baseline: float  # the note's
+    line: float  # from the name's baseline to the note's
+    stacked: bool
 
 
-def gauge_box(rows, scale, measure):
-    """The GaugeBox every card of `rows` has (the widest name, value or note sets the width)."""
+def _gauge_measures(scale, stacked):
     sizes = Sizes.for_scale(scale)
-    ring = round(GAUGE_RING * sizes.medium)
+    ring = round((GAUGE_RING_STACKED if stacked else GAUGE_RING) * sizes.medium)
     pad, gap = max(2, round(GAUGE_PAD * scale)), max(1, round(GAUGE_GAP * scale))
+    return sizes, ring, pad, gap, GAUGE_LINE * sizes.small
+
+
+def gauge_box(rows, scale, measure, stacked=False):
+    """The GaugeBox of each gauge of `rows` (the widest name or note sets their width)."""
+    sizes, ring, pad, gap, line = _gauge_measures(scale, stacked)
     value_size = max(6, round(GAUGE_VALUE * sizes.medium))
     widest = max(
         (
@@ -994,45 +1007,73 @@ def gauge_box(rows, scale, measure):
         ),
         default=0,
     )
-    width = max(ring, widest) + 2 * pad
-    line = GAUGE_LINE * sizes.small
+    if stacked:
+        height = 2 * pad + ring
+        middle = pad + ring / 2 + sizes.small * 0.35  # a single line's baseline, level with the ring's middle
+        return GaugeBox(
+            2 * pad + ring + 2 * gap + widest,
+            height,
+            ring,
+            pad,
+            pad,
+            pad + ring + 2 * gap,
+            middle,
+            middle + line / 2,
+            value_size,
+            sizes.small,
+            line,
+            True,
+        )
     label_baseline = pad + ring + gap + sizes.small
     return GaugeBox(
-        width,
-        gauges_height(rows, scale),
+        max(ring, widest) + 2 * pad,
+        _across_height(rows, scale),
         ring,
+        None,
         pad,
-        value_size,
-        sizes.small,
+        None,
         label_baseline,
         label_baseline + line,
+        value_size,
+        sizes.small,
+        line,
+        False,
     )
 
 
-def gauges_height(rows, scale):
-    """How tall the gauge cards are: a pad, the ring, the name, the note where any card has one."""
-    sizes = Sizes.for_scale(scale)
-    pad, gap = max(2, round(GAUGE_PAD * scale)), max(1, round(GAUGE_GAP * scale))
+def _across_height(rows, scale):
+    _sizes, ring, pad, gap, line = _gauge_measures(scale, False)
     lines = 2 if any(row.tail.strip() for row in rows) else 1
-    return round(2 * pad + round(GAUGE_RING * sizes.medium) + gap + lines * GAUGE_LINE * sizes.small)
+    return round(2 * pad + ring + gap + lines * line)
 
 
-def gauges_size(rows, scale, measure):
-    """(width, height) of the gauge cards for `rows` side by side."""
+def gauges_height(rows, scale, stacked=False):
+    """How tall the panel of gauges for `rows` is: one gauge's height side by side, all of theirs one
+    under another."""
+    if stacked:
+        _sizes, ring, pad, _gap, _line = _gauge_measures(scale, True)
+        return round(max(1, len(rows)) * (2 * pad + ring))
+    return _across_height(rows, scale)
+
+
+def gauges_size(rows, scale, measure, stacked=False):
+    """(width, height) of the panel of gauges for `rows`."""
     if not rows:
         return 1, 1
-    box = gauge_box(rows, scale, measure)
-    apart = max(1, round(GAUGE_APART * scale))
-    return round(len(rows) * box.width + (len(rows) - 1) * apart), round(box.height)
+    box = gauge_box(rows, scale, measure, stacked)
+    if stacked:
+        return round(box.width), round(len(rows) * box.height)
+    return round(len(rows) * box.width), round(box.height)
 
 
-def gauge_lefts(count, card_width, scale, width=None, centred=False):
-    """The left edge of each of `count` cards `card_width` wide, from the left of a box, or in its
-    middle with `centred` (its Mid text) where `width` leaves room."""
-    apart = max(1, round(GAUGE_APART * scale))
-    whole = count * card_width + (count - 1) * apart
-    start = max(0.0, (width - whole) / 2) if centred and width is not None else 0.0
-    return [start + index * (card_width + apart) for index in range(count)]
+def gauge_places(count, box, width=None, centred=False):
+    """The top left of each of `count` gauges (GaugeBox `box`) in a box `width` wide: side by side or one
+    under another from the top left, or in the middle across with `centred` (its Mid text)."""
+    whole = box.width if box.stacked else count * box.width
+    left = max(0.0, (width - whole) / 2) if centred and width is not None else 0.0
+    if box.stacked:
+        return [(left, index * box.height) for index in range(count)]
+    return [(left + index * box.width, 0.0) for index in range(count)]
 
 
 def end_room(section, height):
@@ -1235,8 +1276,8 @@ def _text_ink_span(section, scale, ink):
 
 def tight_height(section, scale, ink):
     """A text section's normal height: its box fits closely round its content."""
-    if section.layout == GAUGES_LAYOUT:
-        return gauges_height(section.samples[0], scale)
+    if section.layout in GAUGE_LAYOUTS:
+        return gauges_height(section.samples[0], scale, section.layout == GAUGES_STACKED)
     top, bottom = ink_span(section, scale, ink)
     return round(bottom - top + 2 * max(1, round(TIGHT_PAD * scale)))
 

@@ -81,8 +81,9 @@ backlog item 14.
    track map in each look. Then mix them per section in move mode (Style) and save a preset: it comes back as made.
    The user's mix: Standings Broadcast (own row lit, class strips in a multi-class race), Delta bar Cockpit (the card
    with lap, Last and Best; its box grows), Car status and speed Minimal (dots above the gear); Mid text, text sizes,
-   columns, gear and steering options as in Classic. Car status in Cockpit: a ring card each, the rings in the bars'
-   colours, Mid text centring them.
+   columns, gear and steering options as in Classic. Car status in Cockpit: Health, Tires and Fuel as ring gauges in one
+   panel, the rings in the bars' colours, Mid text centring them; Settings > Sections > Car status gauges one under
+   another stacks them.
 2. **The watched driver at once** (`feature/watched-at-once`): in a replay, tick Show the watched driver at once and
    switch cars: the banner names each at once at full strength, then fades out; off, a second's wait and the fade in.
 3. **Hidden while TSU is not in front** (`feature/hide-when-tsu-not-in-front`): in a race, Alt+Tab to a browser:

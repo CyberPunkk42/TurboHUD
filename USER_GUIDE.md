@@ -678,11 +678,12 @@ the colour choices, which are only here.
     several classes each driver's class colour as a strip at the left.
   - **Cockpit**: like a car's dashboard. Rounded dark cards with a thin light edge, the Inter
     font, rounded pill bars, a dot of the compound's colour for a tire, and banners as rounded
-    pills. **Car status** is a row of cards, one for each of health, tires, fuel and fuel to
-    finish that the event has: a ring that fills round as far as the bar would (in the bar's
-    colour), the value inside it, the name and what follows the value (laps, damage, fuel to spare)
-    below; fuel to finish has no ring, its number big and "laps" below. With **Mid text** the cards
-    sit in the middle of the box. The **Delta bar** is a card: your running lap at the left and the delta at the right
+    pills. **Car status** is one panel of ring gauges side by side, one for each of Health, Tires,
+    Fuel and fuel to finish that the event has: a ring that fills round as far as the bar would (in
+    the bar's colour), the value inside it, the name and what follows the value (laps, damage, fuel
+    to spare) below; fuel to finish has no ring, its number big and "laps" below. With **Car status
+    gauges one under another** (Settings > Sections) they stack instead, each with its name and note
+    at the right of its ring. With **Mid text** the panel sits in the middle of the box. The **Delta bar** is a card: your running lap at the left and the delta at the right
     (in JetBrains Mono), the bar across the middle, and your last and best lap below, in the
     colours **Current lap** and **My laps** give them. Set to Cockpit, the delta bar's box grows
     tall enough for the card (a box shorter than about a third of its width shows only the delta
@@ -775,6 +776,9 @@ the colour choices, which are only here.
 - **Show the watched driver at once:** off by default. On, the **Watched driver** banner names the
   driver as soon as the camera turns to them, at full strength, like TSU's replays, instead of after
   a second on them and fading in. Flicking through the drivers then names each one.
+- **Car status gauges one under another:** off by default. In the **Cockpit** style, **Car status**
+  shows Health, Tires and Fuel as ring gauges in one panel side by side; on, one under another, its
+  box refitted. It changes nothing in the other styles.
 
 **Radar**
 - **Show in:** **Cockpit cameras** (the default: only while TSU's camera sits at the driver,

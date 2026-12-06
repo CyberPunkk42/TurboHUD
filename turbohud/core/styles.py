@@ -16,7 +16,7 @@ fonts ship in assets/fonts. Drawing is in turbohud.overlay (painter.styled); thi
 import functools
 from dataclasses import dataclass, replace
 
-from turbohud.core.hud import GAUGES_LAYOUT, Row
+from turbohud.core.hud import GAUGE_LAYOUTS, GAUGES_LAYOUT, GAUGES_STACKED, Row
 
 CLASSIC = 'classic'
 
@@ -153,7 +153,8 @@ def card_track(width, height):
 # The section's samples are laid out the same way (laid_out), so its box is sized for the layout.
 MINIMAL_STATUS = 'minimal-status'  # Car status: the name and value on a line, its thin bar, the note below
 MINIMAL_SPEED = 'minimal-speed'  # the speed: the rev lights as dots above the gear
-COCKPIT_GAUGES = GAUGES_LAYOUT  # Car status: a card for each row with a ring for its bar (hud.gauges_size)
+COCKPIT_GAUGES = GAUGES_LAYOUT  # Car status: a panel of ring gauges side by side (hud.gauges_size)
+COCKPIT_GAUGES_STACKED = GAUGES_STACKED  # ... one under another (the option, Settings.gauges_stacked)
 LAYOUTS = {
     ('minimal', 'carstatus'): MINIMAL_STATUS,
     ('minimal', 'speed'): MINIMAL_SPEED,
@@ -164,12 +165,15 @@ LAYOUTS = {
 CENTRED_AS_THEY_COME = (MINIMAL_STATUS,)  # with Mid text on, these keep their rows as they come
 
 
-def layout_of(style_name, section_name, centred=False):
+def layout_of(style_name, section_name, centred=False, stacked=False):
     """The layout a section is laid out in by a style: one of LAYOUTS, or '' as its rows come. With
     `centred` (its Mid text), a layout whose rows span the box (the Minimal Car status, a name at the
-    left and its value at the right) keeps the rows as they come, so Mid text centres them as before."""
+    left and its value at the right) keeps the rows as they come, so Mid text centres them as before.
+    With `stacked` (Settings.gauges_stacked), the Cockpit gauges one under another."""
     layout = LAYOUTS.get((style_name, section_name), '')
-    return '' if centred and layout in CENTRED_AS_THEY_COME else layout
+    if centred and layout in CENTRED_AS_THEY_COME:
+        return ''
+    return COCKPIT_GAUGES_STACKED if stacked and layout == COCKPIT_GAUGES else layout
 
 
 def laid_out_rows(rows, layout):
@@ -178,7 +182,7 @@ def laid_out_rows(rows, layout):
         return [laid for row in rows for laid in _status_rows(row)]
     if layout == MINIMAL_SPEED:
         return _speed_rows(rows)
-    if layout == COCKPIT_GAUGES:
+    if layout in GAUGE_LAYOUTS:
         return [_gauge_row(row) for row in rows]
     return list(rows)
 

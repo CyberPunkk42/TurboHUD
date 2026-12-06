@@ -14,7 +14,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   fits, a corner drag sets the text size and the cards shrink in a narrower box; Mid text centres them. Guide and
   HOW_IT_WORKS updated. Tests: the cards' values, colours, notes and bars, their size and text size, Mid text, the
   ring's colour with and without Legacy colours. All tests pass on Windows, Ruff clean; rendered and looked at. Not
-  yet seen over TSU.
+  yet seen over TSU. Then, asked for by the user: the gauges in one panel instead of separate cards (a thin line
+  between two), side by side, or one under another with the new option **Car status gauges one under another**
+  (Settings > Sections, `Settings.gauges_stacked`), each then with its name and note at the right of its ring; the box
+  refitted on switching. Tests: both orders' sizes, places and text sizes, the option only for the Cockpit Car
+  status, kept in the settings and in the Sections tab, the stacked panel drawn with no panel below the event's rows.
 - 2026-12-06: HUD styles (`feature/hud-styles`), asked for by the user after the concepts on the design canvas: a
   choice between TurboHUD's own look and modern ones, mixed per section (the user's example: Broadcast standings,
   Cockpit delta bar, Minimal gauges), in the concepts' fonts. `core/styles.py` holds four styles as data: **Classic**

@@ -97,6 +97,7 @@ LEGACY_LABEL = 'TSU Legacy colours'  # the option, in the settings window's Colo
 COMPASS_COLOURBLIND_LABEL = 'Compass in colour-blind colours'  # the option, in the settings and the menu
 COMPASS_SUN_LABEL = 'Compass north from the sun'  # the option, in the settings and the menu
 WATCHED_AT_ONCE_LABEL = 'Show the watched driver at once'  # the option, in the settings window
+GAUGES_STACKED_LABEL = 'Car status gauges one under another'  # the option, in the settings window
 QUIT_WITH_TSU_LABEL = 'Quit TurboHUD when TSU quits'  # the option, in the settings window's Race tab
 START_MESSAGE_LABEL = 'Say when TurboHUD starts'  # the option, in the settings window's Race tab
 HIDE_BEHIND_LABEL = 'Hide the HUD when TSU is not in front'  # the option, in the settings window's Race tab
@@ -1104,6 +1105,7 @@ def run(args, folder):
         window.hud_style = settings.hud_style
         # Before its box is fitted: with Mid text a layout may keep its rows as they come (styles.layout_of).
         window.text_centred = saved.text_centred if saved else False
+        window.gauges_stacked = settings.gauges_stacked
         if is_text_section(window.section):
             window.own_font = saved.font if saved else None
             window.font = window.own_font or settings.font_size
@@ -1436,6 +1438,18 @@ def run(args, folder):
                     ),
                 )
             )
+        if any(section.name == 'carstatus' for section in layout):
+            listed.append(
+                (
+                    'gauges_stacked',
+                    GAUGES_STACKED_LABEL,
+                    settings.gauges_stacked,
+                    (
+                        'Car status in the Cockpit style: Health, Tires and Fuel as ring gauges one under'
+                        ' another in their panel; off: side by side'
+                    ),
+                )
+            )
         if any(section.sectors for section in layout):
             listed.append(
                 (
@@ -1627,6 +1641,20 @@ def run(args, folder):
             watched_driver.at_once = on
         save()
         log.info('watched driver at once %s', 'on' if on else 'off')
+
+    def set_gauges_stacked(on):
+        nonlocal settings
+        settings = replace(settings, gauges_stacked=on)
+        show_option('gauges_stacked', on)
+        window = windows.get('carstatus')
+        if window is not None:
+            laid = window.laid
+            window.gauges_stacked = on
+            if window.laid != laid:  # in the Cockpit style: its box fitted to the gauges' new order
+                resize_sections({'carstatus': fitted(window)})
+            window.update()
+        save()
+        log.info('car status gauges %s', 'one under another' if on else 'side by side')
 
     def set_sector_bars(shown):
         nonlocal settings
@@ -2093,6 +2121,7 @@ def run(args, folder):
                 'nearby_short': set_nearby_short,
                 'sector_bars': set_sector_bars,
                 'watched_at_once': set_watched_at_once,
+                'gauges_stacked': set_gauges_stacked,
                 'quit_with_tsu': set_quit_with_tsu,
                 'hide_behind': set_hide_behind,
                 'start_message': set_start_message,

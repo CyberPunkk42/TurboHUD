@@ -50,7 +50,8 @@ from turbohud.core.hud import (
     BANNER_SHADE,
     COLOUR_BLIND,
     FONT_SIZES,
-    GAUGES_LAYOUT,
+    GAUGE_LAYOUTS,
+    GAUGES_STACKED,
     LEADER_GREY,
     MARGIN,
     SPACINGS,
@@ -71,7 +72,7 @@ from turbohud.core.hud import (
     font_for_height,
     font_scale,
     gauge_box,
-    gauge_lefts,
+    gauge_places,
     gauges_size,
     group_tint_boxes,
     has_tint,
@@ -130,12 +131,13 @@ from turbohud.hud.painter import (
     AHEAD_COLOR,
     BEHIND_COLOR,
     DRAFT_COLOR,
+    GAUGE_LINE_COLOUR,
     LIFT_COLOR,
     cap_height,
     colours,
     draw_bars,
     draw_delta_bar,
-    draw_gauge_card,
+    draw_gauge,
     draw_hud,
     draw_level,
     draw_rev_dots,
@@ -448,6 +450,8 @@ class SectionWindow(QWidget):
         self.asked_size = None
         self.group = ''  # sections of the same group move together (move mode)
         self.text_centred = False  # its text in the middle of its box (an option)
+        # Car status in the Cockpit style: its gauges one under another (Settings.gauges_stacked)
+        self.gauges_stacked = False
         self.delta_view = None  # the delta bar's content (a DeltaBarView)
         self.banner = None  # the race leader banner's core.leader.Banner while it shows
         self.preview_winner = False  # move mode shows the race winner's banner (the panel's 🏁)
@@ -535,7 +539,10 @@ class SectionWindow(QWidget):
     def laid(self):
         """Its section as its HUD style lays it out (core.styles.laid_out): what its box is sized and
         drawn by. `section` stays the app's, as the race and the options make it."""
-        return laid_out(self.section, layout_of(self.style.name, self.section.name, self.text_centred))
+        return laid_out(
+            self.section,
+            layout_of(self.style.name, self.section.name, self.text_centred, self.gauges_stacked),
+        )
 
     @property
     def family(self):
@@ -905,7 +912,7 @@ class SectionWindow(QWidget):
                 replace(row, level=legacy_bar(row.level, row.level[2])) if len(row.level) > 2 else row
                 for row in rows
             ]
-        if section.layout == GAUGES_LAYOUT:  # the Cockpit Car status: a card for each row
+        if section.layout in GAUGE_LAYOUTS:  # the Cockpit Car status: a panel of gauges
             self._paint_gauges(painter, rows, section)
             return
         painter.save()  # the race leader banner fades as a whole: restored at the end
@@ -1120,19 +1127,39 @@ class SectionWindow(QWidget):
         painter.restore()
 
     def _paint_gauges(self, painter, rows, section):
-        """The Cockpit Car status (hud.gauges_size): a card for each row the event has, side by side
-        from the left, or in the middle with Mid text; the cards as the sample sizes them, smaller
-        where the box is narrower."""
+        """The Cockpit Car status (hud.gauges_size): one panel with a gauge for each row the event has,
+        side by side or one under another, from the top left or in the middle with Mid text; sized as the
+        sample sizes them, smaller where the box is smaller, a thin line between two gauges."""
         if not rows:
             return
+        stacked = section.layout == GAUGES_STACKED
         scale = font_scale(self.font) if self.font is not None else self.theme.scale
-        needed = gauges_size(section.samples[0], scale, text_width)[0]
-        if needed > self.width() > 0:
-            scale *= self.width() / needed
-        box = gauge_box(section.samples[0], scale, text_width)
-        lefts = gauge_lefts(len(rows), box.width, scale, self.width(), self.text_centred)
-        for left, row in zip(lefts, rows):
-            draw_gauge_card(painter, left, box, row, self.theme)
+        width, height = gauges_size(section.samples[0], scale, text_width, stacked)
+        shrink = min(1.0, self.width() / width if width else 1.0, self.height() / height if height else 1.0)
+        if 0 < shrink < 1:
+            scale *= shrink
+        box = gauge_box(section.samples[0], scale, text_width, stacked)
+        places = gauge_places(len(rows), box, self.width(), self.text_centred)
+        style = self.style
+        left, top = places[0]
+        right, bottom = places[-1][0] + box.width, places[-1][1] + box.height
+        panel = QRectF(left, top, right - left, bottom - top).adjusted(0.5, 0.5, -0.5, -0.5)
+        radius = min(style.radius, panel.height() / 2, panel.width() / 2)
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setPen(QPen(QColor(*style.edge), 1) if style.edge else Qt.NoPen)
+        painter.setBrush(QColor(*style.panel))
+        painter.drawRoundedRect(panel, radius, radius)
+        painter.setPen(QPen(QColor(*GAUGE_LINE_COLOUR), 1))
+        inset = box.ring_top
+        for x, y in places[1:]:
+            if stacked:
+                painter.drawLine(QPointF(x + inset, y), QPointF(x + box.width - inset, y))
+            else:
+                painter.drawLine(QPointF(x, y + inset), QPointF(x, y + box.height - inset))
+        painter.restore()
+        for (x, y), row in zip(places, rows):
+            draw_gauge(painter, x, y, box, row, self.theme)
 
     def _paint_rev_dots(self, painter, rows, scale):
         """The Minimal speed's rev lights: round lights in the row above the gear (styles.SPEED_DOTS_ROW),
