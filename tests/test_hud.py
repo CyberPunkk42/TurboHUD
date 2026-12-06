@@ -600,6 +600,7 @@ class SectionTests(unittest.TestCase):
                 'yellowflag',
                 'shortcut',
                 'leader',
+                'fastest',
                 'battle',
                 'watched',
                 'blueflag',

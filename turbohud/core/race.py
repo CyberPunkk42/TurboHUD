@@ -34,6 +34,7 @@ from dataclasses import dataclass
 
 from turbohud.core.battle import GROUP, OVERTAKE
 from turbohud.core.class_registry import CLASS_TAGS, class_colors, class_tag, paler, shown_code
+from turbohud.core.fastest import TITLE as FASTEST_TITLE
 from turbohud.core.flags import flag_code, flag_text
 from turbohud.core.hud import (
     BANNER_TEXT,
@@ -2852,6 +2853,7 @@ def race_sections(
     watched=None,
     fastest_name=False,
     compass_sun=False,
+    fastest_laps=None,
 ):
     """{section name: rows} for a live-reader snapshot (see core.hud.RACE_SECTIONS); a
     section with nothing to show has no rows. Nothing before the grid: in the menus, the
@@ -2871,7 +2873,9 @@ def race_sections(
     `watched` (a core.watched.WatchedDriver) the watched driver's banner while watching, under
     'watched' and its Watched under 'watchedbanner'. `fastest_name`: the standings name the fastest
     lap's holder in purple without the Best column as while watching (move mode's preview).
-    `compass_sun`: the compass's north from the track's sun (sun_north), else up on the map."""
+    `compass_sun`: the compass's north from the track's sun (sun_north), else up on the map.
+    `fastest_laps` (a core.fastest.FastestLaps) the fastest lap banner, under 'fastest' and its
+    FastestBanner under 'fastestbanner'."""
     if not on_grid(snapshot, now):
         return {}
     state = snapshot.state
@@ -2890,6 +2894,7 @@ def race_sections(
             lead_changes,
             battles,
             watched,
+            fastest_laps,
         )
     if state.finished or state.laps_to_finish and state.laps_completed >= state.laps_to_finish:
         # Finished: the lap sections say so, and the rest stays (the player list above
@@ -2956,6 +2961,7 @@ def race_sections(
         if rows:
             sections['shortcut'] = rows
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
+        sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps))
         if state.replay:
             sections.update(battle_banner(state, order, clock_now(snapshot, now), battles, retired))
             local = next((player.name for player in state.players if player.local), None)
@@ -3013,6 +3019,7 @@ def _watching_sections(
     lead_changes=None,
     battles=None,
     watched=None,
+    fastest_laps=None,
 ):
     """What a spectator sees: the race, with the leader's lap, the player list with the
     gaps to the leader, the lap times and the map; nothing about a car of their own. The watched
@@ -3042,6 +3049,7 @@ def _watching_sections(
             watching=True,
         )
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
+        sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps))
         sections.update(battle_banner(state, order, clock_now(snapshot, now), battles, retired))
         sections.update(watched_banner(state, order, clock_now(snapshot, now), watched, state.followed))
         if track_map is not None and state.on_a_track:
@@ -3080,6 +3088,36 @@ def leader_banner(state, order, clock, lead_changes):
         'leader': [Row(f'{banner.title}  -  {name}', 'title', BANNER_TEXT, centred=True)],
         'banner': banner,
     }
+
+
+def fastest_banner(state, clock, fastest_laps):
+    """{'fastest': [its row], 'fastestbanner': FastestBanner} while the fastest lap banner shows (a
+    driver beat the race's fastest lap), else {}: on a track (no laps in an arena event), in a race or
+    a hotlapping session alike. The time in the fastest lap's purple. `clock`: the race clock in its
+    units (clock_now)."""
+    if fastest_laps is None or not state.on_a_track:
+        return {}
+    laps = [(player.name or '?', player_lap_times(player)) for player in state.players]
+    banner = fastest_laps.update(laps, clock / UNITS_PER_SECOND)
+    if banner is None:
+        return {}
+    return {'fastest': fastest_rows(banner.name, banner.time), 'fastestbanner': banner}
+
+
+def fastest_rows(name, time):
+    """The fastest lap banner's row: the title and the driver, the time after them in purple."""
+    if len(name) > MAX_NAME_SHOWN:
+        name = name[: MAX_NAME_SHOWN - 1] + '…'
+    return [
+        Row(
+            f'{FASTEST_TITLE}  -  {name}',
+            'title',
+            BANNER_TEXT,
+            centred=True,
+            tail=f'  {format_time(time)}',
+            tail_color=SESSION_BEST_COLOR,
+        )
+    ]
 
 
 def battle_banner(state, order, clock, battles, retired=frozenset()):

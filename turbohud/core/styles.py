@@ -155,7 +155,12 @@ MINIMAL_STATUS = 'minimal-status'  # Car status: the name and value on a line, i
 MINIMAL_SPEED = 'minimal-speed'  # the speed: the rev lights as dots above the gear
 COCKPIT_GAUGES = GAUGES_LAYOUT  # Car status: a panel of ring gauges side by side (hud.gauges_size)
 COCKPIT_GAUGES_STACKED = GAUGES_STACKED  # ... one under another (the option, Settings.gauges_stacked)
+# The fastest lap banner in Broadcast (the concept's pill): its title in capitals in a block of the fastest
+# lap's purple at the left, the driver and the time after it (overlay.window paints the block).
+BROADCAST_FASTEST = 'broadcast-fastest'
+TITLE_GAP = '    '  # between the title in its block and the driver: the block ends halfway across
 LAYOUTS = {
+    ('broadcast', 'fastest'): BROADCAST_FASTEST,
     ('minimal', 'carstatus'): MINIMAL_STATUS,
     ('minimal', 'speed'): MINIMAL_SPEED,
     ('cockpit', 'carstatus'): COCKPIT_GAUGES,
@@ -184,7 +189,24 @@ def laid_out_rows(rows, layout):
         return _speed_rows(rows)
     if layout in GAUGE_LAYOUTS:
         return [_gauge_row(row) for row in rows]
+    if layout == BROADCAST_FASTEST:
+        return [_title_row(row) for row in rows]
     return list(rows)
+
+
+def _title_row(row):
+    """A banner's row with its title in a block (BROADCAST_FASTEST): 'Fastest Lap  -  Name' ->
+    'FASTEST LAP    Name', from the left; the time after it kept. The title is title_of."""
+    title, dash, name = row.text.partition('  -  ')
+    if not dash:
+        return row
+    return replace(row, text=f'{title.upper()}{TITLE_GAP}{name}', centred=False)
+
+
+def title_of(row):
+    """The title at the start of a row laid out by _title_row ('FASTEST LAP'), or ''."""
+    title, gap, _name = row.text.partition(TITLE_GAP)
+    return title if gap else ''
 
 
 @functools.lru_cache(maxsize=128)

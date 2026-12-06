@@ -6,6 +6,16 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Fastest lap banner (`feature/fastest-lap`), the first of the concepts' pieces the user asked for: a new
+  banner section, **Fastest lap**, "Fastest Lap - name" and the time in purple when a driver beats the race's fastest
+  lap so far (`core/fastest.py`'s FastestLaps on the drivers' lap times and the race clock, as LeadChanges; the first
+  laps and a lap set before it looked are no news; 6 s with fades; reset while unticked). In a race or hotlapping,
+  also watching; not in arenas. Broadcast lays it out as the concept's pill (`styles.BROADCAST_FASTEST`: the title in
+  capitals in a purple block, the slab ending after the time); the other styles draw it as their banners with a
+  purple accent. First place below the Battle banner; a shipped or own layout without it places it there
+  (`with_layout`). Move mode's preview has it. Guides and README updated. Tests: new `tests/test_fastest.py` (no
+  news for first laps or before looking, the banner, its 6 s, a rewind, reset, the race row, the section and its
+  place, the Broadcast layout, the purple block and no slab past the time); rendered in the four styles.
 - 2026-12-06: Plain-text styles measured without an outline (`feature/cockpit-gauges`), from the user's screenshot: the
   Broadcast Standings' panel ended about 14 px short of its box. Boxes were measured with the dark outline Classic
   draws round each text, which Broadcast and Cockpit (Style.text 'plain') do not draw; their sections are now measured

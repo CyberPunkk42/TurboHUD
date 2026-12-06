@@ -17,7 +17,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
 - **Sections**: lap and time left, running lap, delta and delta bar, last and best lap with sector
   bars, fuel, fuel to finish, tires, health, car status (those four in one box), slipstream, speed with
   pedals, Nearby cars, Standings, blue and yellow flags, penalties, the race leader banner, the battle
-  warning (while watching), the watched driver (while watching), radar, track map, clock (a compass is built, hidden for now: backlog
+  warning (while watching), the watched driver (while watching), the fastest lap banner, radar, track map, clock (a compass is built, hidden for now: backlog
   item 13). In the lists DNF (retired), DSQ (disqualified), both TSU's own flags, and AFK (idle a minute);
   the time left counts from lights out.
 - **Layout**: tight boxes, groups that move and size together (Ungroup all), Centre, Undo and Redo, text
@@ -40,7 +40,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 - **Latest (2026-12-06)**: HUD styles: Classic (as before) or the modern Broadcast, Cockpit and Minimal, in Settings >
   Look > Style and per section in move mode's General tab (Style), so they mix; four free fonts added for them. The
   Broadcast Standings, Cockpit delta card and Minimal Car status and speed laid out as in the concepts, and the
-  Cockpit Car status as ring gauge cards. Not yet seen over TSU.
+  Cockpit Car status as ring gauge cards. A Fastest lap banner (the Broadcast TV pill in that style). Not yet seen
+  over TSU.
 - **Latest (2026-12-06)**: Show the watched driver at once, an option in Settings > Sections (off by default): the Watched
   driver banner names the driver as soon as the camera turns to them, no fade in. Not yet seen in a replay.
 - **Latest (2026-12-06)**: the HUD hides while TSU is not in front (after Alt+Tab), an option in Settings > Race,
@@ -83,7 +84,8 @@ backlog item 14.
    with lap, Last and Best; its box grows), Car status and speed Minimal (dots above the gear); Mid text, text sizes,
    columns, gear and steering options as in Classic. Car status in Cockpit: Health, Tires and Fuel as ring gauges in one
    panel, the rings in the bars' colours, Mid text centring them; Settings > Sections > Car status gauges one under
-   another stacks them.
+   another stacks them. The Fastest lap banner when a driver beats the race's fastest lap (not the first laps); in
+   Broadcast the purple FASTEST LAP block.
 2. **The watched driver at once** (`feature/watched-at-once`): in a replay, tick Show the watched driver at once and
    switch cars: the banner names each at once at full strength, then fades out; off, a second's wait and the fade in.
 3. **Hidden while TSU is not in front** (`feature/hide-when-tsu-not-in-front`): in a race, Alt+Tab to a browser:
