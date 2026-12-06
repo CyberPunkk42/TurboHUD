@@ -98,6 +98,10 @@ The window opens when TurboHUD starts from elsewhere (the first start of a downl
 main screen (the largest, where the HUD first goes) and in front:
 - **Add TurboHUD to the app menu** (Linux) or **Add TurboHUD to the Start menu** (Windows): on by
   default. The app menu entry also has **Move mode on or off** and **Quit TurboHUD**.
+- **Start TSU with TurboHUD**: on by default for a first install (an update shows what you chose; also
+  in Settings > Race). One click for both: starting TurboHUD from its menu entry also starts the game
+  through Steam, and TurboHUD quits when you close the game. The window says so under the box, and
+  again once installed.
 - **Start TurboHUD when I log in**: off by default (also in Settings > Race).
 - **Live race data: TSU's launch option in Steam** (Linux): the line for TSU's Launch Options, for the
   installed TurboHUD. **Copy** puts it on the clipboard; in Steam, right-click Turbo Sliders
@@ -861,6 +865,13 @@ the colour choices, which are only here.
   anything. TurboHUD keeps reading the race meanwhile, so everything is up to date when it shows. Only
   on Windows, the Mac and Hyprland: other Linux desktops do not say which program is in front, and
   the option is not there.
+- **Start TSU with TurboHUD:** off by default (the install window ticks it for a first install). On,
+  starting TurboHUD also starts Turbo Sliders Unlimited, as Steam's Play button does, and TurboHUD
+  quits about 10 seconds after you close the game, whatever **Quit TurboHUD when TSU quits** says.
+  Not when TurboHUD starts at login: only a start by hand starts the game too. A game already running
+  is only brought forward by Steam. On the Mac, TurboHUD asks the Steam in the CrossOver bottle that
+  has TSU. Nothing of Steam's or the game's settings is changed. TurboHUD has to read TSU live for
+  this (on Linux: the launch option), so it shows only then.
 - **Quit TurboHUD when TSU quits:** off by default. On, TurboHUD quits by itself once TSU has been
   closed for about 10 seconds, so you need not quit it by hand. Started before TSU, it waits for the
   game as usual; a moment's lost connection while TSU still runs does not count. It goes by TurboHUD

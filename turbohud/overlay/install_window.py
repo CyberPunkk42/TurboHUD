@@ -32,7 +32,7 @@ START = 'Start TurboHUD'  # once installed: the installed copy starts when press
 OPEN_FOLDER = 'Open folder'
 
 
-def installed_text(folder, launcher=False, system=''):
+def installed_text(folder, launcher=False, system='', start_tsu=False):
     """What the window says once installed (rich text): where, and how to start it later. It stays until
     the player presses Start TurboHUD (asked for by the user on 2026-12-06: players did not see where it
     went, as the window closed by itself a moment after)."""
@@ -40,9 +40,15 @@ def installed_text(folder, launcher=False, system=''):
         'windows': 'From now on, start it from the Start menu (TurboHUD).',
         'linux': 'From now on, start it from your app menu (TurboHUD).',
     }.get(system if launcher else '', 'From now on, start it from that folder.')
+    both = (
+        '<p><b>Starting TurboHUD also starts TSU</b> through Steam, and TurboHUD quits when you close the'
+        ' game: one click for both. Settings &gt; Race &gt; Start TSU with TurboHUD turns it off.</p>'
+        if start_tsu
+        else ''
+    )
     return (
         f'<p><b>TurboHUD is installed</b> in:</p><p><code>{escape(str(folder))}</code></p>'
-        f'<p>{later} The download you started it from can be deleted.</p>'
+        f'<p>{later} The download you started it from can be deleted.</p>{both}'
     )
 
 
@@ -58,6 +64,12 @@ UNSIGNED_TEXT = (
 RUN_HERE = 'Run from here'
 MENU_LABELS = {'linux': 'Add TurboHUD to the app menu', 'windows': 'Add TurboHUD to the Start menu'}
 LOGIN_LABEL = 'Start TurboHUD when I log in'
+# One click for both (asked for by the user on 2026-12-06: visible to every player, its working said).
+START_TSU_LABEL = 'Start TSU with TurboHUD'
+START_TSU_TIP = (
+    'Starting TurboHUD also starts Turbo Sliders Unlimited through Steam, and TurboHUD quits when you close '
+    'the game. Not when TurboHUD starts at login. Change it later in Settings > Race.'
+)
 ASK_LABEL = "Don't ask again"
 STEAM_HEADING = "Live race data: TSU's launch option in Steam"
 STEAM_TEXT = (
@@ -113,6 +125,7 @@ class InstallChoice:
     launcher: bool  # add the app-menu entry or Start menu shortcut
     login: bool  # start at login
     ask_again: bool  # offer again at the next start (False only with Run from here pressed)
+    start_tsu: bool = False  # Start TSU with TurboHUD (Settings.start_tsu)
 
 
 def intro(version, bundle, folder, installed=None):
@@ -138,6 +151,7 @@ class InstallWindow(QDialog):
         installed=None,
         launch_option=None,
         login=False,
+        start_tsu=True,
         parent=None,
         clipboard=None,
         installer=None,
@@ -176,6 +190,14 @@ class InstallWindow(QDialog):
             self.menu_box = QCheckBox(MENU_LABELS[where.system])
             self.menu_box.setChecked(True)
             layout.addWidget(self.menu_box)
+        self.start_tsu_box = QCheckBox(START_TSU_LABEL)
+        self.start_tsu_box.setChecked(start_tsu)
+        self.start_tsu_box.setToolTip(START_TSU_TIP)
+        layout.addWidget(self.start_tsu_box)
+        self.start_tsu_note = QLabel(START_TSU_TIP)  # said under it, not only in a tip: every player sees it
+        self.start_tsu_note.setWordWrap(True)
+        self.start_tsu_note.setStyleSheet('QLabel { color: palette(mid); margin-left: 22px; }')
+        layout.addWidget(self.start_tsu_note)
         self.login_box = QCheckBox(LOGIN_LABEL)
         self.login_box.setChecked(login)
         layout.addWidget(self.login_box)
@@ -260,9 +282,19 @@ class InstallWindow(QDialog):
         self.show_progress(1, 1)
         self._done = True
         launcher = self.menu_box is not None and self.menu_box.isChecked()
-        self.text.setText(installed_text(self._folder, launcher, self._system))
+        self.text.setText(
+            installed_text(self._folder, launcher, self._system, self.start_tsu_box.isChecked())
+        )
         self.text.setTextInteractionFlags(Qt.TextSelectableByMouse)  # the folder can be copied
-        for box in (self.menu_box, self.login_box, self.ask_box, self.notice, self.progress_bar):
+        for box in (
+            self.menu_box,
+            self.start_tsu_box,
+            self.start_tsu_note,
+            self.login_box,
+            self.ask_box,
+            self.notice,
+            self.progress_bar,
+        ):
             if box is not None:
                 box.setVisible(False)
         if self.option_line is not None:
@@ -311,6 +343,7 @@ class InstallWindow(QDialog):
             install=self._install,
             launcher=self.menu_box is not None and self.menu_box.isChecked(),
             login=self.login_box.isChecked(),
+            start_tsu=self.start_tsu_box.isChecked(),
             # Don't ask again counts only with Run from here: a window closed (X, Esc) asks again next
             # time, as the player may have changed their mind (asked for by the user on 2026-12-05).
             ask_again=not (self._run_here and self.ask_box.isChecked()),

@@ -41,7 +41,8 @@ installed, as Python and Qt are inside.
   double-click).
 
 The first start opens the **install window**: **Install** puts TurboHUD where programs go, adds it
-to the Start menu or app menu, can start it when you log in, and starts it. **Run from here** skips
+to the Start menu or app menu, can start TSU with it (one click for both, and TurboHUD quits with the
+game) or start it when you log in, and starts it. **Run from here** skips
 that. A newer download updates it the same way, and **Uninstall TurboHUD…** in its menu removes it.
 TurboHUD is not signed with a paid certificate yet, which is why Windows and macOS ask once.
 

@@ -346,8 +346,9 @@ def fake_window(choice):
     """An install window that is never shown and gives `choice`."""
 
     class Window:
-        def __init__(self, *args, installer=None):
+        def __init__(self, *args, installer=None, **kwargs):
             self.args = args
+            self.kwargs = kwargs
             self.installer = installer
             self.program = None
 

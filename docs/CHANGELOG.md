@@ -6,6 +6,16 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Start TSU with TurboHUD (`feature/play-shortcut`, asked for by the user: some players' copies started both
+  from a batch file). An option, not a second shortcut, so it works the same on all three systems (the Mac has no
+  launcher of its own): starting TurboHUD by hand asks Steam to start TSU (`core.start_game`: `steam://rungameid/1478340`
+  on Windows and Linux; on the Mac the Steam in the CrossOver bottle with TSU, through CrossOver's wine), and TurboHUD
+  quits when the game has closed. In Settings > Race and in the install window, ticked for a first install, a note
+  under it and a line on the last step saying what it does. The start at login now adds `--login`
+  (`install.LOGIN_FLAG`), so the game never starts at login; an entry from before is written again when the option
+  is turned on. A start at login while TurboHUD runs no longer switches it to move mode. Guides and README updated.
+  Tests: the link, the Mac's bottle and command, when it starts, the setting, the installer's last step, the login
+  entries.
 - 2026-12-06: The Cockpit Car status box exactly as large as its panel of gauges (`fix/gauges-box`, reported by the user:
   the panel smaller than its box, as the banners were): `hud.text_box` gives `GAUGE_LAYOUTS` the panel's size, its top
   left corner kept (the panel is drawn from there), so a saved box shrinks to it at the next start. Guide updated. Test:

@@ -174,14 +174,15 @@ class UserGuideWindowTests(GuideTestCase):
 
     def test_every_install_window_control(self):
         from turbohud.core import install
-        from turbohud.overlay.install_window import STEAM_HEADING, STEAM_TEXT, InstallWindow
+        from turbohud.overlay.install_window import START_TSU_TIP, STEAM_HEADING, STEAM_TEXT, InstallWindow
 
         where = install.places('linux', environ={}, home='/home/u')
         window = InstallWindow(
             '2026.12.05', '/home/u/Downloads/TurboHUD', where, launch_option='"x" --probe %command%'
         )
-        # Left out: the steps in Steam, which the guide says in its own words, and the intro with its folders.
-        names = self.names(window, leave_out=[STEAM_TEXT])
+        # Left out: the steps in Steam and the note under Start TSU with TurboHUD, which the guide says in its
+        # own words, and the intro with its folders.
+        names = self.names(window, leave_out=[STEAM_TEXT, START_TSU_TIP])
         names = [name for name in names if not name.startswith('this turbohud')]
         for expected in ('install', 'run from here', 'copy', "don't ask again"):
             self.assertIn(expected, names)  # the window is read as meant
