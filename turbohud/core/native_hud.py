@@ -3,7 +3,8 @@ player would (asked for by the user on 2026-12-06: TurboHUD shows the same and m
 it again with Space; TurboHUD then leaves it for the rest of the event.
 
 It presses only where it is safe:
-- the race is on the grid or running (core.race.on_grid), not a replay (Space does other things there);
+- the race is on the grid or running (core.race.on_grid), or a replay plays (Space hides TSU's HUD there too,
+  the user, 2026-12-06);
 - TSU's HUD reads as shown (LapState.native_hud): Space toggles, so a press on a hidden HUD would show it;
 - TSU itself is the program in front (the key goes to the window in front), not TurboHUD's own windows.
 If TSU's HUD still shows after the press (Space bound to something else, say), TurboHUD gives up for the
@@ -44,12 +45,16 @@ class NativeHudHider:
             return False
         if self._grid_since is None:
             self._grid_since = now
-        if self._done or self.given_up or not self.available or state.replay:
+        if self._done or self.given_up or not self.available:
             return False
         shown = state.native_hud
         if self._pressed_at is not None:
             if shown is False:
                 log.info("TSU's own HUD: hidden by TurboHUD (Space shows it again)")
+                self._done = True
+            elif now - self._pressed_at >= CHECK_AFTER and state.replay:
+                # In a replay Space may have met TSU's replay controls: only this replay is left alone.
+                log.info("TSU's own HUD: still shown after Space in the replay: not pressed again in it")
                 self._done = True
             elif now - self._pressed_at >= CHECK_AFTER:
                 log.info("TSU's own HUD: still shown after Space: not pressed again this session")

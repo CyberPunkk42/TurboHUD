@@ -135,8 +135,11 @@ Built: (1) the battle warning (`turbohud/core/battle.py`), to see in a replay an
 (`BATTLE_*`); (2) the watched driver's banner in a replay (`turbohud/core/watched.py`), to see; (3) the
 banner while spectating, from the camera TSU's cockpit view is read from (`spectated_driver`): not yet seen
 live, the log says whether it reads; (4) a Spectating kind of event for the presets (Layouts > Load by
-itself), to see. All seen working by the user in replays and spectating (2026-11-28). What is left:
-nothing planned; tune the parts from what the user sees.
+itself), to see. All seen working by the user in replays and spectating (2026-11-28). (5) The auto director
+(`turbohud/core/director.py`, 2026-12-06): the camera turned to the battles with TSU's keys, while
+spectating; tried in AI races with builds .96-.99 (Down/Up learned each session). What is left: tune the parts
+(`SHOT_*`, `RECENT`, `HANDS_OFF`) from what the user sees; remember the learned key between sessions (Right is
+tried for 1.5 s first each time); replays (build .102, Down and Up only: to see that nothing speeds up).
 
 ## 10. TurboHUD's memory grows on Linux (found 2026-11-20)
 189 to 542 MB in 18 min of racing. Found: the drawn-text images (capped at 64 MB, as meant) and the text
@@ -167,6 +170,10 @@ Each one's details are in its changelog entry.
 
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.
+- **Click a name in the Standings to watch that driver** (the user, 2026-12-06): while spectating, a click on a
+  driver turns TSU's camera to them with the auto director's presses (`core.director`: Down/Up go one place
+  down/up the race order). Needs the Standings to take clicks while spectating (locked sections let the mouse
+  through to TSU today) and the row under the pointer (`hud.first_rows` and the window's row bands).
 - **The `sun:` log line without the location** (`location not read (Bad address)` at every event): the compass
   does not use it.
 - **Offered earlier, not taken up:** the Mac's one-window canvas only as large as its sections; the

@@ -6,7 +6,66 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
-- 2026-12-07: Keep the watched driver shown (asked for by the user: with the Standings off, as when streaming, the
+- 2026-12-06: Auto director (asked for by the user: an AI race left running and watched without anyone at the helm,
+  the Race Director mode's next part): an option in the Race tab, off by default, Windows only. While spectating,
+  TurboHUD turns TSU's camera to the highest battle that has lasted 2 s (its attacker; `Battles.held`), else through
+  the field from the leader, 20 s each, every shot at least 12 s, by pressing TSU's keys for the next and previous
+  car (`Native.press_key`). The user was not sure of the keys (left/right or up/down arrows), so the director learns
+  them: Right, then Down, kept if the camera's car (`LapState.followed`) changes, given up if neither; it learns TSU's
+  car order from its presses and goes the shorter known way. Only spectating, TSU in front and its HUD hidden; a turn
+  by hand leaves the camera alone 30 s. Tests: a pretend TSU camera (the battle's attacker, keys learned, given up,
+  the shorter way, a shot's least, by hand, the safety checks), the setting, the arrow keys' input. Not yet seen live.
+  Switched on and off also under Options in the icon's menu and by Ctrl+Shift+D (the user: a key for every system;
+  Windows and Mac hotkeys, a Hyprland bind, `--director` on the command line), which widens Hyprland's keys to 9.
+  Tried in the user's AI race (build 2026.12.06.96): Right did nothing, Down turned the camera; Down and Up go one place
+  down and up the race order, so a fixed learned order went stale (the camera went round the field, up to 19 presses
+  in 2 s): it now presses towards the target in the race order, once per place between them. It also hopped between
+  battles every 12 s as they came and went: a battle shot now stays while its car still fights, up to 30 s
+  (`SHOT_BATTLE`). Reads stayed at 2.5-3.3 ms.
+  Build 2026.12.06.97 in a second AI race: still up to 21 camera changes for one move. Two cars close together were in
+  another order in TSU than in TurboHUD, and Up and Down went to and fro between them until the car was given up; and
+  far battles meant many cars flashing past, which the user finds ugly. Now the way (Up or Down) is chosen once per
+  target and kept, the battle shown is the one nearest the car on screen, and with no battle the camera moves on one
+  car down the order (one press).
+  At the race's end finished cars could not be reached (TSU's camera skips them): the director's order now leaves out
+  finished and retired cars (`Battles.order`).
+  Build 2026.12.06.98 (21 moves, no car missed, a median of 2 camera changes): still 19 from P20 to P1 (TSU wraps round,
+  one press of Down), 16 on lap 1 (a wrong way kept) and 13 to a battle 11 places away. The way round the end is now
+  counted, the way is chosen afresh after 2 presses too many, and battles more than 6 places away are neared a car at a
+  time. The user still disliked the cars flashing past, and chose (of a cover, single steps, or both) both: a move of 2
+  cars or more is made behind TurboHUD's own black cover, faded in over a quarter second and out on the new car, under
+  the sections (`CoverWindow`); one car is a plain cut. Without battles the round of the field starts at the leader,
+  20 s each (the user: as a TV director, P1 to the last car).
+  Build 2026.12.06.99 in a third AI race (about 20 minutes, 58 cuts, a move of up to 6 cars within a second; it waited
+  while TSU was not in front, in move mode and with the settings window open): battle shots mostly ended after their
+  least, 12 s (a battle counts only while the gap shrinks, so two cars running steadily 0.6 s apart dropped out), and
+  the camera went to and fro between the same two cars every 12 s as such a battle came and went; and where TSU had two
+  close cars the other way round, a one-car cut went down 4 and back up 5, all seen (no cover for one car). Now a
+  battle shot stays while its car is within a second of the car ahead or behind (`Battles.fighting`, up to
+  `SHOT_BATTLE`); the round of the field passes by cars shown in the last minute (`RECENT`); and a one-car cut that
+  misses brings the cover before the next press. Tests: each case (failing before), the whole suite.
+  Hide TSU's own HUD in replays too (the user on 2026-12-06, in a replay on build .100: TSU's HUD stayed; Space hides it
+  in a replay as well): the hider presses Space there (a miss leaves only that replay alone); seen working on build
+  .101. The director works in replays too, not while paused, with the
+  replay camera's car as `LapState.followed`. Tried on .101: while TSU's replay controls (pause, fast forward) showed,
+  Right fast-forwarded the replay and no key turned the camera; once they were gone Down went to the next car. So in
+  a replay only Down and Up are pressed (`REPLAY_KEY_PAIRS`), tried again every 5 s (`REPLAY_RETRY`) while no key
+  turns the camera. Tests: the hider and the director in a replay (never Right; keys taken for a while), the
+  replay's followed car.
+  In that replay (a multi-class race) the camera stayed with the GT battles near the car on screen and never reached
+  the LMP cars, and its round began at PACECAR 1 as P1. The user chose classes in turn: in a multi-class race each new
+  shot goes to the next class's best battle (its highest place), else that class's leader, Prototype before GT
+  (`Battles.classes`, from the Standings' classes); pace and safety cars are never a shot. Tests: classes in turn
+  (with and without a battle in each), the pace car, the classes kept by `Battles`. Not yet seen in a race (build .103).
+  On build .101 the screen stayed black: a car the camera could not reach was tried again and again, and since .100 a
+  missed cut brings the cover, so each new try darkened the screen again (20 s and more). Now the cover comes at most
+  once a move (`COVER_MOST` in all), not again within 12 s of going (`COVER_REST`), and a car not reached is left out
+  for a minute. Test: a car never reached darkens the screen at most `COVER_MOST` (38 s before).
+  It happened in a three-car fight, the camera hunting between the cars as they swapped. The user: stay with the car at
+  the front of the group, and go to one that passed it only once it holds that place. A group of three or more is now
+  shown from its front car, and the camera goes to a new front car once it has held the place 3 s (`FRONT_HOLD`); a
+  pass undone at once moves nothing. Pairs are still shown from the attacker. Test: the group (failing before).
+- 2026-12-06: Keep the watched driver shown (asked for by the user: with the Standings off, as when streaming, the
   watched driver's name was gone after a few seconds): an option in Settings > Sections, on by default. The Watched
   driver banner stays at full strength for as long as the camera follows the driver and fades out once it turns away
   (to no driver, or to another, then named as before, after the hold or at once); turned back before the fade ends,

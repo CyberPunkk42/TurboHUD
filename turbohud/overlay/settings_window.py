@@ -63,6 +63,7 @@ GROUPS = {
     'app': (
         'hide_behind',
         'hide_tsu_hud',
+        'auto_director',
         'start_tsu',
         'quit_with_tsu',
         'start_message',

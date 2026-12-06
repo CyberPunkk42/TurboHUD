@@ -36,6 +36,7 @@ SHORTCUT_NAMES = {
     '--quit': 'quit',
     '--preset': 'layout',
     '--standings': 'standings view',
+    '--director': 'auto director',
 }
 
 log = logging.getLogger(__name__)

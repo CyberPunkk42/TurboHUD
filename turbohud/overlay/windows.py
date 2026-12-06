@@ -9,6 +9,7 @@ from PySide6.QtCore import QAbstractNativeEventFilter, QCoreApplication
 
 from turbohud.core.front import is_game
 from turbohud.overlay import (
+    HOTKEY_DIRECTOR,
     HOTKEY_LOCK,
     HOTKEY_LOCK_BACKUP,
     HOTKEY_PRESETS,
@@ -25,6 +26,7 @@ VK_L = 0x4C
 VK_F12 = 0x7B
 VK_Q = 0x51
 VK_S = 0x53
+VK_D = 0x44
 VK_ZERO = 0x30  # the keys 1, 2 and 3 follow it
 WM_HOTKEY = 0x0312
 GW_HWNDNEXT = 2
@@ -75,6 +77,9 @@ INPUT_KEYBOARD = 1
 KEYEVENTF_KEYUP = 0x0002
 KEYEVENTF_SCANCODE = 0x0008  # the key by its place on the keyboard, as a real press: games read those
 SPACE_SCAN = 0x39  # Space's scan code
+KEYEVENTF_EXTENDEDKEY = 0x0001  # the arrow keys are extended keys (beside the number pad's)
+# The keys the auto director presses (core.director), by name: (scan code, extended).
+ARROW_KEYS = {'left': (0x4B, True), 'right': (0x4D, True), 'up': (0x48, True), 'down': (0x50, True)}
 
 
 class KEYBDINPUT(ctypes.Structure):
@@ -102,10 +107,16 @@ user32.SendInput.restype = wintypes.UINT
 
 def space_inputs():
     """Space down and up, by scan code: the two INPUTs SendInput takes."""
+    return key_inputs(SPACE_SCAN)
+
+
+def key_inputs(scan, extended=False):
+    """A key down and up by its scan code (`extended`: an arrow key's): the two INPUTs SendInput takes."""
     inputs = (INPUT * 2)()
-    for item, flags in zip(inputs, (KEYEVENTF_SCANCODE, KEYEVENTF_SCANCODE | KEYEVENTF_KEYUP)):
+    down = KEYEVENTF_SCANCODE | (KEYEVENTF_EXTENDEDKEY if extended else 0)
+    for item, flags in zip(inputs, (down, down | KEYEVENTF_KEYUP)):
         item.type = INPUT_KEYBOARD
-        item.u.ki = KEYBDINPUT(0, SPACE_SCAN, flags, 0, 0)
+        item.u.ki = KEYBDINPUT(0, scan, flags, 0, 0)
     return inputs
 
 
@@ -230,6 +241,16 @@ class Native:
             log.info('Space not pressed (error %d)', ctypes.get_last_error())
         return sent == len(inputs)
 
+    def press_key(self, name):
+        """Press and let go of an arrow key by name (ARROW_KEYS), as the keyboard would: to TSU in front,
+        its keys for the next and previous car while spectating (core.director). True if Windows took both."""
+        scan, extended = ARROW_KEYS[name]
+        inputs = key_inputs(scan, extended)
+        sent = user32.SendInput(len(inputs), inputs, ctypes.sizeof(INPUT))
+        if sent != len(inputs):
+            log.info('%s not pressed (error %d)', name, ctypes.get_last_error())
+        return sent == len(inputs)
+
     def raise_window(self, widget):
         return 'always on top through Qt'
 
@@ -303,8 +324,16 @@ class Native:
             if not user32.RegisterHotKey(None, number, modifiers, VK_ZERO + preset):
                 log.warning('hotkey %d not available (error %d)', number, ctypes.get_last_error())
         register(VK_S, HOTKEY_STANDINGS)
+        register(VK_D, HOTKEY_DIRECTOR)
         return ok
 
     def unregister_hotkeys(self):
-        for number in (HOTKEY_LOCK, HOTKEY_LOCK_BACKUP, HOTKEY_QUIT, HOTKEY_STANDINGS, *HOTKEY_PRESETS):
+        for number in (
+            HOTKEY_LOCK,
+            HOTKEY_LOCK_BACKUP,
+            HOTKEY_QUIT,
+            HOTKEY_STANDINGS,
+            HOTKEY_DIRECTOR,
+            *HOTKEY_PRESETS,
+        ):
             user32.UnregisterHotKey(None, number)

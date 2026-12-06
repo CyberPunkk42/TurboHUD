@@ -1380,7 +1380,9 @@ class LapReader:
         state = self._read_race()
         if self._replay is None:
             return state
-        return dataclasses.replace(state, replay=True, paused=self.replay_paused())
+        # The driver the replay camera follows (the local player), for the auto director as while spectating.
+        followed = state.followed or next((p.name for p in state.players if p.local), None)
+        return dataclasses.replace(state, replay=True, paused=self.replay_paused(), followed=followed)
 
     def _read_race(self):
         memory = self.il.memory
@@ -3059,7 +3061,9 @@ def race_sections(
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
         sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps))
         if state.replay or state.spectating:
-            sections.update(battle_banner(state, order, clock_now(snapshot, now), battles, retired))
+            sections.update(
+                battle_banner(state, order, clock_now(snapshot, now), battles, retired, class_tags)
+            )
             local = next((player.name for player in state.players if player.local), None)
             sections.update(watched_banner(state, order, clock_now(snapshot, now), watched, local))
         opacity = blue_flag_opacity(
@@ -3146,7 +3150,7 @@ def _watching_sections(
         )
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
         sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps))
-        sections.update(battle_banner(state, order, clock_now(snapshot, now), battles, retired))
+        sections.update(battle_banner(state, order, clock_now(snapshot, now), battles, retired, class_tags))
         sections.update(watched_banner(state, order, clock_now(snapshot, now), watched, state.followed))
         if track_map is not None and state.on_a_track:
             shown = track_map.update(state, order)
@@ -3216,7 +3220,7 @@ def fastest_rows(name, time):
     ]
 
 
-def battle_banner(state, order, clock, battles, retired=frozenset()):
+def battle_banner(state, order, clock, battles, retired=frozenset(), class_tags=()):
     """{'battle': its three rows, 'battlebanner': Battle} while the battle warning shows, else {}:
     only in a race on a track (none in hotlapping, nor in an arena event). The caller asks only
     while watching. `clock`: the race clock in its units (clock_now)."""
@@ -3231,7 +3235,10 @@ def battle_banner(state, order, clock, battles, retired=frozenset()):
             return None
         return found[1] / UNITS_PER_SECOND
 
-    battle = battles.update(order, clock / UNITS_PER_SECOND, gap_of, retired)
+    # Each car's class in a multi-class race (as the Standings have them), for the auto director's classes in turn.
+    found = car_classes(state.players, class_tags)
+    classes = {player.name: found[id(player)] for player in state.players if id(player) in found}
+    battle = battles.update(order, clock / UNITS_PER_SECOND, gap_of, retired, classes)
     if battle is None:
         return {}
     if battle.group:

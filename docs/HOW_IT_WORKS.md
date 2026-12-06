@@ -359,7 +359,7 @@ which the app gives the Current lap's and My laps' rows (`styles.card_rows`).
 ## Commands from the command line (Linux, macOS)
 
 `run_turbohud.sh --toggle`, `--move`, `--lock`, `--settings`, `--preset 1` (or 2 to 5),
-`--standings` and `--quit` tell the running TurboHUD what to do. It listens on a socket in your user's private runtime
+`--standings`, `--director` and `--quit` tell the running TurboHUD what to do. It listens on a socket in your user's private runtime
 folder (`/run/user/<uid>/turbohud/control.sock`, only your user can open it); the
 command connects, sends one word, gets "ok" and ends. A second start of TurboHUD uses
 the same way to switch the running one to move mode instead of opening a second copy.
@@ -555,12 +555,39 @@ own "hide UI" key, once an event, as the player would; TSU's memory and files st
 (`LapReader.native_hud`, at the full reads) through the race controller's `m_gameGUI.m_gameHUD
 .m_playerHUDs[0].m_rankingListGUI.m_hudVisible` (found in the game's metadata on 2026-12-06) into
 `LapState.native_hud`. Space toggles, so `NativeHudHider` presses only while that reads shown, a second
-after the cars are on the grid (`race.on_grid`), never in a replay (Space does other things there), and
+after the cars are on the grid (`race.on_grid`), in a replay too (Space hides TSU's HUD there as well, the
+user, 2026-12-06; a miss there leaves only that replay alone), and
 only with TSU itself in front (`Native.tsu_in_front`: not TurboHUD's own windows, which `game_in_front`
 counts as TSU), since the key goes to the window in front. Windows' `SendInput` sends Space by its scan code
 (`Native.press_space`), which games read as a real key. After one press it waits: hidden, done for the
 event; shown again later is the player's choice, left so; still shown after 3 s (Space bound to something
 else) means no press again this session. Linux and the Mac have no `press_space` yet, and no option.
+
+**Auto director** (since 2026-12-06, `core/director.py`, Windows only, off by default): while spectating, the
+camera is turned to the battles with TSU's keys for the next and previous car (`Native.press_key`, the arrow
+keys by scan code as extended keys). The target: `Battles.held()` (every battle that has lasted
+`BATTLE_HOLD`, banner or not; the director keeps `Battles` updated while on, even with the Battle section
+off), the one whose attacker is nearest the car on screen in places (round the end too), at most
+`MAX_JUMP` places, a further one neared a car at a time; with none, the round of the field from the leader,
+20 s each. A move of `COVER_FROM` cars or more is made behind a black cover (`AutoDirector.cover`, drawn by
+`overlay.window.CoverWindow` below the sections, faded in over `FADE` before the presses and out once the car
+is reached, at most `COVER_MOST`), as TSU shows every car it passes. Down and Up go one place down and up
+the race order in TSU, so it presses towards the target by the race order, the way chosen once per target and
+kept (TSU's order and TurboHUD's can differ for two close cars, and turning back went to and fro). The keys are learned, not assumed: a press of Right,
+then of Down, is checked against the camera's car (`LapState.followed`); the one that turns it is kept for the
+session, neither means given up. One press at a time, each checked; a turn of the camera without a press of its own is the
+player's (left alone 30 s). Safe as the HUD hider: spectating or a replay (not paused), TSU in front, TSU's HUD
+not shown. In a replay (`LapState.followed` is then the replay camera's car) only Down and Up are pressed
+(`REPLAY_KEY_PAIRS`): while TSU's replay controls (pause, fast forward) show, Right fast-forwards and the keys
+turn no camera; once they are gone Down and Up work as while spectating (the user's replay on build .101,
+2026-12-06). With no key turning the camera there, it tries again every `REPLAY_RETRY` seconds. In a
+multi-class race (`Battles.classes`, from `car_classes` as the Standings have them) the classes take turns: each new
+shot the next class's highest battle, else its leader (`_classes_in_turn`); pace and safety cars (class PC or SC,
+or named so) are never a shot. A pair is shown from its attacker, a group of three or more from its front car
+(`_shot_car`); another car at the group's front for `FRONT_HOLD` seconds takes the shot (`_group_front`).
+On and off also by Ctrl+Shift+D (`HOTKEY_DIRECTOR` on Windows and the Mac, a Hyprland bind running
+`--director`, the control socket's `director`) and the tray's Options menu; on the Mac and Linux the key
+turns the option but nothing presses keys there yet (no `press_key`).
 
 PyInstaller builds only for the system it runs on. Releases on GitHub (since 2026-12-05) come
 from the GitHub Actions workflow (`.github/workflows/build.yml`): a tag `vYYYY.MM.DD[.N]` on `main`,
@@ -615,7 +642,7 @@ and Ruff (RESUME.md, "Working notes").
 launch_turbohud.py      start file; the bundles run the same code
 QUICK_START.md, USER_GUIDE.md  the players' guides, in every download (Quick Start.txt, User Guide.txt)
 run_turbohud.sh/.cmd    start from the source, setting up PySide6 in .buildtools/venv;
-                        also --toggle, --move, --lock, --settings, --preset N, --standings, --quit (Linux, macOS);
+                        also --toggle, --move, --lock, --settings, --preset N, --standings, --director, --quit (Linux, macOS);
                         --install opens the install window (the built app only)
 requirements.txt        PySide6, pinned; requirements-build.txt adds PyInstaller
 turbohud/

@@ -124,7 +124,7 @@ class AtOnceTest(unittest.TestCase):
         self.assertEqual(driver.update('Bravo', 0.1).name, 'Bravo')
 
     def test_kept_shown_while_the_camera_follows_the_driver(self):
-        # Asked for by the user on 2026-12-07: with the Standings off, as when streaming, the name must stay.
+        # Asked for by the user on 2026-12-06: with the Standings off, as when streaming, the name must stay.
         seen = dict(run(WatchedDriver(stays=True), lambda clock: 'Alpha', 60.0))
         self.assertIsNone(seen[0.5])  # still held a second first
         self.assertEqual(seen[1.5].opacity, 0.5)  # fading in as before

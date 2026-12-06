@@ -62,6 +62,7 @@ SHORTCUTS = (
     ('CTRL + SHIFT + 4', ('--preset', '4')),
     ('CTRL + SHIFT + 5', ('--preset', '5')),
     ('CTRL + SHIFT + S', ('--standings',)),  # the Standings' narrow view (asked for on 2026-12-04)
+    ('CTRL + SHIFT + D', ('--director',)),  # the auto director (asked for on 2026-12-06)
 )
 BIND_LABEL = 'TurboHUD shortcut'  # the binds' description: how TurboHUD knows its own
 MODS = {'SHIFT': 1, 'CAPS': 2, 'CTRL': 4, 'ALT': 8, 'MOD2': 16, 'MOD3': 32, 'SUPER': 64, 'MOD5': 128}
