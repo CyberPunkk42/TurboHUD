@@ -19,6 +19,10 @@ log. "Next" goes one place down the race order and "previous" one place up, so i
 target in the race order (the places between them); a car missing from the order (out of the race) falls
 back on the order seen after its presses. One press at a time, PRESS_GAP apart, each one checked.
 
+A move past COVER_FROM cars or more is made behind a black cover TurboHUD fades in over TSU (`cover`; the
+app draws it, overlay.window.CoverWindow): TSU shows every car it passes for an instant, which the user found
+ugly; behind the cover the move looks like one cut, as on TV. One car on is a plain cut.
+
 It presses only where it is safe, as the HUD hider (core.native_hud) does:
 - spectating a race (not a replay, not driving), the option on;
 - TSU's own HUD reads as hidden (the user: the keys work only without it), or is not read;
@@ -43,6 +47,9 @@ PRESS_WAIT = 1.0  # seconds a known key's press is waited on before it is taken 
 KEY_CHECK = 1.5  # seconds for the camera to turn after a press before the key is taken as not working
 LATE_TURN = 2.0  # seconds after a press of its own in which a turn of the camera is taken as its own
 HANDS_OFF = 30.0  # seconds left alone after the player turned the camera themselves
+FADE = 0.25  # seconds TurboHUD's black cover takes to fade in before the presses (and out after them)
+COVER_FROM = 2  # a move of this many cars or more is made behind the cover; one car is a plain cut
+COVER_MOST = 4.0  # seconds the cover stays at most, whatever happens
 KEY_PAIRS = (('right', 'left'), ('down', 'up'))  # (next car, previous car), tried in this order
 
 
@@ -76,10 +83,28 @@ class AutoDirector:
         self._heading = None  # 'next' or 'previous': the way chosen for the target, kept until it is reached
         self._expected = 0  # the presses by which the target should be reached on that way
         self._order = ()  # the drivers' names in race order (Battles.order), the way TSU's keys go
+        self._cover_since = None  # when the cover was asked for, while a move is made behind it
+        self._round_started = False  # the round of the field has begun (at the leader)
+
+    @property
+    def cover(self):
+        """Whether TurboHUD's black cover should be over TSU now: a move past several cars is made behind
+        it, so the cars in between are not seen flashing past (the user, 2026-12-06: they look ugly)."""
+        return self._cover_since is not None
 
     def update(self, wanted, state, battles, now):
         """`wanted`: the option is on; `state`: the race (LapState) or None; `battles`: the Battles kept
         up to date, or None; `now`: time.monotonic(). Returns the key pressed, or None."""
+        key = self._update(wanted, state, battles, now)
+        if self._cover_since is not None:
+            followed = getattr(state, 'followed', None) if state is not None else None
+            done = self._target is None or self._shot_since is not None or followed == self._target[0]
+            stopped = not wanted or self.given_up or self._hands_off_until is not None
+            if done or stopped or now - self._cover_since > COVER_MOST:
+                self._cover_since = None
+        return key
+
+    def _update(self, wanted, state, battles, now):
         if not wanted or state is None or not getattr(state, 'spectating', False) or state.replay:
             if self._target is not None:
                 self.reset()
@@ -99,6 +124,12 @@ class AutoDirector:
             return None  # one press at a time; TSU's HUD in the way
         if self.tsu_in_front() is not True:
             return None
+        places = self._places(followed, self._target[0])
+        if self.keys_known and self._presses == 0 and places is not None and places >= COVER_FROM:
+            if self._cover_since is None:
+                self._cover_since = now  # dark first, then the presses: the cars between are not seen
+            if now - self._cover_since < FADE:
+                return None
         expected = self._places(followed, self._target[0])
         if self._heading is not None and expected is not None and self._presses > self._expected + 2:
             self._heading = None  # far more presses than places: the way was wrong (lap 1's changing order)
@@ -208,7 +239,10 @@ class AutoDirector:
             return
         # The next car down the order from the one shown, one press (the user: the quick jumps through the
         # cars between look ugly); from the last car, the leader.
-        index = order.index(followed) + 1 if followed in order else 0
+        # The round of the field starts at the leader when the director begins (the user: from P1 to the last car,
+        # 20 s each, as a TV director), then goes on from the car shown.
+        index = order.index(followed) + 1 if followed in order and self._round_started else 0
+        self._round_started = True
         why = 'no battle'
         if toward is not None and followed in order:  # a car nearer the battle, the shorter way round
             down = (order.index(toward) - order.index(followed)) % len(order)

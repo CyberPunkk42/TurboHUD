@@ -566,8 +566,11 @@ else) means no press again this session. Linux and the Mac have no `press_space`
 camera is turned to the battles with TSU's keys for the next and previous car (`Native.press_key`, the arrow
 keys by scan code as extended keys). The target: `Battles.held()` (every battle that has lasted
 `BATTLE_HOLD`, banner or not; the director keeps `Battles` updated while on, even with the Battle section
-off), the one whose attacker is nearest the car on screen in places; with none, the next car down
-`Battles.order` (one press: cars flashing past on a long way look ugly). Down and Up go one place down and up
+off), the one whose attacker is nearest the car on screen in places (round the end too), at most
+`MAX_JUMP` places, a further one neared a car at a time; with none, the round of the field from the leader,
+20 s each. A move of `COVER_FROM` cars or more is made behind a black cover (`AutoDirector.cover`, drawn by
+`overlay.window.CoverWindow` below the sections, faded in over `FADE` before the presses and out once the car
+is reached, at most `COVER_MOST`), as TSU shows every car it passes. Down and Up go one place down and up
 the race order in TSU, so it presses towards the target by the race order, the way chosen once per target and
 kept (TSU's order and TurboHUD's can differ for two close cars, and turning back went to and fro). The keys are learned, not assumed: a press of Right,
 then of Down, is checked against the camera's car (`LapState.followed`); the one that turns it is kept for the

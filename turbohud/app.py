@@ -14,6 +14,7 @@ from pathlib import Path
 
 from turbohud import __version__
 from turbohud.core import stalls
+from turbohud.core.director import FADE as DIRECTOR_FADE
 from turbohud.core.director import AutoDirector
 from turbohud.core.front import FrontWatch
 from turbohud.core.game_watch import GameWatch
@@ -838,6 +839,7 @@ def run(args, folder):
     from turbohud.overlay.dialogs import on_top, open_path, save_path, warn
     from turbohud.overlay.settings_window import SettingsWindow
     from turbohud.overlay.window import (
+        CoverWindow,
         DesignFrame,
         GridWindow,
         GroupTints,
@@ -915,6 +917,9 @@ def run(args, folder):
     native_hud = NativeHudHider(getattr(native, 'press_space', None), getattr(native, 'tsu_in_front', None))
     # While spectating, turns TSU's camera to the battles with its own keys (core.director); where the system can.
     director = AutoDirector(getattr(native, 'press_key', None), getattr(native, 'tsu_in_front', None))
+    cover_window = (
+        None  # the director's black cover over TSU (overlay.window.CoverWindow), made when first needed
+    )
     standings_room = StandingsRoom()  # what the Standings' optional columns need to know of the drivers
     if live is not None:
         from turbohud.core.battle import Battles
@@ -3471,6 +3476,18 @@ def run(args, folder):
 
     front = FrontWatch(getattr(native, 'game_in_front', None))
 
+    def step_cover(now):
+        """The director's black cover a frame on: in while it moves the camera past several cars, out after."""
+        nonlocal cover_window
+        if not director.cover and (cover_window is None or cover_window.level == 0.0):
+            return
+        if cover_window is None:
+            cover_window = CoverWindow(native, DIRECTOR_FADE)
+        primary = QGuiApplication.primaryScreen()
+        sections = [tuple(w.placement()) for w in windows.values() if w.wanted]
+        place = grid_screen(screens, sections, primary.geometry().getRect() if primary else None)
+        cover_window.step(director.cover, place, [w for w in windows.values() if w.isVisible()], now)
+
     def tick():
         nonlocal last_seen, shown_status, drawn_before, flags_used
         if front.update(settings.hide_behind, locked, time.monotonic()):
@@ -3503,6 +3520,7 @@ def run(args, folder):
             moment = time.monotonic()
             native_hud.update(settings.hide_tsu_hud, snapshot.state, on_grid(snapshot, moment), moment)
             director.update(settings.auto_director and racing, snapshot.state, battles, moment)
+            step_cover(moment)
             due, fresh = pacer.due(snapshot.read_at, racing, time.monotonic())
             if not due:
                 return

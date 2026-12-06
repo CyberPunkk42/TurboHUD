@@ -29,6 +29,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   car down the order (one press).
   At the race's end finished cars could not be reached (TSU's camera skips them): the director's order now leaves out
   finished and retired cars (`Battles.order`).
+  Build 2026.12.06.98 (21 moves, no car missed, a median of 2 camera changes): still 19 from P20 to P1 (TSU wraps round,
+  one press of Down), 16 on lap 1 (a wrong way kept) and 13 to a battle 11 places away. The way round the end is now
+  counted, the way is chosen afresh after 2 presses too many, and battles more than 6 places away are neared a car at a
+  time. The user still disliked the cars flashing past, and chose (of a cover, single steps, or both) both: a move of 2
+  cars or more is made behind TurboHUD's own black cover, faded in over a quarter second and out on the new car, under
+  the sections (`CoverWindow`); one car is a plain cut. Without battles the round of the field starts at the leader,
+  20 s each (the user: as a TV director, P1 to the last car).
 - 2026-12-06: Keep the watched driver shown (asked for by the user: with the Standings off, as when streaming, the
   watched driver's name was gone after a few seconds): an option in Settings > Sections, on by default. The Watched
   driver banner stays at full strength for as long as the camera follows the driver and fades out once it turns away

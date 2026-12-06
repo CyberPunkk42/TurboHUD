@@ -2082,6 +2082,49 @@ class GroupTintWindow(QWidget):
         painter.end()
 
 
+class CoverWindow(QWidget):
+    """The auto director's black cover (core.director.AutoDirector.cover): faded in over TSU's screen while the
+    camera passes several cars, so they are not seen flashing past (asked for by the user on 2026-12-06), and
+    out again on the new car, as a TV cut. Below TurboHUD's sections, so the HUD stays; click-through, and it
+    never takes the focus from TSU (the keys go to the window in front)."""
+
+    def __init__(self, native, fade):
+        super().__init__(None, window_flags())
+        self.native = native
+        self.fade = fade  # seconds from clear to black
+        self.setWindowTitle('TurboHUD - Camera Cut')
+        self.setAttribute(Qt.WA_ShowWithoutActivating)
+        self.setWindowFlag(Qt.WindowTransparentForInput, True)
+        self.setWindowFlag(Qt.WindowDoesNotAcceptFocus, True)
+        self.level = 0.0  # 0 clear (hidden) to 1 black
+        self._at = None
+
+    def step(self, wanted, place, below, now):
+        """One frame: towards black while `wanted`, else towards clear; `place` (x, y, width, height) the
+        screen to cover, `below` the shown sections it goes under."""
+        elapsed = 0.0 if self._at is None else now - self._at
+        self._at = now
+        change = elapsed / self.fade if self.fade > 0 else 1.0
+        level = min(1.0, self.level + change) if wanted else max(0.0, self.level - change)
+        if wanted and not self.isVisible() and place is not None:
+            self.setGeometry(*place)
+            self.setWindowOpacity(0.0)
+            self.show()
+            if hasattr(self.native, 'place_below'):
+                self.native.place_below(self, below)
+        self.level = level
+        if self.isVisible():
+            self.setWindowOpacity(level)
+            if level == 0.0 and not wanted:  # faded out
+                self.hide()
+                self._at = None
+
+    def paintEvent(self, _event):
+        painter = QPainter(self)
+        painter.fillRect(self.rect(), QColor(0, 0, 0))
+        painter.end()
+
+
 class GroupTints:
     """One tint for each group where every section has its own window (Windows; asked for by the
     user on 2026-11-16, after one window per screen there cost the compositor three times the GPU):
