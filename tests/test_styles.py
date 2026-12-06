@@ -175,6 +175,69 @@ class LayoutTests(unittest.TestCase):
             wide = text_box(section, (3441, 239, 2000, 600), 15, measure, ink, True, True)
             self.assertEqual(wide, (3441, 239, *fitted[2:]))  # no room left over, nothing moved
 
+    def test_a_car_status_box_is_as_tall_as_the_rows_the_race_shows(self):
+        # Reported by the user on 2026-12-06: the panel, drawn to its rows, shorter than its box.
+        from turbohud.core.hud import Row, car_status_section, status_kinds, text_box
+
+        def measure(text, size):
+            return len(text) * size * 0.6
+
+        def ink(text, size):
+            return size * 0.75, size * 0.2
+
+        rows = [
+            Row('Tires 62%  ~15.1 laps', 'medium'),
+            Row('Fuel 62.0%', 'medium'),
+            Row('Finish +4.8 laps', 'medium'),
+        ]
+        self.assertEqual(status_kinds(rows), ('Tires', 'Fuel', 'Finish'))
+        self.assertEqual(status_kinds([]), ())
+        base = self.section('carstatus')
+        fewer = car_status_section(base, ('Tires',))
+        self.assertEqual([row.text.split()[0] for row in fewer.samples[0]], ['Tires'])
+        self.assertIs(car_status_section(base, ('Draft',)), base)  # none of its kinds: as it is
+        for style in ('classic', 'broadcast', 'cockpit', 'minimal'):
+            layout = styles.layout_of(style, 'carstatus')
+            full = text_box(styles.laid_out(base, layout), (0, 0, 0, 0), 15, measure, ink)
+            one = styles.laid_out(fewer, layout)
+            box = text_box(one, (5, 7, full[2] + 100, full[3]), 15, measure, ink, True, False)
+            if layout == styles.COCKPIT_GAUGES:
+                # Its gauges side by side, the box exactly its panel: one gauge, as tall and narrower.
+                self.assertEqual(box[3], full[3])
+                self.assertLess(box[2], full[2])
+            else:
+                self.assertLess(box[3], full[3], style)  # shorter: fitted to the one row
+                self.assertEqual(box[:3], (5, 7, full[2] + 100), style)  # its corner and added width kept
+
+    def test_a_standings_box_is_as_tall_as_its_drivers(self):
+        # Asked for by the user on 2026-12-06: its background as high as there are drivers, not 20.
+        from turbohud.core.hud import content_shift, first_rows, font_scale, text_box
+
+        def measure(text, size):
+            return len(text) * size * 0.6
+
+        def ink(text, size):
+            return size * 0.75, size * 0.2
+
+        base = self.section('laptimes')
+        held = len(base.samples[0])
+        self.assertIs(first_rows(base, held), base)
+        self.assertIs(first_rows(base, held + 5), base)
+        self.assertIs(first_rows(base, 0), base)
+        self.assertEqual(len(first_rows(base, 5).samples[0]), 5)
+        for style in ('classic', 'broadcast', 'cockpit', 'minimal'):
+            laid = styles.laid_out(base, styles.layout_of(style, 'laptimes'))
+            full = text_box(laid, (0, 0, 0, 0), 20, measure, ink)
+            twelve = text_box(first_rows(laid, 12), (0, 0, full[2], full[3]), 20, measure, ink, True, False)
+            self.assertLess(twelve[3], full[3], style)
+            self.assertEqual(twelve[2], full[2], style)  # its width as it is
+            # Placed by its fitted rows it sits as the full list does in its full box; placed by its 20 samples it
+            # went up, its top cut off (reported by the user on 2026-12-06 with 12 drivers).
+            scale = font_scale(20)
+            at_top = content_shift(laid, full[3], scale, ink)
+            self.assertEqual(content_shift(first_rows(laid, 12), twelve[3], scale, ink), at_top, style)
+            self.assertLess(content_shift(laid, twelve[3], scale, ink), at_top, style)
+
     def test_which_sections_a_style_lays_out(self):
         self.assertEqual(styles.layout_of('minimal', 'carstatus'), styles.MINIMAL_STATUS)
         self.assertEqual(styles.layout_of('minimal', 'speed'), styles.MINIMAL_SPEED)

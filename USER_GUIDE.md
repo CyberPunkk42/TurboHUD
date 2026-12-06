@@ -282,8 +282,9 @@ that count are in `settings.json` as `class_tags` (change it while TurboHUD is c
 Car health, tire wear, fuel and fuel to finish in one box, one row each in that order, at one text
 size; health, tires and fuel each with its bar right under it. It shows only the rows the event has
 (no Tires row without tire wear, no Health row without damage), from the top of the box, with no gap
-for the others; its tint then ends below the last row, so the empty room below is see-through (the box keeps
-its size, and a section below it does not move up). Off at first: tick it in move mode's panel and untick the four separate sections it
+for the others. Its box then shrinks to those rows (its top left corner and any width you added stay), so
+in move mode the frame fits what is drawn; a section below it does not move up. Between races it keeps
+its size; in move mode without a race the preview shows all four rows, and the box grows to them. Off at first: tick it in move mode's panel and untick the four separate sections it
 stands for. It starts where the Fuel section is. A preset saved before Car status came hides it.
 
 **Fuel**
@@ -752,7 +753,10 @@ the colour choices, which are only here.
 
   In a style with a panel (Broadcast, Cockpit) the **Standings**' panel ends after its last
   column and under its last driver: room kept in the box for columns the race doesn't have
-  (classes, clan tags) or for more drivers stays see-through, as in Classic.
+  (classes, clan tags) stays see-through, as in Classic. In every style the **Standings**' box is as
+  tall as the drivers in the race (10 drivers, not room for 20), so in move mode its frame and
+  background end under the last driver too; between races it keeps its size, and the preview in move
+  mode fills it with 20.
 
   A style only changes how a section looks: every section shows what it shows in Classic, with
   the same options, colours (lap colours, colour-blind friendly and Legacy colours), columns, text

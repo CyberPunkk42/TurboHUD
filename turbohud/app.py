@@ -20,15 +20,18 @@ from turbohud.core.hud import (
     CLOCK_SECTIONS,
     RACE_SECTIONS,
     base_size,
+    car_status_section,
     common_font,
     default_tint,
     drawing_place,
+    first_rows,
     font_of_box,
     font_scale,
     is_text_section,
     more_lap_rows_place,
     players_section,
     sector_bar_place,
+    status_kinds,
     text_box,
     tight_height,
     tight_place,
@@ -1841,6 +1844,49 @@ def run(args, folder):
         resize_sections({'laptimes': fitted(window, keep_width=False)})
         window.update()
 
+    def fit_car_status(rows):
+        """The Car status box as tall as the rows the race shows (hud.car_status_section): an event without
+        fuel, tire wear or damage has fewer than its four, and the panel is drawn to its rows (reported by
+        the user on 2026-12-06: the panel shorter than its box). Its width kept: room added by hand. Without
+        rows (between races) the box stays as it was."""
+        window = windows.get('carstatus')
+        kinds = status_kinds(rows or ())
+        if window is None or not kinds or getattr(window, 'kinds', None) == kinds:
+            return
+        base = next(section for section in layout if section.name == 'carstatus')
+        window.section = replace(car_status_section(base, kinds), spacing=window.section.spacing)
+        window.kinds = kinds
+        box = text_box(
+            window.laid, tuple(window.placement()), window.font, window.measure, window.ink, True, False
+        )
+        if box != tuple(window.placement()):
+            resize_sections({'carstatus': box})
+            log.info('car status: its box made for %s', ', '.join(kinds))
+
+    def fit_standings_rows(window, rows):
+        """The Standings' box as tall as the rows it shows (hud.first_rows): 10 drivers, not the 20 its
+        samples hold (asked for by the user on 2026-12-06). Its width as it is. Without rows (between races)
+        the box stays; refitted when the rows' number changes, or when something else set its height (a
+        preset, a column, a text size)."""
+        if not rows:
+            return
+        x, y, width, height = window.placement()
+        if getattr(window, 'rows_fit', None) == (len(rows), height):
+            return
+        tall = text_box(
+            first_rows(window.laid, len(rows)),
+            (x, y, width, height),
+            window.font,
+            window.measure,
+            window.ink,
+            True,
+            False,
+        )[3]
+        window.rows_fit = (len(rows), tall)
+        if tall != height:
+            resize_sections({window.section.name: (x, y, width, tall)})
+            log.info('standings: its box made for %d rows', len(rows))
+
     def fit_standings_room(facts):
         """The Standings' box refitted where the drivers now need other optional columns (a clan
         tag, the overall place) than it was made for: before their rows are drawn, so no row is
@@ -2706,6 +2752,8 @@ def run(args, folder):
             panel.set_group(name, place.group)
             panel.set_text_centred(name, place.text_centred)
             panel.set_tint(name, place.tint)
+        if 'carstatus' in places and 'carstatus' in windows:
+            windows['carstatus'].kinds = None  # made again for the race's rows at the next frame
         show_all_tinted()
 
     def show_history(state):
@@ -3346,6 +3394,7 @@ def run(args, folder):
             if 'lap' not in current and live is not None:
                 current = {**preview(), **current}  # no race: the preview race, to place the sections by
         fit_standings_room(current.pop('standingsfacts', None))  # not a section: facts for its box
+        fit_car_status(current.get('carstatus'))
         together = flags_combined(current)
         if live is not None:
             text = tray_text(status_text(live.snapshot()), live.warning() or shortcut_note)
@@ -3370,6 +3419,8 @@ def run(args, folder):
                 rows = list_with_lap(current)  # the lap and the time left on top, as in the concepts
             elif name == 'lap' and lap_in_standings(windows):
                 rows = []  # shown on top of the Standings instead (asked for by the user on 2026-12-06)
+            if name == 'laptimes':
+                fit_standings_rows(window, rows)
             if window.show_content(
                 rows,
                 current.get('pedals'),

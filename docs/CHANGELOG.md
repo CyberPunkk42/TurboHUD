@@ -6,6 +6,21 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: The Standings' box is as tall as the drivers in the race (asked for by the user: its background as high
+  as there are drivers, not room for 20). The box takes the height of its first that many sample rows
+  (`hud.first_rows`, `app.fit_standings_rows`), its width as it is, refitted when the rows' number changes or something
+  else set its height (a preset, a column, a text size); between races it stays. A corner drag in move mode sizes the
+  text by those rows, so it does not jump back. The window places its rows by the same rows (`rows_fit`): in test build
+  2026.12.06.92 it still placed them by the 20 samples, so with 12 drivers the list was pushed up and its top cut off
+  (seen by the user); reproduced and fixed. Seen in a race: the box made for 14 rows (12 drivers). Tests:
+  `first_rows`, the box and the list's place in each style.
+- 2026-12-06: The Car status box fits the rows the race shows (reported by the user after the test race: the panel,
+  drawn to its rows, shorter than its box in an event with fewer than its four rows, as the Cockpit gauges and the
+  banners were). When the kinds of rows change (`hud.status_kinds`), the section takes only those sample rows
+  (`hud.car_status_section`) and its box is refitted (`app.fit_car_status`): as tall as they need, its corner and
+  width kept; a Cockpit panel of fewer gauges side by side is narrower. Without rows (between races) the box stays;
+  a preset load refits it at the next frame. In every style. Tests: the kinds, the section, the box in each style.
+  Not yet seen in a race.
 - 2026-12-06: Tried test build 2026.12.06.91 with the user (a race driven, then one spectated, AI): TSU's own HUD read
   live as shown at each event's start; TurboHUD waited while TSU was not in front, pressed Space once TSU was, and read
   it hidden a second later, in both events; the player's own Space presses were read and left alone. Spectating, the
