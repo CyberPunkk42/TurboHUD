@@ -1700,10 +1700,17 @@ class CarTests(unittest.TestCase):
             reader.read()
         self.assertEqual(g.searches, 2)
 
-    def spectated(self, now):
+    def spectated(self, now, car=None):
         """A reader in an online race where the player only watches: no local player."""
         reader = build(
-            [10_000], laps_completed=0, clock=20_000, limit=0, name='A', online=True, clock_fn=lambda: now[0]
+            [10_000],
+            laps_completed=0,
+            clock=20_000,
+            limit=0,
+            name='A',
+            online=True,
+            clock_fn=lambda: now[0],
+            car=car,
         )
         _state, player = reader.local_player()
         reader.game.put(player + 0x50, struct.pack('<i', -1))
@@ -1738,13 +1745,23 @@ class CarTests(unittest.TestCase):
         return chooser
 
     def test_spectating_reads_the_driver_the_camera_follows(self):
-        reader = self.spectated([100.0])
+        reader = self.spectated([100.0], car=(1.0, 2.0))
         chooser = self.follow(reader, reader.spectator)
         with self.assertLogs(race.log, 'INFO') as logged:
-            self.assertEqual(reader.read().followed, 'A')
+            state = reader.read()
+        self.assertEqual(state.followed, 'A')
         self.assertIn('spectating: the camera follows player 1', ' '.join(logged.output))
-        reader.game.q(chooser + 0x10, 0)  # the camera follows nobody (between drivers)
-        self.assertIsNone(reader.read().followed)
+        # The followed car is read as a driver's, as in a replay (asked for by the user on 2026-12-06):
+        # still a spectator's race, the car marked as "you".
+        self.assertTrue(state.spectating)
+        self.assertIsNotNone(state.car)
+        self.assertEqual(state.laps_to_finish, 13)
+        self.assertEqual([(p.name, p.local) for p in state.players], [('A', True)])
+        reader.game.q(chooser + 0x10, 0)  # the camera follows nobody (between drivers): the race only
+        state = reader.read()
+        self.assertIsNone(state.followed)
+        self.assertIsNone(state.car)
+        self.assertFalse(state.players[0].local)
 
     def test_spectating_without_a_camera_follows_nobody(self):
         reader = self.spectated([100.0])

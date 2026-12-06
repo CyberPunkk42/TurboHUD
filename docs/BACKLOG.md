@@ -4,16 +4,6 @@ Open work, most valuable first, a few lines each. The numbers stay as they are (
 refers to them). What was done and found is in `docs/CHANGELOG.md`; the race measurements in
 `experiments/README.md`; what to try next in `RESUME.md`. A finished item leaves this file.
 
-## Next: a spectator sees the same as a driver (wanted before the next release)
-Asked for by the user on 2026-12-06, after spectating a hosted AI race: everything a driver's HUD shows,
-for the car the camera follows. Live spectating now has no car of its own (`race._watched_race`): the
-speedometer, Slipstream, Current lap, Delta to best, My laps and Car status stay empty, and the
-watched-driver banner names the car only when the camera turns to it. A replay already reads the car its
-camera follows as the player's (`LapReader._followed`); do the same with the spectator camera's car
-(`spectated_driver`), its per-lap fuel, tires and draft afresh when the camera turns. Check: the camera
-read at an event's first moment can fail once (seen 2026-12-06), and Car status with the event's fuel,
-tires and damage off stays empty as it should.
-
 ## 0. The tester's stutter (macOS): waiting on him
 TurboHUD's side is clean in his latest log (build 2026.11.16): frames steady about 19 a second, drawing 8
 to 21% of the time, collections of at most 2 ms. Left: one read of 150 to 225 ms on an exact 30 s beat (at

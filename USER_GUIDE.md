@@ -30,8 +30,8 @@ nothing to other players or servers, and gives no control over the car.
   replay ...), and warns when something is wrong (for example when another program has
   taken Ctrl+Shift+L, or on the Mac when the CrossOver bottle is not set to D3DMetal).
 - **Where it works.** Offline races, hotlaps, Custom races, online races as a guest or a
-  host, spectating online, and TSU's replays (the HUD then follows the car the camera
-  follows, as if you were driving it).
+  host, spectating online, and TSU's replays (in a replay and spectating, the HUD follows the
+  car the camera follows, as if you were driving it).
 
 
 ## 2. The TurboHUD icon and its menu
@@ -180,7 +180,8 @@ length (such as 10:00) and counts down only once the lights are out, so it never
 will go out (with 5 lights TSU puts them out at random). For a few seconds after the
 leader starts a new lap that you are not on yet, "Leader 4" fades in at its end, and
 "Final lap" when the leader starts the last one. Before a race it may say what TurboHUD
-is waiting for. Spectating, it says "Spectating" with the leader's lap. In the Broadcast, Cockpit
+is waiting for. Spectating, it says "Spectating" with the lap of the car the camera follows (the
+leader's while TurboHUD cannot tell which car that is). In the Broadcast, Cockpit
 and Minimal styles the **Standings** show this on their top line instead ("LAP 10/15" at the left,
 "7:14 LEFT" at the right), and Race progress stays empty while the Standings are on.
 
@@ -352,8 +353,8 @@ gives up letters to them and ends in "…"), the clan tag (in a race with classe
 and the place in it, `GT3 P7`, in the class's colour), the tire compound, and the live gap to
 you (or `+1 L` for a lap). A name in orange is a lap or more ahead of you in the race (let it
 by), in blue a lap or more behind. **DNF**, **DSQ** and **AFK** show in the gap's place, as in
-the standings. Spectating, it shows
-the gaps to the leader. In the layouts TurboHUD comes with, its text is as large as the
+the standings. Spectating, it shows the gaps to the car the camera follows (to the leader while
+TurboHUD cannot tell which car that is). In the layouts TurboHUD comes with, its text is as large as the
 standings' or a little smaller (never below 10 px); to make it larger in your own layout, set
 its **Size px** in move mode, or drag a corner of it.
 
@@ -607,7 +608,8 @@ mode ends):
   event, pick a preset (**1** to **5**) or **Off** (all are Off at first):
   - **Recording**: a recording (replay) TSU plays.
   - **Spectating**: an online event you only watch, with no car of your own (of any kind: a
-    race, hotlapping or an arena event). Joining it as a driver then loads the preset for its
+    race, hotlapping or an arena event). Every section shows as if you drove the car TSU's
+    spectator camera follows: its speed, slipstream, laps, delta and car status. Joining it as a driver then loads the preset for its
     kind.
   - **Hotlapping**: a hotlapping event, which is how qualifying is run.
   - **Race**: laps of a circuit, or a race from A to B.
