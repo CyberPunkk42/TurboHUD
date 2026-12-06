@@ -2,7 +2,9 @@
 on 2026-11-12)."""
 
 import dataclasses
+import importlib.util
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -76,6 +78,15 @@ class TyreColumnTests(unittest.TestCase):
         self.assertEqual(
             [(r.tyre, r.tyre_color) for r in rows], [('', ''), ('S', race.SOFT), ('H', race.HARD), ('', '')]
         )
+
+    def test_each_drivers_tires_left_for_the_ring_in_steps(self):
+        # Asked for by a player on 2026-12-06; in steps, so a row changes only every 2.5 %.
+        worn = dataclasses.replace(driver('A', 0), tires_left=0.6371)  # 25.5 steps of 40: 25
+        rows = race.lap_times_rows([worn, driver('B', 2, 100)], clock=50_000, compounds=3)
+        self.assertEqual([r.tyre_left for r in rows[1:]], [0.625, None])  # B's not read
+        players = race.players_rows([dataclasses.replace(worn, local=True)], compounds=3)
+        self.assertEqual([r.tyre_left for r in players if r.tyre], [0.625])
+        self.assertEqual(hud.hud_lines(rows)[1].tyre_left, 0.625)
 
     def test_one_compound_is_a_darker_medium(self):
         rows = race.lap_times_rows([driver('A', 0)], clock=50_000, compounds=1)
@@ -159,6 +170,65 @@ class SettingsTests(unittest.TestCase):
             self.assertEqual(s.load_settings(path).lap_columns, s.LAP_COLUMNS)  # class and overall as before
             s.save_settings(path, s.Settings(lap_columns=('flag', 'best')))
             self.assertEqual(s.load_settings(path).lap_columns, ('flag', 'best'))  # gap off stays off
+
+
+@unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
+class WearRingTests(unittest.TestCase):
+    """The compound ring lit as far round as the tires left, with the option on (asked for by a player on
+    2026-12-06)."""
+
+    @classmethod
+    def setUpClass(cls):
+        os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+        if sys.platform == 'win32':
+            os.environ.setdefault(
+                'QT_QPA_FONTDIR', os.path.join(os.environ.get('WINDIR', r'C:\Windows'), 'Fonts')
+            )
+        from PySide6.QtWidgets import QApplication
+
+        cls.app = QApplication.instance() or QApplication([])
+
+    def tearDown(self):
+        from turbohud.hud import painter
+
+        painter.set_tyre_wear(False)
+
+    def drawn(self, left, style='classic'):
+        from PySide6.QtGui import QColor, QImage, QPainter
+
+        from turbohud.core.styles import STYLES
+        from turbohud.hud import painter
+
+        row = hud.Row('1 A', 'small', 'text', tyre='S', tyre_color=race.SOFT, tyre_left=left)
+        line = hud.hud_lines([row], 2.0)[0]
+        image = QImage(80, 60, QImage.Format_ARGB32)
+        image.fill(0)
+        with painter.styled(STYLES[style]):
+            p = QPainter(image)
+            painter.draw_tyre(p, 70, line, QColor(0, 0, 0, 200))
+            p.end()
+        return image
+
+    def test_the_ring_shows_the_tires_left_only_with_the_option_on(self):
+        from turbohud.hud import painter
+
+        whole = self.drawn(None)
+        self.assertEqual(self.drawn(0.3), whole)  # off: the ring whole, as before
+        painter.set_tyre_wear(True)
+        self.assertEqual(self.drawn(None), whole)  # not read: whole
+        self.assertEqual(self.drawn(1.0), whole)  # new tires: the whole ring lit
+        self.assertNotEqual(self.drawn(0.3), whole)
+        self.assertNotEqual(self.drawn(0.3), self.drawn(0.7))
+        self.assertNotEqual(self.drawn(0.3, 'cockpit'), self.drawn(0.7, 'cockpit'))  # its dot a pie
+
+    def test_off_at_first_and_saved(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'settings.json'
+            self.assertFalse(s.load_settings(path).tyre_wear)
+            s.save_settings(path, s.Settings(tyre_wear=True))
+            self.assertTrue(s.load_settings(path).tyre_wear)
+            path.write_text(json.dumps({'tyre_wear': 'yes'}))
+            self.assertFalse(s.load_settings(path).tyre_wear)
 
 
 if __name__ == '__main__':

@@ -67,6 +67,10 @@ behind the **^** arrow), and in the tray of your desktop's panel on Linux. Its m
   - **Classes in the standings**: in a race with car classes, the standings grouped by class.
   - **Clan tags in the standings**: in a race without classes, each driver's clan tag in a
     column of its own.
+  - **Tire wear on the compound rings**: each driver's tire ring in the Standings and Nearby
+    cars is lit only as far round as their tires have left (clockwise from the top, the worn part
+    faint), as on TV timing screens; in the Cockpit style the dot fills like a small pie. No
+    numbers. Only in events with tire wear. Off by default.
   - **Nearby cars: only the leader and the cars next to you**: Nearby cars shows the leader,
     the car ahead, you and the car behind (4 rows). On by default; off, it shows the 3 cars
     ahead and the 3 behind.
@@ -229,7 +233,8 @@ place and the name always show; every other column can be turned off under **Set
   yellow, as F1's timing screens do: **PIT**, then the time from pit entry to pit exit (`PIT 23.4`)
 - the tire compound as a letter in a coloured ring, as in F1: **S** red, **M** yellow,
   **H** white; on a wet track (one whose name has `(WET)`, `(RW)`, `(QW)` or `(W)`) every
-  car shows a blue **W**
+  car shows a blue **W**. With **Tire wear on the compound rings** on, the ring is lit only as far
+  round as that car's tires have left
 - the best lap, purple for the fastest in the race (or in the class). While you watch (a
   replay, or spectating) with the **Best** column off, the name of the driver holding the fastest
   lap is purple instead, so you still see who has it. Move mode's made-up race shows it the same
@@ -826,7 +831,8 @@ the colour choices, which are only here.
 ### Sections
 
 **Standings**
-- **Classes in the standings** and **Clan tags in the standings**.
+- **Classes in the standings**, **Clan tags in the standings** and **Tire wear on the compound
+  rings**.
 - **Columns:** **Flag**, **Lap** (the lap each driver is on), **Tire**, **Gap** (to the
   leader), **Best**, **Last** (the last lap), **Class code** and **Overall place** (in a race with
   classes): which columns the standings show. The place and the name always show. Each

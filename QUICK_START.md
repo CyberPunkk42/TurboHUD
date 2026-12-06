@@ -96,7 +96,8 @@ Hover over a section's name in the move-mode panel for a short explanation.
   just done: purple fastest, green your best, yellow slower.
 - **Delta to best** and **Delta bar**: ahead (green) or behind (red) your best lap, live.
 - **My laps**: your last and best lap, with coloured sector bars (purple fastest, green yours).
-- **Standings**: every driver in race order, with flag, lap, gap to the leader, tire, best and
+- **Standings**: every driver in race order, with flag, lap, gap to the leader, tire (its ring can
+  show how much tire each car has left: **Tire wear on the compound rings**), best and
   last lap, PIT, CUT (shortcut penalty), JUMP (false start), DNF (retired), DSQ (disqualified),
   AFK (under 10 km/h for over a minute, in the pits too); grouped by class in a
   multi-class race. The last lap is purple (fastest), green (the driver's best) or yellow

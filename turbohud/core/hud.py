@@ -41,6 +41,7 @@ class Line:
     lead: str = ''  # a column lined up on the right just before `middle` (the gap to the leader)
     level: tuple = ()  # (0 to 1, colour): a level bar right under it (Row.level)
     lead_color: str = ''  # the lead column's own colour; '' for the text's
+    tyre_left: float | None = None  # Row.tyre_left
 
 
 @dataclass(frozen=True)
@@ -84,6 +85,9 @@ class Row:
     # A list's position drawn by the HUD style apart from the text (turbohud.core.styles: the Cockpit
     # Standings' square badge, the Minimal's faint number), the text keeping room for it; '' none.
     badge: str = ''
+    # How much of its tires a car has left, 0 to 1, drawn as how far round its compound's ring is lit (asked
+    # for by a player on 2026-12-06, as on TV timing screens); None: the ring whole, as before.
+    tyre_left: float | None = None
 
 
 FLAG_WIDTH = 1.5  # a flag's room before the text, in font sizes
@@ -197,6 +201,7 @@ def _content(rows, sizes):
                 row.lead,
                 row.level,
                 row.lead_color,
+                row.tyre_left,
             )
         )
         if row.level:
