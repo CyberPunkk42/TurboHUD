@@ -71,6 +71,7 @@ HANDS_OFF = 30.0  # seconds left alone after the player turned the camera themse
 FADE = 0.25  # seconds TurboHUD's black cover takes to fade in before the presses (and out after them)
 COVER_FROM = 2  # a move of this many cars or more is made behind the cover; one car is a plain cut
 COVER_MOST = 4.0  # seconds the cover stays at most, whatever happens
+COVER_REST = 12.0  # seconds after the cover went before it may come again (never a screen black on and off)
 NOT_SHOWN = frozenset({'PC', 'SC'})  # pace and safety cars' class codes: never a shot
 NOT_SHOWN_NAME = re.compile(r'^\W*(pace|safety)\s*car\b', re.IGNORECASE)  # or by name, as PACECAR 1
 KEY_PAIRS = (('right', 'left'), ('down', 'up'))  # (next car, previous car), tried in this order
@@ -111,6 +112,9 @@ class AutoDirector:
         self._expected = 0  # the presses by which the target should be reached on that way
         self._order = ()  # the drivers' names in race order (Battles.order), the way TSU's keys go
         self._cover_since = None  # when the cover was asked for, while a move is made behind it
+        self._covered = False  # the cover was used for this target: once a move at most (COVER_MOST in all)
+        self._cover_ended = None  # when the cover last went: not again within COVER_REST
+        self._unreached = {}  # name -> when it was not reached: not a target again within RECENT
         self._round_started = False  # the round of the field has begun (at the leader)
         self._shown = {}  # name -> when its shot was last on screen
         self._last_class = None  # in a multi-class race, the class of the last shot chosen
@@ -130,7 +134,7 @@ class AutoDirector:
             done = self._target is None or self._shot_since is not None or followed == self._target[0]
             stopped = not wanted or self.given_up or self._hands_off_until is not None
             if done or stopped or now - self._cover_since > COVER_MOST:
-                self._cover_since = None
+                self._cover_since, self._cover_ended = None, now
         return key
 
     def _update(self, wanted, state, battles, now):
@@ -162,8 +166,17 @@ class AutoDirector:
             return None
         places = self._places(followed, self._target[0])
         far = self._presses == 0 and places is not None and places >= COVER_FROM
-        if self.keys_known and self._cover_since is None and (far or self._presses > 0):
-            self._cover_since = now  # dark first, then the presses: the cars between are not seen
+        rested = self._cover_ended is None or now - self._cover_ended >= COVER_REST
+        if (
+            self.keys_known
+            and self._cover_since is None
+            and not self._covered
+            and rested
+            and (far or self._presses > 0)
+        ):
+            # Dark first, then the presses: the cars between are not seen. Once a move: a target not reached kept
+            # the screen black for 20 s and more in the user's replay on build .101 (2026-12-06).
+            self._cover_since, self._covered = now, True
         if self._cover_since is not None and now - self._cover_since < FADE:
             return None
         expected = self._places(followed, self._target[0])
@@ -253,6 +266,7 @@ class AutoDirector:
                 self._shot_since = now  # there already, or got there
             elif self._presses > max(len(battles.order) if battles is not None else 0, 1) + 2:
                 log.info('auto director: %s not reached: on to another', self._target[0])
+                self._unreached[self._target[0]] = now
                 self._target = None
         on_it = self._shot_since is not None
         lasted = now - self._shot_since if on_it else 0.0
@@ -261,6 +275,11 @@ class AutoDirector:
         if self._target is not None and not on_it and followed != self._target[0]:
             return  # still turning to it
         held = battles.held() if battles is not None else []
+        # A car not reached lately is left out a while (the user's replay on .101: the same car tried again and again).
+        late = {name for name, when in self._unreached.items() if now - when < RECENT}
+        held = [
+            (place, names) for place, names in held if (names[1] if len(names) > 1 else names[0]) not in late
+        ]
         order = self._order = tuple(battles.order) if battles is not None else ()
         best = None
         current_battle = self._target is not None and self._target[1].startswith('battle')
@@ -318,7 +337,11 @@ class AutoDirector:
             for step in range(len(order)):
                 name = order[(index + step) % len(order)]
                 shown = self._shown.get(name)
-                if (shown is None or now - shown >= RECENT) and not self._not_shown(name, classes):
+                if (
+                    (shown is None or now - shown >= RECENT)
+                    and not self._not_shown(name, classes)
+                    and name not in late
+                ):
                     index += step
                     break
         name = order[index % len(order)]
@@ -391,7 +414,7 @@ class AutoDirector:
 
     def _set(self, target):
         self._target, self._shot_since, self._presses = target, None, 0
-        self._heading = None
+        self._heading, self._covered = None, False
         log.info('auto director: to %s (%s)', target[0], target[1])
 
     def _way(self, followed, target):

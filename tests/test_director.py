@@ -174,6 +174,19 @@ class DirectorTest(unittest.TestCase):
         self.director.update(False, spectating(self.tsu.on), battles, 10.1)  # turned off
         self.assertFalse(self.director.cover)
 
+    def test_the_cover_once_a_move_and_never_longer_than_its_most(self):
+        # The user's replay on build .101 (2026-12-06): a car not reached kept the screen black for 20 s and more.
+        battles = FakeBattles(held=[(1, ('Alpha', 'Bravo'))])
+        self.run_for(3.0, battles)  # keys learned
+        self.director._target, self.director._shot_since = None, None
+        battles._held = [(3, ('Charlie', 'Ghost'))]  # a car TSU's camera never reaches
+        battles.order = ('Alpha', 'Bravo', 'Charlie', 'Ghost', 'Delta', 'Echo')
+        dark = 0.0
+        for i in range(400):
+            self.director.update(True, spectating(self.tsu.on), battles, 10.0 + i * 0.1)
+            dark += 0.1 if self.director.cover else 0.0
+        self.assertLessEqual(dark, d.COVER_MOST + 0.2)
+
     def test_goes_the_shorter_way_round_once_it_knows_the_order(self):
         battles = FakeBattles(held=[(4, ('Delta', 'Echo'))])
         self.run_for(14.0, battles)  # Alpha to Echo: 4 presses of right, learning the order
