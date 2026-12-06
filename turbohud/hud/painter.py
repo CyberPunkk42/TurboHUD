@@ -38,6 +38,17 @@ from turbohud.core.hud import (
     tyre_right,
     unused_dropped,
 )
+from turbohud.core.styles import (
+    CLASSIC,
+    SEGMENTS,
+    SHADOW_OUTLINE,
+    STYLES,
+    card_track,
+    dot_centres,
+    line_band,
+    lit_count,
+    segment_boxes,
+)
 
 # On Linux the desktop's default font may be a monospace or icon font; prefer a plain
 # sans-serif one. Qt uses the first that is installed. Windows and macOS keep their
@@ -137,6 +148,108 @@ class colours:
 def shaded(colour):
     """`colour` ('#rrggbb') as the section drawn now draws it (`colours`)."""
     return shade(colour, _shades[-1]) if _shades else colour
+
+
+_styles = []  # the styles `styled` set, innermost last; none: Classic
+
+
+class styled:
+    """`with styled(style):` draws bars, tire rings and the delta bar in a section's HUD style
+    (turbohud.core.styles, asked for by the user on 2026-12-06). They nest."""
+
+    def __init__(self, style):
+        self.style = style
+
+    def __enter__(self):
+        _styles.append(self.style)
+        return self
+
+    def __exit__(self, *_exc):
+        _styles.pop()
+        return False
+
+
+def current_style():
+    """The Style the section drawn now is in (`styled`); Classic outside one."""
+    return _styles[-1] if _styles else STYLES[CLASSIC]
+
+
+SEGMENT_OFF = (255, 255, 255, 40)  # a Broadcast bar's unlit cell
+PILL_TRACK = (255, 255, 255, 34)  # a Cockpit bar's track
+LINE_TRACK = (255, 255, 255, 95)  # a Minimal line's, and its unlit rev lights
+LINE_UNDER = (0, 0, 0, 90)  # under a Minimal line, so it reads on a light road or sky
+
+
+def _styled_bar(painter, rect, fill, colour, across=True):
+    """A bar in the current style (not Classic), lit `fill` (0 to 1) in `colour` from its left, or
+    from its bottom with `across` False (the pedals)."""
+    style = current_style()
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setPen(Qt.NoPen)
+    if style.bars == 'segments':
+        count = SEGMENTS
+        lit = lit_count(fill, count)
+        if across:
+            boxes = [
+                QRectF(x, rect.y(), w, rect.height()) for x, w in segment_boxes(rect.x(), rect.width(), count)
+            ]
+        else:  # lit from the bottom: the first box is the lowest
+            boxes = [
+                QRectF(rect.x(), rect.bottom() - (y - rect.y()) - h, rect.width(), h)
+                for y, h in segment_boxes(rect.y(), rect.height(), count)
+            ]
+        for index, box in enumerate(boxes):
+            painter.setBrush(colour if index < lit else QColor(*SEGMENT_OFF))
+            painter.drawRoundedRect(box, 1, 1)
+    elif style.bars == 'pill':
+        radius = (rect.height() if across else rect.width()) / 2
+        painter.setBrush(QColor(*PILL_TRACK))
+        painter.drawRoundedRect(rect, radius, radius)
+        fill = min(max(fill, 0.0), 1.0)
+        if fill > 0:
+            if across:
+                lit = QRectF(rect.x(), rect.y(), max(rect.width() * fill, 2 * radius), rect.height())
+            else:
+                height = max(rect.height() * fill, 2 * radius)
+                lit = QRectF(rect.x(), rect.bottom() - height, rect.width(), height)
+            painter.setBrush(colour)
+            painter.drawRoundedRect(lit, radius, radius)
+    else:  # 'line': thin, with a faint dark line under it
+        if across:
+            top, thick = line_band(rect.y(), rect.height())
+            line = QRectF(rect.x(), top, rect.width(), thick)
+        else:
+            left, thick = line_band(rect.x(), rect.width())
+            line = QRectF(left, rect.y(), thick, rect.height())
+        painter.setBrush(QColor(*LINE_UNDER))
+        painter.drawRect(line.adjusted(-1, -1, 1, 1))
+        painter.setBrush(QColor(*LINE_TRACK))
+        painter.drawRect(line)
+        fill = min(max(fill, 0.0), 1.0)
+        if fill > 0:
+            painter.setBrush(colour)
+            if across:
+                painter.drawRect(QRectF(line.x(), line.y(), line.width() * fill, line.height()))
+            else:
+                painter.drawRect(
+                    QRectF(line.x(), line.bottom() - line.height() * fill, line.width(), line.height() * fill)
+                )
+    painter.restore()
+
+
+def _rev_dots(painter, rect, fill, colour):
+    """The Minimal style's rev lights: a row of round lights, lit from the left."""
+    centres, radius = dot_centres(rect.x(), rect.width(), rect.height())
+    lit = lit_count(fill, len(centres))
+    middle = rect.center().y()
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setPen(QPen(QColor(*LINE_UNDER), 1))
+    for index, x in enumerate(centres):
+        painter.setBrush(colour if index < lit else QColor(*LINE_TRACK))
+        painter.drawEllipse(QPointF(x, middle), radius, radius)
+    painter.restore()
 
 
 @cache
@@ -480,6 +593,12 @@ def _width(text, size, family):
 def draw_bars(painter, bars):
     """Pedal bars from turbohud.core.hud.pedal_bars: grey, lit from the bottom."""
     colors = {'ahead': QColor(shaded(AHEAD_COLOR)), 'behind': QColor(shaded(BEHIND_COLOR))}
+    if current_style().bars != 'classic':
+        for bar in bars:
+            _styled_bar(
+                painter, QRectF(bar.x, bar.y, bar.width, bar.height), bar.fill, colors[bar.color], False
+            )
+        return
     painter.setPen(QPen(QColor(0, 0, 0, 160), 1))
     for bar in bars:
         rect = QRectF(bar.x, bar.y, bar.width, bar.height)
@@ -491,14 +610,24 @@ def draw_bars(painter, bars):
             painter.drawRoundedRect(QRectF(bar.x, bar.y + bar.height - lit, bar.width, lit), 3, 3)
 
 
-def draw_level(painter, bar):
-    """A level bar from turbohud.core.hud.level_bar: grey, lit from the left."""
+def draw_level(painter, bar, revs=False):
+    """A level bar from turbohud.core.hud.level_bar: grey, lit from the left. In a style its own
+    look (_styled_bar); `revs`, the speed's rev lights, as round lights in the Minimal style."""
     colors = {
         'ahead': QColor(shaded(AHEAD_COLOR)),
         'behind': QColor(shaded(BEHIND_COLOR)),
         'lift': QColor(shaded(LIFT_COLOR)),
         'draft': QColor(shaded(DRAFT_COLOR)),
     }
+    style = current_style()
+    if style.bars != 'classic':
+        colour = colors[bar.color] if bar.color in colors else QColor(shaded(bar.color))
+        rect = QRectF(bar.x, bar.y, bar.width, bar.height)
+        if revs and style.bars == 'line':
+            _rev_dots(painter, rect, bar.fill, colour)
+        else:
+            _styled_bar(painter, rect, bar.fill, colour)
+        return
     radius = min(bar.height / 2, 3)
     painter.setPen(QPen(QColor(0, 0, 0, 160), 1))
     painter.setBrush(QColor(*BAR_OFF))
@@ -539,6 +668,18 @@ def draw_steer(painter, bar):
 def draw_sectors(painter, bars, colours):
     """The sector bars from turbohud.core.hud.sector_bars, each in its colour from
     `colours` ('#rrggbb'), grey while its sector is still to come (None)."""
+    if current_style().bars != 'classic':
+        for bar, colour in zip(bars, colours):
+            rect = QRectF(bar.x, bar.y, bar.width, bar.height)
+            if current_style().bars == 'segments':  # a sector is one cell: one solid block
+                painter.save()
+                painter.setPen(Qt.NoPen)
+                painter.setBrush(QColor(shaded(colour)) if colour else QColor(*SEGMENT_OFF))
+                painter.drawRect(rect)
+                painter.restore()
+            else:
+                _styled_bar(painter, rect, 1.0 if colour else 0.0, QColor(shaded(colour or '#ffffff')))
+        return
     painter.setPen(QPen(QColor(0, 0, 0, 160), 1))
     for bar, colour in zip(bars, colours):
         radius = min(bar.height / 2, 3)
@@ -668,6 +809,14 @@ def draw_tyre(painter, right, line, outline):
     radius = (TYRE_WIDTH * size - TYRE_RING * size) / 2
     centre = QPointF(right - TYRE_WIDTH * size / 2, line.baseline - cap_height(size) / 2)
     color = QColor(line.tyre_color or '#ffffff')
+    if current_style().name == 'cockpit':  # a dot of the compound's colour, as on a dashboard
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setPen(QPen(QColor(0, 0, 0, 120), 1))
+        painter.setBrush(color)
+        painter.drawEllipse(centre, radius * 0.45, radius * 0.45)
+        painter.restore()
+        return
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing)
     painter.setPen(QPen(color, max(1.5, TYRE_RING * size)))
@@ -838,7 +987,11 @@ def delta_bar_color(trend):
 
 def draw_delta_bar(painter, width, height, fill, trend, text, theme):
     """The delta bar: a dark track with round ends, filled from the middle (right when
-    ahead), green while gaining and red while losing, with the delta over it."""
+    ahead), green while gaining and red while losing, with the delta over it. In a HUD style its
+    own look (_styled_delta_bar)."""
+    if current_style().name != CLASSIC:
+        _styled_delta_bar(painter, width, height, fill, trend, text)
+        return
     track, filled, middle = delta_bar_parts(width, height, fill)
     radius = track[3] / 2
     outline = QPainterPath()
@@ -856,6 +1009,78 @@ def draw_delta_bar(painter, width, height, fill, trend, text, theme):
     x = (width - text_advance(steady_text(text), size)) / 2
     baseline = (height + cap_height(size)) / 2
     outlined_text(painter, x, baseline, text, size, QColor(theme.text_color), _rgba(theme.outline_color))
+
+
+CLEAR = QColor(0, 0, 0, 0)  # no outline: text on a style's panel
+
+
+def _centred_text(painter, text, size, left, width, baseline, colour, outline):
+    x = left + (width - text_advance(steady_text(text), size)) / 2
+    outlined_text(painter, x, baseline, text, size, colour, outline)
+
+
+def _styled_delta_bar(painter, width, height, fill, trend, text):
+    """The delta bar in a HUD style. Broadcast: a dark slab, the gain or loss a solid block from the
+    middle, the delta in white over it. Cockpit: a rounded card, the delta in its colour above a thin
+    track with a marker at its middle. Minimal: no box, the delta in its colour over a thin line."""
+    style = current_style()
+    colour = QColor(delta_bar_color(trend))
+    fill = min(max(fill, -1.0), 1.0)
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setPen(Qt.NoPen)
+    if style.name == 'broadcast':
+        painter.setBrush(QColor(*style.panel))
+        painter.drawRoundedRect(QRectF(0, 0, width, height), style.radius, style.radius)
+        _track, filled, middle = delta_bar_parts(width, height, fill)
+        painter.fillRect(QRectF(*filled), colour.darker(115))
+        painter.fillRect(QRectF(middle - 1, filled[1], 2, filled[3]), QColor(255, 255, 255, 200))
+        painter.restore()
+        size = max(round(height * DELTA_BAR_TEXT), 8)
+        _centred_text(painter, text, size, 0, width, (height + cap_height(size)) / 2, QColor('white'), CLEAR)
+        return
+    if style.name == 'cockpit':
+        painter.setBrush(QColor(*style.panel))
+        if style.edge:
+            painter.setPen(QPen(QColor(*style.edge), 1))
+        radius = min(style.radius, height / 2)
+        painter.drawRoundedRect(QRectF(0.5, 0.5, width - 1, height - 1), radius, radius)
+        painter.setPen(Qt.NoPen)
+        (tx, ty, tw, th), (room_top, room) = card_track(width, height)
+        painter.setBrush(QColor(*PILL_TRACK))
+        painter.drawRoundedRect(QRectF(tx, ty, tw, th), th / 2, th / 2)
+        reach = abs(fill) * tw / 2
+        middle = tx + tw / 2
+        if reach >= 1:
+            painter.setBrush(colour)
+            left = middle - reach if fill < 0 else middle
+            painter.drawRoundedRect(QRectF(left, ty, reach, th), th / 2, th / 2)
+        painter.fillRect(QRectF(middle - 1, ty - th * 0.4, 2, th * 1.8), QColor(244, 246, 250))
+        painter.restore()
+        size = max(round(room * 0.8), 8)
+        baseline = room_top + (room + cap_height(size)) / 2
+        if style.numbers:
+            with using(style.numbers):
+                _centred_text(painter, text, size, 0, width, baseline, colour, CLEAR)
+        else:
+            _centred_text(painter, text, size, 0, width, baseline, colour, CLEAR)
+        return
+    # Minimal
+    top, thick = line_band(height * 0.78, height * 0.16)
+    line = QRectF(width * 0.05, top, width * 0.9, thick)
+    painter.setBrush(QColor(*LINE_UNDER))
+    painter.drawRect(line.adjusted(-1, -1, 1, 1))
+    painter.setBrush(QColor(*LINE_TRACK))
+    painter.drawRect(line)
+    reach = abs(fill) * line.width() / 2
+    middle = line.center().x()
+    painter.setBrush(colour)
+    painter.drawRect(QRectF(middle - reach if fill < 0 else middle, line.y(), reach, line.height()))
+    painter.fillRect(QRectF(middle - 1, line.y() - thick, 2, thick * 3), QColor('white'))
+    painter.restore()
+    size = max(round(height * 0.62), 8)
+    baseline = top - height * 0.1
+    _centred_text(painter, text, size, 0, width, baseline, colour, _rgba(SHADOW_OUTLINE))
 
 
 def _pick(colors, name):

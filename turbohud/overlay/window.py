@@ -106,6 +106,15 @@ from turbohud.core.race import (
     rev_lights,
 )
 from turbohud.core.settings import GROUPS
+from turbohud.core.styles import (
+    CLASSIC,
+    SHADOW_OUTLINE,
+    STYLE_TIPS,
+    STYLES,
+    has_heading,
+    section_family,
+    style_of,
+)
 from turbohud.core.trackmap import MapDot, TrackMapView, map_transform, outline_from_path, road_width
 from turbohud.hud.painter import (
     AHEAD_COLOR,
@@ -123,6 +132,7 @@ from turbohud.hud.painter import (
     measures,
     outlined_text,
     shaded,
+    styled,
     text_advance,
     text_ink,
     text_width,
@@ -148,6 +158,10 @@ CHECKER_ROWS = 4  # the race winner's checkered flag: squares down each end of t
 CHECKER_LIGHT, CHECKER_DARK = '#f2f2f2', '#111111'
 BLUE_FRAME_EDGE = 3  # the blue frame's top and bottom on the yellow box, in pixels at scale 1
 BACKDROP = (0, 0, 0, 40)  # the light tint behind a section's text (option), RGBA
+BANNER_BLOCK = 0.14  # the Broadcast banner's accent block at its left, as a share of its height
+BANNER_PANEL_ALPHA = 230  # the Cockpit banner's pill: nearly solid, as it sits over the road
+MAP_STYLE_ROAD = {'cockpit': (201, 211, 224, 205), 'minimal': (255, 255, 255, 230)}  # no dark edge
+MAP_STYLE_WIDTH = {'cockpit': 0.6, 'minimal': 0.4}  # their road, as a share of the usual
 BLUE_SAMPLE = 0.6  # the bar's opacity in move mode, to place it
 DELTA_BAR_SAMPLE = DeltaBarView(0.4, -1.0, '\u22120.40')  # the delta bar in move mode: ahead, gaining
 LEVEL_SAMPLE = (0.7, 'ahead')  # a level bar in move mode, to place the section
@@ -170,6 +184,28 @@ SYSTEM_FONT = 'System font'
 def family_of(data):
     """A font list item's family as the app takes it: None for global, else the family."""
     return None if data == FONT_GLOBAL_KEY else data
+
+
+def fill_styles(box, with_global=False):
+    """Fill a list with the HUD styles (turbohud.core.styles), `with_global` first Global ('' its data:
+    the section follows the global style)."""
+    if with_global:
+        box.addItem('Global', '')
+        box.setItemData(0, 'The global style (Settings > Look > Style)', Qt.ToolTipRole)
+    for name, style in STYLES.items():
+        box.addItem(style.label, name)
+        box.setItemData(box.count() - 1, STYLE_TIPS[name], Qt.ToolTipRole)
+
+
+def _show_data(box, data):
+    """Pick the item with `data` in a list, saying nothing back."""
+    if box is None:
+        return
+    index = box.findData(data)
+    if index >= 0 and index != box.currentIndex():
+        box.blockSignals(True)
+        box.setCurrentIndex(index)
+        box.blockSignals(False)
 
 
 def fill_fonts(box, families, chosen, with_global=False):
@@ -417,6 +453,10 @@ class SectionWindow(QWidget):
         self.own_font = None  # a text section's own text size; None: the global one (the app sets it)
         # A text section's own font family ('' the system's); None: the global one (the app sets it).
         self.own_family = None
+        # Its HUD style (turbohud.core.styles, asked for by the user on 2026-12-06): its own, a style's
+        # name, or None for the global one, hud_style (the app sets both).
+        self.own_style = None
+        self.hud_style = CLASSIC
         self.selected = False  # clicked last in move mode: the arrow keys nudge it
         # Move mode: where it is and its size while moved, resized or nudged, and a moment after
         # (place_text; asked for by the user on 2026-11-16). '' when not shown.
@@ -465,12 +505,22 @@ class SectionWindow(QWidget):
     @property
     def measure(self):
         """text_width in this section's font, for turbohud.core.hud's `measure`."""
-        return measures(self.own_family)[0]
+        return measures(self.family)[0]
 
     @property
     def ink(self):
         """text_ink in this section's font, for turbohud.core.hud's `ink`."""
-        return measures(self.own_family)[1]
+        return measures(self.family)[1]
+
+    @property
+    def style(self):
+        """The Style it is drawn in: its own, else the global one (turbohud.core.styles)."""
+        return style_of(self.own_style, self.hud_style)
+
+    @property
+    def family(self):
+        """The font it is drawn and measured in: its own, else its style's, else None (the global one)."""
+        return section_family(self.own_family, self.style)
 
     def placement(self):
         # On Wayland only the desktop knows where the window is; ask it where possible.
@@ -784,8 +834,8 @@ class SectionWindow(QWidget):
         """Whether it draws the light tint behind its text now (locked, its tint on, text to
         show): what a group's one tint stands in for on the HUD canvas."""
         section = self.section
-        if section.drawing or section.bar or section.background:
-            return False
+        if section.drawing or section.bar or section.background or self.style.panel:
+            return False  # a HUD style's panel is its own, never under a group's tint
         return self.wanted and not self.veiled and self.locked and self.backdrop and bool(self.rows)
 
     def draw(self, painter, own_tint=True, faded=True):
@@ -793,10 +843,11 @@ class SectionWindow(QWidget):
         this window: on the window itself, or on a HudCanvas that holds every section.
         `own_tint` False: no tint of its own, as its group's one tint is behind it.
         `faded` False: the race leader banner at full strength (_paint_faded fades it).
-        In its own font where it has one (own_family). Nothing while veiled (TSU not in front)."""
+        In its own font where it has one (own_family), else its style's. Nothing while veiled (TSU
+        not in front)."""
         if not self.wanted or self.veiled:
             return
-        with using(self.own_family), colours(COLOUR_BLIND if self.colour_blind else {}):
+        with using(self.family), colours(COLOUR_BLIND if self.colour_blind else {}), styled(self.style):
             self._draw(painter, own_tint, faded)
 
     def _draw(self, painter, own_tint, faded):
@@ -866,8 +917,14 @@ class SectionWindow(QWidget):
             )
         left = 0
         down = content_shift(self.section, self.height(), scale, text_ink)
+        style = self.style
         if self.section.background and rows:  # its own colour, also in move mode, to see it
-            if self.section.banner and winner and self._paint_winner(painter, inset):
+            if (
+                self.section.banner
+                and winner
+                and style.name == CLASSIC
+                and self._paint_winner(painter, inset)
+            ):
                 pass  # the user's picture: black, the checkered flag at the right end
             elif self.section.banner:
                 self._paint_shade(painter)
@@ -877,6 +934,12 @@ class SectionWindow(QWidget):
                 self._paint_backdrop(painter, self.section.background)
             if self.opacity is not None and not self.section.banner:
                 self._paint_blue_frame(painter, scale)  # the blue flag too (turbohud.core.flagstack)
+        elif style.panel and rows:  # a HUD style's panel: always, also in move mode, to see it
+            self._paint_panel(painter, tint_height(self.section, rows, self.height(), scale, text_ink))
+            if style.header and has_heading(rows):
+                self._paint_header(painter, rows, scale, down)
+                heading = rows[0]  # white on the strip, its accent colour would not read there
+                rows = [replace(heading, color='text', middle_color='text', right_color='text'), *rows[1:]]
         elif self.locked and self.backdrop and rows and own_tint:
             # Car status: to just below its last row where the event has fewer (Section.tint_to_rows).
             self._paint_backdrop(
@@ -900,7 +963,9 @@ class SectionWindow(QWidget):
         painter.translate(0, down)
         centre = self.text_centred and text_can_centre(self.section)
         theme = self.theme
-        if self.section.background and rows:
+        if style.text == 'shadow':  # the Minimal style: a faint edge, softer than the outline
+            theme = dataclasses.replace(theme, outline_color=SHADOW_OUTLINE)
+        elif (self.section.background or style.text == 'plain') and rows:
             # On a solid box the text needs no dark edge: on the yellow flag it smudged the letters.
             theme = dataclasses.replace(theme, outline_color='#00000000')
         # The usual content's columns are made room for too, so they stay put (draw_hud).
@@ -947,7 +1012,8 @@ class SectionWindow(QWidget):
                     bars = sector_bars(self.width() - 2 * inner, content_height, scale, count)
                     draw_sectors(painter, bars, level.colours)
                 else:
-                    draw_level(painter, level_bar(self.width() - 2 * inner, content_height, scale, *level))
+                    bar = level_bar(self.width() - 2 * inner, content_height, scale, *level)
+                    draw_level(painter, bar, revs=self.section.name == 'speed')
                 painter.translate(-inner, 0)
         if self.section.steer and rows:
             # Below the speed and its rev lights, between the pedal bars (asked for by the user on
@@ -1002,9 +1068,43 @@ class SectionWindow(QWidget):
             box.setHeight(min(height, box.height()))
         painter.drawRoundedRect(box, 6, 6)
 
+    def _paint_panel(self, painter, height=None):
+        """A HUD style's panel behind the whole section (turbohud.core.styles): its colour, corners
+        and edge. height: only that much of it from the top, as the tint (hud.tint_height)."""
+        style = self.style
+        box = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+        if height is not None:
+            box.setHeight(min(height, box.height()))
+        radius = min(style.radius, box.height() / 2)
+        painter.setPen(QPen(QColor(*style.edge), 1) if style.edge else Qt.NoPen)
+        painter.setBrush(QColor(*style.panel))
+        painter.drawRoundedRect(box, radius, radius)
+
+    def _paint_header(self, painter, rows, scale, down):
+        """The Broadcast style's accent strip behind a section's heading: its first row where that is a
+        heading over more rows (styles.has_heading), from the top to halfway to the next row."""
+        lines = hud_lines(rows, scale, self.section.spacing)
+        bottom = down + (lines[0].baseline + lines[1].baseline - cap_height(lines[1].size)) / 2
+        if bottom <= 0:
+            return
+        style = self.style
+        outline = QPainterPath()
+        radius = min(style.radius, self.height() / 2)
+        outline.addRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), radius, radius)
+        painter.save()
+        painter.setClipPath(outline)
+        painter.fillRect(QRectF(0, 0, self.width(), min(bottom, self.height())), QColor(style.accent))
+        painter.restore()
+
     def _paint_shade(self, painter):
         """A banner's box: the race leader's in one grey (LEADER_GREY), the Battle and Watched
-        banners' shaded from grey at the left to black at the right (BANNER_SHADE)."""
+        banners' shaded from grey at the left to black at the right (BANNER_SHADE). In a HUD style:
+        Broadcast's dark slab with an accent block at its left, Cockpit's rounded pill, or Minimal's
+        accent line under the text and no box."""
+        style = self.style
+        if style.name != CLASSIC:
+            self._paint_styled_banner(painter, style)
+            return
         if self.section.name == 'leader':
             brush = QColor(LEADER_GREY)
         else:
@@ -1014,6 +1114,32 @@ class SectionWindow(QWidget):
         painter.setPen(Qt.NoPen)
         painter.setBrush(brush)
         painter.drawRoundedRect(QRectF(self.rect()), 6, 6)
+
+    def _paint_styled_banner(self, painter, style):
+        """_paint_shade in a HUD style (turbohud.core.styles)."""
+        box = QRectF(self.rect())
+        painter.setPen(Qt.NoPen)
+        if style.name == 'broadcast':
+            painter.setBrush(QColor(*style.panel))
+            painter.drawRoundedRect(box, style.radius, style.radius)
+            block = max(4.0, box.height() * BANNER_BLOCK)
+            painter.fillRect(QRectF(0, 0, block, box.height()), QColor(style.accent))
+        elif style.name == 'cockpit':
+            radius = box.height() / 2
+            painter.setPen(QPen(QColor(*style.edge), 1) if style.edge else Qt.NoPen)
+            painter.setBrush(QColor(*style.panel[:3], BANNER_PANEL_ALPHA))
+            painter.drawRoundedRect(box.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius)
+            dot = box.height() * 0.12
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(QColor(style.accent))
+            painter.drawEllipse(QPointF(radius * 0.8, box.center().y()), dot, dot)
+        else:  # Minimal: only a short accent line under the text
+            thick = max(2.0, box.height() * 0.05)
+            width = box.width() * 0.3
+            painter.fillRect(
+                QRectF((box.width() - width) / 2, box.height() - thick - 1, width, thick),
+                QColor(style.accent),
+            )
 
     def _paint_winner(self, painter, flag_width):
         """The race winner's banner from the user's picture (WINNER_PICTURE), the flag part
@@ -1384,7 +1510,7 @@ class SectionWindow(QWidget):
         this window, drawn again only when what it shows changes: stroking a learnt track
         of a thousand points or more took a few ms at every frame."""
         ratio = painter.device().devicePixelRatioF() if painter.device() else 1.0
-        key = (self.width(), self.height(), ratio, self.backdrop, view.road)
+        key = (self.width(), self.height(), ratio, self.backdrop, view.road, self.style.name)
         if self._road_layer is not None:
             outline, was, image = self._road_layer
             if outline is view.outline and was == key:
@@ -1405,8 +1531,14 @@ class SectionWindow(QWidget):
         return image
 
     def _paint_road(self, painter, view, box, at, scale, size):
-        """The map's square (with its Tint option), the road and the start line."""
-        if self.backdrop:  # its Tint option, also in move mode, to see what it does
+        """The map's square (with its Tint option), the road and the start line. In a HUD style the
+        square is the style's panel, and Cockpit's and Minimal's road a thinner light line."""
+        style = self.style
+        if self.backdrop and style.panel:
+            painter.setPen(QPen(QColor(*style.edge), 1) if style.edge else Qt.NoPen)
+            painter.setBrush(QColor(*style.panel))
+            painter.drawRoundedRect(box, style.radius, style.radius)
+        elif self.backdrop:  # its Tint option, also in move mode, to see what it does
             painter.setPen(Qt.NoPen)
             painter.setBrush(QColor(*MAP_BACK))
             painter.drawRoundedRect(box, 10, 10)
@@ -1418,10 +1550,16 @@ class SectionWindow(QWidget):
             path.closeSubpath()
         road = road_width(size)
         painter.setBrush(Qt.NoBrush)
-        painter.setPen(QPen(QColor(*MAP_ROAD_EDGE), road + 3, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
-        painter.drawPath(path)
-        colour = QColor(view.road) if view.road else QColor(*MAP_ROAD)  # a fast lap's colour, for a moment
-        colour.setAlpha(MAP_ROAD[3])
+        plain = MAP_STYLE_ROAD.get(style.name)
+        if plain is None:
+            painter.setPen(QPen(QColor(*MAP_ROAD_EDGE), road + 3, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+            painter.drawPath(path)
+        else:
+            road = max(2.0, road * MAP_STYLE_WIDTH[style.name])
+        colour = (
+            QColor(view.road) if view.road else QColor(*(plain or MAP_ROAD))
+        )  # a fast lap's, for a moment
+        colour.setAlpha((plain or MAP_ROAD)[3])
         painter.setPen(QPen(colour, road, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
         painter.drawPath(path)
         if outline.start is not None:
@@ -1868,6 +2006,11 @@ class MovePanel(QWidget):
     add_font_requested = Signal()
     fonts_folder_requested = Signal()
     spacing_changed = Signal(str, int)  # section name, its line spacing in percent of the usual
+    # A section's HUD style (asked for by the user on 2026-12-06): its name and the style's name, None
+    # the global one; and the global style.
+    style_changed = Signal(str, object)
+    global_style_changed = Signal(str)
+    all_global_style_requested = Signal()  # every section in the global style
 
     focusable = True  # it takes clicks on its tick boxes and buttons
 
@@ -1903,6 +2046,7 @@ class MovePanel(QWidget):
         self.font_sizes = {}
         self.spacings = {}
         self.families = {}  # section name -> its font list
+        self.styles = {}  # section name -> its style list
         self._fonts = ({}, '')  # the fonts offered and the global one (set_fonts)
         # Two tabs with the same rows of sections (asked for by the user on 2026-11-20): General, with
         # where each goes and how it looks, and Text, with its text size, line spacing and font. The
@@ -1916,6 +2060,12 @@ class MovePanel(QWidget):
                     1,
                     'Tint',
                     'A light tint behind the text while locked; on the track map, its dark square',
+                ),
+                (
+                    5,
+                    1,
+                    'Style',
+                    'Its HUD style, or the global one (Global style, below): mix them as you like',
                 ),
             ),
             sections,
@@ -2126,6 +2276,16 @@ class MovePanel(QWidget):
             self.tints[section.name] = tint
         else:
             grid.addWidget(self._empty(), row, 4, Qt.AlignHCenter)
+        style = QComboBox()
+        fill_styles(style, True)
+        style.setToolTip('How this section looks: its own HUD style, or Global (Settings > Look > Style)')
+        style.currentIndexChanged.connect(
+            lambda index, name=section.name, box=style: self.style_changed.emit(
+                name, box.itemData(index) or None
+            )
+        )
+        grid.addWidget(style, row, 5)
+        self.styles[section.name] = style
 
     def _text_row(self, grid, row, section):
         """The Text tab's columns for `section`: its text in the middle, size, line spacing, font."""
@@ -2267,6 +2427,25 @@ class MovePanel(QWidget):
         typeface.addWidget(fonts_folder)
         typeface.addStretch()
         column.addLayout(typeface)
+        # The global HUD style, as in the settings window (Look > Style): every section on Global is in it.
+        looks = QHBoxLayout()
+        looks.addWidget(QLabel('Global style:'))
+        self.global_style = QComboBox()
+        fill_styles(self.global_style)
+        self.global_style.setToolTip(
+            "The HUD style of every section set to Global, as Settings > Look > Style; a section's own"
+            ' Style (General tab) wins over it'
+        )
+        self.global_style.currentIndexChanged.connect(
+            lambda index: self.global_style_changed.emit(self.global_style.itemData(index))
+        )
+        looks.addWidget(self.global_style)
+        every_style = QPushButton('All global')
+        every_style.setToolTip('Every section in the global style (one step for Undo)')
+        every_style.clicked.connect(self.all_global_style_requested)
+        looks.addWidget(every_style)
+        looks.addStretch()
+        column.addLayout(looks)
         row = QHBoxLayout()
         self.undo = QPushButton('Undo')
         self.undo.setToolTip('Go back one change to the layout, as often as there are changes')
@@ -2423,6 +2602,14 @@ class MovePanel(QWidget):
         box = self.families.get(name)
         if box is not None and family_of(box.currentData()) != family:
             fill_fonts(box, self._fonts[0], family, True)
+
+    def set_style(self, name, style):
+        """Show a section's own HUD style (None: the global one), saying nothing back."""
+        _show_data(self.styles.get(name), style or '')
+
+    def set_global_style(self, style):
+        """Show the global HUD style, saying nothing back."""
+        _show_data(self.global_style, style)
 
     def set_global_family(self, family):
         """Show the global font, saying nothing back."""

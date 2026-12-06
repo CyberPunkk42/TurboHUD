@@ -6,16 +6,24 @@ them is changed. Only fonts whose licence allows that belong here: a font that i
 only", "all rights reserved" or of unknown licence stays a player's own font (customization/fonts).
 
 SIL Open Font License 1.1 (OFL.txt):
+- Barlow Condensed Bold (BarlowCondensed-Bold.ttf): Copyright 2017 The Barlow Project Authors
+  (https://github.com/jpt/barlow); the Broadcast style's font
 - BBH Bogle (BBHBogle-Regular.ttf): Copyright 2025 The BBH Project Authors
   (https://github.com/Studio-DRAMA/BBH)
 - Bebas Neue (BebasNeue-Regular.ttf): Copyright 2019 The Bebas Neue Project Authors
   (https://github.com/dharmatype/Bebas-Neue)
 - Bungee (Bungee-Regular.ttf): Copyright 2023 The Bungee Project Authors
   (https://github.com/djrrb/Bungee)
+- Inter (Inter-VariableFont_opsz_wght.ttf): Copyright 2020 The Inter Project Authors
+  (https://github.com/rsms/inter); the Cockpit style's font
+- JetBrains Mono (JetBrainsMono-VariableFont_wght.ttf): Copyright 2020 The JetBrains Mono Project
+  Authors (https://github.com/JetBrains/JetBrainsMono); the Cockpit style's delta digits
 - Orbitron (Orbitron-VariableFont_wght.ttf): Copyright 2018 The Orbitron Project Authors
   (https://github.com/theleagueof/orbitron), with Reserved Font Name "Orbitron"
 - Oxanium (Oxanium-VariableFont_wght.ttf): Copyright 2019 The Oxanium Project Authors
   (https://github.com/sevmeyer/oxanium)
+- Rajdhani Bold (Rajdhani-Bold.ttf): Copyright (c) 2014, Indian Type Foundry
+  (info@indiantypefoundry.com); the Minimal style's font
 - Teko (Teko-VariableFont_wght.ttf): Copyright 2023 The Teko Project Authors
   (https://www.github.com/googlefonts/teko)
 

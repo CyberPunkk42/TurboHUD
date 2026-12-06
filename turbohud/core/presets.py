@@ -24,6 +24,7 @@ from pathlib import Path
 
 from turbohud.core.hud import FONT_SIZES, is_text_section, text_box
 from turbohud.core.settings import SectionPlace, _font, _sections, _spacing, font_family_value
+from turbohud.core.styles import CLASSIC
 
 FORMAT = 1  # the preset file's format, written into it
 # The shipped ones (assets/presets); 2294x1490, a Mac's, since 2026-11-15 (asked for by the user).
@@ -58,6 +59,7 @@ def preset_data(places, size, font_size, family=''):
                 'spacing': place.spacing,
                 **({'columns': list(place.columns)} if place.columns is not None else {}),
                 **({'family': place.family} if place.family is not None else {}),
+                **({'style': place.style} if place.style is not None else {}),
             }
             for name, place in places.items()
         },
@@ -101,6 +103,15 @@ def load_file(path):
         return read_preset(json.loads(Path(path).read_text(encoding='utf-8')))
     except (OSError, ValueError):
         return None
+
+
+def with_style(places, hud_style):
+    """`places` with the global HUD style `hud_style` given to each section without a style of its
+    own, so a layout file looks as made wherever it is loaded (the file keeps each section's style).
+    Classic, the default, is left out."""
+    if hud_style == CLASSIC:
+        return dict(places)
+    return {name: place if place.style else replace(place, style=hud_style) for name, place in places.items()}
 
 
 def save_file(path, places, size, font_size, family=''):

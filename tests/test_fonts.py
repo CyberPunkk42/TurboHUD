@@ -203,7 +203,10 @@ class PainterTests(unittest.TestCase):
 
     def test_the_shipped_fonts_load(self):
         families = self.painter.load_font_files(fonts.font_files(SHIPPED))
-        for family in ('Bebas Neue', 'Bungee', 'Orbitron', 'Oxanium', 'Teko', 'Roboto'):
+        for family in (
+            *('Bebas Neue', 'Bungee', 'Orbitron', 'Oxanium', 'Teko', 'Roboto'),
+            *('Barlow Condensed', 'Inter', 'JetBrains Mono', 'Rajdhani'),  # the HUD styles' (core.styles)
+        ):
             self.assertTrue(any(f.startswith(family) for f in families), (family, families))
 
 
@@ -508,7 +511,7 @@ class PanelFontTests(unittest.TestCase):
         panel.global_family.setCurrentIndex(1)
         self.assertEqual(chosen, ['Alpha Sans'])
         buttons = [b for b in panel.findChildren(QPushButton) if b.text() == 'All global']
-        self.assertEqual(len(buttons), 2)  # one for the text size, one for the font
+        self.assertEqual(len(buttons), 3)  # for the text size, the font and the HUD style
         buttons[1].click()
         self.assertEqual(every, [True])
 

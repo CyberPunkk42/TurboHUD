@@ -1099,6 +1099,8 @@ def run(args, folder):
     for name, window in windows.items():
         saved = settings.sections.get(name)
         place = (saved.x, saved.y, saved.width, saved.height) if saved else defaults[name]
+        window.own_style = saved.style if saved else None  # its HUD style (core.styles); None: global
+        window.hud_style = settings.hud_style
         if is_text_section(window.section):
             window.own_font = saved.font if saved else None
             window.font = window.own_font or settings.font_size
@@ -1167,6 +1169,7 @@ def run(args, folder):
             window.section.spacing,
             settings.lap_columns if window is windows.get('laptimes') else None,
             window.own_family if is_text_section(window.section) else None,
+            window.own_style,
         )
 
     def all_tinted():
@@ -1865,7 +1868,14 @@ def run(args, folder):
         sections = {}
         for name, window in windows.items():
             sections[name] = section_place(window, found.get(name) or window.placement())
-        return sections, settings.presets, settings.font_size, settings.font_family, settings.preset_fonts
+        return (
+            sections,
+            settings.presets,
+            settings.font_size,
+            settings.font_family,
+            settings.preset_fonts,
+            settings.hud_style,
+        )
 
     def undoable(action):
         """A change from a button or a shortcut: one step for Undo. A drag it comes right
@@ -2060,6 +2070,7 @@ def run(args, folder):
                     settings.colour_blind_sections,
                     [(s.name, s.label) for s in layout if s.name not in NO_COLOUR_CHOICE],
                 ),
+                hud_style=settings.hud_style,
             )
             setters = {
                 'mph': set_mph,
@@ -2099,6 +2110,7 @@ def run(args, folder):
             settings_window.resize_requested.connect(resize_all)
             settings_window.about_requested.connect(lambda: show_about(settings_window))
             settings_window.font_chosen.connect(set_font_family)
+            settings_window.style_chosen.connect(set_hud_style)
             settings_window.fonts_folder_requested.connect(open_fonts_folder)
             settings_window.add_font_requested.connect(lambda: add_font(settings_window))
         if not settings_window.isVisible():
@@ -2190,6 +2202,53 @@ def run(args, folder):
         window.own_family = family
         resize_sections({name: fitted(window)})
         log.info('section %s: font %s', name, 'global' if family is None else family or 'the system font')
+
+    @undoable
+    def set_hud_style(name):
+        """The global HUD style, from the settings window or the panel (asked for by the user on
+        2026-12-06): every section without a style of its own drawn in it, its text fitted to its font."""
+        use_hud_style(name)
+        log.info('HUD style: %s', name)
+
+    def use_hud_style(name):
+        """The global HUD style `name` in the settings, both lists and every section following it."""
+        nonlocal settings
+        settings = replace(settings, hud_style=name)
+        if panel is not None:
+            panel.set_global_style(name)
+        if settings_window is not None:
+            settings_window.set_hud_style(name)
+        for window in windows.values():
+            window.hud_style = name
+        following = {n: w for n, w in text_windows().items() if w.own_style is None}
+        resize_sections({n: fitted(w) for n, w in following.items()})
+        for window in windows.values():
+            window.update()
+
+    @undoable
+    def set_section_style(name, style):
+        """A section's own HUD style from the move-mode panel (None: the global one), its box
+        fitted to the style's font."""
+        window = windows[name]
+        window.own_style = style
+        if is_text_section(window.section):
+            resize_sections({name: fitted(window)})
+        else:
+            save()
+        window.update()
+        log.info('section %s: style %s', name, style or 'global')
+
+    @undoable
+    def all_global_style():
+        """Every section in the global HUD style (the panel's All global beside Global style)."""
+        for name, window in windows.items():
+            window.own_style = None
+            panel.set_style(name, None)
+        resize_sections({n: fitted(w) for n, w in text_windows().items()})
+        save()  # the drawings' too
+        for window in windows.values():
+            window.update()
+        log.info('every section: the global style')
 
     @undoable
     def all_global_family():
@@ -2460,6 +2519,8 @@ def run(args, folder):
             window.group = place.group
             window.text_centred = place.text_centred
             window.backdrop = place.tint
+            window.own_style = place.style
+            panel.set_style(name, place.style)
             if is_text_section(window.section):
                 window.own_font = place.font
                 window.font = place.font or settings.font_size
@@ -2490,10 +2551,12 @@ def run(args, folder):
         state = history.redo(layout_state())
         if state is None:
             return
-        sections, kept, font_size, family, fonts = state
+        sections, kept, font_size, family, fonts, hud_style = state
         settings = replace(settings, font_size=font_size, preset_fonts=fonts)
         if family != settings.font_family:
             use_global_family(family)
+        if hud_style != settings.hud_style:
+            use_hud_style(hud_style)
         apply_places(sections)
         show_fonts()
         settings = replace(settings, sections={**settings.sections, **sections}, presets=kept)
@@ -2547,7 +2610,9 @@ def run(args, folder):
         chosen = save_path(panel, native, 'Export layout', suggested, 'TurboHUD layouts (*.json)')
         if not chosen:
             return
-        places = layout_presets.relative(layout_state()[0], target)
+        places = layout_presets.with_style(
+            layout_presets.relative(layout_state()[0], target), settings.hud_style
+        )
         try:
             layout_presets.save_file(chosen, places, target[2:], settings.font_size, settings.font_family)
         except OSError as error:
@@ -2615,7 +2680,9 @@ def run(args, folder):
         for name, window in windows.items():
             if is_text_section(window.section) and name in shown:
                 shown[name] = replace(shown[name], font=window.own_font or settings.font_size)
-        places = layout_presets.out_of_frame(shown, frame, scale, size)
+        places = layout_presets.with_style(
+            layout_presets.out_of_frame(shown, frame, scale, size), settings.hud_style
+        )
         folder = layout_presets.ready_folder(own_folder) or Path.home()
         suggested = folder / layout_presets.file_name(size)
         chosen = save_path(panel, native, 'Save design', suggested, 'TurboHUD layouts (*.json)')
@@ -2729,10 +2796,12 @@ def run(args, folder):
         previous = history.undo(layout_state())
         if previous is None:
             return
-        sections, presets, font_size, family, fonts = previous
+        sections, presets, font_size, family, fonts, hud_style = previous
         settings = replace(settings, font_size=font_size, preset_fonts=fonts)
         if family != settings.font_family:
             use_global_family(family)
+        if hud_style != settings.hud_style:
+            use_hud_style(hud_style)
         apply_places(sections)
         show_fonts()
         settings = replace(settings, sections={**settings.sections, **sections}, presets=presets)
@@ -2971,6 +3040,12 @@ def run(args, folder):
     panel.add_font_requested.connect(lambda: add_font(panel))
     panel.fonts_folder_requested.connect(open_fonts_folder)
     panel.spacing_changed.connect(set_spacing)
+    panel.set_global_style(settings.hud_style)
+    for name, window in windows.items():
+        panel.set_style(name, window.own_style)
+    panel.style_changed.connect(set_section_style)
+    panel.global_style_changed.connect(set_hud_style)
+    panel.all_global_style_requested.connect(all_global_style)
     panel.undo_requested.connect(undo)
     panel.redo_requested.connect(redo)
     panel.screen_default_requested.connect(screen_default)
