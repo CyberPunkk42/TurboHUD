@@ -692,8 +692,11 @@ the colour choices, which are only here.
     colour over a thin line, and a short yellow line under a banner's text. **Car status** has
     each name at the left and its value at the right in its colour, the thin bar under them and
     what follows the value (laps, damage, fuel to spare) below at the right. **Speed and pedals**
-    has its rev lights as round dots above the gear (with **Gear and revs** on), the unit in
-    capitals, and thin pedal and steering bars. Its sections keep their **Tint** option.
+    is laid out side by side: the speed under its unit (KM/H or MPH) at the left, the gear in the
+    middle under its rev lights as round dots (with **Gear and revs** on), and your running lap
+    under LAP at the right, as the **Current lap** section shows it (untick that section if you do
+    not want it twice); the pedal bars stay at its edges and the steering bar below, both thin.
+    Its sections keep their **Tint** option.
 
   In a style with a panel (Broadcast, Cockpit) the **Standings**' panel ends after its last
   column and under its last driver: room kept in the box for columns the race doesn't have

@@ -742,7 +742,7 @@ def run(args, folder):
         text_box,
     )
     from turbohud.core.hud import players_section as nearby_section
-    from turbohud.core.styles import card_height, card_rows
+    from turbohud.core.styles import MINIMAL_SPEED, card_height, card_rows, speed_with_lap
     from turbohud.hud.painter import (
         cached_images,
         load_font_files,
@@ -3241,6 +3241,8 @@ def run(args, folder):
             rows = current.get(name, [])
             if name == 'deltabar' and window.style.name == 'cockpit':
                 rows = card_rows(current)  # its card shows the running lap and the last and best lap
+            elif name == 'speed' and window.laid.layout == MINIMAL_SPEED:
+                rows = speed_with_lap(current)  # side by side with the running lap, as in the concept
             if window.show_content(
                 rows,
                 current.get('pedals'),

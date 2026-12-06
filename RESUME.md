@@ -40,7 +40,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
 - **Latest (2026-12-06)**: HUD styles: Classic (as before) or the modern Broadcast, Cockpit and Minimal, in Settings >
   Look > Style and per section in move mode's General tab (Style), so they mix; four free fonts added for them. The
   Broadcast Standings, Cockpit delta card and Minimal Car status and speed laid out as in the concepts, and the
-  Cockpit Car status as ring gauge cards. Not yet seen over TSU.
+  Cockpit Car status as ring gauge cards, and the Minimal speed side by side with the running lap. Not yet seen over TSU.
 - **Latest (2026-12-06)**: Show the watched driver at once, an option in Settings > Sections (off by default): the Watched
   driver banner names the driver as soon as the camera turns to them, no fade in. Not yet seen in a replay.
 - **Latest (2026-12-06)**: the HUD hides while TSU is not in front (after Alt+Tab), an option in Settings > Race,
@@ -80,7 +80,7 @@ backlog item 14.
    race: text readable over bright and dark tracks, boxes fitted to the new fonts, the bars, delta bar, banners and
    track map in each look. Then mix them per section in move mode (Style) and save a preset: it comes back as made.
    The user's mix: Standings Broadcast (own row lit, class strips in a multi-class race), Delta bar Cockpit (the card
-   with lap, Last and Best; its box grows), Car status and speed Minimal (dots above the gear); Mid text, text sizes,
+   with lap, Last and Best; its box grows), Car status and speed Minimal (side by side: speed, gear under its dots, the running lap); Mid text, text sizes,
    columns, gear and steering options as in Classic. Car status in Cockpit: Health, Tires and Fuel as ring gauges in one
    panel, the rings in the bars' colours, Mid text centring them; Settings > Sections > Car status gauges one under
    another stacks them.
