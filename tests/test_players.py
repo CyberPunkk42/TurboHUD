@@ -2208,6 +2208,9 @@ class GearSectionTests(unittest.TestCase):
         self.assertEqual([row.text + row.tail for row in sections['speed']], ['4', '108 km/h'])
         self.assertEqual(sections['speed'][0].color, 'text')
         self.assertIsInstance(sections['levels']['speed'], race.Sectors)  # the rev lights below
+        self.assertEqual(
+            sections['levels']['speed'].share, race.rev_share(0.75)
+        )  # for the dial's smooth ring
         shifting = race.car_sections(self.car(4, race.REVS_TOP))
         self.assertEqual(shifting['speed'][0].color, 'behind')  # red: about to shift up
         without = race.car_sections(self.car(None, None))

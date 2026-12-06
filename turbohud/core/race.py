@@ -3728,7 +3728,8 @@ def car_sections(car, laps_to_go=None, speed_unit='kmh'):
         ]
         levels['draft'] = (car.draft, 'draft')
     if car.gear is not None and car.revs is not None:
-        levels['speed'] = Sectors(rev_lights(rev_share(car.revs)))  # below the speed
+        share = rev_share(car.revs)
+        levels['speed'] = Sectors(rev_lights(share), share)  # below the speed; the share for the dial's ring
     status = car_status_rows(sections, levels)
     if status:
         sections['carstatus'] = status

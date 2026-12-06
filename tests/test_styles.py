@@ -886,6 +886,14 @@ class DrawnStyleTests(unittest.TestCase):
         self.assertFalse(green_at_right(Sectors(('#5ee07a',) * 3 + (None,) * 7)))  # low revs: the left only
         self.assertTrue(green_at_right(Sectors(('#5ee07a',) * 9 + (None,))))  # high: round to the right
 
+        # Smooth (asked for by the user on 2026-12-06: it jumped from light to light): two shares lighting the
+        # same lights draw rings of different lengths.
+        lights = ('#5ee07a',) * 5 + (None,) * 5
+        window.show_content(rows, (0.0, 0.0), level=Sectors(lights, 0.46))
+        less = self.image(window)
+        window.show_content(rows, (0.0, 0.0), level=Sectors(lights, 0.54))
+        self.assertNotEqual(less, self.image(window))
+
     def test_the_minimal_delta_shows_last_and_best_under_it_where_tall_enough(self):
         from turbohud.core.hud import Row
         from turbohud.overlay.window import DELTA_BAR_SAMPLE
