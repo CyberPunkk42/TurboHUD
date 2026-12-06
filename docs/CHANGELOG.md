@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-07: The Standings and Nearby cars can be resized in a race (the Mac tester's log: still snapping back after
+  the fix earlier today). In a race their boxes are fitted to the rows on every frame, and a height that differed
+  from the fitted one was taken for one set elsewhere and fitted again: during the drag itself, so the box went back
+  at once (on every system; outside a race there are no rows to fit). Not fitted now while a section is resized by
+  hand (`SectionWindow.resizing_by_hand`); the height given is then kept until the rows' number changes. Every
+  resize by hand is logged, its start and the box it ends at (the tester's log had no trace of the drags).
+  Test: a resize by hand is known while it lasts and logged.
 - 2026-12-07: The gear takes the rev lights' colour (asked for by the user: in Broadcast, yellow while the revs are in
   the yellow, as it is red in the red). `race.gear_colour` gives the colour of the last rev light lit: white with
   green ones only, yellow with a yellow one, red with a red one (from about 85% of the bar, where it was 95%, so the

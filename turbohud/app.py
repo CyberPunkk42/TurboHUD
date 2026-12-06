@@ -1968,7 +1968,9 @@ def run(args, folder):
         the short list). Without rows (between races)
         the box stays; refitted when the rows' number changes, or when something else set its height (a
         preset, a column, a text size)."""
-        if not rows:
+        if not rows or window.resizing_by_hand:
+            # Not while the player resizes it: fitted on every frame of a race, it went back at once (reported for
+            # the Mac on 2026-12-07). The height given by hand is kept after (resized_by_hand).
             return
         x, y, width, height = window.placement()
         if getattr(window, 'rows_fit', None) == (len(rows), height):
