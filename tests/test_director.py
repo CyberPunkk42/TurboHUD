@@ -18,21 +18,23 @@ CARS = ('Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo')
 
 
 class FakeTsu:
-    """TSU's spectator camera: `next_key` and `prev_key` go round CARS, any other key does nothing."""
+    """TSU's spectator camera: `next_key` and `prev_key` go one place down and up the race order
+    (`order`, CARS at first) and round, as seen in the user's AI race; any other key does nothing."""
 
     def __init__(self, next_key='right', prev_key='left', on='Alpha'):
         self.next_key, self.prev_key = next_key, prev_key
         self.on = on
+        self.order = list(CARS)
         self.pressed = []
         self.front = True
 
     def press(self, key):
         self.pressed.append(key)
-        index = CARS.index(self.on)
+        index = self.order.index(self.on)
         if key == self.next_key:
-            self.on = CARS[(index + 1) % len(CARS)]
+            self.on = self.order[(index + 1) % len(self.order)]
         elif key == self.prev_key:
-            self.on = CARS[(index - 1) % len(CARS)]
+            self.on = self.order[(index - 1) % len(self.order)]
         return True
 
 
@@ -81,6 +83,19 @@ class DirectorTest(unittest.TestCase):
             self.run_for(10.0, FakeBattles(held=[(1, ('Alpha', 'Charlie'))]))
         self.assertTrue(self.director.given_up)
         self.assertEqual(self.tsu.pressed, ['right', 'down'])
+
+    def test_presses_towards_the_target_in_the_race_order_as_it_changes(self):
+        # The user's AI race (2026-12-06): the car on camera had fallen one place behind the attacker it was
+        # to reach, and the director went round the whole field with "next" instead of one "previous".
+        battles = FakeBattles(held=[(4, ('Delta', 'Echo'))])
+        self.run_for(14.0, battles)
+        self.assertEqual(self.tsu.on, 'Echo')
+        self.tsu.order = battles.order = ['Alpha', 'Bravo', 'Echo', 'Charlie', 'Delta']  # Echo passed two
+        battles._held = [(1, ('Alpha', 'Bravo'))]
+        self.tsu.pressed.clear()
+        self.run_for(5.0, battles, start=14.1)
+        self.assertEqual(self.tsu.on, 'Bravo')
+        self.assertEqual(self.tsu.pressed, ['left'])  # one place up, not round the field
 
     def test_goes_the_shorter_way_round_once_it_knows_the_order(self):
         battles = FakeBattles(held=[(4, ('Delta', 'Echo'))])

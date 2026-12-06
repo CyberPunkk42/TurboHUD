@@ -8,11 +8,13 @@ A shot lasts at least SHOT_MIN seconds, so the camera does not flick; a battle f
 one shown takes over after that, and a shot of a battle that is over ends then too.
 
 How: TSU's keys for the next car are not known for certain (the user believed the arrow keys, left and
-right or up and down), so the director learns them. It presses a pair's "next" key and watches the car the
+right or up and down; in their AI race on 2026-12-06 it was Down, and it goes one place down the race
+order), so the director learns them. It presses a pair's "next" key and watches the car the
 camera follows (LapState.followed): changed within KEY_CHECK seconds, the pair works and is kept for the
 session; not, it tries the next pair; with none working it gives up for the session and says so in the
-log. It learns the order TSU goes through the cars in from what it sees after each press, and goes the
-shorter way round once it knows it. One press at a time, PRESS_GAP apart, each one checked.
+log. "Next" goes one place down the race order and "previous" one place up, so it presses towards the
+target in the race order (the places between them); a car missing from the order (out of the race) falls
+back on the order seen after its presses. One press at a time, PRESS_GAP apart, each one checked.
 
 It presses only where it is safe, as the HUD hider (core.native_hud) does:
 - spectating a race (not a replay, not driving), the option on;
@@ -67,6 +69,7 @@ class AutoDirector:
         self._last_press_at = None
         self._quiet_index = 0
         self._presses = 0  # presses towards the target: too many and it is taken as out of reach
+        self._order = ()  # the drivers' names in race order (Battles.order), the way TSU's keys go
 
     def update(self, wanted, state, battles, now):
         """`wanted`: the option is on; `state`: the race (LapState) or None; `battles`: the Battles kept
@@ -151,7 +154,7 @@ class AutoDirector:
         if self._target is not None and not on_it and followed != self._target[0]:
             return  # still turning to it
         held = battles.held() if battles is not None else []
-        order = battles.order if battles is not None else ()
+        order = self._order = tuple(battles.order) if battles is not None else ()
         best = None
         if held:
             place, names = held[0]
@@ -179,8 +182,14 @@ class AutoDirector:
         log.info('auto director: to %s (%s)', target[0], target[1])
 
     def _way(self, followed, target):
-        """(key, 'next' or 'previous') for the shorter way round, as far as the order is known."""
+        """(key, 'next' or 'previous'): towards the target in the race order, which TSU's keys follow (seen
+        in the user's AI race on 2026-12-06: Down went P1, P2, P3 ... and wrapped round to P1), so the number
+        of presses is the places between the two cars; where the race order lacks one of them, the shorter
+        way round as far as the presses have shown it."""
         nxt, prev = self.pairs[self._pair]
+        order = self._order
+        if followed in order and target in order:
+            return (nxt, 'next') if order.index(target) > order.index(followed) else (prev, 'previous')
         ahead = self._steps(self._after, followed, target)
         back = self._steps(self._before, followed, target)
         if back is not None and (ahead is None or back < ahead):
