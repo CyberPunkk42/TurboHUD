@@ -97,6 +97,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Hide TSU's own HUD on the Mac** (2026-12-07, needs a Mac build from a release): with the option on, macOS
+  should ask to allow TurboHUD under Accessibility at its start; once allowed (and TurboHUD started again), TSU's
+  HUD should go about a second after the grid, and the log say `TSU's own HUD: hidden by TurboHUD`.
 - **Build 2026.12.06.106** (`main`, all merged 2026-12-06): in the multi-class replay, lap 11's three-car fight shown
   from its front car with no black screen left on, the LMP cars in turn with the GT battles, the pace car never shown,
   nothing fast-forwarded; in an AI race no to and fro every 12 s and battle shots past 12 s (the log's `auto director:`

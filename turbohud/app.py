@@ -923,6 +923,16 @@ def run(args, folder):
     session_presets = SessionPresets()  # the preset each kind of event loads this session
     # Presses Space once an event to hide TSU's own HUD (core.native_hud); only where the system can.
     native_hud = NativeHudHider(getattr(native, 'press_space', None), getattr(native, 'tsu_in_front', None))
+
+    def ask_key_access():
+        """The Mac: macOS posts TurboHUD's Space only with the Accessibility permission. Asked for as the option
+        is on, at the start or when turned on, so that the system's window does not come on the grid."""
+        ask = getattr(native, 'ask_key_access', None)
+        if ask is not None and live is not None and settings.hide_tsu_hud:
+            given = ask()
+            log.info("hide TSU's own HUD: Accessibility permission %s", 'given' if given else 'asked for')
+
+    ask_key_access()
     # While spectating or in a replay, turns TSU's camera to the battles with its own keys (core.director); where the system can.
     director = AutoDirector(getattr(native, 'press_key', None), getattr(native, 'tsu_in_front', None))
     cover_window = (
@@ -1824,6 +1834,7 @@ def run(args, folder):
         show_option('hide_tsu_hud', on)
         save()
         log.info("hide TSU's own HUD %s", 'on' if on else 'off')
+        ask_key_access()
 
     def set_quit_with_tsu(on):
         nonlocal settings

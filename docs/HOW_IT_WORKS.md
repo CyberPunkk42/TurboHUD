@@ -549,7 +549,7 @@ one whose Steam has TSU (its `appmanifest_1478340.acf` or library folders). Turb
 game has gone (`GameWatch`, as Quit with TSU). Nothing of Steam's or the game's settings is touched; a
 game already running is only brought forward by Steam.
 
-**Hide TSU's own HUD** (since 2026-12-06, `core/native_hud.py`, Windows only): TurboHUD presses Space, TSU's
+**Hide TSU's own HUD** (since 2026-12-06, `core/native_hud.py`, Windows; the Mac since 2026-12-07): TurboHUD presses Space, TSU's
 own "hide UI" key, once an event, as the player would; TSU's memory and files stay untouched. Space runs
 `TS.PlayerHUD.ToggleHUDVisibility`, which sets `m_hudVisible` on the ranking list; the reader reads it
 (`LapReader.native_hud`, at the full reads) through the race controller's `m_gameGUI.m_gameHUD
@@ -561,7 +561,13 @@ only with TSU itself in front (`Native.tsu_in_front`: not TurboHUD's own windows
 counts as TSU), since the key goes to the window in front. Windows' `SendInput` sends Space by its scan code
 (`Native.press_space`), which games read as a real key. After one press it waits: hidden, done for the
 event; shown again later is the player's choice, left so; still shown after 3 s (Space bound to something
-else) means no press again this session. Linux and the Mac have no `press_space` yet, and no option.
+else) means no press again this session. On the Mac (2026-12-07, not yet seen there) `overlay/macos.py` posts
+Space as the keyboard's with Quartz (`CGEventCreateKeyboardEvent`, `kVK_Space`, `CGEventPost` at the HID tap)
+to the app in front, TSU in CrossOver; `tsu_in_front` is the frontmost app when its command line runs TSU.exe
+(`core.front.front_is_tsu`). macOS posts it only for an app with the Accessibility permission:
+`CGPreflightPostEventAccess` checks it, and `ask_key_access` (`CGRequestPostEventAccess`) has the system ask
+the player once TurboHUD starts with the option on, or as it is turned on, never on the grid; without it a press
+fails and the hider gives up for the session. Linux has no `press_space` yet, and no option.
 
 **Auto director** (since 2026-12-06, `core/director.py`, Windows only, off by default): while spectating, the
 camera is turned to the battles with TSU's keys for the next and previous car (`Native.press_key`, the arrow
@@ -675,7 +681,7 @@ turbohud/
     system_env.py       the environment for system programs TurboHUD starts (TSU, hyprctl)
     install.py          installing the built app, its launcher and start at login, uninstalling
     start_game.py       Start TSU with TurboHUD: asks Steam to start the game (the Mac: the bottle's Steam)
-    native_hud.py       Hide TSU's own HUD: when to press Space, TSU's own key for it (Windows)
+    native_hud.py       Hide TSU's own HUD: when to press Space, TSU's own key for it (Windows, the Mac)
   tsu/                  the game
     probe.py            Linux: the memory probe (started with TSU by the launch option)
     client.py           the race in a background thread; Linux: talks to the probe

@@ -6,9 +6,9 @@ version (install, first start, shortcuts), see `Quick Start.txt`.
 
 TurboHUD is an overlay for Turbo Sliders Unlimited (TSU). It sits on top of the running
 game, lets every click through to it, and only reads the game: it never changes it, sends
-nothing to other players or servers, and gives no control over the car. The keys it presses, on
-Windows only: Space, once a race, to hide TSU's own HUD (**Hide TSU's own HUD**, which you can turn
-off), and while you spectate or watch a replay with **Auto director: the camera follows the battles** on (off by
+nothing to other players or servers, and gives no control over the car. The keys it presses: on
+Windows and the Mac, Space, once a race, to hide TSU's own HUD (**Hide TSU's own HUD**, which you can turn
+off), and on Windows only, while you spectate or watch a replay with **Auto director: the camera follows the battles** on (off by
 default), TSU's keys for the next and previous car.
 
 
@@ -28,7 +28,7 @@ default), TSU's keys for the next and previous car.
   few seconds after the event starts.
 - **When you switch away from TSU.** After Alt+Tab to another program, the HUD hides until TSU
   is in front again (**Hide the HUD when TSU is not in front**, Settings > Race; section 6).
-- **TSU's own HUD.** On Windows, TurboHUD hides TSU's own HUD once a race, by pressing Space for you
+- **TSU's own HUD.** On Windows and the Mac, TurboHUD hides TSU's own HUD once a race, by pressing Space for you
   (TSU's own key for it). Press Space to bring it back for that race (**Hide TSU's own HUD**,
   Settings > Race; section 6).
 - **What TurboHUD is waiting for.** Rest the pointer on the TurboHUD icon: its tooltip says
@@ -895,13 +895,17 @@ the colour choices, which are only here.
   anything. TurboHUD keeps reading the race meanwhile, so everything is up to date when it shows. Only
   on Windows, the Mac and Hyprland: other Linux desktops do not say which program is in front, and
   the option is not there.
-- **Hide TSU's own HUD:** on by default, only on Windows for now. Once each race (also hotlapping and
+- **Hide TSU's own HUD:** on by default, on Windows and the Mac (not on Linux yet). Once each race (also hotlapping and
   spectating), about a second after the cars are on the grid, TurboHUD presses Space, TSU's own key for
   hiding its HUD, as you would. It presses only while TSU's HUD shows (Space shows a hidden one again),
   only while TSU itself is the program in front; in a replay too, as Space hides TSU's HUD there as well.
   Press Space to bring TSU's HUD back: TurboHUD leaves it for the rest of that race and hides it again
   in the next. If you gave Space another job in TSU's controls and TSU's HUD stays, TurboHUD does not
-  press it again until it starts anew. Nothing of TSU's settings is changed.
+  press it again until it starts anew. Nothing of TSU's settings is changed. On the Mac, macOS lets
+  TurboHUD press a key only with the Accessibility permission: with the option on, TurboHUD asks for it
+  as it starts (macOS shows its own window). Allow TurboHUD in System Settings > Privacy & Security >
+  Accessibility, then quit TurboHUD and start it again. Without it TSU's HUD stays, and the log says
+  `Space not pressed: TurboHUD has no Accessibility permission`. After an update macOS may ask again.
 - **Auto director: the camera follows the battles:** off by default, only on Windows for now. While
   you spectate a race or watch a replay, TurboHUD works the camera for you, like a TV director: it turns to a battle
   (shown from the car attacking; a group of three or more from the car at its front, and from a car

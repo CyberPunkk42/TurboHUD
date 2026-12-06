@@ -1,7 +1,8 @@
 """macOS: what Qt cannot do, through ctypes. The window level above TSU's Fullscreen (26
 while TSU is active) and on every Space, the app's activation around move mode, and
-Carbon's system-wide hotkeys, which need no permission. Proven by the probes in
-experiments/."""
+Carbon's system-wide hotkeys, which need no permission, and Space pressed for TSU (Quartz key
+events, which need the Accessibility permission). Proven by the probes in experiments/, but for
+the key events (2026-12-07, not yet seen on a Mac)."""
 
 import ctypes
 import ctypes.util
@@ -10,7 +11,7 @@ import os
 import subprocess
 from ctypes import c_bool, c_char_p, c_int32, c_long, c_uint32, c_ulong, c_void_p
 
-from turbohud.core.front import runs_game
+from turbohud.core.front import front_is_tsu, runs_game
 from turbohud.overlay import HOTKEY_DIRECTOR, HOTKEY_LOCK, HOTKEY_PRESETS, HOTKEY_QUIT, HOTKEY_STANDINGS
 
 WINDOW_LEVEL = 1000  # NSScreenSaverWindowLevel
@@ -28,6 +29,8 @@ KEY_D = 0x02  # kVK_ANSI_D
 KEYS_PRESET = {1: 0x12, 2: 0x13, 3: 0x14, 4: 0x15, 5: 0x17}  # the keys 1 to 5 (kVK_ANSI_1 ...)
 CARBON_CONTROL = 1 << 12
 CARBON_SHIFT = 1 << 9
+KEY_SPACE = 0x31  # kVK_Space: TSU's own key to hide and show its HUD (core.native_hud)
+HID_EVENT_TAP = 0  # kCGHIDEventTap: posted as the keyboard's, so the app in front takes it
 
 log = logging.getLogger(__name__)
 
@@ -77,6 +80,19 @@ class EventHotKeyID(ctypes.Structure):
     _fields_ = [('signature', c_uint32), ('id', c_uint32)]
 
 
+quartz = ctypes.CDLL(ctypes.util.find_library('ApplicationServices'))
+quartz.CGEventCreateKeyboardEvent.restype = c_void_p
+quartz.CGEventCreateKeyboardEvent.argtypes = [c_void_p, ctypes.c_uint16, c_bool]
+quartz.CGEventPost.restype = None
+quartz.CGEventPost.argtypes = [c_uint32, c_void_p]
+quartz.CFRelease.restype = None
+quartz.CFRelease.argtypes = [c_void_p]
+for _name in ('CGPreflightPostEventAccess', 'CGRequestPostEventAccess'):  # macOS 10.15 and later
+    if hasattr(quartz, _name):
+        getattr(quartz, _name).restype = c_bool
+        getattr(quartz, _name).argtypes = []
+
+
 HANDLER = ctypes.CFUNCTYPE(c_int32, c_void_p, c_void_p, c_void_p)
 carbon.GetApplicationEventTarget.restype = c_void_p
 carbon.InstallEventHandler.restype = c_int32
@@ -112,15 +128,56 @@ class Native:
         """Whether TSU or TurboHUD is the app in front (core.front): the frontmost app's process, TSU's
         when its command line runs TSU.exe. Not yet seen in CrossOver: off by default on the Mac
         (settings.hide_behind_default)."""
-        workspace = send(cls('NSWorkspace'), 'sharedWorkspace')
-        front = send(workspace, 'frontmostApplication')
-        if not front:
-            return None
-        pid = send(front, 'processIdentifier', restype=c_int32)
-        if pid <= 0:
+        pid = self._front_pid()
+        if pid is None or pid <= 0:
             return None
         if pid == os.getpid():
             return True
+        return self._runs_game(pid)
+
+    def tsu_in_front(self):
+        """Whether TSU itself is the app in front (not TurboHUD): where a key press goes (core.native_hud)."""
+        pid = self._front_pid()
+        return None if pid is None else front_is_tsu(pid, os.getpid(), self._runs_game)
+
+    def press_space(self):
+        """Press and let go of Space, as the keyboard would: to TSU in front, TSU's own key for hiding its
+        HUD (core.native_hud). macOS posts it only for an app given the Accessibility permission (System
+        Settings > Privacy & Security > Accessibility): without it, False (ask_key_access asks for it)."""
+        if not self.key_access():
+            log.info('Space not pressed: TurboHUD has no Accessibility permission')
+            return False
+        for down in (True, False):
+            event = quartz.CGEventCreateKeyboardEvent(None, KEY_SPACE, down)
+            if not event:
+                log.info('Space not pressed: no key event')
+                return False
+            quartz.CGEventPost(HID_EVENT_TAP, event)
+            quartz.CFRelease(event)
+        return True
+
+    def key_access(self):
+        """Whether macOS lets TurboHUD post key events (asks nothing); True where the system has no such
+        check (before 10.15)."""
+        preflight = getattr(quartz, 'CGPreflightPostEventAccess', None)
+        return True if preflight is None else bool(preflight())
+
+    def ask_key_access(self):
+        """Ask macOS once for the permission to post key events: without it the system shows its own
+        window pointing to Accessibility, which the player allows or not (TurboHUD changes no setting).
+        True if it is given already."""
+        if self.key_access():
+            return True
+        request = getattr(quartz, 'CGRequestPostEventAccess', None)
+        return bool(request()) if request is not None else False
+
+    def _front_pid(self):
+        workspace = send(cls('NSWorkspace'), 'sharedWorkspace')
+        front = send(workspace, 'frontmostApplication')
+        return send(front, 'processIdentifier', restype=c_int32) if front else None
+
+    def _runs_game(self, pid):
+        """Whether process `pid` runs TSU (its command line, ps asked once a process); None where ps does not say."""
         if pid not in self.games:
             args = command_line(pid)
             if args is None:
