@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Nothing starts by itself after an install (the user, trying test build 2026.12.06.92: TurboHUD started,
+  then TSU with it, which felt forced). The install window's last step has **Close** in place of **Start TurboHUD**,
+  and closing the window no longer starts the installed copy; the copy run from the download quits (also after Install
+  TurboHUD... in the tray menu), and the text says to start TurboHUD from the Start menu (app menu) whenever the player
+  wants, TSU then starting with it where Start TSU with TurboHUD is on. Tests: the button and the text. Not yet tried
+  from a build.
 - 2026-12-06: Tried test build 2026.12.06.91 with the user (a race driven, then one spectated, AI): TSU's own HUD read
   live as shown at each event's start; TurboHUD waited while TSU was not in front, pressed Space once TSU was, and read
   it hidden a second later, in both events; the player's own Space presses were read and left alone. Spectating, the

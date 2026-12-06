@@ -28,8 +28,8 @@ launch option in Steam: the install window shows it with a **Copy** button, `Tur
 **Installing it (Windows, Linux, Mac):** the first start from the unpacked folder (or the disk
 image) opens the install window. **Install** copies TurboHUD where programs go (a bar shows the copy, then where TurboHUD is installed, with **Open folder**), adds it to the
 Start menu (Windows) or your app menu (Linux), with **Start TSU with TurboHUD** starts the game with it (one
-click for both; TurboHUD quits when you close the game), can start it when you log in, and **Start TurboHUD** starts the
-installed copy; your settings stay. **Run from here** (or closing the window) skips it. Once installed, starting the download
+click for both; TurboHUD quits when you close the game), can start it when you log in, and **Close** closes it (nothing starts
+by itself: start TurboHUD from the Start menu or app menu when you want); your settings stay. **Run from here** (or closing the window) skips it. Once installed, starting the download
 again simply starts the installed TurboHUD (a newer download offers **Update**). Later, the icon's menu has
 **Install TurboHUD…**, and an installed TurboHUD has **Uninstall TurboHUD…** there (also `TurboHUD
 --uninstall`, and Settings > Apps on Windows), which can remove your settings too.

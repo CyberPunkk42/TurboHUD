@@ -520,8 +520,10 @@ own folder (the Mac: `TurboHUD.app`, with `ditto`) to `%LOCALAPPDATA%\Programs\T
 `~/.local/share/TurboHUD` or Applications, beside it first and renamed into place once whole, keeping the
 player's files in the old `customization/`; adds a Start menu shortcut (through PowerShell) or an app-menu
 entry; and, if asked, a start at login (the user's Run key, an XDG autostart entry, a LaunchAgent), whose
-command carries `--login` (`install.LOGIN_FLAG`). Then it
-quits and starts the installed copy, once its single-instance lock is let go (with the environment from
+command carries `--login` (`install.LOGIN_FLAG`). Then the window says where it is installed, and
+Close (or closing it) quits the copy run from the download; nothing starts by itself (since 2026-12-06:
+starting TurboHUD, and TSU with it, right after an install felt forced). A download no newer than the
+installed copy still starts that one, once its single-instance lock is let go (with the environment from
 before PyInstaller, `system_env`). On Windows it is also listed in Settings > Apps (the user's own
 `Uninstall\TurboHUD` key, no administrator rights), whose Uninstall runs `TurboHUD.exe --uninstall`.
 Uninstall (the tray item or `--uninstall`, which first quits a running TurboHUD through the command socket)

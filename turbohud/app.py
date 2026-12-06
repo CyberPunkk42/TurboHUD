@@ -879,7 +879,10 @@ def run(args, folder):
             return where.program  # main() starts it once this one has let go of its lock
         settings, program = ask_and_install(settings, path, native, icon, where, bundle, installed=installed)
         if program is not None:
-            return program  # main() starts it once this one has let go of its lock
+            # Installed: this copy quits and nothing starts; the player starts TurboHUD (and with it TSU) from
+            # the Start menu when they want (asked for by the user on 2026-12-06: starting both felt forced).
+            log.info('installed: TurboHUD starts when the player starts it')
+            return 0
 
     live = start_live_race()
     from turbohud.core.start_game import start_tsu
@@ -3090,14 +3093,13 @@ def run(args, folder):
     settings_action.triggered.connect(lambda: open_settings())
     menu.addAction(settings_action)
     menu.addAction(about_action)
-    start_instead = None  # the installed TurboHUD to start once this one has quit (Install TurboHUD...)
 
     def install_from_menu():
-        nonlocal settings, start_instead
+        nonlocal settings
         settings, program = ask_and_install(settings, path, native, icon, where, bundle)
         if program is not None:
-            start_instead = program
-            app.quit()
+            log.info('installed: TurboHUD starts when the player starts it')
+            app.quit()  # this copy, run from the download, quits; nothing starts by itself
 
     def uninstall_from_menu():
         remove_settings = confirm_uninstall(where, native)
@@ -3434,7 +3436,7 @@ def run(args, folder):
     native.unregister_hotkeys()
     tray.hide()
     log.info('done')
-    return start_instead or 0
+    return 0
 
 
 def command_of(args):
