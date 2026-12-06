@@ -146,11 +146,33 @@ class DrawingTest(unittest.TestCase):
         painter.end()
         return image
 
-    def test_broadcast_paints_a_purple_block_at_the_left_and_no_slab_past_the_time(self):
+    def test_broadcast_paints_a_purple_block_at_the_left_of_a_slab_filling_its_box(self):
         image = self.image('broadcast')
         middle = image.height() // 2
-        self.assertEqual(image.pixelColor(2, middle).getRgb()[:3], (199, 125, 255))  # the purple block
-        self.assertEqual(image.pixelColor(image.width() - 2, middle).alpha(), 0)  # a short name: no slab
+        self.assertEqual(image.pixelColor(3, middle).getRgb()[:3], (199, 125, 255))  # the purple block
+        self.assertGreater(image.pixelColor(image.width() - 3, middle).alpha(), 0)  # the slab to the end
+
+    def test_a_broadcast_banner_box_is_its_graphic_around_the_same_middle(self):
+        from turbohud.core import styles
+        from turbohud.core.hud import RACE_SECTIONS, text_box
+
+        def measure(text, size):
+            return len(text) * size * 0.6
+
+        def ink(text, size):
+            return size * 0.75, size * 0.2
+
+        for name, layout in (('fastest', styles.BROADCAST_FASTEST), ('leader', styles.BROADCAST_LEADER)):
+            section = styles.laid_out(next(s for s in RACE_SECTIONS if s.name == name), layout)
+            fitted = text_box(section, (0, 0, 0, 0), 20, measure, ink)
+            wide = text_box(section, (100, 50, 2000, 300), 20, measure, ink, True, True)  # a Classic box
+            self.assertEqual(wide[2:], fitted[2:], name)  # no wider nor taller than the graphic
+            self.assertAlmostEqual(wide[0] + wide[2] / 2, 100 + 1000, delta=1)  # the same middle
+            self.assertAlmostEqual(wide[1] + wide[3] / 2, 50 + 150, delta=1)
+        classic = next(s for s in RACE_SECTIONS if s.name == 'leader')
+        self.assertEqual(
+            text_box(classic, (100, 50, 2000, 300), 20, measure, ink, True, True)[:3], (100, 50, 2000)
+        )
 
     def test_classic_keeps_its_banner(self):
         image = self.image('classic')

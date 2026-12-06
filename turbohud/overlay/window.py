@@ -992,7 +992,7 @@ class SectionWindow(QWidget):
                 pass  # the user's picture: black, the checkered flag at the right end
             elif section.banner:
                 if section.layout == BROADCAST_FASTEST:
-                    self._paint_title_block(painter, rows, scale)
+                    left = self._paint_title_block(painter, rows, scale)  # its text from the slab's start
                 else:
                     self._paint_shade(painter)
                 if winner:
@@ -1386,39 +1386,54 @@ class SectionWindow(QWidget):
     def _paint_leader_banner(self, painter, rows, winner, inset):
         """The Broadcast race leader banner (hud.leader_box), as in the concept: its slab as long as its text
         (the whole box for the winner, the flag at its right end), a block of the accent at the left with P1
-        in it, then the title small over the driver's name, in capitals. Its size follows the box's height."""
+        in it, then the title small over the driver's name, in capitals. Its size follows the box's height. A
+        new leader's in the middle of a wider box, as the banners always were (2026-12-06)."""
         style = self.style
         sample = leader_box(self.laid.samples[0], 1.0, text_width, self.laid.end)
         scale = self.height() / sample.height if sample.height else 1.0
         box = leader_box(rows, scale, text_width)
-        end = self.width() if winner else min(self.width(), box.width)
+        end = self.width()  # the box is the graphic (hud.GRAPHIC_LAYOUTS): its slab fills it
+        start = 0.0
+        painter.translate(start, 0)
         painter.setPen(Qt.NoPen)
         painter.setBrush(QColor(*style.panel[:3], 235))
         painter.drawRoundedRect(QRectF(0, 0, end, self.height()), style.radius, style.radius)
+        slab = QPainterPath()
+        slab.addRoundedRect(QRectF(0, 0, end, self.height()), style.radius, style.radius)
+        painter.save()
+        painter.setClipPath(slab)  # the block's left corners as round as the slab's, as in the concept
         painter.fillRect(QRectF(0, 0, box.block, self.height()), QColor(shaded(style.accent)))
+        painter.restore()
         if winner:
             self._paint_checkers(painter, inset)
-        draw_leader_text(painter, box, rows, self.height(), self.theme)
+        draw_leader_text(painter, box, rows, self.height(), self.theme, end - (inset if winner else 0))
+        painter.translate(-start, 0)
 
     def _paint_title_block(self, painter, rows, scale):
         """The Broadcast fastest lap banner (styles.BROADCAST_FASTEST): its slab as long as its text, a
         name shorter than the box was made for leaving no empty slab, and the block of the fastest lap's
-        purple from the left edge to halfway into the gap after the title, which the text draws in."""
+        purple from the left edge to halfway into the gap after the title, which the text draws in. In the
+        middle of a wider box, as the banners always were (reported by the user on 2026-12-06: it hung at
+        the box's left, off the screen's middle). Returns where the slab starts, for its text."""
         style = self.style
         sizes = Sizes.for_scale(scale)
         row = rows[0] if rows else None
         size = sizes.title if row is None or row.style == 'title' else sizes.medium
-        end = self.width()
-        if row is not None:
-            end = min(end, 2 * sizes.margin + text_advance(row.text + row.tail, size))
+        end = self.width()  # the box is the graphic (hud.GRAPHIC_LAYOUTS): its slab fills it
+        start = 0.0
         painter.setPen(Qt.NoPen)
         painter.setBrush(QColor(*style.panel))
-        painter.drawRoundedRect(QRectF(0, 0, end, self.height()), style.radius, style.radius)
+        painter.drawRoundedRect(QRectF(start, 0, end, self.height()), style.radius, style.radius)
         title = title_of(row) if row is not None else ''
-        if not title:
-            return
-        right = min(end, sizes.margin + text_advance(title, size) + text_advance(TITLE_GAP, size) / 2)
-        painter.fillRect(QRectF(0, 0, right, self.height()), QColor(shaded(FASTEST_ACCENT)))
+        if title:
+            right = min(end, sizes.margin + text_advance(title, size) + text_advance(TITLE_GAP, size) / 2)
+            slab = QPainterPath()
+            slab.addRoundedRect(QRectF(start, 0, end, self.height()), style.radius, style.radius)
+            painter.save()
+            painter.setClipPath(slab)  # its left corners as round as the slab's, as in the concept
+            painter.fillRect(QRectF(start, 0, right, self.height()), QColor(shaded(FASTEST_ACCENT)))
+            painter.restore()
+        return start
 
     def _paint_winner(self, painter, flag_width):
         """The race winner's banner from the user's picture (WINNER_PICTURE), the flag part

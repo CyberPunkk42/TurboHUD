@@ -744,7 +744,7 @@ class DrawnStyleTests(unittest.TestCase):
         )  # Last in its yellow, at the bottom
         self.assertFalse(yellow_low(36))  # short: the delta over its line, as before
 
-    def test_the_broadcast_leader_banner_has_its_p1_block_and_ends_after_the_name(self):
+    def test_the_broadcast_leader_banner_has_its_p1_block_and_fills_its_box(self):
         from turbohud.core.hud import Row
 
         window = self.window('leader', own='broadcast', size=(600, 60))
@@ -752,9 +752,23 @@ class DrawnStyleTests(unittest.TestCase):
         window.show_content([Row('New Race Leader  -  Ada', 'title', '#ffffff', centred=True)])
         image = self.image(window)
         middle = image.height() // 2
-        left = image.pixelColor(3, 3)
-        self.assertTrue(left.red() > 200 and left.green() < 60, left.name())  # the accent block
-        self.assertEqual(image.pixelColor(image.width() - 3, middle).alpha(), 0)  # no slab past a short name
+        first = image.pixelColor(4, 4)
+        self.assertTrue(
+            first.red() > 200 and first.green() < 60, first.name()
+        )  # the accent block at the left
+        self.assertGreater(
+            image.pixelColor(image.width() - 3, middle).alpha(), 0
+        )  # the slab to the box's end
+        white = [
+            x
+            for x in range(image.width())
+            for y in range(image.height())
+            if min(image.pixelColor(x, y).getRgb()[:3]) > 220 and x > image.width() * 0.25
+        ]
+        block = next(x for x in range(image.width()) if image.pixelColor(x, 4).red() < 150)  # the block's end
+        self.assertAlmostEqual(
+            (min(white) + max(white)) / 2, (block + image.width()) / 2, delta=6
+        )  # the name centred
         window.preview_winner = True
         window.set_locked(False)
         rows = styles.laid_out_rows(window.rows, window.laid.layout)

@@ -6,6 +6,18 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Broadcast banners in the middle of their box (`fix/centre-styled-banners`), reported by the user with
+  screenshots: the Fastest lap pill and the new leader's P1 banner were drawn from their box's left edge, ending after
+  the text, so in a box wider than the text (the shipped and saved layouts' banner boxes span the screen's middle)
+  they hung left of the middle. Both now sit in the middle of the box; the winner's banner still fills it, with its
+  flag. Guide updated. Tests: both drawn in the middle, no slab at either end of a wide box, the block at the slab's
+  left; rendered in a 779-pixel box as in the user's layout. Then, from the user's next screenshots: the purple and
+  red blocks clipped to the slab's rounded corners (their square corners stood out past it). Then, as the user asked
+  ("can the box only be as wide as the graphic element itself?"): the two Broadcast banners' boxes are exactly their
+  graphic (`hud.GRAPHIC_LAYOUTS` in `text_box`: no width or height kept from a larger box, which shrinks around its
+  middle, so a Classic-sized box saved before becomes the banner's at the next start or style change), and the slab
+  fills its box. The user's 779x76 leader box becomes 508x76 at its text size 23. Then, asked for by the user: the leader
+  banner's title and name each in the middle of the room after the P1 block (before the flag on the winner's).
 - 2026-12-06: Cockpit Standings as in the concept (`feature/cockpit-standings`): each position on a rounded badge in the
   driver's class colour (faint grey in a race of one class; the colour-blind mapping applies), and the own row lit
   yellow in a rounded band (`window._paint_badges`, `styles.position_part`). The tire dot was there already. Guide and
