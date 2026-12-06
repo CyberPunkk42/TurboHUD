@@ -1427,6 +1427,8 @@ def ring_size(section, scale, measure):
 # driver's name; the winner's checkered flag at the right end as in every style. Its rows come laid out as
 # two (styles.LEADER_ROWS): the title, then the name.
 LEADER_LAYOUT = 'broadcast-leader'
+FASTEST_LAYOUT = 'broadcast-fastest'  # the fastest lap banner in Broadcast (styles.BROADCAST_FASTEST)
+GRAPHIC_LAYOUTS = (LEADER_LAYOUT, FASTEST_LAYOUT)  # banners whose box is exactly their graphic (text_box)
 LEADER_BADGE = 'P1'
 LEADER_BADGE_SIZE = 1.25  # P1's size, in title text sizes
 LEADER_PAD = 9  # round the text and in the block, at scale 1
@@ -1880,6 +1882,12 @@ def text_box(section, place, font, measure, ink, keep_width=True, keep_height=No
     x, y, width, height = place
     needed = base_size(section, scale, measure)[0]
     tall = tight_height(section, scale, ink)
+    if section.layout in GRAPHIC_LAYOUTS:
+        # A banner drawn as one graphic: the box exactly as large as it, around the same middle (asked for
+        # by the user on 2026-12-06: a box left from the one-line Classic banner was far wider and taller).
+        if width and height:
+            x, y = round(x + (width - needed) / 2), round(y + (height - tall) / 2)
+        return x, y, needed, tall
     return x, y, max(width, needed) if keep_width else needed, max(height, tall) if keep_height else tall
 
 

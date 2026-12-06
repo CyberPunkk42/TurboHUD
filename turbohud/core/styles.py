@@ -19,6 +19,7 @@ from dataclasses import dataclass, replace
 from turbohud.core.hud import (
     BAR_DELTA_SLOT,
     BAR_LAYOUT,
+    FASTEST_LAYOUT,
     GAUGE_LAYOUTS,
     GAUGES_LAYOUT,
     GAUGES_STACKED,
@@ -168,7 +169,7 @@ COCKPIT_GAUGES = GAUGES_LAYOUT  # Car status: a panel of ring gauges side by sid
 COCKPIT_GAUGES_STACKED = GAUGES_STACKED  # ... one under another (the option, Settings.gauges_stacked)
 # The fastest lap banner in Broadcast (the concept's pill): its title in capitals in a block of the fastest
 # lap's purple at the left, the driver and the time after it (overlay.window paints the block).
-BROADCAST_FASTEST = 'broadcast-fastest'
+BROADCAST_FASTEST = FASTEST_LAYOUT
 TITLE_GAP = '    '  # between the title in its block and the driver: the block ends halfway across
 BROADCAST_BAR = BAR_LAYOUT  # the speed as the bottom bar: lap, delta, gear and speed, pedals
 

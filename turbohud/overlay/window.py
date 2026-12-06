@@ -1346,8 +1346,8 @@ class SectionWindow(QWidget):
         sample = leader_box(self.laid.samples[0], 1.0, text_width, self.laid.end)
         scale = self.height() / sample.height if sample.height else 1.0
         box = leader_box(rows, scale, text_width)
-        end = self.width() if winner else min(self.width(), box.width)
-        start = 0.0 if winner else (self.width() - end) / 2
+        end = self.width()  # the box is the graphic (hud.GRAPHIC_LAYOUTS): its slab fills it
+        start = 0.0
         painter.translate(start, 0)
         painter.setPen(Qt.NoPen)
         painter.setBrush(QColor(*style.panel[:3], 235))
@@ -1373,10 +1373,8 @@ class SectionWindow(QWidget):
         sizes = Sizes.for_scale(scale)
         row = rows[0] if rows else None
         size = sizes.title if row is None or row.style == 'title' else sizes.medium
-        end = self.width()
-        if row is not None:
-            end = min(end, 2 * sizes.margin + text_advance(row.text + row.tail, size))
-        start = max(0.0, (self.width() - end) / 2)
+        end = self.width()  # the box is the graphic (hud.GRAPHIC_LAYOUTS): its slab fills it
+        start = 0.0
         painter.setPen(Qt.NoPen)
         painter.setBrush(QColor(*style.panel))
         painter.drawRoundedRect(QRectF(start, 0, end, self.height()), style.radius, style.radius)
