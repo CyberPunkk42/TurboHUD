@@ -3,7 +3,7 @@
 Kept short: the state now and what to do next. Every change, with how it was checked, is in
 `docs/CHANGELOG.md`; open work in `docs/BACKLOG.md`; how it works in `docs/HOW_IT_WORKS.md`.
 
-## Current state (2026-12-06)
+## Current state (2026-12-07)
 - **The app** (`turbohud/`, Python with Qt): a see-through, click-through HUD over TSU with a locked
   mode and a move mode (Ctrl+Shift+L, or Ctrl+Shift+F12; quit Ctrl+Shift+Q), a tray icon, and a
   settings window. Start from the source with `run_turbohud.sh` / `run_turbohud.cmd`.
@@ -41,6 +41,10 @@ Kept short: the state now and what to do next. Every change, with how it was che
   Open folder and Close (it closed itself before, players missed where it went; nothing starts by itself after an
   install, as starting TurboHUD and TSU at once felt forced); on Windows a note explains
   the "Windows protected your PC" warning (not signed). Not yet tried from a real download.
+- **Latest (2026-12-07)**: Hide TSU's own HUD on the Mac too (Quartz key events, the Accessibility permission asked
+  for at start); the gear's colour glides with the revs, white to yellow to red and back, in every style; the
+  Standings and Nearby cars resizable in a race (they were refitted to their rows on every frame, during the drag);
+  every resize by hand logged, its start and its end.
 - **Latest (2026-12-06)**: the auto director (Settings > Race, Ctrl+Shift+D, off by default, Windows): while
   spectating or in a replay, TurboHUD turns TSU's camera with its own keys (Down/Up; never Right in a replay, where it
   fast-forwards) to the nearest battle, a group from its front car, else round the field from P1, 20 s each; moves of
@@ -97,13 +101,19 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
-- **Hide TSU's own HUD on the Mac** (2026-12-07, needs a Mac build from a release): with the option on, macOS
+- **Build 2026.12.07.91** (`main`, all merged 2026-12-07): in a race, in move mode, resize the Standings and Nearby
+  cars: the size should stay (the log's `section ...: resized by hand to ...`); the gear gliding from white to yellow
+  to red with the rev lights and back, in Broadcast and Classic.
+- **Resizing on the Mac** (the Mac tester, 2026-12-07: most sections snapped back; their log had no trace of the
+  drags): with a Mac build from `main`, a log of a few resizes: each should log `resized by hand at` and `to`; a
+  section that still goes back shows where.
+- **Hide TSU's own HUD on the Mac** (2026-12-07, needs a Mac build from `main`): with the option on, macOS
   should ask to allow TurboHUD under Accessibility at its start; once allowed (and TurboHUD started again), TSU's
   HUD should go about a second after the grid, and the log say `TSU's own HUD: hidden by TurboHUD`.
 - **Build 2026.12.06.106** (`main`, all merged 2026-12-06): in the multi-class replay, lap 11's three-car fight shown
   from its front car with no black screen left on, the LMP cars in turn with the GT battles, the pace car never shown,
   nothing fast-forwarded; in an AI race no to and fro every 12 s and battle shots past 12 s (the log's `auto director:`
-  lines); the Broadcast gear white, red near the shift; Nearby cars' box shorter in the lead and with the short list;
+  lines); Nearby cars' box shorter in the lead and with the short list;
   TurboHUD quit and started again over a running TSU: `start TSU: TSU is already running`, Steam not asked.
 - **Keep the watched driver shown** (2026-12-06): spectating or in a replay, the Watched driver banner should stay
   while the camera follows a driver and fade out when it turns away.
