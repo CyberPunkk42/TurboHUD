@@ -688,6 +688,9 @@ class LapReader:
         self._replay_class = None  # TS.EventRecordingPlayer, once looked up (False: not in the game)
         self._replay = None  # the replay playing (a TS.EventRecordingPlayer), once found
         self._followed = None  # the TS.EventPlayer its camera follows: the HUD's "you"
+        # Spectating live: the TS.EventPlayer the spectator camera follows, read as the HUD's "you" as in a
+        # replay (asked for by the user on 2026-12-06: a spectator sees what a driver sees); None else.
+        self._watched = None
         self._replay_clock, self._replay_moved = None, 0.0  # its race clock, and when it last moved
         self._let_go = None  # (replay player, its clock) of a replay taken as closed: not taken again so
         self._last_replay = None  # (replay player, when it was lost): looked at again (_replay_back)
@@ -1386,7 +1389,7 @@ class LapReader:
             self._draft, self._draft_time, self._draft_clock = None, {}, None
             self._grips = {}
             self._fuel_history, self._wear_history, self._fuel_marks, self._types = {}, {}, {}, {}
-            self._player = None
+            self._player = self._watched = None
             self._kept_slow, self._full = {}, True
             self._lights = None  # whether the lights were still on at the last read (lights_out_seen)
             self.event_type = self._event_type()
@@ -1400,7 +1403,20 @@ class LapReader:
             self._player = self._local_in(state)  # looked for anew: a spectator may join
         player = self._player
         if player is None:
-            return self._watched_race(state)
+            # Spectating: the car the spectator camera follows, read as a driver's; without one (the
+            # camera not read), the race only.
+            watched = self._spectator_target(state)
+            if watched is None:
+                self._watched = None
+                return self._watched_race(state)
+            if watched != self._watched:
+                # The camera turned to another car: the per-lap fuel, tires and draft were the last one's.
+                self._fuel_history, self._wear_history, self._fuel_marks = {}, {}, {}
+                self._draft_time, self._draft_clock = {}, None
+                self._watched = watched
+            player = watched
+        else:
+            self._watched = None
         state_object = state
         times = state + self._offset('state', state, 'times')
         span = struct.unpack('<5i', memory.read(times + TIMES_NOW, TIMES_LIMIT - TIMES_NOW + 4))
@@ -1453,6 +1469,10 @@ class LapReader:
             share = self._count_draft(state)
             state = dataclasses.replace(state, car=dataclasses.replace(state.car, draft_last_lap=share))
         self._lights = lights_out_seen(state, self._lights)
+        if self._watched is not None:
+            # Read as a driver's race, still a spectator's: its preset, banners and lap title.
+            followed = next((p.name for p in players if p.local), None)
+            state = dataclasses.replace(state, spectating=True, followed=followed)
         return state
 
     def _track_name(self, state):
@@ -1618,11 +1638,23 @@ class LapReader:
         )
 
     def spectated_driver(self, state, players):
-        """The name of the driver the spectator camera follows, or None where it cannot be read.
-        The race controller's m_audio.m_raceCameras.m_cameras[0] is the camera the cockpit view is
-        read from (cockpit_camera); its m_targetChooser.m_target is the TS.EventPlayer it follows,
-        as a replay's camera (_followed_driver). Not yet seen live (2026-11-19): the log says
-        `spectating: the camera follows player N` at each change, or why it was not read."""
+        """The name of the driver the spectator camera follows (_spectator_target), or None where it
+        cannot be read."""
+        target = self._spectator_target(state)
+        if target is None:
+            return None
+        try:
+            index = self.il.list_items(self._ref('state', state, 'players')).index(target)
+        except (NotFound, OSError, ValueError):
+            return None
+        return next((p.name for p, i in zip(players, self._player_indices) if i == index), None)
+
+    def _spectator_target(self, state):
+        """The TS.EventPlayer the spectator camera follows, or None where it cannot be read. The race
+        controller's m_audio.m_raceCameras.m_cameras[0] is the camera the cockpit view is read from
+        (cockpit_camera); its m_targetChooser.m_target is the TS.EventPlayer it follows, as a replay's
+        camera (_followed_driver). Seen live on 2026-12-06: the log says `spectating: the camera follows
+        player N` at each change, or why it was not read (once at an event's first moment)."""
         il = self.il
         try:
             audio = self._ref('event controller', self._listener, 'm_audio')
@@ -1630,15 +1662,13 @@ class LapReader:
             camera = next(c for c in il.list_items(self._ref('race cameras', cameras, 'm_cameras')) if c)
             chooser = self._ref('spectator camera', camera, 'm_targetChooser')
             target = self._ref('chooser', chooser, 'm_target')
-            index = il.list_items(self._ref('state', state, 'players')).index(target)
-            name = next((p.name for p, i in zip(players, self._player_indices) if i == index), None)
-            seen = index
+            seen = il.list_items(self._ref('state', state, 'players')).index(target)
         except (NotFound, OSError, StopIteration, ValueError) as error:
-            name, seen = None, f'not read ({error or "no camera"})'
+            target, seen = None, f'not read ({error or "no camera"})'
         if seen != self._spectated_logged:
             self._spectated_logged = seen
             log.info('spectating: the camera follows player %s', seen)
-        return name
+        return target
 
     def _count_draft(self, state):
         """Add the race time since the last read to this lap's time in a slipstream (when
@@ -1988,6 +2018,8 @@ class LapReader:
         local = memory.i32(player + self._offset('player', player, 'm_localHumanIndex')) >= 0
         if self._replay is not None:
             local = player == self._followed  # in a replay "you" is the driver followed
+        elif self._watched is not None:
+            local = player == self._watched  # spectating: "you" is the car the camera follows
         name, flag, tag = '', 0, ''
         try:
             profile = il.ref(self._ref('player', player, 'm_playerInfo'), 'm_profile')
@@ -2880,7 +2912,9 @@ def race_sections(
         return {}
     state = snapshot.state
     retired = retirements.update(state) if retirements is not None and state.players else frozenset()
-    if state.spectating:
+    if state.spectating and not any(player.local for player in state.players):
+        # Spectating without the camera's car read: the race only. With it (LapReader._watched), what a
+        # driver sees, for that car, as in a replay (asked for by the user on 2026-12-06).
         return _watching_sections(
             snapshot,
             now,
@@ -2913,6 +2947,8 @@ def race_sections(
         }
     else:
         sections = _racing_sections(snapshot, now)
+        if state.spectating:
+            sections['lap'] = [lap_title_row(state, 'Spectating  -  ')]  # the watched car's lap
         view = delta_bar.update(state) if delta_bar is not None else None
         if view is not None:
             sections['deltaview'] = view
@@ -2955,14 +2991,14 @@ def race_sections(
             state.compounds,
             is_wet(state.track),
             retired,
-            watching=state.replay or fastest_name,
+            watching=state.replay or state.spectating or fastest_name,
         )
         rows = shortcut_rows(state, cuts or {}, jumped)
         if rows:
             sections['shortcut'] = rows
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
         sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps))
-        if state.replay:
+        if state.replay or state.spectating:
             sections.update(battle_banner(state, order, clock_now(snapshot, now), battles, retired))
             local = next((player.name for player in state.players if player.local), None)
             sections.update(watched_banner(state, order, clock_now(snapshot, now), watched, local))

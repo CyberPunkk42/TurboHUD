@@ -48,9 +48,12 @@ off. On Linux and Windows each section keeps its own window for now.
 | Clock | your computer's clock, once TSU runs |
 | Time since start | how long TurboHUD has run; only on a system TurboHUD cannot read TSU on, instead of the race sections |
 
-Spectating an online race, only Race progress (with "Spectating" and the leader's lap),
-Nearby cars (gaps to the leader), Standings, the track map (every car), the Race leader,
-Battle and Watched driver banners and the Clock show.
+Spectating an online race, the car TSU's spectator camera follows is read as yours, as in a
+replay: every section shows for it, with "Spectating" in Race progress and the Battle and
+Watched driver banners. Only while that car cannot be read (the camera's target, read at an
+event's first moment, can fail once), Race progress (with the leader's lap), Nearby cars (gaps
+to the leader), Standings, the track map (every car), the Race leader, Battle and Watched driver
+banners and the Clock show.
 
 The race sections appear once the cars are on the grid and go away in the lobby. In
 the menus only the Clock shows; while TurboHUD waits for TSU, nothing does.
@@ -246,9 +249,13 @@ When you spectate, the race is there but has no local player. A search then find
 race of yours to stop at, so it reads all the data once and takes the race it found to
 watch. TurboHUD keeps reading that race as long as its clock runs, with no more searches,
 and each read would see you join it. Once its clock has stood for 5 s the race counts as
-over, and TurboHUD searches again every 30 s while TSU's log says an event runs. The HUD
-then shows the race without a car: the leader's lap, the gaps to the leader, the lap times
-and every car on the map.
+over, and TurboHUD searches again every 30 s while TSU's log says an event runs. In that race
+the spectator camera's target (`LapReader._spectator_target`: the race controller's
+`m_audio.m_raceCameras.m_cameras[0].m_targetChooser.m_target`) is read at each read and taken as
+the local player (`_watched`), as a replay's camera's driver (`_followed`); when the camera turns
+to another car the per-lap fuel, tires and draft start afresh. Without a target the HUD shows the
+race without a car: the leader's lap, the gaps to the leader, the lap times and every car on the
+map.
 
 When you host an online race with other players, TSU runs the server inside your game,
 and the race is found the normal way, with no search.

@@ -234,6 +234,37 @@ class RaceBattleTest(unittest.TestCase):
         self.assertEqual(names.text, f'Speedy Driver  vs  {"A" * 17}…')  # cut as in the lists
         self.assertTrue(all(row.centred for row in shown['battle']))
 
+    def test_spectating_the_cameras_car_shows_what_a_driver_sees(self):
+        # Asked for by the user on 2026-12-06: the car the spectator camera follows is read as the
+        # player's (LapReader._watched), so its speed, laps and car show as a driver's.
+        import dataclasses
+
+        from turbohud.core import race
+
+        ahead, behind = self.players()
+        car = race.CarState(True, 1_000, 168_000, True, 0, 50.0)
+        lap = race.LapState(
+            50_000,
+            0,
+            0,
+            5,
+            [0],
+            players=(ahead, dataclasses.replace(behind, local=True)),
+            spectating=True,
+            followed=behind.name,
+            car=car,
+        )
+        shown = race.race_sections(race.Snapshot(race.RACING, lap, True, 0.0, moved_at=0.0), 0.0)
+        self.assertTrue(shown['lap'][0].text.startswith('Spectating  -  Lap'))
+        self.assertIn('speed', shown)
+        self.assertIn('current', shown)
+        # Without the camera's car read: the race only, nothing of a car.
+        lap = dataclasses.replace(lap, players=self.players(), car=None)
+        shown = race.race_sections(race.Snapshot(race.RACING, lap, True, 0.0, moved_at=0.0), 0.0)
+        self.assertTrue(shown['lap'][0].text.startswith('Spectating'))
+        self.assertNotIn('speed', shown)
+        self.assertNotIn('current', shown)
+
     def test_a_groups_rows(self):
         from turbohud.core import race
         from turbohud.core.battle import Battle

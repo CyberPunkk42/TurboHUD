@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: A spectator sees the same as a driver (the backlog's "Next", asked for by the user after spectating a
+  hosted AI race): spectating, the car the spectator camera follows (`LapReader._spectator_target`, the camera the
+  watched-driver banner already read) is read as the local player (`_watched`), as a replay's camera's driver: the
+  speedometer, Slipstream, Current lap, Delta to best, My laps and Car status show for it, Race progress says
+  "Spectating" with its lap, Nearby cars give the gaps to it, and the Battle and Watched driver banners stay. When the
+  camera turns the per-lap fuel, tires and draft start afresh; where the camera's car cannot be read, the race only,
+  as before. Tests: the reader reads the followed car with its car state and falls back without it; the sections show
+  a driver's for it. Not yet seen over TSU.
 - 2026-12-06: Tried Start TSU with TurboHUD with a local test build (2026.12.05.90) and a hosted AI race spectated by
   the user: installed over the old one, TSU started through Steam from the last step, the race read throughout (about
   16 reads a second, 2.6 ms each, none over 50 ms, no connection dropped), memory level at about 250 MB (the text
