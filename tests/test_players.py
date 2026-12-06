@@ -2206,9 +2206,9 @@ class GearSectionTests(unittest.TestCase):
     def test_in_the_speed_section(self):
         sections = race.car_sections(self.car(4, 0.75))
         self.assertEqual([row.text + row.tail for row in sections['speed']], ['4', '108 km/h'])
-        self.assertEqual(
-            sections['speed'][0].color, 'lift'
-        )  # a yellow rev light lit: yellow (the user, 2026-12-07)
+        # A yellow rev light lit: gliding to yellow (the user, 2026-12-07).
+        self.assertEqual(sections['speed'][0].color, race.gear_colour(race.rev_share(0.75)))
+        self.assertTrue(sections['speed'][0].color.startswith('#'))
         low = race.car_sections(self.car(4, race.REVS_LOW))
         self.assertEqual(low['speed'][0].color, 'text')  # low revs: white
         self.assertIsInstance(sections['levels']['speed'], race.Sectors)  # the rev lights below
@@ -2216,7 +2216,7 @@ class GearSectionTests(unittest.TestCase):
             sections['levels']['speed'].share, race.rev_share(0.75)
         )  # for the dial's smooth ring
         shifting = race.car_sections(self.car(4, race.REVS_TOP))
-        self.assertEqual(shifting['speed'][0].color, 'behind')  # red: about to shift up
+        self.assertEqual(shifting['speed'][0].color, race.REV_LIGHTS[-1])  # red: about to shift up
         without = race.car_sections(self.car(None, None))
         self.assertEqual([row.text + row.tail for row in without['speed']], ['108 km/h'])  # as before
         self.assertNotIn('speed', without.get('levels', {}))

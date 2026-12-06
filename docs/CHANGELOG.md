@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-07: The gear's colour glides with the revs (asked for by the user: a seamless change from white to yellow
+  to red and back). `hud.gear_blend` blends along the rev bar: white to 45%, to the yellow lights' yellow by 60%, kept
+  to 75%, to red by 90% (`GEAR_STOPS`), the same way back as the revs fall. In Classic, Cockpit and Minimal the gear
+  row takes the blend (`race.gear_colour`); in Broadcast the bar blends from its text colour to its own red accent,
+  from the rev bar's share. Tests: the colours at each stop, and no jump between 1% steps.
 - 2026-12-07: The gear takes the rev lights' colour (asked for by the user: in Broadcast, yellow while the revs are in
   the yellow, as it is red in the red). `race.gear_colour` gives the colour of the last rev light lit: white with
   green ones only, yellow with a yellow one, red with a red one (from about 85% of the bar, where it was 95%, so the

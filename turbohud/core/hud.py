@@ -123,6 +123,26 @@ class Sizes:
         return cls(margin, scaled(16), scaled(40), scaled(20), scaled(13), gap, scaled(6), under)
 
 
+# The gear's colour along the rev bar (gear_blend): (share of the bar, which colour) where each is reached whole.
+GEAR_STOPS = ((0.45, 'text'), (0.6, 'yellow'), (0.75, 'yellow'), (0.9, 'red'))
+
+
+def gear_blend(share, text, yellow, red):
+    """The gear's colour, '#rrggbb', for a rev bar `share` full: `text` (white) at low revs, then gliding to
+    `yellow` as the yellow rev lights come and to `red` as the red ones do, and back the same way as the revs fall
+    (asked for by the user on 2026-12-07: a seamless change, not a jump from light to light)."""
+    named = {'text': text, 'yellow': yellow, 'red': red}
+    share = min(max(share, 0.0), 1.0)
+    before = GEAR_STOPS[0]
+    if share <= before[0]:
+        return named[before[1]]
+    for stop in GEAR_STOPS[1:]:
+        if share <= stop[0]:
+            return blend(named[before[1]], named[stop[1]], (share - before[0]) / (stop[0] - before[0]))
+        before = stop
+    return named[before[1]]
+
+
 def blend(start, end, share):
     """'#rrggbb' that far (0 to 1) from colour `start` to `end`, both '#rrggbb', round
     the colour wheel (hue, saturation and brightness each move evenly): a straight mix
