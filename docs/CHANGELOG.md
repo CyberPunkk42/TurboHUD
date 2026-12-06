@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Tint strength (asked for by the user: the tint behind the sections adjustable): a slider in Settings >
+  Look, beside the tint options, from 0 (clear) through 50 (as made, the default) to 100 (solid), in steps of 5. It scales
+  the alpha of Classic's tint, the group tints and the Broadcast and Cockpit panels (`styles.tinted`, applied in
+  `styles.style_of`, so every panel follows); saved as `tint_strength`. The user suggested the Colours or Sections tab;
+  it sits in Look, where the tint's on/off options are. Tests: the scale, every style's panel, the saved value, the
+  slider. Not yet seen over TSU.
 - 2026-12-06: Nothing starts by itself after an install (the user, trying test build 2026.12.06.92: TurboHUD started,
   then TSU with it, which felt forced). The install window's last step has **Close** in place of **Start TurboHUD**,
   and closing the window no longer starts the installed copy; the copy run from the download quits (also after Install

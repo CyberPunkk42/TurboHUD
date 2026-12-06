@@ -803,6 +803,7 @@ def run(args, folder):
         card_height,
         card_rows,
         list_with_lap,
+        set_tint_strength,
         speed_with_lap,
     )
     from turbohud.hud.painter import (
@@ -852,6 +853,7 @@ def run(args, folder):
     native.prepare_app()
     path = folder / SETTINGS_FILE
     settings = load_settings(path)
+    set_tint_strength(settings.tint_strength)  # every section's tint and panel drawn at it
     log.info(
         'TurboHUD %s on %s, Python %s, PySide6 %s',
         __version__,
@@ -2207,6 +2209,21 @@ def run(args, folder):
         save()
         log.info('%s: %.1f s', name, seconds)
 
+    def set_tint_level(strength):
+        """The tint's strength from the settings window: every section and group tint drawn again with it."""
+        nonlocal settings
+        if strength == settings.tint_strength:
+            return
+        settings = replace(settings, tint_strength=strength)
+        set_tint_strength(strength)
+        for window in windows.values():
+            window.update()
+        if group_tints is not None:
+            for tint in group_tints.tints.values():
+                tint.update()
+        save()
+        log.info('tint strength: %d', strength)
+
     def set_reads(reads):
         """How often a race is read, from the settings window."""
         nonlocal settings
@@ -2273,6 +2290,7 @@ def run(args, folder):
                     [(s.name, s.label) for s in layout if s.name not in NO_COLOUR_CHOICE],
                 ),
                 hud_style=settings.hud_style,
+                tint_strength=settings.tint_strength,
             )
             setters = {
                 'mph': set_mph,
@@ -2306,6 +2324,7 @@ def run(args, folder):
             }
             settings_window.option_changed.connect(lambda key, on: setters[key](on))
             settings_window.reads_changed.connect(set_reads)
+            settings_window.tint_changed.connect(set_tint_level)
             settings_window.colour_blind_changed.connect(set_colour_blind)
             settings_window.theme_changed.connect(set_theme)
             settings_window.blue_seconds_changed.connect(lambda seconds: set_seconds('blue_seconds', seconds))

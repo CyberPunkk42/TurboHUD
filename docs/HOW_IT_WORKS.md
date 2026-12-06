@@ -337,7 +337,10 @@ else its style's, else the global one), measures in that font so the box fits, a
 `painter.styled(style)`, which the bar, tire, delta bar functions read. Drawings with a look of
 their own: the delta bar (three layouts), the banners (`_paint_styled_banner`) and the track map's
 square and road; the radar, the compass and the blue flag are the same in every style. A panel
-style's box is its own: such a section takes no Tint and no group tint.
+style's box is its own: such a section takes no Tint and no group tint. The tint strength (Settings >
+Look > Tint strength, `Settings.tint_strength`, since 2026-12-06) scales every tint's alpha (`styles.tinted`):
+Classic's `BACKDROP` and the group tints where they are painted, the styles' panels in `styles.style_of`
+(so every use of `Style.panel` follows); 50 is as made, 0 clear, 100 solid.
 
 Some sections have a layout of their own in a style (`styles.LAYOUTS`): the Minimal Car status
 and speed, and the Cockpit Car status as one panel of ring gauges, side by side or one under

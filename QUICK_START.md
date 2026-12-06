@@ -78,7 +78,7 @@ the car sections' bars, the HUD **Style** (Classic, TurboHUD's own look, or the 
 Cockpit or Minimal), all sections bigger or smaller, the **Font** of every section
 on global (one of the free fonts TurboHUD comes with, such as Bebas Neue or Orbitron, or your own:
 **Add font...** picks a `.ttf` or `.otf` file and uses it at once; **Fonts folder...** opens `customization/fonts`), km/h or mph, a tint behind
-the sections, which standings columns show, the radar (cockpit cameras or every camera, its
+the sections (how strong on the **Tint strength** slider), which standings columns show, the radar (cockpit cameras or every camera, its
 slipstream cones, how soon it shows), the yellow and blue flags, how often the race is read,
 **Hide the HUD when TSU is not in front** (after Alt+Tab; on by default, but off on the Mac),
 **Hide TSU's own HUD** (Windows: TurboHUD presses Space once a race; Space brings it back; on by default),

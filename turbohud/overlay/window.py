@@ -141,6 +141,7 @@ from turbohud.core.styles import (
     row_bands,
     section_family,
     style_of,
+    tinted,
     title_of,
 )
 from turbohud.core.trackmap import MapDot, TrackMapView, map_transform, outline_from_path, road_width
@@ -1166,7 +1167,7 @@ class SectionWindow(QWidget):
         its size is the one given it in move mode, and the text keeps its size in it. height: only that
         much of it from the top (hud.tint_height: Car status with fewer rows than it has room for)."""
         painter.setPen(Qt.NoPen)
-        painter.setBrush(QColor(color) if color else QColor(*BACKDROP))
+        painter.setBrush(QColor(color) if color else QColor(*tinted(BACKDROP)))
         box = QRectF(self.rect())
         if height is not None:
             box.setHeight(min(height, box.height()))
@@ -2012,7 +2013,7 @@ class HudCanvas(QWidget):
             painter.save()
             painter.setRenderHint(QPainter.Antialiasing)
             painter.setPen(Qt.NoPen)
-            painter.setBrush(QColor(*BACKDROP))
+            painter.setBrush(QColor(*tinted(BACKDROP)))
             for rect in boxes.values():
                 local = QRectF(rect.translated(-self.x(), -self.y()))
                 if area.intersects(local.toAlignedRect()):
@@ -2076,7 +2077,7 @@ class GroupTintWindow(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing)
         painter.setPen(Qt.NoPen)
-        painter.setBrush(QColor(*BACKDROP))
+        painter.setBrush(QColor(*tinted(BACKDROP)))
         painter.drawRoundedRect(QRectF(self.rect()), 6, 6)  # as a section's own (_paint_backdrop)
         painter.end()
 

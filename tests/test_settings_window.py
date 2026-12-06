@@ -35,6 +35,21 @@ class SettingsWindowTests(unittest.TestCase):
 
         return SettingsWindow(FakeNative(), window_flags(), theme or Theme(), **options)
 
+    def test_the_tint_strength_slider_says_its_value_in_steps(self):
+        # Asked for by the user on 2026-12-06: the tint behind the sections adjustable.
+        from turbohud.core.styles import TINT_DEFAULT
+        from turbohud.overlay.settings_window import tint_text
+
+        self.assertEqual(tint_text(TINT_DEFAULT), 'as made')
+        self.assertEqual(tint_text(80), '80%')
+        window = self.window(tint_strength=70)
+        seen = []
+        window.tint_changed.connect(seen.append)
+        self.assertEqual(window.tint_slider.value(), 70)
+        window.tint_slider.setValue(33)
+        self.assertEqual(seen, [35])  # in steps of 5
+        self.assertEqual(window.tint_label.text(), '35%')
+
     OPTIONS = (
         ('mph', 'Speed in mph', False, 'tip'),
         ('sector_bars', 'Sector bars in My laps', True, 'tip'),

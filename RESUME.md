@@ -91,10 +91,12 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
-- **Car status box fits its rows** (2026-12-06): in an event without fuel use, tire wear or damage, the box in move
-  mode as tall as the rows shown (the log: `car status: its box made for ...`).
-- **Standings box as tall as its drivers** (2026-12-06): with fewer than 20 drivers, the box and its background in move
-  mode end under the last one (the log: `standings: its box made for N rows`); a corner drag keeps its new text size.
+- **Boxes fit the race's rows** (2026-12-06): in build 2026.12.06.93 (a race of 12 drivers) the log showed the Car
+  status box made for its 3 rows and the Standings for 14, refitted after view and style switches. Not yet confirmed
+  on screen: the Standings from P1 (build .92 cut off the top); after an update, Close on the last step and nothing
+  starting.
+- **Tint strength and the Cockpit dial** (2026-12-06): Settings > Look > Tint strength lightens and darkens every tint
+  and panel at once; the Cockpit dial's ring fills smoothly with the revs. Neither yet seen over TSU.
 - **Start TSU with TurboHUD** (2026-12-06): works on Windows (test build 2026.12.05.90): the install window,
   TSU started through Steam from its last step and from the Start menu, TurboHUD quit 10 s after TSU
   closed. Left: the Mac (CrossOver bottle's Steam): ask the Mac tester.

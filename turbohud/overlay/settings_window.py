@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QSlider,
     QTabWidget,
     QVBoxLayout,
     QWidget,
@@ -26,7 +27,7 @@ from PySide6.QtWidgets import (
 
 from turbohud.core.hud import LEGACY_BARS, beside
 from turbohud.core.settings import BLUE_SECONDS, RADAR_SECONDS, READS_PER_SECOND, Theme
-from turbohud.core.styles import CLASSIC, STYLE_TIPS, STYLES
+from turbohud.core.styles import CLASSIC, STYLE_TIPS, STYLES, TINT_DEFAULT, TINT_STEP
 
 log = logging.getLogger(__name__)
 
@@ -173,6 +174,14 @@ class Swatch(QPushButton):
         painter.end()
 
 
+TINT_LABEL = 'Tint strength'
+
+
+def tint_text(value):
+    """The tint strength as the settings window shows it beside its slider."""
+    return 'as made' if value == TINT_DEFAULT else f'{value}%'
+
+
 class SettingsWindow(QWidget):
     """Colours for text, highlight and outline; all sections bigger or smaller; the options
     for the whole HUD; when the blue flag and the proximity radar show; how often a race is
@@ -183,6 +192,7 @@ class SettingsWindow(QWidget):
     blue_seconds_changed = Signal(float)
     radar_seconds_changed = Signal(float)
     reads_changed = Signal(int)
+    tint_changed = Signal(int)  # the tint strength, 0 (clear) to 100 (solid), TINT_DEFAULT as designed
     option_changed = Signal(str, bool)  # an option's key (see `options`), on or off
     # Colour-blind friendly colours: 'off', 'all' or 'chosen' (hud.COLOUR_BLIND_MODES), and the sections chosen.
     colour_blind_changed = Signal(str, tuple)
@@ -206,6 +216,7 @@ class SettingsWindow(QWidget):
         options=(),
         colours=None,
         hud_style=CLASSIC,
+        tint_strength=TINT_DEFAULT,
     ):
         """`options` are tick boxes for the whole HUD: (key, label, on, tooltip) each; a
         change says its key through option_changed. `colours`: (mode, chosen sections, [(name, label)
@@ -298,6 +309,22 @@ class SettingsWindow(QWidget):
         if any(key in listed for key in GROUPS['look']):
             look.addWidget(self._heading('Sections'))
             self._boxes(look, listed, GROUPS['look'])
+        # How strong the tint behind the sections is, the styles' panels too (asked for by the user on
+        # 2026-12-06): the middle as designed, left clear, right solid.
+        self.tint_slider = QSlider(Qt.Horizontal)
+        self.tint_slider.setRange(0, 100)
+        self.tint_slider.setSingleStep(TINT_STEP)
+        self.tint_slider.setPageStep(TINT_STEP * 2)
+        self.tint_slider.setTickInterval(TINT_DEFAULT)
+        self.tint_slider.setTickPosition(QSlider.TicksBelow)
+        self.tint_slider.setValue(tint_strength)
+        self.tint_slider.setToolTip(
+            "How strong the tint behind the sections and the HUD styles' panels is: in the middle as they"
+            ' were made, to the left lighter (clear at the end), to the right darker (solid at the end)'
+        )
+        self.tint_label = QLabel(tint_text(tint_strength))
+        self.tint_slider.valueChanged.connect(self._tint_moved)
+        look.addLayout(self._row(QLabel(TINT_LABEL + ':'), self.tint_slider, self.tint_label))
         look.addStretch()
 
         self.colour_boxes = {}
@@ -596,6 +623,11 @@ class SettingsWindow(QWidget):
         box.setKeyboardTracking(False)  # the time typed, not each digit on the way
         box.valueChanged.connect(changed)
         return box
+
+    def _tint_moved(self, value):
+        value = round(value / TINT_STEP) * TINT_STEP  # in steps, also when dragged
+        self.tint_label.setText(tint_text(value))
+        self.tint_changed.emit(value)
 
     def set_option(self, key, on):
         """Show an option changed elsewhere (the menu, the panel), saying nothing back."""
