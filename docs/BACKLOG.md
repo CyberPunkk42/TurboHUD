@@ -71,7 +71,8 @@ Checked by hand on the Mac (2026-11-05 and later). Still to try:
 - Windows: see item 1.
 - The Mac: the move-mode panel on a small laptop screen (it scrolls); the grid letting clicks through
   (beneath the sections since `fix/grid-beneath-sections`; on Windows still to see); the Options submenu in the menu bar (and Windows' tray); the
-  save and open windows above TurboHUD.
+  save and open windows above TurboHUD. Resizing by hand (the tester, 2026-12-07: most sections snapped back; the
+  Standings and Nearby cars fixed for races on every system): a Mac log of resizes, now logged, to find the rest.
 - Named presets and a preset per kind of event (2026-11-15): the Layouts window beside the panel, typing
   a name there (focus on Hyprland), Ctrl+Shift+4 and 5 on each system, and each kind in TSU (a recording,
   hotlapping, a race, an arena event; the log says `event type:` and `a ... began`).
