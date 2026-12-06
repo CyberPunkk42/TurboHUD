@@ -1,0 +1,528 @@
+"""HUD styles (asked for by the user on 2026-12-06): Classic and three modern looks, Broadcast,
+Cockpit and Minimal, any section in any of them (turbohud.core.styles)."""
+
+import importlib.util
+import itertools
+import json
+import os
+import sys
+import tempfile
+import unittest
+from dataclasses import replace
+from pathlib import Path
+
+from turbohud.core import presets, styles
+from turbohud.core.settings import SectionPlace, Settings, load_settings, save_settings
+
+
+class StyleTests(unittest.TestCase):
+    def test_classic_first_then_the_three_modern_ones(self):
+        self.assertEqual(styles.STYLE_NAMES, ('classic', 'broadcast', 'cockpit', 'minimal'))
+        self.assertEqual(set(styles.STYLE_TIPS), set(styles.STYLES))
+        for style in styles.STYLES.values():
+            self.assertIn(style.bars, ('classic', 'segments', 'pill', 'line'))
+            self.assertIn(style.text, ('outline', 'plain', 'shadow'))
+            self.assertEqual(style.text == 'plain', bool(style.panel), style.name)  # plain text needs a box
+
+    def test_each_modern_style_has_its_own_shipped_font(self):
+        self.assertEqual(styles.STYLES['classic'].family, '')  # the global font, as before
+        fonts = {name: style.family for name, style in styles.STYLES.items() if name != 'classic'}
+        self.assertEqual(fonts, {'broadcast': 'Barlow Condensed', 'cockpit': 'Inter', 'minimal': 'Rajdhani'})
+        self.assertEqual(styles.STYLES['cockpit'].numbers, 'JetBrains Mono')
+        read_me = (Path(__file__).resolve().parents[1] / 'assets' / 'fonts' / 'README.txt').read_text('utf-8')
+        for family in ('Barlow Condensed', 'Inter', 'JetBrains Mono', 'Rajdhani'):
+            self.assertIn(family, read_me)
+
+    def test_a_style_from_a_file(self):
+        self.assertEqual(styles.style_value('cockpit'), 'cockpit')
+        for value in (None, '', 'Cockpit', 'neon', 3, ['minimal']):
+            self.assertIsNone(styles.style_value(value))
+
+    def test_a_sections_own_style_wins_over_the_global_one(self):
+        self.assertEqual(styles.style_of(None, 'minimal').name, 'minimal')
+        self.assertEqual(styles.style_of('broadcast', 'minimal').name, 'broadcast')
+        self.assertEqual(styles.style_of(None).name, 'classic')
+        self.assertEqual(styles.style_of('gone', 'also gone').name, 'classic')
+
+    def test_the_font_its_own_then_its_styles_then_the_global_one(self):
+        broadcast, classic = styles.STYLES['broadcast'], styles.STYLES['classic']
+        self.assertEqual(styles.section_family('Teko', broadcast), 'Teko')
+        self.assertEqual(styles.section_family('', broadcast), '')  # the system font, chosen
+        self.assertEqual(styles.section_family(None, broadcast), 'Barlow Condensed')
+        self.assertIsNone(styles.section_family(None, classic))
+
+    def test_a_heading_for_the_broadcast_strip(self):
+        from turbohud.core.hud import Row
+
+        driver = Row('Driver', 'small', 'accent', middle='Best', right='Last', lead='Gap')
+        lap = Row('Lap 3/10', 'title')
+        row = Row('1. A driver', 'medium')
+        self.assertTrue(styles.has_heading([driver, row]))  # the Standings' column names
+        self.assertTrue(styles.has_heading([lap, row]))
+        self.assertFalse(styles.has_heading([lap]))  # nothing under it: a banner, not a heading
+        self.assertFalse(styles.has_heading([row, row]))
+        self.assertFalse(styles.has_heading([Row('Fuel', 'small'), row]))
+
+    def test_lit_cells(self):
+        self.assertEqual(
+            [styles.lit_count(f) for f in (-1, 0, 0.01, 0.5, 0.94, 1, 2)], [0, 0, 1, 5, 9, 10, 10]
+        )
+
+    def test_cells_fill_the_width_with_even_gaps(self):
+        boxes = styles.segment_boxes(10, 120, 10)
+        self.assertEqual(len(boxes), 10)
+        self.assertAlmostEqual(boxes[0][0], 10)
+        self.assertAlmostEqual(boxes[-1][0] + boxes[-1][1], 130)
+        gaps = {round(b[0] - (a[0] + a[1]), 6) for a, b in itertools.pairwise(boxes)}
+        self.assertEqual(len(gaps), 1)
+        self.assertGreater(gaps.pop(), 0)
+
+    def test_rev_dots_in_a_row_and_never_overlapping(self):
+        centres, radius = styles.dot_centres(0, 100, 30)
+        self.assertEqual(len(centres), 10)
+        self.assertAlmostEqual(centres[0], 5)
+        self.assertLess(2 * radius, centres[1] - centres[0])
+
+    def test_a_thin_line_in_the_middle_of_its_bar(self):
+        self.assertEqual(styles.line_band(10, 10), (13.0, 4.0))
+        self.assertEqual(styles.line_band(0, 3), (0.5, 2.0))  # at least 2 px
+        self.assertEqual(styles.line_band(0, 1), (0.0, 1))  # never past its bar
+
+    def test_the_cockpit_delta_card_leaves_room_for_the_digits_above_its_track(self):
+        (x, y, width, height), (top, room) = styles.card_track(300, 60)
+        self.assertGreater(x, 0)
+        self.assertAlmostEqual(x + width, 300 - x)
+        self.assertLess(y + height, 60)
+        self.assertLessEqual(top + room, y)
+        self.assertGreater(room, 20)
+
+
+class LayoutTests(unittest.TestCase):
+    """The layouts as in the concepts (asked for by the user on 2026-12-06), doing all Classic does:
+    the same rows, colours, bars and options, only placed otherwise."""
+
+    @staticmethod
+    def section(name, **changes):
+        from turbohud.core.hud import RACE_SECTIONS
+
+        return replace(next(s for s in RACE_SECTIONS if s.name == name), **changes)
+
+    def test_which_sections_a_style_lays_out(self):
+        self.assertEqual(styles.layout_of('minimal', 'carstatus'), styles.MINIMAL_STATUS)
+        self.assertEqual(styles.layout_of('minimal', 'speed'), styles.MINIMAL_SPEED)
+        for style, name in (('classic', 'carstatus'), ('broadcast', 'speed'), ('minimal', 'laptimes')):
+            self.assertEqual(styles.layout_of(style, name), '')
+        # With Mid text, Car status centred as before; the speed is centred in any layout.
+        self.assertEqual(styles.layout_of('minimal', 'carstatus', centred=True), '')
+        self.assertEqual(styles.layout_of('minimal', 'speed', centred=True), styles.MINIMAL_SPEED)
+
+    def test_the_apps_section_is_left_as_it_is(self):
+        section = self.section('carstatus')
+        laid = styles.laid_out(section, styles.MINIMAL_STATUS)
+        self.assertEqual(section.layout, '')
+        self.assertEqual(laid.layout, styles.MINIMAL_STATUS)
+        self.assertNotEqual(laid.samples, section.samples)
+        self.assertEqual(styles.laid_out(section, ''), section)
+        self.assertEqual((laid.spacing, laid.tint_to_rows), (section.spacing, section.tint_to_rows))
+
+    def test_minimal_car_status_keeps_each_rows_value_colour_note_and_bar(self):
+        from turbohud.core.hud import Row
+
+        rows = [
+            Row(
+                'Health 78%',
+                'medium',
+                'lift',
+                tail='  less downforce',
+                tail_color='lift',
+                level=(0.78, 'lift', 'health'),
+            ),
+            Row('Tires 62%  ~15.1 laps', 'medium', level=(0.62, 'ahead', 'tires')),
+            Row(
+                'Fuel 62.0%',
+                'medium',
+                tail='  ~9.9 laps  +0.07%',
+                tail_color='ahead',
+                level=(0.62, 'ahead', 'fuel'),
+            ),
+            Row('Finish +4.8 laps', 'medium', 'ahead'),
+            Row('Health 100%', 'medium'),
+        ]
+        laid = styles.laid_out_rows(rows, styles.MINIMAL_STATUS)
+        shown = [(r.text, r.right, r.right_color, r.style, r.level) for r in laid]
+        self.assertEqual(
+            shown,
+            [
+                ('HEALTH', '78%', 'lift', 'medium', (0.78, 'lift', 'health')),
+                ('', 'less downforce', 'lift', 'small', ()),
+                ('TIRES', '62%', 'text', 'medium', (0.62, 'ahead', 'tires')),
+                ('', '~15.1 laps', 'text', 'small', ()),
+                ('FUEL', '62.0%', 'text', 'medium', (0.62, 'ahead', 'fuel')),
+                ('', '~9.9 laps  +0.07%', 'ahead', 'small', ()),  # the saving colour, as Classic's
+                ('FINISH', '+4.8 laps', 'ahead', 'medium', ()),
+                ('HEALTH', '100%', 'text', 'medium', ()),  # no damage: no note
+            ],
+        )
+
+    def test_minimal_speed_puts_the_rev_lights_above_the_gear_and_keeps_the_options(self):
+        from turbohud.core.hud import Row, speed_section
+
+        speed = Row('154', 'medium', 'lift', tail=' km/h', tail_color='lift', slot='000')
+        laid = styles.laid_out_rows([Row('5', 'big', 'behind'), speed], styles.MINIMAL_SPEED)
+        self.assertIs(laid[0], styles.SPEED_DOTS_ROW)
+        self.assertEqual(laid[1], Row('5', 'big', 'behind'))  # red near the shift, as in Classic
+        self.assertEqual(
+            (laid[2].text, laid[2].tail, laid[2].color, laid[2].slot), ('154', ' KM/H', 'lift', '000')
+        )
+        self.assertEqual(
+            styles.laid_out_rows([speed], styles.MINIMAL_SPEED)[0].tail, ' KM/H'
+        )  # no gear: no lights
+        section = speed_section(self.section('speed'), True, True)
+        laid_section = styles.laid_out(section, styles.MINIMAL_SPEED)
+        self.assertTrue(laid_section.pedals and laid_section.steer)  # pedal bars and steering stay
+        self.assertFalse(laid_section.level)  # its lights above, no room for them below
+
+    def test_row_bands_follow_each_other(self):
+        from turbohud.core.hud import Row, hud_lines
+
+        lines = hud_lines(
+            [Row('Driver', 'small', 'accent')] + [Row(f'{i}. A driver', 'small') for i in range(1, 5)]
+        )
+        bands = styles.row_bands(lines, lambda size: size * 0.7)
+        self.assertEqual(len(bands), 5)
+        for (top, bottom), line in zip(bands, lines):
+            self.assertLess(top, line.baseline - line.size * 0.7)
+            self.assertGreater(bottom, line.baseline)
+        for (_top, bottom), (top, _bottom) in itertools.pairwise(bands):
+            self.assertAlmostEqual(bottom, top)  # no gap, no overlap
+
+    def test_the_cockpit_card_takes_the_lap_sections_rows_in_their_colours(self):
+        from turbohud.core.hud import Row
+
+        current = Row('1:18.4', 'big', 'text')
+        times = Row('Last 1:22.935   ', 'medium', '#c77dff', tail='Best 1:21.569', tail_color='#5ee07a')
+        rows = styles.card_rows({'current': [current], 'times': [times], 'speed': [Row('1', 'big')]})
+        self.assertEqual(rows, [current, times])
+        lap, pairs = styles.card_parts(rows)
+        self.assertEqual(lap, ('1:18.4', 'text'))
+        self.assertEqual(pairs, [('Last', '1:22.935', '#c77dff'), ('Best', '1:21.569', '#5ee07a')])
+        self.assertEqual(styles.card_parts([]), (None, []))
+        finished = Row('Best lap   ', 'medium', tail='Last 1:22.935', tail_color='accent')
+        self.assertEqual(
+            styles.card_parts([finished])[1], [('Best', 'lap', 'text'), ('Last', '1:22.935', 'accent')]
+        )
+
+    def test_the_cockpit_card_room_and_parts(self):
+        self.assertEqual(styles.card_height(360, 36), 108)
+        self.assertEqual(styles.card_height(360, 140), 140)  # a taller box stays
+        place = styles.card_layout(360, 108)
+        x, y, width, height = place.track
+        self.assertLess(place.top_baseline, y)
+        self.assertGreater(place.bottom_baseline - place.bottom_size * 0.75, y + height)
+        self.assertLessEqual(place.bottom_baseline, 108)
+        self.assertAlmostEqual(x + width, 360 - x)
+
+    def test_the_standings_rows_say_which_is_yours_and_each_class(self):
+        from turbohud.core.class_registry import CLASS_TAGS
+        from turbohud.core.preview import preview_sections
+
+        assets = str(Path(__file__).resolve().parents[1] / 'assets')
+        rows = preview_sections(assets, classes=True, class_tags=tuple(CLASS_TAGS))['laptimes'][1:]
+        self.assertEqual(sum(row.own for row in rows), 1)
+        self.assertEqual(next(row for row in rows if row.own).color, 'accent')  # as before
+        self.assertEqual(len({row.class_color for row in rows}), 2)  # GT3 and GT4
+        single = preview_sections(assets)['laptimes'][1:]
+        self.assertEqual({row.class_color for row in single}, {''})
+
+
+class SavedStyleTests(unittest.TestCase):
+    def setUp(self):
+        self.folder = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__('shutil').rmtree(self.folder, ignore_errors=True))
+
+    def test_the_global_style_and_each_sections_own_are_kept(self):
+        path = self.folder / 'settings.json'
+        places = {
+            'laptimes': SectionPlace(0, 0, 200, 300, style='broadcast'),
+            'speed': SectionPlace(0, 400, 200, 80),
+        }
+        save_settings(path, replace(Settings(), hud_style='minimal', sections=places))
+        data = json.loads(path.read_text(encoding='utf-8'))
+        self.assertEqual(data['hud_style'], 'minimal')
+        self.assertEqual(data['sections']['laptimes']['style'], 'broadcast')
+        self.assertNotIn('style', data['sections']['speed'])  # the global one
+        loaded = load_settings(path)
+        self.assertEqual(loaded.hud_style, 'minimal')
+        self.assertEqual(loaded.sections['laptimes'].style, 'broadcast')
+        self.assertIsNone(loaded.sections['speed'].style)
+
+    def test_classic_where_the_file_has_no_style_or_an_unknown_one(self):
+        path = self.folder / 'settings.json'
+        save_settings(path, Settings(sections={'speed': SectionPlace(0, 0, 200, 80)}))
+        data = json.loads(path.read_text(encoding='utf-8'))
+        del data['hud_style']
+        data['sections']['speed']['style'] = 'neon'
+        path.write_text(json.dumps(data), encoding='utf-8')
+        loaded = load_settings(path)
+        self.assertEqual(loaded.hud_style, 'classic')
+        self.assertIsNone(loaded.sections['speed'].style)
+
+    def test_a_layout_file_keeps_each_sections_style_and_the_global_one_it_was_made_in(self):
+        places = {
+            'laptimes': SectionPlace(0, 0, 200, 300, style='broadcast'),
+            'speed': SectionPlace(0, 400, 200, 80),
+        }
+        made = presets.with_style(places, 'cockpit')
+        self.assertEqual((made['laptimes'].style, made['speed'].style), ('broadcast', 'cockpit'))
+        self.assertEqual(presets.with_style(places, 'classic'), places)  # nothing to write
+        path = self.folder / 'layout.json'
+        presets.save_file(path, made, (1920, 1080), 16)
+        _size, read = presets.load_file(path)
+        self.assertEqual((read['laptimes'].style, read['speed'].style), ('broadcast', 'cockpit'))
+
+
+@unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
+class DrawnStyleTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+        if sys.platform == 'win32':  # offscreen finds no fonts there without this
+            os.environ.setdefault(
+                'QT_QPA_FONTDIR', os.path.join(os.environ.get('WINDIR', r'C:\Windows'), 'Fonts')
+            )
+        from PySide6.QtWidgets import QApplication
+
+        cls.app = QApplication.instance() or QApplication([])
+
+    def window(self, name, own=None, hud='classic', size=(300, 120)):
+        from turbohud.core.hud import RACE_SECTIONS
+        from turbohud.core.settings import Theme
+        from turbohud.overlay.window import SectionWindow
+
+        class Native:
+            def raise_window(self, window):
+                return 'test'
+
+        window = SectionWindow(Native(), Theme(), next(s for s in RACE_SECTIONS if s.name == name))
+        self.addCleanup(window.close)
+        window.own_style, window.hud_style = own, hud
+        window.resize(*size)
+        window.font = 16
+        return window
+
+    @staticmethod
+    def image(window):
+        from PySide6.QtCore import Qt
+        from PySide6.QtGui import QImage, QPainter
+
+        image = QImage(window.width(), window.height(), QImage.Format_ARGB32_Premultiplied)
+        image.fill(Qt.transparent)
+        painter = QPainter(image)
+        window.draw(painter)
+        painter.end()
+        return image
+
+    def test_a_window_takes_its_style_and_its_font(self):
+        window = self.window('times', hud='cockpit')
+        self.assertEqual((window.style.name, window.family), ('cockpit', 'Inter'))
+        window.own_style = 'minimal'
+        self.assertEqual((window.style.name, window.family), ('minimal', 'Rajdhani'))
+        window.own_family = 'Teko'
+        self.assertEqual(window.family, 'Teko')  # its own font still wins
+
+    def test_a_panel_style_draws_its_box_and_takes_no_group_tint(self):
+        from turbohud.core.hud import Row
+
+        window = self.window('times', size=(300, 60))
+        window.show_content([Row('Last 1:02.345', 'medium')])
+        window.backdrop = True
+        self.assertTrue(window.tints_itself())
+        self.assertEqual(self.image(window).pixelColor(150, 55).alpha(), 40)  # Classic's light tint
+        window.own_style = 'broadcast'
+        self.assertFalse(window.tints_itself())  # its panel is its own
+        self.assertGreater(self.image(window).pixelColor(150, 55).alpha(), 200)
+        window.own_style = 'minimal'
+        window.backdrop = False
+        self.assertEqual(self.image(window).pixelColor(150, 55).alpha(), 0)  # no box at all
+
+    def test_the_broadcast_heading_strip(self):
+        from turbohud.core.hud import Row
+
+        window = self.window('times', own='broadcast', size=(300, 90))
+        window.show_content([Row('Lap 3/10', 'title'), Row('Last 1:02.345', 'medium')])
+        top = self.image(window).pixelColor(295, 4)
+        self.assertGreater(top.red(), 150)  # its accent, red
+        self.assertLess(top.green(), 60)
+
+    def test_each_style_draws_the_delta_bar_its_own_way(self):
+        from turbohud.core.race import DeltaBarView
+
+        drawn = {}
+        for name in styles.STYLE_NAMES:
+            window = self.window('deltabar', own=name, size=(240, 50))
+            window.delta_view = DeltaBarView(0.5, 1.0, '+0.42')
+            image = self.image(window)
+            self.assertTrue(
+                any(image.pixelColor(x, y).alpha() for x in range(0, 240, 4) for y in range(0, 50, 4)), name
+            )
+            drawn[name] = bytes(image.constBits())
+        self.assertEqual(len(set(drawn.values())), 4)
+
+    def test_each_style_draws_the_level_bars_and_rev_lights(self):
+        from PySide6.QtCore import Qt
+        from PySide6.QtGui import QImage, QPainter
+
+        from turbohud.hud import painter
+        from turbohud.overlay.window import window_flags  # noqa: F401  (Qt is set up)
+
+        class Bar:
+            x, y, width, height, fill, color = 0, 0, 100, 10, 0.5, 'ahead'
+
+        looks = set()
+        for name in styles.STYLE_NAMES:
+            for revs in (False, True):
+                image = QImage(100, 10, QImage.Format_ARGB32_Premultiplied)
+                image.fill(Qt.transparent)
+                with painter.styled(styles.STYLES[name]):
+                    drawing = QPainter(image)
+                    painter.draw_level(drawing, Bar(), revs)
+                    drawing.end()
+                looks.add(bytes(image.constBits()))
+        self.assertEqual(len(looks), 5)  # rev lights differ only in the Minimal style: its dots
+        self.assertEqual(painter.current_style().name, 'classic')  # outside `styled`
+
+    def test_a_layout_sizes_the_box_and_the_section_stays_the_apps(self):
+        from turbohud.core.hud import text_box
+
+        window = self.window('carstatus')
+        classic = text_box(window.laid, (0, 0, 0, 0), 18, window.measure, window.ink)
+        window.own_style = 'minimal'
+        self.assertEqual(window.section.layout, '')
+        self.assertEqual(window.laid.layout, styles.MINIMAL_STATUS)
+        minimal = text_box(window.laid, (0, 0, 0, 0), 18, window.measure, window.ink)
+        self.assertGreater(minimal[3], classic[3])  # a note row under each bar
+
+    def test_the_minimal_speed_draws_its_rev_lights_above_the_gear(self):
+        from turbohud.core.hud import Row, Sectors, speed_section, text_box
+
+        window = self.window('speed', own='minimal')
+        window.section = speed_section(window.section, True)
+        window.setGeometry(*text_box(window.laid, (0, 0, 0, 0), 20, window.measure, window.ink))
+        window.font = 20
+        window.show_content(
+            [Row('5', 'big'), Row('154', 'medium', tail=' km/h', slot='000')],
+            (1.0, 0.0),
+            level=Sectors(('#5ee07a',) * 4 + (None,) * 6),
+        )
+        image = self.image(window)
+        top = image.height() // 6
+        lit = [
+            image.pixelColor(x, y)
+            for x in range(image.width())
+            for y in range(top)
+            if image.pixelColor(x, y).green() > 180 and image.pixelColor(x, y).red() < 140
+        ]
+        self.assertTrue(lit)  # green lights at the top, above the gear
+
+    def test_the_broadcast_list_lights_your_row_and_marks_each_class(self):
+        from turbohud.core.hud import Row
+
+        window = self.window('times', own='broadcast', size=(300, 130))
+        rows = [Row('Driver', 'small', 'accent')]
+        rows += [Row(f'{i}. A driver', 'small', class_color='#2f7bff') for i in (1, 2)]
+        rows += [Row('3. You', 'small', 'accent', own=True, class_color='#e5484d')]
+        window.show_content(rows)
+        image = self.image(window)
+        right = [image.pixelColor(280, y) for y in range(image.height())]  # right of the text
+        strip = [image.pixelColor(1, y).getRgb()[:3] for y in range(image.height())]
+        lit = [c for c in right if c.red() > 40 and c.green() > 40 and c.blue() < c.red()]
+        self.assertTrue(lit)  # your row, lit yellow
+        self.assertLess(len(lit), image.height() / 3)  # only yours
+        self.assertIn((47, 123, 255), strip)  # the others' class, blue
+        self.assertIn((229, 72, 77), strip)  # yours, red
+
+    def test_the_cockpit_card_shows_the_lap_and_the_last_and_best(self):
+        from turbohud.core.hud import Row
+        from turbohud.core.race import DeltaBarView
+
+        drawn = []
+        for rows in ([], [Row('1:18.4', 'big'), Row('Last 1:22.935   ', 'medium', tail='Best 1:21.569')]):
+            window = self.window('deltabar', own='cockpit', size=(360, 108))
+            window.show_content(rows, delta_view=DeltaBarView(-0.4, 1.0, '+1.54'))
+            image = self.image(window)
+            drawn.append(
+                sum(image.pixelColor(x, y).lightness() > 200 for x in range(20, 120) for y in range(10, 45))
+            )
+        self.assertEqual(drawn[0], 0)  # no lap: nothing at the top left
+        self.assertGreater(drawn[1], 20)  # the running lap there
+
+
+@unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
+class StyleListTests(unittest.TestCase):
+    """The style lists: Settings > Look > Style, and the move-mode panel's Style per section and
+    Global style."""
+
+    @classmethod
+    def setUpClass(cls):
+        DrawnStyleTests.setUpClass()
+
+    def panel(self):
+        from turbohud.core.hud import RACE_SECTIONS
+        from turbohud.overlay.window import MovePanel
+
+        class Native:
+            def raise_window(self, window):
+                return 'test'
+
+        panel = MovePanel(Native(), RACE_SECTIONS, True)
+        self.addCleanup(panel.close)
+        return panel
+
+    def test_every_section_has_a_style_list_with_global_first(self):
+        from turbohud.core.hud import RACE_SECTIONS
+
+        panel = self.panel()
+        self.assertEqual(set(panel.styles), {s.name for s in RACE_SECTIONS})
+        box = panel.styles['laptimes']
+        self.assertEqual(
+            [box.itemText(i) for i in range(box.count())],
+            ['Global', 'Classic', 'Broadcast', 'Cockpit', 'Minimal'],
+        )
+
+    def test_picking_a_style_says_so_and_showing_one_does_not(self):
+        panel = self.panel()
+        said, global_said = [], []
+        panel.style_changed.connect(lambda name, style: said.append((name, style)))
+        panel.global_style_changed.connect(global_said.append)
+        panel.set_style('laptimes', 'broadcast')
+        panel.set_global_style('minimal')
+        self.assertEqual((said, global_said), ([], []))
+        self.assertEqual(panel.styles['laptimes'].currentText(), 'Broadcast')
+        self.assertEqual(panel.global_style.currentText(), 'Minimal')
+        panel.styles['laptimes'].setCurrentIndex(0)
+        panel.styles['deltabar'].setCurrentIndex(3)
+        panel.global_style.setCurrentIndex(0)
+        self.assertEqual(said, [('laptimes', None), ('deltabar', 'cockpit')])
+        self.assertEqual(global_said, ['classic'])
+
+    def test_the_settings_windows_style(self):
+        from turbohud.core.settings import Theme
+        from turbohud.overlay.settings_window import SettingsWindow
+        from turbohud.overlay.window import window_flags
+
+        class Native:
+            def raise_window(self, window):
+                return 'test'
+
+        window = SettingsWindow(Native(), window_flags(), Theme(), hud_style='cockpit')
+        self.addCleanup(window.close)
+        self.assertEqual(window.style_choice.currentText(), 'Cockpit')
+        chosen = []
+        window.style_chosen.connect(chosen.append)
+        window.set_hud_style('minimal')  # shown, not said
+        window.style_choice.setCurrentIndex(1)
+        self.assertEqual(chosen, ['broadcast'])
+
+
+if __name__ == '__main__':
+    unittest.main()

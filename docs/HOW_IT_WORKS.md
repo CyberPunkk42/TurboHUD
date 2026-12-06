@@ -314,6 +314,33 @@ command line runs `TSU.exe` in CrossOver (off by default there until seen workin
 own windows count as TSU, a moment with no window in front changes nothing, and move mode never
 hides the HUD. Other Linux desktops cannot tell, and the option is not offered there.
 
+## HUD styles
+
+A section is drawn in one of four styles (`core/styles.py`): **Classic**, TurboHUD's own look, or
+the modern **Broadcast**, **Cockpit** and **Minimal**, from the concepts the user chose on
+2026-12-06. A style changes how a section is drawn, never what it shows or how the race is read, so
+every section has all four with no code of its own. A `Style` is data: its font (shipped in
+`assets/fonts`), the panel behind the section (colour, corners, edge), how text stands out (the
+outline, none on a panel, or a faint one as a shadow), its bars (`classic`, `segments`, `pill`,
+`line`), Broadcast's heading strip and its accent. `Settings.hud_style` is the global one and
+`SectionPlace.style` a section's own, kept in presets and layout files like its font; an
+exported layout file gets the global style written into each section on global, so it looks as
+made elsewhere. The window resolves its style (`SectionWindow.style`) and font (`family`: its own,
+else its style's, else the global one), measures in that font so the box fits, and draws inside
+`painter.styled(style)`, which the bar, tire, delta bar functions read. Drawings with a look of
+their own: the delta bar (three layouts), the banners (`_paint_styled_banner`) and the track map's
+square and road; the radar, the compass and the blue flag are the same in every style. A panel
+style's box is its own: such a section takes no Tint and no group tint.
+
+Some sections have a layout of their own in a style (`styles.LAYOUTS`): the Minimal Car status
+and speed. A layout only rearranges the rows the race makes (`laid_out_rows`), keeping their
+colours, bars and slots, and the section's samples are laid out the same way (`laid_out`), so its
+box is sized, fitted and dragged by the layout with no code of its own: the window's `laid` is
+what it is sized and drawn by, while `section` stays the app's (gear, steering, columns, spacing
+change it as before). Other looks are painted from the rows: the Broadcast list's row lines, own
+row and class strips (`Row.own`, `Row.class_color`, set by the race), and the Cockpit delta card,
+which the app gives the Current lap's and My laps' rows (`styles.card_rows`).
+
 ## Commands from the command line (Linux, macOS)
 
 `run_turbohud.sh --toggle`, `--move`, `--lock`, `--settings`, `--preset 1` (or 2 to 5),
@@ -562,6 +589,8 @@ turbohud/
                         is (beside the app, or the settings folder; Applications on the Mac)
     fonts.py            the player's own fonts: the customization/fonts folder and its files,
                         after the shipped ones (assets/fonts)
+    styles.py           the HUD styles (Classic, Broadcast, Cockpit, Minimal): each a font, panel,
+                        text edge and bar look, and the geometry of their bars
     il2cpp.py           finds the game's classes and fields by name
     race.py             reads the race and works out what each section shows
     preview.py          move mode's preview: a made-up race at Laguna Seca, through race.py
@@ -589,8 +618,9 @@ turbohud/
     bottle_reader.py    the reader in Python (with a Windows Python in the bottle):
                         the fallback, TURBOHUD_PY_READER=1
   hud/painter.py        Qt drawing of text, bars and flags; the texts kept per font, each
-                        section drawn in its own font or the global one (`using`) and its
-                        colour map (`colours`, `shaded`: hud.COLOUR_BLIND)
+                        section drawn in its own font or the global one (`using`), its
+                        colour map (`colours`, `shaded`: hud.COLOUR_BLIND) and its HUD style
+                        (`styled`: bars, tire rings, the delta bar)
   overlay/
     window.py           the section windows (drawings: blue flag, delta bar, radar, track
                         map), the one-window canvas (Mac), the grid and the move-mode panel

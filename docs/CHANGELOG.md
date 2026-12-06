@@ -6,6 +6,32 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: HUD styles (`feature/hud-styles`), asked for by the user after the concepts on the design canvas: a
+  choice between TurboHUD's own look and modern ones, mixed per section (the user's example: Broadcast standings,
+  Cockpit delta bar, Minimal gauges), in the concepts' fonts. `core/styles.py` holds four styles as data: **Classic**
+  (as before, the default), **Broadcast** (dark navy slabs, Barlow Condensed, a red strip behind a heading row,
+  segmented bars, a banner with a red block), **Cockpit** (rounded dark cards with a light edge, Inter, pill bars, a
+  tire as a dot, the delta as a card in JetBrains Mono over a thin bar, pill banners) and **Minimal** (no boxes,
+  Rajdhani with a soft shadow, thin line bars, rev lights as dots, a line under a banner). Every section has all
+  four: the radar, compass and blue flag look the same in each. **Settings > Look > Style** is the global style;
+  move mode's General tab has a **Style** per section (Global, or one of the four) and **Global style** with **All
+  global** below the tabs, all steps for Undo. A section's own font wins over its style's; its box is fitted to the
+  style's font. Each section's style is kept in the settings, presets and layout files; an exported file gets the
+  global style in each section on global. A panel style's box takes no Tint and no group tint. Four fonts added to
+  `assets/fonts` (OFL, licences in its read-me): Barlow Condensed Bold, Inter, JetBrains Mono, Rajdhani Bold. Guides
+  and HOW_IT_WORKS updated. Tests: the styles and their geometry, the heading, the style kept in settings and layout
+  files, a window's style and font, a panel style's box and no group tint, the heading strip, the delta bar and
+  bars drawn differently in each, the panel's and the settings window's lists. All tests pass on Windows, Ruff
+  clean; rendered on a made-up road and looked at. Then, as the user found the sections differed from the concepts,
+  layouts closer to them, doing all Classic does: the Broadcast Standings with a line between rows, the own row lit and
+  class strips (`Row.own`, `Row.class_color` from the race); the Cockpit delta bar as a card with the running lap, the
+  delta, the bar and the last and best lap in their colours (the app gives it the Current lap's and My laps' rows, and
+  grows its box to the card); the Minimal Car status (name left, value right, bar, the note below) and speed (rev
+  lights as dots above the gear, the unit in capitals), laid out from the race's rows so boxes fit by themselves (a
+  window's `laid` section); styled steering bars. Mid text on Car status keeps it centred as in Classic. Tests: the
+  layouts' rows, colours, bars and options kept, row bands, the card's parts and room, the Standings' own row and
+  classes, the laid-out box, the dots, row marks and card drawn; the app started with the mix. Not yet seen over TSU
+  in a race, nor on the Mac or Linux.
 - 2026-12-06: Show the watched driver at once (`feature/watched-at-once`), asked for by a player through the user: the
   Watched driver banner waited for the camera to stay a second on a driver, then faded in, where TSU's replays name
   the driver at once; as an option, each player's choice. **Show the watched driver at once** (Settings > Sections,

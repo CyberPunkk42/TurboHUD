@@ -75,6 +75,11 @@ class Row:
     # The lead column's own colour; '' for the text's. The Standings' gap is never purple: the fastest
     # lap's purple is the name's and the lap's (asked for by the user on 2026-12-04).
     lead_color: str = ''
+    # For the HUD styles that mark them (turbohud.core.styles, the Broadcast Standings): the player's
+    # own row, and the driver's class colour ('#rrggbb'; '' in a race of one class). Classic shows
+    # neither: the own row has its accent colour already.
+    own: bool = False
+    class_color: str = ''
 
 
 FLAG_WIDTH = 1.5  # a flag's room before the text, in font sizes
@@ -462,6 +467,8 @@ class Section:
     # Its tint ends just below the last row shown, where it shows fewer rows than its sample (Car status).
     tint_to_rows: bool = False
     steer: bool = False  # a steering bar below the text and its level bar (the speed's option)
+    # The HUD style's layout its rows are laid out in (turbohud.core.styles.laid_out); '' as they come.
+    layout: str = ''
 
 
 # The race winner's banner picture, given by the user on 2026-11-17 (assets/resources): 2128 x 252, transparent

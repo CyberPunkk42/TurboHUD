@@ -1,0 +1,306 @@
+"""HUD styles (asked for by the user on 2026-12-06, from the concepts on the design canvas): Classic,
+TurboHUD's own look, and three modern ones a player can mix, any section in any of them. A style is
+how a section is drawn, never what it shows: its font, the panel behind it, how its text stands out,
+how its bars, delta bar and banner look.
+
+- Broadcast: a TV graphic. Dark navy slabs with square corners, Barlow Condensed, an accent strip
+  behind a heading row, segmented bars.
+- Cockpit: a car's dashboard. Rounded dark cards with a thin light edge, Inter (JetBrains Mono for
+  the delta), pill-shaped bars.
+- Minimal: no panels. Rajdhani with a soft shadow, thin line bars, rev lights as dots.
+
+Settings.hud_style is the global style; a section's own (SectionPlace.style) wins over it. The
+fonts ship in assets/fonts. Drawing is in turbohud.overlay (painter.styled); this module holds no Qt.
+"""
+
+import functools
+from dataclasses import dataclass, replace
+
+from turbohud.core.hud import Row
+
+CLASSIC = 'classic'
+
+
+@dataclass(frozen=True)
+class Style:
+    name: str  # its key in settings.json
+    label: str  # how the lists name it
+    family: str = ''  # its font, where the section has none of its own; '' the global one
+    numbers: str = ''  # the delta bar's digits in this font; '' the style's
+    panel: tuple = ()  # (r, g, b, a) of the box behind the whole section, always shown; () none
+    radius: float = 6.0  # the panel's corners, in pixels
+    edge: tuple = ()  # (r, g, b, a) of a 1 px line round the panel; () none
+    # How text stands out: 'outline' (TurboHUD's dark edge), 'plain' (on its panel, no edge needed) or
+    # 'shadow' (a faint dark edge, softer than the outline).
+    text: str = 'outline'
+    bars: str = 'classic'  # level, pedal and sector bars: 'classic', 'segments', 'pill' or 'line'
+    header: bool = False  # an accent strip behind a section's heading row (its first, a title)
+    accent: str = ''  # '#rrggbb': the strip's and the banners' colour; '' none
+
+
+STYLES = {
+    CLASSIC: Style(CLASSIC, 'Classic'),
+    'broadcast': Style(
+        'broadcast',
+        'Broadcast',
+        family='Barlow Condensed',
+        panel=(11, 16, 28, 220),
+        radius=4.0,
+        text='plain',
+        bars='segments',
+        header=True,
+        accent='#e10600',
+    ),
+    'cockpit': Style(
+        'cockpit',
+        'Cockpit',
+        family='Inter',
+        numbers='JetBrains Mono',
+        panel=(12, 14, 19, 190),
+        radius=14.0,
+        edge=(255, 255, 255, 26),
+        text='plain',
+        bars='pill',
+        accent='#3ba7ff',
+    ),
+    'minimal': Style('minimal', 'Minimal', family='Rajdhani', text='shadow', bars='line', accent='#ffd23f'),
+}
+STYLE_NAMES = tuple(STYLES)
+STYLE_TIPS = {  # what each looks like, for the lists' tooltips
+    CLASSIC: "TurboHUD's own look: outlined text right over the game",
+    'broadcast': 'Like a TV race graphic: dark slabs, condensed letters, segmented bars',
+    'cockpit': "Like a car's dashboard: rounded dark cards, pill-shaped bars",
+    'minimal': 'No boxes: clean letters with a soft shadow, thin line bars',
+}
+SHADOW_OUTLINE = '#00000078'  # the Minimal style's text edge: TurboHUD's outline, faint
+
+SEGMENTS = 10  # a Broadcast bar's cells, and the Minimal rev lights' dots
+SEGMENT_GAP = 0.25  # the room between two cells, as a share of a cell's width
+LINE_SHARE = 0.4  # a Minimal bar's line, as a share of the bar's height (at least LINE_LEAST)
+LINE_LEAST = 2.0
+CARD_INSET = 0.12  # the Cockpit delta bar's track: this share of the box's height in from its edges
+CARD_TRACK = 0.2  # and this share of its height thick
+
+
+def style_value(value):
+    """A style's name from a file, or None where it names none (the global style)."""
+    return value if isinstance(value, str) and value in STYLES else None
+
+
+def style_of(own, hud_style=CLASSIC):
+    """The Style a section is drawn in: its own (`own`, a name or None), else the global one."""
+    return STYLES.get(own) or STYLES.get(hud_style) or STYLES[CLASSIC]
+
+
+def section_family(own_family, style):
+    """The font a section is drawn in, for painter.using: its own (`own_family`, '' the system's),
+    else its style's, else None for the global one."""
+    if own_family is not None:
+        return own_family
+    return style.family or None
+
+
+def has_heading(rows):
+    """Whether `rows` start with a heading over more rows, for the Broadcast style's strip: a title
+    (the race progress) or a small accent row of column names (the Standings' Driver, Gap, Best)."""
+    if len(rows) < 2:
+        return False
+    first = rows[0]
+    return first.style == 'title' or (first.style == 'small' and first.color == 'accent')
+
+
+def lit_count(fill, count=SEGMENTS):
+    """How many of a segmented bar's `count` cells are lit at `fill` (0 to 1): any fill lights one,
+    a full bar all of them."""
+    fill = min(max(fill, 0.0), 1.0)
+    if fill <= 0.0:
+        return 0
+    return max(1, min(count, round(fill * count)))
+
+
+def segment_boxes(x, width, count=SEGMENTS, gap=SEGMENT_GAP):
+    """[(left, width)] of `count` cells across `width` from `x`, `gap` of a cell's width apart."""
+    cell = width / (count + (count - 1) * gap)
+    return [(x + i * cell * (1 + gap), cell) for i in range(count)]
+
+
+def dot_centres(x, width, height, count=SEGMENTS):
+    """([centre x], radius) of `count` round lights in a row across a box `width` x `height`."""
+    step = width / count
+    radius = max(1.0, min(height / 2, step * 0.35))
+    return [x + step * (i + 0.5) for i in range(count)], radius
+
+
+def line_band(y, height):
+    """(top, thickness) of a Minimal style's thin line in the middle of a bar's box."""
+    thick = min(height, max(LINE_LEAST, height * LINE_SHARE))
+    return y + (height - thick) / 2, thick
+
+
+def card_track(width, height):
+    """The Cockpit delta bar's track (x, y, width, height) along the bottom of its card, and the
+    room above it for the digits (top, height)."""
+    inset = max(4.0, height * CARD_INSET)
+    thick = max(4.0, height * CARD_TRACK)
+    side = max(inset, min(width * 0.06, 16.0))
+    top = height - inset - thick
+    return (side, top, width - 2 * side, thick), (inset * 0.5, max(top - inset, 1.0))
+
+
+# Layouts (asked for by the user on 2026-12-06: the sections as in the concepts, doing all they did):
+# a style may lay a section's rows out its own way. A layout only rearranges the rows the race makes, in
+# their colours, with their bars and options, so the section shows and does what it does in Classic.
+# The section's samples are laid out the same way (laid_out), so its box is sized for the layout.
+MINIMAL_STATUS = 'minimal-status'  # Car status: the name and value on a line, its thin bar, the note below
+MINIMAL_SPEED = 'minimal-speed'  # the speed: the rev lights as dots above the gear
+LAYOUTS = {('minimal', 'carstatus'): MINIMAL_STATUS, ('minimal', 'speed'): MINIMAL_SPEED}
+
+
+CENTRED_AS_THEY_COME = (MINIMAL_STATUS,)  # with Mid text on, these keep their rows as they come
+
+
+def layout_of(style_name, section_name, centred=False):
+    """The layout a section is laid out in by a style: one of LAYOUTS, or '' as its rows come. With
+    `centred` (its Mid text), a layout whose rows span the box (the Minimal Car status, a name at the
+    left and its value at the right) keeps the rows as they come, so Mid text centres them as before."""
+    layout = LAYOUTS.get((style_name, section_name), '')
+    return '' if centred and layout in CENTRED_AS_THEY_COME else layout
+
+
+def laid_out_rows(rows, layout):
+    """`rows` (a section's, as the race makes them) laid out in `layout`."""
+    if layout == MINIMAL_STATUS:
+        return [laid for row in rows for laid in _status_rows(row)]
+    if layout == MINIMAL_SPEED:
+        return _speed_rows(rows)
+    return list(rows)
+
+
+@functools.lru_cache(maxsize=128)
+def laid_out(section, layout):
+    """`section` with its samples laid out in `layout`, and the layout named in it: what its box is
+    sized and drawn by. The section itself (the app's) is left as it is."""
+    if not layout:
+        return section
+    samples = tuple(tuple(laid_out_rows(sample, layout)) for sample in section.samples)
+    if layout == MINIMAL_SPEED:
+        # Its rev lights sit above the gear (in the row _speed_rows puts there), not below the text.
+        return replace(section, samples=samples, level=False, layout=layout)
+    return replace(section, samples=samples, layout=layout)
+
+
+def _status_rows(row):
+    """A Car status row in the Minimal layout: its name (upper case) at the left and its value at the
+    right in the row's colour, its bar under them, then what follows the value (laps, the damage) at
+    the right, smaller, in its own colour. 'Health 78%' + '  less downforce' -> 'HEALTH ... 78%' and
+    'less downforce'."""
+    name, _space, rest = row.text.partition(' ')
+    value, _gap, after = rest.partition('  ')
+    note = (after + row.tail).strip()
+    head = replace(
+        row,
+        text=name.upper(),
+        color='text',
+        tail='',
+        right=value.strip(),
+        right_color=row.color,
+    )
+    if not note:
+        return [head]
+    colour = row.tail_color if row.tail else row.color
+    return [head, Row('', 'small', right=note, right_color=colour)]
+
+
+SPEED_DOTS_ROW = Row(' ', 'small', centred=True)  # the room for the Minimal speed's rev lights
+
+
+def _speed_rows(rows):
+    """The speed in the Minimal layout: with the gear (the Gear and revs option), room for the rev
+    lights above it; the unit in capitals. Without the gear: the speed alone, as in Classic."""
+    rows = [replace(row, tail=row.tail.upper()) if row.tail else row for row in rows]
+    if len(rows) > 1 and rows[0].style == 'big':  # the gear, above the speed
+        return [SPEED_DOTS_ROW, *rows]
+    return rows
+
+
+def row_bands(lines, cap_height):
+    """[(top, bottom)] of each line's band, for the Broadcast style's row lines and marks: from
+    halfway up the gap above it to halfway down the gap below. `cap_height(size)` gives a capital's
+    height. Each line needs .baseline and .size (hud.hud_lines)."""
+    bands = []
+    for index, line in enumerate(lines):
+        top_of = line.baseline - cap_height(line.size)
+        if index:
+            above = lines[index - 1]
+            top = (above.baseline + top_of) / 2
+        else:
+            top = top_of - line.size * 0.35
+        if index + 1 < len(lines):
+            below = lines[index + 1]
+            bottom = (line.baseline + below.baseline - cap_height(below.size)) / 2
+        else:
+            bottom = line.baseline + line.size * 0.35
+        bands.append((top, bottom))
+    return bands
+
+
+CARD_FULL_LEAST = 56  # a Cockpit delta bar this tall (pixels) or more shows the whole card
+CARD_SHARE = 0.3  # the box's height for the whole card, as a share of its width (the app sizes it so)
+
+
+@dataclass(frozen=True)
+class CardLayout:
+    """Where the Cockpit delta card's parts go, in a box from (0, 0)."""
+
+    left: float  # the text's left edge; the right edge is as far in from the right
+    top_size: int  # the running lap and the delta: their text size ...
+    top_baseline: float  # ... and baseline
+    track: tuple  # the bar's track (x, y, width, height)
+    bottom_size: int  # the last and best lap: their text size ...
+    bottom_baseline: float  # ... and baseline
+
+
+def card_layout(width, height):
+    """The Cockpit delta card in a box `width` x `height`: the running lap at the left and the delta at
+    the right on top, the bar across the middle, the last and best lap below."""
+    pad = max(6.0, height * 0.12)
+    side = max(pad, min(width * 0.05, 16.0))
+    top_size = max(8, round(height * 0.28))
+    thick = max(4.0, height * 0.075)
+    bottom_size = max(7, round(height * 0.16))
+    return CardLayout(
+        left=side,
+        top_size=top_size,
+        top_baseline=pad + top_size * 0.75,
+        track=(side, height * 0.52, width - 2 * side, thick),
+        bottom_size=bottom_size,
+        bottom_baseline=height - pad,
+    )
+
+
+def card_parts(rows):
+    """The Cockpit delta card's texts from the Current lap's and My laps' rows (as the race makes them):
+    (running lap, [(label, value, colour), (label, value, colour)] for the last and best lap). Either may
+    be missing (None, or fewer pairs); colours are the rows' own, so the lap colours stay."""
+    lap, pairs = None, []
+    for row in rows:
+        if row.style == 'big' and lap is None:
+            lap = (row.text, row.color)
+        elif row.style == 'medium':
+            for text, colour in ((row.text, row.color), (row.tail, row.tail_color)):
+                label, _space, value = text.strip().partition(' ')
+                if label:
+                    pairs.append((label, value, colour))
+    return lap, pairs[:2]
+
+
+def card_rows(contents):
+    """The rows the Cockpit delta card shows besides the delta, from the sections' contents
+    ({section: rows}): the Current lap's and My laps', as those sections have them."""
+    return [*contents.get('current', []), *contents.get('times', [])]
+
+
+def card_height(width, height):
+    """The delta bar's height for the whole Cockpit card in a box `width` wide: at least CARD_SHARE of
+    its width; taller ones stay."""
+    return max(height, round(width * CARD_SHARE))

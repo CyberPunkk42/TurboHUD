@@ -13,6 +13,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from turbohud.core.class_registry import CLASS_TAGS, MAX_CLASS_TAG, class_tag
+from turbohud.core.styles import CLASSIC, style_value
 
 COLOUR_BLIND_MODES = ('off', 'all', 'chosen')  # Settings.colour_blind (hud.COLOUR_BLIND_MODES)
 
@@ -84,6 +85,9 @@ class SectionPlace:
     # customization/fonts or the system's, '' for the system font; None: the global one
     # (Settings.font_family). Kept with its place, so presets and layout files keep it.
     family: str | None = None
+    # Its HUD style (turbohud.core.styles, asked for by the user on 2026-12-06): a style's name, None
+    # for the global one (Settings.hud_style). Kept with its place, as its font.
+    style: str | None = None
 
 
 FAMILY_MOST = 100  # the most letters a font family's name has in the settings file
@@ -237,6 +241,9 @@ class Settings:
     font_size: int = DEFAULT_FONT  # the global text size in pixels, for text sections without their own
     # The HUD's font: a family from customization/fonts (core.fonts), '' for the system's.
     font_family: str = ''
+    # The HUD style of every section without its own (turbohud.core.styles): Classic, TurboHUD's own
+    # look, by default.
+    hud_style: str = CLASSIC
     # The digest of the layout file from customization/display_presets last taken at a start: a file is
     # taken once each time it is new or has changed (turbohud.core.presets.custom_for).
     applied_preset: str = ''
@@ -402,6 +409,7 @@ def _sections(data, tint=False):
             _spacing(entry.get('spacing')),
             _columns(entry.get('columns')),
             font_family_value(entry.get('family')),
+            style_value(entry.get('style')),
         )
     return places
 
@@ -497,6 +505,7 @@ def _section_data(sections):
             **({'spacing': place.spacing} if place.spacing != 1.0 else {}),
             **({'columns': list(place.columns)} if place.columns is not None else {}),
             **({'family': place.family} if place.family is not None else {}),
+            **({'style': place.style} if place.style is not None else {}),
         }
         for name, place in sections.items()
     }
@@ -568,6 +577,7 @@ def load_settings(path):
         ),
         font_size=_font(data.get('font_size')) or DEFAULT_FONT,
         font_family=data.get('font_family') if isinstance(data.get('font_family'), str) else '',
+        hud_style=style_value(data.get('hud_style')) or CLASSIC,
         applied_preset=data.get('applied_preset') if isinstance(data.get('applied_preset'), str) else '',
     )
 
@@ -619,6 +629,7 @@ def save_settings(path, settings):
         'reads_per_second': settings.reads_per_second,
         'font_size': settings.font_size,
         'font_family': settings.font_family,
+        'hud_style': settings.hud_style,
         'applied_preset': settings.applied_preset,
         'sections': _section_data(settings.sections),
         'presets': {str(number): _section_data(kept) for number, kept in settings.presets.items()},

@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 
 from turbohud.core.hud import LEGACY_BARS, beside
 from turbohud.core.settings import BLUE_SECONDS, RADAR_SECONDS, READS_PER_SECOND, Theme
+from turbohud.core.styles import CLASSIC, STYLE_TIPS, STYLES
 
 log = logging.getLogger(__name__)
 
@@ -184,6 +185,7 @@ class SettingsWindow(QWidget):
     colour_blind_changed = Signal(str, tuple)
     about_requested = Signal()  # About: the app's name and version
     font_chosen = Signal(str)  # a font family from customization/fonts, '' for the system's
+    style_chosen = Signal(str)  # the global HUD style's name (turbohud.core.styles)
     fonts_folder_requested = Signal()  # Fonts folder...: open customization/fonts
     add_font_requested = Signal()  # Add font...: pick a font file, copied into customization/fonts
     closed = Signal()
@@ -200,6 +202,7 @@ class SettingsWindow(QWidget):
         reads_per_second=None,
         options=(),
         colours=None,
+        hud_style=CLASSIC,
     ):
         """`options` are tick boxes for the whole HUD: (key, label, on, tooltip) each; a
         change says its key through option_changed. `colours`: (mode, chosen sections, [(name, label)
@@ -227,6 +230,22 @@ class SettingsWindow(QWidget):
         outer.addWidget(self.tabs)
 
         look = self._tab('Look', 'Text colours, size and font, and how the sections look')
+        # The HUD style (asked for by the user on 2026-12-06): TurboHUD's own look or a modern one, for
+        # every section without a style of its own (each section's Style in move mode).
+        look.addWidget(self._heading('HUD style'))
+        self.style_choice = QComboBox()
+        for name, style in STYLES.items():
+            self.style_choice.addItem(style.label, name)
+            self.style_choice.setItemData(self.style_choice.count() - 1, STYLE_TIPS[name], Qt.ToolTipRole)
+        self.style_choice.setToolTip(
+            'How every section looks, where it has no style of its own (Style in move mode, to mix them)'
+        )
+        self.style_choice.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+        self.set_hud_style(hud_style)
+        self.style_choice.currentIndexChanged.connect(
+            lambda index: self.style_chosen.emit(self.style_choice.itemData(index))
+        )
+        look.addLayout(self._row(QLabel('Style:'), self.style_choice))
         look.addWidget(self._heading('Text colours'))
         grid = QGridLayout()
         self.swatches = {}
@@ -366,6 +385,14 @@ class SettingsWindow(QWidget):
         outer.addLayout(row)
         self.show_chosen()
         self.adjustSize()
+
+    def set_hud_style(self, name):
+        """Show the global HUD style, saying nothing back."""
+        index = self.style_choice.findData(name)
+        if index >= 0 and index != self.style_choice.currentIndex():
+            self.style_choice.blockSignals(True)
+            self.style_choice.setCurrentIndex(index)
+            self.style_choice.blockSignals(False)
 
     def set_fonts(self, families, chosen):
         """Offer `families` ({family: file name}) and the system font, `chosen` ('' for the system's)

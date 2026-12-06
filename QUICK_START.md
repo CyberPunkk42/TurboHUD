@@ -54,7 +54,9 @@ again simply starts the installed TurboHUD (a newer download offers **Update**).
 3. The panel shows or hides each section; its **General** tab groups (**Ungroup all** below), centres and tints them, its
    **Text** tab sets their text in the middle, text size, line spacing and **Font** (its own, or
    **global**: the **Global font** changes every such section at once; **Add font...** and
-   **Fonts folder...** beside it add your own fonts). It has **Undo**
+   **Fonts folder...** beside it add your own fonts). The General tab's **Style** gives a section
+   its own HUD style (Classic, Broadcast, Cockpit or Minimal), so you can mix them; **Global style**
+   sets every section on global at once. It has **Undo**
    and **Redo**, and says which preset the layout is in (**Preset: 3 Race**). Its **Layouts** window
    keeps five named layouts, each with its own fonts (**Save** / **Load** presets 1 to 5), can load one by itself as a recording,
    spectating, hotlapping, race or special event begins (and starts in the Race one; one you load
@@ -68,7 +70,8 @@ again simply starts the installed TurboHUD (a newer download offers **Update**).
 
 Icon menu, **Settings...**, in four tabs (**Look**, **Colours**, **Sections**, **Race**): colours, **Colour-blind friendly colours**
 (**Off**, **All sections** or **Chosen sections**; never the blue and yellow flags) and **TSU Legacy colours** for
-the car sections' bars, all sections bigger or smaller, the **Font** of every section
+the car sections' bars, the HUD **Style** (Classic, TurboHUD's own look, or the modern Broadcast,
+Cockpit or Minimal), all sections bigger or smaller, the **Font** of every section
 on global (one of the free fonts TurboHUD comes with, such as Bebas Neue or Orbitron, or your own:
 **Add font...** picks a `.ttf` or `.otf` file and uses it at once; **Fonts folder...** opens `customization/fonts`), km/h or mph, a tint behind
 the sections, which standings columns show, the radar (cockpit cameras or every camera, its

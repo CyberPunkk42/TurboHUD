@@ -516,6 +516,11 @@ section, the same sections in the same order, under the headings Timing, Car, Ra
 - **Centre**: **↔** centres the section across the screen it is on, **↕** down it.
 - **Tint**: a light tint behind this section's text while locked; for the track map, its
   dark square.
+- **Style**: this section's own HUD style, or **Global** (the default) to follow the global
+  style (below, and Settings > Look > Style). Mix them as you like: for example the Standings in
+  **Broadcast**, the delta bar in **Cockpit** and Car status and the speed in **Minimal**. The
+  styles are described in section 6. A style with a font of its own draws the section in it,
+  unless the section has its own **Font** (Text tab), and its box is fitted to it at once.
 
 **Text** has its text:
 - **Mid text**: puts the text in the middle of its box instead of at the left. The Race leader,
@@ -543,6 +548,9 @@ section, the same sections in the same order, under the headings Timing, Car, Ra
   **Add font...** copies a font file you choose into the fonts folder and uses it at once;
   **Fonts folder...** opens that folder, so you can paste font files in, and ends move mode so
   its window can be seen. Fonts pasted there are in the font lists the next time move mode starts.
+- **Global style**: the HUD style of every section whose **Style** is global, the same as
+  Settings > Look > Style. **All global** beside it sets every section back to the global style.
+  Both are a step for **Undo**.
 - **Layouts** opens the layouts window beside the panel: the presets, which preset loads
   for each kind of event, layout files and the design screen (see below).
 - The line above the buttons, in electric blue, says which preset the layout is in now, such as **Preset: 3 Race**:
@@ -550,7 +558,7 @@ section, the same sections in the same order, under the headings Timing, Car, Ra
   **(changed)** after it: you have moved on from the preset loaded or saved last (save it again to
   keep the change). **Preset: none**: the layout is in none of them.
 - **Undo** goes back one change to the layout at a time (moving, sizing, showing, groups,
-  centring, matching, fonts, presets); a drag or a run of nudges is one change. **Redo** goes
+  centring, matching, fonts, styles, presets); a drag or a run of nudges is one change. **Redo** goes
   forward again. Colours and options are not in it, and it starts afresh at each start.
 - **Relearn map**: the same as **Relearn this track's map** in the icon's menu.
 - **Lock** ends move mode. **Settings** opens the settings window. **Quit TurboHUD** quits.
@@ -659,6 +667,40 @@ the colour choices, which are only here.
 
 ### Look
 
+**HUD style**
+- **Style:** how every section looks, where its own **Style** in move mode is **Global** (all of
+  them, until you give one its own). It changes how sections are drawn, never what they show:
+  - **Classic**: TurboHUD's own look, outlined text right over the game (the default).
+  - **Broadcast**: like a TV race graphic. Dark navy boxes with square corners, the condensed
+    Barlow Condensed font, a red strip behind a heading row (the Standings' Driver, Gap, Best),
+    bars of separate blocks, a race leader banner with a red block at its left. In the
+    **Standings** a faint line between the rows, your own row lit yellow, and in a race of
+    several classes each driver's class colour as a strip at the left.
+  - **Cockpit**: like a car's dashboard. Rounded dark cards with a thin light edge, the Inter
+    font, rounded pill bars, a dot of the compound's colour for a tire, and banners as rounded
+    pills. The **Delta bar** is a card: your running lap at the left and the delta at the right
+    (in JetBrains Mono), the bar across the middle, and your last and best lap below, in the
+    colours **Current lap** and **My laps** give them. Set to Cockpit, the delta bar's box grows
+    tall enough for the card (a box shorter than about a third of its width shows only the delta
+    and the bar).
+  - **Minimal**: no boxes. The Rajdhani font with a soft shadow, thin line bars, the delta in its
+    colour over a thin line, and a short yellow line under a banner's text. **Car status** has
+    each name at the left and its value at the right in its colour, the thin bar under them and
+    what follows the value (laps, damage, fuel to spare) below at the right. **Speed and pedals**
+    has its rev lights as round dots above the gear (with **Gear and revs** on), the unit in
+    capitals, and thin pedal and steering bars. Its sections keep their **Tint** option.
+
+  A style only changes how a section looks: every section shows what it shows in Classic, with
+  the same options, colours (lap colours, colour-blind friendly and Legacy colours), columns, text
+  sizes, line spacing, groups and presets. **Mid text** on Car status keeps its rows centred as in
+  Classic, in the Minimal look.
+
+  A style draws its box always, in move mode too, so a section's **Tint** does nothing in
+  Broadcast and Cockpit, and such a section is never under a group's tint. The radar, the compass
+  and the blue flag look the same in every style. A section's own **Font** wins over its style's.
+  A layout file you export keeps each section's style (sections on global get the global one), and
+  each preset keeps its sections' styles.
+
 **Text colours**
 - **Text**, **Highlight** and **Outline**: the colours of the text, of the highlighted
   parts (your own row, headings) and of the thin outline that keeps text readable over
@@ -668,8 +710,8 @@ the colour choices, which are only here.
 - **All sections:** **Smaller** and **Bigger** make every section 10% smaller or bigger.
 - **Font:** the global font, for every section whose own **Font** in move mode is global (all
   of them, until you give one its own): **System font** (the usual one), one of the fonts
-  TurboHUD comes with (**BBH Bogle**, **Bebas Neue**, **Bungee**, **Orbitron**, **Oxanium**,
-  **Roboto**, **Teko**: free fonts, always in the list, never in your fonts folder), or a font of
+  TurboHUD comes with (**Barlow Condensed**, **BBH Bogle**, **Bebas Neue**, **Bungee**, **Inter**,
+  **JetBrains Mono**, **Orbitron**, **Oxanium**, **Rajdhani**, **Roboto**, **Teko**: free fonts, always in the list, never in your fonts folder), or a font of
   your own. The move-mode panel's **Global font** is the same setting. **Add font...** opens a file window: choose a font file (`.ttf` or `.otf`) and it is copied
   into the **`customization/fonts`** folder (beside `customization/display_presets`, section 5)
   and used at once; your own file stays where it was. **Fonts folder...** opens that folder, to
