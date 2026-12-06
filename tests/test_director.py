@@ -59,10 +59,10 @@ class DirectorTest(unittest.TestCase):
         for i in range(int(seconds / step) + 1):
             self.director.update(wanted, spectating(self.tsu.on, **state), battles, start + i * step)
 
-    def test_turns_to_the_attacker_of_the_highest_battle(self):
-        battles = FakeBattles(held=[(2, ('Bravo', 'Charlie')), (4, ('Delta', 'Echo'))])
+    def test_turns_to_the_attacker_of_the_nearest_battle(self):
+        battles = FakeBattles(held=[(2, ('Bravo', 'Charlie')), (3, ('Charlie', 'Delta'))])
         self.run_for(5.0, battles)
-        self.assertEqual(self.tsu.on, 'Charlie')  # the car behind, fighting for P2
+        self.assertEqual(self.tsu.on, 'Charlie')  # the car behind, fighting for P2: two places down
         self.assertEqual(self.tsu.pressed, ['right', 'right'])
         self.assertTrue(self.director.keys_known)
 
@@ -104,6 +104,22 @@ class DirectorTest(unittest.TestCase):
         self.run_for(3.0, battles)
         self.assertEqual((self.tsu.on, self.tsu.pressed), ('Echo', ['right']))
 
+    def test_from_the_last_car_round_to_the_leader_in_one_press(self):
+        # The user's AI race on build .98 (2026-12-06): P20 to P1 took 19 presses up instead of one down.
+        self.tsu.on = 'Echo'
+        battles = FakeBattles(held=[(1, ('Bravo', 'Alpha'))])
+        self.run_for(3.0, battles)
+        self.assertEqual((self.tsu.on, self.tsu.pressed), ('Alpha', ['right']))
+
+    def test_a_far_battle_is_neared_a_car_at_a_time(self):
+        cars = tuple(f'Car{i}' for i in range(20))
+        self.tsu.order, self.tsu.on = list(cars), 'Car0'
+        battles = FakeBattles(order=cars, held=[(10, ('Car9', 'Car10'))])  # 10 places away
+        self.run_for(3.0, battles)
+        self.assertEqual((self.tsu.on, self.tsu.pressed), ('Car1', ['right']))  # one car towards it
+        self.run_for(d.SHOT_QUIET * 4 + 4, battles, start=10.0)
+        self.assertEqual(self.tsu.on, 'Car10')  # near enough after a few cars: then the jump
+
     def test_no_back_and_forth_where_tsus_order_differs(self):
         # The user's AI race (2026-12-06): two cars close together in another order in TSU than in TurboHUD's;
         # Up gave one, Down the other, 21 times, and the target was given up.
@@ -126,9 +142,9 @@ class DirectorTest(unittest.TestCase):
         self.tsu.pressed.clear()
         self.run_for(
             5.0, battles, start=14.1
-        )  # Echo to Bravo: back 3 is known; on 2 is not (Echo to Alpha unseen)
+        )  # Echo to Bravo: on 2 round the end (TSU wraps from the last car to the leader), not back 3
         self.assertEqual(self.tsu.on, 'Bravo')
-        self.assertEqual(self.tsu.pressed, ['left', 'left', 'left'])
+        self.assertEqual(self.tsu.pressed, ['right', 'right'])
         battles._held = [(3, ('Charlie', 'Alpha'))]
         self.tsu.pressed.clear()
         self.run_for(5.0, battles, start=40.0)  # Bravo to Alpha: back one, known from the presses
