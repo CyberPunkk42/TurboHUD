@@ -30,6 +30,7 @@ from turbohud.core.hud import (
     font_of_box,
     font_scale,
     is_text_section,
+    kept_box,
     more_lap_rows_place,
     players_section,
     sector_bar_place,
@@ -2697,6 +2698,11 @@ def run(args, folder):
         saved = settings.sections.get(name)
         if window.own_font == settings.font_size and saved is not None and saved.font is None:
             window.own_font = None  # dragged back to the global size: it follows it again
+        fit = getattr(window, 'rows_fit', None)
+        if fit is not None:
+            # A box fitted to the race's rows keeps the height given by hand until the rows' number changes: it
+            # went back at once (fit_standings_rows took it for a height set elsewhere).
+            window.rows_fit = (fit[0], window.placement()[3])
         save()
         show_fonts()
         log.info('section %s resized by hand: text size %s', name, window.own_font or 'global')
@@ -2709,7 +2715,9 @@ def run(args, folder):
             pending = mover.pending.get(name)
             if box is None or (pending is not None and now < pending[1]):
                 continue
-            right = text_box(window.laid, box, window.font, window.measure, window.ink)
+            right = kept_box(
+                window.laid, getattr(window, 'rows_fit', None), box, window.font, window.measure, window.ink
+            )
             off = max(abs(a - b) for a, b in zip(box[2:], right[2:]))
             # Once per size: a desktop that keeps a box a pixel or two off is left alone.
             if off > 1 and refits.get(name) != tuple(box[2:]):
