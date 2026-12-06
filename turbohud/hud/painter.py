@@ -28,6 +28,7 @@ from turbohud.core.hud import (
     FLAG_WIDTH,
     GAUGE_STROKE,
     LAP_LABEL,
+    LEADER_BADGE,
     MARGIN,
     TYRE_WIDTH,
     before_right,
@@ -1490,6 +1491,31 @@ def draw_bar(painter, box, parts, theme, accent, revs=None, pedals=(None, None))
                         2,
                     )
     painter.restore()
+
+
+LEADER_TITLE = (159, 184, 216)  # the Broadcast leader banner's title: the concept's pale blue
+
+
+def draw_leader_text(painter, box, rows, height, theme):
+    """The Broadcast leader banner's texts (hud.LeaderBox `box`) in a box `height` tall: P1 in the middle of
+    its block, then the title (rows[0]) small and the name (rows[1]) under it, in capitals, from the left,
+    the pair in the middle of the height."""
+    down = (height - box.height) / 2
+    white = QColor(theme.text_color)
+    badge_baseline = height / 2 + cap_height(box.badge_size) / 2
+    _centred_text(painter, LEADER_BADGE, box.badge_size, 0, box.block, badge_baseline, white, CLEAR)
+    title, name = (rows[0].text, rows[1].text) if len(rows) > 1 else ('', rows[0].text if rows else '')
+    if title:
+        outlined_text(
+            painter,
+            box.text_left,
+            down + box.title_baseline,
+            title.upper(),
+            box.title_size,
+            QColor(*LEADER_TITLE),
+            CLEAR,
+        )
+    outlined_text(painter, box.text_left, down + box.name_baseline, name.upper(), box.name_size, white, CLEAR)
 
 
 RING_SWEEP = 270  # the Cockpit dial's ring, in degrees: open at the bottom

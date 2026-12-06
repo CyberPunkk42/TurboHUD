@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Race leader banner as in the concepts (`feature/leader-banner-styles`): in Broadcast a block of the
+  accent at the left with P1 in it, then NEW RACE LEADER (RACE WINNER) small in the concept's pale blue over the
+  name in capitals, the slab ending after the name (the winner's whole, the checkered flag at its end); geometry
+  `hud.leader_box`, drawing `painter.draw_leader_text`. In Minimal the title small in the accent over the name, in two
+  rows (`styles._leader_rows`). Cockpit keeps its pill. Move mode's 🏁 preview works on the title in capitals too.
+  Guide and RESUME updated. Tests: the two rows in both layouts, the box and its text size, the P1 block and no slab
+  past a short name, the winner drawn; rendered for a new leader and a winner in the four styles.
 - 2026-12-06: Minimal delta with LAST and BEST (`feature/minimal-delta`), from the Minimal concept: set to Minimal,
   the Delta bar's box grows (`styles.card_height` per style, `CARD_STYLES`) and shows the delta big in its colour, the
   thin line under it, and LAST and BEST with their times in My laps' colours side by side below

@@ -23,6 +23,7 @@ from turbohud.core.hud import (
     GAUGES_LAYOUT,
     GAUGES_STACKED,
     LAP_SLOT,
+    LEADER_LAYOUT,
     RING_LAYOUT,
     SPEED_ROW_LAYOUT,
     Row,
@@ -173,7 +174,12 @@ BROADCAST_BAR = BAR_LAYOUT  # the speed as the bottom bar: lap, delta, gear and 
 
 COCKPIT_RING = RING_LAYOUT  # the speed as a dial: the gear in a ring of the revs, the speed under it
 
+BROADCAST_LEADER = LEADER_LAYOUT  # the leader banner: P1 in a block, the title small over the name
+MINIMAL_LEADER = 'minimal-leader'  # the leader banner: the title small in the accent over the name
+
 LAYOUTS = {
+    ('broadcast', 'leader'): BROADCAST_LEADER,
+    ('minimal', 'leader'): MINIMAL_LEADER,
     ('broadcast', 'speed'): BROADCAST_BAR,
     ('broadcast', 'fastest'): BROADCAST_FASTEST,
     ('minimal', 'carstatus'): MINIMAL_STATUS,
@@ -205,6 +211,8 @@ def laid_out_rows(rows, layout):
         return _speed_rows(rows)
     if layout in GAUGE_LAYOUTS:
         return [_gauge_row(row) for row in rows]
+    if layout in (BROADCAST_LEADER, MINIMAL_LEADER):
+        return [laid for row in rows for laid in _leader_rows(row)]
     if layout == BROADCAST_FASTEST:
         return [_title_row(row) for row in rows]
     return list(rows)
@@ -217,6 +225,19 @@ def _title_row(row):
     if not dash:
         return row
     return replace(row, text=f'{title.upper()}{TITLE_GAP}{name}', centred=False)
+
+
+def _leader_rows(row):
+    """The leader banner's row in two (BROADCAST_LEADER, MINIMAL_LEADER): 'New Race Leader  -  Name' ->
+    the title small in capitals in the accent, then the name in capitals at the banner's size, both in the
+    middle (Broadcast draws them from the left, after its P1 block). A row without the dash stays."""
+    title, dash, name = row.text.partition('  -  ')
+    if not dash:
+        return [row]
+    return [
+        Row(title.upper(), 'small', 'accent', centred=True),
+        replace(row, text=name.upper(), centred=True),
+    ]
 
 
 def title_of(row):
