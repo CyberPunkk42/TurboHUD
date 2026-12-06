@@ -6,7 +6,7 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
-- 2026-12-07: Auto director (asked for by the user: an AI race left running and watched without anyone at the helm,
+- 2026-12-06: Auto director (asked for by the user: an AI race left running and watched without anyone at the helm,
   the Race Director mode's next part): an option in the Race tab, off by default, Windows only. While spectating,
   TurboHUD turns TSU's camera to the highest battle that has lasted 2 s (its attacker; `Battles.held`), else through
   the field from the leader, 20 s each, every shot at least 12 s, by pressing TSU's keys for the next and previous
@@ -17,7 +17,7 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   the shorter way, a shot's least, by hand, the safety checks), the setting, the arrow keys' input. Not yet seen live.
   Switched on and off also under Options in the icon's menu and by Ctrl+Shift+D (the user: a key for every system;
   Windows and Mac hotkeys, a Hyprland bind, `--director` on the command line), which widens Hyprland's keys to 9.
-- 2026-12-07: Keep the watched driver shown (asked for by the user: with the Standings off, as when streaming, the
+- 2026-12-06: Keep the watched driver shown (asked for by the user: with the Standings off, as when streaming, the
   watched driver's name was gone after a few seconds): an option in Settings > Sections, on by default. The Watched
   driver banner stays at full strength for as long as the camera follows the driver and fades out once it turns away
   (to no driver, or to another, then named as before, after the hold or at once); turned back before the fade ends,

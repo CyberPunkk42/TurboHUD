@@ -562,7 +562,7 @@ counts as TSU), since the key goes to the window in front. Windows' `SendInput` 
 event; shown again later is the player's choice, left so; still shown after 3 s (Space bound to something
 else) means no press again this session. Linux and the Mac have no `press_space` yet, and no option.
 
-**Auto director** (since 2026-12-07, `core/director.py`, Windows only, off by default): while spectating, the
+**Auto director** (since 2026-12-06, `core/director.py`, Windows only, off by default): while spectating, the
 camera is turned to the battles with TSU's keys for the next and previous car (`Native.press_key`, the arrow
 keys by scan code as extended keys). The target: `Battles.held()` (every battle that has lasted
 `BATTLE_HOLD`, banner or not; the director keeps `Battles` updated while on, even with the Battle section

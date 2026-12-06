@@ -1,4 +1,4 @@
-"""The auto director (turbohud.core.director, asked for by the user on 2026-12-07): while spectating, TSU's
+"""The auto director (turbohud.core.director, asked for by the user on 2026-12-06): while spectating, TSU's
 camera turned to the battles with its own keys, learned from what the camera does."""
 
 import json

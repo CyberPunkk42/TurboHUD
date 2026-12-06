@@ -206,7 +206,7 @@ class Settings:
     # for by a player on 2026-12-06); off: after the camera stayed a second on it, fading in.
     watched_at_once: bool = False
     # The Watched driver banner stays for as long as the camera follows that driver (asked for by the user on
-    # 2026-12-07, for streams without the Standings); off: a few seconds, as the other banners.
+    # 2026-12-06, for streams without the Standings); off: a few seconds, as the other banners.
     watched_stays: bool = True
     # Car status in the Cockpit style: its gauges one under another in their panel (asked for by the user
     # on 2026-12-06); off: side by side.
@@ -221,7 +221,7 @@ class Settings:
     # asked for by the user on 2026-12-06). On by default: TurboHUD shows the same; Space shows it again.
     hide_tsu_hud: bool = True
     # While spectating, TurboHUD turns TSU's camera to the battles with TSU's keys for the next and previous car
-    # (core.director, asked for by the user on 2026-12-07); off at first.
+    # (core.director, asked for by the user on 2026-12-06); off at first.
     auto_director: bool = False
     # The HUD draws nothing while another program than TSU or TurboHUD is in front, as after Alt+Tab
     # (asked for by the user on 2026-12-06; core.front). Its default by system: hide_behind_default.

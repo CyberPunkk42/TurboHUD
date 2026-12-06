@@ -15,7 +15,7 @@ starts afresh, so the driver is named again.
 like TSU's replay"): the banner names a driver at the first read the camera follows it, at full
 strength with no fade in; it still fades out at the end.
 
-**Keep the watched driver shown** (an option, on by default, asked for by the user on 2026-12-07: with the
+**Keep the watched driver shown** (an option, on by default, asked for by the user on 2026-12-06: with the
 Standings off, as when streaming, the name was gone after a few seconds): the banner stays for as long as
 the camera follows that driver, and fades out only once it turns away (to no driver, or to another, who is
 then named as above). Back on a driver before the fade ends, the banner comes back up from where it was."""

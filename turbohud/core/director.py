@@ -1,4 +1,4 @@
-"""The auto director, the Race Director mode's fourth part (asked for by the user on 2026-12-07: an AI race
+"""The auto director, the Race Director mode's fourth part (asked for by the user on 2026-12-06: an AI race
 left running, watched without anyone at the helm): while spectating, TurboHUD turns TSU's camera to the
 battles by pressing TSU's own keys for the next and previous car, as the spectator would.
 

@@ -439,7 +439,7 @@ class HyprlandShortcutTests(unittest.TestCase):
         )
         commands = {b['key']: b['arg'] for b in keymap.ours()}
         self.assertTrue(commands['L'].endswith('--toggle'))
-        self.assertTrue(commands['D'].endswith('--director'))  # the auto director (2026-12-07)
+        self.assertTrue(commands['D'].endswith('--director'))  # the auto director (2026-12-06)
         self.assertTrue(commands['2'].endswith('--preset 2'))
         self.assertTrue(commands['S'].endswith('--standings'))
         self.assertIn('launch_turbohud.py', commands['Q'])  # from the source folder
