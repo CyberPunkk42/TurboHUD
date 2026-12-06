@@ -209,6 +209,28 @@ class LayoutTests(unittest.TestCase):
                 self.assertLess(box[3], full[3], style)  # shorter: fitted to the one row
                 self.assertEqual(box[:3], (5, 7, full[2] + 100), style)  # its corner and added width kept
 
+    def test_move_modes_check_keeps_a_rows_fitted_box_as_resized(self):
+        # Reported for the Mac on 2026-12-07: a section resized in move mode went back to its size a moment later.
+        # The check measured a box fitted to the race's rows by its 20 samples and put it back to their height.
+        from turbohud.core.hud import first_rows, kept_box, text_box
+
+        def measure(text, size):
+            return len(text) * size * 0.6
+
+        def ink(text, size):
+            return size * 0.75, size * 0.2
+
+        for name in ('laptimes', 'players'):
+            laid = self.section(name)
+            rows = max(len(laid.samples[0]) - 3, 1)
+            fitted = text_box(first_rows(laid, rows), (0, 0, 0, 0), 20, measure, ink)
+            wider = (fitted[0], fitted[1], fitted[2] + 60, fitted[3])  # room added at its edge
+            kept = kept_box(laid, (rows, fitted[3]), wider, 20, measure, ink)
+            self.assertEqual(kept[3], fitted[3], name)  # the height the race's rows give it
+            if not laid.snug:  # the Standings end at their last column, whatever room is added
+                self.assertEqual(kept, wider, name)
+            self.assertGreater(kept_box(laid, None, wider, 20, measure, ink)[3], wider[3], name)  # as it was
+
     def test_a_nearby_cars_box_is_as_tall_as_its_cars(self):
         # Reported by the user on 2026-12-06: the box stayed as it was with fewer cars ahead or behind, and with
         # the short list (the leader, the car ahead, you, the car behind).

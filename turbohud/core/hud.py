@@ -991,6 +991,15 @@ def first_rows(section, count):
     return replace(section, samples=tuple(rows[:count] for rows in section.samples))
 
 
+def kept_box(section, rows_fit, place, font, measure, ink):
+    """Move mode's check of a text section's box at `place` (app.keep_text_boxes): as large as its text needs,
+    any room added kept. A box fitted to the race's rows (`rows_fit`: their number, or None) is measured by those
+    rows, as its drag is: by its 20 samples it went back to their height after every resize (reported for the Mac
+    on 2026-12-07)."""
+    laid = first_rows(section, rows_fit[0]) if rows_fit else section
+    return text_box(laid, place, font, measure, ink)
+
+
 def players_section(section, short):
     """Nearby cars made for its short list (`short`: the leader, the car ahead, you and the car
     behind, asked for by players on 2026-11-15), so its box is 4 rows tall, or as it is."""

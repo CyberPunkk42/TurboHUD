@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-07: Resizing the Standings or Nearby cars in move mode no longer snaps back (reported by the Mac tester: most
+  sections went back to their width and height after a resize). Two causes found, on every system, for the boxes
+  fitted to the race's rows: move mode's check every quarter second measured them by their 20 sample rows and put
+  their height back (`hud.kept_box` now measures by the race's rows, as the drag does), and the row fit took a height
+  given by hand for one set elsewhere and fitted it again (kept now until the rows' number changes). Test: the check
+  keeps such a box as resized. Not found: a cause for the other sections on the Mac; their log is asked for.
 - 2026-12-06: Nearby cars' box as tall as its cars (reported by the user: it did not follow the cars there were,
   in the full view nor in the short list). It was made once for its samples (the most it can show); now it is
   refitted to the rows a race gives it, as the Standings' are (`ROW_FITTED`, `fit_standings_rows`): shorter with no
