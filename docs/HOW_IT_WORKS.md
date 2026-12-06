@@ -512,7 +512,8 @@ to install itself (`turbohud/core/install.py`, the window in `overlay/install_wi
 own folder (the Mac: `TurboHUD.app`, with `ditto`) to `%LOCALAPPDATA%\Programs\TurboHUD`,
 `~/.local/share/TurboHUD` or Applications, beside it first and renamed into place once whole, keeping the
 player's files in the old `customization/`; adds a Start menu shortcut (through PowerShell) or an app-menu
-entry; and, if asked, a start at login (the user's Run key, an XDG autostart entry, a LaunchAgent). Then it
+entry; and, if asked, a start at login (the user's Run key, an XDG autostart entry, a LaunchAgent), whose
+command carries `--login` (`install.LOGIN_FLAG`). Then it
 quits and starts the installed copy, once its single-instance lock is let go (with the environment from
 before PyInstaller, `system_env`). On Windows it is also listed in Settings > Apps (the user's own
 `Uninstall\TurboHUD` key, no administrator rights), whose Uninstall runs `TurboHUD.exe --uninstall`.
@@ -525,6 +526,16 @@ When the installed TurboHUD (asked with `--version`) is the same version or newe
 (`install.runs_installed_instead`), the download offers nothing and starts that one instead; `--install`
 still opens the window. Closing the window counts as Run from here, but **Don't ask again** is saved only
 with that button, so a closed window asks again at the next start.
+
+**Start TSU with TurboHUD** (since 2026-12-06, `core/start_game.py`): one click for both, as some players'
+copies did with a batch file. An option (`Settings.start_tsu`), not a second shortcut, so the launcher
+players already use does it on every system (the Mac has no launcher of its own). On a start by hand, with
+TSU read live (`app.wants_tsu_started`: not with `--login`, the start at login, nor `--seconds`), TurboHUD
+asks Steam to start the game as its Play button does: Windows and Linux open `steam://rungameid/1478340`;
+the Mac runs CrossOver's `wine --bottle <bottle> steam.exe steam://rungameid/1478340`, the bottle being the
+one whose Steam has TSU (its `appmanifest_1478340.acf` or library folders). TurboHUD then quits when the
+game has gone (`GameWatch`, as Quit with TSU). Nothing of Steam's or the game's settings is touched; a
+game already running is only brought forward by Steam.
 
 PyInstaller builds only for the system it runs on. Releases on GitHub (since 2026-12-05) come
 from the GitHub Actions workflow (`.github/workflows/build.yml`): a tag `vYYYY.MM.DD[.N]` on `main`,
@@ -611,6 +622,7 @@ turbohud/
                         the drawn texts) and, with TURBOHUD_TRACE_MEMORY=1, where Python's grew
     system_env.py       the environment for system programs TurboHUD starts (TSU, hyprctl)
     install.py          installing the built app, its launcher and start at login, uninstalling
+    start_game.py       Start TSU with TurboHUD: asks Steam to start the game (the Mac: the bottle's Steam)
   tsu/                  the game
     probe.py            Linux: the memory probe (started with TSU by the launch option)
     client.py           the race in a background thread; Linux: talks to the probe
@@ -637,7 +649,8 @@ turbohud/
     layouts_window.py   presets (named, the one in use), Load by itself, layout files and the
                         design screen, opened from the move-mode panel
     class_sheet.py      the list of car classes, opened from the settings
-    install_window.py   the install window: menu entry, start at login, the Steam launch option
+    install_window.py   the install window: menu entry, Start TSU with TurboHUD, start at login, the Steam
+                        launch option
     windows.py          Win32: RegisterHotKey, focus hand-back
     macos.py            Cocoa: window level above Fullscreen, all Spaces; Carbon hotkeys
     linux.py            Linux: Hyprland or XWayland; shortcuts on Hyprland only

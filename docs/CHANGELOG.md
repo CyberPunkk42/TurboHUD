@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: `docs/HOW_IT_WORKS.md` for Start TSU with TurboHUD (`docs/start-tsu`, asked for by the user): how it
+  starts the game on each system, when it does not, the `--login` mark of the start at login, and
+  `core/start_game.py` in the code layout.
 - 2026-12-06: Start TSU with TurboHUD (`feature/play-shortcut`, asked for by the user: some players' copies started both
   from a batch file). An option, not a second shortcut, so it works the same on all three systems (the Mac has no
   launcher of its own): starting TurboHUD by hand asks Steam to start TSU (`core.start_game`: `steam://rungameid/1478340`
