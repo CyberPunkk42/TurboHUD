@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Start TSU with TurboHUD no longer asks Steam to start TSU when it already runs (reported by the user:
+  TurboHUD closed and started again during a session started TSU again). TurboHUD first looks for TSU's program
+  (`start_game.tsu_running`: TSU.exe on Windows, Wine's TSU.exe on the Mac through `ps`, TSU.x64 on Linux); found, it
+  says so in the log and still quits with the game; where it cannot tell, it asks Steam as before. Tests: each system,
+  the unknown case; on the PC it found the running TSU. Not yet tried by starting TurboHUD over a running TSU.
 - 2026-12-06: Auto director (asked for by the user: an AI race left running and watched without anyone at the helm,
   the Race Director mode's next part): an option in the Race tab, off by default, Windows only. While spectating,
   TurboHUD turns TSU's camera to the highest battle that has lasted 2 s (its attacker; `Battles.held`), else through

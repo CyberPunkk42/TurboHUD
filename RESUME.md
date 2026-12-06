@@ -108,6 +108,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   with tire wear that each car's ring empties as its tires wear and fills after a stop.
 - Build 2026.12.06.94 (boxes fitted to the race's rows, the smooth Cockpit dial, Tint strength): the user found no
   issue; its log showed the same speed and memory as before (`docs/CHANGELOG.md`, 2026-12-06).
+- **Start TSU with TurboHUD over a running TSU** (2026-12-06, `fix/start-tsu-when-running`): with TSU running,
+  quit TurboHUD and start it again: the log says `start TSU: TSU is already running`, Steam is not asked.
 - **Start TSU with TurboHUD** (2026-12-06): works on Windows (test build 2026.12.05.90): the install window,
   TSU started through Steam from its last step and from the Start menu, TurboHUD quit 10 s after TSU
   closed. Left: the Mac (CrossOver bottle's Steam): ask the Mac tester.

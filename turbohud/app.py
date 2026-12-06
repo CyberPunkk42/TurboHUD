@@ -903,11 +903,16 @@ def run(args, folder):
             return 0
 
     live = start_live_race()
-    from turbohud.core.start_game import start_tsu
+    from turbohud.core.start_game import start_tsu, tsu_running
 
-    started_tsu = wants_tsu_started(args, settings, live) and start_tsu(
-        install.system(), lambda link: QDesktopServices.openUrl(QUrl(link))
-    )
+    started_tsu = False  # TSU and TurboHUD go together this session (Start TSU with TurboHUD): quit with it
+    if wants_tsu_started(args, settings, live):
+        if tsu_running(install.system()):
+            # Started again while TSU runs (the user, 2026-12-06: Steam was asked to start it a second time).
+            log.info('start TSU: TSU is already running')
+            started_tsu = True
+        else:
+            started_tsu = start_tsu(install.system(), lambda link: QDesktopServices.openUrl(QUrl(link)))
     pad = None
     track_map = None  # the live race's TrackMap, for Relearn
     from turbohud.core.race import SessionPresets, StandingsRoom
