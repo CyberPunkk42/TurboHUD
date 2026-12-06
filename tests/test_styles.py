@@ -148,6 +148,23 @@ class LayoutTests(unittest.TestCase):
         self.assertFalse(lap_in_standings(standings(styles.MINIMAL_LIST, wanted=False)))  # Standings off
         self.assertFalse(lap_in_standings({}))
 
+    def test_a_cockpit_car_status_box_is_its_panel_of_gauges_its_corner_kept(self):
+        from turbohud.core.hud import GAUGES_STACKED, text_box
+
+        def measure(text, size):
+            return len(text) * size * 0.6
+
+        def ink(text, size):
+            return size * 0.75, size * 0.2
+
+        for stacked in (False, True):
+            layout = styles.layout_of('cockpit', 'carstatus', stacked=stacked)
+            section = styles.laid_out(self.section('carstatus'), layout)
+            self.assertEqual(section.layout == GAUGES_STACKED, stacked)
+            fitted = text_box(section, (0, 0, 0, 0), 15, measure, ink)
+            wide = text_box(section, (3441, 239, 2000, 600), 15, measure, ink, True, True)
+            self.assertEqual(wide, (3441, 239, *fitted[2:]))  # no room left over, nothing moved
+
     def test_which_sections_a_style_lays_out(self):
         self.assertEqual(styles.layout_of('minimal', 'carstatus'), styles.MINIMAL_STATUS)
         self.assertEqual(styles.layout_of('minimal', 'speed'), styles.MINIMAL_SPEED)

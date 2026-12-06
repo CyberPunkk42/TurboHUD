@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: The Cockpit Car status box exactly as large as its panel of gauges (`fix/gauges-box`, reported by the user:
+  the panel smaller than its box, as the banners were): `hud.text_box` gives `GAUGE_LAYOUTS` the panel's size, its top
+  left corner kept (the panel is drawn from there), so a saved box shrinks to it at the next start. Guide updated. Test:
+  a wide box, side by side and stacked.
 - 2026-12-06: The styled Standings finished (`feature/style-details`): the lap and the time left on their top line in
   Broadcast, Cockpit and Minimal, as in the concepts (`styles.LIST_LAYOUTS`, `styles.list_with_lap`), Race progress
   empty meanwhile (`app.lap_in_standings`, asked for by the user); positions taken out of the text into `Row.badge`

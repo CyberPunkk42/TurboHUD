@@ -1891,6 +1891,10 @@ def text_box(section, place, font, measure, ink, keep_width=True, keep_height=No
         if width and height:
             x, y = round(x + (width - needed) / 2), round(y + (height - tall) / 2)
         return x, y, needed, tall
+    if section.layout in GAUGE_LAYOUTS:
+        # The Cockpit Car status, one panel drawn from the top left: the box exactly as large as it, its
+        # corner kept (reported by the user on 2026-12-06: the panel smaller than its box, as the banners were).
+        return x, y, needed, tall
     return x, y, max(width, needed) if keep_width else needed, max(height, tall) if keep_height else tall
 
 
