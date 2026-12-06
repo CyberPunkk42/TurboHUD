@@ -293,10 +293,10 @@ class LoginTests(unittest.TestCase):
             self.assertFalse(install.starts_at_login(where))
             self.assertTrue(install.set_start_at_login(where, True))
             self.assertTrue(install.starts_at_login(where))
-            self.assertIn(f'Exec={install.exec_quoted(where.program)}\n', where.autostart.read_text())
+            self.assertIn(f'Exec={install.exec_quoted(where.program)} --login\n', where.autostart.read_text())
             self.assertTrue(install.set_start_at_login(where, True, program='/elsewhere/TurboHUD'))
             elsewhere = install.exec_quoted(Path('/elsewhere/TurboHUD'))  # as written on this system
-            self.assertIn(f'Exec={elsewhere}\n', where.autostart.read_text())  # the copy running
+            self.assertIn(f'Exec={elsewhere} --login\n', where.autostart.read_text())  # the copy running
             self.assertTrue(install.set_start_at_login(where, False))
             self.assertFalse(install.starts_at_login(where))
 
@@ -304,7 +304,7 @@ class LoginTests(unittest.TestCase):
         where = install.places('win32', environ={'LOCALAPPDATA': 'L', 'APPDATA': 'R'}, home='h')
         registry = FakeRegistry()
         self.assertTrue(install.set_start_at_login(where, True, registry=registry))
-        self.assertEqual(registry.values, {'TurboHUD': f'"{where.program}"'})
+        self.assertEqual(registry.values, {'TurboHUD': f'"{where.program}" --login'})
         self.assertTrue(install.starts_at_login(where, registry))
         install.set_start_at_login(where, False, registry=registry)
         self.assertEqual(registry.values, {})
@@ -317,7 +317,7 @@ class LoginTests(unittest.TestCase):
             app = str(
                 Path('/Applications/TurboHUD.app')
             )  # as this system writes it (tests run on Windows too)
-            self.assertEqual(agent['ProgramArguments'], ['/usr/bin/open', '-a', app])
+            self.assertEqual(agent['ProgramArguments'], ['/usr/bin/open', '-a', app, '--args', '--login'])
             self.assertTrue(agent['RunAtLoad'])
             self.assertEqual(agent['Label'], 'local.turbohud.TurboHUD')
 

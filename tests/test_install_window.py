@@ -341,13 +341,25 @@ class InstallWindowTests(unittest.TestCase):
             self.assertFalse(window.choice().install)
             self.assertTrue(window.choice().ask_again)  # the tick is kept only with Run from here
 
+    def test_start_tsu_is_ticked_with_its_note_and_the_window_no_taller_than_its_texts(self):
+        where = places(Path('/home/u'), 'windows')
+        window = self.window(where)
+        self.assertTrue(window.start_tsu_box.isChecked())
+        self.assertTrue(window.choice().start_tsu)
+        window.start_tsu_box.setChecked(False)
+        self.assertFalse(window.choice().start_tsu)
+        window.fit_height()
+        # Sized from the texts wrapped at its width: no gap under each (seen on 2026-12-06).
+        self.assertEqual(window.height(), window.layout().totalHeightForWidth(window.width()))
+
 
 def fake_window(choice):
     """An install window that is never shown and gives `choice`."""
 
     class Window:
-        def __init__(self, *args, installer=None):
+        def __init__(self, *args, installer=None, **kwargs):
             self.args = args
+            self.kwargs = kwargs
             self.installer = installer
             self.program = None
 

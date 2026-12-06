@@ -211,6 +211,9 @@ class Settings:
     yellow_flags: bool = True  # the yellow flag section and the yellow rings on the track map
     # TurboHUD quits once TSU has quit (asked for by drivers, 2026-11-28); off: it keeps running.
     quit_with_tsu: bool = False
+    # TurboHUD asks Steam to start TSU when it starts, and quits when TSU has quit (core.start_game;
+    # asked for by the user on 2026-12-06). Off by default; the installer's box is ticked.
+    start_tsu: bool = False
     # The HUD draws nothing while another program than TSU or TurboHUD is in front, as after Alt+Tab
     # (asked for by the user on 2026-12-06; core.front). Its default by system: hide_behind_default.
     hide_behind: bool = field(default_factory=hide_behind_default)
@@ -556,6 +559,7 @@ def load_settings(path):
         gear=data.get('gear') is not False,
         steering=data.get('steering') is True,
         quit_with_tsu=data.get('quit_with_tsu') is True,
+        start_tsu=data.get('start_tsu') is True,
         hide_behind=data['hide_behind']
         if isinstance(data.get('hide_behind'), bool)
         else hide_behind_default(),
@@ -619,6 +623,7 @@ def save_settings(path, settings):
         'gear': settings.gear,
         'steering': settings.steering,
         'quit_with_tsu': settings.quit_with_tsu,
+        'start_tsu': settings.start_tsu,
         'hide_behind': settings.hide_behind,
         'ask_install': settings.ask_install,
         'start_message': settings.start_message,

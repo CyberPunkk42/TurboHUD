@@ -100,6 +100,7 @@ COMPASS_SUN_LABEL = 'Compass north from the sun'  # the option, in the settings 
 WATCHED_AT_ONCE_LABEL = 'Show the watched driver at once'  # the option, in the settings window
 GAUGES_STACKED_LABEL = 'Car status gauges one under another'  # the option, in the settings window
 QUIT_WITH_TSU_LABEL = 'Quit TurboHUD when TSU quits'  # the option, in the settings window's Race tab
+START_TSU_LABEL = 'Start TSU with TurboHUD'  # the option, in the settings window's Race tab and the installer
 START_MESSAGE_LABEL = 'Say when TurboHUD starts'  # the option, in the settings window's Race tab
 HIDE_BEHIND_LABEL = 'Hide the HUD when TSU is not in front'  # the option, in the settings window's Race tab
 START_AT_LOGIN_LABEL = 'Start TurboHUD when I log in'  # the option, in the settings window's Race tab
@@ -333,6 +334,15 @@ def asset_path(name, bundle=None):
     return Path(bundle or Path(__file__).resolve().parents[1]) / 'assets' / name
 
 
+def wants_tsu_started(args, settings, live):
+    """Whether TurboHUD asks Steam to start TSU now (Start TSU with TurboHUD): the option on, TSU read
+    live here, and started by the player, not at login (install.LOGIN_FLAG) nor for a test."""
+    login = getattr(args, 'login', False)
+    return bool(
+        settings.start_tsu and live is not None and not login and getattr(args, 'seconds', None) is None
+    )
+
+
 def parse_args(argv):
     parser = argparse.ArgumentParser(
         prog='TurboHUD', description='A HUD overlay for Turbo Sliders Unlimited.'
@@ -376,6 +386,8 @@ def parse_args(argv):
         help='uninstall the installed TurboHUD, after asking (quits a running one first)',
     )
     parser.add_argument('--seconds', type=float, help='quit after this many seconds (for tests)')
+    # Given by the start at login (core.install.LOGIN_FLAG): Start TSU with TurboHUD waits for a start by hand.
+    parser.add_argument('--login', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     if args.seconds is not None and args.seconds <= 0:
         parser.error('--seconds must be positive')
@@ -685,19 +697,32 @@ def ask_and_install(settings, settings_path, native, icon, where, bundle, window
             log.warning('install: not listed in Settings > Apps')
         if choice.launcher and not install.add_launcher(where):
             log.warning('install: no launcher made at %s', where.launcher)
-        if choice.login != install.starts_at_login(where) and not install.set_start_at_login(
+        # Written again when on: an entry from before carries no LOGIN_FLAG, and TSU would start at login.
+        if (choice.login or install.starts_at_login(where)) and not install.set_start_at_login(
             where, choice.login
         ):
             log.warning('install: start at login not changed')
         return where.program
 
     window = window_class(
-        __version__, bundle, where, installed, option, install.starts_at_login(where), installer=do_install
+        __version__,
+        bundle,
+        where,
+        installed,
+        option,
+        install.starts_at_login(where),
+        installer=do_install,
+        # Ticked for a first install, so every player sees it; an update shows what they chose.
+        start_tsu=settings.start_tsu or not installed,
     )
     window.setWindowIcon(icon)
     window.show_centred(native)
     on_top(window, native).exec()
     choice = window.choice()
+    if choice.install and choice.start_tsu != settings.start_tsu:
+        settings = replace(settings, start_tsu=choice.start_tsu)
+        save_settings(settings_path, settings)
+        log.info('install: start TSU with TurboHUD %s', 'on' if choice.start_tsu else 'off')
     if not choice.install:
         log.info('install: run from %s%s', bundle, '' if choice.ask_again else ", don't ask again")
         if choice.ask_again != settings.ask_install:
@@ -855,6 +880,11 @@ def run(args, folder):
             return program  # main() starts it once this one has let go of its lock
 
     live = start_live_race()
+    from turbohud.core.start_game import start_tsu
+
+    started_tsu = wants_tsu_started(args, settings, live) and start_tsu(
+        install.system(), lambda link: QDesktopServices.openUrl(QUrl(link))
+    )
     pad = None
     track_map = None  # the live race's TrackMap, for Relearn
     from turbohud.core.race import SessionPresets, StandingsRoom
@@ -1615,6 +1645,17 @@ def run(args, folder):
         if live is not None:  # TurboHUD reads TSU here, so it knows when the game quits
             listed.append(
                 (
+                    'start_tsu',
+                    START_TSU_LABEL,
+                    settings.start_tsu,
+                    (
+                        'Starting TurboHUD also starts TSU through Steam, and TurboHUD quits when you close'
+                        ' the game; not when TurboHUD starts at login'
+                    ),
+                )
+            )
+            listed.append(
+                (
                     'quit_with_tsu',
                     QUIT_WITH_TSU_LABEL,
                     settings.quit_with_tsu,
@@ -1668,6 +1709,16 @@ def run(args, folder):
         show_option('hide_behind', on)
         save()
         log.info('hide the HUD when TSU is not in front %s', 'on' if on else 'off')
+
+    def set_start_tsu(on):
+        nonlocal settings
+        settings = replace(settings, start_tsu=on)
+        show_option('start_tsu', on)
+        if on and bundle is not None and where is not None and install.starts_at_login(where):
+            # An entry from before carries no LOGIN_FLAG: written again, so TSU does not start at login.
+            install.set_start_at_login(where, True, program=sys.executable)
+        save()
+        log.info('start TSU with TurboHUD %s', 'on' if on else 'off')
 
     def set_quit_with_tsu(on):
         nonlocal settings
@@ -2166,6 +2217,7 @@ def run(args, folder):
                 'watched_at_once': set_watched_at_once,
                 'gauges_stacked': set_gauges_stacked,
                 'quit_with_tsu': set_quit_with_tsu,
+                'start_tsu': set_start_tsu,
                 'hide_behind': set_hide_behind,
                 'start_message': set_start_message,
                 'start_at_login': set_start_at_login,
@@ -3249,8 +3301,11 @@ def run(args, folder):
         racing, fresh = False, True
         if live is not None:
             snapshot = live.snapshot()
-            if game_watch.gone(snapshot.status, time.monotonic()) and settings.quit_with_tsu:
-                log.info('TSU has quit: TurboHUD quits with it (Quit with TSU)')
+            if game_watch.gone(snapshot.status, time.monotonic()) and (settings.quit_with_tsu or started_tsu):
+                log.info(
+                    'TSU has quit: TurboHUD quits with it (%s)',
+                    'Quit with TSU' if settings.quit_with_tsu else 'Start TSU with TurboHUD',
+                )
                 app.quit()
                 return
             racing = snapshot.status == RACING
@@ -3395,6 +3450,8 @@ def tell_running(args, send=None):
                 print('TurboHUD is running and did not quit: quit it, then uninstall.', file=sys.stderr)
                 return 1
             return None
+        if getattr(args, 'login', False):
+            return 0  # started at login while it already runs: nothing to change
         if getattr(args, 'install', False):
             print(
                 'TurboHUD is running: quit it first (--quit), then start this one with --install.',

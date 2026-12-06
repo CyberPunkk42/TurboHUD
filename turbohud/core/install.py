@@ -33,6 +33,9 @@ WINDOWS_RUN_KEY = r'Software\Microsoft\Windows\CurrentVersion\Run'
 # Windows lists the user's own apps from here in Settings > Apps (no administrator rights needed).
 WINDOWS_APPS_KEY = r'Software\Microsoft\Windows\CurrentVersion\Uninstall\TurboHUD'
 UNINSTALL_FLAG = '--uninstall'
+# What the start at login adds to TurboHUD's command: Start TSU with TurboHUD (core.start_game) does not
+# start the game at every login.
+LOGIN_FLAG = '--login'
 NEW_SUFFIX = '.new'  # the copy being made beside the install folder, renamed into place when whole
 OLD_SUFFIX = '.old'  # the install folder it replaces, deleted once the new one is in place
 CUSTOM = 'customization'  # the player's layouts and fonts beside the program (core.presets, core.fonts)
@@ -163,7 +166,7 @@ def desktop_entry(program, icon=None, autostart=False):
         'Type=Application',
         f'Name={APP_NAME}',
         f'Comment={COMMENT}',
-        f'Exec={run}',
+        f'Exec={run} {LOGIN_FLAG}' if autostart else f'Exec={run}',
         f'Path={Path(program).parent}',
     ]
     if icon is not None:
@@ -331,7 +334,7 @@ def launch_agent(app):
     return plistlib.dumps(
         {
             'Label': MAC_AGENT.removesuffix('.plist'),
-            'ProgramArguments': ['/usr/bin/open', '-a', str(app)],
+            'ProgramArguments': ['/usr/bin/open', '-a', str(app), '--args', LOGIN_FLAG],
             'RunAtLoad': True,
         }
     )
@@ -352,7 +355,7 @@ def set_start_at_login(where, on, program=None, registry=None):
         if where.system == 'windows':
             registry = registry or WindowsRun()
             if on:
-                registry.set(APP_NAME, f'"{program}"')
+                registry.set(APP_NAME, f'"{program}" {LOGIN_FLAG}')
             else:
                 registry.delete(APP_NAME)
             return True
