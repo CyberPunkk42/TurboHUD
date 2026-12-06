@@ -46,7 +46,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   Cockpit Car status as ring gauge cards, the Minimal speed side by side with the running lap, the Broadcast
   speed as the TV bottom bar (lap, delta block, gear and speed under segment lights, THR and BRK), the Cockpit
   speed as a dial (the gear in a ring of the revs), the Minimal delta with LAST and BEST under it, the
-  Broadcast Car status under CAR (name left, value right), the Minimal Standings in capitals, the
+  Broadcast Car status under CAR (name left, value right), the Minimal Standings in capitals with faint positions, the lap and
+  time left on top of the styled Standings, Cockpit's square position badges, the
   Cockpit Standings' class-colour position badges, the
   race leader banner as in the concepts in Broadcast (P1 block) and Minimal, and a Fastest lap
   banner (the Broadcast TV pill in that style). Not yet seen over TSU.

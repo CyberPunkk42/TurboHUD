@@ -87,7 +87,8 @@ class codes you can put in your clan tag; **About** shows your version.
 Hover over a section's name in the move-mode panel for a short explanation.
 
 **Timing**
-- **Race progress**: your lap, the time left in a timed race, the leader's lap.
+- **Race progress**: your lap, the time left in a timed race, the leader's lap (in the Broadcast,
+  Cockpit and Minimal styles on top of the Standings instead).
 - **Current lap**: the time of the lap you are driving (white); for 6 s after the line, the lap
   just done: purple fastest, green your best, yellow slower.
 - **Delta to best** and **Delta bar**: ahead (green) or behind (red) your best lap, live.

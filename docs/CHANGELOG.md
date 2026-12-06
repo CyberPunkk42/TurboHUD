@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: The styled Standings finished (`feature/style-details`): the lap and the time left on their top line in
+  Broadcast, Cockpit and Minimal, as in the concepts (`styles.LIST_LAYOUTS`, `styles.list_with_lap`), Race progress
+  empty meanwhile (`app.lap_in_standings`, asked for by the user); positions taken out of the text into `Row.badge`
+  and drawn apart (`painter.draw_position`): Cockpit's on square badges of one size, the number centred (asked for by
+  the user: round badges of two widths running into the name looked unclean), Minimal's faint. Guides updated.
+  Tests: the lap row, the badges, the empty Race progress; rendered in the three styles.
 - 2026-12-06: Style details from the concepts (`feature/style-details`), asked for by the user before a release: the
   Broadcast Car status under a small CAR heading in the concept's pale blue (no accent strip), each name at the left
   and its value with its note at the right in one colour, the block bars kept (`styles.BROADCAST_STATUS`; with Mid

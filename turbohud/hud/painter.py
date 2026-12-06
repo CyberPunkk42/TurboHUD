@@ -1493,6 +1493,37 @@ def draw_bar(painter, box, parts, theme, accent, revs=None, pedals=(None, None))
     painter.restore()
 
 
+BADGE_RADIUS = 0.18  # a Cockpit position badge's corners, as a share of its side: a square, softened
+BADGE_FAINT = 150  # a Minimal position's alpha: fainter than the name, as in the concept
+
+
+def draw_position(painter, left, room, baseline, size, number, fill=None, side=0.0, outline=None):
+    """A list's position (Row.badge) in the `room` pixels from `left` its row keeps for it (styles.BADGE_ROOM),
+    on the line at `baseline` in text `size`. With `fill` (a QColor), the Cockpit's: a square `side` wide in
+    the middle of that room, the number white in its middle, every badge the same size whatever the digits
+    (asked for by the user on 2026-12-06: round badges of two widths looked unclean). Without, the
+    Minimal's: the number and a dot, faint, ending where the room does, so the digits line up."""
+    white = QColor(255, 255, 255)
+    clear = _rgba(outline) if outline is not None else CLEAR  # outline: '#rrggbbaa', or None for none
+    if fill is not None:
+        middle = baseline - cap_height(size) / 2
+        square = QRectF(left + (room - side) / 2, middle - side / 2, side, side)
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(fill)
+        painter.drawRoundedRect(square, side * BADGE_RADIUS, side * BADGE_RADIUS)
+        painter.restore()
+        number_size = size if text_advance(number, size) <= side * 0.86 else max(6, round(size * 0.82))
+        _centred_text(
+            painter, number, number_size, square.x(), side, middle + cap_height(number_size) / 2, white, clear
+        )
+        return
+    white.setAlpha(BADGE_FAINT)
+    text = f'{number}.'
+    outlined_text(painter, left + room - text_advance(text, size), baseline, text, size, white, clear)
+
+
 LEADER_TITLE = (159, 184, 216)  # the Broadcast leader banner's title: the concept's pale blue
 
 

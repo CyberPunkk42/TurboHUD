@@ -179,12 +179,22 @@ BROADCAST_LEADER = LEADER_LAYOUT  # the leader banner: P1 in a block, the title 
 MINIMAL_LEADER = 'minimal-leader'  # the leader banner: the title small in the accent over the name
 
 BROADCAST_STATUS = 'broadcast-status'  # Car status under a small CAR heading, as in the concept
-MINIMAL_LIST = 'minimal-list'  # the Standings: the names and column headings in capitals
+# The Standings as in the concepts: the lap and the time left on top (the app gives them, list_with_lap);
+# Cockpit's positions on square badges, Minimal's faint, its names and column headings in capitals.
+BROADCAST_LIST = 'broadcast-list'
+COCKPIT_LIST = 'cockpit-list'
+MINIMAL_LIST = 'minimal-list'
+LIST_LAYOUTS = (BROADCAST_LIST, COCKPIT_LIST, MINIMAL_LIST)
+BADGE_LAYOUTS = (COCKPIT_LIST, MINIMAL_LIST)  # positions drawn apart from the text (Row.badge)
+BADGE_ROOM = '    '  # the position's room before a name: three digits wide, then a space
+LIST_LAP_SAMPLE = Row('Lap 13/13', 'title', right='21:00 left')  # the lap header's room
 CAR_HEADING = Row('CAR', 'small', '#9fb8d8')  # the concept's pale blue: no strip, a quiet label
 
 LAYOUTS = {
     ('broadcast', 'carstatus'): BROADCAST_STATUS,
     ('minimal', 'laptimes'): MINIMAL_LIST,
+    ('broadcast', 'laptimes'): BROADCAST_LIST,
+    ('cockpit', 'laptimes'): COCKPIT_LIST,
     ('broadcast', 'leader'): BROADCAST_LEADER,
     ('minimal', 'leader'): MINIMAL_LEADER,
     ('broadcast', 'speed'): BROADCAST_BAR,
@@ -227,9 +237,36 @@ def laid_out_rows(rows, layout):
         return [_title_row(row) for row in rows]
     if layout == BROADCAST_STATUS:
         return [CAR_HEADING, *(_split_status_row(row) for row in rows)] if rows else []
-    if layout == MINIMAL_LIST:
-        return [_capital_row(row) for row in rows]
+    if layout in LIST_LAYOUTS:
+        return [_list_row(row, index, layout) for index, row in enumerate(rows)]
     return list(rows)
+
+
+def list_with_lap(contents):
+    """The Standings' rows in a HUD style from the app's `contents` {section name: rows}: the Race progress
+    row (the lap and the time left) on top, as in the concepts, then the Standings'."""
+    rows = list(contents.get('laptimes', []))
+    lap = contents.get('lap', [])
+    return [lap[0], *rows] if rows and lap else rows
+
+
+def _list_row(row, index, layout):
+    """A Standings row in a list layout (LIST_LAYOUTS): the lap row on top (a title, first) as a header,
+    the lap at the left and the time left at the right, in capitals; with badges, a driver's position
+    taken out of the text into Row.badge, the text keeping BADGE_ROOM for it; Minimal's in capitals."""
+    if index == 0 and row.style == 'title':
+        lap, _dash, left = row.text.partition('  -  ')
+        return replace(
+            row, text=lap.upper(), style='small', color='accent', right=left.upper(), right_color='text'
+        )
+    if layout == MINIMAL_LIST:
+        row = _capital_row(row)
+    position = position_part(row.text)
+    if layout in BADGE_LAYOUTS and position:
+        return replace(
+            row, text=BADGE_ROOM + row.text[len(position) :].lstrip(), badge=position.strip().rstrip('.')
+        )
+    return row
 
 
 def _split_status_row(row):
@@ -316,6 +353,9 @@ def laid_out(section, layout):
         if not any(row.style == 'big' and not row.slot for row in section.samples[0]):
             return section  # no gear, no revs: the speed as it comes
         return replace(section, samples=samples, level=False, layout=layout)
+    if layout in LIST_LAYOUTS:
+        samples = tuple((laid_out_rows([LIST_LAP_SAMPLE], layout)[0], *sample) for sample in samples)
+        return replace(section, samples=samples, layout=layout)
     if layout == BROADCAST_BAR:
         # Room for the running lap and the delta (speed_with_lap); the rev lights in the bar (the window
         # paints them beside the gear), not below the text.
