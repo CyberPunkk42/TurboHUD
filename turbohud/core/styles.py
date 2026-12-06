@@ -187,7 +187,10 @@ MINIMAL_LIST = 'minimal-list'
 LIST_LAYOUTS = (BROADCAST_LIST, COCKPIT_LIST, MINIMAL_LIST)
 BADGE_LAYOUTS = (COCKPIT_LIST, MINIMAL_LIST)  # positions drawn apart from the text (Row.badge)
 BADGE_ROOM = '    '  # the position's room before a name: three digits wide, then a space
-LIST_LAP_SAMPLE = Row('Lap 13/13', 'title', right='21:00 left')  # the lap header's room
+# The lap header's room: its widest, the leader a lap ahead (race.lap_title_row). Without the leader's
+# part the box was too narrow for it and the Standings' text shrank to fit (reported by the user on
+# 2026-12-06: smaller in the narrow view than in the full one).
+LIST_LAP_SAMPLE = Row('Lap 13/13  -  21:00 left', 'title', tail=' · Leader 13')
 CAR_HEADING = Row('CAR', 'small', '#9fb8d8')  # the concept's pale blue: no strip, a quiet label
 
 LAYOUTS = {
@@ -255,7 +258,10 @@ def _list_row(row, index, layout):
     the lap at the left and the time left at the right, in capitals; with badges, a driver's position
     taken out of the text into Row.badge, the text keeping BADGE_ROOM for it; Minimal's in capitals."""
     if index == 0 and row.style == 'title':
-        lap, _dash, left = row.text.partition('  -  ')
+        lap, _dash, left = row.text.rpartition('  -  ')
+        if not (left.endswith(' left') or left == 'time is up'):  # no time left: all of it at the left
+            lap, left = row.text, ''
+        lap = lap.replace('  -  ', ' · ')  # 'Spectating  -  Lap 3/10'
         return replace(
             row, text=lap.upper(), style='small', color='accent', right=left.upper(), right_color='text'
         )

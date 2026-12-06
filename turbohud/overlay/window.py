@@ -145,6 +145,7 @@ from turbohud.core.styles import (
 from turbohud.core.trackmap import MapDot, TrackMapView, map_transform, outline_from_path, road_width
 from turbohud.hud.painter import (
     AHEAD_COLOR,
+    BADGE_SIDE,
     BEHIND_COLOR,
     DRAFT_COLOR,
     GAUGE_LINE_COLOUR,
@@ -1334,7 +1335,8 @@ class SectionWindow(QWidget):
             fill = None
             if cockpit:
                 if side is None:  # one size for every badge: the first row's, the rows are alike
-                    side = min(tall * 0.78, room * 0.92)
+                    # Clear of a class line in the gap above its row (painter.RULE_MIDDLE).
+                    side = min(tall * 0.78, room * 0.92, line.size * BADGE_SIDE)
                 fill = QColor(shaded(row.class_color)) if row.class_color else QColor(*BADGE_PLAIN)
                 if row.class_color:
                     fill.setAlpha(BADGE_ALPHA)
