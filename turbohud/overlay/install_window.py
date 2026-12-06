@@ -28,18 +28,20 @@ TITLE = 'Install TurboHUD'
 INSTALL = 'Install'
 UPDATE = 'Update'
 INSTALLING = 'Installing…'
-START = 'Start TurboHUD'  # once installed: the installed copy starts when pressed (or the window closes)
+# Once installed: closes the window. Nothing starts by itself: the player starts TurboHUD (and with it TSU)
+# when they want (asked for by the user on 2026-12-06: starting both at once felt forced).
+CLOSE = 'Close'
 OPEN_FOLDER = 'Open folder'
 
 
 def installed_text(folder, launcher=False, system='', start_tsu=False):
-    """What the window says once installed (rich text): where, and how to start it later. It stays until
-    the player presses Start TurboHUD (asked for by the user on 2026-12-06: players did not see where it
-    went, as the window closed by itself a moment after)."""
+    """What the window says once installed (rich text): where, and how to start it. It stays until the
+    player closes it (asked for by the user on 2026-12-06: players did not see where it went, as the window
+    closed by itself a moment after); nothing starts by itself."""
     later = {
-        'windows': 'From now on, start it from the Start menu (TurboHUD).',
-        'linux': 'From now on, start it from your app menu (TurboHUD).',
-    }.get(system if launcher else '', 'From now on, start it from that folder.')
+        'windows': 'Start it from the Start menu (TurboHUD) whenever you want.',
+        'linux': 'Start it from your app menu (TurboHUD) whenever you want.',
+    }.get(system if launcher else '', 'Start it from that folder whenever you want.')
     both = (
         '<p><b>Starting TurboHUD also starts TSU</b> through Steam, and TurboHUD quits when you close the'
         ' game: one click for both. Settings &gt; Race &gt; Start TSU with TurboHUD turns it off.</p>'
@@ -165,7 +167,7 @@ class InstallWindow(QDialog):
         self._busy = False  # installing: the window does not close
         self._installer = installer  # installs, given the choice: the program to start, or None
         self.program = None  # what the installer gave
-        self._done = False  # installed: Start TurboHUD (or closing the window) starts it
+        self._done = False  # installed: the button closes the window
         layout = QVBoxLayout(self)
         self._folder = where.folder
         self._system = where.system
@@ -263,7 +265,7 @@ class InstallWindow(QDialog):
         return show_on_main(self, native, screens)
 
     def pressed(self):
-        """Install (Update), or once installed Start TurboHUD."""
+        """Install (Update), or once installed Close."""
         if self._done:
             self.accept()
         else:
@@ -272,7 +274,7 @@ class InstallWindow(QDialog):
     def install(self):
         """Install with the window still open, a progress bar and then where it is installed: the copy
         takes a few seconds, and with the window gone at once nothing showed meanwhile (the user
-        thought it hung, 2026-12-05). The window then stays until Start TurboHUD (2026-12-06)."""
+        thought it hung, 2026-12-05). The window then stays until the player closes it (2026-12-06)."""
         self._install = True
         self.install_button.setText(INSTALLING)
         for button in (self.install_button, self.skip_button):
@@ -312,7 +314,7 @@ class InstallWindow(QDialog):
             self.option_line.parentWidget().setVisible(True)  # the launch option still to paste (Linux)
         self.skip_button.setVisible(False)
         self.open_button.setVisible(True)
-        self.install_button.setText(START)
+        self.install_button.setText(CLOSE)
         self.install_button.setEnabled(True)
         self.install_button.setFocus()
         self.fit_height()  # no empty room where the options were
@@ -328,7 +330,7 @@ class InstallWindow(QDialog):
         QCoreApplication.processEvents()
 
     def reject(self):
-        if self._done:  # installed: closing it starts the installed TurboHUD, as Start TurboHUD does
+        if self._done:  # installed: closed, as with Close
             self.accept()
         elif not self._busy:  # Esc or the X while copying: it goes on
             super().reject()

@@ -240,7 +240,7 @@ class InstallWindowTests(unittest.TestCase):
             self.assertFalse(window.choice().ask_again)
 
     def test_install_says_so_and_installs_with_the_window_open(self):
-        from turbohud.overlay.install_window import INSTALLING, START
+        from turbohud.overlay.install_window import CLOSE, INSTALLING
 
         seen = []
 
@@ -262,7 +262,7 @@ class InstallWindowTests(unittest.TestCase):
             self.assertEqual(window.program, Path('/installed/TurboHUD'))
             self.assertTrue(window.choice().install)
             # Then it says where, and stays until Start TurboHUD (players missed it closing by itself).
-            self.assertEqual(window.install_button.text(), START)
+            self.assertEqual(window.install_button.text(), CLOSE)
             self.assertTrue(window.install_button.isEnabled())
             self.assertIn('TurboHUD is installed', window.text.text())
             self.assertIn(str(places(root).folder), window.text.text())

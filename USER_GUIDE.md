@@ -122,8 +122,9 @@ main screen (the largest, where the HUD first goes) and in front:
   **Installing…** and a bar shows how far the copy is (a few seconds; the window cannot be closed
   meanwhile); then the window says **TurboHUD is installed** and the folder it is in (which you can
   select and copy), and how to start it from now on. It stays until you are done with it:
-  **Open folder** shows that folder, and **Start TurboHUD** (or closing the window) quits this
-  TurboHUD and starts the installed copy. Your settings, layouts and fonts stay, also those in its `customization/` folder.
+  **Open folder** shows that folder, and **Close** (or closing the window) closes it and quits this
+  TurboHUD. Nothing starts by itself: start TurboHUD from the Start menu (or your app menu) when you
+  want, and with **Start TSU with TurboHUD** on, TSU starts with it then. Your settings, layouts and fonts stay, also those in its `customization/` folder.
   If the installed TurboHUD is running, quit it first. If something goes wrong, the installed one
   stays as it was and TurboHUD runs from here.
 - **Run from here**: no install; TurboHUD starts from where it is.

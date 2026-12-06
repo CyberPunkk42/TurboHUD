@@ -102,6 +102,14 @@ class InstallerTextTest(unittest.TestCase):
         self.assertIn('also starts TSU', installed_text('/apps/TurboHUD', True, 'windows', start_tsu=True))
         self.assertNotIn('also starts TSU', installed_text('/apps/TurboHUD', True, 'windows'))
 
+    def test_the_last_step_starts_nothing_and_says_where_to_start_it(self):
+        # Asked for by the user on 2026-12-06: starting TurboHUD and TSU right after the install felt forced.
+        from turbohud.overlay.install_window import CLOSE, installed_text
+
+        self.assertEqual(CLOSE, 'Close')
+        text = installed_text('/apps/TurboHUD', True, 'windows', start_tsu=True)
+        self.assertIn('Start it from the Start menu (TurboHUD) whenever you want', text)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -38,7 +38,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   pages instead of one a field); a window's placing commands in one `hyprctl --batch` call, so a preset load no
   longer freezes the HUD. The race reads seen working (2026-11-28); the preset load not yet (To try next).
 - **Latest (2026-12-06)**: the install window stays on a last step that says where TurboHUD is installed, with
-  Open folder and Start TurboHUD (it closed itself before, players missed where it went); on Windows a note explains
+  Open folder and Close (it closed itself before, players missed where it went; nothing starts by itself after an
+  install, as starting TurboHUD and TSU at once felt forced); on Windows a note explains
   the "Windows protected your PC" warning (not signed). Not yet tried from a real download.
 - **Latest (2026-12-06)**: HUD styles: Classic (as before) or the modern Broadcast, Cockpit and Minimal, in Settings >
   Look > Style and per section in move mode's General tab (Style), so they mix; four free fonts added for them. The
