@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Style fonts loaded before boxes are sized (`feature/cockpit-gauges`), from the user's screenshot: the
+  Broadcast Standings' box (narrow view) ran on a third past its panel. The shipped fonts were handed to Qt only when
+  the font list was asked for (Settings, the move panel), at start only with a global font chosen; so a style's font
+  (Barlow Condensed) was measured in Qt's stand-in, kept in the measure caches, and drawn narrower once loaded. Now the
+  app loads its fonts at start before any box is fitted (`own_fonts()`), and a newly loaded font file forgets every
+  kept measure (`painter.forget_fonts`). The likely cause of the first "space at the right" too. Test: a new font file
+  clears the kept widths, a known one keeps them. Checked on a copy of the user's settings: the box 446 px wide, was
+  567.
 - 2026-12-06: Radar class colours in colour-blind colours (`feature/cockpit-gauges`), agreed with the user: the radar's
   own class colours (`RADAR_CLASS_COLORS`) went through `COLOUR_BLIND` only where one was the "ahead" green, so two
   classes could both look blue. They now have a colour-blind set of their own (`RADAR_CLASS_BLIND`,

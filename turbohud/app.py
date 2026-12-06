@@ -1033,6 +1033,9 @@ def run(args, folder):
     def font_there(family):
         return not family or family in own_fonts() or family in QFontDatabase.families()
 
+    # The shipped fonts and the player's own, before any box is fitted: the HUD styles' fonts (Barlow
+    # Condensed, Inter, Rajdhani) measured before their files are loaded would be measured in a stand-in.
+    own_fonts()
     if settings.font_family:
         if font_there(settings.font_family):
             set_family(settings.font_family)

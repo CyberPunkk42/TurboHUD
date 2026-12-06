@@ -81,14 +81,29 @@ _loaded = {}  # font file path -> the families it holds, once given to Qt
 def load_font_files(paths):
     """Give Qt the font files at `paths` (each once): {family: file name} of those it could read,
     sorted by name. A file Qt cannot read is left out (and logged by the caller)."""
-    families = {}
+    families, new = {}, False
     for path in sorted(str(p) for p in paths):
         if path not in _loaded:
             loaded = QFontDatabase.addApplicationFont(path)
             _loaded[path] = tuple(QFontDatabase.applicationFontFamilies(loaded)) if loaded >= 0 else ()
+            new = new or bool(_loaded[path])
         for family in _loaded[path]:
             families.setdefault(family, path.replace('\\', '/').rsplit('/', 1)[-1])
+    if new:
+        forget_fonts()
     return dict(sorted(families.items(), key=lambda item: item[0].lower()))
+
+
+def forget_fonts():
+    """Forget every text measured and drawn, by font: a family asked for before its file was loaded was
+    measured in Qt's stand-in font, wider or narrower (seen by the user on 2026-12-06: the Broadcast
+    Standings' box sized in a stand-in for Barlow Condensed, its text then drawn narrower in it)."""
+    global _pieces_size
+    for cached in (_hud_font, _metrics, _advance, _path, _cap, _ink, _width):
+        cached.cache_clear()
+    _pieces.clear()
+    _pieces_size = 0
+    forget_measures()
 
 
 def font_family():
