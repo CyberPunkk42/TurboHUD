@@ -716,7 +716,7 @@ the colour choices, which are only here.
     the bar's colour), the value inside it, the name and what follows the value (laps, damage, fuel
     to spare) below; fuel to finish has no ring, its number big and "laps" below. With **Car status
     gauges one under another** (Settings > Sections) they stack instead, each with its name and note
-    at the right of its ring. With **Mid text** the panel sits in the middle of the box. The **Delta bar** is a card: your running lap at the left and the delta at the right
+    at the right of its ring. Its box is exactly as large as the panel, so no empty room is left around it. The **Delta bar** is a card: your running lap at the left and the delta at the right
     (in JetBrains Mono), the bar across the middle, and your last and best lap below, in the
     colours **Current lap** and **My laps** give them. Set to Cockpit, the delta bar's box grows
     tall enough for the card (a box shorter than about a third of its width shows only the delta
