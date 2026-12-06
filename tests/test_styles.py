@@ -543,6 +543,21 @@ class DrawnStyleTests(unittest.TestCase):
             self.assertGreater(image.pixelColor(20, 5).alpha(), 0, style)
             self.assertEqual(image.pixelColor(20, image.height() - 5).alpha(), 0, style)
 
+    def test_colour_blind_colours_turn_the_broadcast_red_blue(self):
+        from turbohud.core.hud import COLOUR_BLIND, Row
+
+        rows = [Row('Driver', 'small', 'accent')] + [Row(f'{i}. A driver', 'small') for i in (1, 2, 3)]
+        red, blue = (225, 6, 0), tuple(int(COLOUR_BLIND['#e10600'][i : i + 2], 16) for i in (1, 3, 5))
+        for colour_blind, shown, gone in ((False, red, blue), (True, blue, red)):
+            window = self.window('times', own='broadcast', size=(300, 130))
+            window.colour_blind = colour_blind
+            window.show_content(rows)
+            image = self.image(window)
+            strip = {image.pixelColor(x, 3).getRgb()[:3] for x in range(image.width())}
+            self.assertIn(shown, strip)
+            self.assertNotIn(gone, strip)
+        self.assertEqual(COLOUR_BLIND['#ffd23f'], '#f0e442')  # Minimal's line: the palette's yellow
+
     def test_the_broadcast_list_lights_your_row_and_marks_each_class(self):
         from turbohud.core.hud import Row
 

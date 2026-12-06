@@ -823,6 +823,11 @@ COLOUR_BLIND = {
     '#c77dff': '#cc79a7',  # purple: the fastest lap or sector of anyone
     '#c9a227': '#d55e00',  # dark yellow: a sector slower than your best
     '#ffe14d': '#f0e442',  # yellow: lifting, half a bar, less downforce
+    # The HUD styles' accents (turbohud.core.styles, asked for by the user on 2026-12-06): Broadcast's red
+    # strip behind a heading and on a banner to the palette's blue, which white text reads on, and
+    # Minimal's yellow line to its yellow. Cockpit's blue stays.
+    '#e10600': '#0072b2',
+    '#ffd23f': '#f0e442',
 }
 # TSU's own colours (asked for by the user on 2026-11-21, read from a screenshot of TSU's HUD): each value
 # has its colour, whatever is left of it: health red, tires teal, fuel olive yellow. With Legacy colours on,

@@ -1139,7 +1139,7 @@ class SectionWindow(QWidget):
         )
         painter.save()
         painter.setClipPath(outline)
-        painter.fillRect(QRectF(0, 0, width, min(bottom, self.height())), QColor(style.accent))
+        painter.fillRect(QRectF(0, 0, width, min(bottom, self.height())), QColor(shaded(style.accent)))
         painter.restore()
 
     def _paint_gauges(self, painter, rows, section):
@@ -1240,7 +1240,7 @@ class SectionWindow(QWidget):
             painter.setBrush(QColor(*style.panel))
             painter.drawRoundedRect(box, style.radius, style.radius)
             block = max(4.0, box.height() * BANNER_BLOCK)
-            painter.fillRect(QRectF(0, 0, block, box.height()), QColor(style.accent))
+            painter.fillRect(QRectF(0, 0, block, box.height()), QColor(shaded(style.accent)))
         elif style.name == 'cockpit':
             radius = box.height() / 2
             painter.setPen(QPen(QColor(*style.edge), 1) if style.edge else Qt.NoPen)
@@ -1248,14 +1248,14 @@ class SectionWindow(QWidget):
             painter.drawRoundedRect(box.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius)
             dot = box.height() * 0.12
             painter.setPen(Qt.NoPen)
-            painter.setBrush(QColor(style.accent))
+            painter.setBrush(QColor(shaded(style.accent)))
             painter.drawEllipse(QPointF(radius * 0.8, box.center().y()), dot, dot)
         else:  # Minimal: only a short accent line under the text
             thick = max(2.0, box.height() * 0.05)
             width = box.width() * 0.3
             painter.fillRect(
                 QRectF((box.width() - width) / 2, box.height() - thick - 1, width, thick),
-                QColor(style.accent),
+                QColor(shaded(style.accent)),
             )
 
     def _paint_winner(self, painter, flag_width):

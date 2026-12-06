@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Style accents in colour-blind colours (`feature/cockpit-gauges`), reported by the user: the Broadcast
+  Standings' red header strip stayed red with colour-blind friendly colours on. The styles' accents now go through the
+  colour-blind map like every other colour (`shaded(style.accent)`: the heading strip and the banners' block, dot and
+  line), and `COLOUR_BLIND` maps Broadcast's red to the Okabe-Ito blue (white text reads on it) and Minimal's yellow
+  to its yellow; Cockpit's blue stays. Guide updated. Test: the strip red without, blue with colour-blind colours.
 - 2026-12-06: Standings panel without empty room (`feature/cockpit-gauges`), reported by the user: in Broadcast (and
   Cockpit) the Standings showed empty panel at its right. The box keeps room for the overall place and clan tags, which
   a race without classes or tags gives back to the right edge (`unused_dropped`); see-through in Classic, it showed on

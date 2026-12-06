@@ -743,7 +743,9 @@ the colour choices, which are only here.
   colour-blind friendly colours, green turns sky blue, red orange, the fastest lap's purple reddish purple, and
   yellow and dark yellow change a little, so the colours that tell gaining from losing, full from low or
   the fastest from your own best stay apart with the common kinds of colour blindness. The bars, the
-  delta, the sector bars, the radar and the track map's dots all follow. The **Blue flag** and the
+  delta, the sector bars, the radar and the track map's dots all follow, and so do the HUD styles'
+  details: the **Broadcast** style's red strip and banner block turn blue, the **Minimal** style's
+  yellow line the palette's yellow. The **Blue flag** and the
   **Yellow flag** keep their colours whatever you choose.
 - With **Chosen sections**, tick the sections to draw in colour-blind friendly colours (a tick for each section
   but the two flags). The ticks are greyed out with **Off** or **All sections**, and kept for next time.
