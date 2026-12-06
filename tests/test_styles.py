@@ -597,6 +597,17 @@ class DrawnStyleTests(unittest.TestCase):
                 self.assertTrue(near(wanted), (style, colour_blind))  # the GT4 line (and strip) in it
                 self.assertFalse(near(other), (style, colour_blind))
 
+    def test_the_radars_class_colours_turn_apart_in_colour_blind_colours(self):
+        from turbohud.core import race
+        from turbohud.core.hud import COLOUR_BLIND, shade
+
+        blind = [race.radar_class_colour(c, True) for c in race.RADAR_CLASS_COLORS]
+        self.assertEqual(len(set(blind)), len(blind))  # all apart
+        warnings = {shade(c, COLOUR_BLIND) for c in ('#ff6b6b', '#ffe14d')}
+        self.assertFalse(set(blind) & warnings)  # and apart from the warnings
+        self.assertEqual(race.radar_class_colour('#4c8dff', False), '#4c8dff')
+        self.assertIsNone(race.radar_class_colour(None, True))
+
     def test_the_broadcast_list_lights_your_row_and_marks_each_class(self):
         from turbohud.core.hud import Row
 

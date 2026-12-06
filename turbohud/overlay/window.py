@@ -108,6 +108,7 @@ from turbohud.core.race import (
     RadarView,
     radar_arrow,
     radar_car_size,
+    radar_class_colour,
     radar_edge_blips,
     rev_lights,
 )
@@ -1496,6 +1497,9 @@ class SectionWindow(QWidget):
             painter.drawPolygon(QPolygonF([QPointF(*point) for point in points]))
             painter.restore()
 
+        def class_colour(blip):  # its class's colour, in colour-blind colours where chosen
+            return radar_class_colour(blip.class_color, self.colour_blind)
+
         for blip in view.blips:
             if abs(blip.ahead) > view.view:
                 continue  # an arrow at the edge, drawn last (edge)
@@ -1504,7 +1508,7 @@ class SectionWindow(QWidget):
                 car(blip.ahead, blip.side, blip.angle, color)
             else:
                 # Another class: filled in its class's colour, the warning (red, yellow) as its outline.
-                car(blip.ahead, blip.side, blip.angle, blip.class_color)
+                car(blip.ahead, blip.side, blip.angle, class_colour(blip))
                 if color != RADAR_OTHER:
                     painter.save()
                     painter.translate(centre.x() + blip.side * per_unit, centre.y() - blip.ahead * per_unit)
@@ -1527,7 +1531,7 @@ class SectionWindow(QWidget):
         car(0.0, 0.0, 0.0, RADAR_ME)
         painter.setClipping(False)
         for blip in radar_edge_blips(view):  # behind, beyond the radar's reach: an arrow at its edge
-            color = blip.class_color or blip_color(blip)  # another class: its colour
+            color = class_colour(blip) or blip_color(blip)  # another class: its colour
             edge(blip, RADAR_ARROW_OTHER if color == RADAR_OTHER else color)
         painter.setOpacity(1.0)
         if not self.locked:

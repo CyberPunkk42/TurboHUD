@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-06: Radar class colours in colour-blind colours (`feature/cockpit-gauges`), agreed with the user: the radar's
+  own class colours (`RADAR_CLASS_COLORS`) went through `COLOUR_BLIND` only where one was the "ahead" green, so two
+  classes could both look blue. They now have a colour-blind set of their own (`RADAR_CLASS_BLIND`,
+  `radar_class_colour`): Okabe-Ito blue, bluish green, reddish purple and sky blue, apart from each other and from the
+  radar's warnings. Guide updated. Test: all apart and apart from the warnings; rendered.
 - 2026-12-06: Class colours in colour-blind colours (`feature/cockpit-gauges`), asked by the user: the GT3 and GT4
   lines in the Standings kept their blue and red with colour-blind colours on, in every style. The class categories'
   colours (class_registry) were not in `COLOUR_BLIND`; now each maps to an Okabe-Ito colour of its own
