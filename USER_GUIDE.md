@@ -903,7 +903,8 @@ the colour choices, which are only here.
   press it again until it starts anew. Nothing of TSU's settings is changed.
 - **Auto director: the camera follows the battles:** off by default, only on Windows for now. While
   you spectate a race or watch a replay, TurboHUD works the camera for you, like a TV director: it turns to a battle
-  (shown from the car attacking), the one nearest the car on screen; with no battle it goes through
+  (shown from the car attacking; a group of three or more from the car at its front, and from a car
+  that passes it once it has held that place a few seconds), the one nearest the car on screen; with no battle it goes through
   the field from the leader to the last car, 20 seconds on each, and round again, passing by a car
   shown in the last minute. In a multi-class race (with **Car classes**) the classes take turns: each
   new shot goes to the next class's best battle, or to that class's leader when it has none, so the

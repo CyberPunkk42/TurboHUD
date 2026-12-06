@@ -61,6 +61,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   missed cut brings the cover, so each new try darkened the screen again (20 s and more). Now the cover comes at most
   once a move (`COVER_MOST` in all), not again within 12 s of going (`COVER_REST`), and a car not reached is left out
   for a minute. Test: a car never reached darkens the screen at most `COVER_MOST` (38 s before).
+  It happened in a three-car fight, the camera hunting between the cars as they swapped. The user: stay with the car at
+  the front of the group, and go to one that passed it only once it holds that place. A group of three or more is now
+  shown from its front car, and the camera goes to a new front car once it has held the place 3 s (`FRONT_HOLD`); a
+  pass undone at once moves nothing. Pairs are still shown from the attacker. Test: the group (failing before).
 - 2026-12-06: Keep the watched driver shown (asked for by the user: with the Standings off, as when streaming, the
   watched driver's name was gone after a few seconds): an option in Settings > Sections, on by default. The Watched
   driver banner stays at full strength for as long as the camera follows the driver and fades out once it turns away

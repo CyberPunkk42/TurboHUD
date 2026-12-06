@@ -101,6 +101,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
   Build .103: in a multi-class race the classes take turns (each class's best battle, else its leader); never the
   pace car: try it in the multi-class replay (the LMP cars shown too).
   Build .104: the black cover at most once a move (it stayed on in .101 while a car could not be reached).
+  Build .105: a group of three or more shown from its front car, a new front car once it holds the place 3 s.
 - **Keep the watched driver shown** (2026-12-06): spectating or in a replay, the Watched driver banner should stay
   while the camera follows a driver and fade out when it turns away.
 - **Tire wear on the compound rings** (2026-12-06, asked for by a player): an option, off by default; check in a race

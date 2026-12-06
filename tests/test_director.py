@@ -174,6 +174,26 @@ class DirectorTest(unittest.TestCase):
         self.director.update(False, spectating(self.tsu.on), battles, 10.1)  # turned off
         self.assertFalse(self.director.cover)
 
+    def test_a_group_from_its_front_car_until_another_holds_the_front(self):
+        # The user (2026-12-06, a three-car fight in a replay): stay with the car at the front of the group, and go
+        # to the one that passed it only once it holds that place.
+        self.tsu.on = 'Echo'
+        battles = FakeBattles(held=[(1, ('Alpha', 'Bravo', 'Charlie'))], near={'Alpha', 'Bravo', 'Charlie'})
+        self.run_for(5.0, battles)
+        self.assertEqual(self.tsu.on, 'Alpha')  # the front car, not the one behind it
+        swapped = ['Bravo', 'Alpha', 'Charlie', 'Delta', 'Echo']
+        self.tsu.order = swapped
+        battles.order, battles._held = tuple(swapped), [(1, ('Bravo', 'Alpha', 'Charlie'))]
+        self.run_for(d.FRONT_HOLD - 1, battles, start=5.1)  # passed, not yet held
+        self.tsu.order = list(CARS)
+        battles.order, battles._held = CARS, [(1, ('Alpha', 'Bravo', 'Charlie'))]
+        self.run_for(2.0, battles, start=7.5)  # taken back at once: nothing moves
+        self.assertEqual(self.tsu.on, 'Alpha')
+        self.tsu.order = swapped
+        battles.order, battles._held = tuple(swapped), [(1, ('Bravo', 'Alpha', 'Charlie'))]
+        self.run_for(d.FRONT_HOLD + 2, battles, start=10.0)  # held: the camera goes to the new front car
+        self.assertEqual(self.tsu.on, 'Bravo')
+
     def test_the_cover_once_a_move_and_never_longer_than_its_most(self):
         # The user's replay on build .101 (2026-12-06): a car not reached kept the screen black for 20 s and more.
         battles = FakeBattles(held=[(1, ('Alpha', 'Bravo'))])

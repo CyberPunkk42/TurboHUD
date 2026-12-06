@@ -583,7 +583,8 @@ turn no camera; once they are gone Down and Up work as while spectating (the use
 2026-12-06). With no key turning the camera there, it tries again every `REPLAY_RETRY` seconds. In a
 multi-class race (`Battles.classes`, from `car_classes` as the Standings have them) the classes take turns: each new
 shot the next class's highest battle, else its leader (`_classes_in_turn`); pace and safety cars (class PC or SC,
-or named so) are never a shot.
+or named so) are never a shot. A pair is shown from its attacker, a group of three or more from its front car
+(`_shot_car`); another car at the group's front for `FRONT_HOLD` seconds takes the shot (`_group_front`).
 On and off also by Ctrl+Shift+D (`HOTKEY_DIRECTOR` on Windows and the Mac, a Hyprland bind running
 `--director`, the control socket's `director`) and the tray's Options menu; on the Mac and Linux the key
 turns the option but nothing presses keys there yet (no `press_key`).
