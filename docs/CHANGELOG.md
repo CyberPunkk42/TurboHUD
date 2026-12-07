@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-07: The fuel's finish and saving labels keep their place as the sign changes (reported by the user: going
+  from + to - the label jumped around). The minus was a hyphen, up to 31 px narrower than the plus at 100 px (Barlow
+  Condensed 33 against 44), so all after it moved; now the minus sign U+2212 (`race.MINUS`, `race.signed`), as wide as
+  the plus in Barlow Condensed, Inter, Rajdhani, Oxanium, Segoe UI and others (a few pixels off in Orbitron, Roboto
+  and Teko). For Finish +/-x laps and the fuel line's +/-x.xx%. Tests: the texts, and the widths in the styles' fonts.
 - 2026-12-07: The auto director stays with a battle until the overtake is clearly off, and starts with TSU's Shift+5
   camera (asked for by the user: stay with the battle shown though another goes on; once it is clear the overtake
   will not happen, the next battle wherever it is; with no battle, from the top class down the list; start in the

@@ -224,6 +224,24 @@ class PainterTests(unittest.TestCase):
         ):
             self.assertTrue(any(f.startswith(family) for f in families), (family, families))
 
+    def test_the_minus_sign_is_as_wide_as_the_plus_in_the_styles_fonts(self):
+        # The user (2026-12-07): the fuel finish label jumped as its sign went from plus to minus. With the minus
+        # sign (race.MINUS) the text after the sign keeps its place; a hyphen is far narrower.
+        from PySide6.QtGui import QFont, QFontMetricsF
+
+        from turbohud.core.race import MINUS
+
+        self.painter.load_font_files(fonts.font_files(SHIPPED))
+        for family in ('Barlow Condensed', 'Inter', 'Rajdhani'):
+            font = QFont(family)
+            font.setPixelSize(100)
+            metrics = QFontMetricsF(font)
+            plus = metrics.horizontalAdvance('Finish +1.4 laps')
+            self.assertAlmostEqual(
+                metrics.horizontalAdvance(f'Finish {MINUS}1.4 laps'), plus, delta=1, msg=family
+            )
+            self.assertLess(metrics.horizontalAdvance('Finish -1.4 laps'), plus - 5, family)  # as it was
+
 
 class SettingsWindowTests(unittest.TestCase):
     @classmethod

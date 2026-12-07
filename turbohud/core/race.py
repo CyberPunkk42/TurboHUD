@@ -3604,11 +3604,23 @@ def times_row(state):
     )
 
 
+MINUS = '−'  # the minus sign, as wide as a plus in the fonts: a hyphen is narrower
+
+
+def signed(text):
+    """`text` with its minus as the minus sign (MINUS): a number shown with its sign keeps its place as it goes from
+    plus to minus (reported by the user on 2026-12-07: the fuel finish label jumped as the sign changed; a hyphen
+    is up to 31 px narrower than a plus at 100 px, the minus sign as wide or nearly)."""
+    return text.replace('-', MINUS)
+
+
 def laps_number(laps, sign=False):
     """`laps` with one decimal, or whole from 100 on: the sections' samples have room for '100.0'
     (hud.WIDE_LAPS), so up to 9999 laps the text is never wider than its box and drawn smaller
-    (reported by the user on 2026-11-20: a tire's ~100.0 laps made it smaller than the others)."""
-    return f'{laps:{"+" if sign else ""}.{1 if abs(laps) < 100 else 0}f}'
+    (reported by the user on 2026-11-20: a tire's ~100.0 laps made it smaller than the others). With `sign`, its
+    plus or minus sign (signed)."""
+    text = f'{laps:{"+" if sign else ""}.{1 if abs(laps) < 100 else 0}f}'
+    return signed(text) if sign else text
 
 
 def _laps_text(laps):
@@ -3629,7 +3641,7 @@ def _balance_text(car):
     if car.fuel_trend is None or car.fuel_tank <= 0:
         return ''
     balance = -car.fuel_trend / car.fuel_tank * 100
-    return f'  {"+" if balance >= 0 else "-"}{abs(balance):.2f}%'
+    return f'  {"+" if balance >= 0 else MINUS}{abs(balance):.2f}%'
 
 
 # The gear's rev bar (asked for by the user on 2026-11-13), from the engine sound's pitch: read in a

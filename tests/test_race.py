@@ -1249,7 +1249,7 @@ class CarTests(unittest.TestCase):
         burnt = race.car_sections(self.car(fuel_per_lap=10_000, fuel_trend=210))['fuel'][0]
         unknown = race.car_sections(self.car(fuel_per_lap=10_000))['fuel'][0]
         self.assertEqual(saved.tail, '  ~12.6 laps  +0.18%')  # 300 of a 168,000 tank
-        self.assertEqual(burnt.tail, '  ~12.6 laps  -0.12%')
+        self.assertEqual(burnt.tail, '  ~12.6 laps  −0.12%')  # the minus sign: as wide as the plus
         self.assertEqual(unknown.tail, '  ~12.6 laps')
 
     def test_one_decimal(self):
@@ -2357,7 +2357,8 @@ class FuelFinishTests(unittest.TestCase):
         spare = race.car_sections(car, 8.6)['fuelfinish'][0]
         short = race.car_sections(car, 14.0)['fuelfinish'][0]
         self.assertEqual((spare.text, spare.color), ('Finish +4.0 laps', 'ahead'))
-        self.assertEqual((short.text, short.color), ('Finish -1.4 laps', 'behind'))
+        # The minus sign, as wide as the plus: the label keeps its place as the sign changes (the user, 2026-12-07).
+        self.assertEqual((short.text, short.color), ('Finish −1.4 laps', 'behind'))
         self.assertEqual(race.car_sections(car)['fuelfinish'][0].text, 'Finish -')
 
 
