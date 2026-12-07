@@ -6,6 +6,23 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-07: The auto director's battle shots end sooner, and a battle about to happen takes the camera (on
+  `fix/mac-shift-5`, asked for by the user after a Mac replay in which it stayed two minutes on the fight for P1:
+  "45s seems right or when a certain gap has been reached", a battle 0.1 s apart elsewhere gone to and stayed with
+  "until a certain gap has been achieved or a driver established the position", the gap 0.6 s). A battle shot ends
+  once its car has been more than 0.6 s from the cars around it for 5 s (`battle.FIGHT_GAP`, was the 1 s that
+  starts a battle; only the director uses it), after 45 s whatever (`BATTLE_MOST`), or once the shot car's new place
+  has held 5 s (`POSITION_HELD`; a pass undone counts nothing); that battle is not chosen again for a minute. A
+  battle with cars 0.1 s apart or closer (`HOT_GAP`, from `Battles.tightest`, the gaps kept as `Battles.gaps`) takes
+  the camera from any shot that lasted 4 s (`HOT_LEAST`), but not from another such battle. `HOW_IT_WORKS`'s director
+  paragraph brought up to date (it still told of the nearest battle and `MAX_JUMP`). Tests: the 45 s, the position
+  established and undone, the hot battle and one not hot, the 0.6 s and the tightest gap. Not yet seen in TSU.
+- 2026-12-07: Shift+5 on the Mac held as a hand would (`fix/mac-shift-5`, reported by the user on build .5: TSU took a
+  plain 5). The log of that replay showed the rest working on the Mac: the permission, the replay bar clicked away,
+  Space hiding TSU's HUD, Down turning the camera. Shift down, 5 down, 5 up and Shift up went out within a
+  microsecond, so by TSU's next frame (about 16 ms) Shift was up again; now `CHORD_STEP` (40 ms) between them. The
+  arrows still go at once, as they worked. Test: the chord's pauses and the arrows' none (events made, not sent).
+  Not yet seen in TSU.
 - 2026-12-07: The auto director on the Mac, and Down and Up as its only keys (`feature/auto-director-mac`, asked for by
   the user: the option did not show on the Mac; then "add the simple fix for dropping the guessing about the keys").
   The Mac now sends the director's keys and click by Quartz events, as Space for Hide TSU's own HUD: the arrows

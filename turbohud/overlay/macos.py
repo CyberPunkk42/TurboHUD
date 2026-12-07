@@ -10,6 +10,7 @@ import ctypes.util
 import logging
 import os
 import subprocess
+import time
 from ctypes import c_bool, c_char_p, c_double, c_int32, c_long, c_uint32, c_uint64, c_ulong, c_void_p
 
 from turbohud.core.front import front_is_tsu, runs_game
@@ -49,6 +50,9 @@ FLAGS_CHANGED = 12  # kCGEventFlagsChanged: how a modifier key's press reaches a
 # Keys pressed with a modifier, by name: (the modifier's key code, its flag, the key's code). Shift+5 is TSU's
 # camera for the auto director (the user, 2026-12-07); kVK_ANSI_5 is 0x17.
 KEY_CHORDS = {'shift+5': (KEY_SHIFT, FLAG_SHIFT, 0x17)}
+# Seconds between a chord's events, as a hand holds Shift: sent at once, TSU (a frame each 16 ms) saw Shift up again
+# by its next frame and took a plain 5 (the user's replay on build .5, 2026-12-07). The arrows go at once: they worked.
+CHORD_STEP = 0.04
 MOUSE_DOWN, MOUSE_UP, MOUSE_LEFT = 1, 2, 0  # kCGEventLeftMouseDown, kCGEventLeftMouseUp, kCGMouseButtonLeft
 # CGWindowListCopyWindowInfo: the windows on screen, without the desktop's (kCGWindowListOptionOnScreenOnly,
 # kCGWindowListExcludeDesktopElements); a number read as a 32-bit integer (kCFNumberSInt32Type).
@@ -279,7 +283,9 @@ class Native:
         if not self.key_access():
             log.info('%s not pressed: TurboHUD has no Accessibility permission', name)
             return False
-        for code, down, flags, modifier in key_events(name):
+        for index, (code, down, flags, modifier) in enumerate(key_events(name)):
+            if index and name in KEY_CHORDS:
+                time.sleep(CHORD_STEP)
             event = quartz.CGEventCreateKeyboardEvent(None, code, down)
             if not event:
                 log.info('%s not pressed: no key event', name)

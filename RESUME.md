@@ -109,6 +109,11 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Battle shots** (`fix/mac-shift-5`): at most 45 s on a battle, ended once the gap is over 0.6 s for 5 s or a pass
+  has held 5 s; cars 0.1 s apart elsewhere take the camera at once (the log: `0.08 s apart`, `established`,
+  `the longest`).
+- **Shift+5 on the Mac** (`fix/mac-shift-5`): the director's start should switch TSU to the Shift+5 camera, not
+  the 5 one. On build .5 the rest worked (replay bar, Space, Down turning the camera).
 - **Auto director on the Mac** (build 2026.12.07.5; on .4 nothing turned: no Accessibility permission for the new
   build, and TSU's window not found, fixed): turn it on (Settings > Race or Ctrl+Shift+D); in System Settings >
   Privacy & Security > Accessibility remove TurboHUD and add it again, switched on; start TurboHUD again; spectate or play a replay: Shift+5 once, the camera turned
