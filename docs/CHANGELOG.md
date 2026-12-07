@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-07: The fuel's finish and saving labels keep their place as the sign changes (reported by the user: going
+  from + to - the label jumped around). The minus was a hyphen, up to 31 px narrower than the plus at 100 px (Barlow
+  Condensed 33 against 44), so all after it moved; now the minus sign U+2212 (`race.MINUS`, `race.signed`), as wide as
+  the plus in Barlow Condensed, Inter, Rajdhani, Oxanium, Segoe UI and others (a few pixels off in Orbitron, Roboto
+  and Teko). For Finish +/-x laps and the fuel line's +/-x.xx%. Tests: the texts, and the widths in the styles' fonts.
 - 2026-12-07: The gear's colour glides with the revs (asked for by the user: a seamless change from white to yellow
   to red and back). `hud.gear_blend` blends along the rev bar: white to 45%, to the yellow lights' yellow by 60%, kept
   to 75%, to red by 90% (`GEAR_STOPS`), the same way back as the revs fall. In Classic, Cockpit and Minimal the gear

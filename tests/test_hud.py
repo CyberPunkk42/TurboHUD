@@ -1456,7 +1456,8 @@ class WideTextTests(unittest.TestCase):
         self.assertEqual(race.laps_number(99.96), '100.0')
         self.assertEqual(race.laps_number(123.4), '123')
         self.assertEqual(race.laps_number(2.5, sign=True), '+2.5')
-        self.assertEqual(race.laps_number(-150.2, sign=True), '-150')
+        self.assertEqual(race.laps_number(-150.2, sign=True), '−150')
+        self.assertEqual(race.laps_number(-1.5), '-1.5')  # without its sign shown, as before
 
     def test_room_for_the_pedal_bars_too(self):
         rows = [hud.Row('000 km/h', 'medium')]
