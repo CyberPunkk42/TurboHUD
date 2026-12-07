@@ -285,7 +285,8 @@ which has none, the country code).
 
 **Car classes (multi-class races).** Drivers name their class with their clan tag in TSU
 (`[GT3]`, `[LMP]`, `[LMP2]` ...). With two or more classes in a race, the standings come by
-class, each below a thin line with its name in the class's colour, numbered within the
+class, a little apart, each below a thin line with its name in the class's colour (a lit row,
+such as the driver you watch, stays clear of the line), numbered within the
 class, with the class's fastest lap in purple, each driver's class after the name and the
 overall place (`P7`) in an **Ovr** column. The **Class code** and **Overall place** columns can be
 turned off under **Settings…**; the class lines still divide the list. A driver without a class tag

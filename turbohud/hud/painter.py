@@ -43,6 +43,7 @@ from turbohud.core.hud import (
     lead_right,
     middle_right,
     overall_right,
+    rule_height,
     shade,
     snug_width,
     speed_label,
@@ -864,14 +865,13 @@ def draw_flag(painter, x, baseline, code, size, outline):
 
 
 RULE_LABEL = 0.62  # a class line's label, in font sizes of the row below it
-RULE_MIDDLE = 1.06  # the line this many font sizes above the row's baseline: amid the gap above it
 
 
 def draw_rule(painter, x, right, line, color, outline):
     """The line above a row that starts a class in the lap times: its label, then a thin
-    line to `right` (the box's right margin), in the gap between the rows."""
+    line to `right` (the box's right margin), in the room left between the classes (hud.rule_height)."""
     size = max(6, round(line.size * RULE_LABEL))
-    middle = line.baseline - RULE_MIDDLE * line.size
+    middle = rule_height(line)
     outlined_text(painter, x, middle + 0.36 * size, line.rule, size, color, outline)
     start = x + text_advance(line.rule, size) + 0.3 * line.size
     end = right if right is not None else start + 6 * line.size

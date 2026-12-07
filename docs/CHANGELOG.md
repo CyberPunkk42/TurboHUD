@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-07: The classes in the Standings stand a little apart (`fix/class-gap`, reported by the user: in a
+  multi-class race the watched driver's band overlapped the line between two classes). The band of a list's row went
+  halfway into the gap above, where the class line is. Now a class's first row has 0.4 font sizes more room above
+  it (`hud.RULE_GAP`), the line in its middle (`hud.rule_height`), and the bands (`styles.row_bands`: Broadcast's lit
+  row and class strip, Cockpit's band) stop short of it on both sides; within a class nothing moves.
+  `RULE_MIDDLE` moved to `core.hud`. Guide. Tests: the rows' steps, the bands clear of both lines. Checked: a
+  two-class list drawn before and after with the lit rows on both sides of the line. Not yet seen in a race.
 - 2026-12-07: Tint strength in whole percent (`feature/tint-one-percent`, asked for by the user: it went in 5% steps
   only). The slider no longer rounds to 5 as it is dragged; − and + buttons beside it (held, they repeat) and the
   arrow keys move it 1%, a click beside the handle and Page Up/Down 5% (`TINT_STEP`). Guide. Tests: the buttons, a

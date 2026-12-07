@@ -26,9 +26,12 @@ from turbohud.core.hud import (
     LAP_SLOT,
     LEADER_LAYOUT,
     RING_LAYOUT,
+    RULE_GAP,
+    RULE_MIDDLE,
     SPEED_ROW_LAYOUT,
     Row,
     blend,
+    rule_height,
 )
 
 # The Broadcast bar's VS BEST block: green while gaining, red while losing, the delta bar's colours (painter.AHEAD_COLOR
@@ -507,8 +510,11 @@ def speed_with_lap(contents, delta=False):
 
 def row_bands(lines, cap_height):
     """[(top, bottom)] of each line's band, for the Broadcast style's row lines and marks: from
-    halfway up the gap above it to halfway down the gap below. `cap_height(size)` gives a capital's
-    height. Each line needs .baseline and .size (hud.hud_lines)."""
+    halfway up the gap above it to halfway down the gap below. A class line (.rule) between two
+    rows keeps clear of both bands: the room above a class's first row (hud.RULE_GAP) is left
+    between them, the line in its middle (the user, 2026-12-07: the watched driver's band overlapped
+    the line). `cap_height(size)` gives a capital's height. Each line needs .baseline, .size and
+    .rule (hud.hud_lines)."""
     bands = []
     for index, line in enumerate(lines):
         top_of = line.baseline - cap_height(line.size)
@@ -517,9 +523,13 @@ def row_bands(lines, cap_height):
             top = (above.baseline + top_of) / 2
         else:
             top = top_of - line.size * 0.35
+        if line.rule:
+            top = max(top, line.baseline - RULE_MIDDLE * line.size)
         if index + 1 < len(lines):
             below = lines[index + 1]
             bottom = (line.baseline + below.baseline - cap_height(below.size)) / 2
+            if below.rule:
+                bottom = min(bottom, rule_height(below) - RULE_GAP / 2 * below.size)
         else:
             bottom = line.baseline + line.size * 0.35
         bands.append((top, bottom))

@@ -101,6 +101,17 @@ TYRE_WIDTH = 1.0  # a tire compound's ring, in font sizes (no lower than the tex
 # Least room between the text and a column, and between columns, in font sizes: 0.6 since 2026-11-15
 # (was 1.0; players found the standings too wide, asked for by the user).
 COLUMN_GAP = 0.6
+# A row starting a class (Row.rule): its own room reaches RULE_MIDDLE font sizes above its baseline (a highlighted
+# row's band, a Cockpit badge); above that RULE_GAP more, with the class line in its middle (rule_height), so the
+# classes stand a little apart and no band reaches the line (the user, 2026-12-07: the watched driver's band
+# overlapped it).
+RULE_MIDDLE = 1.06
+RULE_GAP = 0.4
+
+
+def rule_height(line):
+    """Where the class line above `line` (one with .rule) is drawn: its y, in the middle of the room above it."""
+    return line.baseline - (RULE_MIDDLE + RULE_GAP / 2) * line.size
 
 
 @dataclass(frozen=True)
@@ -201,6 +212,8 @@ def _content(rows, sizes):
     for index, row in enumerate(rows):
         size = getattr(sizes, row.style)
         baseline += (sizes.gap if index else 0) + size
+        if row.rule:
+            baseline += round(RULE_GAP * size)  # the classes a little apart, the line between them
         lines.append(
             Line(
                 row.text,
