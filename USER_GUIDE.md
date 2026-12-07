@@ -269,6 +269,15 @@ never goes back and forth.
 short list while you drive, the long one when you want to see more. It stays as you left it
 the next time TurboHUD starts.
 
+**Overtake arrows.** When a driver's place changes, their position number turns over like a card
+to a green arrow up (a place gained) or a red arrow down (a place lost), stays 3 seconds, then
+turns back to the new number. Only the number's own box turns: the flag, the name and the
+columns stay where they are. A pass shows once it has held a moment (the order the Standings
+show), not while two cars are side by side; a driver joining or leaving gives no arrows. In the
+Cockpit style the badge turns over, its back green or red with a white arrow. With colour-blind
+friendly colours, sky blue up and orange down. On by default: **Overtake arrows in the
+Standings** (**Settings… > Sections**).
+
 The **country flags** here and in **Nearby cars** are TSU's own pictures: at its start
 TurboHUD reads them from your copy of the game (only reading) and keeps them, made small,
 in its own folder. Where the game is not found, the system's emoji flags show (on Windows,
@@ -841,6 +850,9 @@ the colour choices, which are only here.
 **Standings**
 - **Classes in the standings**, **Clan tags in the standings** and **Tire wear on the compound
   rings**.
+- **Overtake arrows in the Standings:** on by default. When a driver's place changes, their
+  position number turns over to a green arrow up or a red arrow down for 3 seconds, then back to
+  the new number (section 3, Standings). Off, the number simply changes.
 - **Columns:** **Flag**, **Lap** (the lap each driver is on), **Tire**, **Gap** (to the
   leader), **Best**, **Last** (the last lap), **Class code** and **Overall place** (in a race with
   classes): which columns the standings show. The place and the name always show. Each

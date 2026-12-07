@@ -41,6 +41,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   Open folder and Close (it closed itself before, players missed where it went; nothing starts by itself after an
   install, as starting TurboHUD and TSU at once felt forced); on Windows a note explains
   the "Windows protected your PC" warning (not signed). Not yet tried from a real download.
+- **Latest (2026-12-07)**: overtake arrows in the Standings (option, on by default): a driver whose place changes has
+  their number turn over to a green arrow up or red arrow down for 3 s, then back to the new number. Not yet seen in a
+  race.
 - **Latest (2026-12-07)**: Hide TSU's own HUD on the Mac too (Quartz key events, the Accessibility permission asked
   for at start); the gear's colour glides with the revs, white to yellow to red and back, in every style; the
   Standings and Nearby cars resizable in a race (they were refitted to their rows on every frame, during the drag);
@@ -104,6 +107,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Overtake arrows** (`feature/standings-position-arrows`): in a race or a replay, each pass in the Standings turns
+  the two drivers' numbers over to ▲ green and ▼ red and back after 3 s, smoothly, with the names not moving; in
+  Classic, Broadcast, Cockpit (the badge turns) and Minimal; none at the start or when a driver joins.
 - **Build 2026.12.07.93** (`main`, all merged 2026-12-07): in a replay with Hide TSU's own HUD on, the control bar
   clicked away and TSU's HUD hidden (`TSU's replay controls: clicked to close them`); with the auto director on,
   Shift+5 pressed once, a battle kept until it is over, then the highest one, with none the top class first; the

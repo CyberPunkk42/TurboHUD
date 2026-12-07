@@ -6,6 +6,20 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-07: Overtake arrows in the Standings (`feature/standings-position-arrows`), asked for by a player through
+  the user ("green and red arrows showing up when positions change"); the user chose the number's place, turning
+  over like a card. When a driver's place changes, their position number turns over (0.3 s) to a green arrow up or
+  a red arrow down, stays, and turns back to the new number 3 s after it began; only the number's own box turns,
+  so the flag, the name and the columns stay put. In every style: Classic and Broadcast in the text's number,
+  Cockpit's badge with its back green or red and a white arrow, Minimal's faint number; colour-blind friendly
+  colours give sky blue and orange. The places are the held order's (`race.Standings`, SWAP_HOLD), the class place
+  in a multi-class race; a driver coming or going, a new event or race start give no arrows (`core.arrows`). The
+  Standings' window draws itself every 16 ms only while an arrow turns (the app's frames are 50 ms). Option
+  **Overtake arrows in the Standings** (Settings > Sections > Standings, on by default, `standings_arrows`). The
+  row sliding into place, also suggested, is under Nice to have. Checked: tests (`tests/test_arrows.py`: the turn,
+  the tracker, the rows, the option, the drawing in the text and on the badges, the turn timer), renders of the
+  four styles with arrows, the arrow's height across the turn measured, a 6 s start of TurboHUD with no traceback.
+  Not yet seen in a race.
 - 2026-12-07: The fuel's finish and saving labels keep their place as the sign changes (reported by the user: going
   from + to - the label jumped around). The minus was a hyphen, up to 31 px narrower than the plus at 100 px (Barlow
   Condensed 33 against 44), so all after it moved; now the minus sign U+2212 (`race.MINUS`, `race.signed`), as wide as

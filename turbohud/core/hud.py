@@ -42,6 +42,8 @@ class Line:
     level: tuple = ()  # (0 to 1, colour): a level bar right under it (Row.level)
     lead_color: str = ''  # the lead column's own colour; '' for the text's
     tyre_left: float | None = None  # Row.tyre_left
+    arrow: str = ''  # Row.arrow
+    arrow_since: float = 0.0  # Row.arrow_since
 
 
 @dataclass(frozen=True)
@@ -88,6 +90,10 @@ class Row:
     # How much of its tires a car has left, 0 to 1, drawn as how far round its compound's ring is lit (asked
     # for by a player on 2026-12-06, as on TV timing screens); None: the ring whole, as before.
     tyre_left: float | None = None
+    # The Standings' overtake arrow (turbohud.core.arrows): 'up' or 'down' in the position number's place,
+    # turning over from it at monotonic time `arrow_since` and back to it ARROW_SECONDS later; '' none.
+    arrow: str = ''
+    arrow_since: float = 0.0
 
 
 FLAG_WIDTH = 1.5  # a flag's room before the text, in font sizes
@@ -222,6 +228,8 @@ def _content(rows, sizes):
                 row.level,
                 row.lead_color,
                 row.tyre_left,
+                row.arrow,
+                row.arrow_since,
             )
         )
         if row.level:
