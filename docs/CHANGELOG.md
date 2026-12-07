@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-07: The Broadcast bar's VS BEST block is steady (reported by the user: it changed colour fast and looked
+  undecided, as the Delta bar did before). It took the delta row's colour, which flips at every read around zero; now
+  the Delta bar's (`race.DeltaBar`): green while gaining, red while losing, turning only once the delta has gone
+  0.05 s the other way for 0.25 s, fading over, and its eased number (`styles.speed_with_lap` with 'deltaview').
+  Test: the block's colour from the trend. Not yet seen in a race.
 - 2026-12-07: The auto director's battle shots end sooner, and a battle about to happen takes the camera (on
   `fix/mac-shift-5`, asked for by the user after a Mac replay in which it stayed two minutes on the fight for P1:
   "45s seems right or when a certain gap has been reached", a battle 0.1 s apart elsewhere gone to and stayed with

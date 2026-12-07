@@ -477,6 +477,18 @@ class LayoutTests(unittest.TestCase):
             speed_parts(none_yet)['delta'], Row('-', 'big', slot=BAR_DELTA_SLOT)
         )  # no best lap yet
         self.assertNotIn('delta', speed_parts(styles.speed_with_lap(contents)))  # Minimal: no delta
+
+        # With the delta bar's view, its steady colour and eased number (the user, 2026-12-07: the block changed
+        # colour fast, undecided): its trend, green -1 to red 1, fading over in between.
+        from turbohud.core.race import DeltaBarView
+
+        def bar_delta(trend):
+            view = DeltaBarView(0.2, trend, '−0.40')
+            return speed_parts(styles.speed_with_lap({**contents, 'deltaview': view}, delta=True))['delta']
+
+        self.assertEqual((bar_delta(-1.0).text, bar_delta(-1.0).color), ('−0.40', styles.BAR_DELTA_GREEN))
+        self.assertEqual(bar_delta(1.0).color, styles.BAR_DELTA_RED)  # losing, though the number reads ahead
+        self.assertNotIn(bar_delta(0.0).color, (styles.BAR_DELTA_GREEN, styles.BAR_DELTA_RED))  # fading over
         laid = styles.laid_out(speed_section(self.section('speed'), True, True), styles.BROADCAST_BAR)
         self.assertTrue(laid.pedals and laid.steer)
         self.assertFalse(laid.level)
