@@ -2138,12 +2138,32 @@ class SessionPresetTests(unittest.TestCase):
         self.assertEqual(session.preset('race', self.usual), (5, True))
         self.assertEqual(session.preset('special', self.usual), (None, False))
 
-    def test_for_recordings_and_spectating_too(self):
+    def test_recording_and_spectating_always_take_their_load_by_itself_choice(self):
+        # The user (2026-12-07): preset 2 loaded by hand in a replay stayed for every replay over their Recording one.
         session = race.SessionPresets()
         for mode, number in (('recording', 3), ('spectating', 5)):
             session.began(mode)
-            session.by_hand(number)
-            self.assertEqual(session.preset(mode, self.usual), (number, True))
+            self.assertIsNone(session.by_hand(number, self.usual))  # for this event only
+            self.assertEqual(session.preset(mode, self.usual), (self.usual[mode], False))
+
+    def test_recording_and_spectating_without_a_choice_keep_the_one_by_hand_else_the_races(self):
+        usual = {'race': 4}
+        session = race.SessionPresets()
+        self.assertEqual(session.preset('recording', usual), (4, False))  # the race's
+        self.assertEqual(session.preset('spectating', usual), (4, False))
+        session.began('recording')
+        self.assertEqual(session.by_hand(3, usual), 'recording')  # nothing chosen for it: kept
+        self.assertEqual(session.preset('recording', usual), (3, True))
+        self.assertEqual(session.preset('spectating', usual), (4, False))  # each kind its own
+        self.assertEqual(
+            race.SessionPresets().preset('recording', {}), (None, False)
+        )  # none at all: the layout stays
+
+    def test_the_driven_kinds_keep_the_one_by_hand_over_load_by_itself(self):
+        session = race.SessionPresets()
+        session.began('race')
+        self.assertEqual(session.by_hand(5, self.usual), 'race')
+        self.assertEqual(session.preset('race', self.usual), (5, True))
 
     def test_outside_a_session_a_preset_is_only_loaded(self):
         session = race.SessionPresets()

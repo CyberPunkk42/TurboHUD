@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-07: Recording and Spectating always take their Load by itself preset (`fix/watch-presets-win`, asked for by
+  the user after build .95, whose log showed preset 2 loaded by hand in a replay kept "for every recording this
+  session" over their Recording choice, 1). With a choice for them, a preset loaded by hand during a recording or
+  while spectating is for that one only (the log says so); with Off, the one loaded by hand there this session, else
+  the Race choice, else the layout stays (`race.WATCH_MODES`, `SessionPresets`). Race, hotlapping and special events
+  keep the one loaded by hand, as before. Guide. Tests: the choice winning, the fallbacks, a driven kind unchanged.
+  Not yet seen in TSU.
 - 2026-12-07: The auto director's Shift+5 reaches TSU as Shift+5 on Windows (`fix/shift-5-held`, reported by the user
   on build .93: TSU took it as 5; the Mac's is the entry below). The four key events went out in one go, so Shift was
   up again when TSU handled the 5; now they go one at a time, 60 ms apart (`CHORD_STEP`, `send_steps`), as on the

@@ -426,8 +426,10 @@ are); a size without one is fitted, keeping Nearby cars' text at least the Stand
 
 As an event begins, the preset for its kind (`race.event_mode`: race, hotlapping, recording, spectating,
 special) loads, once a kind changes (`race.EventModes`): the player's Load by itself choice, or the one they
-loaded by hand during an event of that kind this session (`race.SessionPresets`). A session is over once TSU
-has had none for 5 s (its menu); the next starts with the Load by itself choices again.
+loaded by hand during an event of that kind this session (`race.SessionPresets`). A recording or spectating
+(`race.WATCH_MODES`) with a Load by itself choice always takes it, one loaded by hand there being for that event
+only; without one, the one loaded by hand there this session, else the race's choice, else none. A session is
+over once TSU has had none for 5 s (its menu); the next starts with the Load by itself choices again.
 
 It writes nothing into the game's folders and changes nothing in the system.
 

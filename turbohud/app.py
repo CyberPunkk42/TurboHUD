@@ -919,7 +919,7 @@ def run(args, folder):
             started_tsu = start_tsu(install.system(), lambda link: QDesktopServices.openUrl(QUrl(link)))
     pad = None
     track_map = None  # the live race's TrackMap, for Relearn
-    from turbohud.core.race import SessionPresets, StandingsRoom
+    from turbohud.core.race import WATCH_MODES, SessionPresets, StandingsRoom
 
     session_presets = SessionPresets()  # the preset each kind of event loads this session
     # Presses Space once an event to hide TSU's own HUD (core.native_hud); only where the system can.
@@ -2861,15 +2861,20 @@ def run(args, folder):
             log.info('a %s began; preset %d is empty', mode, number)
         else:
             if not by_hand:
-                log.info('a %s began: preset %d', mode, number)
+                whose = " (the race's: none chosen for it)" if mode not in settings.auto_presets else ''
+                log.info('a %s began: preset %d%s', mode, number, whose)
             load_preset(number)
 
     def load_preset_by_hand(number):
         """A preset the player loads (its key, the command line, the panel): during a session, kept
         for the kind of event it is in until the session is over (race.SessionPresets)."""
-        mode = session_presets.by_hand(number)
+        mode = session_presets.by_hand(number, settings.auto_presets)
         if mode is not None:
             log.info('preset %d for every %s this session', number, mode)
+        elif session_presets.mode in WATCH_MODES:
+            log.info(
+                'preset %d for this %s only: Load by itself has one for it', number, session_presets.mode
+            )
         load_preset(number)
 
     @undoable
