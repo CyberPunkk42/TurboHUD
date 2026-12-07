@@ -922,7 +922,11 @@ def run(args, folder):
 
     session_presets = SessionPresets()  # the preset each kind of event loads this session
     # Presses Space once an event to hide TSU's own HUD (core.native_hud); only where the system can.
-    native_hud = NativeHudHider(getattr(native, 'press_space', None), getattr(native, 'tsu_in_front', None))
+    native_hud = NativeHudHider(
+        getattr(native, 'press_space', None),
+        getattr(native, 'tsu_in_front', None),
+        getattr(native, 'click', None),
+    )
 
     def ask_key_access():
         """The Mac: macOS posts TurboHUD's Space only with the Accessibility permission. Asked for as the option
@@ -934,7 +938,11 @@ def run(args, folder):
 
     ask_key_access()
     # While spectating or in a replay, turns TSU's camera to the battles with its own keys (core.director); where the system can.
-    director = AutoDirector(getattr(native, 'press_key', None), getattr(native, 'tsu_in_front', None))
+    director = AutoDirector(
+        getattr(native, 'press_key', None),
+        getattr(native, 'tsu_in_front', None),
+        click=getattr(native, 'click', None),
+    )
     cover_window = (
         None  # the director's black cover over TSU (overlay.window.CoverWindow), made when first needed
     )

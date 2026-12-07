@@ -6,6 +6,18 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-07: TSU's replay control bar closed before Space and the auto director's keys (reported by the user: in
+  the replays TSU's HUD and the bar with pause, play and fast forward stayed; the bar takes the keys while it shows,
+  and a left or right click, as when clicking back into TSU, opens it). Found with the user in a replay: the bar is
+  the replay controller's `m_gameGUI` (`TS.RecordingPlayerGUI`) `.m_playbackControlsGUI.m_gameObject`, whose
+  native Unity object holds activeSelf at 0x56 (1 while it showed, 0 once clicked away, four times over); read as
+  `LapState.replay_controls`. Space hides all of TSU's own elements there as in a race (`m_hudVisible` and every HUD
+  element's active-in-hierarchy flag flipped with each press). Windows' `Native.click` makes one left click where the
+  pointer is, or in the middle of TSU's window when the pointer is outside it or low over the bar's buttons
+  (`click_spot`). The HUD hider clicks once while the bar shows and presses Space once it is gone (or after 2 s);
+  the auto director clicks it away (at most every 2 s) before its keys. Only while the bar reads as shown: a click
+  on a closed bar opens it. Tests: the bar's read, the hider's and the director's click, the click spot. Guides
+  and README updated. Not yet seen in a replay by the user.
 - 2026-12-07: The gear's colour glides with the revs (asked for by the user: a seamless change from white to yellow
   to red and back). `hud.gear_blend` blends along the rev bar: white to 45%, to the yellow lights' yellow by 60%, kept
   to 75%, to red by 90% (`GEAR_STOPS`), the same way back as the revs fall. In Classic, Cockpit and Minimal the gear

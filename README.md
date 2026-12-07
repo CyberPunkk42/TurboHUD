@@ -13,7 +13,8 @@ and in TSU's replays, on **Windows**, **macOS** (TSU in CrossOver, Apple silicon
 native version). It only reads the game: it never changes it, sends nothing to other players or
 servers, and gives no control over the car (its key presses, each an option: on Windows and the Mac, Space, once a
 race or replay, to hide TSU's own HUD; and on Windows, while spectating or in a replay, with the Auto director on, TSU's keys for the next
-and previous car, to turn the camera to the battles).
+and previous car, to turn the camera to the battles; in a replay on Windows, a left click to close TSU's replay
+control bar, which takes those keys).
 
 ## Download
 

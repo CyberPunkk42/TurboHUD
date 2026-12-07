@@ -9,12 +9,12 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from turbohud.core.native_hud import CHECK_AFTER, PRESS_AFTER, NativeHudHider
+from turbohud.core.native_hud import BAR_WAIT, CHECK_AFTER, PRESS_AFTER, NativeHudHider
 from turbohud.core.settings import Settings, load_settings, save_settings
 
 
-def race(shown, replay=False):
-    return SimpleNamespace(native_hud=shown, replay=replay)
+def race(shown, replay=False, controls=None):
+    return SimpleNamespace(native_hud=shown, replay=replay, replay_controls=controls)
 
 
 class HiderTest(unittest.TestCase):
@@ -77,6 +77,49 @@ class HiderTest(unittest.TestCase):
         hider = NativeHudHider(None, None)
         self.assertFalse(hider.available)
         self.assertFalse(hider.update(True, race(True), True, 5.0))
+
+
+class ReplayBarTest(unittest.TestCase):
+    # The user (2026-12-07): in the replays TSU's HUD and its replay control bar stayed. The bar takes the keys
+    # while it shows, and a left click closes it (on a closed bar a click opens it).
+    def setUp(self):
+        self.events = []
+        self.hider = NativeHudHider(
+            lambda: self.events.append('space') or True,
+            lambda: True,
+            lambda: self.events.append('click') or True,
+        )
+
+    def test_the_bar_is_clicked_away_before_space(self):
+        self.hider.update(True, race(True, replay=True, controls=True), True, 10.0)
+        self.hider.update(True, race(True, replay=True, controls=True), True, 10.0 + PRESS_AFTER)
+        self.assertEqual(self.events, ['click'])
+        self.hider.update(True, race(True, replay=True, controls=True), True, 10.5 + PRESS_AFTER)
+        self.assertEqual(self.events, ['click'])  # once, then waited on
+        self.hider.update(True, race(True, replay=True, controls=False), True, 11.0 + PRESS_AFTER)
+        self.assertEqual(self.events, ['click', 'space'])  # gone: Space
+
+    def test_space_anyway_if_the_bar_stays(self):
+        self.hider.update(True, race(True, replay=True, controls=True), True, 10.0)
+        self.hider.update(True, race(True, replay=True, controls=True), True, 10.0 + PRESS_AFTER)
+        self.hider.update(True, race(True, replay=True, controls=True), True, 10.0 + PRESS_AFTER + BAR_WAIT)
+        self.assertEqual(self.events, ['click', 'space'])
+
+    def test_no_click_on_a_closed_bar_or_outside_replays(self):
+        for state in (
+            race(True, replay=True, controls=False),
+            race(True, controls=True),
+            race(True, replay=True),
+        ):
+            self.events.clear()
+            hider = NativeHudHider(
+                lambda: self.events.append('space') or True,
+                lambda: True,
+                lambda: self.events.append('click') or True,
+            )
+            hider.update(True, state, True, 10.0)
+            hider.update(True, state, True, 10.0 + PRESS_AFTER)
+            self.assertEqual(self.events, ['space'], state)
 
 
 class OptionTest(unittest.TestCase):
