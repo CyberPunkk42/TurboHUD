@@ -80,6 +80,7 @@ COVER_REST = 12.0  # seconds after the cover went before it may come again (neve
 NOT_SHOWN = frozenset({'PC', 'SC'})  # pace and safety cars' class codes: never a shot
 NOT_SHOWN_NAME = re.compile(r'^\W*(pace|safety)\s*car\b', re.IGNORECASE)  # or by name, as PACECAR 1
 KEY_PAIRS = (('right', 'left'), ('down', 'up'))  # (next car, previous car), tried in this order
+BAR_CLICK_GAP = 2.0  # seconds between clicks on TSU's replay control bar: it reads closed about a read later
 REPLAY_KEY_PAIRS = (('down', 'up'),)  # in a replay: Right fast-forwards it while TSU's replay controls show
 REPLAY_RETRY = 5.0  # seconds before the keys are tried again in a replay where none turned the camera
 
@@ -87,9 +88,13 @@ REPLAY_RETRY = 5.0  # seconds before the keys are tried again in a replay where 
 class AutoDirector:
     """Turns the spectator camera to the battles; `update` each frame."""
 
-    def __init__(self, press, tsu_in_front, pairs=KEY_PAIRS, replay_pairs=REPLAY_KEY_PAIRS):
+    def __init__(self, press, tsu_in_front, pairs=KEY_PAIRS, replay_pairs=REPLAY_KEY_PAIRS, click=None):
         self.press = press  # press(key name) -> True if it went out
         self.tsu_in_front = tsu_in_front
+        self.click = (
+            click  # click() -> True if it went out: closes TSU's replay control bar (core.native_hud)
+        )
+        self._bar_clicked_at = None  # when the replay control bar was last clicked to close it
         self.spectating_pairs, self.replay_pairs = pairs, replay_pairs
         self._pair = 0  # the pair being tried or kept
         self.keys_known = False  # a press of the pair turned the camera
@@ -169,6 +174,15 @@ class AutoDirector:
         if self._pressed is not None or getattr(state, 'native_hud', None) is True:
             return None  # one press at a time; TSU's HUD in the way
         if self.tsu_in_front() is not True:
+            return None
+        if replay and getattr(state, 'replay_controls', None) is True and self.click is not None:
+            # TSU's replay control bar takes the keys while it shows (the user, 2026-12-07: it stayed, and no key
+            # turned the camera): a left click closes it, as the player would. Not again before it can have gone (a
+            # click on a closed bar opens it).
+            if self._bar_clicked_at is None or now - self._bar_clicked_at >= BAR_CLICK_GAP:
+                self._bar_clicked_at = now
+                if self.click():
+                    log.info("auto director: TSU's replay controls clicked away")
             return None
         places = self._places(followed, self._target[0])
         far = self._presses == 0 and places is not None and places >= COVER_FROM

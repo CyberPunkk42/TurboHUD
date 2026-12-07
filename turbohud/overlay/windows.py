@@ -73,7 +73,13 @@ kernel32.QueryFullProcessImageNameW.argtypes = [
 ]
 kernel32.QueryFullProcessImageNameW.restype = wintypes.BOOL
 kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+INPUT_MOUSE = 0
 INPUT_KEYBOARD = 1
+MOUSEEVENTF_LEFTDOWN = 0x0002
+MOUSEEVENTF_LEFTUP = 0x0004
+# Where a click to close TSU's replay control bar goes (click): the pointer's place, unless it is outside TSU's
+# window or in this share of it at the bottom, where the bar's buttons are: then the window's middle.
+CLICK_BOTTOM_SHARE = 0.3
 KEYEVENTF_KEYUP = 0x0002
 KEYEVENTF_SCANCODE = 0x0008  # the key by its place on the keyboard, as a real press: games read those
 SPACE_SCAN = 0x39  # Space's scan code
@@ -92,9 +98,20 @@ class KEYBDINPUT(ctypes.Structure):
     ]
 
 
+class MOUSEINPUT(ctypes.Structure):
+    _fields_ = [
+        ('dx', wintypes.LONG),
+        ('dy', wintypes.LONG),
+        ('mouseData', wintypes.DWORD),
+        ('dwFlags', wintypes.DWORD),
+        ('time', wintypes.DWORD),
+        ('dwExtraInfo', ctypes.c_size_t),
+    ]
+
+
 class _INPUT_UNION(ctypes.Union):
     # Room for the largest member (MOUSEINPUT), so the size matches Windows' INPUT.
-    _fields_ = [('ki', KEYBDINPUT), ('padding', ctypes.c_byte * 32)]
+    _fields_ = [('ki', KEYBDINPUT), ('mi', MOUSEINPUT), ('padding', ctypes.c_byte * 32)]
 
 
 class INPUT(ctypes.Structure):
@@ -103,6 +120,34 @@ class INPUT(ctypes.Structure):
 
 user32.SendInput.argtypes = [wintypes.UINT, ctypes.POINTER(INPUT), ctypes.c_int]
 user32.SendInput.restype = wintypes.UINT
+
+
+user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+user32.GetWindowRect.restype = wintypes.BOOL
+user32.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
+user32.GetCursorPos.restype = wintypes.BOOL
+user32.SetCursorPos.argtypes = [ctypes.c_int, ctypes.c_int]
+user32.SetCursorPos.restype = wintypes.BOOL
+
+
+def click_inputs():
+    """The left mouse button down and up where the pointer is: the two INPUTs SendInput takes."""
+    inputs = (INPUT * 2)()
+    for item, flags in zip(inputs, (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP)):
+        item.type = INPUT_MOUSE
+        item.u.mi = MOUSEINPUT(0, 0, 0, flags, 0, 0)
+    return inputs
+
+
+def click_spot(pointer, window, bottom_share=CLICK_BOTTOM_SHARE):
+    """Where to click in TSU's `window` (left, top, right, bottom) with the pointer at `pointer` (x, y): None to
+    click where it is, else the window's middle (outside the window, or low in it, over the replay bar's buttons)."""
+    x, y = pointer
+    left, top, right, bottom = window
+    inside = left <= x < right and top <= y < bottom
+    if inside and y < bottom - (bottom - top) * bottom_share:
+        return None
+    return (left + right) // 2, (top + bottom) // 2
 
 
 def space_inputs():
@@ -239,6 +284,28 @@ class Native:
         sent = user32.SendInput(len(inputs), inputs, ctypes.sizeof(INPUT))
         if sent != len(inputs):
             log.info('Space not pressed (error %d)', ctypes.get_last_error())
+        return sent == len(inputs)
+
+    def click(self):
+        """Click the left mouse button in TSU in front, as the player would: it closes TSU's replay control bar,
+        which takes the keys while it shows (core.native_hud, core.director; the user, 2026-12-07). Where the
+        pointer is, or the window's middle if it is outside TSU's window or over the bar (click_spot). True if
+        Windows took both."""
+        hwnd = user32.GetForegroundWindow()
+        rect, point = wintypes.RECT(), wintypes.POINT()
+        if (
+            not hwnd
+            or not user32.GetWindowRect(hwnd, ctypes.byref(rect))
+            or not user32.GetCursorPos(ctypes.byref(point))
+        ):
+            return False
+        spot = click_spot((point.x, point.y), (rect.left, rect.top, rect.right, rect.bottom))
+        if spot is not None:
+            user32.SetCursorPos(*spot)
+        inputs = click_inputs()
+        sent = user32.SendInput(len(inputs), inputs, ctypes.sizeof(INPUT))
+        if sent != len(inputs):
+            log.info('click not made (error %d)', ctypes.get_last_error())
         return sent == len(inputs)
 
     def press_key(self, name):

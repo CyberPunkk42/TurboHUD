@@ -3747,6 +3747,27 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(state.laps_completed, 1)  # the followed driver's own laps
         self.assertEqual(reader._replay, reader.game.replay_player)  # not the earlier one
 
+    def test_its_control_bar_is_read_shown_or_hidden(self):
+        # The user (2026-12-07): TSU's replay control bar takes the keys while it shows. Its game object's
+        # activeSelf, in its native object: 1 while it showed, 0 once clicked away.
+        reader = self.build()
+        self.assertIsNone(reader.read().replay_controls)  # no replay GUI yet
+        g = reader.game
+        native = g.alloc_obj(g.klass('UnityEngine', 'GameObjectNative', []))
+        game_object = g.alloc_obj(g.klass('UnityEngine', 'GameObject', []))
+        g.q(game_object + race.UNITY_CACHED_PTR, native)
+        controls = g.alloc_obj(g.klass('TS', 'PlaybackControlsGUI', [('m_gameObject', 0x30, False)]))
+        g.q(controls + 0x30, game_object)
+        gui = g.alloc_obj(g.klass('TS', 'RecordingPlayerGUI', [('m_playbackControlsGUI', 0x18, False)]))
+        g.q(gui + 0x18, controls)
+        g.q(reader._listener + 0x18, gui)  # the controller's m_gameGUI
+        g.put(native + race.GAME_OBJECT_ACTIVE, bytes([1]))
+        with self.assertLogs(race.log, 'INFO') as logged:
+            self.assertTrue(reader.read().replay_controls)
+        self.assertIn("TSU's replay controls: shown", ' '.join(logged.output))
+        g.put(native + race.GAME_OBJECT_ACTIVE, bytes([0]))  # clicked away
+        self.assertFalse(reader.read().replay_controls)
+
     def test_one_pass_where_the_memory_searches_several_values(self):
         reader = self.build()
         game, calls = reader.game, []

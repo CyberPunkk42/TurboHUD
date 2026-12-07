@@ -113,6 +113,8 @@ class LapState:
     followed: str | None = None
     # Whether TSU's own HUD shows (native_hud: Space hides and shows it); None: not read.
     native_hud: bool | None = None
+    # In a replay: whether TSU's replay control bar shows (replay_controls: pause, play, fast forward); None: not read.
+    replay_controls: bool | None = None
 
     @property
     def lap_times(self):
@@ -571,6 +573,10 @@ REPLAY_BACK_FOR = 60.0
 # their wheels) is read once a second, not at every read: a tester's TSU in CrossOver stuttered as
 # the reads grew to about 80 of the game's memory each, ten a second (2026-11-12). The player's own
 # car, positions, speeds and laps are read every time.
+# A Unity object's native counterpart (UnityEngine.Object.m_CachedPtr, after the object header), and a native
+# GameObject's activeSelf in it (TSU's Unity, found on 2026-12-07 with the replay control bar: replay_controls).
+UNITY_CACHED_PTR = 0x10
+GAME_OBJECT_ACTIVE = 0x56
 FULL_READ_EVERY = 1.0
 CLIENT_LOG_EVERY = 2.0  # seconds between looks at TSU's log while it says no event runs
 # The race camera at the driver (LapReader.cockpit_camera): TS.CameraPositionMode AlignTarget (a camera
@@ -729,6 +735,9 @@ class LapReader:
         self._sun = None  # the track's sunDirection (_read_sun), read with its name
         self._hotlapping_for, self._hotlapping = None, False  # see _hotlapping_event
         self._camera_logged = 'unread'  # the camera view last logged (cockpit_camera)
+        self._controls_logged = (
+            'unread'  # TSU's replay controls shown or hidden, last logged (replay_controls)
+        )
         self._native_logged = 'unread'  # TSU's own HUD shown or hidden, last logged (native_hud)
         self._spectated_logged = 'unread'  # the spectator camera's driver last logged (spectated_driver)
         self._cars = {}  # vehicle object -> (its car's name, when read)
@@ -882,6 +891,31 @@ class LapReader:
             return bool(self.il.memory.u8(self._replay + self._offset('replay', self._replay, 'm_paused')))
         except (NotFound, OSError):
             return False
+
+    def replay_controls(self):
+        """Whether TSU's replay control bar (pause, play, fast forward) shows: while it does it takes the keys (the
+        auto director's, Space) and a left click anywhere closes it (the user, 2026-12-07). Its Unity game object's
+        active flag: the replay controller's m_gameGUI (TS.RecordingPlayerGUI) .m_playbackControlsGUI
+        (TS.PlaybackControlsGUI) .m_gameObject, whose native object (m_CachedPtr) holds activeSelf at
+        GAME_OBJECT_ACTIVE (found on 2026-12-07: 1 while the bar showed, 0 once clicked away, four times over). None
+        where it cannot be read."""
+        listener = self._listener
+        if self._replay is None or not listener:
+            return None
+        try:
+            gui = self._ref('recording controller', listener, 'm_gameGUI')
+            controls = self._ref('recording gui', gui, 'm_playbackControlsGUI')
+            game_object = self._ref('playback controls', controls, 'm_gameObject')
+            native = self.il.memory.u64(game_object + UNITY_CACHED_PTR)
+            if not native:
+                return None
+            shown = bool(self.il.memory.u8(native + GAME_OBJECT_ACTIVE))
+        except (NotFound, OSError, TypeError):
+            shown = None
+        if shown != self._controls_logged:
+            self._controls_logged = shown
+            log.info("TSU's replay controls: %s", {True: 'shown', False: 'hidden'}.get(shown, 'not read'))
+        return shown
 
     @property
     def _online_controller(self):
@@ -1384,7 +1418,13 @@ class LapReader:
             return state
         # The driver the replay camera follows (the local player), for the auto director as while spectating.
         followed = state.followed or next((p.name for p in state.players if p.local), None)
-        return dataclasses.replace(state, replay=True, paused=self.replay_paused(), followed=followed)
+        return dataclasses.replace(
+            state,
+            replay=True,
+            paused=self.replay_paused(),
+            followed=followed,
+            replay_controls=self.replay_controls(),
+        )
 
     def _read_race(self):
         memory = self.il.memory

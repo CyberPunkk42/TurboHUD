@@ -52,9 +52,14 @@ class FakeBattles:
         return name in self.near
 
 
-def spectating(followed, hud=False, replay=False, spectating=True, paused=False):
+def spectating(followed, hud=False, replay=False, spectating=True, paused=False, controls=None):
     return SimpleNamespace(
-        spectating=spectating, replay=replay, followed=followed, native_hud=hud, paused=paused
+        spectating=spectating,
+        replay=replay,
+        followed=followed,
+        native_hud=hud,
+        paused=paused,
+        replay_controls=controls,
     )
 
 
@@ -392,6 +397,21 @@ class DirectorTest(unittest.TestCase):
         self.run_for(d.REPLAY_RETRY + 5, battles, start=4.1, replay=True, spectating=False)
         self.assertEqual(self.tsu.on, 'Bravo')
         self.assertFalse(self.director.given_up)
+
+    def test_in_a_replay_its_control_bar_is_clicked_away_before_the_keys(self):
+        # The user (2026-12-07): TSU's replay control bar stayed and took the keys; a left click closes it.
+        self.tsu = FakeTsu(next_key='down', prev_key='up')
+        clicks = []
+        self.director = AutoDirector(
+            self.tsu.press, lambda: self.tsu.front, click=lambda: clicks.append(1) or True
+        )
+        battles = FakeBattles(held=[(1, ('Alpha', 'Bravo'))])
+        self.run_for(1.0, battles, replay=True, spectating=False, controls=True)
+        self.assertEqual((len(clicks), self.tsu.pressed), (1, []))  # one click, no key while it shows
+        self.run_for(1.0, battles, start=1.1, replay=True, spectating=False, controls=True)
+        self.assertEqual(len(clicks), 2)  # again once BAR_CLICK_GAP is over
+        self.run_for(3.0, battles, start=2.2, replay=True, spectating=False, controls=False)
+        self.assertEqual((len(clicks), self.tsu.on), (2, 'Bravo'))  # gone: the keys
 
     def test_never_without_the_option_tsu_in_front_its_hud_hidden_a_replay_paused_or_driving(self):
         battles = FakeBattles(held=[(1, ('Alpha', 'Bravo'))])
