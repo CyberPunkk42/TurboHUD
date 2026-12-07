@@ -139,10 +139,11 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual((spectating.text, spectating.right), ('SPECTATING · LAP 3/10', '7:14 LEFT'))
         (untimed,) = styles.laid_out_rows([Row('Spectating  -  Lap 3', 'title')], layout)
         self.assertEqual((untimed.text, untimed.right), ('SPECTATING · LAP 3', ''))
+        from turbohud.core.hud import RULE_MIDDLE
         from turbohud.hud import painter
 
-        # A badge's top (its middle 0.36 font sizes up) below a class line in the gap above its row.
-        self.assertLess(0.36 + painter.BADGE_SIDE / 2, painter.RULE_MIDDLE)
+        # A badge's top (its middle 0.36 font sizes up) within its row's own room, below the class line above it.
+        self.assertLess(0.36 + painter.BADGE_SIDE / 2, RULE_MIDDLE)
         self.assertEqual(styles.layout_of('classic', 'laptimes'), '')
 
     def test_race_progress_shows_nothing_while_the_styled_standings_show_the_lap(self):
@@ -594,6 +595,25 @@ class LayoutTests(unittest.TestCase):
             self.assertGreater(bottom, line.baseline)
         for (_top, bottom), (top, _bottom) in itertools.pairwise(bands):
             self.assertAlmostEqual(bottom, top)  # no gap, no overlap
+
+    def test_the_classes_stand_apart_with_their_line_clear_of_the_bands(self):
+        # The user (2026-12-07): the watched driver's band overlapped the line between two classes.
+        from turbohud.core.hud import RULE_GAP, Row, hud_lines, rule_height
+
+        rows = [Row('1. A driver', 'small', rule='GT3'), Row('2. A driver', 'small')]
+        rows += [Row('3. A driver', 'small', rule='GT4'), Row('4. A driver', 'small')]
+        lines = hud_lines(rows)
+        plain = hud_lines([Row(f'{i}. A driver', 'small') for i in range(1, 5)])
+        steps = [b.baseline - a.baseline for a, b in itertools.pairwise(lines)]
+        plain_steps = [b.baseline - a.baseline for a, b in itertools.pairwise(plain)]
+        self.assertEqual(steps[0], plain_steps[0])  # within a class as before
+        self.assertEqual(steps[1] - plain_steps[1], round(RULE_GAP * lines[2].size))  # a little apart
+        bands = styles.row_bands(lines, lambda size: size * 0.7)
+        line_y = rule_height(lines[2])
+        self.assertLess(bands[1][1], line_y)  # the band above ends before the line
+        self.assertGreater(bands[2][0], line_y)  # the class's first row's begins after it
+        self.assertAlmostEqual(bands[2][0] - bands[1][1], RULE_GAP * lines[2].size)
+        self.assertGreater(bands[0][0], rule_height(lines[0]))  # the first class's line clear too
 
     def test_the_cockpit_card_takes_the_lap_sections_rows_in_their_colours(self):
         from turbohud.core.hud import Row
