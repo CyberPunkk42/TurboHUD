@@ -41,6 +41,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   Open folder and Close (it closed itself before, players missed where it went; nothing starts by itself after an
   install, as starting TurboHUD and TSU at once felt forced); on Windows a note explains
   the "Windows protected your PC" warning (not signed). Not yet tried from a real download.
+- **Latest (2026-12-07)**: the auto director on the Mac too (Quartz keys and click, the Accessibility permission),
+  and Down/Up as its only keys everywhere (no Right tried first). Not yet seen in TSU on the Mac.
 - **Latest (2026-12-07)**: overtake arrows in the Standings (option, on by default): a driver whose place changes has
   their number turn over to a green arrow up or red arrow down for 3 s, then back to the new number. Not yet seen in a
   race.
@@ -107,6 +109,10 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Auto director on the Mac** (`feature/auto-director-mac`): turn it on (Settings > Race or Ctrl+Shift+D), allow
+  TurboHUD under Accessibility if asked, start it again; spectate or play a replay: Shift+5 once, the camera turned
+  with Down/Up (the log's `auto director:` lines), the replay bar clicked away inside TSU, the black cover over TSU
+  on long moves. On Windows: no Right pressed first any more.
 - **Overtake arrows** (`feature/standings-position-arrows`): in a race or a replay, each pass in the Standings turns
   the two drivers' numbers over to ▲ green and ▼ red and back after 3 s, smoothly, with the names not moving; in
   Classic, Broadcast, Cockpit (the badge turns) and Minimal; none at the start or when a driver joins.

@@ -1,5 +1,5 @@
 """The auto director (turbohud.core.director, asked for by the user on 2026-12-06): while spectating, TSU's
-camera turned to the battles with its own keys, learned from what the camera does."""
+camera turned to the battles with its own keys, Down and Up, each press checked against what the camera does."""
 
 import importlib.util
 import json
@@ -23,7 +23,7 @@ class FakeTsu:
     """TSU's spectator camera: `next_key` and `prev_key` go one place down and up the race order
     (`order`, CARS at first) and round, as seen in the user's AI race; any other key does nothing."""
 
-    def __init__(self, next_key='right', prev_key='left', on='Alpha'):
+    def __init__(self, next_key='down', prev_key='up', on='Alpha'):
         self.next_key, self.prev_key = next_key, prev_key
         self.on = on
         self.order = list(CARS)
@@ -80,26 +80,52 @@ class DirectorTest(unittest.TestCase):
         battles = FakeBattles(held=[(2, ('Bravo', 'Charlie')), (3, ('Charlie', 'Delta'))])
         self.run_for(5.0, battles)
         self.assertEqual(self.tsu.on, 'Charlie')  # the car behind, fighting for P2: two places down
-        self.assertEqual(self.tsu.pressed, ['right', 'right'])
+        self.assertEqual(self.tsu.pressed, ['down', 'down'])
         self.assertTrue(self.director.keys_known)
 
-    def test_learns_the_keys_when_the_first_do_nothing(self):
-        self.tsu = FakeTsu(next_key='down', prev_key='up')
-        self.director = AutoDirector(self.tsu.press, lambda: self.tsu.front)
+    def test_down_and_up_from_the_start_never_right(self):
+        # The user (2026-12-07): no guessing; TSU's keys are Down and Up, also while spectating.
         with self.assertLogs('turbohud.core.director', 'INFO') as said:
             self.run_for(8.0, FakeBattles(held=[(1, ('Alpha', 'Charlie'))]))
         self.assertEqual(self.tsu.on, 'Charlie')
-        self.assertEqual(self.tsu.pressed[0], 'right')  # tried first, did nothing
-        self.assertNotIn('right', self.tsu.pressed[1:])
+        self.assertEqual(self.tsu.pressed[0], 'down')
+        self.assertFalse({'right', 'left'} & set(self.tsu.pressed))
         self.assertIn('down turns the camera to the next car', '\n'.join(said.output))
 
-    def test_gives_up_when_no_key_turns_the_camera(self):
+    def test_tries_again_later_when_the_keys_turn_no_camera(self):
+        # Spectating as in a replay: TSU's HUD may have taken the keys for a while; never given up for good.
         self.tsu = FakeTsu(next_key='x', prev_key='y')
         self.director = AutoDirector(self.tsu.press, lambda: self.tsu.front)
-        with self.assertLogs('turbohud.core.director', 'INFO'):
-            self.run_for(10.0, FakeBattles(held=[(1, ('Alpha', 'Charlie'))]))
+        battles = FakeBattles(held=[(1, ('Alpha', 'Charlie'))])
+        with self.assertLogs('turbohud.core.director', 'INFO') as said:
+            self.run_for(3.0, battles)
         self.assertTrue(self.director.given_up)
-        self.assertEqual(self.tsu.pressed, ['right', 'down'])
+        self.assertEqual(self.tsu.pressed, ['down'])
+        self.assertIn('again in', ' '.join(said.output))
+        self.tsu.next_key, self.tsu.prev_key = 'down', 'up'  # the keys work again
+        self.run_for(d.KEY_RETRY + 5, battles, start=3.1)
+        self.assertEqual(self.tsu.on, 'Charlie')
+        self.assertFalse(self.director.given_up)
+
+    def test_a_key_not_sent_is_tried_again_later(self):
+        # The Mac without the Accessibility permission yet: nothing goes out until it is given.
+        sent = []
+        allowed = [False]
+
+        def press(key):
+            if not allowed[0]:
+                return False
+            sent.append(key)
+            return self.tsu.press(key)
+
+        self.director = AutoDirector(press, lambda: self.tsu.front)
+        battles = FakeBattles(held=[(1, ('Alpha', 'Bravo'))])
+        self.run_for(2.0, battles)
+        self.assertEqual(sent, [])
+        self.assertTrue(self.director.given_up)
+        allowed[0] = True
+        self.run_for(d.KEY_RETRY + 4, battles, start=2.1)
+        self.assertEqual(self.tsu.on, 'Bravo')
 
     def test_presses_towards_the_target_in_the_race_order_as_it_changes(self):
         # The user's AI race (2026-12-06): the car on camera had fallen one place behind the attacker it was
@@ -112,7 +138,7 @@ class DirectorTest(unittest.TestCase):
         self.tsu.pressed.clear()
         self.run_for(5.0, battles, start=14.1)
         self.assertEqual(self.tsu.on, 'Bravo')
-        self.assertEqual(self.tsu.pressed, ['left'])  # one place up, not round the field
+        self.assertEqual(self.tsu.pressed, ['up'])  # one place up, not round the field
 
     def test_the_battle_of_the_highest_place_wherever_it_is(self):
         # The user (2026-12-07): the next battle wherever it is, not the nearest one.
@@ -126,7 +152,7 @@ class DirectorTest(unittest.TestCase):
         self.tsu.on = 'Echo'
         battles = FakeBattles(held=[(1, ('Bravo', 'Alpha'))])
         self.run_for(3.0, battles)
-        self.assertEqual((self.tsu.on, self.tsu.pressed), ('Alpha', ['right']))
+        self.assertEqual((self.tsu.on, self.tsu.pressed), ('Alpha', ['down']))
 
     def test_a_far_battle_is_gone_to_at_once(self):
         cars = tuple(f'Car{i}' for i in range(20))
@@ -220,7 +246,7 @@ class DirectorTest(unittest.TestCase):
 
     def test_goes_the_shorter_way_round_once_it_knows_the_order(self):
         battles = FakeBattles(held=[(4, ('Delta', 'Echo'))])
-        self.run_for(14.0, battles)  # Alpha to Echo: 4 presses of right, learning the order
+        self.run_for(14.0, battles)  # Alpha to Echo: 4 presses of down, learning the order
         self.assertEqual(self.tsu.on, 'Echo')
         battles._held = [(1, ('Alpha', 'Bravo'))]
         self.tsu.pressed.clear()
@@ -228,14 +254,14 @@ class DirectorTest(unittest.TestCase):
         # back 3.
         self.run_for(d.BATTLE_OVER + 4, battles, start=14.1)
         self.assertEqual(self.tsu.on, 'Bravo')
-        self.assertEqual(self.tsu.pressed, ['right', 'right'])
+        self.assertEqual(self.tsu.pressed, ['down', 'down'])
         battles._held = [(3, ('Charlie', 'Alpha'))]
         self.tsu.pressed.clear()
         self.run_for(
             d.BATTLE_OVER + 4, battles, start=40.0
         )  # Bravo to Alpha: back one, known from the presses
         self.assertEqual(self.tsu.on, 'Alpha')
-        self.assertEqual(self.tsu.pressed, ['left'])
+        self.assertEqual(self.tsu.pressed, ['up'])
 
     def test_a_shot_lasts_its_least_then_the_field_in_turn(self):
         battles = FakeBattles(held=[(3, ('Charlie', 'Delta'))])
@@ -413,7 +439,7 @@ class DirectorTest(unittest.TestCase):
         self.assertIn('again in', ' '.join(said.output))
         self.assertTrue(self.director.given_up)
         self.tsu.press = working  # the controls gone
-        self.run_for(d.REPLAY_RETRY + 5, battles, start=4.1, replay=True, spectating=False)
+        self.run_for(d.KEY_RETRY + 5, battles, start=4.1, replay=True, spectating=False)
         self.assertEqual(self.tsu.on, 'Bravo')
         self.assertFalse(self.director.given_up)
 
@@ -507,3 +533,70 @@ class WindowsTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+@unittest.skipUnless(sys.platform == 'darwin', 'Mac only')
+class MacTest(unittest.TestCase):
+    """The Mac's director keys and click (overlay.macos, 2026-12-07): the events made, never posted here."""
+
+    def test_the_arrow_keys_with_a_real_arrows_flags(self):
+        from turbohud.overlay import macos
+
+        self.assertEqual(
+            macos.key_events('down'),
+            [(0x7D, True, macos.ARROW_FLAGS, False), (0x7D, False, macos.ARROW_FLAGS, False)],
+        )
+        self.assertEqual(macos.key_events('up')[0][0], 0x7E)
+
+    def test_shift_5_shift_around_the_5(self):
+        from turbohud.overlay import macos
+
+        events = macos.key_events('shift+5')
+        self.assertEqual(
+            [(code, down) for code, down, _flags, _mod in events],
+            [(0x38, True), (0x17, True), (0x17, False), (0x38, False)],
+        )
+        self.assertEqual(
+            [mod for *_rest, mod in events], [True, False, False, True]
+        )  # Shift as a modifier's change
+        self.assertEqual([flags for _code, _down, flags, _mod in events], [macos.FLAG_SHIFT] * 3 + [0])
+
+    def test_every_event_can_be_made(self):
+        from turbohud.overlay import macos
+
+        for name in ('down', 'up', 'shift+5'):
+            for code, down, flags, modifier in macos.key_events(name):
+                event = macos.quartz.CGEventCreateKeyboardEvent(None, code, down)
+                self.assertTrue(event)
+                if modifier:
+                    macos.quartz.CGEventSetType(event, macos.FLAGS_CHANGED)
+                macos.quartz.CGEventSetFlags(event, flags)
+                macos.quartz.CFRelease(event)
+        event = macos.quartz.CGEventCreateMouseEvent(
+            None, macos.MOUSE_DOWN, macos.CGPoint(5, 5), macos.MOUSE_LEFT
+        )
+        self.assertTrue(event)
+        macos.quartz.CFRelease(event)
+
+    def test_no_window_for_a_process_with_none(self):
+        from turbohud.overlay import macos
+
+        self.assertIsNone(macos.window_bounds(2_000_000_000))
+
+    def test_the_director_is_offered_on_the_mac(self):
+        from turbohud.overlay import macos
+
+        native = macos.Native()
+        director = AutoDirector(getattr(native, 'press_key', None), getattr(native, 'tsu_in_front', None))
+        self.assertTrue(director.available)
+        self.assertTrue(callable(getattr(native, 'click', None)))
+
+
+class ClickSpotTest(unittest.TestCase):
+    def test_where_the_pointer_is_in_tsu_else_its_middle(self):
+        from turbohud.overlay import click_spot
+
+        window = (0, 0, 1000, 800)
+        self.assertIsNone(click_spot((300, 200), window))
+        self.assertEqual(click_spot((300, 700), window), (500, 400))  # over the replay bar's buttons
+        self.assertEqual(click_spot((1500, 200), window), (500, 400))  # on another screen: never there

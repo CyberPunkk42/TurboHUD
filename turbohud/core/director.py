@@ -9,12 +9,12 @@ one attacking); a long move is made behind the cover. With no battle, the round 
 down: its cars in race order, then the next class's (the class list's order, Prototype before GT), SHOT_QUIET
 seconds each. A shot lasts at least SHOT_MIN seconds, so the camera does not flick.
 
-How: TSU's keys for the next car are not known for certain (the user believed the arrow keys, left and
-right or up and down; in their AI race on 2026-12-06 it was Down, and it goes one place down the race
-order), so the director learns them. It presses a pair's "next" key and watches the car the
-camera follows (LapState.followed): changed within KEY_CHECK seconds, the pair works and is kept for the
-session; not, it tries the next pair; with none working it gives up for the session and says so in the
-log. "Next" goes one place down the race order and "previous" one place up, so it presses towards the
+How: TSU's keys for the next and previous car are Down and Up (seen in the user's AI race and replays,
+2026-12-06; asked for by the user on 2026-12-07: no more guessing, so no Right pressed first while spectating,
+nothing to learn or remember between sessions). It presses Down or Up and watches the car the camera follows
+(LapState.followed): changed within KEY_CHECK seconds, the keys are taken as working; not (TSU's HUD or its
+replay controls may take the keys), it waits KEY_RETRY seconds and tries again, and says so in the log.
+"Next" goes one place down the race order and "previous" one place up, so it presses towards the
 target in the race order (the places between them); a car missing from the order (out of the race) falls
 back on the order seen after its presses. One press at a time, PRESS_GAP apart, each one checked.
 
@@ -34,11 +34,9 @@ It presses only where it is safe, as the HUD hider (core.native_hud) does:
 When the camera turns to another car without a press of its own, the player has taken the camera: the
 director leaves it alone for HANDS_OFF seconds.
 
-In a replay (asked for by the user on 2026-12-06) the keys are learned afresh, as they may differ, and TSU's
-replay controls (pause, fast forward) take the keys while they show: so where no key turned the camera in a
-replay, the director tries again every REPLAY_RETRY seconds instead of giving up. There only Down and Up are
-pressed (REPLAY_KEY_PAIRS): while the controls show, Right fast-forwards the replay; once they are gone, Down and
-Up go to the next and previous car as while spectating (the user's replay on build .101, 2026-12-06).
+In a replay (asked for by the user on 2026-12-06) TSU's replay controls (pause, fast forward) take the keys
+while they show (and there Right would fast-forward the replay, never pressed); once they are gone, Down and Up go
+to the next and previous car as while spectating (the user's replay on build .101, 2026-12-06).
 
 A battle is shown from its attacker (the car behind); a group of three or more from the car at its front, and
 the camera goes to another car only once it has taken the group's front and held it FRONT_HOLD seconds (the user,
@@ -76,11 +74,11 @@ COVER_MOST = 4.0  # seconds the cover stays at most, whatever happens
 COVER_REST = 12.0  # seconds after the cover went before it may come again (never a screen black on and off)
 NOT_SHOWN = frozenset({'PC', 'SC'})  # pace and safety cars' class codes: never a shot
 NOT_SHOWN_NAME = re.compile(r'^\W*(pace|safety)\s*car\b', re.IGNORECASE)  # or by name, as PACECAR 1
-KEY_PAIRS = (('right', 'left'), ('down', 'up'))  # (next car, previous car), tried in this order
+KEY_PAIRS = (('down', 'up'),)  # (next car, previous car): TSU's keys, spectating and in a replay
 BAR_CLICK_GAP = 2.0  # seconds between clicks on TSU's replay control bar: it reads closed about a read later
-REPLAY_KEY_PAIRS = (('down', 'up'),)  # in a replay: Right fast-forwards it while TSU's replay controls show
+REPLAY_KEY_PAIRS = KEY_PAIRS  # never Right in a replay: it fast-forwards it while TSU's replay controls show
 CAMERA_KEY = 'shift+5'  # TSU's camera for the director, pressed once as it begins (the user, 2026-12-07)
-REPLAY_RETRY = 5.0  # seconds before the keys are tried again in a replay where none turned the camera
+KEY_RETRY = 5.0  # seconds before the keys are tried again where they did not turn the camera
 
 
 class AutoDirector:
@@ -226,8 +224,9 @@ class AutoDirector:
             self._expected = self._presses + (expected if expected is not None else len(self._order))
         self._heading = way if self.keys_known else None
         if not self.press(key):
-            log.info('auto director: %s could not be pressed: given up', key)
-            self.given_up = True
+            # Not sent (on the Mac, no Accessibility permission yet): again in a moment, once it may be given.
+            log.info('auto director: %s could not be pressed: again in %d s', key, KEY_RETRY)
+            self.given_up, self._retry_at = True, now + KEY_RETRY
             return None
         self._pressed, self._last_press_at = (now, key, way, followed), now
         self._presses += 1
@@ -263,18 +262,11 @@ class AutoDirector:
         self._pressed = None
         self._pair += 1
         if self._pair >= len(self.keys):
+            # TSU's own HUD or its replay controls may have taken the keys: again in a moment, never given up.
             self.given_up, self._pair = True, 0
-            if self._replay:  # TSU's replay controls may have taken the keys: again in a moment
-                self._retry_at = now + REPLAY_RETRY
-                log.info(
-                    'auto director: no key turned the replay camera (%s): again in %d s',
-                    self._tried(),
-                    REPLAY_RETRY,
-                )
-            else:
-                log.info(
-                    'auto director: no key turned the camera (%s): given up for the session', self._tried()
-                )
+            self._retry_at = now + KEY_RETRY
+            where = 'replay camera' if self._replay else 'camera'
+            log.info('auto director: %s did not turn the %s: again in %d s', self._tried(), where, KEY_RETRY)
             return True
         log.info('auto director: %s did not turn the camera; trying %s', key, self.keys[self._pair][0])
         return False

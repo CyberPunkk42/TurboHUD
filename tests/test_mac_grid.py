@@ -27,7 +27,12 @@ class MacGridTests(unittest.TestCase):
             self.assertEqual(native.place_below(grid, [object()]), "beneath TurboHUD's windows")
             self.assertEqual(native.place_below(grid, []), 'nothing to go below')
         self.assertEqual(calls[-1], ('orderWindow:relativeTo:', (macos.NS_WINDOW_BELOW, 0)))
-        self.assertEqual(len(calls), 2)  # nothing sent with no section shown
+        # On TurboHUD's level first, above TSU's full screen (the auto director's black cover was never raised there).
+        self.assertIn(('setLevel:', (macos.WINDOW_LEVEL,)), calls)
+        self.assertLess(calls.index(('setLevel:', (macos.WINDOW_LEVEL,))), len(calls) - 1)
+        self.assertEqual(
+            [c for c in calls if c[0] == 'orderWindow:relativeTo:'], [calls[-1]]
+        )  # nothing with none shown
 
 
 if __name__ == '__main__':

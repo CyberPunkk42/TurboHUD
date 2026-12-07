@@ -17,6 +17,7 @@ from turbohud.overlay import (
     HOTKEY_STANDINGS,
     LOCK_KEY,
     LOCK_KEY_BACKUP,
+    click_spot,
 )
 
 MOD_CONTROL = 0x2
@@ -77,9 +78,6 @@ INPUT_MOUSE = 0
 INPUT_KEYBOARD = 1
 MOUSEEVENTF_LEFTDOWN = 0x0002
 MOUSEEVENTF_LEFTUP = 0x0004
-# Where a click to close TSU's replay control bar goes (click): the pointer's place, unless it is outside TSU's
-# window or in this share of it at the bottom, where the bar's buttons are: then the window's middle.
-CLICK_BOTTOM_SHARE = 0.3
 KEYEVENTF_KEYUP = 0x0002
 KEYEVENTF_SCANCODE = 0x0008  # the key by its place on the keyboard, as a real press: games read those
 SPACE_SCAN = 0x39  # Space's scan code
@@ -140,17 +138,6 @@ def click_inputs():
         item.type = INPUT_MOUSE
         item.u.mi = MOUSEINPUT(0, 0, 0, flags, 0, 0)
     return inputs
-
-
-def click_spot(pointer, window, bottom_share=CLICK_BOTTOM_SHARE):
-    """Where to click in TSU's `window` (left, top, right, bottom) with the pointer at `pointer` (x, y): None to
-    click where it is, else the window's middle (outside the window, or low in it, over the replay bar's buttons)."""
-    x, y = pointer
-    left, top, right, bottom = window
-    inside = left <= x < right and top <= y < bottom
-    if inside and y < bottom - (bottom - top) * bottom_share:
-        return None
-    return (left + right) // 2, (top + bottom) // 2
 
 
 def chord_inputs(keys):

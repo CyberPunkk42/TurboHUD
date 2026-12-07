@@ -6,6 +6,21 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-07: The auto director on the Mac, and Down and Up as its only keys (`feature/auto-director-mac`, asked for by
+  the user: the option did not show on the Mac; then "add the simple fix for dropping the guessing about the keys").
+  The Mac now sends the director's keys and click by Quartz events, as Space for Hide TSU's own HUD: the arrows
+  with a real arrow key's flags, Shift+5 with Shift as a modifier's change (`macos.key_events`), and the click that
+  closes TSU's replay control bar only inside TSU's own window (`macos.window_bounds`, from the window list by the
+  front app's process; the pointer's place, else the window's middle, `overlay.click_spot`, now shared with
+  Windows), never in another app. With `press_key` there the option shows on the Mac (Settings > Race, the icon's
+  Options, Ctrl+Shift+D). The Accessibility permission is asked for as the director is turned on (or at the start
+  with it on). The black cover is raised to TurboHUD's window level on the Mac (it went below TSU's full screen).
+  The keys: Down and Up from the start, spectating as in a replay; no Right tried first, so nothing to learn or keep
+  between sessions (the backlog's "remember the learned key" is gone). A press that turns no camera, or is not sent
+  (no permission yet), is tried again 5 s later (`KEY_RETRY`), never given up for the session. Guides, README.
+  Checked: tests (Down and Up first, tried again, a press not sent, the Mac's events and window lookup made without
+  posting, `click_spot`), on this Mac the window list read (four apps' windows found with their bounds) and the
+  pointer; a 6 s start with no traceback. Not yet seen: TSU in CrossOver taking the posted keys and click.
 - 2026-12-07: Overtake arrows in the Standings (`feature/standings-position-arrows`), asked for by a player through
   the user ("green and red arrows showing up when positions change"); the user chose the number's place, turning
   over like a card. When a driver's place changes, their position number turns over (0.3 s) to a green arrow up or
