@@ -2901,14 +2901,20 @@ class EventModes:
 
 
 SESSION_GAP = 5.0  # seconds with no session in TSU (its menu) before a session counts as over
+# Kinds of event the player only watches, whose Load by itself choice always wins over one loaded by hand (the user,
+# 2026-12-07: "it should always use the Recording layout or Spectating layout ... if the user saved it as such").
+WATCH_MODES = ('recording', 'spectating')
 
 
 class SessionPresets:
     """The preset each kind of event (event_mode) loads in this session: the player's Load by
     itself choice, until they load another by hand during an event of that kind, which then stays
     for that kind until the session is over (asked for by the user on 2026-11-20: they loaded
-    preset 5 by hand at every event). A session is over once TSU has had no session at all (its
-    menu, or no TSU) for SESSION_GAP seconds; between its events TSU sets the next race up."""
+    preset 5 by hand at every event). A recording or spectating (WATCH_MODES) with a Load by itself
+    choice always takes that one: a preset loaded by hand there is for that event only. Without one
+    they take the one loaded by hand there this session, else the race's choice, else none (the
+    layout stays). A session is over once TSU has had no session at all (its menu, or no TSU) for
+    SESSION_GAP seconds; between its events TSU sets the next race up."""
 
     def __init__(self, gap=SESSION_GAP):
         self.gap = gap
@@ -2919,19 +2925,25 @@ class SessionPresets:
     def began(self, mode):
         self.mode = mode
 
-    def by_hand(self, number):
+    def by_hand(self, number, usual=None):
         """A preset loaded by hand: kept for the kind of event this session is in; the kind, or None
-        outside a session (in TSU's menu: then it is only loaded)."""
-        if self.mode is None:
+        when it is only loaded: outside a session (in TSU's menu), or in a recording or spectating
+        whose Load by itself choice (`usual`, the settings' auto_presets) wins."""
+        if self.mode is None or (self.mode in WATCH_MODES and self.mode in (usual or {})):
             return None
         self.chosen[self.mode] = number
         return self.mode
 
     def preset(self, mode, usual):
-        """The preset for an event of `mode`: chosen by hand this session, else `usual` (the
-        settings' auto_presets); None for none. Also whether it was chosen by hand."""
+        """The preset for an event of `mode`, from `usual` (the settings' auto_presets) and what was
+        chosen by hand this session (the class's order); None for none. Also whether it was chosen
+        by hand."""
+        if mode in WATCH_MODES and mode in usual:
+            return usual[mode], False
         if mode in self.chosen:
             return self.chosen[mode], True
+        if mode in WATCH_MODES:
+            return usual.get('race'), False
         return usual.get(mode), False
 
     def over(self, status, now):

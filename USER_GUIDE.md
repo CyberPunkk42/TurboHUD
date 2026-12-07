@@ -658,6 +658,13 @@ mode ends):
   first event loads its preset even when it is of the same kind as the last one. Loaded in
   TSU's menu, a preset is only loaded.
 
+  **Recording** and **Spectating** work differently: when you have chosen a preset for them,
+  they always take it. A preset you load yourself during a recording or while spectating is
+  for that one only, and the next recording or spectated event starts in the preset chosen
+  here again. With **Off** for them, they keep the preset you loaded yourself during one this
+  session; before you have, they take the **Race** preset (with that **Off** too, the layout
+  stays as it is).
+
   The **Race** preset is also the default layout: TurboHUD starts in it, whatever layout it had
   when it was last quit. With Race on **Off** (or its preset empty), it starts as it was left.
 - **Files and screens**: **Load screen default** is TurboHUD's layout for this screen's size
