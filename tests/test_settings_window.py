@@ -47,8 +47,30 @@ class SettingsWindowTests(unittest.TestCase):
         window.tint_changed.connect(seen.append)
         self.assertEqual(window.tint_slider.value(), 70)
         window.tint_slider.setValue(33)
-        self.assertEqual(seen, [35])  # in steps of 5
-        self.assertEqual(window.tint_label.text(), '35%')
+        self.assertEqual(seen, [33])  # whole percent (the user, 2026-12-07: 5% steps were too coarse)
+        self.assertEqual(window.tint_label.text(), '33%')
+
+    def test_the_tint_strength_goes_by_1_percent_with_its_buttons_and_keys(self):
+        from PySide6.QtWidgets import QAbstractSlider
+
+        from turbohud.core.styles import TINT_STEP
+
+        window = self.window(tint_strength=70)
+        seen = []
+        window.tint_changed.connect(seen.append)
+        window.tint_buttons[1].click()
+        window.tint_buttons[-1].click()
+        window.tint_buttons[-1].click()
+        self.assertEqual(seen, [71, 70, 69])
+        self.assertEqual(window.tint_label.text(), '69%')
+        window.tint_slider.triggerAction(QAbstractSlider.SliderSingleStepAdd)  # an arrow key
+        window.tint_slider.triggerAction(
+            QAbstractSlider.SliderPageStepAdd
+        )  # Page Up, a click beside the handle
+        self.assertEqual(seen[-2:], [70, 70 + TINT_STEP])
+        window.tint_slider.setValue(100)
+        window.tint_buttons[1].click()  # at the end: nothing more
+        self.assertEqual(window.tint_slider.value(), 100)
 
     OPTIONS = (
         ('mph', 'Speed in mph', False, 'tip'),

@@ -312,11 +312,13 @@ class SettingsWindow(QWidget):
             look.addWidget(self._heading('Sections'))
             self._boxes(look, listed, GROUPS['look'])
         # How strong the tint behind the sections is, the styles' panels too (asked for by the user on
-        # 2026-12-06): the middle as designed, left clear, right solid.
+        # 2026-12-06): the middle as designed, left clear, right solid. In whole percent (the user, 2026-12-07: 5%
+        # steps only were too coarse): dragged, the arrow keys and the - and + buttons by 1, a click beside the
+        # handle and Page Up/Down by TINT_STEP.
         self.tint_slider = QSlider(Qt.Horizontal)
         self.tint_slider.setRange(0, 100)
-        self.tint_slider.setSingleStep(TINT_STEP)
-        self.tint_slider.setPageStep(TINT_STEP * 2)
+        self.tint_slider.setSingleStep(1)
+        self.tint_slider.setPageStep(TINT_STEP)
         self.tint_slider.setTickInterval(TINT_DEFAULT)
         self.tint_slider.setTickPosition(QSlider.TicksBelow)
         self.tint_slider.setValue(tint_strength)
@@ -326,7 +328,25 @@ class SettingsWindow(QWidget):
         )
         self.tint_label = QLabel(tint_text(tint_strength))
         self.tint_slider.valueChanged.connect(self._tint_moved)
-        look.addLayout(self._row(QLabel(TINT_LABEL + ':'), self.tint_slider, self.tint_label))
+        self.tint_buttons = {}
+        for step, text, tip in ((-1, '−', 'Lighter by 1%'), (1, '+', 'Darker by 1%')):
+            button = QPushButton(text)
+            button.setToolTip(tip)
+            button.setFixedWidth(button.fontMetrics().horizontalAdvance('+') * 4)
+            button.setAutoRepeat(True)  # held: on by 1% at a time
+            button.clicked.connect(
+                lambda _=False, step=step: self.tint_slider.setValue(self.tint_slider.value() + step)
+            )
+            self.tint_buttons[step] = button
+        look.addLayout(
+            self._row(
+                QLabel(TINT_LABEL + ':'),
+                self.tint_buttons[-1],
+                self.tint_slider,
+                self.tint_buttons[1],
+                self.tint_label,
+            )
+        )
         look.addStretch()
 
         self.colour_boxes = {}
@@ -627,7 +647,6 @@ class SettingsWindow(QWidget):
         return box
 
     def _tint_moved(self, value):
-        value = round(value / TINT_STEP) * TINT_STEP  # in steps, also when dragged
         self.tint_label.setText(tint_text(value))
         self.tint_changed.emit(value)
 
