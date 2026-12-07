@@ -221,6 +221,55 @@ class WearRingTests(unittest.TestCase):
         self.assertNotEqual(self.drawn(0.3), self.drawn(0.7))
         self.assertNotEqual(self.drawn(0.3, 'cockpit'), self.drawn(0.7, 'cockpit'))  # its dot a pie
 
+    def test_the_letter_sits_in_the_rings_middle(self):
+        # Reported by the user on 2026-12-08: the M half a pixel left of its ring's middle (an even ring's middle
+        # between two pixels, the letter on whole pixels), measured as in their screenshot.
+        from PySide6.QtGui import QColor, QImage, QPainter
+
+        from turbohud.core.styles import STYLES
+        from turbohud.hud import painter
+
+        back = (40, 48, 30)  # over the game, as in the screenshot
+
+        def middles(image):
+            """The ring's and the letter's middles across, each weighted by how lit its pixels are."""
+            cover = {}
+            for x in range(image.width()):
+                for y in range(image.height()):
+                    lit = (image.pixelColor(x, y).red() - back[0]) / (255 - back[0])
+                    if lit > 0.05:
+                        cover[x, y] = lit
+            weight = sum(cover.values())
+            cx = sum(x * v for (x, _), v in cover.items()) / weight
+            cy = sum(y * v for (_, y), v in cover.items()) / weight
+            far = max(((x - cx) ** 2 + (y - cy) ** 2) ** 0.5 for x, y in cover)
+
+            def middle(near):
+                part = {k: v for k, v in cover.items() if near(((k[0] - cx) ** 2 + (k[1] - cy) ** 2) ** 0.5)}
+                return sum(x * v for (x, _), v in part.items()) / sum(part.values())
+
+            return middle(lambda d: d > far * 0.75), middle(lambda d: d < far * 0.55)
+
+        fonts = Path(__file__).resolve().parents[1] / 'assets' / 'fonts'
+        painter.load_font_files(fonts.rglob('*.[ot]tf'))
+        off = []
+        for family in ('', STYLES['broadcast'].family):
+            for size in range(16, 25):
+                for start in (40.0, 40.25, 40.5, 40.75):  # wherever the icon falls on the pixels
+                    line = hud.Line('1 A', size, 'text', 30.0, tyre='M', tyre_color='#ffd23f')
+                    image = QImage(80, 44, QImage.Format_ARGB32)
+                    image.fill(QColor(*back))
+                    with painter.styled(STYLES['broadcast']), painter.using(family):
+                        p = QPainter(image)
+                        painter.draw_tyre(p, start + size, line, QColor(0, 0, 0, 0))
+                        p.end()
+                    ring, letter = middles(image)
+                    # Was up to 1.2 px (the M half a pixel and more to one side); now under half a pixel: the ring on
+                    # a half pixel (lit alike either side) and the letter's hinted edges uneven by a little.
+                    if abs(letter - ring) > 0.45:
+                        off.append((family, size, start, round(letter - ring, 2)))
+        self.assertEqual(off, [])
+
     def test_off_at_first_and_saved(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'settings.json'
