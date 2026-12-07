@@ -737,8 +737,8 @@ the colour choices, which are only here.
     **Speed and pedals** is the
     TV bottom bar, one dark slab with a faint line between its parts: your running lap under
     CURRENT (as the **Current lap** section shows it), the delta to your best lap under VS BEST
-    on a block in its colour (red behind, green ahead, grey even; "-" before you have a best
-    lap), the gear in white, gliding to yellow with the yellow rev lights and to red with the red ones, with the speed and its unit beside it under the rev lights as blocks
+    on a block coloured as the **Delta bar**: green while you gain, red while you lose, turning only once
+    you truly do and fading over, so it does not flicker ("-" before you have a best lap), the gear in white, gliding to yellow with the yellow rev lights and to red with the red ones, with the speed and its unit beside it under the rev lights as blocks
     (with **Gear and revs** on; the speed alone without), and THR and BRK as bars across, filling
     from the left; the steering bar below it with **Steering** on. Untick **Current lap** and
     **Delta to best** if you do not want them twice.

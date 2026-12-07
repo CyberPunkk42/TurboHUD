@@ -28,7 +28,12 @@ from turbohud.core.hud import (
     RING_LAYOUT,
     SPEED_ROW_LAYOUT,
     Row,
+    blend,
 )
+
+# The Broadcast bar's VS BEST block: green while gaining, red while losing, the delta bar's colours (painter.AHEAD_COLOR
+# and BEHIND_COLOR), fading over as its trend turns (race.DeltaBar).
+BAR_DELTA_GREEN, BAR_DELTA_RED = '#5ee07a', '#ff6b6b'
 
 CLASSIC = 'classic'
 
@@ -478,14 +483,22 @@ def speed_with_lap(contents, delta=False):
     """The Minimal speed's rows from the app's `contents` {section name: rows}: the speed's, and the
     running lap's (the Current lap section's first row) at its right, marked by its slot (hud.LAP_SLOT).
     With `delta` (the Broadcast bar), the Delta to best's number too (hud.BAR_DELTA_SLOT), '-' in white
-    without a best lap yet."""
+    without a best lap yet. Where the delta bar's view is there ('deltaview', race.DeltaBarView), its colour and
+    number: they turn only once the delta has truly gone the other way, and ease (reported by the user on
+    2026-12-07: the block changed colour fast, undecided, as the delta bar did before it was made steady)."""
     rows = list(contents.get('speed', []))
     lap = contents.get('current', [])
     if rows and lap:
         rows.append(replace(lap[0], slot=LAP_SLOT, tail='', centred=False))
     if rows and delta:
         shown = contents.get('delta', [])
-        if shown and shown[0].tail:  # the number, with ' vs best' after it
+        view = contents.get('deltaview')
+        if shown and shown[0].tail and view is not None:
+            colour = blend(BAR_DELTA_GREEN, BAR_DELTA_RED, (view.trend + 1) / 2)
+            rows.append(
+                replace(shown[0], text=view.text, color=colour, slot=BAR_DELTA_SLOT, tail='', centred=False)
+            )
+        elif shown and shown[0].tail:  # the number, with ' vs best' after it
             rows.append(replace(shown[0], slot=BAR_DELTA_SLOT, tail='', centred=False))
         else:
             rows.append(Row('-', 'big', slot=BAR_DELTA_SLOT))
