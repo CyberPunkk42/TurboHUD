@@ -912,20 +912,20 @@ the colour choices, which are only here.
   Accessibility, then quit TurboHUD and start it again. Without it TSU's HUD stays, and the log says
   `Space not pressed: TurboHUD has no Accessibility permission`. After an update macOS may ask again.
 - **Auto director: the camera follows the battles:** off by default, only on Windows for now. While
-  you spectate a race or watch a replay, TurboHUD works the camera for you, like a TV director: it turns to a battle
-  (shown from the car attacking; a group of three or more from the car at its front, and from a car
-  that passes it once it has held that place a few seconds), the one nearest the car on screen; with no battle it goes through
-  the field from the leader to the last car, 20 seconds on each, and round again, passing by a car
-  shown in the last minute. In a multi-class race (with **Car classes**) the classes take turns: each
-  new shot goes to the next class's best battle, or to that class's leader when it has none, so the
-  prototypes up front are shown as well as the GT battles. A pace or safety car is never shown. TSU can only go
+  you spectate a race or watch a replay, TurboHUD works the camera for you, like a TV director. As it begins it
+  presses Shift+5 once, for TSU's camera it works best with (a camera you choose after that is kept). It turns to
+  the battle of the highest place, wherever it is on the track (shown from the car attacking; a group of three or
+  more from the car at its front, and from a car that passes it once it has held that place a few seconds), and
+  stays with that battle, whatever other battles there are, until it is clear the overtake will not come: its car
+  more than a second from the others for 5 seconds. Then it goes to the next battle, wherever it is. With no battle
+  it goes through the field from the top class down (with **Car classes**: the prototypes from their leader to
+  their last car, then the GT cars; in one class, from the leader to the last car), 20 seconds on each, and round
+  again, passing by a car shown in the last minute. A pace or safety car is never shown. TSU can only go
   to the next or previous car, so a longer move passes the cars in between: TurboHUD fades its own
   black screen in over the game for a moment, makes the move behind it and fades out on the new
   car, like a cut on TV (the HUD stays on top). One car on is a plain switch (if it lands on the
-  wrong car, the rest of the move is made behind the black screen). A battle more than 6
-  places away is approached a car at a time. Each shot lasts
-  at least 12 seconds, so the camera does not flick about, and it stays with a battle while that car
-  is still within a second of the car ahead or behind (up to 30 seconds) before moving to another battle. It turns the camera with TSU's own keys
+  wrong car, the rest of the move is made behind the black screen). Each shot lasts at least 12 seconds, so the
+  camera does not flick about. It turns the camera with TSU's own keys
   for the next and previous car, as you would: it tries the Right arrow first and, if the camera does
   not move, the Down arrow (in TSU it is Down and Up, one place down or up the race order), keeps the
   one that works (its log says which), and presses only as often as there are places between the two

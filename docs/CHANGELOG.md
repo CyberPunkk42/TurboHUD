@@ -6,6 +6,16 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-07: The auto director stays with a battle until the overtake is clearly off, and starts with TSU's Shift+5
+  camera (asked for by the user: stay with the battle shown though another goes on; once it is clear the overtake
+  will not happen, the next battle wherever it is; with no battle, from the top class down the list; start in the
+  Shift+5 camera mode). A battle shot now lasts while its car fights (no 30 s limit), and ends once the car has been
+  out of the fight for 5 s (`BATTLE_OVER`: a gap that opens for a moment is no end). The next battle is the highest
+  place's (`min` of the held battles), not the nearest to the car on screen; a far one is gone to at once, behind the
+  cover (`MAX_JUMP` gone). With no battle the round goes from the top class down (`_top_down`: the class list's
+  order, Prototype before GT, each class in race order), in place of the classes taking turns. Shift+5 is pressed
+  once as the director begins in an event or a replay (`CAMERA_KEY`; Windows' `press_key` sends chords,
+  `KEY_CHORDS`). Tests rewritten for the new rules; Shift+5's inputs. Not yet seen in TSU.
 - 2026-12-07: TSU's replay control bar closed before Space and the auto director's keys (reported by the user: in
   the replays TSU's HUD and the bar with pause, play and fast forward stayed; the bar takes the keys while it shows,
   and a left or right click, as when clicking back into TSU, opens it). Found with the user in a replay: the bar is
