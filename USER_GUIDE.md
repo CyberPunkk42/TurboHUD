@@ -73,8 +73,8 @@ behind the **^** arrow), and in the tray of your desktop's panel on Linux. Its m
     column of its own.
   - **Tire wear on the compound rings**: each driver's tire ring in the Standings and Nearby
     cars is lit only as far round as their tires have left (clockwise from the top, the worn part
-    faint), as on TV timing screens; in the Cockpit style the dot fills like a small pie. No
-    numbers. Only in events with tire wear. Off by default.
+    faint), as on TV timing screens; in the Cockpit style the dot (about as big as the ring) fills like a small
+    pie. No numbers. Only in events with tire wear. Off by default.
   - **Nearby cars: only the leader and the cars next to you**: Nearby cars shows the leader,
     the car ahead, you and the car behind (4 rows). On by default; off, it shows the 3 cars
     ahead and the 3 behind.
@@ -751,8 +751,8 @@ the colour choices, which are only here.
     from the left; the steering bar below it with **Steering** on. Untick **Current lap** and
     **Delta to best** if you do not want them twice.
   - **Cockpit**: like a car's dashboard. Rounded dark cards with a thin light edge, the Inter
-    font, rounded pill bars, a dot of the compound's colour for a tire, and banners as rounded
-    pills. In the **Standings** each position is on a square badge in the driver's class colour
+    font, rounded pill bars, a dot of the compound's colour for a tire (the size of the other styles' ring), and
+    banners as rounded pills. In the **Standings** each position is on a square badge in the driver's class colour
     (a faint grey one in a race of one class), every badge the same size, and your own row is lit yellow in a rounded band. **Car status** is one panel of ring gauges side by side, one for each of Health, Tires,
     Fuel and fuel to finish that the event has: a ring that fills round as far as the bar would (in
     the bar's colour), the value inside it, the name and what follows the value (laps, damage, fuel

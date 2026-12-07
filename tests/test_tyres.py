@@ -221,6 +221,20 @@ class WearRingTests(unittest.TestCase):
         self.assertNotEqual(self.drawn(0.3), self.drawn(0.7))
         self.assertNotEqual(self.drawn(0.3, 'cockpit'), self.drawn(0.7, 'cockpit'))  # its dot a pie
 
+    def test_the_cockpit_dot_is_about_as_big_as_the_ring(self):
+        # Reported by the user on 2026-12-08: the Cockpit's dots too small to see, the Broadcast's rings plain.
+        def lit_width(image):
+            xs = [
+                x
+                for x in range(image.width())
+                for y in range(image.height())
+                if image.pixelColor(x, y).alpha() > 128 and image.pixelColor(x, y).red() > 150
+            ]
+            return max(xs) - min(xs) + 1
+
+        ring, dot = lit_width(self.drawn(None, 'broadcast')), lit_width(self.drawn(None, 'cockpit'))
+        self.assertGreaterEqual(dot, ring * 0.75)
+
     def test_off_at_first_and_saved(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'settings.json'

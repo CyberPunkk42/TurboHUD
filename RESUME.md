@@ -111,6 +111,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Cockpit tire dots** (`fix/cockpit-tyre-dot`): the Cockpit Standings' compound dots about the Broadcast ring's
+  size, the tires-left pie visible in them.
 - **Classes apart in the Standings** (`fix/class-gap`, the box's height `fix/class-gap-fit`): in a multi-class replay
   or spectating, Broadcast and Cockpit: a small gap at each class line, the watched driver's band clear of it, the
   last driver not cut off (on build .96 it was).
