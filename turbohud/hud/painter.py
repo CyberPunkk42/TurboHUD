@@ -1,5 +1,6 @@
 import math
 import sys
+import time
 from collections import OrderedDict
 from dataclasses import replace
 from functools import cache, lru_cache
@@ -15,9 +16,11 @@ from PySide6.QtGui import (
     QPainterPath,
     QPainterPathStroker,
     QPen,
+    QPolygonF,
     QTextLayout,
 )
 
+from turbohud.core.arrows import SETTLED, UP, turn_at
 from turbohud.core.hud import (
     BAR_BRAKE,
     BAR_DELTA_LABEL,
@@ -61,6 +64,7 @@ from turbohud.core.styles import (
     line_band,
     lit_count,
     minimal_delta_layout,
+    position_part,
     segment_boxes,
 )
 
@@ -952,6 +956,83 @@ def draw_tyre(painter, right, line, outline):
     outlined_text(painter, x, centre.y() + cap_height(letter) / 2, line.tyre, letter, color, outline)
 
 
+def _line_text(painter, x, line, colour, outline):
+    """A line's text from `x`; a Standings row with an arrow (Line.arrow) has its position number turning
+    over to the arrow and back in the number's own room (turned_position), the rest of the text as it is."""
+    turn = turn_at(time.monotonic() - line.arrow_since) if line.arrow else SETTLED
+    head = position_part(line.text) if turn != SETTLED else ''
+    if not head:
+        outlined_text(painter, x, line.baseline, line.text, line.size, colour, outline)
+        return
+    room = text_advance(head, line.size)
+    painter.save()
+    painter.setClipRect(
+        QRectF(x + room, line.baseline - 3 * line.size, 1e6, 6 * line.size)
+    )  # all but the number
+    outlined_text(painter, x, line.baseline, line.text, line.size, colour, outline)
+    painter.restore()
+    with turned_position(painter, line.baseline, line.size, turn.height):
+        if turn.face == 'number':
+            outlined_text(painter, x, line.baseline, head, line.size, colour, outline)
+        else:
+            draw_arrow(
+                painter, x, room, line.baseline - cap_height(line.size) / 2, line.size, line.arrow, outline
+            )
+
+
+class turned_position:
+    """While in it, what is drawn is squeezed upright to `height` (0 to 1) of itself about the middle of the
+    line at `baseline` in text `size`: a position number or its arrow turning over like a card (core.arrows)."""
+
+    def __init__(self, painter, baseline, size, height):
+        self.painter, self.middle, self.height = painter, baseline - cap_height(size) / 2, height
+
+    def __enter__(self):
+        self.painter.save()
+        self.painter.translate(0, self.middle)
+        self.painter.scale(1, max(self.height, 0.02))  # never 0: a flat transform draws nothing at all
+        self.painter.translate(0, -self.middle)
+        return self.painter
+
+    def __exit__(self, *_exc):
+        self.painter.restore()
+
+
+ARROW_WIDTH = 0.9  # an overtake arrow's width, in font sizes, at most (the number's room limits it too)
+ARROW_HEIGHT = 1.1  # and its height, in capital letters' heights: as tall as the text beside it
+
+
+def arrow_colour(arrow):
+    """An overtake arrow's colour: green up, red down, as the section draws them (colour-blind ones too)."""
+    return QColor(shaded(AHEAD_COLOR if arrow == UP else BEHIND_COLOR))
+
+
+def draw_arrow(painter, left, room, middle, size, arrow, outline=None, colour=None):
+    """An overtake arrow (core.arrows), a triangle pointing up or down, in the middle of the `room` pixels
+    from `left`, its middle at `middle`; in `colour`, else arrow_colour, with a thin `outline` (a QColor)."""
+    width = min(room, size * ARROW_WIDTH)
+    height = min(cap_height(size) * ARROW_HEIGHT, width)
+    centre = left + room / 2
+    top, bottom = middle - height / 2, middle + height / 2
+    if arrow == UP:
+        points = (
+            QPointF(centre, top),
+            QPointF(centre + width / 2, bottom),
+            QPointF(centre - width / 2, bottom),
+        )
+    else:
+        points = (QPointF(centre, bottom), QPointF(centre + width / 2, top), QPointF(centre - width / 2, top))
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    if outline is not None and outline.alpha():
+        painter.setPen(QPen(outline, max(1.0, size / 14)))
+    else:
+        painter.setPen(Qt.NoPen)
+    painter.setBrush(colour or arrow_colour(arrow))
+    painter.drawPolygon(QPolygonF(points))
+    painter.restore()
+
+
 def centred_x(line, width, margin):
     """Where a line starts in the middle of a box `width` wide, between its margins."""
     steady = text_advance(steady_text((line.slot or line.text) + line.tail), line.size)
@@ -1019,9 +1100,7 @@ def draw_hud(painter, lines, theme, scale=None, left=0, width=None, centre=False
                     line.text, line.tail, columns_start - gap - text_x, line.size, steady_advance
                 ),
             )
-        outlined_text(
-            painter, number_x, line.baseline, line.text, line.size, _pick(colors, line.color), outline
-        )
+        _line_text(painter, number_x, line, _pick(colors, line.color), outline)
         if line.right and width is not None:
             right_x = width - margin - text_advance(line.right, line.size)
             outlined_text(
@@ -1555,12 +1634,36 @@ BADGE_SIDE = 1.2
 BADGE_FAINT = 150  # a Minimal position's alpha: fainter than the name, as in the concept
 
 
-def draw_position(painter, left, room, baseline, size, number, fill=None, side=0.0, outline=None):
+def draw_position(
+    painter, left, room, baseline, size, number, fill=None, side=0.0, outline=None, arrow='', since=0.0
+):
     """A list's position (Row.badge) in the `room` pixels from `left` its row keeps for it (styles.BADGE_ROOM),
     on the line at `baseline` in text `size`. With `fill` (a QColor), the Cockpit's: a square `side` wide in
     the middle of that room, the number white in its middle, every badge the same size whatever the digits
     (asked for by the user on 2026-12-06: round badges of two widths looked unclean). Without, the
-    Minimal's: the number and a dot, faint, ending where the room does, so the digits line up."""
+    Minimal's: the number and a dot, faint, ending where the room does, so the digits line up.
+
+    With an overtake `arrow` begun at monotonic time `since` (core.arrows), the position turns over like a
+    card to the arrow and back: on Cockpit the badge, its back in the arrow's colour with a white arrow; on
+    Minimal the faint number to the arrow in its colour."""
+    turn = turn_at(time.monotonic() - since) if arrow else SETTLED
+    if turn != SETTLED:
+        with turned_position(painter, baseline, size, turn.height):
+            if turn.face == 'number':
+                draw_position(painter, left, room, baseline, size, number, fill, side, outline)
+            elif fill is not None:
+                draw_position(painter, left, room, baseline, size, '', arrow_colour(arrow), side, outline)
+                middle = baseline - cap_height(size) / 2
+                inner = side * 0.7  # the white arrow clear of the badge's edges
+                white = QColor(255, 255, 255)
+                draw_arrow(painter, left + (room - inner) / 2, inner, middle, size, arrow, None, white)
+            else:
+                clear = _rgba(outline) if outline is not None else None
+                shown = text_advance(f'{number}.', size)  # over the number, which ends where the room does
+                draw_arrow(
+                    painter, left + room - shown, shown, baseline - cap_height(size) / 2, size, arrow, clear
+                )
+        return
     white = QColor(255, 255, 255)
     clear = _rgba(outline) if outline is not None else CLEAR  # outline: '#rrggbbaa', or None for none
     if fill is not None:
@@ -1572,6 +1675,8 @@ def draw_position(painter, left, room, baseline, size, number, fill=None, side=0
         painter.setBrush(fill)
         painter.drawRoundedRect(square, side * BADGE_RADIUS, side * BADGE_RADIUS)
         painter.restore()
+        if not number:  # the badge's back, for an overtake arrow
+            return
         number_size = size if text_advance(number, size) <= side * 0.86 else max(6, round(size * 0.82))
         _centred_text(
             painter, number, number_size, square.x(), side, middle + cap_height(number_size) / 2, white, clear

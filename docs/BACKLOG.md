@@ -172,6 +172,9 @@ Each one's details are in its changelog entry.
 
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.
+- **The overtaking row sliding into place** (a player, 2026-12-07, beside the arrows built then): the row
+  scaling up briefly and sliding to its new place. Left for later: every pass would move two rows, against the
+  steady Standings, and each HUD style draws its rows, badges and class strips its own way.
 - **Click a name in the Standings to watch that driver** (the user, 2026-12-06): while spectating, a click on a
   driver turns TSU's camera to them with the auto director's presses (`core.director`: Down/Up go one place
   down/up the race order). Needs the Standings to take clicks while spectating (locked sections let the mouse

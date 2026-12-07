@@ -238,6 +238,9 @@ class Settings:
     # The compound rings in the lap times lit only as far round as each car has tires left (asked for by a
     # player on 2026-12-06); off at first.
     tyre_wear: bool = False
+    # A driver's position number in the Standings turns over to a green arrow up or a red arrow down when
+    # their place changes, and back (asked for by a player on 2026-12-07, core.arrows); on at first.
+    standings_arrows: bool = True
     classes: bool = True  # the lap times grouped by class, from the drivers' clan tags (see class_tags)
     class_tags: tuple = CLASS_TAGS  # the clan tags that name a class (upper case, without brackets)
     lap_columns: tuple = LAP_COLUMNS  # the lap times' columns shown (see LAP_COLUMNS)
@@ -586,6 +589,7 @@ def load_settings(path):
         classes=data.get('classes') is not False,
         clan_tags=data.get('clan_tags') is not False,
         tyre_wear=data.get('tyre_wear') is True,
+        standings_arrows=data.get('standings_arrows') is not False,
         class_tags=_class_tags(data.get('class_tags')),
         lap_columns=_lap_columns(data.get('lap_columns'), data.get('lap_columns_known')),
         narrow_columns=_narrow_columns(data.get('narrow_columns')),
@@ -653,6 +657,7 @@ def save_settings(path, settings):
         'classes': settings.classes,
         'clan_tags': settings.clan_tags,
         'tyre_wear': settings.tyre_wear,
+        'standings_arrows': settings.standings_arrows,
         'lap_columns': list(settings.lap_columns),
         'lap_columns_known': list(LAP_COLUMNS),
         'narrow_columns': list(settings.narrow_columns),

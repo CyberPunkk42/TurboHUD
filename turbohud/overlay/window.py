@@ -46,6 +46,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from turbohud.core.arrows import ARROW_SECONDS, turning
 from turbohud.core.hud import (
     BANNER_SHADE,
     COLOUR_BLIND,
@@ -193,6 +194,17 @@ BLUE_FLAG_EDGE = (0, 0, 64)  # its outline, a darker blue
 BLUE_FLAG_EDGE_WIDTH = 2
 CHECKER_ROWS = 4  # the race winner's checkered flag: squares down each end of the banner
 CHECKER_LIGHT, CHECKER_DARK = '#f2f2f2', '#111111'
+TURN_MS = 16  # how often an overtake arrow turning over is drawn (about 60 a second)
+
+
+def _arrow_ages(rows, now):
+    """How long ago each overtake arrow in a section's `rows` began, at monotonic time `now`; [] for none,
+    and for a section whose content is not a list of rows (the compass, the radar)."""
+    if not isinstance(rows, (list, tuple)):
+        return []
+    return [now - row.arrow_since for row in rows if getattr(row, 'arrow', '')]
+
+
 BLUE_FRAME_EDGE = 3  # the blue frame's top and bottom on the yellow box, in pixels at scale 1
 BACKDROP = (0, 0, 0, 40)  # the light tint behind a section's text (option), RGBA
 OWN_ROW = (255, 210, 63, 42)  # the Broadcast list's own row: the accent's yellow, faint
@@ -519,6 +531,11 @@ class SectionWindow(QWidget):
         self._place_timer.setSingleShot(True)
         self._place_timer.setInterval(PLACE_LABEL_MS)
         self._place_timer.timeout.connect(self.hide_place)
+        # The Standings' overtake arrows turning over (core.arrows): drawn each TURN_MS while one turns,
+        # the app's frames (FRAME_MS, 50 ms) being too few for a smooth turn; stopped once none is left.
+        self._turn_timer = QTimer(self)
+        self._turn_timer.setInterval(TURN_MS)
+        self._turn_timer.timeout.connect(self._turn)
         # While locked, a HudCanvas may draw this section with every other in one window per
         # screen, and this window stays hidden: 17 windows above the game cost it frames.
         self.canvas = None
@@ -720,7 +737,17 @@ class SectionWindow(QWidget):
             self.banner,
             self.steering,
         ) = content
+        if _arrow_ages(rows, 0.0) and not self._turn_timer.isActive():
+            self._turn_timer.start()
         return self.wanted and not self.veiled
+
+    def _turn(self):
+        """Draw the section again while one of its overtake arrows turns over; stop once none is left."""
+        arrows = _arrow_ages(self.rows, time.monotonic())
+        if not any(elapsed < ARROW_SECONDS for elapsed in arrows):
+            self._turn_timer.stop()
+        elif any(turning(elapsed) for elapsed in arrows) and self.wanted and not self.veiled:
+            self.update()
 
     def set_veiled(self, veiled):
         """Draw nothing (TSU is not in front) or draw again what it has. Its window stays where it is,
@@ -1373,7 +1400,17 @@ class SectionWindow(QWidget):
                 if row.class_color:
                     fill.setAlpha(BADGE_ALPHA)
             draw_position(
-                painter, x, room, line.baseline + down, line.size, row.badge, fill, side or 0.0, outline
+                painter,
+                x,
+                room,
+                line.baseline + down,
+                line.size,
+                row.badge,
+                fill,
+                side or 0.0,
+                outline,
+                row.arrow,
+                row.arrow_since,
             )
         painter.restore()
 

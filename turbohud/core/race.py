@@ -2990,6 +2990,7 @@ def race_sections(
     fastest_name=False,
     compass_sun=False,
     fastest_laps=None,
+    position_arrows=None,
 ):
     """{section name: rows} for a live-reader snapshot (see core.hud.RACE_SECTIONS); a
     section with nothing to show has no rows. Nothing before the grid: in the menus, the
@@ -3011,7 +3012,8 @@ def race_sections(
     lap's holder in purple without the Best column as while watching (move mode's preview).
     `compass_sun`: the compass's north from the track's sun (sun_north), else up on the map.
     `fastest_laps` (a core.fastest.FastestLaps) the fastest lap banner, under 'fastest' and its
-    FastestBanner under 'fastestbanner'."""
+    FastestBanner under 'fastestbanner'. `position_arrows` (a core.arrows.PositionArrows) the Standings'
+    overtake arrows."""
     if not on_grid(snapshot, now):
         return {}
     state = snapshot.state
@@ -3033,6 +3035,7 @@ def race_sections(
             battles,
             watched,
             fastest_laps,
+            position_arrows,
         )
     if state.finished or state.laps_to_finish and state.laps_completed >= state.laps_to_finish:
         # Finished: the lap sections say so, and the rest stays (the player list above
@@ -3096,6 +3099,8 @@ def race_sections(
             is_wet(state.track),
             retired,
             watching=state.replay or state.spectating or fastest_name,
+            arrows=position_arrows,
+            now=now,
         )
         rows = shortcut_rows(state, cuts or {}, jumped)
         if rows:
@@ -3162,6 +3167,7 @@ def _watching_sections(
     battles=None,
     watched=None,
     fastest_laps=None,
+    position_arrows=None,
 ):
     """What a spectator sees: the race, with the leader's lap, the player list with the
     gaps to the leader, the lap times and the map; nothing about a car of their own. The watched
@@ -3189,6 +3195,8 @@ def _watching_sections(
             wet=is_wet(state.track),
             retired=retired,
             watching=True,
+            arrows=position_arrows,
+            now=now,
         )
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
         sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps))
@@ -4602,6 +4610,8 @@ def lap_times_rows(
     wet=False,
     retired=frozenset(),
     watching=False,
+    arrows=None,
+    now=0.0,
 ):
     """The lap times list: a heading, then each driver in race order with flag and name,
     their best lap and their last lap (asked for by the user on 2026-11-12; before, the running one) at
@@ -4625,7 +4635,10 @@ def lap_times_rows(
     and the last lap (or CUT, PIT); without the best lap, the last lap takes its place.
     `watching` (a replay, or spectating) with the Best column off: the driver holding the fastest
     lap (of their class) has their name in its purple, so who has it still shows (asked for by
-    the user on 2026-11-20)."""
+    the user on 2026-11-20).
+
+    `arrows` (a core.arrows.PositionArrows): a driver whose place changed has an arrow in their
+    number's place for a while (Row.arrow), from monotonic time `now`."""
     order = list(ranked(players) if order is None else order)
     classes = car_classes(order, class_tags)
     places = None
@@ -4638,6 +4651,10 @@ def lap_times_rows(
         colors = class_colors(set(classes.values()) - {OTHER_CLASS})
     shown = shown_players(players, MAX_LAP_TIME_ROWS, order)
     max_place = max((places or {}).values(), default=len(order)) if places else len(order)
+    marks = {}
+    if arrows is not None:
+        numbers = places or {id(player): index for index, player in enumerate(order, start=1)}
+        marks = arrows.update({player.name: numbers[id(player)] for player in order if player.name}, now)
     bests = {id(player): min(player_lap_times(player), default=None) for player in order}
     fastest = {}
     for player in order:
@@ -4714,6 +4731,8 @@ def lap_times_rows(
                 lead_color='accent' if player.local else 'text',  # never the name's purple
                 own=player.local,
                 class_color=colors.get(group, '') if group is not None else '',
+                arrow=marks[player.name][0] if player.name in marks else '',
+                arrow_since=marks[player.name][1] if player.name in marks else 0.0,
                 **_tag_column(player, group, colors, clan_tags, show_class),
                 **_tyre_column(player, compounds, wet),
             )

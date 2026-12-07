@@ -114,6 +114,7 @@ START_TSU_LABEL = 'Start TSU with TurboHUD'  # the option, in the settings windo
 START_MESSAGE_LABEL = 'Say when TurboHUD starts'  # the option, in the settings window's Race tab
 HIDE_BEHIND_LABEL = 'Hide the HUD when TSU is not in front'  # the option, in the settings window's Race tab
 TYRE_WEAR_LABEL = 'Tire wear on the compound rings'
+STANDINGS_ARROWS_LABEL = 'Overtake arrows in the Standings'  # the option, in the settings window
 AUTO_DIRECTOR_LABEL = 'Auto director: the camera follows the battles'  # the option, in the Race tab
 HIDE_TSU_HUD_LABEL = "Hide TSU's own HUD"  # the option, in the settings window's Race tab
 START_AT_LOGIN_LABEL = 'Start TurboHUD when I log in'  # the option, in the settings window's Race tab
@@ -948,6 +949,7 @@ def run(args, folder):
     )
     standings_room = StandingsRoom()  # what the Standings' optional columns need to know of the drivers
     if live is not None:
+        from turbohud.core.arrows import PositionArrows
         from turbohud.core.battle import Battles
         from turbohud.core.fastest import FastestLaps
         from turbohud.core.leader import LeadChanges
@@ -1003,6 +1005,7 @@ def run(args, folder):
         lead_changes = LeadChanges()
         fastest_laps = FastestLaps()
         battles = Battles()
+        position_arrows = PositionArrows()  # the Standings' overtake arrows
         watched_driver = WatchedDriver(at_once=settings.watched_at_once, stays=settings.watched_stays)
         steering_values = SteeringValues()  # TSU's steering values, by device, for the log
 
@@ -1011,7 +1014,10 @@ def run(args, folder):
             LapReader.read_gear = settings.gear and speed is not None and speed.wanted
             LapReader.read_steering = settings.steering and speed is not None and speed.wanted
             snapshot = live.snapshot()
-            if race_starts.started(snapshot, time.monotonic()) and not locked:
+            began = race_starts.started(snapshot, time.monotonic())
+            if began:
+                position_arrows.reset()  # the grid's order is no overtake
+            if began and not locked:
                 log.info('a race began: locking')
                 set_locked(True)  # move mode forgotten: the race is no time for it
             if session_presets.over(snapshot.status, time.monotonic()):
@@ -1020,6 +1026,7 @@ def run(args, folder):
             mode = event_modes.began(snapshot, time.monotonic())
             if mode is not None:
                 standings_room.reset()  # its drivers, read below, set the room afresh
+                position_arrows.reset()
                 session_presets.began(mode)
                 QTimer.singleShot(0, lambda: preset_for_mode(mode))  # after this read is shown
             track_map.others = settings.map_others
@@ -1067,6 +1074,7 @@ def run(args, folder):
                 watched_driver if naming_watched else None,
                 compass_sun=settings.compass_sun,
                 fastest_laps=fastest_laps if timing_fastest else None,
+                position_arrows=position_arrows if settings.standings_arrows else None,
             )
             if not settings.yellow_flags:
                 yellow_flags.reset()  # turned on again, it starts afresh
@@ -1671,6 +1679,17 @@ def run(args, folder):
                     ),
                 )
             )
+            listed.append(
+                (
+                    'standings_arrows',
+                    STANDINGS_ARROWS_LABEL,
+                    settings.standings_arrows,
+                    (
+                        "When a driver's place changes, their position number turns over to a green arrow up or"
+                        ' a red arrow down for 3 seconds, then back to the new number'
+                    ),
+                )
+            )
             for column, label, tip in LAP_COLUMN_OPTIONS:
                 listed.append((f'column_{column}', label, column in settings.lap_columns, tip))
             listed.append(
@@ -2031,6 +2050,16 @@ def run(args, folder):
             window.update()
         save()
         log.info('tire wear on the compound rings %s', 'on' if shown else 'off')
+
+    def set_standings_arrows(on):
+        """The option Overtake arrows in the Standings, from the settings window."""
+        nonlocal settings
+        settings = replace(settings, standings_arrows=on)
+        show_option('standings_arrows', on)
+        if live is not None:
+            position_arrows.reset()  # turned on again, only a change from then on has an arrow
+        save()
+        log.info('overtake arrows in the standings %s', 'on' if on else 'off')
 
     def set_clan_tags(shown):
         nonlocal settings
@@ -2438,6 +2467,7 @@ def run(args, folder):
                 'classes': set_classes,
                 'clan_tags': set_clan_tags,
                 'tyre_wear': set_tyre_wear_shown,
+                'standings_arrows': set_standings_arrows,
                 **{f'column_{c}': (lambda shown, c=c: set_lap_column(c, shown)) for c in LAP_COLUMNS},
                 'standings_narrow': set_standings_narrow,
                 **{f'narrow_{c}': (lambda shown, c=c: set_narrow_column(c, shown)) for c in LAP_COLUMNS},

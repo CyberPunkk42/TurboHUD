@@ -105,7 +105,8 @@ Hover over a section's name in the move-mode panel for a short explanation.
   AFK (under 10 km/h for over a minute, in the pits too); grouped by class in a
   multi-class race. The last lap is purple (fastest), green (the driver's best) or yellow
   (slower). Every column but place and name can be turned off; watching without Best, the
-  fastest lap's holder has a purple name.
+  fastest lap's holder has a purple name. When a driver's place changes, their number turns
+  over to a green or red arrow for 3 seconds (**Overtake arrows in the Standings**).
 
 **Car**
 - **Fuel** and **Fuel to finish**: fuel left, laps it lasts, and whether it reaches the end.
