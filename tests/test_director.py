@@ -2,6 +2,7 @@
 camera turned to the battles with its own keys, Down and Up, each press checked against what the camera does."""
 
 import importlib.util
+import itertools
 import json
 import os
 import sys
@@ -45,9 +46,14 @@ class FakeTsu:
 
 
 class FakeBattles:
-    def __init__(self, order=CARS, held=(), near=(), classes=None):
+    def __init__(self, order=CARS, held=(), near=(), classes=None, gaps=None):
         self.order, self._held, self.near = order, list(held), set(near)
         self.classes = dict(classes or {})
+        self.gaps = dict(gaps or {})  # (ahead, behind) -> seconds, as Battles.gaps
+
+    def tightest(self, names):
+        found = [self.gaps[pair] for pair in itertools.pairwise(names) if pair in self.gaps]
+        return min(found) if found else None
 
     def held(self):
         return self._held
@@ -303,17 +309,77 @@ class DirectorTest(unittest.TestCase):
     def test_a_battle_shot_stays_while_its_car_still_fights_whatever_other_battles(self):
         # The user (2026-12-07): stay with the battle shown, though another goes on, until it is clear the overtake
         # will not happen; then another battle.
-        battles = FakeBattles(held=[(3, ('Charlie', 'Delta'))])
+        battles = FakeBattles(held=[(3, ('Charlie', 'Delta'))], near={'Charlie', 'Delta'})
         self.run_for(2.0, battles)
         self.assertEqual(self.tsu.on, 'Delta')
         battles._held = [(1, ('Alpha', 'Bravo')), (3, ('Charlie', 'Delta'))]  # a higher one while it goes on
-        self.run_for(90.0, battles, start=2.1)
-        self.assertEqual(self.tsu.on, 'Delta')  # no time limit while it fights
-        battles._held = [(1, ('Alpha', 'Bravo'))]  # that fight over
-        self.run_for(d.BATTLE_OVER - 1, battles, start=93.0)
+        self.run_for(20.0, battles, start=2.1)
+        self.assertEqual(self.tsu.on, 'Delta')  # stays while it fights
+        battles._held, battles.near = [(1, ('Alpha', 'Bravo'))], {'Alpha', 'Bravo'}  # that fight over
+        self.run_for(d.BATTLE_OVER - 1, battles, start=23.0)
         self.assertEqual(self.tsu.on, 'Delta')  # not at once: a gap may close again
-        self.run_for(4.0, battles, start=93.0 + d.BATTLE_OVER)
+        self.run_for(4.0, battles, start=23.0 + d.BATTLE_OVER)
         self.assertEqual(self.tsu.on, 'Bravo')
+
+    def test_a_battle_shot_lasts_at_most_its_longest(self):
+        # The user's Mac replay (2026-12-07): two minutes on the fight for P1; at most 45 s.
+        battles = FakeBattles(held=[(3, ('Charlie', 'Delta'))], near={'Charlie', 'Delta'})
+        self.run_for(2.0, battles)
+        self.assertEqual(self.tsu.on, 'Delta')
+        battles._held.append((1, ('Alpha', 'Bravo')))
+        with self.assertLogs('turbohud.core.director', 'INFO') as said:
+            self.run_for(d.BATTLE_MOST + 3, battles, start=2.1)
+        self.assertEqual(self.tsu.on, 'Bravo')
+        self.assertIn('the longest', ' '.join(said.output))
+        # Not back to it at once though it still fights: the other battle over, the field instead of Delta.
+        battles._held = [(3, ('Charlie', 'Delta'))]
+        battles.near = {'Charlie', 'Delta'}
+        self.run_for(20.0, battles, start=60.0)  # within a minute of its end
+        self.assertNotEqual(self.tsu.on, 'Delta')
+
+    def test_a_battle_shot_ends_once_the_position_is_established(self):
+        battles = FakeBattles(held=[(3, ('Charlie', 'Delta'))], near={'Charlie', 'Delta'})
+        self.run_for(14.0, battles)
+        self.assertEqual(self.tsu.on, 'Delta')
+        # Delta passes Charlie and keeps P3.
+        self.tsu.order = battles.order = ['Alpha', 'Bravo', 'Delta', 'Charlie', 'Echo']
+        battles._held = [(3, ('Delta', 'Charlie'))]
+        with self.assertLogs('turbohud.core.director', 'INFO') as said:
+            self.run_for(d.POSITION_HELD + 3, battles, start=14.1)
+        self.assertIn('P3 established', ' '.join(said.output))
+        self.assertNotEqual(self.tsu.on, 'Delta')
+
+    def test_a_pass_undone_establishes_nothing(self):
+        battles = FakeBattles(held=[(3, ('Charlie', 'Delta'))], near={'Charlie', 'Delta'})
+        self.run_for(14.0, battles)
+        self.tsu.order = battles.order = ['Alpha', 'Bravo', 'Delta', 'Charlie', 'Echo']
+        self.run_for(d.POSITION_HELD - 2, battles, start=14.1)
+        self.tsu.order = battles.order = list(CARS)  # Charlie back ahead
+        self.run_for(d.POSITION_HELD + 2, battles, start=17.5)
+        self.assertEqual(self.tsu.on, 'Delta')
+
+    def test_a_hot_battle_elsewhere_takes_the_camera(self):
+        # The user (2026-12-07): a battle about to happen, 0.1 s apart, is gone to and stayed with.
+        battles = FakeBattles(held=[(3, ('Charlie', 'Delta'))], near={'Charlie', 'Delta', 'Alpha', 'Bravo'})
+        self.run_for(2.0, battles)
+        self.assertEqual(self.tsu.on, 'Delta')
+        battles._held.append((1, ('Alpha', 'Bravo')))
+        battles.gaps = {('Alpha', 'Bravo'): 0.08}
+        with self.assertLogs('turbohud.core.director', 'INFO') as said:
+            self.run_for(d.HOT_LEAST + 2, battles, start=2.1)
+        self.assertEqual(self.tsu.on, 'Bravo')
+        self.assertIn('0.08 s apart', ' '.join(said.output))
+        battles.gaps = {('Charlie', 'Delta'): 0.05}  # another hot one: the hot shot is kept
+        self.run_for(10.0, battles, start=10.0)
+        self.assertEqual(self.tsu.on, 'Bravo')
+
+    def test_a_battle_not_hot_waits_for_the_shot(self):
+        battles = FakeBattles(held=[(3, ('Charlie', 'Delta'))], near={'Charlie', 'Delta'})
+        self.run_for(2.0, battles)
+        battles._held.append((1, ('Alpha', 'Bravo')))
+        battles.gaps = {('Alpha', 'Bravo'): 0.3}
+        self.run_for(20.0, battles, start=2.1)
+        self.assertEqual(self.tsu.on, 'Delta')
 
     def test_a_battle_shot_stays_while_its_car_is_still_close_though_no_longer_a_battle(self):
         # The user's AI race on build .99 (2026-12-06): every battle shot ended after its 12 s.
@@ -322,15 +388,15 @@ class DirectorTest(unittest.TestCase):
         self.run_for(2.0, battles)
         self.assertEqual(self.tsu.on, 'Delta')
         battles._held, battles.near = [], {'Charlie', 'Delta'}  # the gap no longer shrinks
-        self.run_for(60.0, battles, start=2.1)
+        self.run_for(20.0, battles, start=2.1)
         self.assertEqual(self.tsu.on, 'Delta')
         battles.near = set()  # apart for a moment: still the battle
-        self.run_for(d.BATTLE_OVER - 2, battles, start=62.2)
+        self.run_for(d.BATTLE_OVER - 2, battles, start=22.2)
         battles.near = {'Charlie', 'Delta'}
-        self.run_for(2.0, battles, start=66.0)
+        self.run_for(2.0, battles, start=26.0)
         self.assertEqual(self.tsu.on, 'Delta')
         battles.near = set()  # apart for good: the round of the field goes on
-        self.run_for(d.BATTLE_OVER + 3, battles, start=70.0)
+        self.run_for(d.BATTLE_OVER + 3, battles, start=30.0)
         self.assertEqual(self.tsu.on, 'Echo')
 
     def test_the_round_of_the_field_passes_by_a_car_shown_a_moment_ago(self):
@@ -396,10 +462,14 @@ class DirectorTest(unittest.TestCase):
     def test_a_battle_of_any_class_by_its_place(self):
         classes = {'Alpha': 'GT3', 'Bravo': 'GT3', 'Charlie': 'LMP', 'Delta': 'LMP', 'Echo': 'LMP'}
         self.tsu.on = 'Echo'
-        battles = FakeBattles(held=[(1, ('Alpha', 'Bravo')), (3, ('Charlie', 'Delta'))], classes=classes)
+        battles = FakeBattles(
+            held=[(1, ('Alpha', 'Bravo')), (3, ('Charlie', 'Delta'))],
+            classes=classes,
+            near={'Alpha', 'Bravo'},
+        )
         self.run_for(5.0, battles)
         self.assertEqual(self.tsu.on, 'Bravo')  # the highest place, though in the lower class
-        self.run_for(60.0, battles, start=5.1)
+        self.run_for(30.0, battles, start=5.1)
         self.assertEqual(self.tsu.on, 'Bravo')  # and kept while it fights
 
     def test_its_camera_key_once_as_it_begins(self):
@@ -445,7 +515,7 @@ class DirectorTest(unittest.TestCase):
         battles = FakeBattles(held=[(1, ('Alpha', 'Bravo'))])
         self.run_for(3.0, battles, replay=True, spectating=False)
         self.assertEqual((self.tsu.on, self.tsu.pressed), ('Bravo', ['down']))
-        battles._held = [(2, ('Charlie', 'Delta'))]
+        battles._held, battles.near = [(2, ('Charlie', 'Delta'))], {'Charlie', 'Delta'}
         self.director._target, self.director._shot_since = None, None
         self.run_for(30.0, battles, start=10.0, replay=True, spectating=False)
         self.assertEqual(self.tsu.on, 'Delta')
@@ -624,3 +694,27 @@ class ClickSpotTest(unittest.TestCase):
         self.assertIsNone(click_spot((300, 200), window))
         self.assertEqual(click_spot((300, 700), window), (500, 400))  # over the replay bar's buttons
         self.assertEqual(click_spot((1500, 200), window), (500, 400))  # on another screen: never there
+
+
+@unittest.skipUnless(sys.platform == 'darwin', 'Mac only')
+class MacChordTimingTest(unittest.TestCase):
+    def test_shift_is_held_a_while_around_the_5(self):
+        # The user's replay on build .5 (2026-12-07): sent at once, TSU took a plain 5.
+        from unittest import mock
+
+        from turbohud.overlay import macos
+
+        native = macos.Native.__new__(macos.Native)
+        posted, slept = [], []
+        with (
+            mock.patch.object(native, 'key_access', return_value=True),
+            mock.patch.object(
+                macos.quartz, 'CGEventPost', side_effect=lambda tap, event: posted.append(event)
+            ),
+            mock.patch.object(macos.time, 'sleep', side_effect=slept.append),
+        ):
+            self.assertTrue(native.press_key('shift+5'))
+            self.assertEqual((len(posted), slept), (4, [macos.CHORD_STEP] * 3))
+            posted.clear(), slept.clear()
+            self.assertTrue(native.press_key('down'))
+            self.assertEqual((len(posted), slept), (2, []))  # the arrows at once, as they worked

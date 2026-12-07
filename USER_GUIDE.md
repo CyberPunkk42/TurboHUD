@@ -931,8 +931,11 @@ the colour choices, which are only here.
   presses Shift+5 once, for TSU's camera it works best with (a camera you choose after that is kept). It turns to
   the battle of the highest place, wherever it is on the track (shown from the car attacking; a group of three or
   more from the car at its front, and from a car that passes it once it has held that place a few seconds), and
-  stays with that battle, whatever other battles there are, until it is clear the overtake will not come: its car
-  more than a second from the others for 5 seconds. Then it goes to the next battle, wherever it is. With no battle
+  stays with that battle, whatever other battles there are, until it is clear the overtake will not come (its car
+  more than 0.6 seconds from the cars around it for 5 seconds), until a driver has made a pass stick (the new place
+  held for 5 seconds), or for 45 seconds at most. Then it goes to the next battle, wherever it is, and comes back to
+  that one only after a minute. If two cars elsewhere get within 0.1 seconds of each other (an overtake about to
+  happen), it goes there at once (after at least 4 seconds on the shot shown) and stays by the same rules. With no battle
   it goes through the field from the top class down (with **Car classes**: the prototypes from their leader to
   their last car, then the GT cars; in one class, from the leader to the last car), 20 seconds on each, and round
   again, passing by a car shown in the last minute. A pace or safety car is never shown. TSU can only go

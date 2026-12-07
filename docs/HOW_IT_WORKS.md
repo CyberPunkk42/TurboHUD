@@ -569,13 +569,16 @@ to the app in front, TSU in CrossOver; `tsu_in_front` is the frontmost app when 
 the player once TurboHUD starts with the option on, or as it is turned on, never on the grid; without it a press
 fails and the hider gives up for the session. Linux has no `press_space` yet, and no option.
 
-**Auto director** (since 2026-12-06, `core/director.py`, Windows only, off by default): while spectating, the
-camera is turned to the battles with TSU's keys for the next and previous car (`Native.press_key`, the arrow
-keys by scan code as extended keys). The target: `Battles.held()` (every battle that has lasted
-`BATTLE_HOLD`, banner or not; the director keeps `Battles` updated while on, even with the Battle section
-off), the one whose attacker is nearest the car on screen in places (round the end too), at most
-`MAX_JUMP` places, a further one neared a car at a time; with none, the round of the field from the leader,
-20 s each. A move of `COVER_FROM` cars or more is made behind a black cover (`AutoDirector.cover`, drawn by
+**Auto director** (since 2026-12-06, `core/director.py`, Windows and the Mac, off by default): while spectating
+or in a replay, the camera is turned to the battles with TSU's keys for the next and previous car
+(`Native.press_key`). The target: `Battles.held()` (every battle that has lasted `BATTLE_HOLD`, banner or not; the
+director keeps `Battles` updated while on, even with the Battle section off), the highest place's, wherever it is;
+with none, the round of the field from the top class down, 20 s each. A battle shot stays while its car fights
+(`Battles.fighting`: within `FIGHT_GAP`, 0.6 s, of the car ahead or behind) and ends once it has been out of the
+fight `BATTLE_OVER` seconds, after `BATTLE_MOST` (45 s) whatever, or once the shot car's new place has held
+`POSITION_HELD` seconds (`_battle_end`); a battle whose shot ended is not chosen again for `RECENT` seconds. A hot
+battle (`Battles.tightest` at most `HOT_GAP`, 0.1 s) takes the camera from any other shot that lasted `HOT_LEAST`
+(`_hot_battles`), not from another hot one (the user, 2026-12-07). A move of `COVER_FROM` cars or more is made behind a black cover (`AutoDirector.cover`, drawn by
 `overlay.window.CoverWindow` below the sections, faded in over `FADE` before the presses and out once the car
 is reached, at most `COVER_MOST`), as TSU shows every car it passes. Down and Up go one place down and up
 the race order in TSU, so it presses towards the target by the race order, the way chosen once per target and

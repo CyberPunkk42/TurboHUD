@@ -224,6 +224,29 @@ class BattlesTest(unittest.TestCase):
         self.assertEqual(battle.BATTLE_AGAIN, 60.0)
 
 
+class FightGapTest(unittest.TestCase):
+    """The auto director's fight and gaps (the user, 2026-12-07: the gap has opened past 0.6 s)."""
+
+    def test_fighting_within_0_6_s(self):
+        from turbohud.core.battle import FIGHT_GAP, Battles
+
+        self.assertEqual(FIGHT_GAP, 0.6)
+        battles = Battles()
+        battles.update([A, B, C, D], 10.0, gaps(AB=0.5, BC=0.8, CD=3.0))
+        self.assertTrue(battles.fighting('Alpha') and battles.fighting('Bravo'))
+        self.assertFalse(battles.fighting('Charlie'))  # 0.8 s behind Bravo: the gap has opened
+        self.assertFalse(battles.fighting('Delta'))
+
+    def test_the_tightest_gap_of_a_battle(self):
+        from turbohud.core.battle import Battles
+
+        battles = Battles()
+        battles.update([A, B, C, D], 10.0, gaps(AB=0.5, BC=0.08, CD=3.0))
+        self.assertEqual(battles.tightest(('Alpha', 'Bravo', 'Charlie')), 0.08)
+        self.assertEqual(battles.tightest(('Charlie', 'Delta')), 3.0)
+        self.assertIsNone(battles.tightest(('Delta', 'Alpha')))  # not neighbours
+
+
 class RaceBattleTest(unittest.TestCase):
     """The battle warning through the race sections: only while watching."""
 

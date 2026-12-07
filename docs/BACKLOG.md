@@ -140,8 +140,8 @@ live, the log says whether it reads; (4) a Spectating kind of event for the pres
 itself), to see. All seen working by the user in replays and spectating (2026-11-28). (5) The auto director
 (`turbohud/core/director.py`, 2026-12-06): the camera turned to the battles with TSU's keys, while
 spectating or in a replay; tried in AI races and a multi-class replay (builds .96-.105); on the Mac too since
-2026-12-07, not yet seen there. What is left: tune the parts (`SHOT_*`, `BATTLE_OVER`, `RECENT`, `FRONT_HOLD`,
-`HANDS_OFF`) from what the user sees; the Tint strength slider logs every step.
+2026-12-07, not yet seen there. What is left: tune the parts (`SHOT_*`, `BATTLE_OVER`, `BATTLE_MOST`, `POSITION_HELD`,
+`HOT_GAP`, `HOT_LEAST`, `FIGHT_GAP`, `RECENT`, `FRONT_HOLD`, `HANDS_OFF`) from what the user sees; the Tint strength slider logs every step.
 
 ## 10. TurboHUD's memory grows on Linux (found 2026-11-20)
 189 to 542 MB in 18 min of racing. Found: the drawn-text images (capped at 64 MB, as meant) and the text
