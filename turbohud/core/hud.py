@@ -1023,22 +1023,39 @@ def car_status_section(section, kinds):
     return replace(section, samples=(kept,)) if kept else section
 
 
-def first_rows(section, count):
+def first_rows(section, count, rules=()):
     """`section` with only the first `count` rows of each sample: the Standings' box as tall as the drivers
     in the race, not the 20 its samples hold (asked for by the user on 2026-12-06: its background as high
-    as there are drivers). The section as it is where `count` is not fewer."""
-    if count <= 0 or all(count >= len(rows) for rows in section.samples):
+    as there are drivers). `rules`: the race's rows' class lines (Row.rule) by place, put on the sample
+    rows in the same places, so the box has the room between the classes (RULE_GAP; reported by the user
+    on 2026-12-07: without it the last driver was cut off). The section as it is where `count` is not fewer
+    and there are no class lines."""
+    if count <= 0 or (all(count >= len(rows) for rows in section.samples) and not any(rules)):
         return section
-    return replace(section, samples=tuple(rows[:count] for rows in section.samples))
+
+    def kept(rows):
+        return tuple(
+            replace(row, rule=rules[index]) if index < len(rules) and rules[index] else row
+            for index, row in enumerate(rows[:count])
+        )
+
+    return replace(section, samples=tuple(kept(rows) for rows in section.samples))
+
+
+def fitted_rows(section, rows_fit):
+    """`section` as a box fitted to the race's rows measures it (app.fit_standings_rows): `rows_fit` is
+    (their number, the box's height, their class lines), or None for the section as it is."""
+    if not rows_fit:
+        return section
+    return first_rows(section, rows_fit[0], rows_fit[2] if len(rows_fit) > 2 else ())
 
 
 def kept_box(section, rows_fit, place, font, measure, ink):
     """Move mode's check of a text section's box at `place` (app.keep_text_boxes): as large as its text needs,
-    any room added kept. A box fitted to the race's rows (`rows_fit`: their number, or None) is measured by those
-    rows, as its drag is: by its 20 samples it went back to their height after every resize (reported for the Mac
-    on 2026-12-07)."""
-    laid = first_rows(section, rows_fit[0]) if rows_fit else section
-    return text_box(laid, place, font, measure, ink)
+    any room added kept. A box fitted to the race's rows (`rows_fit`, as fitted_rows takes it, or None) is measured
+    by those rows, as its drag is: by its 20 samples it went back to their height after every resize (reported for
+    the Mac on 2026-12-07)."""
+    return text_box(fitted_rows(section, rows_fit), place, font, measure, ink)
 
 
 def players_section(section, short):

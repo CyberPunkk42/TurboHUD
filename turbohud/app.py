@@ -2003,10 +2003,11 @@ def run(args, folder):
             # the Mac on 2026-12-07). The height given by hand is kept after (resized_by_hand).
             return
         x, y, width, height = window.placement()
-        if getattr(window, 'rows_fit', None) == (len(rows), height):
+        rules = tuple(row.rule for row in rows)  # a multi-class race's room between its classes counted too
+        if getattr(window, 'rows_fit', None) == (len(rows), height, rules):
             return
         tall = text_box(
-            first_rows(window.laid, len(rows)),
+            first_rows(window.laid, len(rows), rules),
             (x, y, width, height),
             window.font,
             window.measure,
@@ -2014,7 +2015,7 @@ def run(args, folder):
             True,
             False,
         )[3]
-        window.rows_fit = (len(rows), tall)
+        window.rows_fit = (len(rows), tall, rules)
         if tall != height:
             resize_sections({window.section.name: (x, y, width, tall)})
             log.info('%s: its box made for %d rows', ROW_FITTED[window.section.name], len(rows))
@@ -2756,7 +2757,7 @@ def run(args, folder):
         if fit is not None:
             # A box fitted to the race's rows keeps the height given by hand until the rows' number changes: it
             # went back at once (fit_standings_rows took it for a height set elsewhere).
-            window.rows_fit = (fit[0], window.placement()[3])
+            window.rows_fit = (fit[0], window.placement()[3], *fit[2:])
         save()
         show_fonts()
         log.info('section %s resized by hand: text size %s', name, window.own_font or 'global')
