@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-07: Tint strength in whole percent (`feature/tint-one-percent`, asked for by the user: it went in 5% steps
+  only). The slider no longer rounds to 5 as it is dragged; − and + buttons beside it (held, they repeat) and the
+  arrow keys move it 1%, a click beside the handle and Page Up/Down 5% (`TINT_STEP`). Guide. Tests: the buttons, a
+  key's and a page's step, the end. Checked: the Look tab rendered with the buttons. Not yet tried by hand.
 - 2026-12-07: Recording and Spectating always take their Load by itself preset (`fix/watch-presets-win`, asked for by
   the user after build .95, whose log showed preset 2 loaded by hand in a replay kept "for every recording this
   session" over their Recording choice, 1). With a choice for them, a preset loaded by hand during a recording or
