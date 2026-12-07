@@ -109,8 +109,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
-- **Auto director on the Mac** (`feature/auto-director-mac`): turn it on (Settings > Race or Ctrl+Shift+D), allow
-  TurboHUD under Accessibility if asked, start it again; spectate or play a replay: Shift+5 once, the camera turned
+- **Auto director on the Mac** (build 2026.12.07.5; on .4 nothing turned: no Accessibility permission for the new
+  build, and TSU's window not found, fixed): turn it on (Settings > Race or Ctrl+Shift+D); in System Settings >
+  Privacy & Security > Accessibility remove TurboHUD and add it again, switched on; start TurboHUD again; spectate or play a replay: Shift+5 once, the camera turned
   with Down/Up (the log's `auto director:` lines), the replay bar clicked away inside TSU, the black cover over TSU
   on long moves. On Windows: no Right pressed first any more.
 - **Overtake arrows** (`feature/standings-position-arrows`): in a race or a replay, each pass in the Standings turns

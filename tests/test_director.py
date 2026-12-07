@@ -127,6 +127,30 @@ class DirectorTest(unittest.TestCase):
         self.run_for(d.KEY_RETRY + 4, battles, start=2.1)
         self.assertEqual(self.tsu.on, 'Bravo')
 
+    def test_shift_5_not_sent_is_tried_again(self):
+        # The Mac without the Accessibility permission (the user's replay on build .4, 2026-12-07).
+        allowed = [False]
+        self.director = AutoDirector(lambda key: allowed[0] and self.tsu.press(key), lambda: self.tsu.front)
+        battles = FakeBattles(held=[(1, ('Alpha', 'Bravo'))])
+        self.run_for(1.0, battles)
+        self.assertEqual(self.tsu.cameras, [])
+        allowed[0] = True
+        self.run_for(d.KEY_RETRY + 2, battles, start=1.1)
+        self.assertEqual(self.tsu.cameras, [d.CAMERA_KEY])
+
+    def test_says_once_why_it_waits(self):
+        battles = FakeBattles(held=[(1, ('Alpha', 'Bravo'))])
+        with self.assertLogs('turbohud.core.director', 'INFO') as said:
+            self.run_for(3.0, battles, hud=True)
+        waits = [line for line in said.output if 'waiting' in line]
+        self.assertEqual(len(waits), 1)
+        self.assertIn("TSU's own HUD shows", waits[0])
+        self.assertEqual(self.tsu.pressed, [])
+        with self.assertLogs('turbohud.core.director', 'INFO') as said:
+            self.run_for(3.0, battles, start=3.1)
+        self.assertIn('pressing again', ' '.join(said.output))
+        self.assertEqual(self.tsu.on, 'Bravo')
+
     def test_presses_towards_the_target_in_the_race_order_as_it_changes(self):
         # The user's AI race (2026-12-06): the car on camera had fallen one place behind the attacker it was
         # to reach, and the director went round the whole field with "next" instead of one "previous".

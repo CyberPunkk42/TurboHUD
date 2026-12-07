@@ -922,7 +922,9 @@ the colour choices, which are only here.
   TurboHUD press a key or click only with the Accessibility permission: with this option or the **Auto
   director** on, TurboHUD asks for it as it starts (macOS shows its own window). Allow TurboHUD in System Settings > Privacy & Security >
   Accessibility, then quit TurboHUD and start it again. Without it TSU's HUD stays, and the log says
-  `Space not pressed: TurboHUD has no Accessibility permission`. After an update macOS may ask again.
+  `Space not pressed: TurboHUD has no Accessibility permission`. After an update macOS may ask again, and an
+  entry already there may no longer count for the new TurboHUD: remove **TurboHUD** from the list with **–**,
+  add it again with **+** (from Applications), switch it on, then start TurboHUD again.
 - **Auto director: the camera follows the battles:** off by default, on Windows and the Mac (on the Mac with the
   Accessibility permission, as for **Hide TSU's own HUD** above; until it is given, nothing is pressed). While
   you spectate a race or watch a replay, TurboHUD works the camera for you, like a TV director. As it begins it
@@ -940,7 +942,8 @@ the colour choices, which are only here.
   wrong car, the rest of the move is made behind the black screen). Each shot lasts at least 12 seconds, so the
   camera does not flick about. It turns the camera with TSU's own keys
   for the next and previous car, as you would: Down and Up (one place down or up the race order), pressing
-  only as often as there are places between the two cars. If a press does not move the camera (TSU's own HUD
+  only as often as there are places between the two cars. While TSU's own HUD shows it waits, and its log
+  says so once (`auto director: waiting: ...`). If a press does not move the camera (TSU's own HUD
   or its replay controls may have taken it), it tries again a few seconds later. TSU's replay controls take the
   keys while they are on screen (clicking into TSU, for example after switching back to it, opens them), so it
   first closes them with a left click in TSU, as you would (in the middle of the picture if the pointer is near

@@ -100,6 +100,8 @@ class AutoDirector:
         self._replay = None  # whether the keys were learned in a replay (True) or spectating (False)
         self._retry_at = None  # in a replay with no key found: when to try the keys again
         self._camera_set = False  # CAMERA_KEY pressed in this event or replay
+        self._camera_retry_at = None  # CAMERA_KEY not sent: when to try it again
+        self._waiting_for = None  # why it holds its presses, as last logged (_waiting)
         self.reset()
 
     @property
@@ -172,20 +174,30 @@ class AutoDirector:
         if (
             not self._camera_set
             and not bar
+            and (self._camera_retry_at is None or now >= self._camera_retry_at)
             and getattr(state, 'native_hud', None) is not True
             and self.tsu_in_front() is True
         ):
             self._camera_set = True
             if self.press(CAMERA_KEY):
+                self._camera_retry_at = None
                 log.info('auto director: %s pressed for its camera', CAMERA_KEY)
                 return CAMERA_KEY
+            # Not sent (on the Mac, no Accessibility permission yet): again in a moment.
+            self._camera_set, self._camera_retry_at = False, now + KEY_RETRY
+            log.info('auto director: %s could not be pressed: again in %d s', CAMERA_KEY, KEY_RETRY)
         self._choose(followed, battles, now)
         if self._target is None or followed is None or followed == self._target[0]:
             return None
-        if self._pressed is not None or getattr(state, 'native_hud', None) is True:
-            return None  # one press at a time; TSU's HUD in the way
-        if self.tsu_in_front() is not True:
+        if self._pressed is not None:
+            return None  # one press at a time
+        if getattr(state, 'native_hud', None) is True:
+            self._waiting("TSU's own HUD shows (the keys work only without it: Hide TSU's own HUD)")
             return None
+        if self.tsu_in_front() is not True:
+            self._waiting('TSU is not in front')
+            return None
+        self._waiting(None)
         if replay and getattr(state, 'replay_controls', None) is True and self.click is not None:
             # TSU's replay control bar takes the keys while it shows (the user, 2026-12-07: it stayed, and no key
             # turned the camera): a left click closes it, as the player would. Not again before it can have gone (a
@@ -270,6 +282,17 @@ class AutoDirector:
             return True
         log.info('auto director: %s did not turn the camera; trying %s', key, self.keys[self._pair][0])
         return False
+
+    def _waiting(self, why):
+        """Say once in the log why the presses wait (`why`), or that they go on (None) after a wait: a camera that
+        never turns otherwise left the log silent (the user's Mac replay, 2026-12-07)."""
+        if why == self._waiting_for:
+            return
+        if why is not None:
+            log.info('auto director: waiting: %s', why)
+        elif self._waiting_for is not None:
+            log.info('auto director: pressing again')
+        self._waiting_for = why
 
     @property
     def keys(self):

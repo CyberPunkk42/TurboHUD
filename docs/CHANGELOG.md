@@ -21,6 +21,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   Checked: tests (Down and Up first, tried again, a press not sent, the Mac's events and window lookup made without
   posting, `click_spot`), on this Mac the window list read (four apps' windows found with their bounds) and the
   pointer; a 6 s start with no traceback. Not yet seen: TSU in CrossOver taking the posted keys and click.
+  After the user's replay on build .4 (no camera change; the log: no Accessibility permission for the new build, so
+  TSU's HUD stayed and the director waited, silently; `click not made: no TSU window`): TSU's window is found at any
+  level (CrossOver's full screen is at level 26, not 0: checked on this Mac with TSU running, the whole screen
+  found); the director says once in the log why it waits (TSU's HUD shown, TSU not in front) and when it presses
+  again; Shift+5 not sent is tried again 5 s later (it was given up).
 - 2026-12-07: Overtake arrows in the Standings (`feature/standings-position-arrows`), asked for by a player through
   the user ("green and red arrows showing up when positions change"); the user chose the number's place, turning
   over like a card. When a driver's place changes, their position number turns over (0.3 s) to a green arrow up or

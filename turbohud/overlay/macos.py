@@ -178,11 +178,12 @@ def _number(dictionary, key):
 
 
 def window_bounds(pid):
-    """The largest ordinary window (layer 0) on screen of process `pid`, as (left, top, right, bottom) in the
+    """The largest window on screen of process `pid`, at any level (TSU's full screen in CrossOver is above the
+    ordinary windows' level 0: 26 while it is active, the user's replay on 2026-12-07), as (left, top, right, bottom) in the
     screen's points with the top left of the main screen at 0, 0 (as the pointer's place); None where it has none.
     The bounds need no permission (only the windows' names would)."""
     keys = {}
-    for name in ('kCGWindowOwnerPID', 'kCGWindowLayer', 'kCGWindowBounds'):
+    for name in ('kCGWindowOwnerPID', 'kCGWindowBounds'):
         try:
             keys[name] = c_void_p.in_dll(quartz, name).value
         except ValueError:
@@ -194,7 +195,7 @@ def window_bounds(pid):
     try:
         for index in range(quartz.CFArrayGetCount(found)):
             info = quartz.CFArrayGetValueAtIndex(found, index)
-            if _number(info, keys['kCGWindowOwnerPID']) != pid or _number(info, keys['kCGWindowLayer']) != 0:
+            if _number(info, keys['kCGWindowOwnerPID']) != pid:
                 continue
             bounds, rect = quartz.CFDictionaryGetValue(info, keys['kCGWindowBounds']), CGRect()
             if not bounds or not quartz.CGRectMakeWithDictionaryRepresentation(bounds, ctypes.byref(rect)):

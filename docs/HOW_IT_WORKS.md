@@ -596,7 +596,8 @@ On and off also by Ctrl+Shift+D (`HOTKEY_DIRECTOR` on Windows and the Mac, a Hyp
 Shift as a modifier's change around the 5, the click only inside TSU's own window, found in
 `CGWindowListCopyWindowInfo` by the front app's process, so it never lands in another app), with the
 Accessibility permission, asked for as the option is on; the black cover is raised to TurboHUD's window level
-there (`place_below`). On Linux the key turns the option but nothing presses keys (no `press_key`).
+there (`place_below`). TSU's window is the front process's largest at any level (CrossOver's full screen is at
+level 26). While it holds its presses the director says why once in the log (`_waiting`). On Linux the key turns the option but nothing presses keys (no `press_key`).
 
 PyInstaller builds only for the system it runs on. Releases on GitHub (since 2026-12-05) come
 from the GitHub Actions workflow (`.github/workflows/build.yml`): a tag `vYYYY.MM.DD[.N]` on `main`,
