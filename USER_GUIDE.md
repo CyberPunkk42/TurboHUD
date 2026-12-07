@@ -8,8 +8,8 @@ TurboHUD is an overlay for Turbo Sliders Unlimited (TSU). It sits on top of the 
 game, lets every click through to it, and only reads the game: it never changes it, sends
 nothing to other players or servers, and gives no control over the car. The keys it presses: on
 Windows and the Mac, Space, once a race, to hide TSU's own HUD (**Hide TSU's own HUD**, which you can turn
-off), and on Windows only, while you spectate or watch a replay with **Auto director: the camera follows the battles** on (off by
-default), TSU's keys for the next and previous car. In a replay on Windows it may also click the left mouse
+off), and on Windows and the Mac, while you spectate or watch a replay with **Auto director: the camera follows the battles** on (off by
+default), TSU's keys for the next and previous car. In a replay on Windows and the Mac it may also click the left mouse
 button once in TSU, to close TSU's replay control bar (pause, play, fast forward), which takes the keys while it
 shows.
 
@@ -913,17 +913,20 @@ the colour choices, which are only here.
   spectating), about a second after the cars are on the grid, TurboHUD presses Space, TSU's own key for
   hiding its HUD, as you would. It presses only while TSU's HUD shows (Space shows a hidden one again),
   only while TSU itself is the program in front; in a replay too, as Space hides TSU's HUD there as well.
-  In a replay on Windows, if TSU's replay control bar (pause, play, fast forward) is open, TurboHUD first
+  In a replay on Windows and the Mac, if TSU's replay control bar (pause, play, fast forward) is open, TurboHUD first
   closes it with one left click in TSU, as you would (in the middle of the picture if the pointer is near the
   bar), then presses Space. A click on a closed bar would open it, so it clicks only while the bar is open.
   Press Space to bring TSU's HUD back: TurboHUD leaves it for the rest of that race and hides it again
   in the next. If you gave Space another job in TSU's controls and TSU's HUD stays, TurboHUD does not
   press it again until it starts anew. Nothing of TSU's settings is changed. On the Mac, macOS lets
-  TurboHUD press a key only with the Accessibility permission: with the option on, TurboHUD asks for it
-  as it starts (macOS shows its own window). Allow TurboHUD in System Settings > Privacy & Security >
+  TurboHUD press a key or click only with the Accessibility permission: with this option or the **Auto
+  director** on, TurboHUD asks for it as it starts (macOS shows its own window). Allow TurboHUD in System Settings > Privacy & Security >
   Accessibility, then quit TurboHUD and start it again. Without it TSU's HUD stays, and the log says
-  `Space not pressed: TurboHUD has no Accessibility permission`. After an update macOS may ask again.
-- **Auto director: the camera follows the battles:** off by default, only on Windows for now. While
+  `Space not pressed: TurboHUD has no Accessibility permission`. After an update macOS may ask again, and an
+  entry already there may no longer count for the new TurboHUD: remove **TurboHUD** from the list with **–**,
+  add it again with **+** (from Applications), switch it on, then start TurboHUD again.
+- **Auto director: the camera follows the battles:** off by default, on Windows and the Mac (on the Mac with the
+  Accessibility permission, as for **Hide TSU's own HUD** above; until it is given, nothing is pressed). While
   you spectate a race or watch a replay, TurboHUD works the camera for you, like a TV director. As it begins it
   presses Shift+5 once, for TSU's camera it works best with (a camera you choose after that is kept). It turns to
   the battle of the highest place, wherever it is on the track (shown from the car attacking; a group of three or
@@ -938,14 +941,13 @@ the colour choices, which are only here.
   car, like a cut on TV (the HUD stays on top). One car on is a plain switch (if it lands on the
   wrong car, the rest of the move is made behind the black screen). Each shot lasts at least 12 seconds, so the
   camera does not flick about. It turns the camera with TSU's own keys
-  for the next and previous car, as you would: it tries the Right arrow first and, if the camera does
-  not move, the Down arrow (in TSU it is Down and Up, one place down or up the race order), keeps the
-  one that works (its log says which), and presses only as often as there are places between the two
-  cars; if neither works it stops for the session. In a replay it presses only Down and Up (there
-  Right fast-forwards while TSU's replay controls show). Those controls take the keys while they are on screen
-  (clicking into TSU, for example after switching back to it, opens them), so on Windows it first closes them
-  with a left click, as you would, and then presses its keys; elsewhere it tries again every few seconds until
-  they are gone. It presses only while
+  for the next and previous car, as you would: Down and Up (one place down or up the race order), pressing
+  only as often as there are places between the two cars. While TSU's own HUD shows it waits, and its log
+  says so once (`auto director: waiting: ...`). If a press does not move the camera (TSU's own HUD
+  or its replay controls may have taken it), it tries again a few seconds later. TSU's replay controls take the
+  keys while they are on screen (clicking into TSU, for example after switching back to it, opens them), so it
+  first closes them with a left click in TSU, as you would (in the middle of the picture if the pointer is near
+  them or outside TSU), and then presses its keys. It presses only while
   you spectate or watch a replay (never while you drive, nor while the replay is paused), only
   while TSU is the
   program in front and only while TSU's own HUD is hidden (**Hide TSU's own HUD** does that). Turn
@@ -987,7 +989,7 @@ At the bottom, below every tab:
 | **Ctrl+Shift+F12** | The same, when another program has Ctrl+Shift+L | Windows, Hyprland |
 | **Ctrl+Shift+1** to **Ctrl+Shift+5** | Load layout preset 1 to 5 | Windows, Mac, Hyprland |
 | **Ctrl+Shift+S** | The Standings' narrow view on / off | Windows, Mac, Hyprland |
-| **Ctrl+Shift+D** | The **Auto director** on / off (it works the camera on Windows only, for now) | Windows, Mac, Hyprland |
+| **Ctrl+Shift+D** | The **Auto director** on / off (it works the camera on Windows and the Mac) | Windows, Mac, Hyprland |
 | **Ctrl+Shift+Q** | Quit TurboHUD | Windows, Mac, Hyprland |
 | **Arrow keys** (Shift: 10 px) | Nudge the selected section | move mode |
 

@@ -12,8 +12,8 @@ battle. It works offline, in hotlaps and Custom races, online (as a guest, a hos
 and in TSU's replays, on **Windows**, **macOS** (TSU in CrossOver, Apple silicon) and **Linux** (TSU's
 native version). It only reads the game: it never changes it, sends nothing to other players or
 servers, and gives no control over the car (its key presses, each an option: on Windows and the Mac, Space, once a
-race or replay, to hide TSU's own HUD; and on Windows, while spectating or in a replay, with the Auto director on, TSU's keys for the next
-and previous car, to turn the camera to the battles; in a replay on Windows, a left click to close TSU's replay
+race or replay, to hide TSU's own HUD; and on Windows and the Mac, while spectating or in a replay, with the Auto director on, TSU's keys for the next
+and previous car, to turn the camera to the battles; in a replay, a left click to close TSU's replay
 control bar, which takes those keys).
 
 ## Download
@@ -63,7 +63,7 @@ once TSU runs, and the race sections when a race starts.
 | **Ctrl+Shift+L** | Move mode: drag, size and arrange the sections, show or hide them |
 | **Ctrl+Shift+1** to **5** | Load one of five layouts |
 | **Ctrl+Shift+S** | The standings' narrow view |
-| **Ctrl+Shift+D** | The auto director: while spectating, the camera follows the battles (Windows) |
+| **Ctrl+Shift+D** | The auto director: while spectating, the camera follows the battles (Windows and the Mac) |
 | **Ctrl+Shift+Q** | Quit |
 
 The keys work on Windows, macOS and Hyprland (for example Omarchy); on other Linux desktops use

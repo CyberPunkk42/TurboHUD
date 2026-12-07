@@ -1,18 +1,26 @@
 """macOS: what Qt cannot do, through ctypes. The window level above TSU's Fullscreen (26
 while TSU is active) and on every Space, the app's activation around move mode, and
-Carbon's system-wide hotkeys, which need no permission, and Space pressed for TSU (Quartz key
-events, which need the Accessibility permission). Proven by the probes in experiments/, but for
-the key events (2026-12-07, not yet seen on a Mac)."""
+Carbon's system-wide hotkeys, which need no permission, and Space, the auto director's keys and a click
+to close TSU's replay control bar sent to TSU (Quartz events, which need the Accessibility permission).
+Proven by the probes in experiments/, but for the key and mouse events (2026-12-07, not yet seen on a
+Mac)."""
 
 import ctypes
 import ctypes.util
 import logging
 import os
 import subprocess
-from ctypes import c_bool, c_char_p, c_int32, c_long, c_uint32, c_ulong, c_void_p
+from ctypes import c_bool, c_char_p, c_double, c_int32, c_long, c_uint32, c_uint64, c_ulong, c_void_p
 
 from turbohud.core.front import front_is_tsu, runs_game
-from turbohud.overlay import HOTKEY_DIRECTOR, HOTKEY_LOCK, HOTKEY_PRESETS, HOTKEY_QUIT, HOTKEY_STANDINGS
+from turbohud.overlay import (
+    HOTKEY_DIRECTOR,
+    HOTKEY_LOCK,
+    HOTKEY_PRESETS,
+    HOTKEY_QUIT,
+    HOTKEY_STANDINGS,
+    click_spot,
+)
 
 WINDOW_LEVEL = 1000  # NSScreenSaverWindowLevel
 NS_WINDOW_BELOW = -1  # NSWindowOrderingMode: with no window to go by, the back of the level
@@ -31,6 +39,21 @@ CARBON_CONTROL = 1 << 12
 CARBON_SHIFT = 1 << 9
 KEY_SPACE = 0x31  # kVK_Space: TSU's own key to hide and show its HUD (core.native_hud)
 HID_EVENT_TAP = 0  # kCGHIDEventTap: posted as the keyboard's, so the app in front takes it
+# The auto director's keys (core.director), by name: virtual key codes (kVK_*). The arrow keys carry the flags a
+# real arrow key's events have (kCGEventFlagMaskNumericPad and kCGEventFlagMaskSecondaryFn).
+ARROW_KEYS = {'left': 0x7B, 'right': 0x7C, 'down': 0x7D, 'up': 0x7E}
+ARROW_FLAGS = 0x00200000 | 0x00800000
+KEY_SHIFT = 0x38  # kVK_Shift
+FLAG_SHIFT = 0x00020000  # kCGEventFlagMaskShift
+FLAGS_CHANGED = 12  # kCGEventFlagsChanged: how a modifier key's press reaches an app
+# Keys pressed with a modifier, by name: (the modifier's key code, its flag, the key's code). Shift+5 is TSU's
+# camera for the auto director (the user, 2026-12-07); kVK_ANSI_5 is 0x17.
+KEY_CHORDS = {'shift+5': (KEY_SHIFT, FLAG_SHIFT, 0x17)}
+MOUSE_DOWN, MOUSE_UP, MOUSE_LEFT = 1, 2, 0  # kCGEventLeftMouseDown, kCGEventLeftMouseUp, kCGMouseButtonLeft
+# CGWindowListCopyWindowInfo: the windows on screen, without the desktop's (kCGWindowListOptionOnScreenOnly,
+# kCGWindowListExcludeDesktopElements); a number read as a 32-bit integer (kCFNumberSInt32Type).
+WINDOWS_ON_SCREEN = 1 | 16
+CF_NUMBER_INT32 = 3
 
 log = logging.getLogger(__name__)
 
@@ -91,6 +114,99 @@ for _name in ('CGPreflightPostEventAccess', 'CGRequestPostEventAccess'):  # macO
     if hasattr(quartz, _name):
         getattr(quartz, _name).restype = c_bool
         getattr(quartz, _name).argtypes = []
+
+
+class CGPoint(ctypes.Structure):
+    _fields_ = [('x', c_double), ('y', c_double)]
+
+
+class CGSize(ctypes.Structure):
+    _fields_ = [('width', c_double), ('height', c_double)]
+
+
+class CGRect(ctypes.Structure):
+    _fields_ = [('origin', CGPoint), ('size', CGSize)]
+
+
+quartz.CGEventSetFlags.restype = None
+quartz.CGEventSetFlags.argtypes = [c_void_p, c_uint64]
+quartz.CGEventSetType.restype = None
+quartz.CGEventSetType.argtypes = [c_void_p, c_uint32]
+quartz.CGEventCreate.restype = c_void_p
+quartz.CGEventCreate.argtypes = [c_void_p]
+quartz.CGEventGetLocation.restype = CGPoint
+quartz.CGEventGetLocation.argtypes = [c_void_p]
+quartz.CGEventCreateMouseEvent.restype = c_void_p
+quartz.CGEventCreateMouseEvent.argtypes = [c_void_p, c_uint32, CGPoint, c_uint32]
+quartz.CGWindowListCopyWindowInfo.restype = c_void_p
+quartz.CGWindowListCopyWindowInfo.argtypes = [c_uint32, c_uint32]
+quartz.CGRectMakeWithDictionaryRepresentation.restype = c_bool
+quartz.CGRectMakeWithDictionaryRepresentation.argtypes = [c_void_p, ctypes.POINTER(CGRect)]
+quartz.CFArrayGetCount.restype = c_long
+quartz.CFArrayGetCount.argtypes = [c_void_p]
+quartz.CFArrayGetValueAtIndex.restype = c_void_p
+quartz.CFArrayGetValueAtIndex.argtypes = [c_void_p, c_long]
+quartz.CFDictionaryGetValue.restype = c_void_p
+quartz.CFDictionaryGetValue.argtypes = [c_void_p, c_void_p]
+quartz.CFNumberGetValue.restype = c_bool
+quartz.CFNumberGetValue.argtypes = [c_void_p, c_int32, c_void_p]
+
+
+def key_events(name):
+    """The key events for key `name` (ARROW_KEYS, or a chord of KEY_CHORDS) pressed and let go, in order:
+    (key code, down, flags, as a modifier's change). A chord's modifier goes down first and up last, as a
+    modifier key does (a flags change), the key between with the modifier's flag."""
+    if name in KEY_CHORDS:
+        modifier, flag, key = KEY_CHORDS[name]
+        return [
+            (modifier, True, flag, True),
+            (key, True, flag, False),
+            (key, False, flag, False),
+            (modifier, False, 0, True),
+        ]
+    key = ARROW_KEYS[name]
+    return [(key, True, ARROW_FLAGS, False), (key, False, ARROW_FLAGS, False)]
+
+
+def _number(dictionary, key):
+    """A CFDictionary's 32-bit number under the CFString `key`, or None."""
+    value = quartz.CFDictionaryGetValue(dictionary, key)
+    number = ctypes.c_int32()
+    if not value or not quartz.CFNumberGetValue(value, CF_NUMBER_INT32, ctypes.byref(number)):
+        return None
+    return number.value
+
+
+def window_bounds(pid):
+    """The largest window on screen of process `pid`, at any level (TSU's full screen in CrossOver is above the
+    ordinary windows' level 0: 26 while it is active, the user's replay on 2026-12-07), as (left, top, right, bottom) in the
+    screen's points with the top left of the main screen at 0, 0 (as the pointer's place); None where it has none.
+    The bounds need no permission (only the windows' names would)."""
+    keys = {}
+    for name in ('kCGWindowOwnerPID', 'kCGWindowBounds'):
+        try:
+            keys[name] = c_void_p.in_dll(quartz, name).value
+        except ValueError:
+            return None
+    found = quartz.CGWindowListCopyWindowInfo(WINDOWS_ON_SCREEN, 0)
+    if not found:
+        return None
+    best = None
+    try:
+        for index in range(quartz.CFArrayGetCount(found)):
+            info = quartz.CFArrayGetValueAtIndex(found, index)
+            if _number(info, keys['kCGWindowOwnerPID']) != pid:
+                continue
+            bounds, rect = quartz.CFDictionaryGetValue(info, keys['kCGWindowBounds']), CGRect()
+            if not bounds or not quartz.CGRectMakeWithDictionaryRepresentation(bounds, ctypes.byref(rect)):
+                continue
+            area = rect.size.width * rect.size.height
+            if best is None or area > best[0]:
+                left, top = rect.origin.x, rect.origin.y
+                best = (area, (left, top, left + rect.size.width, top + rect.size.height))
+    finally:
+        quartz.CFRelease(found)
+    return best[1] if best is not None else None
 
 
 HANDLER = ctypes.CFUNCTYPE(c_int32, c_void_p, c_void_p, c_void_p)
@@ -156,6 +272,52 @@ class Native:
             quartz.CFRelease(event)
         return True
 
+    def press_key(self, name):
+        """Press and let go of an arrow key by name (ARROW_KEYS), or keys together (KEY_CHORDS, Shift+5), as the
+        keyboard would: to TSU in front, the auto director's keys for the next and previous car and its camera
+        (core.director). Only with the Accessibility permission, as press_space; False without it."""
+        if not self.key_access():
+            log.info('%s not pressed: TurboHUD has no Accessibility permission', name)
+            return False
+        for code, down, flags, modifier in key_events(name):
+            event = quartz.CGEventCreateKeyboardEvent(None, code, down)
+            if not event:
+                log.info('%s not pressed: no key event', name)
+                return False
+            if modifier:
+                quartz.CGEventSetType(event, FLAGS_CHANGED)
+            quartz.CGEventSetFlags(event, flags)
+            quartz.CGEventPost(HID_EVENT_TAP, event)
+            quartz.CFRelease(event)
+        return True
+
+    def click(self):
+        """Click the left mouse button in TSU in front, as the player would: it closes TSU's replay control bar,
+        which takes the keys while it shows (core.native_hud, core.director). Where the pointer is, or the middle
+        of TSU's window if the pointer is outside it or over the bar (click_spot): never in another app's window,
+        which the click would bring to the front. Only with the Accessibility permission; True if it went out."""
+        pid = self._front_pid()
+        window = window_bounds(pid) if pid else None
+        if window is None or not self.key_access():
+            log.info(
+                'click not made: %s', 'no TSU window' if window is None else 'no Accessibility permission'
+            )
+            return False
+        here = quartz.CGEventCreate(None)
+        if not here:
+            return False
+        pointer = quartz.CGEventGetLocation(here)
+        quartz.CFRelease(here)
+        spot = click_spot((pointer.x, pointer.y), window)
+        at = CGPoint(*spot) if spot is not None else pointer
+        for kind in (MOUSE_DOWN, MOUSE_UP):
+            event = quartz.CGEventCreateMouseEvent(None, kind, at, MOUSE_LEFT)
+            if not event:
+                return False
+            quartz.CGEventPost(HID_EVENT_TAP, event)
+            quartz.CFRelease(event)
+        return True
+
     def key_access(self):
         """Whether macOS lets TurboHUD post key events (asks nothing); True where the system has no such
         check (before 10.15)."""
@@ -212,6 +374,9 @@ class Native:
         the user on 2026-11-17)."""
         if not above:
             return 'nothing to go below'
+        # On TurboHUD's level first, above TSU's full screen: the auto director's black cover (CoverWindow) was
+        # never raised there, so it went below TSU, unseen.
+        self.raise_window(widget)
         window = send(c_void_p(int(widget.winId())), 'window')
         send(window, 'orderWindow:relativeTo:', NS_WINDOW_BELOW, 0, restype=None, argtypes=[c_long, c_long])
         return "beneath TurboHUD's windows"

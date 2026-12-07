@@ -930,12 +930,13 @@ def run(args, folder):
     )
 
     def ask_key_access():
-        """The Mac: macOS posts TurboHUD's Space only with the Accessibility permission. Asked for as the option
-        is on, at the start or when turned on, so that the system's window does not come on the grid."""
+        """The Mac: macOS posts TurboHUD's Space, the auto director's keys and its click only with the Accessibility
+        permission. Asked for as either option is on, at the start or when turned on, so that the system's window
+        does not come on the grid."""
         ask = getattr(native, 'ask_key_access', None)
-        if ask is not None and live is not None and settings.hide_tsu_hud:
+        if ask is not None and live is not None and (settings.hide_tsu_hud or settings.auto_director):
             given = ask()
-            log.info("hide TSU's own HUD: Accessibility permission %s", 'given' if given else 'asked for')
+            log.info('key presses for TSU: Accessibility permission %s', 'given' if given else 'asked for')
 
     ask_key_access()
     # While spectating or in a replay, turns TSU's camera to the battles with its own keys (core.director); where the system can.
@@ -1854,6 +1855,8 @@ def run(args, folder):
             director.reset()
         save()
         log.info('auto director %s', 'on' if on else 'off')
+        if on:
+            ask_key_access()  # the Mac: its keys need the Accessibility permission
 
     def set_hide_tsu_hud(on):
         nonlocal settings
