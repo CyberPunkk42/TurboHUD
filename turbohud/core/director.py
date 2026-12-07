@@ -2,13 +2,12 @@
 left running, watched without anyone at the helm): while spectating, TurboHUD turns TSU's camera to the
 battles by pressing TSU's own keys for the next and previous car, as the spectator would.
 
-Which car: of the battles that have lasted a moment (core.battle.Battles.held), the one nearest the car on
-screen, shown from the car behind (the one attacking); with none, the next car down the order, SHOT_QUIET
-seconds each. Near, so the camera passes few cars on its way: TSU has only next and previous car, and the
-cars flashing past looked ugly to the user (their AI race, 2026-12-06).
-A shot lasts at least SHOT_MIN seconds, so the camera does not flick. A battle shot stays while its car is
-still in a battle, up to SHOT_BATTLE seconds (in the user's AI race it hopped between battles every 12 s as
-they came and went); then, or once that fight is over, the nearest battle takes over.
+Which car (the user, 2026-12-07): a battle shown stays, whatever other battles there are, until it is clear the
+overtake will not come: its car out of the fight (Battles.fighting, looser than a battle) for BATTLE_OVER seconds.
+Then the battle of the highest place, wherever it is (core.battle.Battles.held), shown from the car behind (the
+one attacking); a long move is made behind the cover. With no battle, the round of the field from the top class
+down: its cars in race order, then the next class's (the class list's order, Prototype before GT), SHOT_QUIET
+seconds each. A shot lasts at least SHOT_MIN seconds, so the camera does not flick.
 
 How: TSU's keys for the next car are not known for certain (the user believed the arrow keys, left and
 right or up and down; in their AI race on 2026-12-06 it was Down, and it goes one place down the race
@@ -25,9 +24,8 @@ ugly; behind the cover the move looks like one cut, as on TV. One car on is a pl
 the target (TSU's order differs from TurboHUD's for two close cars), the cover comes before the next press (the
 user's AI race on build .99, 2026-12-06: nine cars flashed past on a one-car move).
 
-A battle shot stays while its car is still close to another (Battles.fighting, looser than a battle), and the
-round of the field passes by the cars shown in the last RECENT seconds: as a battle came and went, the camera
-went to and fro between the same two cars every 12 s (the same race).
+The round of the field passes by the cars shown in the last RECENT seconds: as a battle came and went, the
+camera went to and fro between the same two cars every 12 s (the user's AI race, 2026-12-06).
 
 It presses only where it is safe, as the HUD hider (core.native_hud) does:
 - spectating a race or watching a replay (not driving), the option on; not while the replay stands paused;
@@ -46,10 +44,10 @@ A battle is shown from its attacker (the car behind); a group of three or more f
 the camera goes to another car only once it has taken the group's front and held it FRONT_HOLD seconds (the user,
 2026-12-06, after a three-car fight in a replay in which the camera hunted between the cars).
 
-In a multi-class race (Battles.classes, the Standings' classes) the classes take turns (the user's choice on
-2026-12-06, after a replay in which the camera stayed with the GT battles and never reached the LMP cars): at
-each new shot the next class's best battle (its highest place), else that class's leader; a long move is made
-behind the cover. A pace or safety car is never shown (the replay's PACECAR 1 was taken for P1).
+A pace or safety car is never shown (the replay's PACECAR 1 was taken for P1).
+
+As it begins in an event or a replay it presses Shift+5 once (CAMERA_KEY), TSU's camera the user wants for it
+(2026-12-07); a camera chosen by hand after that is left as it is.
 
 The system's Native presses the keys (`press_key`, by name) and tells whether TSU is in front; on a system
 without them nothing is pressed. No Qt here.
@@ -64,10 +62,9 @@ log = logging.getLogger(__name__)
 
 SHOT_MIN = 12.0  # seconds a shot lasts at least
 SHOT_QUIET = 20.0  # seconds on each car in turn while there is no battle
-SHOT_BATTLE = 30.0  # seconds a battle shot stays while its car still fights, before another takes over
+BATTLE_OVER = 5.0  # seconds a battle shot's car must be out of the fight before the battle is taken as over
 FRONT_HOLD = 3.0  # seconds a car must hold the front of a group before the camera goes to it
 RECENT = 60.0  # seconds after a car's shot in which the round of the field passes it by
-MAX_JUMP = 6  # places at most the camera jumps to a battle; one further away is neared a car at a time
 PRESS_GAP = 0.35  # seconds between two presses
 PRESS_WAIT = 1.0  # seconds a known key's press is waited on before it is taken as missed
 KEY_CHECK = 1.5  # seconds for the camera to turn after a press before the key is taken as not working
@@ -81,6 +78,7 @@ NOT_SHOWN = frozenset({'PC', 'SC'})  # pace and safety cars' class codes: never 
 NOT_SHOWN_NAME = re.compile(r'^\W*(pace|safety)\s*car\b', re.IGNORECASE)  # or by name, as PACECAR 1
 KEY_PAIRS = (('right', 'left'), ('down', 'up'))  # (next car, previous car), tried in this order
 REPLAY_KEY_PAIRS = (('down', 'up'),)  # in a replay: Right fast-forwards it while TSU's replay controls show
+CAMERA_KEY = 'shift+5'  # TSU's camera for the director, pressed once as it begins (the user, 2026-12-07)
 REPLAY_RETRY = 5.0  # seconds before the keys are tried again in a replay where none turned the camera
 
 
@@ -98,6 +96,7 @@ class AutoDirector:
         self._before = {}  # with its "previous" key
         self._replay = None  # whether the keys were learned in a replay (True) or spectating (False)
         self._retry_at = None  # in a replay with no key found: when to try the keys again
+        self._camera_set = False  # CAMERA_KEY pressed in this event or replay
         self.reset()
 
     @property
@@ -123,7 +122,7 @@ class AutoDirector:
         self._front = None  # (name, since when) of a new car at the front of the group shown
         self._round_started = False  # the round of the field has begun (at the leader)
         self._shown = {}  # name -> when its shot was last on screen
-        self._last_class = None  # in a multi-class race, the class of the last shot chosen
+        self._calm_since = None  # when the battle shot's car was last seen out of the fight
 
     @property
     def cover(self):
@@ -147,6 +146,8 @@ class AutoDirector:
         replay = bool(getattr(state, 'replay', False)) if state is not None else False
         watching = state is not None and (replay or getattr(state, 'spectating', False))
         if not wanted or not watching or getattr(state, 'paused', False):
+            if not wanted or not watching:
+                self._camera_set = False  # pressed again in the next event, or once turned on again
             if self._target is not None:
                 self.reset()
             return None
@@ -163,6 +164,15 @@ class AutoDirector:
         if self._hands_off_until is not None and now < self._hands_off_until:
             return None
         self._hands_off_until = None
+        if (
+            not self._camera_set
+            and getattr(state, 'native_hud', None) is not True
+            and self.tsu_in_front() is True
+        ):
+            self._camera_set = True
+            if self.press(CAMERA_KEY):
+                log.info('auto director: %s pressed for its camera', CAMERA_KEY)
+                return CAMERA_KEY
         self._choose(followed, battles, now)
         if self._target is None or followed is None or followed == self._target[0]:
             return None
@@ -266,7 +276,8 @@ class AutoDirector:
         return ', '.join(pair[0] for pair in self.keys)
 
     def _choose(self, followed, battles, now):
-        """Set the target: the nearest battle, else the next car down the order."""
+        """Set the target: the battle shown while it lasts, else the battle of the highest place, else the next
+        car of the round, from the top class down."""
         if self._target is not None and self._shot_since is None:
             if followed == self._target[0]:
                 self._shot_since = now  # there already, or got there
@@ -280,47 +291,31 @@ class AutoDirector:
             self._shown[self._target[0]] = now
         if self._target is not None and not on_it and followed != self._target[0]:
             return  # still turning to it
+        classes = getattr(battles, 'classes', None) or {}
         held = battles.held() if battles is not None else []
         # A car not reached lately is left out a while (the user's replay on .101: the same car tried again and again).
         late = {name for name, when in self._unreached.items() if now - when < RECENT}
-        held = [(place, names) for place, names in held if (self._shot_car(names)) not in late]
+        held = [
+            (place, names)
+            for place, names in held
+            if self._shot_car(names) not in late and not self._not_shown(self._shot_car(names), classes)
+        ]
         order = self._order = tuple(battles.order) if battles is not None else ()
-        best = None
         current_battle = self._target is not None and self._target[1].startswith('battle')
         if current_battle and on_it and self._group_front(held, now):
             return
-        if current_battle and on_it and lasted >= SHOT_BATTLE:
-            others = [battle for battle in held if self._target[0] not in battle[1]]
-            held = others or held  # long enough on that fight: another, if there is one
-        toward = None  # the attacker of a battle too far to jump to: neared a car at a time
-        if held:
-            place, names = self._nearest(held, followed, order)
-            car = self._shot_car(names)
-            places = self._places(followed, car)
-            if places is not None and places > MAX_JUMP:
-                toward = car
-            else:
-                best = (car, f'battle for P{place}')
         if self._target is not None and on_it and lasted < SHOT_MIN:
             return  # the shot lasts its least
-        if (
-            current_battle
-            and on_it
-            and lasted < SHOT_BATTLE
-            and (
-                any(self._target[0] in names for _p, names in held)
-                or getattr(battles, 'fighting', lambda _name: False)(self._target[0])
-            )
-        ):
-            return  # its car still fights: stay with it, as a TV director does (the user's AI race, 2026-12-06)
-        classes = getattr(battles, 'classes', None) or {}
-        turns = self._class_turns(order, classes)
-        if len(turns) >= 2:
-            self._classes_in_turn(held, order, classes, turns, on_it, lasted, current_battle)
-            return
-        if best is not None and not self._not_shown(best[0], classes):
-            if self._target is None or self._target[0] != best[0]:
-                self._set(best)
+        if current_battle and on_it and self._still_fighting(held, battles, now):
+            return  # stay with it until the overtake is clearly off, whatever other battles there are
+        others = [
+            (place, names)
+            for place, names in held
+            if self._target is None or self._shot_car(names) != self._target[0]
+        ]
+        if others:
+            place, names = min(others)  # the highest place, wherever it is
+            self._set((self._shot_car(names), f'battle for P{place}'))
             return
         if not order:
             return
@@ -328,30 +323,56 @@ class AutoDirector:
             return
         if self._target is not None and not current_battle and not on_it:
             return
-        # The next car down the order from the one shown, one press (the user: the quick jumps through the
-        # cars between look ugly); from the last car, the leader.
-        # The round of the field starts at the leader when the director begins (the user: from P1 to the last car,
-        # 20 s each, as a TV director), then goes on from the car shown.
-        index = order.index(followed) + 1 if followed in order and self._round_started else 0
+        # The round of the field from the top class down (the user, 2026-12-07), one car after another, SHOT_QUIET
+        # each; from the leader of the top class as the director begins, then on from the car shown.
+        line = self._top_down(order, classes)
+        if not line:
+            return
+        index = line.index(followed) + 1 if followed in line and self._round_started else 0
         self._round_started = True
-        why = 'no battle'
-        if toward is not None and followed in order:  # a car nearer the battle, the shorter way round
-            down = (order.index(toward) - order.index(followed)) % len(order)
-            index = order.index(followed) + (1 if down <= len(order) - down else -1)
-            why = f'towards the battle of {toward}'
-        if toward is None:  # not one shown a moment ago: to and fro between two cars (the user's race, .99)
-            for step in range(len(order)):
-                name = order[(index + step) % len(order)]
-                shown = self._shown.get(name)
-                if (
-                    (shown is None or now - shown >= RECENT)
-                    and not self._not_shown(name, classes)
-                    and name not in late
-                ):
-                    index += step
-                    break
-        name = order[index % len(order)]
-        self._set((name, f'P{order.index(name) + 1}, {why}'))
+        for step in range(
+            len(line)
+        ):  # not one shown a moment ago: to and fro between two cars (the user's race, .99)
+            name = line[(index + step) % len(line)]
+            shown = self._shown.get(name)
+            if (shown is None or now - shown >= RECENT) and name not in late:
+                index += step
+                break
+        name = line[index % len(line)]
+        group = classes.get(name)
+        self._set((name, f'P{order.index(name) + 1}, {group + ", " if group else ""}no battle'))
+
+    def _still_fighting(self, held, battles, now):
+        """Whether the battle shot's car is still in its fight, or out of it for less than BATTLE_OVER seconds: a
+        gap that opens for a moment is no end of the battle."""
+        name = self._target[0]
+        if any(name in names for _place, names in held) or getattr(battles, 'fighting', lambda _name: False)(
+            name
+        ):
+            self._calm_since = None
+            return True
+        if self._calm_since is None:
+            self._calm_since = now
+        if now - self._calm_since < BATTLE_OVER:
+            return True
+        log.info('auto director: the battle of %s is over', name)
+        return False
+
+    def _top_down(self, order, classes):
+        """The cars of the round: the top class's in race order, then the next class's, and so on (the class
+        list's order, Prototype before GT); one class, the race order. Never a pace or safety car."""
+        rank = {tag: index for index, tag in enumerate(CLASS_TAGS)}
+        seen = []
+        for name in order:
+            group = classes.get(name)
+            if group not in seen:
+                seen.append(group)
+
+        def key(name):
+            group = classes.get(name)
+            return (rank.get(group, len(rank)), seen.index(group), order.index(name))
+
+        return sorted((n for n in order if not self._not_shown(n, classes)), key=key)
 
     @staticmethod
     def _shot_car(names):
@@ -381,37 +402,6 @@ class AutoDirector:
     def _not_shown(name, classes):
         return classes.get(name) in NOT_SHOWN or bool(NOT_SHOWN_NAME.match(name or ''))
 
-    def _class_turns(self, order, classes):
-        """The classes racing, in the class list's order (Prototype before GT), without pace and safety cars."""
-        rank = {tag: index for index, tag in enumerate(CLASS_TAGS)}
-        found = []
-        for name in order:
-            group = classes.get(name)
-            if group is not None and group not in found and not self._not_shown(name, classes):
-                found.append(group)
-        return sorted(found, key=lambda group: (rank.get(group, len(rank)), found.index(group)))
-
-    def _classes_in_turn(self, held, order, classes, turns, on_it, lasted, current_battle):
-        """A multi-class race: the next class's best battle (its highest place), else its leader."""
-        turn = (
-            turns[(turns.index(self._last_class) + 1) % len(turns)] if self._last_class in turns else turns[0]
-        )
-        fights = sorted((place, names) for place, names in held if classes.get(self._shot_car(names)) == turn)
-        if self._target is not None and on_it and not current_battle and lasted < SHOT_QUIET and not fights:
-            return  # a class leader shown: its 20 s, unless the next class has a battle
-        self._last_class = turn
-        if fights:
-            place, names = fights[0]
-            target = (self._shot_car(names), f'battle for P{place}, {turn}')
-        else:
-            leader = next(
-                (n for n in order if classes.get(n) == turn and not self._not_shown(n, classes)), None
-            )
-            if leader is None:
-                return
-            target = (leader, f'P{order.index(leader) + 1}, {turn} leader, no battle')
-        self._set(target)
-
     def _places(self, followed, target):
         """How many presses apart two cars are in the race order, the shorter way round; None if not known."""
         order = self._order
@@ -420,27 +410,9 @@ class AutoDirector:
         down = (order.index(target) - order.index(followed)) % len(order)
         return min(down, len(order) - down)
 
-    @staticmethod
-    def _nearest(held, followed, order):
-        """The battle to show of those held: the one nearest the car on screen in places, the higher place on
-        a tie, so the camera passes as few cars as it can on its way (the user: those quick jumps look ugly)."""
-        if followed not in order:
-            return held[0]
-        n, here = len(order), order.index(followed)
-
-        def distance(battle):
-            place, names = battle
-            car = AutoDirector._shot_car(names)
-            if car not in order:
-                return (n, place)
-            down = (order.index(car) - here) % n
-            return (min(down, n - down), place)
-
-        return min(held, key=distance)
-
     def _set(self, target):
         self._target, self._shot_since, self._presses = target, None, 0
-        self._heading, self._covered = None, False
+        self._heading, self._covered, self._calm_since = None, False, None
         log.info('auto director: to %s (%s)', target[0], target[1])
 
     def _way(self, followed, target):

@@ -28,9 +28,13 @@ class FakeTsu:
         self.on = on
         self.order = list(CARS)
         self.pressed = []
+        self.cameras = []  # the camera key (director.CAMERA_KEY), kept apart from the car keys
         self.front = True
 
     def press(self, key):
+        if key == d.CAMERA_KEY:
+            self.cameras.append(key)
+            return True
         self.pressed.append(key)
         index = self.order.index(self.on)
         if key == self.next_key:
@@ -105,12 +109,12 @@ class DirectorTest(unittest.TestCase):
         self.assertEqual(self.tsu.on, 'Bravo')
         self.assertEqual(self.tsu.pressed, ['left'])  # one place up, not round the field
 
-    def test_the_battle_nearest_the_car_on_screen(self):
-        # The user (AI race, 2026-12-06): the cars flashing past on a long way look ugly.
+    def test_the_battle_of_the_highest_place_wherever_it_is(self):
+        # The user (2026-12-07): the next battle wherever it is, not the nearest one.
         self.tsu.on = 'Delta'
         battles = FakeBattles(held=[(1, ('Alpha', 'Bravo')), (4, ('Delta', 'Echo'))])
-        self.run_for(3.0, battles)
-        self.assertEqual((self.tsu.on, self.tsu.pressed), ('Echo', ['right']))
+        self.run_for(5.0, battles)
+        self.assertEqual(self.tsu.on, 'Bravo')
 
     def test_from_the_last_car_round_to_the_leader_in_one_press(self):
         # The user's AI race on build .98 (2026-12-06): P20 to P1 took 19 presses up instead of one down.
@@ -119,14 +123,16 @@ class DirectorTest(unittest.TestCase):
         self.run_for(3.0, battles)
         self.assertEqual((self.tsu.on, self.tsu.pressed), ('Alpha', ['right']))
 
-    def test_a_far_battle_is_neared_a_car_at_a_time(self):
+    def test_a_far_battle_is_gone_to_at_once(self):
         cars = tuple(f'Car{i}' for i in range(20))
         self.tsu.order, self.tsu.on = list(cars), 'Car0'
         battles = FakeBattles(order=cars, held=[(10, ('Car9', 'Car10'))])  # 10 places away
-        self.run_for(3.0, battles)
-        self.assertEqual((self.tsu.on, self.tsu.pressed), ('Car1', ['right']))  # one car towards it
-        self.run_for(d.SHOT_QUIET * 4 + 4, battles, start=10.0)
-        self.assertEqual(self.tsu.on, 'Car10')  # near enough after a few cars: then the jump
+        covered = False
+        for i in range(int(10 / 0.1)):
+            self.director.update(True, spectating(self.tsu.on), battles, i * 0.1)
+            covered = covered or self.director.cover
+        self.assertEqual(self.tsu.on, 'Car10')
+        self.assertTrue(covered)  # behind the black cover
 
     def test_no_back_and_forth_where_tsus_order_differs(self):
         # The user's AI race (2026-12-06): two cars close together in another order in TSU than in TurboHUD's;
@@ -213,14 +219,16 @@ class DirectorTest(unittest.TestCase):
         self.assertEqual(self.tsu.on, 'Echo')
         battles._held = [(1, ('Alpha', 'Bravo'))]
         self.tsu.pressed.clear()
-        self.run_for(
-            5.0, battles, start=14.1
-        )  # Echo to Bravo: on 2 round the end (TSU wraps from the last car to the leader), not back 3
+        # Echo to Bravo once that battle is over: on 2 round the end (TSU wraps from the last car to the leader), not
+        # back 3.
+        self.run_for(d.BATTLE_OVER + 4, battles, start=14.1)
         self.assertEqual(self.tsu.on, 'Bravo')
         self.assertEqual(self.tsu.pressed, ['right', 'right'])
         battles._held = [(3, ('Charlie', 'Alpha'))]
         self.tsu.pressed.clear()
-        self.run_for(5.0, battles, start=40.0)  # Bravo to Alpha: back one, known from the presses
+        self.run_for(
+            d.BATTLE_OVER + 4, battles, start=40.0
+        )  # Bravo to Alpha: back one, known from the presses
         self.assertEqual(self.tsu.on, 'Alpha')
         self.assertEqual(self.tsu.pressed, ['left'])
 
@@ -234,21 +242,23 @@ class DirectorTest(unittest.TestCase):
         self.run_for(8.0, battles, start=d.SHOT_MIN - 1.8)
         self.assertEqual(self.tsu.on, 'Bravo')
         battles._held = []  # no battle: the round of the field, from the leader (the user, 2026-12-06)
-        self.run_for(d.SHOT_MIN + 3, battles, start=30.0)
+        self.run_for(d.SHOT_MIN + d.BATTLE_OVER + 3, battles, start=30.0)
         self.assertEqual(self.tsu.on, 'Alpha')
 
-    def test_a_battle_shot_stays_while_its_car_still_fights(self):
+    def test_a_battle_shot_stays_while_its_car_still_fights_whatever_other_battles(self):
+        # The user (2026-12-07): stay with the battle shown, though another goes on, until it is clear the overtake
+        # will not happen; then another battle.
         battles = FakeBattles(held=[(3, ('Charlie', 'Delta'))])
         self.run_for(2.0, battles)
         self.assertEqual(self.tsu.on, 'Delta')
         battles._held = [(1, ('Alpha', 'Bravo')), (3, ('Charlie', 'Delta'))]  # a higher one while it goes on
-        self.run_for(d.SHOT_BATTLE - 5, battles, start=2.1)
-        self.assertEqual(self.tsu.on, 'Delta')
-        self.run_for(8.0, battles, start=d.SHOT_BATTLE - 2.8)  # long enough: the higher battle
+        self.run_for(90.0, battles, start=2.1)
+        self.assertEqual(self.tsu.on, 'Delta')  # no time limit while it fights
+        battles._held = [(1, ('Alpha', 'Bravo'))]  # that fight over
+        self.run_for(d.BATTLE_OVER - 1, battles, start=93.0)
+        self.assertEqual(self.tsu.on, 'Delta')  # not at once: a gap may close again
+        self.run_for(4.0, battles, start=93.0 + d.BATTLE_OVER)
         self.assertEqual(self.tsu.on, 'Bravo')
-        battles._held = [(3, ('Charlie', 'Delta'))]  # that fight over (after its least): the one left
-        self.run_for(d.SHOT_MIN + 2, battles, start=40.0)
-        self.assertEqual(self.tsu.on, 'Delta')
 
     def test_a_battle_shot_stays_while_its_car_is_still_close_though_no_longer_a_battle(self):
         # The user's AI race on build .99 (2026-12-06): every battle shot ended after its 12 s.
@@ -257,10 +267,15 @@ class DirectorTest(unittest.TestCase):
         self.run_for(2.0, battles)
         self.assertEqual(self.tsu.on, 'Delta')
         battles._held, battles.near = [], {'Charlie', 'Delta'}  # the gap no longer shrinks
-        self.run_for(d.SHOT_BATTLE - 5, battles, start=2.1)
+        self.run_for(60.0, battles, start=2.1)
         self.assertEqual(self.tsu.on, 'Delta')
-        battles.near = set()  # apart: the round of the field goes on
-        self.run_for(3.0, battles, start=d.SHOT_BATTLE)
+        battles.near = set()  # apart for a moment: still the battle
+        self.run_for(d.BATTLE_OVER - 2, battles, start=62.2)
+        battles.near = {'Charlie', 'Delta'}
+        self.run_for(2.0, battles, start=66.0)
+        self.assertEqual(self.tsu.on, 'Delta')
+        battles.near = set()  # apart for good: the round of the field goes on
+        self.run_for(d.BATTLE_OVER + 3, battles, start=70.0)
         self.assertEqual(self.tsu.on, 'Echo')
 
     def test_the_round_of_the_field_passes_by_a_car_shown_a_moment_ago(self):
@@ -312,30 +327,34 @@ class DirectorTest(unittest.TestCase):
         start = seen.index('Alpha')  # reached behind the cover (Bravo passed unseen)
         self.assertEqual(seen[start:], ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Alpha'])
 
-    def test_classes_in_turn_in_a_multi_class_race(self):
-        # The user's replay (2026-12-06): the camera stayed with the GT battles and never reached the LMP cars; the
-        # user chose classes in turn: each class's best battle, else its leader.
-        classes = {'Alpha': 'LMP', 'Bravo': 'LMP', 'Charlie': 'GT3', 'Delta': 'GT3', 'Echo': 'GT3'}
-        self.tsu.on = 'Delta'
-        battles = FakeBattles(held=[(4, ('Delta', 'Echo'))], classes=classes)
+    def test_with_no_battle_the_field_from_the_top_class_down(self):
+        # The user (2026-12-07): with no battle, from the top class down the list.
+        classes = {'Alpha': 'GT3', 'Bravo': 'LMP', 'Charlie': 'GT3', 'Delta': 'LMP', 'Echo': 'GT3'}
+        battles = FakeBattles(classes=classes)
         seen = []
-        for i in range(int(80 / 0.1)):
+        for i in range(int((5 * d.SHOT_QUIET + 10) / 0.1)):
             self.director.update(True, spectating(self.tsu.on), battles, i * 0.1)
             if self.director._shot_since is not None and (not seen or seen[-1] != self.tsu.on):
                 seen.append(self.tsu.on)  # the shots, not the cars passed behind the cover
-        self.assertIn('Alpha', seen)  # the LMP leader, though the only battle is in GT3
-        self.assertIn('Echo', seen)  # and the GT3 battle in turn
-        shots = [name for name in seen if name in ('Alpha', 'Echo')]
-        self.assertEqual(shots[:3], ['Alpha', 'Echo', 'Alpha'])
+        self.assertEqual(seen[:5], ['Bravo', 'Delta', 'Alpha', 'Charlie', 'Echo'])
 
-    def test_a_battle_in_each_class_in_turn(self):
-        classes = {'Alpha': 'LMP', 'Bravo': 'LMP', 'Charlie': 'GT3', 'Delta': 'GT3', 'Echo': 'GT3'}
+    def test_a_battle_of_any_class_by_its_place(self):
+        classes = {'Alpha': 'GT3', 'Bravo': 'GT3', 'Charlie': 'LMP', 'Delta': 'LMP', 'Echo': 'LMP'}
         self.tsu.on = 'Echo'
         battles = FakeBattles(held=[(1, ('Alpha', 'Bravo')), (3, ('Charlie', 'Delta'))], classes=classes)
         self.run_for(5.0, battles)
-        self.assertEqual(self.tsu.on, 'Bravo')  # LMP's first, though GT3's is nearer
-        self.run_for(d.SHOT_BATTLE + 5, battles, start=5.1)
-        self.assertEqual(self.tsu.on, 'Delta')
+        self.assertEqual(self.tsu.on, 'Bravo')  # the highest place, though in the lower class
+        self.run_for(60.0, battles, start=5.1)
+        self.assertEqual(self.tsu.on, 'Bravo')  # and kept while it fights
+
+    def test_its_camera_key_once_as_it_begins(self):
+        # The user (2026-12-07): the director starts with TSU's Shift+5 camera.
+        battles = FakeBattles(held=[(1, ('Alpha', 'Bravo'))])
+        self.run_for(20.0, battles)
+        self.assertEqual(self.tsu.cameras, [d.CAMERA_KEY])  # once
+        self.director.update(True, None, battles, 21.0)  # out of the event
+        self.run_for(2.0, battles, start=22.0)
+        self.assertEqual(self.tsu.cameras, [d.CAMERA_KEY] * 2)  # again in the next
 
     def test_never_the_pace_car(self):
         # The user's replay (2026-12-06): PACECAR 1 was taken for P1.
@@ -453,6 +472,16 @@ class WindowsTest(unittest.TestCase):
         self.assertEqual([i.u.ki.wScan for i in inputs], [0x4D, 0x4D])
         down = windows.KEYEVENTF_SCANCODE | windows.KEYEVENTF_EXTENDEDKEY
         self.assertEqual([i.u.ki.dwFlags for i in inputs], [down, down | windows.KEYEVENTF_KEYUP])
+
+    def test_shift_5_held_together(self):
+        from turbohud.overlay import windows
+
+        inputs = windows.chord_inputs(windows.KEY_CHORDS['shift+5'])
+        self.assertEqual(
+            [i.u.ki.wScan for i in inputs], [0x2A, 0x06, 0x06, 0x2A]
+        )  # Shift down, 5, 5 up, Shift up
+        up = [bool(i.u.ki.dwFlags & windows.KEYEVENTF_KEYUP) for i in inputs]
+        self.assertEqual(up, [False, False, True, True])
 
 
 if __name__ == '__main__':
