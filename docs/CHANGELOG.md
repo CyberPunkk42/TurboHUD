@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-07: The auto director's Shift+5 reaches TSU as Shift+5 on Windows (`fix/shift-5-held`, reported by the user
+  on build .93: TSU took it as 5; the Mac's is the entry below). The four key events went out in one go, so Shift was
+  up again when TSU handled the 5; now they go one at a time, 60 ms apart (`CHORD_STEP`, `send_steps`), as on the
+  Mac, and one not sent is tried again 5 s later, as there. Tests: the steps and the pauses between them, an event
+  refused (every key still let go). Not yet seen in TSU.
 - 2026-12-07: The Broadcast bar's VS BEST block is steady (reported by the user: it changed colour fast and looked
   undecided, as the Delta bar did before). It took the delta row's colour, which flips at every read around zero; now
   the Delta bar's (`race.DeltaBar`): green while gaining, red while losing, turning only once the delta has gone

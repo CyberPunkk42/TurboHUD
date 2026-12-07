@@ -3,6 +3,7 @@
 import ctypes
 import logging
 import os
+import time
 from ctypes import wintypes
 
 from PySide6.QtCore import QAbstractNativeEventFilter, QCoreApplication
@@ -87,6 +88,9 @@ ARROW_KEYS = {'left': (0x4B, True), 'right': (0x4D, True), 'up': (0x48, True), '
 # Keys pressed together, by name: (scan code, extended) of each, held down in this order. Shift+5 is TSU's camera for
 # the auto director (the user, 2026-12-07).
 KEY_CHORDS = {'shift+5': ((0x2A, False), (0x06, False))}
+# Seconds between the steps of a chord: a game reads whether Shift is held when it handles the key, a frame or so
+# later; all sent at once, Shift was up again by then and TSU took only 5 (the user, 2026-12-07).
+CHORD_STEP = 0.06
 
 
 class KEYBDINPUT(ctypes.Structure):
@@ -151,6 +155,21 @@ def chord_inputs(keys):
         flags = KEYEVENTF_SCANCODE | (KEYEVENTF_EXTENDEDKEY if extended else 0) | up
         item.u.ki = KEYBDINPUT(0, scan, flags, 0, 0)
     return inputs
+
+
+def send_steps(name, steps, step=CHORD_STEP, send=None, sleep=time.sleep):
+    """Send `steps` (INPUTs) one at a time, `step` seconds apart: a chord's keys held as the keyboard would hold
+    them. Every key let go even when one could not be sent. True if Windows took them all."""
+    send = send or (lambda item: user32.SendInput(1, ctypes.byref(item), ctypes.sizeof(INPUT)))
+    failed = 0
+    for index, item in enumerate(steps):
+        if index:
+            sleep(step)
+        if send(item) != 1:
+            failed += 1
+    if failed:
+        log.info('%s: %d of its key events not sent (error %d)', name, failed, ctypes.get_last_error())
+    return not failed
 
 
 def space_inputs():
@@ -316,10 +335,11 @@ class Native:
         its keys for the next and previous car while spectating (core.director); or keys together (KEY_CHORDS, such
         as Shift+5, the director's camera). True if Windows took them all."""
         if name in KEY_CHORDS:
-            inputs = chord_inputs(KEY_CHORDS[name])
-        else:
-            scan, extended = ARROW_KEYS[name]
-            inputs = key_inputs(scan, extended)
+            # Step by step, CHORD_STEP apart, as on the Mac: pressed once as the director begins, so the HUD's short
+            # wait is no matter, and a chord not sent is tried again (core.director's KEY_RETRY).
+            return send_steps(name, chord_inputs(KEY_CHORDS[name]))
+        scan, extended = ARROW_KEYS[name]
+        inputs = key_inputs(scan, extended)
         sent = user32.SendInput(len(inputs), inputs, ctypes.sizeof(INPUT))
         if sent != len(inputs):
             log.info('%s not pressed (error %d)', name, ctypes.get_last_error())

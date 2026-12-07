@@ -624,6 +624,35 @@ class WindowsTest(unittest.TestCase):
         up = [bool(i.u.ki.dwFlags & windows.KEYEVENTF_KEYUP) for i in inputs]
         self.assertEqual(up, [False, False, True, True])
 
+    def test_shift_5_is_held_across_frames(self):
+        # The user (2026-12-07): all four sent at once, TSU took only 5 (Shift was up again when it handled it).
+        from turbohud.overlay import windows
+
+        steps = list(windows.chord_inputs(windows.KEY_CHORDS['shift+5']))
+        sent, slept = [], []
+        took = windows.send_steps(
+            'shift+5', steps, send=lambda item: sent.append(item.u.ki.wScan) or 1, sleep=slept.append
+        )
+        self.assertTrue(took)
+        self.assertEqual(sent, [0x2A, 0x06, 0x06, 0x2A])
+        self.assertEqual(slept, [windows.CHORD_STEP] * 3)  # a pause between every two
+
+    def test_shift_5_not_sent_lets_every_key_go_and_says_so(self):
+        # One event refused: the rest still go (Shift never left held), and False, so the director tries again.
+        from turbohud.overlay import windows
+
+        steps = list(windows.chord_inputs(windows.KEY_CHORDS['shift+5']))
+        sent = []
+
+        def send(item):
+            sent.append(item.u.ki.wScan)
+            return 0 if len(sent) == 2 else 1
+
+        with self.assertLogs('turbohud', 'INFO'):
+            took = windows.send_steps('shift+5', steps, send=send, sleep=lambda _: None)
+        self.assertFalse(took)
+        self.assertEqual(sent, [0x2A, 0x06, 0x06, 0x2A])
+
 
 if __name__ == '__main__':
     unittest.main()

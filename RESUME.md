@@ -111,6 +111,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Shift+5 on Windows** (`fix/shift-5-held`): with the auto director on, spectate or play a replay: TSU should switch
+  to the Shift+5 camera, not the 5 one (on build .93 it took 5).
 - **Battle shots** (build 2026.12.07.6, `main`): at most 45 s on a battle, ended once the gap is over 0.6 s for 5 s or a pass
   has held 5 s; cars 0.1 s apart elsewhere take the camera at once (the log: `0.08 s apart`, `established`,
   `the longest`).
