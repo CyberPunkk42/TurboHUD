@@ -41,6 +41,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   Open folder and Close (it closed itself before, players missed where it went; nothing starts by itself after an
   install, as starting TurboHUD and TSU at once felt forced); on Windows a note explains
   the "Windows protected your PC" warning (not signed). Not yet tried from a real download.
+- **Latest (2026-12-07)**: battle shots end at 45 s, once the gap is over 0.6 s for 5 s or a pass has held 5 s; cars
+  0.1 s apart take the camera; Shift+5 held on the Mac. Build 2026.12.07.6, not yet seen in TSU.
 - **Latest (2026-12-07)**: the auto director on the Mac too (Quartz keys and click, the Accessibility permission),
   and Down/Up as its only keys everywhere (no Right tried first). Not yet seen in TSU on the Mac.
 - **Latest (2026-12-07)**: overtake arrows in the Standings (option, on by default): a driver whose place changes has
@@ -109,10 +111,10 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
-- **Battle shots** (`fix/mac-shift-5`): at most 45 s on a battle, ended once the gap is over 0.6 s for 5 s or a pass
+- **Battle shots** (build 2026.12.07.6, `main`): at most 45 s on a battle, ended once the gap is over 0.6 s for 5 s or a pass
   has held 5 s; cars 0.1 s apart elsewhere take the camera at once (the log: `0.08 s apart`, `established`,
   `the longest`).
-- **Shift+5 on the Mac** (`fix/mac-shift-5`): the director's start should switch TSU to the Shift+5 camera, not
+- **Shift+5 on the Mac** (build 2026.12.07.6, `main`): the director's start should switch TSU to the Shift+5 camera, not
   the 5 one. On build .5 the rest worked (replay bar, Space, Down turning the camera).
 - **Auto director on the Mac** (build 2026.12.07.5; on .4 nothing turned: no Accessibility permission for the new
   build, and TSU's window not found, fixed): turn it on (Settings > Race or Ctrl+Shift+D); in System Settings >
