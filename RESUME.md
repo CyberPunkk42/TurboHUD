@@ -111,8 +111,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
-- **Classes apart in the Standings** (`fix/class-gap`): in a multi-class replay or spectating, Broadcast and Cockpit:
-  a small gap at each class line, the watched driver's band clear of it, the box fitting all rows.
+- **Classes apart in the Standings** (`fix/class-gap`, the box's height `fix/class-gap-fit`): in a multi-class replay
+  or spectating, Broadcast and Cockpit: a small gap at each class line, the watched driver's band clear of it, the
+  last driver not cut off (on build .96 it was).
 - **Tint strength by 1%** (`feature/tint-one-percent`): Settings > Look, the − and + buttons and the arrow keys move
   it 1% (the label says e.g. 67%), the sections' tint following.
 - **Recording and Spectating presets** (`fix/watch-presets-win`): with a Recording choice under Load by itself, load

@@ -286,6 +286,44 @@ class LayoutTests(unittest.TestCase):
             self.assertEqual(content_shift(first_rows(laid, 12), twelve[3], scale, ink), at_top, style)
             self.assertLess(content_shift(laid, twelve[3], scale, ink), at_top, style)
 
+    def test_a_standings_box_with_classes_has_their_room(self):
+        # Reported by the user on 2026-12-07: with room between the classes (RULE_GAP) the box, fitted by its
+        # samples without class lines, cut off the last driver.
+        from dataclasses import replace
+
+        from turbohud.core.hud import first_rows, fitted_rows, kept_box, text_box
+
+        def measure(text, size):
+            return len(text) * size * 0.6
+
+        def ink(text, size):
+            return size * 0.75, size * 0.2
+
+        base = self.section('laptimes')
+        for style in ('classic', 'broadcast', 'cockpit', 'minimal'):
+            laid = styles.laid_out(base, styles.layout_of(style, 'laptimes'))
+            count = 12
+            rules = (
+                ('',) * 2 + ('GT3',) + ('',) * 5 + ('GT4',) + ('',) * 3
+            )  # a header row first, as the race's
+            race_rows = tuple(
+                replace(row, rule=rule) for row, rule in zip(laid.samples[0][:count], rules, strict=True)
+            )
+            needed = text_box(replace(laid, samples=(race_rows,)), (0, 0, 0, 0), 20, measure, ink)
+            fitted = text_box(first_rows(laid, count, rules), (0, 0, 0, 0), 20, measure, ink)
+            plain = text_box(first_rows(laid, count), (0, 0, 0, 0), 20, measure, ink)
+            self.assertEqual(fitted[3], needed[3], style)  # every row in, the last driver too
+            self.assertGreater(fitted[3], plain[3], style)
+            self.assertIs(fitted_rows(laid, None), laid)
+            self.assertEqual(fitted_rows(laid, (count, fitted[3], rules)), first_rows(laid, count, rules))
+            self.assertEqual(
+                kept_box(laid, (count, fitted[3], rules), fitted, 20, measure, ink)[3], fitted[3], style
+            )
+        full = len(base.samples[0])
+        self.assertIsNot(
+            first_rows(base, full, ('', 'GT3')), base
+        )  # all its rows, the class lines still put on
+
     def test_which_sections_a_style_lays_out(self):
         self.assertEqual(styles.layout_of('minimal', 'carstatus'), styles.MINIMAL_STATUS)
         self.assertEqual(styles.layout_of('minimal', 'speed'), styles.MINIMAL_SPEED)
