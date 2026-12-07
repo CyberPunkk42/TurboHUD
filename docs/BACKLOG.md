@@ -65,6 +65,7 @@ spectating confirmed by the user on 2026-11-08). Left:
   user notes at each quit whether it froze and whether TurboHUD ran.
 
 ## 3. Layout: what is left to check
+- Preset 2 (Ctrl+Shift+2) does not keep where the Speed section is (the user, 2026-12-07): to look into.
 Checked by hand on the Mac (2026-11-05 and later). Still to try:
 - Linux: `--preset`, moving and resizing through Hyprland (followers sized when a resize ends), Undo; the
   move-mode panel's 13 px text over TSU.
@@ -139,7 +140,7 @@ live, the log says whether it reads; (4) a Spectating kind of event for the pres
 itself), to see. All seen working by the user in replays and spectating (2026-11-28). (5) The auto director
 (`turbohud/core/director.py`, 2026-12-06): the camera turned to the battles with TSU's keys, while
 spectating or in a replay; tried in AI races and a multi-class replay (builds .96-.105). What is left: tune the
-parts (`SHOT_*`, `RECENT`, `FRONT_HOLD`, `HANDS_OFF`) from what the user sees; remember the learned key between
+parts (`SHOT_*`, `BATTLE_OVER`, `RECENT`, `FRONT_HOLD`, `HANDS_OFF`) from what the user sees; remember the learned key between
 sessions (Right is tried for 1.5 s first each time while spectating); the Tint strength slider logs every step.
 
 ## 10. TurboHUD's memory grows on Linux (found 2026-11-20)

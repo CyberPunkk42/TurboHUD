@@ -44,7 +44,10 @@ Kept short: the state now and what to do next. Every change, with how it was che
 - **Latest (2026-12-07)**: Hide TSU's own HUD on the Mac too (Quartz key events, the Accessibility permission asked
   for at start); the gear's colour glides with the revs, white to yellow to red and back, in every style; the
   Standings and Nearby cars resizable in a race (they were refitted to their rows on every frame, during the drag);
-  every resize by hand logged, its start and its end.
+  every resize by hand logged, its start and its end. In replays TSU's control bar (read from its Unity game
+  object) is clicked away before Space and the director's keys (Windows); the director stays with a battle until
+  its car is out of the fight 5 s, then the highest battle anywhere, with no battle the field from the top class
+  down, and presses Shift+5 for its camera as it begins; the fuel labels' minus is the true minus sign.
 - **Latest (2026-12-06)**: the auto director (Settings > Race, Ctrl+Shift+D, off by default, Windows): while
   spectating or in a replay, TurboHUD turns TSU's camera with its own keys (Down/Up; never Right in a replay, where it
   fast-forwards) to the nearest battle, a group from its front car, else round the field from P1, 20 s each; moves of
@@ -101,7 +104,13 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
-- **Build 2026.12.07.91** (`main`, all merged 2026-12-07): in a race, in move mode, resize the Standings and Nearby
+- **Build 2026.12.07.93** (`main`, all merged 2026-12-07): in a replay with Hide TSU's own HUD on, the control bar
+  clicked away and TSU's HUD hidden (`TSU's replay controls: clicked to close them`); with the auto director on,
+  Shift+5 pressed once, a battle kept until it is over, then the highest one, with none the top class first; the
+  bar clicked away after clicking back into TSU; the fuel Finish label steady from + to -.
+- **Preset 2's Speed section** (the user, 2026-12-07: Ctrl+Shift+2 does not keep where the Speed section is): not
+  looked into yet.
+- **Build 2026.12.07.91**: in a race, in move mode, resize the Standings and Nearby
   cars: the size should stay (the log's `section ...: resized by hand to ...`); the gear gliding from white to yellow
   to red with the rev lights and back, in Broadcast and Classic.
 - **Resizing on the Mac** (the Mac tester, 2026-12-07: most sections snapped back; their log had no trace of the
