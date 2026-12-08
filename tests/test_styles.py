@@ -876,6 +876,52 @@ class DrawnStyleTests(unittest.TestCase):
         painter.end()
         return image
 
+    def test_a_frames_rows_are_laid_out_once(self):
+        # Asked for by the user on 2026-12-08: the Standings took most of the drawing time, its rows laid out
+        # five times a frame. The same list of rows: the same lines; new rows: laid out anew.
+        window = self.window('laptimes', hud='cockpit', size=(600, 500))
+        from turbohud.core import hud
+
+        rows = [hud.Row(' 1. Ann', 'small'), hud.Row(' 2. Bea', 'small')]
+        first = window._lines(rows, 1.0)
+        self.assertIs(window._lines(rows, 1.0), first)
+        self.assertIsNot(window._lines(list(rows), 1.0), first)
+        self.assertEqual(window._lines(list(rows), 1.0), first)
+        self.assertNotEqual(window._lines(rows, 2.0), first)  # another text size
+        section = window.laid
+        self.assertIs(window._reserve(section, 1.0), window._reserve(section, 1.0))
+        self.assertEqual(
+            list(window._reserve(section, 1.0)), hud.hud_lines(hud.steady_rows(section.samples[0]), 1.0)
+        )
+
+    def test_the_kept_panel_looks_as_the_panel_drawn_directly(self):
+        # The panel drawn once and kept (window.panel_image), on screens at any scaling.
+        from PySide6.QtCore import QPointF, QRectF, Qt
+        from PySide6.QtGui import QColor, QImage, QPainter, QPen
+
+        from turbohud.core.styles import STYLES
+        from turbohud.overlay.window import panel_image
+
+        panel = STYLES['broadcast'].panel
+        for edge, ratio in itertools.product(((), (255, 255, 255, 40)), (1.0, 1.5, 2.0)):
+            size = (round(300 * ratio), round(200 * ratio))
+            direct = QImage(*size, QImage.Format_ARGB32_Premultiplied)
+            kept = QImage(*size, QImage.Format_ARGB32_Premultiplied)
+            for image in (direct, kept):
+                image.setDevicePixelRatio(ratio)
+                image.fill(Qt.transparent)
+            painter = QPainter(direct)
+            painter.setRenderHint(QPainter.Antialiasing)
+            painter.setPen(QPen(QColor(*edge), 1) if edge else Qt.NoPen)
+            painter.setBrush(QColor(*panel))
+            painter.drawRoundedRect(QRectF(0, 0, 250.4, 200).adjusted(0.5, 0.5, -0.5, -0.5), 8, 8)
+            painter.end()
+            painter = QPainter(kept)
+            painter.drawImage(QPointF(0, 0), panel_image(250.4, 200, 8, panel, edge, ratio))
+            painter.end()
+            self.assertEqual(direct, kept, (edge, ratio))
+        self.assertIs(panel_image(10, 10, 4, panel, ()), panel_image(10, 10, 4, panel, ()))
+
     def test_a_window_takes_its_style_and_its_font(self):
         window = self.window('times', hud='cockpit')
         self.assertEqual((window.style.name, window.family), ('cockpit', 'Inter'))

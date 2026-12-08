@@ -111,6 +111,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Standings drawing time** (`chore/standings-draw-speed`): in a race of 20, the log's "drawing by section"
+  should show laptimes about a quarter lower than the 7.5-9.5 ms of 2026-12-08, the Standings looking the same.
 - **Fuel in the Standings** (`feature/standings-fuel`): tick Settings > Standings > Columns > Fuel; in a race with
   fuel, a bar beside each tire ring that empties as TSU's own (Tab ×4). Online: are other cars' bars filled in?
 - **Tire wear clockwise** (`fix/cockpit-dot-clockwise`): with Tire wear on, the worn part of the Cockpit's dots and

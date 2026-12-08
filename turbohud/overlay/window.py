@@ -424,6 +424,28 @@ def winner_picture(path=WINNER_PATH):
     return None if image.isNull() else image
 
 
+@functools.lru_cache(maxsize=16)
+def panel_image(width, height, radius, colour, edge, ratio=1.0):
+    """A HUD style's panel `width` x `height` (logical pixels, at `ratio` device pixels each): its colour,
+    rounded corners of `radius` and its `edge` (None: none), half a pixel inside the box as drawn before.
+    Made once per size and kept: a large antialiased panel drawn afresh each frame was a good part of the
+    Standings' drawing time (measured on 2026-12-08: 0.8 ms of 5.6 a frame)."""
+    made = QImage(
+        max(1, math.ceil(width * ratio)),
+        max(1, math.ceil(height * ratio)),
+        QImage.Format_ARGB32_Premultiplied,
+    )
+    made.setDevicePixelRatio(ratio)
+    made.fill(Qt.transparent)
+    painter = QPainter(made)
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setPen(QPen(QColor(*edge), 1) if edge else Qt.NoPen)
+    painter.setBrush(QColor(*colour))
+    painter.drawRoundedRect(QRectF(0, 0, width, height).adjusted(0.5, 0.5, -0.5, -0.5), radius, radius)
+    painter.end()
+    return made
+
+
 @functools.lru_cache(maxsize=4)
 def winner_banner(width, height, flag_width, ratio=1.0):
     """The race winner's banner `width` x `height` (logical pixels, at `ratio` device pixels each), made
@@ -1063,10 +1085,8 @@ class SectionWindow(QWidget):
             panel_width = self.width()
             if section.snug and not (self.text_centred and text_can_centre(section)):
                 # Only as wide as its columns are drawn (hud.drawn_width): no empty room at the right.
-                reserve = (
-                    hud_lines(steady_rows(section.samples[0]), scale, section.spacing) if self.rows else ()
-                )
-                lines = hud_lines(rows, scale, section.spacing)
+                reserve = self._reserve(section, scale) if self.rows else ()
+                lines = self._lines(rows, scale)
                 panel_width = min(
                     panel_width, drawn_width(lines, reserve, self.width() - inset, scale, text_advance)
                 )
@@ -1118,8 +1138,7 @@ class SectionWindow(QWidget):
             # On a solid box the text needs no dark edge: on the yellow flag it smudged the letters.
             theme = dataclasses.replace(theme, outline_color='#00000000')
         # The usual content's columns are made room for too, so they stay put (draw_hud).
-        spacing = section.spacing
-        reserve = hud_lines(steady_rows(section.samples[0]), scale, spacing) if self.rows else ()
+        reserve = self._reserve(section, scale) if self.rows else ()
         if section.pedals:
             # Between the pedal bars every line in the middle of the box, each measured with its digits
             # as zeros: the gear above the speed, and the speed in its slot, stay put (asked for by the
@@ -1127,7 +1146,7 @@ class SectionWindow(QWidget):
             left, centre = 0, True
         draw_hud(
             painter,
-            hud_lines(rows, scale, spacing),
+            self._lines(rows, scale),
             theme,
             scale,
             left,
@@ -1136,7 +1155,7 @@ class SectionWindow(QWidget):
             reserve,
             snug=section.snug,
         )
-        for bar in row_bars(hud_lines(rows, scale, spacing), self.width() - inset, scale):
+        for bar in row_bars(self._lines(rows, scale), self.width() - inset, scale):
             draw_level(painter, bar)  # Car status: a bar under each of its rows
         if section.level and rows:
             sample = (
@@ -1217,6 +1236,29 @@ class SectionWindow(QWidget):
             box.setHeight(min(height, box.height()))
         painter.drawRoundedRect(box, 6, 6)
 
+    def _lines(self, rows, scale):
+        """hud_lines of `rows` at `scale` in the section's line spacing, laid out once a frame: the panel, its
+        marks, the text and the bars all ask for the same list of rows (asked for by the user on 2026-12-08: the
+        Standings took most of the drawing time). Kept for that very list, so new rows are laid out anew."""
+        spacing = self.section.spacing
+        kept = getattr(self, '_lines_kept', None)
+        if kept is not None and kept[0] is rows and kept[1:3] == (scale, spacing):
+            return kept[3]
+        lines = hud_lines(rows, scale, spacing)
+        self._lines_kept = (rows, scale, spacing, lines)
+        return lines
+
+    def _reserve(self, section, scale):
+        """The lines of `section`'s usual content with its digits as zeros (steady_rows), whose columns are
+        made room for (draw_hud, drawn_width): the same while the section and its text size are, so made once."""
+        samples = section.samples[0]
+        kept = getattr(self, '_reserve_kept', None)
+        if kept is not None and kept[0] is samples and kept[1:3] == (scale, section.spacing):
+            return kept[3]
+        lines = tuple(hud_lines(steady_rows(samples), scale, section.spacing))
+        self._reserve_kept = (samples, scale, section.spacing, lines)
+        return lines
+
     def _paint_panel(self, painter, height=None, width=None):
         """A HUD style's panel behind the whole section (turbohud.core.styles): its colour, corners
         and edge. height: only that much of it from the top, as the tint (hud.tint_height); width: only
@@ -1226,14 +1268,16 @@ class SectionWindow(QWidget):
         if height is not None:
             box.setHeight(min(height, box.height()))
         radius = min(style.radius, box.height() / 2)
-        painter.setPen(QPen(QColor(*style.edge), 1) if style.edge else Qt.NoPen)
-        painter.setBrush(QColor(*style.panel))
-        painter.drawRoundedRect(box, radius, radius)
+        # Device pixels per logical one as drawn: the screen's scaling (also where the window is drawn into
+        # another device, as render() does), so the kept image is as sharp as the panel drawn directly.
+        ratio = abs(painter.deviceTransform().m11()) or 1.0
+        image = panel_image(box.width() + 1, box.height() + 1, radius, style.panel, style.edge, ratio)
+        painter.drawImage(QPointF(0, 0), image)
 
     def _paint_header(self, painter, rows, scale, down, width=None):
         """The Broadcast style's accent strip behind a section's heading: its first row where that is a
         heading over more rows (styles.has_heading), from the top to halfway to the next row."""
-        lines = hud_lines(rows, scale, self.section.spacing)
+        lines = self._lines(rows, scale)
         bottom = down + (lines[0].baseline + lines[1].baseline - cap_height(lines[1].size)) / 2
         if bottom <= 0:
             return
@@ -1340,7 +1384,7 @@ class SectionWindow(QWidget):
         lit, and each driver's class colour as a strip at the left (Row.own, Row.class_color)."""
         if len(rows) < 3:
             return
-        lines = hud_lines(rows, scale, self.section.spacing)
+        lines = self._lines(rows, scale)
         bands = row_bands(lines, cap_height)
         strip = max(3.0, 4 * scale)
         width = width or self.width()
@@ -1364,7 +1408,7 @@ class SectionWindow(QWidget):
         if len(rows) < 3:
             return
         cockpit = self.style.name == 'cockpit'
-        lines = hud_lines(rows, scale, self.section.spacing)
+        lines = self._lines(rows, scale)
         bands = row_bands(lines, cap_height)
         width = width or self.width()
         inset = max(2.0, 3 * scale)

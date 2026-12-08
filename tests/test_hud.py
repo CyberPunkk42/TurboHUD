@@ -125,6 +125,19 @@ class TagColumnTests(unittest.TestCase):
         self.assertEqual(hud.tag_left(lines, 400, self.measure), 400 - 3 * size - gap - 5 * size)
         self.assertIsNone(hud.tag_left(self.lines(hud.Row('A', 'small', before='L1')), 400, self.measure))
 
+    def test_the_dropped_reserve_is_made_once_and_stays_right(self):
+        # Made once for the same reserve (asked for by the user on 2026-12-08: drawing time), never handed out
+        # to be changed, and made anew where the columns dropped change.
+        reserve = self.lines(hud.Row('Name', 'small', middle='PIT 00.0s', tag='PROAM', overall='P20'))
+        plain = self.lines(hud.Row('Ann', 'small', middle='1:23.456'))
+        first = hud.unused_dropped(plain, reserve)
+        first.clear()  # a caller's list: the kept one is not touched
+        again = hud.unused_dropped(plain, reserve)
+        self.assertEqual((again[0].tag, again[0].overall), ('', ''))
+        tagged = self.lines(hud.Row('Ann', 'small', middle='1:23.456', tag='FTR'))
+        self.assertEqual((hud.unused_dropped(tagged, reserve)[0].tag, again[0].overall), ('PROAM', ''))
+        self.assertEqual(hud.unused_dropped(plain, list(reserve))[0].tag, '')  # another reserve: made for it
+
     def test_room_for_columns_the_race_does_not_have_goes(self):
         # No classes and no tags in this race: their room goes to the box's right edge, not
         # between the names and the laps (asked for by the user on 2026-11-15).

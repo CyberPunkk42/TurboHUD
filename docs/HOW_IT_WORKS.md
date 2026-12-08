@@ -387,6 +387,11 @@ When Steam stops the game, the probe passes the stop on and ends with it.
 | Probe, between questions | small (a Python program) | 0 % |
 | Probe, during an online-race search | + 16 MB, kept for the next search | one core for about 1.5 to 2 s |
 
+Drawing a section keeps what does not change from frame to frame: each text as an image (`painter.text_image`),
+a HUD style's panel as an image per size (`window.panel_image`), a section's sample lines (`SectionWindow._reserve`,
+`hud.unused_dropped`) and, within a frame, the lines of its rows (`SectionWindow._lines`). The Standings of 20
+drivers in Cockpit, measured on 2026-12-08 with its gaps changing each frame: about 4 ms a frame (5.5 before).
+
 A known problem, fixed on 2026-11-01: before that fix, the probe searched every 10
 seconds in menus and lobbies too, and kept a new 16 MB block per searched piece of
 memory, so it could grow to several GB of RAM. Now it searches only during events and
