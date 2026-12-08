@@ -53,7 +53,8 @@ again simply starts the installed TurboHUD (a newer download offers **Update**).
    and outside a race every section shows a made-up race at Laguna Seca, so you see it filled.
 2. Drag a section, or click it and nudge it with the arrow keys (Shift: 10 px). A corner sizes
    its text, an edge adds room. While it moves, a label shows its X and Y on its screen and its size.
-3. The panel is one window with pages in a list at its left. On **Sections**, tick a section to
+3. The panel is one window with pages in a list at its left (its colours: the **Theme** page, 12 neon
+   themes, the one picked kept). On **Sections**, tick a section to
    show it, and click its name to see its options beside the list: its group (**Ungroup all**
    below), centring, tint, text in the middle, text size, line spacing and **Font** (its own, or
    **global**: the **Global font** on the **Look** page changes every such section at once; **Add

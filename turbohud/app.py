@@ -1437,6 +1437,13 @@ def run(args, folder):
             panel.show_at(*panel_spot())
             log.info('move mode: panel %s', native.activate(panel))
 
+    def set_menu_theme(key):
+        """The window's colour theme picked on its Theme page, kept for the next start."""
+        nonlocal settings
+        settings = replace(settings, menu_theme=key)
+        save()
+        log.info('menu theme: %s', key)
+
     def set_mph(mph):
         nonlocal settings
         settings = replace(settings, speed_unit='mph' if mph else 'kmh')
@@ -3463,10 +3470,12 @@ def run(args, folder):
         lock_keys[0] if lock_keys else LOCK_KEY,
         settings.preset_names,
         settings.auto_presets,
+        settings.menu_theme,
     )
     show_current_preset()
     make_settings()
     panel.preset_save_requested.connect(save_preset)
+    panel.menu_theme_changed.connect(set_menu_theme)
     panel.preset_renamed.connect(rename_preset)
     panel.auto_preset_changed.connect(set_auto_preset)
     panel.preset_load_requested.connect(load_preset_by_hand)

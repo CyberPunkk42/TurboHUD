@@ -6,6 +6,18 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-08: Neon colour themes for the move-mode panel (`feature/menu-themes`, after `feature/one-window`, asked for
+  by the user from the mockup: neon, cyberpunk colours, the one picked remembered). A **Theme** page offers 12, each a
+  main colour and an accent (`core/menu_themes.py`): Ice (the default), Deep blue, Synthwave, Violet gold, Neon city,
+  Acid, Toxic, Circuit, Redline, Afterburner, Blaze, Hot pink. One style sheet from the theme's palette dresses the
+  whole window over a near-black ground with a glowing edge: page list, buttons, Lock filled in the main colour,
+  lists and number boxes (their arrows drawn in its colour, in TurboHUD's own temporary folder), ticks, the tint
+  slider, scroll bars; the preset in use in the accent. The settings' and layouts' pages drop their own fixed blue.
+  The pick is saved (`Settings.menu_theme`; an unknown one opens in Ice). The HUD's own colours are not changed.
+  Tests: the themes and their palettes, the pick kept across a save and a load, the page's buttons, the window
+  opening in the kept theme, the adopted pages' styles; full suite and Ruff pass; every page drawn offscreen in
+  Ice, Redline and Toxic and looked at. Not yet seen by hand on any system.
+
 - 2026-12-08: One window in move mode (`feature/one-window`, asked for by the user: the move-mode panel, the
   settings window and the layouts window were three windows and a lot to take in). The panel now has a list of
   pages at its left and one page open beside it: **Sections** lists every section with its Show tick, and clicking

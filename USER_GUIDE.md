@@ -563,7 +563,7 @@ from its name while they show, and no name ever runs into the next column.
   screen opening or closing) show no label.
 
 **The panel.** One window holds everything: a list of **pages** at its left (**Sections**, **Look**,
-**Colours**, **Section options**, **Race** and **Layouts**), the open one beside it, and a bar at the
+**Theme**, **Colours**, **Section options**, **Race** and **Layouts**), the open one beside it, and a bar at the
 bottom that is always there. Click a page's name to open it. Below the list, **Car classes** shows
 every car class a clan tag can name, in its colour, and **About** shows TurboHUD's name and version.
 
@@ -610,6 +610,23 @@ every car class a clan tag can name, in its colour, and **About** shows TurboHUD
   move mode so its window can be seen. Fonts pasted there are in the font lists the next time
   move mode starts (section 6).
 
+**Theme** dresses the panel in a neon colour theme: a main colour (the open page, the ticks, **Lock**, the
+edge of the window) and an accent (the preset in use), over a near-black ground. Click one to use it at once;
+TurboHUD keeps it and opens in it the next time. **Ice** (the first) is the default. The HUD's own colours
+stay as they are (the Look page). The themes:
+- **Ice** Cyan · magenta
+- **Deep blue** Blue · purple
+- **Synthwave** Purple · pink
+- **Violet gold** Purple · yellow
+- **Neon city** Yellow · cyan
+- **Acid** Yellow · green
+- **Toxic** Green · yellow
+- **Circuit** Green · cyan
+- **Redline** Red · yellow
+- **Afterburner** Yellow · red
+- **Blaze** Orange · pink
+- **Hot pink** Pink · cyan
+
 **Colours**, **Section options** and **Race** are the settings (section 6). **Layouts** has the
 presets, which preset loads for each kind of event, layout files and the design screen (see below).
 
@@ -618,7 +635,7 @@ presets, which preset loads for each kind of event, layout files and the design 
   centring, matching, fonts, styles, presets); a drag or a run of nudges is one change. **Redo** goes
   forward again. Colours and options are not in it, and it starts afresh at each start.
 - **Relearn map**: the same as **Relearn this track's map** in the icon's menu.
-- In the middle, in electric blue, which preset the layout is in now, such as **Preset: 3 Race**:
+- In the middle, in the theme's accent colour, which preset the layout is in now, such as **Preset: 3 Race**:
   the one whose sections are all where they are now (loaded, saved, or put back by Undo).
   **(changed)** after it: you have moved on from the preset loaded or saved last (save it again to
   keep the change). **Preset: none**: the layout is in none of them.
@@ -634,7 +651,7 @@ opens); it keeps that size. A page larger than the panel scrolls.
   Hotlapping, Practice or Recordings (up to 24 letters). **Enter** (or clicking elsewhere) keeps
   the name. **Save** keeps the layout as it is now in that preset (replacing what was there),
   **Load** puts the sections back as it has them (also Ctrl+Shift+1 to 5, at any time, also
-  during a race), **Delete** deletes it. An electric blue line below the presets confirms each for a few
+  during a race), **Delete** deletes it. A line in the accent colour below the presets confirms each for a few
   seconds, such as "✓ Preset 2 named Race" or "✓ Preset 2 Race saved". A preset holds where
   each section sits, its size, whether it shows and its group, which **Standings** columns
   show (Settings > Standings > Columns), so each preset can have its own standings, and the
