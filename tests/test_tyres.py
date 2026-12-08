@@ -154,7 +154,8 @@ class SettingsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'settings.json'
             path.write_text(json.dumps({}))
-            self.assertEqual(s.load_settings(path).lap_columns, s.LAP_COLUMNS)  # all, as they came
+            self.assertEqual(s.load_settings(path).lap_columns, s.LAP_COLUMNS_AT_FIRST)  # all but Fuel
+            self.assertNotIn('fuel', s.Settings().lap_columns)  # off at first, also for a new player
             s.save_settings(path, s.Settings(lap_columns=('tyre', 'best')))
             self.assertEqual(s.load_settings(path).lap_columns, ('tyre', 'best'))
             s.save_settings(path, s.Settings(lap_columns=()))
@@ -167,9 +168,116 @@ class SettingsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'settings.json'
             path.write_text(json.dumps({'lap_columns': ['flag', 'lap', 'tyre', 'best', 'current']}))
-            self.assertEqual(s.load_settings(path).lap_columns, s.LAP_COLUMNS)  # class and overall as before
+            # Class and overall show, as they came after it; Fuel, added later, starts off.
+            self.assertEqual(s.load_settings(path).lap_columns, s.LAP_COLUMNS_AT_FIRST)
             s.save_settings(path, s.Settings(lap_columns=('flag', 'best')))
             self.assertEqual(s.load_settings(path).lap_columns, ('flag', 'best'))  # gap off stays off
+            s.save_settings(path, s.Settings(lap_columns=('tyre', 'fuel')))
+            self.assertEqual(s.load_settings(path).lap_columns, ('tyre', 'fuel'))  # turned on, it stays on
+
+
+class FuelColumnTests(unittest.TestCase):
+    """Each car's fuel as a bar beside its tire ring, the Standings' Fuel column (asked for by the user on
+    2026-12-08)."""
+
+    def rows(self, columns=s.LAP_COLUMNS, players=None):
+        players = players or [
+            dataclasses.replace(driver('A', 0), fuel_left=0.6371),  # 25.5 steps of 40: 25
+            driver('B', 2, 100),  # not read, or no fuel in the event
+        ]
+        return race.lap_times_rows(players, clock=50_000, columns=columns, compounds=3)
+
+    def test_each_drivers_fuel_in_steps_only_with_the_column(self):
+        self.assertEqual([r.fuel_left for r in self.rows()[1:]], [0.625, None])
+        self.assertEqual([r.fuel_left for r in self.rows(s.LAP_COLUMNS_AT_FIRST)[1:]], [None, None])
+        self.assertEqual(hud.hud_lines(self.rows())[1].fuel_left, 0.625)
+        me = dataclasses.replace(driver('Me', 0), local=True, fuel_left=0.5)
+        self.assertEqual(
+            {r.fuel_left for r in race.players_rows([me], compounds=3)}, {None}
+        )  # Standings only
+
+    def test_the_bar_sits_in_the_tire_column_made_a_little_wider(self):
+        def measure(text, size):
+            return len(text) * size / 2
+
+        with_fuel = hud.hud_lines(self.rows())
+        without = hud.hud_lines(self.rows(s.LAP_COLUMNS_AT_FIRST))
+        size = with_fuel[1].size
+        room = (hud.FUEL_WIDTH + hud.FUEL_GAP) * size
+        self.assertAlmostEqual(hud.tyre_width(with_fuel), hud.tyre_width(without) + room)
+        self.assertAlmostEqual(hud.fuel_room(with_fuel), room)
+        self.assertEqual(hud.fuel_room(without), 0)
+        self.assertAlmostEqual(hud.lines_width(with_fuel, measure), hud.lines_width(without, measure) + room)
+        no_tyres = [hud.Line('1. A', size, 'text', 20, fuel_left=0.5)]
+        self.assertAlmostEqual(
+            hud.tyre_width(no_tyres), hud.FUEL_WIDTH * size
+        )  # the Tire column off: the bar
+
+    def test_room_only_where_the_column_is_on_and_the_event_has_fuel(self):
+        section = next(x for x in hud.RACE_SECTIONS if x.name == 'laptimes')
+
+        def sample_fuel(columns, used=None):
+            made = race.standings_section(section, columns, used=used)
+            return {row.fuel_left for row in made.samples[0][1:]}
+
+        self.assertEqual(sample_fuel(s.LAP_COLUMNS), {0.5})
+        self.assertEqual(sample_fuel(s.LAP_COLUMNS_AT_FIRST), {None})
+        self.assertEqual(sample_fuel(s.LAP_COLUMNS, used=frozenset()), {None})  # an event without fuel
+        self.assertEqual(sample_fuel(s.LAP_COLUMNS, used=frozenset({'fuel'})), {0.5})
+        with_fuel = race.standings_facts([dataclasses.replace(driver('A', 0), fuel_left=0.9)], None)
+        self.assertIn('fuel', with_fuel)
+        self.assertNotIn('fuel', race.standings_facts([driver('A', 0)], None))
+        room = race.StandingsRoom()
+        room.seen(with_fuel)
+        self.assertIn('fuel', room.used(s.LAP_COLUMNS))
+        self.assertNotIn('fuel', room.used(s.LAP_COLUMNS_AT_FIRST))
+
+
+@unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
+class FuelBarDrawingTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from PySide6.QtWidgets import QApplication
+
+        cls.app = QApplication.instance() or QApplication([])
+
+    def drawn(self, left):
+        from PySide6.QtGui import QColor, QImage, QPainter
+
+        from turbohud.hud import painter
+
+        row = hud.Row('1 A', 'small', 'text', tyre='S', tyre_color=race.SOFT, fuel_left=left)
+        line = hud.hud_lines([row], 2.0)[0]
+        image = QImage(80, 60, QImage.Format_ARGB32)
+        image.fill(0)
+        p = QPainter(image)
+        colors = {
+            name: QColor(colour)
+            for name, colour in (('ahead', '#00ff00'), ('lift', '#ffff00'), ('behind', '#ff0000'))
+        }
+        painter.draw_fuel(p, 70, line, colors)
+        p.end()
+        return image
+
+    def lit_rows(self, image, colour):
+        return [
+            y
+            for y in range(image.height())
+            if any(
+                image.pixelColor(x, y).name() == colour and image.pixelColor(x, y).alpha() == 255
+                for x in range(60, 70)
+            )
+        ]
+
+    def test_lit_from_the_bottom_as_far_as_the_fuel_goes(self):
+        full, half = self.lit_rows(self.drawn(1.0), '#00ff00'), self.lit_rows(self.drawn(0.5), '#00ff00')
+        self.assertEqual(max(half), max(full))  # both from the bottom
+        self.assertAlmostEqual(len(half), len(full) / 2, delta=2)
+        self.assertEqual(self.lit_rows(self.drawn(0.0), '#00ff00'), [])
+
+    def test_yellow_then_red_when_low(self):
+        self.assertTrue(self.lit_rows(self.drawn(0.3), '#ffff00'))
+        self.assertTrue(self.lit_rows(self.drawn(0.1), '#ff0000'))
 
 
 @unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')

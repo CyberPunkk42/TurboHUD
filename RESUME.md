@@ -111,6 +111,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Fuel in the Standings** (`feature/standings-fuel`): tick Settings > Standings > Columns > Fuel; in a race with
+  fuel, a bar beside each tire ring that empties as TSU's own (Tab ×4). Online: are other cars' bars filled in?
 - **Tire wear clockwise** (`fix/cockpit-dot-clockwise`): with Tire wear on, the worn part of the Cockpit's dots and
   the rings grows clockwise from the top as the race goes on.
 - **A preset keeps its style** (`fix/preset-hud-style`): save a preset with the Global style on Broadcast (and a

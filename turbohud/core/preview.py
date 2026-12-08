@@ -263,6 +263,8 @@ def _driver(index, clock, lap, tags=TAGS):
         # Classes need cars of their own (race.car_classes): one car for all names no classes.
         car=f'{tags[index]} car' if tags is CLASS_TAGS else 'Tatuus FA01',
         compound=COMPOUNDS[index],
+        # The Standings' Fuel column: a little less a car down the field, so its colours show (yellow, red).
+        fuel_left=max(0.9 - 0.1 * index, 0.1),
         in_box=in_pit,
         pit_seconds=PITTED_TIMES[0] if index == PITTED else None,
         pit_stopped=PITTED_TIMES[1] if index == PITTED else 0.0,

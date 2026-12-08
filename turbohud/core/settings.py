@@ -116,7 +116,11 @@ OLD_CLASS_TAGS = (
 # to the leader, the class (the tag column in a multi-class race) and the overall place: every
 # column but the place and the name. The settings file keeps those shown, in this order, and
 # those it knew of (`lap_columns_known`), so a column added later shows until it is turned off.
-LAP_COLUMNS = ('flag', 'lap', 'tyre', 'gap', 'best', 'current', 'class', 'overall')
+# Since 2026-12-08 also each car's fuel, a bar beside its tire ring (asked for by the user), which starts off
+# (OFF_AT_FIRST): the columns shown at first are LAP_COLUMNS_AT_FIRST.
+LAP_COLUMNS = ('flag', 'lap', 'tyre', 'fuel', 'gap', 'best', 'current', 'class', 'overall')
+OFF_AT_FIRST = ('fuel',)
+LAP_COLUMNS_AT_FIRST = tuple(column for column in LAP_COLUMNS if column not in OFF_AT_FIRST)
 FIRST_LAP_COLUMNS = ('flag', 'lap', 'tyre', 'best', 'current')  # a file without `lap_columns_known`
 # The Standings' narrow view (asked for by the user on 2026-12-04): a second set of columns, switched
 # to and back by a key (Ctrl+Shift+S) or the settings window, as TSU's own Tab shows a longer list.
@@ -126,11 +130,15 @@ NARROW_COLUMNS = ('gap',)
 
 def _lap_columns(value, known=None):
     """The lap times' columns shown, from the settings file: all where there is no list; a column
-    the file did not know of yet shows."""
+    the file did not know of yet shows, but for one that starts off (OFF_AT_FIRST)."""
     if not isinstance(value, list):
-        return LAP_COLUMNS
+        return LAP_COLUMNS_AT_FIRST
     known = known if isinstance(known, list) else FIRST_LAP_COLUMNS
-    return tuple(column for column in LAP_COLUMNS if column in value or column not in known)
+    return tuple(
+        column
+        for column in LAP_COLUMNS
+        if column in value or (column not in known and column not in OFF_AT_FIRST)
+    )
 
 
 def standings_columns(settings):
@@ -243,7 +251,7 @@ class Settings:
     standings_arrows: bool = True
     classes: bool = True  # the lap times grouped by class, from the drivers' clan tags (see class_tags)
     class_tags: tuple = CLASS_TAGS  # the clan tags that name a class (upper case, without brackets)
-    lap_columns: tuple = LAP_COLUMNS  # the lap times' columns shown (see LAP_COLUMNS)
+    lap_columns: tuple = LAP_COLUMNS_AT_FIRST  # the lap times' columns shown (see LAP_COLUMNS)
     narrow_columns: tuple = NARROW_COLUMNS  # the Standings' columns in its narrow view
     standings_narrow: bool = False  # the Standings in its narrow view (standings_columns)
     layout_version: int = 1  # how to read the section sizes: LAYOUT_VERSION is the latest
@@ -310,8 +318,8 @@ def fit_on_screens(placement, screens):
 def preset_places(preset, names, screens):
     """{name: SectionPlace} to load from `preset`, for the sections in `names`: each on a
     screen (see fit_on_screens). A section the preset does not have stays out of it. The Standings
-    of a preset saved before presets kept its columns gets every column, TurboHUD's default, not
-    the columns another preset left (reported by the user on 2026-11-20)."""
+    of a preset saved before presets kept its columns gets TurboHUD's default ones (LAP_COLUMNS_AT_FIRST),
+    not the columns another preset left (reported by the user on 2026-11-20)."""
     places = {}
     for name in names:
         place = preset.get(name)
@@ -320,7 +328,7 @@ def preset_places(preset, names, screens):
             x, y, width, height = fit_on_screens(box, screens)
             places[name] = replace(place, x=x, y=y, width=width, height=height)
             if name == 'laptimes' and place.columns is None:
-                places[name] = replace(places[name], columns=LAP_COLUMNS)
+                places[name] = replace(places[name], columns=LAP_COLUMNS_AT_FIRST)
     return places
 
 

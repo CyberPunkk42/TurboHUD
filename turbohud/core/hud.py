@@ -44,6 +44,7 @@ class Line:
     tyre_left: float | None = None  # Row.tyre_left
     arrow: str = ''  # Row.arrow
     arrow_since: float = 0.0  # Row.arrow_since
+    fuel_left: float | None = None  # Row.fuel_left
 
 
 @dataclass(frozen=True)
@@ -94,10 +95,25 @@ class Row:
     # turning over from it at monotonic time `arrow_since` and back to it ARROW_SECONDS later; '' none.
     arrow: str = ''
     arrow_since: float = 0.0
+    # How much fuel a car has left, 0 to 1, drawn as a bar standing just after its tire ring that empties
+    # downwards (the Standings' Fuel column, asked for by the user on 2026-12-08); None: no bar.
+    fuel_left: float | None = None
 
 
 FLAG_WIDTH = 1.5  # a flag's room before the text, in font sizes
 TYRE_WIDTH = 1.0  # a tire compound's ring, in font sizes (no lower than the text's descenders)
+FUEL_WIDTH = 0.28  # a car's fuel bar (Row.fuel_left), in font sizes: thin, as tall as the ring
+FUEL_GAP = 0.18  # between the tire ring and the fuel bar beside it, in font sizes
+LEVEL_LOW = 0.15  # below this a level bar is red
+LEVEL_HALF = 0.35  # below this it is yellow
+
+
+def level_color(left):
+    """The colour name of a level bar (fuel, tires, health) with `left` of it, 0 to 1: green, then yellow
+    and red when low."""
+    return 'behind' if left < LEVEL_LOW else 'lift' if left < LEVEL_HALF else 'ahead'
+
+
 # Least room between the text and a column, and between columns, in font sizes: 0.6 since 2026-11-15
 # (was 1.0; players found the standings too wide, asked for by the user).
 COLUMN_GAP = 0.6
@@ -243,6 +259,7 @@ def _content(rows, sizes):
                 row.tyre_left,
                 row.arrow,
                 row.arrow_since,
+                row.fuel_left,
             )
         )
         if row.level:
@@ -272,8 +289,8 @@ def line_width(line, measure):
         width += COLUMN_GAP * line.size + measure(line.tag, line.size)
     if line.before:
         width += COLUMN_GAP * line.size + measure(line.before, line.size)
-    if line.tyre:
-        width += (COLUMN_GAP + TYRE_WIDTH) * line.size
+    if line.tyre or line.fuel_left is not None:
+        width += COLUMN_GAP * line.size + tyre_width([line])
     if line.lead:
         width += COLUMN_GAP * line.size + measure(line.lead, line.size)
     if line.middle:
@@ -339,8 +356,24 @@ def middle_right(lines, width, margin, measure):
 
 
 def tyre_width(lines):
-    """How wide the tire column is (the largest ring); None without one."""
-    return max((TYRE_WIDTH * line.size for line in lines if line.tyre), default=None)
+    """How wide the tire column is: the largest ring, and the fuel bars after it (fuel_room); None without
+    either."""
+    ring = max((TYRE_WIDTH * line.size for line in lines if line.tyre), default=None)
+    fuel = fuel_room(lines)
+    if ring is None:
+        return fuel - _fuel_gap(lines) if fuel else None
+    return ring + fuel
+
+
+def _fuel_gap(lines):
+    return max((FUEL_GAP * line.size for line in lines if line.fuel_left is not None), default=0)
+
+
+def fuel_room(lines):
+    """How much of the tire column the fuel bars take at its right end, with the gap before them; 0 without
+    any."""
+    bar = max((FUEL_WIDTH * line.size for line in lines if line.fuel_left is not None), default=0)
+    return bar + _fuel_gap(lines) if bar else 0
 
 
 def lead_right(lines, middle_end, measure):
@@ -719,6 +752,7 @@ EVERY_RACE_SECTION = (
                     right='CUT 00.0s',  # the widest there: wider than (00.00s), JUMP and 0:00.0
                     tag='PROAM',  # a clan tag or class has up to 5 letters
                     tyre='M',
+                    fuel_left=0.5,  # with the Fuel column on (race._only_columns)
                     overall='P20',  # the overall place, in a multi-class race
                     # The gap to the leader (a lapped car: +1 L), or a pit stop's PIT and its time
                     # (race._pit_columns): the widest kept, so a stop moves nothing.

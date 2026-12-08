@@ -239,6 +239,10 @@ place and the name always show; every other column can be turned off under **Set
   **H** white; on a wet track (one whose name has `(WET)`, `(RW)`, `(QW)` or `(W)`) every
   car shows a blue **W**. With **Tire wear on the compound rings** on, the ring is lit only as far
   round as that car's tires have left
+- with the **Fuel** column ticked (off at first), each driver's fuel left as a thin upright bar just
+  after the tire ring, in the same column made a little wider: lit from the bottom, it empties as
+  TSU's own bar over the cars does (Tab), green, then yellow and red when low. No numbers. Only in
+  events with fuel; without fuel the bar and its room are gone
 - the best lap, purple for the fastest in the race (or in the class). While you watch (a
   replay, or spectating) with the **Best** column off, the name of the driver holding the fastest
   lap is purple instead, so you still see who has it. Move mode's made-up race shows it the same
@@ -864,7 +868,8 @@ the colour choices, which are only here.
 - **Overtake arrows in the Standings:** on by default. When a driver's place changes, their
   position number turns over to a green arrow up or a red arrow down for 3 seconds, then back to
   the new number (section 3, Standings). Off, the number simply changes.
-- **Columns:** **Flag**, **Lap** (the lap each driver is on), **Tire**, **Gap** (to the
+- **Columns:** **Flag**, **Lap** (the lap each driver is on), **Tire**, **Fuel** (each driver's fuel
+  as a bar beside the tire; off at first), **Gap** (to the
   leader), **Best**, **Last** (the last lap), **Class code** and **Overall place** (in a race with
   classes): which columns the standings show. The place and the name always show. Each
   column left out makes the box narrower. **Class code** and **Overall place** are greyed out

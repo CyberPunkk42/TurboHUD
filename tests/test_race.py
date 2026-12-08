@@ -2207,6 +2207,12 @@ class CarTests(unittest.TestCase):
         self.assertAlmostEqual(left(0), 0.0)  # 576,000 is past the soft's 480,000: none, not less
         self.assertAlmostEqual(left(4 * 300 + 1), 1 - 576_000 * 0.5 / 3_456_000)  # half way through a change
 
+    def test_reader_reads_each_cars_fuel_left_for_the_standings(self):
+        # Asked for by the user on 2026-12-08: each car's fuel as a bar, as TSU shows it over the cars.
+        reader = build([10_000], laps_completed=0, clock=20_000, limit=0, name='A', car=(1.0, 2.0))
+        player = next(p for p in reader.read().players if p.local)
+        self.assertAlmostEqual(player.fuel_left, 1 - 42_000 / 168_000)
+
     def test_reader_reads_the_tracks_name_once_an_event(self):
         def read(track):
             reader = build(
