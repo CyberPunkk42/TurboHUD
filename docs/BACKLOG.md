@@ -175,9 +175,6 @@ Each one's details are in its changelog entry.
   a minute, and an opened recording (`recording_opened`) only brings a search on while the log says no event runs.
   Planned: the replay search's waits and the opened-recording check in the "not known" state too, the wait capped
   at about 20 s (else: only the cap; or a search-now shortcut).
-- **The Cockpit dial with its box** (a player): `hud.ring_box` sizes the ring by the text size only, so a larger box
-  is empty room and a smaller one shrinks the dial while the pedal bars keep the box's edges. Scale the ring, its
-  text and the pedal bars with the box, both ways, round and centred.
 - **Choosing TurboHUD's keys** (asked about Ctrl+Shift+S): the shortcuts are fixed per system (Windows, Carbon on
   the Mac, X11 and Hyprland on Linux). A key picker in the settings for each, kept in the settings; on Hyprland only
   with the owner's OK (AGENTS.md). Until then a key tool can run `TurboHUD --standings`, `--director`, `--preset N`.

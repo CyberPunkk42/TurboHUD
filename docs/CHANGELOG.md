@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-08: The Cockpit dial grows and shrinks with its box (`feature/cockpit-dial-scale`, backlog 15, from a
+  player: a larger box was empty room, a smaller one shrank the dial while the pedal bars kept to the box's edges).
+  The ring, its gear and speed, the pedal bars and the steering bar now take one scale, the largest at which the
+  dial fits the box, both ways; round, in the middle of the box, the pedal bars beside the ring
+  (`SectionWindow._paint_dial`; `hud.ring_box` no longer widens to the box). Tests: at twice and half the box the
+  ring about twice and half as large and inside it, in a wide and a tall box in the middle with the bars beside the
+  ring and sized by the shorter way; both failed before. Not yet seen over TSU.
 - 2026-12-08: The Penalties box in each style (`feature/penalty-styles`, backlog 15, from a player: the same orange
   box in every style). Broadcast: a dark slab with an orange PENALTY block at the left, SHORTCUT or JUMP START in
   white, the seconds left big in orange at the right, and an orange bar of the penalty left along its bottom.

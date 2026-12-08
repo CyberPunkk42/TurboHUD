@@ -2322,6 +2322,72 @@ class TextResizeTests(unittest.TestCase):
 
 
 @unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
+class CockpitDialBoxTests(unittest.TestCase):
+    """The Cockpit dial as large as its box allows, both ways, round and in the middle, its pedal bars
+    beside it (asked for by a player: a larger box was empty room, a smaller one shrank the dial while the
+    pedal bars kept to the box's edges)."""
+
+    @classmethod
+    def setUpClass(cls):
+        MovePanelPresetTests.setUpClass()
+
+    def drawn(self, width, height):
+        """(where the dial's box is in the window, its RingBox, the pedal bars there) drawn in a box this size."""
+        from unittest import mock
+
+        from turbohud.core.hud import RACE_SECTIONS, speed_section
+        from turbohud.core.settings import Theme
+        from turbohud.overlay import window as module
+
+        class Native:
+            def raise_window(self, window):
+                return 'test'
+
+        speed = next(s for s in RACE_SECTIONS if s.name == 'speed')
+        window = module.SectionWindow(Native(), Theme(), speed_section(speed, True, True))
+        self.addCleanup(window.close)
+        window.hud_style = 'cockpit'
+        window.set_locked(False)
+        window.resize(width, height)
+        got = {}
+
+        def ring(painter, box, *_args):
+            got['ring'] = (painter.transform().dx(), painter.transform().dy(), box)
+
+        def bars(painter, drawn):
+            got['bars'] = drawn
+
+        with mock.patch.object(module, 'draw_ring_speed', ring), mock.patch.object(module, 'draw_bars', bars):
+            window.grab()
+        left, top, box = got['ring']
+        return left, top, box, got['bars']
+
+    def test_the_dial_grows_and_shrinks_with_its_box(self):
+        _left, _top, normal, _bars = self.drawn(160, 180)
+        _left, _top, big, _bars = self.drawn(320, 360)
+        _left, _top, small, _bars = self.drawn(80, 90)
+        self.assertGreater(big.ring, 1.9 * normal.ring)
+        self.assertGreater(big.gear_size, normal.gear_size)
+        self.assertLess(small.ring, 0.6 * normal.ring)
+        for (width, height), box in (((320, 360), big), ((80, 90), small)):
+            self.assertLessEqual((box.width, box.height), (width, height))
+            self.assertGreater(max(box.width / width, box.height / height), 0.95)  # it fills one way
+
+    def test_round_and_in_the_middle_with_its_pedal_bars_beside_it(self):
+        for width, height in ((400, 180), (160, 400)):
+            left, top, box, (throttle, brake) = self.drawn(width, height)
+            self.assertAlmostEqual(left, (width - box.width) / 2, delta=1)
+            self.assertAlmostEqual(top, (height - box.height) / 2, delta=1)
+            self.assertLess(brake.x, box.ring_left)  # the bars hug the dial, not the box's edges
+            self.assertGreater(throttle.x, box.ring_left + box.ring)
+            self.assertLessEqual(throttle.x + throttle.width, box.width)
+            self.assertLessEqual(brake.height, box.height)
+        _left, _top, wide, _bars = self.drawn(400, 180)
+        _left, _top, tall, _bars = self.drawn(160, 400)
+        self.assertGreater(wide.ring, tall.ring)  # sized by the shorter way, not stretched
+
+
+@unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
 class SectionTipTests(unittest.TestCase):
     """Each section says in a line what it shows (asked for by the user on 2026-11-15)."""
 

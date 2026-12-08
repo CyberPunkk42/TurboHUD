@@ -1547,16 +1547,14 @@ class RingBox:
     steer_top: float
 
 
-def ring_box(scale, pedals=True, steer=False, width=None):
-    """The RingBox at `scale`; with `width`, the ring in the middle of a box that wide."""
+def ring_box(scale, pedals=True, steer=False):
+    """The RingBox at `scale`, the box as tight round it as its pedal bars allow."""
     sizes = Sizes.for_scale(scale)
     ring = round(sizes.big * RING_ACROSS)
     pad = max(1, round(RING_PAD * scale))
     side = pedal_space(scale) // 2 if pedals else 0
     whole = ring + 2 * (side + sizes.margin)
     left = side + sizes.margin
-    if width is not None and width > whole:
-        left += (width - whole) / 2
     height = pad + ring + pad
     steer_top = height
     if steer:

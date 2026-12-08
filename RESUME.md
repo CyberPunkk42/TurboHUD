@@ -111,6 +111,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **The Cockpit dial with its box** (`feature/cockpit-dial-scale`): in Cockpit with Gear and revs on, make Speed and
+  pedals' box larger and smaller (corner, edges, a preset from another screen): the dial, its text and the pedal bars
+  grow and shrink with it, round, in the middle, the bars beside the ring.
 - **The Penalties box in each style** (`feature/penalty-styles`): cut a shortcut in Broadcast and in Cockpit (and
   a jump start): their own look, the bar or ring draining; Classic's orange box with a thin bar along its bottom.
 - **Broadcast Standings' heading strip** (`fix/header-strip-centre`): the lap, leader lap and time left in the
