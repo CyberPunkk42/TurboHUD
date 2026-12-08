@@ -1364,7 +1364,8 @@ def run(args, folder):
         shown = [w for w in windows.values() if w.wanted] or list(windows.values())
         boxes = [w.placement() for w in shown]
         screen = screen_of(boxes[0], usable) if boxes else main_screen(usable)
-        panel.fit_height(screen[3] if screen else None)  # rows scroll on a short screen
+        # Its pages scroll on a small screen.
+        panel.fit_height(screen[3] if screen else None, screen[2] if screen else None)
         return panel_place((panel.width(), panel.height()), boxes, usable)
 
     grid_window = None  # move mode's grid, on the main screen only, made the first time

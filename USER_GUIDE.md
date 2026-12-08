@@ -625,7 +625,9 @@ presets, which preset loads for each kind of event, layout files and the design 
 - **Quit TurboHUD** quits. **Lock** ends move mode.
 
 Move mode ends with Ctrl+Shift+L, **Lock**, or when a race begins; a click on the game does
-not end it. Your layout is saved as you change it. Drag the panel by its background to move it.
+not end it. Your layout is saved as you change it. Drag the panel by its background to move it, and
+by the grip in its bottom-right corner to make it wider, taller or shorter (never narrower than it
+opens); it keeps that size. A page larger than the panel scrolls.
 
 **The Layouts page**:
 - **Presets** (1 to 5): each has a **Name** box: call it what it is for, such as Race,

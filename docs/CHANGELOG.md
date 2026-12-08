@@ -16,7 +16,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   About sit below the list; Undo, Redo, Relearn map, the preset in use, Quit TurboHUD and Lock in a bar at the
   bottom. The panel's Settings and Layouts buttons and the settings window's Close are gone; the tray's
   Settings... and `--settings` open move mode on Look. Every control does what it did, saved live as before;
-  the settings window's own Style and Font rows are hidden, as the panel has them. Tests rewritten for the pages
+  the settings window's own Style and Font rows are hidden, as the panel has them. The window opens as wide as
+  its widest page (the user saw Section options cut off) and its corner grip makes it wider, taller or shorter,
+  never narrower than it opens (the user's wish), the size kept; pages scroll on a smaller screen. Tests rewritten for the pages
   (picked section, adopted tabs, the bar steady across pages, small screens); full suite and Ruff pass; each page
   rendered offscreen and looked at. Not yet tried by hand on any system (To try next).
 - 2026-12-08: The command line reaches a running TurboHUD on Windows too (`feature/windows-commands`, backlog 15

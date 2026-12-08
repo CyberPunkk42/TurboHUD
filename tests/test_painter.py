@@ -1679,6 +1679,47 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.fit_height(None)  # back on a tall screen
         self.assertEqual(panel.height(), PANEL_HEIGHT)
 
+    def test_it_is_as_wide_as_its_widest_page_and_resizable(self):
+        # Reported by the user on 2026-12-08: the window kept one size, and Section options was cut off.
+        from PySide6.QtCore import Qt
+        from PySide6.QtWidgets import QScrollArea
+
+        from turbohud.core.settings import Theme
+        from turbohud.overlay.settings_window import SettingsWindow
+        from turbohud.overlay.window import PANEL_LEAST_WIDTH, window_flags
+
+        panel = self.panel()
+        long_label = 'A very long option name that needs a lot of room in its row ' * 3
+        window = SettingsWindow(
+            panel.native,
+            window_flags(),
+            Theme(),
+            options=[('classes', long_label, True, '')],
+            colours=('off', (), [('lap', 'Race progress')]),
+        )
+        self.addCleanup(window.close)
+        panel.adopt_settings(window)
+        options = panel.pages['options']
+        self.assertGreaterEqual(panel.width(), options.widget().sizeHint().width() + 150)  # nothing cut off
+        self.assertEqual(
+            options.horizontalScrollBarPolicy(), Qt.ScrollBarAsNeeded
+        )  # where the screen is narrower
+        panel.fit_height(800, 900)
+        self.assertLessEqual(panel.width(), 900)
+        self.assertGreaterEqual(panel.width(), PANEL_LEAST_WIDTH)
+        self.assertIsInstance(panel.pages['look'], QScrollArea)
+        self.assertTrue(panel.grip.isVisibleTo(panel))
+        panel.fit_height(None)
+        opened = panel.width()
+        panel.show()
+        panel.resize(opened + 100, 500)  # dragged by its grip: wider and shorter
+        panel.fit_height(None)  # move mode again: the size kept
+        self.assertEqual(panel.size().toTuple(), (opened + 100, 500))
+        panel.resize(opened - 100, 500)  # never narrower than it opens (the user, 2026-12-08)
+        self.assertEqual(panel.width(), opened)
+        panel.fit_height(400)  # a smaller screen: smaller still
+        self.assertEqual(panel.height(), 400 - 32)
+
     def test_the_settings_tabs_become_its_pages(self):
         from PySide6.QtWidgets import QPushButton
 

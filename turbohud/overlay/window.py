@@ -40,6 +40,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QPushButton,
     QScrollArea,
+    QSizeGrip,
     QSpinBox,
     QStackedWidget,
     QVBoxLayout,
@@ -313,6 +314,8 @@ PANEL_FONT_PX = 13
 # PANEL_LEAST_HEIGHT; its pages scroll where they do not fit.
 PANEL_SCREEN_ROOM = 16
 PANEL_LEAST_HEIGHT = 360
+PANEL_LEAST_WIDTH = 560  # on a screen too narrow for it, its pages scroll across
+PANEL_PAGE_ROOM = 24  # beside a page's widest row: its scroll bar
 RADAR_ARROW_PEN = (0, 0, 0, 220), 2.0  # the outline of an arrow at the radar's edge (radar_arrow)
 RADAR_CLASS_WARNING = 2.5  # a car of another class: the width of its red or yellow warning outline
 RADAR_CAR_AT = 0.5  # the local car's height in the radar, from the top: the middle
@@ -2612,6 +2615,8 @@ class MovePanel(QWidget):
         self.styles = {}  # section name -> its style list
         self._fonts = ({}, '')  # the fonts offered and the global one (set_fonts)
         self.pages = {}  # a page's key -> its widget in the stack
+        self.sized_by_hand = None  # the size its corner grip was dragged to (fit_height keeps it)
+        self._fitting = False  # fit_height is sizing it, not the player
         self.nav = {}  # a page's key -> its name in the page list
         column = QVBoxLayout(self)
         column.setContentsMargins(14, 10, 14, 10)
@@ -2692,13 +2697,14 @@ class MovePanel(QWidget):
         return label
 
     @staticmethod
-    def _scrolling(widget):
-        """`widget` in an area that scrolls down where the window is too short for it."""
+    def _scrolling(widget, across=True):
+        """`widget` in an area that scrolls down where the window is too short for it, and across (where
+        `across`) where it is too narrow."""
         area = QScrollArea()
         area.setWidget(widget)
         area.setWidgetResizable(True)
         area.setFrameShape(QFrame.NoFrame)
-        area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        area.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded if across else Qt.ScrollBarAlwaysOff)
         area.setStyleSheet('QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }')
         area.viewport().setAutoFillBackground(False)
         return area
@@ -2799,7 +2805,7 @@ class MovePanel(QWidget):
                 self.details_stack.addWidget(detail)
         grid.setRowStretch(row, 1)
         grid.setColumnStretch(1, 1)
-        self.rows_area = self._scrolling(self.rows)
+        self.rows_area = self._scrolling(self.rows, across=False)
         self.rows_area.setFixedWidth(PANEL_LIST_WIDTH)
         listing.addWidget(self.rows_area, 1)
         body.addLayout(listing)
@@ -3151,16 +3157,52 @@ class MovePanel(QWidget):
         lock.setToolTip('End move mode: the HUD stays as it is now')
         lock.clicked.connect(self.lock_requested)
         row.addWidget(lock)
+        # Its corner, to make the window larger or smaller (reported by the user on 2026-12-08: a page cut off).
+        self.grip = QSizeGrip(self)
+        self.grip.setToolTip('Drag to make the window larger or smaller')
+        row.addWidget(self.grip, 0, Qt.AlignBottom | Qt.AlignRight)
         return row
 
-    def fit_height(self, available):
-        """Make the window PANEL_HEIGHT tall, or less where the screen is shorter (`available`, its usable
-        height; None: no limit), never under PANEL_LEAST_HEIGHT; its pages scroll where they do not fit."""
-        height = PANEL_HEIGHT if available is None else min(PANEL_HEIGHT, available - 2 * PANEL_SCREEN_ROOM)
-        height = max(height, PANEL_LEAST_HEIGHT)
-        self.setMinimumSize(0, 0)
+    def wanted_width(self):
+        """As wide as the widest page needs, beside the page list, or as the window's own rows need."""
+        widest = 0
+        for page in self.pages.values():
+            inner = page.widget() if isinstance(page, QScrollArea) else page
+            widest = max(widest, inner.sizeHint().width() + (PANEL_PAGE_ROOM if inner is not page else 0))
+        margins = self.layout().contentsMargins()
+        around = (
+            PANEL_NAV_WIDTH + self.layout().itemAt(1).layout().spacing() + margins.left() + margins.right()
+        )
+        return max(self.sizeHint().width(), widest + around)
+
+    def fit_height(self, available, available_width=None):
+        """Make the window PANEL_HEIGHT tall and as wide as its widest page, or less where the screen is
+        smaller (`available`, `available_width`: its usable height and width; None: no limit), never under
+        PANEL_LEAST_HEIGHT; its pages scroll where they do not fit. A size dragged by hand (its corner grip) is
+        kept, only made smaller where the screen is. Never narrower than it opens (the user, 2026-12-08: how its
+        rows would fold is not known), but on a screen too narrow for it."""
+        least = self.wanted_width()
+        if self.sized_by_hand is not None:
+            width, height = self.sized_by_hand
+        else:
+            width, height = least, PANEL_HEIGHT
+        width = max(width, least)
+        if available is not None:
+            height = min(height, available - 2 * PANEL_SCREEN_ROOM)
+        if available_width is not None:
+            least = min(least, max(available_width - 2 * PANEL_SCREEN_ROOM, PANEL_LEAST_WIDTH))
+            width = min(width, available_width - 2 * PANEL_SCREEN_ROOM)
+        width = max(width, least)
+        self.setMinimumSize(least, PANEL_LEAST_HEIGHT)
         self.setMaximumSize(16777215, 16777215)
-        self.setFixedSize(self.sizeHint().width(), height)
+        self._fitting = True
+        self.resize(width, max(height, PANEL_LEAST_HEIGHT))
+        self._fitting = False
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if not self._fitting and self.isVisible():
+            self.sized_by_hand = (self.width(), self.height())  # dragged by its grip
 
     def rows_scroll(self):
         """Whether the list of sections scrolls (the window is too short for it all)."""
