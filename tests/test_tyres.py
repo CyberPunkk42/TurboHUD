@@ -234,6 +234,7 @@ class WearRingTests(unittest.TestCase):
 
         ring, dot = lit_width(self.drawn(None, 'broadcast')), lit_width(self.drawn(None, 'cockpit'))
         self.assertGreaterEqual(dot, ring * 0.75)
+
     def test_the_letter_sits_in_the_rings_middle(self):
         # Reported by the user on 2026-12-08: the M half a pixel left of its ring's middle (an even ring's middle
         # between two pixels, the letter on whole pixels), measured as in their screenshot.
