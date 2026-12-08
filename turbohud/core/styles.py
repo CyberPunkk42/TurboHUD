@@ -188,6 +188,14 @@ def lit_count(fill, count=SEGMENTS):
     return max(1, min(count, round(fill * count)))
 
 
+def segment_shares(fill, count=SEGMENTS):
+    """How much of each of a segmented bar's `count` cells is lit at `fill` (0 to 1), each 0 to 1: the
+    cells before the last lit one whole, that one in part, so the bar drains smoothly rather than a cell at
+    a time (asked for by the user on 2026-12-08 for Car status)."""
+    lit = min(max(fill, 0.0), 1.0) * count
+    return [min(max(lit - index, 0.0), 1.0) for index in range(count)]
+
+
 def segment_boxes(x, width, count=SEGMENTS, gap=SEGMENT_GAP):
     """[(left, width)] of `count` cells across `width` from `x`, `gap` of a cell's width apart."""
     cell = width / (count + (count - 1) * gap)

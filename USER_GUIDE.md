@@ -739,7 +739,8 @@ the colour choices, which are only here.
   - **Classic**: TurboHUD's own look, outlined text right over the game (the default).
   - **Broadcast**: like a TV race graphic. Dark navy boxes with square corners, the condensed
     Barlow Condensed font, a red strip behind a heading row (the Standings' Driver, Gap, Best),
-    bars of separate blocks. The **Race leader** banner as on TV: a red block at its left with
+    bars of separate blocks that drain smoothly (the last lit block empties bit by bit; the rev lights
+    light whole blocks). The **Race leader** banner as on TV: a red block at its left with
     P1 in it, then NEW RACE LEADER (or RACE WINNER) small over the driver's name in capitals, both
     in the middle of the room after the block, the
     banner's box exactly as large as the banner (room for a long name, and for the winner's

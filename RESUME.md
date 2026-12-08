@@ -111,6 +111,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Broadcast bars drain smoothly** (`feature/draining-bars`): in Broadcast, Car status's fuel, tire and health bars
+  (and the pedals) empty inside their last lit block as the value falls, not a block at a time; rev lights unchanged.
 - **Commands on Windows** (`feature/windows-commands`): with TurboHUD running from a build, `TurboHUD.exe --standings`
   (and `--director`, `--preset 1`, `--quit`) in a terminal or from AutoHotkey; a second start of TurboHUD switches the
   running one to move mode (before: a box saying it runs). How quickly the built exe answers a key.

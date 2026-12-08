@@ -72,6 +72,7 @@ from turbohud.core.styles import (
     minimal_delta_layout,
     position_part,
     segment_boxes,
+    segment_shares,
 )
 
 # On Linux the desktop's default font may be a monospace or icon font; prefer a plain
@@ -219,16 +220,21 @@ LINE_TRACK = (255, 255, 255, 95)  # a Minimal line's, and its unlit rev lights
 LINE_UNDER = (0, 0, 0, 90)  # under a Minimal line, so it reads on a light road or sky
 
 
-def _styled_bar(painter, rect, fill, colour, across=True):
+def _styled_bar(painter, rect, fill, colour, across=True, steps=False):
     """A bar in the current style (not Classic), lit `fill` (0 to 1) in `colour` from its left, or
-    from its bottom with `across` False (the pedals)."""
+    from its bottom with `across` False (the pedals). In cells (Broadcast) the last lit cell is lit in
+    part, so the bar drains smoothly; with `steps` (rev lights) each cell is lit whole or not at all."""
     style = current_style()
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing)
     painter.setPen(Qt.NoPen)
     if style.bars == 'segments':
         count = SEGMENTS
-        lit = lit_count(fill, count)
+        if steps:
+            lit = lit_count(fill, count)
+            shares = [1.0 if index < lit else 0.0 for index in range(count)]
+        else:
+            shares = segment_shares(fill, count)
         if across:
             boxes = [
                 QRectF(x, rect.y(), w, rect.height()) for x, w in segment_boxes(rect.x(), rect.width(), count)
@@ -238,9 +244,19 @@ def _styled_bar(painter, rect, fill, colour, across=True):
                 QRectF(rect.x(), rect.bottom() - (y - rect.y()) - h, rect.width(), h)
                 for y, h in segment_boxes(rect.y(), rect.height(), count)
             ]
-        for index, box in enumerate(boxes):
-            painter.setBrush(colour if index < lit else QColor(*SEGMENT_OFF))
-            painter.drawRoundedRect(box, 1, 1)
+        for box, share in zip(boxes, shares):
+            if share < 1:
+                painter.setBrush(QColor(*SEGMENT_OFF))
+                painter.drawRoundedRect(box, 1, 1)
+            if share > 0:
+                if across:
+                    part = QRectF(box.x(), box.y(), box.width() * share, box.height())
+                else:  # from the cell's bottom
+                    part = QRectF(
+                        box.x(), box.bottom() - box.height() * share, box.width(), box.height() * share
+                    )
+                painter.setBrush(colour)
+                painter.drawRoundedRect(part, 1, 1)
     elif style.bars == 'pill':
         radius = (rect.height() if across else rect.width()) / 2
         painter.setBrush(QColor(*PILL_TRACK))
@@ -731,7 +747,7 @@ def draw_level(painter, bar, revs=False):
         if revs and style.bars == 'line':
             _rev_dots(painter, rect, bar.fill, colour)
         else:
-            _styled_bar(painter, rect, bar.fill, colour)
+            _styled_bar(painter, rect, bar.fill, colour, steps=revs)
         return
     radius = min(bar.height / 2, 3)
     painter.setPen(QPen(QColor(0, 0, 0, 160), 1))

@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-08: Broadcast bars drain smoothly (`feature/draining-bars`, asked for by the user: Car status's bars lost
+  a whole block at a time). A bar of blocks now lights its last lit block in part (`styles.segment_shares`), so
+  fuel, tires and health, and the pedals, empty bit by bit; the rev lights still light whole blocks. Tests: the
+  shares at every percent, and a drawn bar lit in the left half of its sixth block only (both failed on the old
+  code); full suite and Ruff pass; bars drawn offscreen and looked at. Not yet seen in a race.
+
 - 2026-12-08: The command line reaches a running TurboHUD on Windows too (`feature/windows-commands`, backlog 15
   "Choosing TurboHUD's keys", asked about Ctrl+Shift+S: instead of a key picker, a key of one's own runs the
   command). `TurboHUD.exe --standings`, `--director`, `--preset N`, `--toggle`, `--quit` and the rest went nowhere
