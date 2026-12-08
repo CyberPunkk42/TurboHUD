@@ -111,6 +111,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Commands on Windows** (`feature/windows-commands`): with TurboHUD running from a build, `TurboHUD.exe --standings`
+  (and `--director`, `--preset 1`, `--quit`) in a terminal or from AutoHotkey; a second start of TurboHUD switches the
+  running one to move mode (before: a box saying it runs). How quickly the built exe answers a key.
 - **The Cockpit dial with its box** (`feature/cockpit-dial-scale`): in Cockpit with Gear and revs on, make Speed and
   pedals' box larger and smaller (corner, edges, a preset from another screen): the dial, its text and the pedal bars
   grow and shrink with it, round, in the middle, the bars beside the ring.

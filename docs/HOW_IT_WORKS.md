@@ -165,7 +165,7 @@ takes Ctrl+Shift+L on some PCs, so Ctrl+Shift+F12 is the spare. Move mode brings
 front, so TSU lets go of the pointer it hides in a race, and locking gives TSU the focus back. Each
 section keeps its own window (one window per screen cost the compositor about three times the GPU,
 2026-11-16), and one tint per group is a small window behind each group. One TurboHUD runs at a time
-(`turbohud.lock`); Windows has no command socket, so a second start only says so. The gamepad's
+(`turbohud.lock`); a second start switches the running one to move mode through the command pipe. The gamepad's
 triggers are not read (XInput would be the way).
 
 ## How it finds the race in the game's memory
@@ -356,12 +356,15 @@ change it as before). Other looks are painted from the rows: the Broadcast list'
 row and class strips (`Row.own`, `Row.class_color`, set by the race), and the Cockpit delta card,
 which the app gives the Current lap's and My laps' rows (`styles.card_rows`).
 
-## Commands from the command line (Linux, macOS)
+## Commands from the command line
 
-`run_turbohud.sh --toggle`, `--move`, `--lock`, `--settings`, `--preset 1` (or 2 to 5),
+`run_turbohud.sh --toggle` (the app: `TurboHUD --toggle`), `--move`, `--lock`, `--settings`, `--preset 1` (or 2 to 5),
 `--standings`, `--director` and `--quit` tell the running TurboHUD what to do. It listens on a socket in your user's private runtime
-folder (`/run/user/<uid>/turbohud/control.sock`, only your user can open it); the
-command connects, sends one word, gets "ok" and ends. A second start of TurboHUD uses
+folder (`/run/user/<uid>/turbohud/control.sock`, only your user can open it); on Windows (since 2026-12-08, so that a
+player can put a command on a key of their own where another program has TurboHUD's) on a named pipe,
+`\\.\pipe\turbohud-control-<tag>`, the tag a hash of the user's name, opened only by that user's programs
+(`QLocalServer.UserAccessOption`). The command connects, sends one word, gets "ok" and ends (Windows: given up
+after 2 s, so a TurboHUD that hangs does not hang it). A second start of TurboHUD uses
 the same way to switch the running one to move mode instead of opening a second copy.
 
 ## What it does to RAM, CPU and the game

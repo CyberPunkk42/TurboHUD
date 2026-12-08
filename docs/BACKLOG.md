@@ -175,12 +175,12 @@ Each one's details are in its changelog entry.
   a minute, and an opened recording (`recording_opened`) only brings a search on while the log says no event runs.
   Planned: the replay search's waits and the opened-recording check in the "not known" state too, the wait capped
   at about 20 s (else: only the cap; or a search-now shortcut).
-- **Choosing TurboHUD's keys** (asked about Ctrl+Shift+S): the shortcuts are fixed per system (Windows, Carbon on
-  the Mac, X11 and Hyprland on Linux). A key picker in the settings for each, kept in the settings; on Hyprland only
-  with the owner's OK (AGENTS.md). Until then a key tool can run `TurboHUD --standings`, `--director`, `--preset N`.
 
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.
+- **A key picker for TurboHUD's shortcuts** (asked about Ctrl+Shift+S): left out on 2026-12-08 as too much for
+  what it gives (a key table per system, re-registering, the key names shown everywhere, Hyprland's keymap). A
+  key of one's own runs the command line instead (User Guide section 7), on Windows too since then.
 - **The overtaking row sliding into place** (a player, 2026-12-07, beside the arrows built then): the row
   scaling up briefly and sliding to its new place. Left for later: every pass would move two rows, against the
   steady Standings, and each HUD style draws its rows, badges and class strips its own way.

@@ -1,4 +1,5 @@
 import contextlib
+import importlib.util
 import io
 import os
 import socket
@@ -195,7 +196,17 @@ class ControlTests(unittest.TestCase):
         self.assertEqual(
             control.control_path({}, 'linux', uid=1000), Path('/tmp/turbohud-1000/turbohud/control.sock')
         )
-        self.assertIsNone(control.control_path({}, 'win32'))
+
+    def test_windows_a_named_pipe_per_user_without_the_name_in_it(self):
+        own = control.control_path({'USERDOMAIN': 'HOME', 'USERNAME': 'Ada'}, 'win32')
+        self.assertTrue(own.startswith(control.PIPE_PREFIX))
+        self.assertNotIn('ada', own.lower())
+        self.assertEqual(own, control.control_path({'USERDOMAIN': 'home', 'USERNAME': 'ADA'}, 'win32'))
+        self.assertNotEqual(own, control.control_path({'USERDOMAIN': 'HOME', 'USERNAME': 'Bob'}, 'win32'))
+
+    def test_windows_nothing_running_answers_none_at_once(self):
+        name = control.PIPE_PREFIX + 'test-none-' + str(os.getpid())
+        self.assertIsNone(control.send('ping', name))
 
     @unittest.skipUnless(hasattr(socket, 'AF_UNIX'), 'the control socket is for macOS and Linux')
     def test_send_reaches_the_running_turbohud(self):
@@ -215,6 +226,44 @@ class ControlTests(unittest.TestCase):
         self.assertIsNone(control.send('quit', self.path))
         with self.assertRaises(ValueError):
             control.send('format the disk', self.path)
+
+
+@unittest.skipUnless(sys.platform == 'win32' and importlib.util.find_spec('PySide6'), 'a named pipe: Windows')
+class WindowsPipeTests(unittest.TestCase):
+    """The command line reaches a running TurboHUD on Windows too, through a named pipe (asked for by the
+    user on 2026-12-08: a key of one's own, through a key tool, where another program has TurboHUD's)."""
+
+    @classmethod
+    def setUpClass(cls):
+        os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+        from PySide6.QtWidgets import QApplication
+
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_a_command_reaches_the_running_turbohud_and_gets_its_answer(self):
+        from PySide6.QtCore import QCoreApplication
+        from PySide6.QtNetwork import QLocalServer
+
+        name = control.PIPE_PREFIX + 'test-' + str(os.getpid())
+        got = []
+
+        def on_command(command):
+            got.append(command)
+            return 'ok' if command == 'standings' else 'preset 2 is empty: save it first'
+
+        self.assertTrue(app.listen_for_commands(self.app, on_command, name))
+        for command, wanted in (('standings', 'ok'), ('preset2', 'preset 2 is empty: save it first')):
+            answers = []
+            sender = threading.Thread(target=lambda c=command, a=answers: a.append(control.send(c, name)))
+            sender.start()
+            while sender.is_alive():
+                QCoreApplication.processEvents()
+            self.assertEqual(answers, [wanted])
+        self.assertEqual(got, ['standings', 'preset2'])
+        for server in self.app.findChildren(QLocalServer):  # as at a quit
+            if server.fullServerName() == name:
+                server.close()
+        self.assertIsNone(control.send('ping', name))
 
 
 class CommandLineTests(unittest.TestCase):
