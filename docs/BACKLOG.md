@@ -170,6 +170,22 @@ Each one's details are in its changelog entry.
   King of the Hill or Sumo; a track without sector lines (3 even bars); joining as a driver after spectating;
   a race leader banner for a pass undone or at the start (none).
 
+## 15. Later, agreed 2026-12-08 (the user: "we can do later")
+- **Replays found late after a fresh TSU start**: with no event in TSU's log yet ("not known"), searches slow to one
+  a minute, and an opened recording (`recording_opened`) only brings a search on while the log says no event runs.
+  Planned: the replay search's waits and the opened-recording check in the "not known" state too, the wait capped
+  at about 20 s (else: only the cap; or a search-now shortcut).
+- **The Cockpit dial with its box** (a player): `hud.ring_box` sizes the ring by the text size only, so a larger box
+  is empty room and a smaller one shrinks the dial while the pedal bars keep the box's edges. Scale the ring, its
+  text and the pedal bars with the box, both ways, round and centred.
+- **The Penalties box in each style** (a player: the same orange box in every style): Broadcast a dark slab with an
+  orange PENALTY block and the seconds big at the right, Cockpit a rounded panel with an orange edge and a countdown
+  ring, Classic as now; all with a bar draining as the penalty runs out (its first seconds kept as it begins). JUMP
+  START the same.
+- **Choosing TurboHUD's keys** (asked about Ctrl+Shift+S): the shortcuts are fixed per system (Windows, Carbon on
+  the Mac, X11 and Hyprland on Linux). A key picker in the settings for each, kept in the settings; on Hyprland only
+  with the owner's OK (AGENTS.md). Until then a key tool can run `TurboHUD --standings`, `--director`, `--preset N`.
+
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.
 - **The overtaking row sliding into place** (a player, 2026-12-07, beside the arrows built then): the row
