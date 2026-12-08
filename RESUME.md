@@ -111,6 +111,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Tire wear clockwise** (`fix/cockpit-dot-clockwise`): with Tire wear on, the worn part of the Cockpit's dots and
+  the rings grows clockwise from the top as the race goes on.
 - **A preset keeps its style** (`fix/preset-hud-style`): save a preset with the Global style on Broadcast (and a
   section on Cockpit), switch the Global style, load the preset: Broadcast back, the Cockpit section too. A preset
   saved before this leaves the style as it is until saved again.

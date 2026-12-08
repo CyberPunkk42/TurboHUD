@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-08: Tire wear goes round clockwise (`fix/cockpit-dot-clockwise`, reported by the user: the Cockpit's tire
+  pie in the Standings went counter-clockwise). The lit part ran from 12 o'clock clockwise, so as tires wore its end
+  went back counter-clockwise. Now the worn part grows from 12 o'clock clockwise, as a clock's hand, in the Cockpit's
+  dot and the other styles' rings alike (`painter._tyre_span`). Test: a quarter worn is the ring's top right, in
+  Classic, Broadcast and Cockpit; fails on the old drawing. Not yet seen in a race.
 - 2026-12-08: A preset keeps the global HUD style (`fix/preset-hud-style`, reported by the user: a Recording preset
   saved all in Broadcast, or some sections in it, came back in another style). Each section's own style was kept,
   but not the global one that the sections on global follow. `Settings.preset_styles` (number -> style) is saved
