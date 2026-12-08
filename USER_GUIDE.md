@@ -948,7 +948,15 @@ the colour choices, which are only here.
   happen), it goes there at once (after at least 4 seconds on the shot shown) and stays by the same rules. With no battle
   it goes through the field from the top class down (with **Car classes**: the prototypes from their leader to
   their last car, then the GT cars; in one class, from the leader to the last car), 20 seconds on each, and round
-  again, passing by a car shown in the last minute. A pace or safety car is never shown. TSU can only go
+  again, passing by a car shown in the last minute. A pace or safety car is never shown.
+
+  At the finish: from about 30 seconds before the leader crosses the line, a battle on screen stays for as
+  long as its fight lasts (no 45-second limit then), else it goes to the battle of the highest place, and
+  with no battle at all to the leader. From about 7 seconds out it goes to the leader, whatever else is
+  happening. Once the leader is over the line it stays on them about 1.6 seconds, then goes to a battle,
+  wherever it is; with none, to a car that is about 7 seconds or less from its own finish (the nearest),
+  until it is in, then the next. The seconds come from each car's last lap; in a timed race, the lap in which
+  the time runs out is the last. TSU can only go
   to the next or previous car, so a longer move passes the cars in between: TurboHUD fades its own
   black screen in over the game for a moment, makes the move behind it and fades out on the new
   car, like a cut on TV (the HUD stays on top). One car on is a plain switch (if it lands on the

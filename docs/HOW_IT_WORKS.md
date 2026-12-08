@@ -580,7 +580,13 @@ with none, the round of the field from the top class down, 20 s each. A battle s
 fight `BATTLE_OVER` seconds, after `BATTLE_MOST` (45 s) whatever, or once the shot car's new place has held
 `POSITION_HELD` seconds (`_battle_end`); a battle whose shot ended is not chosen again for `RECENT` seconds. A hot
 battle (`Battles.tightest` at most `HOT_GAP`, 0.1 s) takes the camera from any other shot that lasted `HOT_LEAST`
-(`_hot_battles`), not from another hot one (the user, 2026-12-07). A move of `COVER_FROM` cars or more is made behind a black cover (`AutoDirector.cover`, drawn by
+(`_hot_battles`), not from another hot one (the user, 2026-12-07). At the finish (`_finish`, the user,
+2026-12-08), by the leader's seconds to the line (`race.seconds_to_finish`: from the checkpoint passed last, as long
+as it took from it to the line on the lap before, `seconds_to_line`; the laps left by the lap or time limit; once a
+car is in, every other at its next crossing): from `FINISH_WATCH` (30 s) a battle shown stays while it fights, else
+the highest battle, else the leader; from `FINISH_LEADER` (7 s) the leader; over the line `FINISH_HOLD` (1.6 s) on
+them, then a battle, else the car nearest its finish within `FINISH_NEAR` (7 s) until it is in. The leader is the
+first car in `race.ranked` order that is no pace or safety car. A move of `COVER_FROM` cars or more is made behind a black cover (`AutoDirector.cover`, drawn by
 `overlay.window.CoverWindow` below the sections, faded in over `FADE` before the presses and out once the car
 is reached, at most `COVER_MOST`), as TSU shows every car it passes. Down and Up go one place down and up
 the race order in TSU, so it presses towards the target by the race order, the way chosen once per target and

@@ -111,6 +111,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **The director at the finish** (`feature/director-finish`): a replay's last lap with the Auto director on: from about
+  30 s before the leader's finish a battle (kept) or the leader, from 7 s the leader, 1.6 s on the winner, then a
+  battle or the cars about to finish (the log's `auto director: to ... (the finish: ...)`); a timed race too.
 - **Tire letter centred** (`fix/tyre-letter-centre`): the Standings' compound letters (M and the others) in the
   middle of their rings, the same room either side.
 - **Classes apart in the Standings** (`fix/class-gap`, the box's height `fix/class-gap-fit`): in a multi-class replay

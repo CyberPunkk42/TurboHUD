@@ -4357,6 +4357,56 @@ def player_current_lap(player, clock):
     return clock - start
 
 
+def seconds_to_line(player, clock):
+    """Seconds until `player` next crosses the start and finish line at race `clock` (0.1 ms), or None (finished,
+    or no lap to go by): from the checkpoint it passed last, as long as it took from that checkpoint to the line on
+    its lap before; without one, its lap start and its last lap's time."""
+    laps = player.checkpoints
+    if player.finished or not laps or not laps[-1] or laps[-1][0] == NO_CHECKPOINT:
+        return None
+    current = laps[-1]
+    last = max(index for index, passed in enumerate(current) if passed != NO_CHECKPOINT)
+    if len(laps) >= 2 and last > 0:
+        before = laps[-2]
+        if last < len(before) and before[last] != NO_CHECKPOINT and current[0] > before[last]:
+            return max(current[last] + (current[0] - before[last]) - clock, 0) / UNITS_PER_SECOND
+    times = player_lap_times(player)
+    if not times:
+        return None
+    return max(current[0] + times[-1] - clock, 0) / UNITS_PER_SECOND
+
+
+def seconds_to_finish(state, player):
+    """Seconds until `player` finishes the race (the auto director's finish, core.director), or None where not
+    known: 0 once finished. Once a car has finished, every other finishes at its next crossing of the line (TSU's
+    rule); before, the laps left by the lap limit, and by the time limit, where the lap in which time runs out is the
+    last (as laps_to_go); the sooner. None in a race with neither."""
+    if player.finished:
+        return 0.0
+    to_line = seconds_to_line(player, state.clock)
+    if to_line is None:
+        return None
+    if any(other.finished for other in state.players):
+        return to_line
+    times = player_lap_times(player)
+    lap = times[-1] / UNITS_PER_SECOND if times else None
+    options = []
+    if state.laps_to_finish:
+        after = state.laps_to_finish - player.laps_completed - 1  # whole laps after the one it is on
+        if after <= 0:
+            options.append(to_line)
+        elif lap:
+            options.append(to_line + after * lap)
+    if state.time_limit > 0:
+        now, limit = state.clock / UNITS_PER_SECOND, state.time_limit / UNITS_PER_SECOND
+        crossing = now + to_line
+        if crossing >= limit:
+            options.append(to_line)  # time runs out on this lap: its end is the finish
+        elif lap:
+            options.append(to_line + math.ceil((limit - crossing) / lap) * lap)
+    return min(options) if options else None
+
+
 # Shortcut penalties (asked for by the user on 2026-11-11): TSU slows a car that took a
 # shortcut its track defines for some seconds; TurboHUD shows the player's own as an orange box
 # counting down, and every driver's as CUT in the lap times.

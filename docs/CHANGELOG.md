@@ -6,6 +6,19 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-08: The auto director at the finish (`feature/director-finish`, asked for by the user: the camera with the
+  leader once they are about 30 s from the finish unless there is a battle, a battle kept until the leader is 7 s
+  away, 1.6 s on the leader over the line, then a battle; and "any other incoming car that is then about 7s away from
+  finishing" shown where there is no battle). `race.seconds_to_finish` (and `seconds_to_line`): from the checkpoint
+  a car passed last, as long as it took from there to the line on its lap before (else its lap start and last lap);
+  the laps left by the lap limit, and by the time limit (the lap in which time runs out the last); once a car is in,
+  every other at its next crossing. The director's `_finish`: from `FINISH_WATCH` (30 s) a battle shown stays while
+  its fight lasts (its 45 s and a pass no end then), else the highest battle, else the leader; from `FINISH_LEADER`
+  (7 s) the leader; over the line `FINISH_HOLD` (1.6 s) on them, then a battle not ended in the last minute, else
+  the car nearest its finish within `FINISH_NEAR` (7 s), until it is in. The leader: the first in race order that
+  is no pace or safety car. Guides, `HOW_IT_WORKS`. Tests: the seconds to the finish (lap and time limits, after the
+  winner, none), the leader from 30 s, a battle kept until 7 s, the winner then a battle, the incoming cars one
+  after another, a pace car no leader; each failing without `_finish`. Not yet seen in TSU.
 - 2026-12-08: The tire compound's letter in its ring's middle (`fix/tyre-letter-centre`, reported by the user with a
   close-up of the Standings: the M left of the middle). Measured there: a ring 20 px wide, the M 7 px, 6 px of room
   left and 7 right in every row. The ring was centred where the letter should be, the letter then drawn on whole

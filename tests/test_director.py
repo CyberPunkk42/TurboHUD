@@ -654,6 +654,152 @@ class WindowsTest(unittest.TestCase):
         self.assertEqual(sent, [0x2A, 0x06, 0x06, 0x2A])
 
 
+LAP = 60.0  # seconds a lap, in the finish tests' race
+LINES = 4  # checkpoints a lap, the start line the first
+LAPS = 3
+
+
+def car(name, behind, clock, laps=LAPS):
+    """A car `behind` seconds after the leader at every line, at race `clock` (seconds): its checkpoints as TSU's,
+    per lap from its start line (0.1 ms), and finished once it is over the line after `laps` laps."""
+    units = d.UNITS_PER_SECOND
+    checkpoints = []
+    for lap in range(laps + 1):
+        passed = [
+            round((behind + lap * LAP + line * LAP / LINES) * units)
+            for line in range(LINES if lap < laps else 1)
+            if behind + lap * LAP + line * LAP / LINES <= clock
+        ]
+        if not passed:
+            break
+        checkpoints.append(tuple(passed))
+    finished = len(checkpoints) > laps
+    return SimpleNamespace(
+        name=name,
+        finished=finished,
+        checkpoints=tuple(checkpoints),
+        laps_completed=len(checkpoints) - 1,
+        passed=tuple(itertools.chain.from_iterable(checkpoints)),
+        position=None,
+        finish_time=checkpoints[laps][0] if finished else None,
+    )
+
+
+def race_state(clock, followed, behind, laps=LAPS, time_limit=0):
+    """The finish tests' race at `clock` seconds, the camera on `followed`; `behind`: {name: seconds behind}."""
+    return SimpleNamespace(
+        spectating=True,
+        replay=False,
+        followed=followed,
+        native_hud=False,
+        paused=False,
+        replay_controls=None,
+        hotlapping=False,
+        on_a_track=True,
+        gates=(),
+        clock=round(clock * d.UNITS_PER_SECOND),
+        laps_to_finish=laps,
+        time_limit=round(time_limit * d.UNITS_PER_SECOND),
+        players=tuple(
+            car(name, gap, clock, laps or 10 * LAPS) for name, gap in behind.items()
+        ),  # timed: laps on
+    )
+
+
+BEHIND = {
+    'Alpha': 0.0,
+    'Bravo': 3.0,
+    'Charlie': 10.0,
+    'Delta': 10.5,
+    'Echo': 30.0,
+}  # seconds behind the leader
+
+
+class FinishTest(unittest.TestCase):
+    """The camera at the finish (the user, 2026-12-08): from 30 s before the leader's finish the leader or a battle,
+    from 7 s the leader, 1.6 s on the winner over the line, then a battle, else a car about to finish."""
+
+    def setUp(self):
+        self.behind = dict(BEHIND)
+        self.tsu = FakeTsu()
+        self.director = AutoDirector(self.tsu.press, lambda: self.tsu.front)
+
+    def run_race(self, start, end, held=(), near=(), step=0.1):
+        for i in range(int((end - start) / step) + 1):
+            clock = start + i * step
+            state = race_state(clock, self.tsu.on, self.behind)
+            order = tuple(p.name for p in state.players if not p.finished)  # finished cars: past TSU's keys
+            self.director.update(True, state, FakeBattles(order=order, held=held, near=near), clock)
+
+    def test_the_time_to_the_finish(self):
+        from turbohud.core.race import seconds_to_finish, seconds_to_line
+
+        state = race_state(150.0, 'Alpha', self.behind)
+        alpha, bravo = state.players[0], state.players[1]
+        self.assertAlmostEqual(
+            seconds_to_line(alpha, state.clock), 30.0
+        )  # its last lap from 45 s on: 15 s a line
+        self.assertAlmostEqual(seconds_to_finish(state, alpha), 30.0)  # on its last lap
+        self.assertAlmostEqual(seconds_to_finish(state, bravo), 33.0)
+        early = race_state(70.0, 'Alpha', self.behind)
+        self.assertAlmostEqual(
+            seconds_to_finish(early, early.players[0]), 110.0
+        )  # this lap's rest and one more
+        timed = race_state(70.0, 'Alpha', self.behind, laps=0, time_limit=100.0)
+        self.assertAlmostEqual(
+            seconds_to_finish(timed, timed.players[0]), 50.0
+        )  # time runs out in lap 2: its end
+        timed = race_state(30.0, 'Alpha', self.behind, laps=0, time_limit=100.0)
+        self.assertIsNone(seconds_to_finish(timed, timed.players[0]))  # no lap done: no pace to go by
+        over = race_state(181.0, 'Alpha', self.behind)
+        self.assertEqual(seconds_to_finish(over, over.players[0]), 0.0)
+        self.assertAlmostEqual(
+            seconds_to_finish(over, over.players[2]), 9.0
+        )  # the winner in: its next crossing
+        self.assertIsNone(
+            seconds_to_finish(race_state(150.0, 'Alpha', self.behind, laps=0), alpha)
+        )  # no limit
+
+    def test_the_leader_from_30_s_out_without_a_battle(self):
+        self.run_race(100.0, 149.0)  # the round of the field: on another car by now
+        self.assertNotEqual(self.tsu.on, 'Alpha')
+        self.run_race(149.1, 152.0)  # the leader 30 s from the finish: there at once, its least not waited
+        self.assertEqual(self.tsu.on, 'Alpha')
+        self.run_race(152.1, 175.0)
+        self.assertEqual(self.tsu.on, 'Alpha')  # stays
+
+    def test_a_battle_from_30_s_out_until_7_s(self):
+        held, near = [(3, ('Charlie', 'Delta'))], {'Delta', 'Charlie'}
+        self.run_race(140.0, 172.5, held, near)
+        self.assertEqual(self.tsu.on, 'Delta')  # the battle, past the 45 s it may last otherwise
+        self.run_race(172.6, 175.0, held, near)
+        self.assertEqual(self.tsu.on, 'Alpha')  # the leader 7 s from the finish, whatever else
+
+    def test_on_the_winner_a_moment_then_a_battle(self):
+        held, near = [(3, ('Charlie', 'Delta'))], {'Delta', 'Charlie'}
+        self.run_race(170.0, 181.4, held, near)
+        self.assertEqual(self.tsu.on, 'Alpha')  # over the line at 180: on them still
+        self.run_race(181.5, 184.0, held, near)
+        self.assertEqual(self.tsu.on, 'Delta')  # then the battle
+
+    def test_after_the_winner_the_cars_about_to_finish(self):
+        self.run_race(170.0, 181.4)
+        self.assertEqual(self.tsu.on, 'Alpha')
+        self.run_race(181.5, 182.5)
+        self.assertEqual(self.tsu.on, 'Bravo')  # in at 183
+        self.run_race(182.6, 186.0)
+        self.assertEqual(self.tsu.on, 'Charlie')  # in at 190, then 7 s or less away
+        self.run_race(186.1, 189.9)
+        self.assertEqual(self.tsu.on, 'Charlie')  # until it is in
+
+    def test_a_pace_car_is_no_leader(self):
+        self.behind = {'PACECAR 1': -5.0, **self.behind}
+        self.tsu.order = ['PACECAR 1', *CARS]
+        self.run_race(100.0, 149.0)
+        self.run_race(149.1, 152.0)
+        self.assertEqual(self.tsu.on, 'Alpha')  # the race's leader, not the pace car ahead of it
+
+
 if __name__ == '__main__':
     unittest.main()
 

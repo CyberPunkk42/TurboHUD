@@ -51,6 +51,12 @@ the camera goes to another car only once it has taken the group's front and held
 
 A pace or safety car is never shown (the replay's PACECAR 1 was taken for P1).
 
+At the finish (the user, 2026-12-08; _finish), by the leader's seconds to the line (race.seconds_to_finish): from
+FINISH_WATCH the battle shown stays while its fight lasts (BATTLE_MOST and a pass no end then), else the battle of
+the highest place, else the leader; from FINISH_LEADER the leader, whatever else. Over the line, FINISH_HOLD seconds
+on them, then a battle, wherever it is; with none, the car nearest its own finish within FINISH_NEAR, until it is in
+(finished cars are out of TSU's next and previous, so the camera can only stay on one, not go to it).
+
 As it begins in an event or a replay it presses Shift+5 once (CAMERA_KEY), TSU's camera the user wants for it
 (2026-12-07); a camera chosen by hand after that is left as it is.
 
@@ -62,6 +68,7 @@ import logging
 import re
 
 from turbohud.core.class_registry import CLASS_TAGS
+from turbohud.core.race import UNITS_PER_SECOND, ranked, seconds_to_finish
 
 log = logging.getLogger(__name__)
 
@@ -90,6 +97,14 @@ BAR_CLICK_GAP = 2.0  # seconds between clicks on TSU's replay control bar: it re
 REPLAY_KEY_PAIRS = KEY_PAIRS  # never Right in a replay: it fast-forwards it while TSU's replay controls show
 CAMERA_KEY = 'shift+5'  # TSU's camera for the director, pressed once as it begins (the user, 2026-12-07)
 KEY_RETRY = 5.0  # seconds before the keys are tried again where they did not turn the camera
+# The finish (the user, 2026-12-08), by the leader's seconds to the line (race.seconds_to_finish): from FINISH_WATCH
+# a battle shown stays while its fight lasts, else the highest battle, else the leader; from FINISH_LEADER the
+# leader, whatever else; once over the line, FINISH_HOLD seconds on them, then a battle, else a car FINISH_NEAR or
+# less from its own finish, the nearest, until it is in.
+FINISH_WATCH = 30.0
+FINISH_LEADER = 7.0
+FINISH_HOLD = 1.6
+FINISH_NEAR = 7.0
 
 
 class AutoDirector:
@@ -202,7 +217,7 @@ class AutoDirector:
             # Not sent (on the Mac, no Accessibility permission yet): again in a moment.
             self._camera_set, self._camera_retry_at = False, now + KEY_RETRY
             log.info('auto director: %s could not be pressed: again in %d s', CAMERA_KEY, KEY_RETRY)
-        self._choose(followed, battles, now)
+        self._choose(followed, battles, now, state)
         if self._target is None or followed is None or followed == self._target[0]:
             return None
         if self._pressed is not None:
@@ -323,9 +338,9 @@ class AutoDirector:
     def _tried(self):
         return ', '.join(pair[0] for pair in self.keys)
 
-    def _choose(self, followed, battles, now):
-        """Set the target: the battle shown while it lasts, else the battle of the highest place, else the next
-        car of the round, from the top class down."""
+    def _choose(self, followed, battles, now, state=None):
+        """Set the target: near and at the finish, as _finish says; else the battle shown while it lasts, else the
+        battle of the highest place, else the next car of the round, from the top class down."""
         if self._target is not None and self._shot_since is None:
             if followed == self._target[0]:
                 self._shot_since = now  # there already, or got there
@@ -350,6 +365,8 @@ class AutoDirector:
         ]
         order = self._order = tuple(battles.order) if battles is not None else ()
         current_battle = self._target is not None and self._target[1].startswith('battle')
+        if self._finish(state, held, battles, classes, late, on_it, current_battle, now):
+            return
         if current_battle and on_it and self._group_front(held, now):
             return
         hot = self._hot_battles(held, battles)
@@ -403,6 +420,78 @@ class AutoDirector:
         name = line[index % len(line)]
         group = classes.get(name)
         self._set((name, f'P{order.index(name) + 1}, {group + ", " if group else ""}no battle'))
+
+    def _finish(self, state, held, battles, classes, late, on_it, current_battle, now):
+        """Near and at the finish (FINISH_WATCH and the rest): set or keep the target and return True, or False to
+        leave it to the usual rules. The leader is the first car in race order that is not a pace or safety car."""
+        if state is None or getattr(state, 'hotlapping', False) or not getattr(state, 'on_a_track', True):
+            return False
+        players = getattr(state, 'players', None)
+        if not players:
+            return False
+        racing = [
+            p
+            for p in ranked(players, False, getattr(state, 'gates', ()))
+            if not self._not_shown(p.name, classes)
+        ]
+        if not racing:
+            return False
+        leader = racing[0]
+        if not leader.finished:
+            left = seconds_to_finish(state, leader)
+            if left is None or left > FINISH_WATCH:
+                return False
+            if left <= FINISH_LEADER:
+                self._to(leader.name, f'the finish: P1, {left:.0f} s to go')
+                return True
+            if current_battle and (not on_it or self._still_fighting(held, battles, now)):
+                return True  # the battle shown stays while its fight lasts, its longest and a pass no end now
+            if held:
+                place, names = min(held)  # the highest place, wherever it is
+                self._to(
+                    self._shot_car(names), f'battle for P{place}, the leader {left:.0f} s from the finish'
+                )
+                return True
+            self._to(leader.name, f'the finish: P1, {left:.0f} s to go, no battle')
+            return True
+        since = (state.clock - leader.finish_time) / UNITS_PER_SECOND
+        if since < 0:
+            return False  # a replay rewound past the finish: read afresh
+        if since < FINISH_HOLD:
+            return True  # a moment on the winner over the line (the camera stays where it is)
+        if current_battle:
+            return False  # its fight as usual
+        target = self._target[0] if self._target is not None else None
+        if self._target is not None and self._target[1].startswith('the finish: ') and target in self._order:
+            return (
+                True  # a car about to finish, until it is in (then out of the order: TSU's keys pass it by)
+            )
+        battles_now = [
+            (place, names)
+            for place, names in held
+            if now - self._ended.get(self._shot_car(names), -RECENT) >= RECENT
+        ]
+        if battles_now:
+            place, names = min(battles_now)
+            self._to(self._shot_car(names), f'battle for P{place}, after the finish')
+            return True
+        coming = []
+        for player in racing:
+            if player.finished or player.name not in self._order or player.name in late:
+                continue
+            left = seconds_to_finish(state, player)
+            if left is not None and left <= FINISH_NEAR:
+                coming.append((left, player.name))
+        if coming:
+            left, name = min(coming)
+            self._to(name, f'the finish: {left:.0f} s to go, no battle')
+            return True
+        return False
+
+    def _to(self, name, why):
+        """The target `name`, unless it already is (a shot is not begun again every frame)."""
+        if self._target is None or self._target[0] != name:
+            self._set((name, why))
 
     def _hot_battles(self, held, battles):
         """[(place, names, gap)] of the held battles whose cars are HOT_GAP seconds apart or closer, not the one shown."""
