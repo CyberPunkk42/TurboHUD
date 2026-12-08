@@ -46,6 +46,7 @@ from turbohud.core.hud import (
     blend,
     clock,
     gear_blend,
+    level_color,
     local_time_rows,
 )
 from turbohud.core.il2cpp import ARRAY_DATA, ARRAY_LENGTH, LIST_ITEMS, SIMPLE_TYPES, NotFound, ReadError
@@ -634,6 +635,10 @@ class PlayerState:
     # How much of its tires it has left, 0 to 1 (VehicleState.tireWear against its compound's limit, read once
     # a second); None without tire wear in the event or not read (asked for by a player on 2026-12-06).
     tires_left: float | None = None
+    # How much fuel it has left, 0 to 1 (VehicleState.fuelConsumption against the event's tank, read once a second, as
+    # TSU shows other cars' fuel over them); None without fuel in the event or not read (asked for by the user on
+    # 2026-12-08: the Standings' Fuel column).
+    fuel_left: float | None = None
     # On a pit box, where TSU repairs, refuels and changes tires (CarStateUpdater.inPit; in_pit is the whole
     # pit area). Seen in a replay on the user's PC (2026-11-13): on while the car stood in its box being
     # serviced, off as it left, and off for a car stopped in the pit lane outside a box. None: not read.
@@ -2121,6 +2126,7 @@ class LapReader:
         checkpoints = self._checkpoint_times(stats, laps_completed)
         in_pit, position, velocity, forward, draft_drag = False, None, None, None, None
         forward_speed = wheel_grips = wheel_layers = spawns = compound = in_box = disabled = tires_left = None
+        fuel_left = None
         car = ''
         shortcut = jump_start = wrecked = False
         try:
@@ -2139,9 +2145,18 @@ class LapReader:
             slow = self._kept_slow.get(player)
             if self._full or local or slow is None:
                 slow = self._kept_slow[player] = self._slow_state(vehicle, updater)
-            area, wrecked, compound, spawns, jump_start, wheel_grips, wheel_layers, disabled, tires_left = (
-                slow
-            )
+            (
+                area,
+                wrecked,
+                compound,
+                spawns,
+                jump_start,
+                wheel_grips,
+                wheel_layers,
+                disabled,
+                tires_left,
+                fuel_left,
+            ) = slow
             in_pit = in_pit or area
             if updater is not None:
                 velocity, forward = (
@@ -2195,6 +2210,7 @@ class LapReader:
             in_box=in_box,
             disabled=disabled,
             tires_left=tires_left,
+            fuel_left=fuel_left,
         )
 
     def _read_compounds(self, updater):
@@ -2229,11 +2245,11 @@ class LapReader:
 
     def _slow_state(self, vehicle, updater):
         """(in the pit area, wrecked, tire compound, respawns, jump start, wheel grips, wheel
-        layers, disabled flags, tires left) of a car: what changes slowly, read once a second for the
-        other cars."""
+        layers, disabled flags, tires left, fuel left) of a car: what changes slowly, read once a second for
+        the other cars."""
         memory = self.il.memory
         area = wrecked = jump_start = False
-        compound = spawns = grips = layers = disabled = tires_left = None
+        compound = spawns = grips = layers = disabled = tires_left = fuel_left = None
         try:
             # The whole pit area, from its entrance to its exit, not only the pit box.
             state = self._ref('vehicle', vehicle, 'm_state')
@@ -2250,6 +2266,10 @@ class LapReader:
                 tires_left = self._tires_left(state, updater, compound, value >> COMPOUND_BITS)
             except (NotFound, ReadError):
                 pass
+            try:
+                fuel_left = self._fuel_left(state, updater)
+            except (NotFound, ReadError):
+                pass
             spawns = self._number('vstate', state, 'spawnCount')
             # Seen 2026-11-11 for half a second on the player's car at a start.
             jump_start = bool(memory.u8(state + self._offset('vstate', state, 'startPenaltyOn')))
@@ -2263,7 +2283,21 @@ class LapReader:
             pass
         if updater is not None:
             grips, layers = self._wheels(updater)[1:]
-        return area, wrecked, compound, spawns, jump_start, grips, layers, disabled, tires_left
+        return area, wrecked, compound, spawns, jump_start, grips, layers, disabled, tires_left, fuel_left
+
+    def _fuel_left(self, state, updater):
+        """How much fuel a car has left, 0 to 1: its VehicleState.fuelConsumption against the event's tank
+        (CarStateUpdater.m_fuelSettings' maxFuelConsumptionInEvent), as the player's own Fuel. None where the
+        event has no fuel (m_fuelEnabled) or it is not read."""
+        memory = self.il.memory
+        if updater is None or not memory.u8(updater + self._offset('updater', updater, 'm_fuelEnabled')):
+            return None
+        settings = self._ref('updater', updater, 'm_fuelSettings')
+        tank = memory.i32(settings + self._offset('fuel', settings, 'maxFuelConsumptionInEvent'))
+        if tank <= 0:
+            return None
+        used = memory.i32(state + self._offset('vstate', state, 'fuelConsumption'))
+        return min(max(1 - used / tank, 0.0), 1.0)
 
     def _tires_left(self, state, updater, compound, ticks):
         """How much of its tires a car has left, 0 to 1: its VehicleState.tireWear against its compound's
@@ -2809,29 +2843,33 @@ class StandingsRoom:
         return True
 
     def used(self, columns, clan_tags=True):
-        """The optional columns ('tag', 'overall') a view showing `columns` needs room for, as
+        """The optional columns ('tag', 'overall', 'fuel') a view showing `columns` needs room for, as
         lap_times_rows fills them: the overall place in a race with classes; the tag column with a
         driver in a class and the Class code column, or a driver of no class with a clan tag and
-        the clan tags shown."""
+        the clan tags shown; the fuel bars with the Fuel column in an event with fuel."""
         used = set()
         if 'classes' in self.facts and 'overall' in columns:
             used.add('overall')
         if ('classed' in self.facts and 'class' in columns) or ('tagged' in self.facts and clan_tags):
             used.add('tag')
+        if 'fuel' in self.facts and 'fuel' in columns:
+            used.add('fuel')
         return frozenset(used)
 
 
 def standings_facts(players, order, class_tags=()):
     """What the Standings' optional columns need to know of the drivers shown (StandingsRoom):
     'classes' in a race with classes, 'classed' with a driver shown in a class, 'tagged' with a
-    driver shown of no class who has a clan tag. Whatever the columns shown, so each view can
-    tell from them."""
+    driver shown of no class who has a clan tag, 'fuel' with a driver shown whose fuel is read. Whatever the
+    columns shown, so each view can tell from them."""
     order = list(ranked(players) if order is None else order)
     classes = car_classes(order, class_tags)
     facts = {'classes'} if classes else set()
     if classes:
         order, _places = by_class(order, classes)
     for _position, player in shown_players(players, MAX_LAP_TIME_ROWS, order):
+        if getattr(player, 'fuel_left', None) is not None:
+            facts.add('fuel')
         group = classes.get(id(player))
         if group is not None and group != OTHER_CLASS:
             facts.add('classed')
@@ -3858,12 +3896,7 @@ DRAFTED_FROM = 0.05  # a car behind drafting at least this strongly shows as dra
 DRAFTED_FROM_COLOR = '#5ec8ff'  # a car drafting the local player weakly: the draft's cyan
 DRAFTED_CLOSE_COLOR = '#ff3b3b'  # ... at full strength (right behind): red
 DRAFT_ANGLE_SPARE = 5  # degrees beyond the event's angle still taken as behind (positions lag a little)
-LEVEL_LOW = 0.15  # below this the level bar is red
-LEVEL_HALF = 0.35  # below this it is yellow
-
-
-def _level_color(left):
-    return 'behind' if left < LEVEL_LOW else 'lift' if left < LEVEL_HALF else 'ahead'
+_level_color = level_color  # hud.level_color: the level bars' and the Standings' fuel bars' colour
 
 
 def with_local_time(sections, snapshot, now_struct):
@@ -4797,6 +4830,7 @@ def lap_times_rows(
                 arrow_since=marks[player.name][1] if player.name in marks else 0.0,
                 **_tag_column(player, group, colors, clan_tags, show_class),
                 **_tyre_column(player, compounds, wet),
+                fuel_left=_fuel_column(player),
             )
         )
         if pit:
@@ -4863,6 +4897,13 @@ def _tyre_column(player, compounds, wet=False):
     return {'tyre': mark[0], 'tyre_color': mark[1], 'tyre_left': left}
 
 
+def _fuel_column(player):
+    """How much fuel `player` has left for the Standings' Fuel column (Row.fuel_left), in the tire rings'
+    steps; None without fuel in the event or not read."""
+    left = getattr(player, 'fuel_left', None)
+    return None if left is None else round(left * TYRE_LEFT_STEPS) / TYRE_LEFT_STEPS
+
+
 def _only_columns(row, columns):
     """`row` of the lap times without the columns not in `columns` (LAP_COLUMNS)."""
     changes = {}
@@ -4872,6 +4913,8 @@ def _only_columns(row, columns):
         changes['before'] = ''
     if 'tyre' not in columns:
         changes['tyre'] = ''
+    if 'fuel' not in columns and row.fuel_left is not None:
+        changes['fuel_left'] = None
     if 'gap' not in columns:
         changes['lead'] = ''
     best, current = 'best' in columns, 'current' in columns
@@ -4895,6 +4938,8 @@ def standings_section(section, columns=LAP_COLUMNS, clan_tags=True, classes=True
         drop['overall'] = ''
     if (not clan_tags and not (classes and 'class' in columns)) or (used is not None and 'tag' not in used):
         drop['tag'] = ''
+    if used is not None and 'fuel' not in used:
+        drop['fuel_left'] = None
     samples = tuple(
         tuple(
             dataclasses.replace(_only_columns(_sample_fastest(row, columns), columns), **drop)

@@ -76,6 +76,14 @@ LAP_COLUMN_OPTIONS = (
         ),
     ),
     (
+        'fuel',
+        'Fuel',
+        (
+            "Each driver's fuel left, a bar beside the tire that empties as TSU's own over the cars;"
+            ' green, then yellow and red when low. Only in events with fuel'
+        ),
+    ),
+    (
         'gap',
         'Gap',
         (

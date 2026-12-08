@@ -29,6 +29,7 @@ from turbohud.core.hud import (
     CAP_SHARE,
     COLUMN_GAP,
     FLAG_WIDTH,
+    FUEL_WIDTH,
     GAUGE_STROKE,
     LAP_LABEL,
     LEADER_BADGE,
@@ -39,8 +40,10 @@ from turbohud.core.hud import (
     first_column,
     fitted_name,
     forget_measures,
+    fuel_room,
     gear_blend,
     lead_right,
+    level_color,
     middle_right,
     overall_right,
     rule_height,
@@ -1011,6 +1014,32 @@ def draw_tyre(painter, right, line, outline):
     outlined_text(painter, x, y, line.tyre, letter, color, outline)
 
 
+FUEL_EDGE = (0, 0, 0, 150)  # round a fuel bar, so it reads on any background
+
+
+def draw_fuel(painter, right, line, colors):
+    """A car's fuel left (Line.fuel_left) as a thin bar standing at the tire column's end `right`, as tall as
+    the ring and centred on it, lit from the bottom as far as the fuel goes, as TSU's own bar over the cars
+    empties; green, then yellow and red when low (hud.level_color), the empty part faint."""
+    size = line.size
+    width = max(2.0, FUEL_WIDTH * size)
+    height = (TYRE_WIDTH - TYRE_RING / 2) * size
+    middle = line.baseline - cap_height(size) / 2
+    box = QRectF(right - width, middle - height / 2, width, height)
+    left = min(max(line.fuel_left, 0.0), 1.0)
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setPen(QPen(QColor(*FUEL_EDGE), 1))
+    painter.setBrush(QColor(*TYRE_WORN))
+    painter.drawRect(box)
+    if left > 0:
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(colors[level_color(left)])
+        lit = box.height() * left
+        painter.drawRect(QRectF(box.x(), box.bottom() - lit, box.width(), lit))
+    painter.restore()
+
+
 def _line_text(painter, x, line, colour, outline):
     """A line's text from `x`; a Standings row with an arrow (Line.arrow) has its position number turning
     over to the arrow and back in the number's own room (turned_position), the rest of the text as it is."""
@@ -1177,8 +1206,10 @@ def draw_hud(painter, lines, theme, scale=None, left=0, width=None, centre=False
                 _pick(colors, line.middle_color),
                 outline,
             )
-        if line.tyre and tyre_end is not None:
-            draw_tyre(painter, tyre_end, line, outline)
+        if line.tyre and tyre_end is not None:  # the ring before the fuel bars, where they show
+            draw_tyre(painter, tyre_end - fuel_room(placed), line, outline)
+        if line.fuel_left is not None and tyre_end is not None:
+            draw_fuel(painter, tyre_end, line, colors)
         if line.lead and lead_end is not None:  # the gap to the leader, in its own colour or the row's
             outlined_text(
                 painter,

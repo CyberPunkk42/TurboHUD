@@ -6,6 +6,16 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-08: Each driver's fuel in the Standings (`feature/standings-fuel`, asked for by the user: as TSU shows it
+  over the cars with Tab, a bar, no numbers, in the tire column). A new Standings column, **Fuel**, off at first
+  (`settings.OFF_AT_FIRST`: also for settings files from before, which otherwise show a new column): a thin upright
+  bar just after the tire ring, the tire column wider by its room (`hud.fuel_room`), lit from the bottom in the
+  level colours (`hud.level_color`, moved from race: green, yellow under 35 %, red under 15 %), in 2.5 % steps.
+  The reader adds each car's `VehicleState.fuelConsumption` against its `m_fuelSettings` tank to the once-a-second
+  slow read (`PlayerState.fuel_left`; None without fuel in the event). No room for it in an event without fuel
+  (`StandingsRoom`'s 'fuel' fact); move mode's race shows it. Tests: the reader, the rows (in steps, only with the
+  column, not in Nearby cars), the column's width, its room, the bar's drawing and colours, the column's default.
+  Not yet seen over TSU: whether other cars' fuel is filled in online is not known.
 - 2026-12-08: Tire wear goes round clockwise (`fix/cockpit-dot-clockwise`, reported by the user: the Cockpit's tire
   pie in the Standings went counter-clockwise). The lit part ran from 12 o'clock clockwise, so as tires wore its end
   went back counter-clockwise. Now the worn part grows from 12 o'clock clockwise, as a clock's hand, in the Cockpit's
