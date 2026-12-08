@@ -111,6 +111,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Standings drawing time** (`chore/standings-draw-speed`): in a race of 20, the log's "drawing by section"
+  should show laptimes about a quarter lower than the 7.5-9.5 ms of 2026-12-08, the Standings looking the same.
 - **Standings box after move mode on the grid** (`fix/preview-standings-room`): open move mode before a race of one
   car starts, close it; in the race the Standings' box ends with its panel (no room for an overall place).
 - **Fuel in the Standings** (`feature/standings-fuel`): tick Settings > Standings > Columns > Fuel; in a race with

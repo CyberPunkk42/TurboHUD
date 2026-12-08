@@ -6,6 +6,17 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-08: The Standings draw about a quarter faster (`chore/standings-draw-speed`, asked for by the user: its log
+  showed the Standings taking 7.5-9.5 ms of each frame in an AI race). Profiled in Cockpit at the user's size
+  (880 x 1040, text size 20, 21 rows): its rows were laid out five times a frame and its samples twice, the sample
+  lines re-made each time a race has no classes, the fuel room worked out for every row, and the large rounded
+  panel antialiased afresh each frame. Now a frame's rows are laid out once (`SectionWindow._lines`), the samples
+  once while the section and text size stay (`_reserve`, `hud.unused_dropped`), the fuel room once a frame, and
+  the panel drawn once per size and kept as an image (`window.panel_image`, at the painter's own scaling). The
+  window then took 4.1 ms a frame with gaps changing (5.5 before) and 3.3 ms with the same rows (4.4); drawn
+  with main's code and this one, the Standings are the same to the pixel in all four styles at 100, 150 and
+  200 % scaling. Tests: the rows laid out once and anew for new rows, the samples kept, the dropped samples kept
+  and right, the kept panel the same as the panel drawn directly at three scalings. Not yet measured in a race.
 - 2026-12-08: The Standings' box no longer keeps the preview race's room (`fix/preview-standings-room`, reported by
   the user with a screenshot of an AI race in Cockpit after turning Fuel on: the box about 35 px wider than its
   panel). Move mode on the grid, before a race has rows, shows the made-up preview race, which has classes; its

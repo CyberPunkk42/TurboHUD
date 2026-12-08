@@ -424,8 +424,20 @@ def unused_dropped(lines, reserve):
     or no tags, so their room goes to the box's right edge rather than between the names and
     the laps (asked for by the user on 2026-11-15). The other columns keep their room for their
     widest text (L99, PIT, CUT, JUMP, DNF), so a pit stop or a penalty moves nothing."""
-    drop = {name: '' for name in ('overall', 'tag') if not any(getattr(line, name) for line in lines)}
-    return [replace(line, **drop) for line in reserve] if drop else list(reserve)
+    drop = tuple(name for name in ('overall', 'tag') if not any(getattr(line, name) for line in lines))
+    if not drop:
+        return list(reserve)
+    kept = _dropped_kept[0]
+    if kept is not None and kept[0] is reserve and kept[1] == drop:
+        return list(kept[2])  # the same reserve (SectionWindow._reserve keeps it): made once, not each frame
+    made = [replace(line, **dict.fromkeys(drop, '')) for line in reserve]
+    _dropped_kept[0] = (reserve, drop, made)
+    return list(made)
+
+
+_dropped_kept = [
+    None
+]  # (reserve, the columns dropped, the reserve without them): unused_dropped's last answer
 
 
 def first_column(lines, measure, middle_end, tyre_end, before_end, tag_start, overall_end):

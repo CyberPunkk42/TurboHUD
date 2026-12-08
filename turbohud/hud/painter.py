@@ -1141,7 +1141,7 @@ def draw_hud(painter, lines, theme, scale=None, left=0, width=None, centre=False
     outline = _rgba(theme.outline_color)
     margin = round(MARGIN * (theme.scale if scale is None else scale))
     x = left + margin
-    middle_end = before_end = tag_start = tyre_end = overall_end = lead_end = None
+    middle_end = before_end = tag_start = tyre_end = overall_end = lead_end = ring_end = None
     if width is not None:
         # With digits as zeros, so that the columns stay put as a timer runs.
         def steady_advance(text, size):
@@ -1161,6 +1161,7 @@ def draw_hud(painter, lines, theme, scale=None, left=0, width=None, centre=False
         columns_start = first_column(
             placed, steady_advance, middle_end, tyre_end, before_end, tag_start, overall_end
         )
+        ring_end = tyre_end - fuel_room(placed) if tyre_end is not None else None  # the fuel bars after it
     else:
         columns_start = None
     for line in lines:
@@ -1206,8 +1207,8 @@ def draw_hud(painter, lines, theme, scale=None, left=0, width=None, centre=False
                 _pick(colors, line.middle_color),
                 outline,
             )
-        if line.tyre and tyre_end is not None:  # the ring before the fuel bars, where they show
-            draw_tyre(painter, tyre_end - fuel_room(placed), line, outline)
+        if line.tyre and ring_end is not None:
+            draw_tyre(painter, ring_end, line, outline)
         if line.fuel_left is not None and tyre_end is not None:
             draw_fuel(painter, tyre_end, line, colors)
         if line.lead and lead_end is not None:  # the gap to the leader, in its own colour or the row's
