@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-08: The Standings' box no longer keeps the preview race's room (`fix/preview-standings-room`, reported by
+  the user with a screenshot of an AI race in Cockpit after turning Fuel on: the box about 35 px wider than its
+  panel). Move mode on the grid, before a race has rows, shows the made-up preview race, which has classes; its
+  facts went into the event's `StandingsRoom`, which only grows within an event, so the room for the overall place
+  stayed for the whole race, and the Fuel column's refit showed it (the log: "standings: room for overall, tag" in a
+  race of one car). The preview's facts are now taken as made up (`StandingsRoom.seen(made_up=True)`): they fit
+  the box while it shows, and the next real read sets the room afresh. Test: the preview's classes, then the race's
+  drivers: the room is the race's again. The fuel bars themselves cost 0.24 ms a frame for 20 rows (measured).
 - 2026-12-08: Each driver's fuel in the Standings (`feature/standings-fuel`, asked for by the user: as TSU shows it
   over the cars with Tab, a bar, no numbers, in the tire column). A new Standings column, **Fuel**, off at first
   (`settings.OFF_AT_FIRST`: also for settings files from before, which otherwise show a new column): a thin upright

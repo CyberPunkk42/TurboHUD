@@ -234,6 +234,18 @@ class StandingsRoomTests(unittest.TestCase):
         self.assertEqual(room.used(self.FULL), {'tag', 'overall'})
         self.assertEqual(room.used(self.NARROW), frozenset())
 
+    def test_the_preview_races_facts_do_not_stay_for_the_race(self):
+        # Reported by the user on 2026-12-08: move mode on the grid showed the preview race, whose classes left
+        # room for the overall place in an AI race without classes, the box wider than its panel.
+        room = race.StandingsRoom()
+        room.seen(frozenset({'tagged'}))  # the race's drivers
+        self.assertTrue(room.seen(frozenset({'tagged', 'classes', 'classed'}), made_up=True))  # move mode
+        self.assertEqual(room.used(self.FULL), {'tag', 'overall'})  # the preview fits its box
+        self.assertFalse(room.seen(frozenset({'tagged', 'classes', 'classed'}), made_up=True))  # each frame
+        self.assertTrue(room.seen(frozenset({'tagged'})))  # the race again: its own room, narrower
+        self.assertEqual(room.used(self.FULL), {'tag'})
+        self.assertFalse(room.seen(frozenset()))  # and from now on, within the event, only wider
+
     def test_a_new_event_waits_for_its_drivers_then_fits_once(self):
         room = race.StandingsRoom()
         room.seen(frozenset({'tagged', 'classes'}))
