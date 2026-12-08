@@ -225,6 +225,8 @@ LEVEL_SAMPLE = (0.7, 'ahead')  # a level bar in move mode, to place the section
 STEER_SAMPLE = 0.35  # the steering bar in move mode: a little to the right
 SECTORS_SAMPLE = Sectors(('#c77dff', '#5ee07a', None))  # the sector bars in move mode
 REVS_SAMPLE = Sectors(rev_lights(0.75))  # the gear's rev lights in move mode
+# The Cockpit dial a little smaller, this many times at most, where rounding puts it over its box.
+DIAL_FIT_STEP, DIAL_FIT_STEPS = 0.98, 10
 PANEL_LINES_WIDTH = 50  # the move-mode panel's line spacing boxes: three digits and the arrows
 PANEL_COMBO_WIDTH = 56  # the move-mode panel's group lists: wide enough for '-' and A to G
 PANEL_SMALL_BUTTON = 32  # its one-character buttons (centre, match a group, delete a preset)
@@ -1369,13 +1371,14 @@ class SectionWindow(QWidget):
         """The Minimal speed side by side (hud.speed_row_box, painter.draw_speed_row): its columns as the
         sample sizes them, smaller where the box is smaller, in the middle of the box; the pedal bars at
         its edges, the rev lights above the gear (in move mode a sample) and the steering bar below. The
-        Broadcast bar the same way (hud.bar_box, painter.draw_bar), its pedal bars inside it."""
+        Broadcast bar the same way (hud.bar_box, painter.draw_bar), its pedal bars inside it. The Cockpit
+        dial on its own (_paint_dial)."""
+        if section.layout == COCKPIT_RING:
+            self._paint_dial(painter, rows, section, scale)
+            return
         bar = section.layout == BROADCAST_BAR
-        dial = section.layout == COCKPIT_RING
 
         def boxed(scale, width=None):
-            if dial:
-                return ring_box(scale, section.pedals, section.steer, width)
             if bar:
                 return bar_box(section.samples[0], scale, text_width, section.steer, width)
             return speed_row_box(section.samples[0], scale, text_width, section.pedals, section.steer, width)
@@ -1392,18 +1395,10 @@ class SectionWindow(QWidget):
         if section.pedals and not bar:
             throttle, brake = self.pedals or (None, None)
             draw_bars(painter, pedal_bars(self.width(), self.height(), scale, throttle, brake))
-        level = self.level if self.locked or self.level is not None else REVS_SAMPLE
-        revs = level.colours if isinstance(level, Sectors) else None
-        theme = self.theme
-        if self.style.text == 'shadow':
-            theme = dataclasses.replace(theme, outline_color=SHADOW_OUTLINE)
-        elif self.style.text == 'plain':  # on its panel: no dark edge
-            theme = dataclasses.replace(theme, outline_color='#00000000')
+        _level, revs, theme = self._speed_look()
         down = max(0.0, (self.height() - box.height) / 2)
         painter.translate(0, down)
-        if dial:
-            draw_ring_speed(painter, box, speed_parts(rows), theme, revs, getattr(level, 'share', None))
-        elif bar:
+        if bar:
             pedals = self.pedals or ((None, None) if self.locked else PEDALS_SAMPLE)
             draw_bar(painter, box, speed_parts(rows), theme, self.style.accent, revs, pedals)
         else:
@@ -1415,6 +1410,48 @@ class SectionWindow(QWidget):
             draw_steer(painter, steer_bar(self.width() - 2 * inner, box.steer_top, scale, steering))
             painter.translate(-inner, 0)
         painter.translate(0, -down)
+
+    def _speed_look(self):
+        """(level, rev light colours, theme) the speed is drawn with: the revs as they come (in move mode a
+        sample), the text's edge as the style has it."""
+        level = self.level if self.locked or self.level is not None else REVS_SAMPLE
+        revs = level.colours if isinstance(level, Sectors) else None
+        theme = self.theme
+        if self.style.text == 'shadow':
+            theme = dataclasses.replace(theme, outline_color=SHADOW_OUTLINE)
+        elif self.style.text == 'plain':  # on its panel: no dark edge
+            theme = dataclasses.replace(theme, outline_color='#00000000')
+        return level, revs, theme
+
+    def _paint_dial(self, painter, rows, section, scale):
+        """The Cockpit dial (hud.ring_box, painter.draw_ring_speed) as large as its box allows, both ways (asked
+        for by a player: a larger box was empty room, a smaller one shrank the dial while the pedal bars kept
+        to the box's edges): the ring, its text, the pedal bars and the steering bar at one scale, round, in the
+        middle of the box."""
+        box = ring_box(scale, section.pedals, section.steer)
+        if box.width > 0 and box.height > 0 and self.width() > 0 and self.height() > 0:
+            scale *= min(self.width() / box.width, self.height() / box.height)
+            box = ring_box(scale, section.pedals, section.steer)
+            for _ in range(DIAL_FIT_STEPS):  # sizes round to whole pixels: a little smaller where it is over
+                if box.width <= self.width() and box.height <= self.height():
+                    break
+                scale *= DIAL_FIT_STEP
+                box = ring_box(scale, section.pedals, section.steer)
+        level, revs, theme = self._speed_look()
+        across = max(0.0, (self.width() - box.width) / 2)
+        down = max(0.0, (self.height() - box.height) / 2)
+        painter.save()
+        painter.translate(across, down)
+        if section.pedals:
+            throttle, brake = self.pedals or (None, None)
+            draw_bars(painter, pedal_bars(box.width, box.height, scale, throttle, brake))
+        draw_ring_speed(painter, box, speed_parts(rows), theme, revs, getattr(level, 'share', None))
+        if section.steer:
+            inner = pedal_space(scale) // 2 if section.pedals else 0
+            steering = self.steering if self.locked or self.steering is not None else STEER_SAMPLE
+            painter.translate(inner, 0)
+            draw_steer(painter, steer_bar(box.width - 2 * inner, box.steer_top, scale, steering))
+        painter.restore()
 
     def _paint_row_marks(self, painter, rows, scale, down, width=None):
         """The Broadcast style's marks on a list: a faint line between its rows, the player's own row

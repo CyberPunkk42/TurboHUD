@@ -775,7 +775,8 @@ the colour choices, which are only here.
     and the bar). With **Gear and revs** on, **Speed and pedals** is a dial: the gear big in the
     middle of a ring that fills smoothly round from the bottom left with the revs, green and then yellow
     and red near the shift, the speed and its unit under the gear; the pedal bars at its sides
-    and the steering bar below. Without **Gear and revs** the speed shows as in Classic.
+    and the steering bar below. The dial grows and shrinks with its box, staying round in the
+    middle of it, the pedal bars beside it. Without **Gear and revs** the speed shows as in Classic.
     **Penalties** is a rounded card with an orange edge: a countdown ring at its left with the
     seconds left in it, emptying clockwise as the penalty runs out (whole for a jump start), and
     PENALTY small in orange over SHORTCUT (or JUMP START).
