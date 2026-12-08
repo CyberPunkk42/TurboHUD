@@ -49,6 +49,7 @@ from PySide6.QtWidgets import (
 from turbohud.core.arrows import ARROW_SECONDS, turning
 from turbohud.core.hud import (
     BANNER_SHADE,
+    BROADCAST_PENALTY,
     COLOUR_BLIND,
     FLAG_WIDTH,
     FONT_SIZES,
@@ -56,6 +57,7 @@ from turbohud.core.hud import (
     GAUGES_STACKED,
     LEADER_GREY,
     MARGIN,
+    PENALTY_LAYOUTS,
     SPACINGS,
     WINNER_BLACK_FROM,
     WINNER_FLAG_FROM,
@@ -92,6 +94,7 @@ from turbohud.core.hud import (
     panel_categories,
     pedal_bars,
     pedal_space,
+    penalty_box,
     place_text,
     resize_edges,
     resized,
@@ -162,6 +165,7 @@ from turbohud.hud.painter import (
     draw_hud,
     draw_leader_text,
     draw_level,
+    draw_penalty,
     draw_position,
     draw_ring_speed,
     draw_sectors,
@@ -422,6 +426,9 @@ def winner_picture(path=WINNER_PATH):
     """The winner's banner picture, or None where it cannot be read."""
     image = QImage(str(path))
     return None if image.isNull() else image
+
+
+DRAIN_SHARE = 0.1  # the Penalties' draining bar, as a share of its box's height (SectionWindow._paint_drain)
 
 
 @functools.lru_cache(maxsize=16)
@@ -1042,6 +1049,10 @@ class SectionWindow(QWidget):
             self._paint_leader_banner(painter, rows, winner, inset)
             painter.restore()
             return
+        if section.layout in PENALTY_LAYOUTS and rows:  # the style's own penalty box, not the orange one
+            self._paint_penalty(painter, rows, section)
+            painter.restore()
+            return
         bars = pedal_space(self.theme.scale) if section.pedals else 0
         if self.font is not None:
             # Its text size, whatever the box (text_box fits it); only a live text wider than the box
@@ -1079,6 +1090,7 @@ class SectionWindow(QWidget):
                     self._paint_checkers(painter, inset)  # where the picture is missing
             else:
                 self._paint_backdrop(painter, section.background)
+                self._paint_drain(painter, rows)
             if self.opacity is not None and not section.banner:
                 self._paint_blue_frame(painter, scale)  # the blue flag too (turbohud.core.flagstack)
         elif style.panel and rows:  # a HUD style's panel: always, also in move mode, to see it
@@ -1155,7 +1167,9 @@ class SectionWindow(QWidget):
             reserve,
             snug=section.snug,
         )
-        for bar in row_bars(self._lines(rows, scale), self.width() - inset, scale):
+        for bar in (
+            row_bars(self._lines(rows, scale), self.width() - inset, scale) if not section.background else ()
+        ):
             draw_level(painter, bar)  # Car status: a bar under each of its rows
         if section.level and rows:
             sample = (
@@ -1235,6 +1249,25 @@ class SectionWindow(QWidget):
         if height is not None:
             box.setHeight(min(height, box.height()))
         painter.drawRoundedRect(box, 6, 6)
+
+    def _paint_drain(self, painter, rows):
+        """On a solid box (Section.background: the Penalties), a thin dark bar along its bottom, inside its rounded
+        corners, as long as the share of the penalty left (its row's level, race.shortcut_rows), draining as it runs
+        out (asked for by the user on 2026-12-08); the box keeps its size."""
+        level = next((row.level for row in rows if row.level), None)
+        if level is None:
+            return
+        tall = max(2.0, self.height() * DRAIN_SHARE)
+        outline = QPainterPath()
+        outline.addRoundedRect(QRectF(self.rect()), 6, 6)
+        painter.save()
+        painter.setClipPath(outline)
+        painter.setPen(Qt.NoPen)
+        top = self.height() - tall
+        painter.fillRect(QRectF(0, top, self.width(), tall), QColor(0, 0, 0, 60))
+        share = min(max(level[0], 0.0), 1.0)
+        painter.fillRect(QRectF(0, top, self.width() * share, tall), QColor(level[1]))
+        painter.restore()
 
     def _lines(self, rows, scale):
         """hud_lines of `rows` at `scale` in the section's line spacing, laid out once a frame: the panel, its
@@ -1530,6 +1563,24 @@ class SectionWindow(QWidget):
             self._paint_checkers(painter, inset)
         draw_leader_text(painter, box, rows, self.height(), self.theme, end - (inset if winner else 0))
         painter.translate(-start, 0)
+
+    def _paint_penalty(self, painter, rows, section):
+        """The Penalties box in Broadcast or Cockpit (hud.penalty_box, painter.draw_penalty): its size follows
+        the box's height, as the leader banner's; the box is the graphic (hud.GRAPHIC_LAYOUTS)."""
+        sample = penalty_box(section.samples[0], 1.0, text_width, section.layout)
+        scale = self.height() / sample.height if sample.height else 1.0
+        box = penalty_box(rows, scale, text_width, section.layout)
+        orange = section.background or '#ff8c1a'
+        draw_penalty(
+            painter,
+            box,
+            rows,
+            self.width(),
+            self.height(),
+            self.theme,
+            orange,
+            section.layout == BROADCAST_PENALTY,
+        )
 
     def _paint_title_block(self, painter, rows, scale):
         """The Broadcast fastest lap banner (styles.BROADCAST_FASTEST): its slab as long as its text, a

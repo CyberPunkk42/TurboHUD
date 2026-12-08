@@ -19,12 +19,15 @@ from dataclasses import dataclass, replace
 from turbohud.core.hud import (
     BAR_DELTA_SLOT,
     BAR_LAYOUT,
+    BROADCAST_PENALTY,
+    COCKPIT_PENALTY,
     FASTEST_LAYOUT,
     GAUGE_LAYOUTS,
     GAUGES_LAYOUT,
     GAUGES_STACKED,
     LAP_SLOT,
     LEADER_LAYOUT,
+    PENALTY_LAYOUTS,
     RING_LAYOUT,
     RULE_GAP,
     RULE_MIDDLE,
@@ -261,6 +264,8 @@ LAYOUTS = {
     ('minimal', 'speed'): MINIMAL_SPEED,
     ('cockpit', 'carstatus'): COCKPIT_GAUGES,
     ('cockpit', 'speed'): COCKPIT_RING,
+    ('broadcast', 'shortcut'): BROADCAST_PENALTY,
+    ('cockpit', 'shortcut'): COCKPIT_PENALTY,
 }
 
 
@@ -297,7 +302,16 @@ def laid_out_rows(rows, layout):
         return [CAR_HEADING, *(_split_status_row(row) for row in rows)] if rows else []
     if layout in LIST_LAYOUTS:
         return [_list_row(row, index, layout) for index, row in enumerate(rows)]
+    if layout in PENALTY_LAYOUTS:
+        return [_penalty_row(row) for row in rows]
     return list(rows)
+
+
+def _penalty_row(row):
+    """A Penalties row in Broadcast or Cockpit (hud.PENALTY_LAYOUTS): its title in capitals as the text and the
+    seconds left at the right, its draining bar's share kept. 'SHORTCUT  2.3 s' -> 'SHORTCUT' ... '2.3 s'."""
+    title, _gap, seconds = row.text.partition('  ')
+    return replace(row, text=title.strip().upper(), right=seconds.strip(), centred=False)
 
 
 def list_with_lap(contents):

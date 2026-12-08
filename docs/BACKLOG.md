@@ -178,10 +178,6 @@ Each one's details are in its changelog entry.
 - **The Cockpit dial with its box** (a player): `hud.ring_box` sizes the ring by the text size only, so a larger box
   is empty room and a smaller one shrinks the dial while the pedal bars keep the box's edges. Scale the ring, its
   text and the pedal bars with the box, both ways, round and centred.
-- **The Penalties box in each style** (a player: the same orange box in every style): Broadcast a dark slab with an
-  orange PENALTY block and the seconds big at the right, Cockpit a rounded panel with an orange edge and a countdown
-  ring, Classic as now; all with a bar draining as the penalty runs out (its first seconds kept as it begins). JUMP
-  START the same.
 - **Choosing TurboHUD's keys** (asked about Ctrl+Shift+S): the shortcuts are fixed per system (Windows, Carbon on
   the Mac, X11 and Hyprland on Linux). A key picker in the settings for each, kept in the settings; on Hyprland only
   with the owner's OK (AGENTS.md). Until then a key tool can run `TurboHUD --standings`, `--director`, `--preset N`.

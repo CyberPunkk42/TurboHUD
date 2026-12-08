@@ -795,6 +795,7 @@ EVERY_RACE_SECTION = (
     Section(
         'shortcut',
         'Penalties',
+        # Its bar draining as the penalty runs out (race.shortcut_rows), along the box's bottom: no room of its own.
         ((Row('SHORTCUT  0.0 s', 'title', '#111111', centred=True),),),
         background='#ff8c1a',
         tip='Shortcut and jump-start penalties, with the seconds left',
@@ -1154,6 +1155,8 @@ def base_size(section, scale, measure):
         return ring_size(section, scale, measure)
     if section.layout == LEADER_LAYOUT:
         return leader_size(section, scale, measure)
+    if section.layout in PENALTY_LAYOUTS:
+        return penalty_size(section, scale, measure)
     if section.bar:
         return round(section.bar[0] * scale), round(section.bar[1] * scale)
     sizes = [content_size(rows, scale, measure, section.spacing) for rows in section.samples]
@@ -1573,7 +1576,16 @@ def ring_size(section, scale, measure):
 # two (styles.LEADER_ROWS): the title, then the name.
 LEADER_LAYOUT = 'broadcast-leader'
 FASTEST_LAYOUT = 'broadcast-fastest'  # the fastest lap banner in Broadcast (styles.BROADCAST_FASTEST)
-GRAPHIC_LAYOUTS = (LEADER_LAYOUT, FASTEST_LAYOUT)  # banners whose box is exactly their graphic (text_box)
+# The Penalties box in Broadcast and Cockpit (asked for by the user on 2026-12-08, from a player: the same orange
+# box in every style): drawn as one graphic (penalty_box), its box exactly as large.
+BROADCAST_PENALTY = 'broadcast-penalty'
+COCKPIT_PENALTY = 'cockpit-penalty'
+PENALTY_LAYOUTS = (BROADCAST_PENALTY, COCKPIT_PENALTY)
+GRAPHIC_LAYOUTS = (
+    LEADER_LAYOUT,
+    FASTEST_LAYOUT,
+    *PENALTY_LAYOUTS,
+)  # banners whose box is exactly their graphic
 LEADER_BADGE = 'P1'
 LEADER_BADGE_SIZE = 1.25  # P1's size, in title text sizes
 LEADER_PAD = 9  # round the text and in the block, at scale 1
@@ -1618,6 +1630,77 @@ def leader_box(rows, scale, measure, end=0.0):
 def leader_size(section, scale, measure):
     """(width, height) of the Broadcast leader banner's box for `section` (laid out) at `scale`."""
     box = leader_box(section.samples[0], scale, measure or (lambda text, size: 0), section.end)
+    return round(box.width), round(box.height)
+
+
+PENALTY_LABEL = 'PENALTY'
+PENALTY_TITLES = ('SHORTCUT', 'JUMP START')  # what a penalty box may say: room for the longest
+PENALTY_SECONDS = '00.0 s'  # the widest seconds left
+PENALTY_PAD = 9  # round the text and in the block, at scale 1
+PENALTY_GAP = 4  # between the label and the title (Cockpit), at scale 1
+PENALTY_BAR = 4  # the Broadcast slab's draining bar along its bottom, at scale 1
+
+
+@dataclass(frozen=True)
+class PenaltyBox:
+    """Where a penalty box's parts go in Broadcast and Cockpit, from the box's top left (penalty_box). `lead`:
+    Broadcast's PENALTY block, or the width of Cockpit's countdown ring."""
+
+    width: float
+    height: float
+    lead: float
+    text_left: float
+    label_size: int
+    title_size: int
+    label_baseline: float
+    title_baseline: float
+    pad: float
+    bar: float  # the draining bar's height (Broadcast)
+
+
+def penalty_parts(rows):
+    """(title, seconds left as shown, share of the penalty left or None) of a penalty box's row: laid out by
+    the style (styles.laid_out_rows), the title as `text`, the seconds as `right`, the share as its level."""
+    row = rows[0] if rows else None
+    if row is None:
+        return '', '', None
+    return row.text, row.right, row.level[0] if row.level else None
+
+
+def penalty_box(rows, scale, measure, layout):
+    """The PenaltyBox for `rows` at `scale` in `layout` (one of PENALTY_LAYOUTS). Broadcast: an orange block
+    with PENALTY, the title, the seconds big at the right, a draining bar along the bottom. Cockpit: a countdown
+    ring with the seconds in it, PENALTY small over the title. Room for the longest title and seconds, so a jump
+    start or a long penalty moves nothing."""
+    sizes = Sizes.for_scale(scale)
+    small, big = sizes.small, sizes.title
+    pad = max(1, round(PENALTY_PAD * scale))
+    title, seconds, _share = penalty_parts(rows)
+    title_width = max(measure(text, big) for text in (*PENALTY_TITLES, title.upper()))
+    if layout == BROADCAST_PENALTY:
+        bar = max(2, round(PENALTY_BAR * scale))
+        lead = measure(PENALTY_LABEL, small) + 2 * pad
+        height = pad + big * CAP_SHARE + pad + bar
+        seconds_width = max(measure(PENALTY_SECONDS, big), measure(seconds, big))
+        width = lead + pad + title_width + 2 * pad + seconds_width + pad
+        baseline = (height - bar) / 2 + big * CAP_SHARE / 2
+        return PenaltyBox(width, round(height), lead, lead + pad, small, big, baseline, baseline, pad, bar)
+    gap = max(1, round(PENALTY_GAP * scale))
+    label_baseline = pad + small * CAP_SHARE
+    title_baseline = label_baseline + gap + big * CAP_SHARE
+    height = title_baseline + pad
+    ring = height - pad
+    lead = pad / 2 + ring
+    text = max(measure(PENALTY_LABEL, small), title_width)
+    width = lead + pad + text + pad
+    return PenaltyBox(
+        width, round(height), lead, lead + pad, small, big, label_baseline, title_baseline, pad, 0
+    )
+
+
+def penalty_size(section, scale, measure):
+    """(width, height) of a penalty box (PENALTY_LAYOUTS) for `section` (laid out) at `scale`."""
+    box = penalty_box(section.samples[0], scale, measure or (lambda text, size: 0), section.layout)
     return round(box.width), round(box.height)
 
 
@@ -1839,6 +1922,8 @@ def tight_height(section, scale, ink):
         return ring_size(section, scale, None)[1]
     if section.layout == LEADER_LAYOUT:
         return leader_size(section, scale, None)[1]
+    if section.layout in PENALTY_LAYOUTS:
+        return penalty_size(section, scale, None)[1]
     top, bottom = ink_span(section, scale, ink)
     return round(bottom - top + 2 * max(1, round(TIGHT_PAD * scale)))
 
