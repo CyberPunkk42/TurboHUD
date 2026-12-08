@@ -235,6 +235,7 @@ class SettingsWindow(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(14, 12, 14, 12)
         outer.addWidget(QLabel('<b>TurboHUD - Settings</b>'))
+        self.doubled = []  # what TurboHUD's window has on its own Look page (embed)
         listed = {key: (label, on, tip) for key, label, on, tip in options}
         self.options = {}
         self.camera_buttons = {}
@@ -248,7 +249,8 @@ class SettingsWindow(QWidget):
         look = self._tab('Look', 'Text colours, size and font, and how the sections look')
         # The HUD style (asked for by the user on 2026-12-06): TurboHUD's own look or a modern one, for
         # every section without a style of its own (each section's Style in move mode).
-        look.addWidget(self._heading('HUD style'))
+        style_heading = self._heading('HUD style')
+        look.addWidget(style_heading)
         self.style_choice = QComboBox()
         for name, style in STYLES.items():
             self.style_choice.addItem(style.label, name)
@@ -261,7 +263,8 @@ class SettingsWindow(QWidget):
         self.style_choice.currentIndexChanged.connect(
             lambda index: self.style_chosen.emit(self.style_choice.itemData(index))
         )
-        look.addLayout(self._row(QLabel('Style:'), self.style_choice))
+        style_label = QLabel('Style:')
+        look.addLayout(self._row(style_label, self.style_choice))
         look.addWidget(self._heading('Text colours'))
         grid = QGridLayout()
         self.swatches = {}
@@ -306,7 +309,17 @@ class SettingsWindow(QWidget):
             ' so the folder can be seen'
         )
         folder.clicked.connect(self.fonts_folder_requested)
-        look.addLayout(self._row(QLabel('Font:'), self.font_choice, add, folder))
+        font_label = QLabel('Font:')
+        look.addLayout(self._row(font_label, self.font_choice, add, folder))
+        self.doubled += [
+            style_heading,
+            style_label,
+            self.style_choice,
+            font_label,
+            self.font_choice,
+            add,
+            folder,
+        ]
         self.set_fonts({}, '')
         if any(key in listed for key in GROUPS['look']):
             look.addWidget(self._heading('Sections'))
@@ -437,6 +450,12 @@ class SettingsWindow(QWidget):
         outer.addLayout(row)
         self.show_chosen()
         self.adjustSize()
+
+    def embed(self):
+        """Its tabs taken in as pages of TurboHUD's window (window.MovePanel.adopt_settings, since 2026-12-08):
+        the HUD style and the font are on that window's own Look page, so they go here."""
+        for widget in self.doubled:
+            widget.hide()
 
     def set_hud_style(self, name):
         """Show the global HUD style, saying nothing back."""

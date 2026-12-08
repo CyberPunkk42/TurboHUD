@@ -5,8 +5,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 
 ## Current state (2026-12-07)
 - **The app** (`turbohud/`, Python with Qt): a see-through, click-through HUD over TSU with a locked
-  mode and a move mode (Ctrl+Shift+L, or Ctrl+Shift+F12; quit Ctrl+Shift+Q), a tray icon, and a
-  settings window. Start from the source with `run_turbohud.sh` / `run_turbohud.cmd`.
+  mode and a move mode (Ctrl+Shift+L, or Ctrl+Shift+F12; quit Ctrl+Shift+Q), a tray icon, and one
+  window in move mode with pages for the sections, the settings and the layouts. Start from the source with `run_turbohud.sh` / `run_turbohud.cmd`.
 - **Live race data on all three systems**, offline, hotlapping, Custom races, hosting and as an online
   client or spectator, and replays:
   - Linux: through the memory probe that Steam starts with TSU (launch option, User Guide section 9).
@@ -24,8 +24,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   sizes per section, a grid, five named presets (Ctrl+Shift+1 to 5) and a preset per kind of event (one
   loaded by hand kept for the session), shipped layouts per screen size and five starting presets (all the
   user's own designs), Export and Import, the design screen, one's own fonts (a global one, and per section
-  and per preset), move mode's panel in General and Text tabs, the preset in use shown in the panel and the
-  layouts window.
+  and per preset), move mode's one window (pages Sections, Look, Colours, Section options, Race, Layouts; since
+  2026-12-08), the preset in use shown in its bar.
 - **Colours**: colour-blind friendly colours (Okabe-Ito) for every section or those chosen, never the flags;
   TSU's Legacy colours for the car sections' bars; the settings window in tabs Look, Colours, Sections, Race.
 - **Latest (2026-11-20 and 21, Windows)**: Ungroup all; Car status; the car sections' text size kept with many
@@ -111,6 +111,10 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **One window** (`feature/one-window`): move mode's panel has the settings and the layouts as pages. Click
+  through every page on each system (Hyprland: typing a preset name, focus); pick sections on the screen and in
+  the list; tray Settings... opens move mode on Look; Fonts folder... ends move mode; a small laptop screen (the
+  list scrolls, the bar stays).
 - **Commands on Windows** (`feature/windows-commands`): with TurboHUD running from a build, `TurboHUD.exe --standings`
   (and `--director`, `--preset 1`, `--quit`) in a terminal or from AutoHotkey; a second start of TurboHUD switches the
   running one to move mode (before: a box saying it runs). How quickly the built exe answers a key.

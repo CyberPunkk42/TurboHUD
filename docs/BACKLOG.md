@@ -74,7 +74,7 @@ Checked by hand on the Mac (2026-11-05 and later). Still to try:
   (beneath the sections since `fix/grid-beneath-sections`; on Windows still to see); the Options submenu in the menu bar (and Windows' tray); the
   save and open windows above TurboHUD. Resizing by hand (the tester, 2026-12-07: most sections snapped back; the
   Standings and Nearby cars fixed for races on every system): a Mac log of resizes, now logged, to find the rest.
-- Named presets and a preset per kind of event (2026-11-15): the Layouts window beside the panel, typing
+- Named presets and a preset per kind of event (2026-11-15): the panel's Layouts page, typing
   a name there (focus on Hyprland), Ctrl+Shift+4 and 5 on each system, and each kind in TSU (a recording,
   hotlapping, a race, an arena event; the log says `event type:` and `a ... began`).
 - The place label in move mode (2026-11-16): by hand on the Mac and Hyprland; on the design screen it
@@ -159,7 +159,7 @@ the settings and presets are kept. To offer it: set it True, and bring back its 
 ## 14. Checks on the Mac and Windows, and rare cases not yet seen (from RESUME.md, 2026-11-20)
 Each one's details are in its changelog entry.
 - **The Mac and Windows**: the radar on the closest car; TurboHUD's memory in a long race; the Race preset at
-  start; the panel's General and Text tabs (Mac); the place label following a drag and staying above the
+  start; the panel's pages (Mac); the place label following a drag and staying above the
   sections (Mac); a replay found in about 5 s (Mac, reader rebuilt); one tint per group (Windows, then on by
   default there); the tester's stutter times and 10 reads a second (item 0).
 - **Linux**: the window count probe over TSU on Hyprland (item 1c); the log's slow-frame lines only for real
@@ -175,6 +175,11 @@ Each one's details are in its changelog entry.
   a minute, and an opened recording (`recording_opened`) only brings a search on while the log says no event runs.
   Planned: the replay search's waits and the opened-recording check in the "not known" state too, the wait capped
   at about 20 s (else: only the cap; or a search-now shortcut).
+
+## 16. Menu colour themes (agreed 2026-12-08, after `feature/one-window`)
+- The panel in a neon look, with a choice of 12 menu colour themes saved in the settings (Ice cyan/magenta, Deep
+  blue, Synthwave, Violet gold, Neon city, Acid, Toxic, Circuit, Redline, Afterburner, Blaze, Hot pink), as in the
+  mockup the user liked (first draft). Its own branch; the HUD's own colours stay as they are.
 
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.

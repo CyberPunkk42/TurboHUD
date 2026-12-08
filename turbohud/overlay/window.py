@@ -31,6 +31,7 @@ from PySide6.QtGui import (
     QPolygonF,
 )
 from PySide6.QtWidgets import (
+    QButtonGroup,
     QCheckBox,
     QComboBox,
     QFrame,
@@ -39,9 +40,9 @@ from PySide6.QtWidgets import (
     QLabel,
     QPushButton,
     QScrollArea,
+    QSizeGrip,
     QSpinBox,
-    QStyle,
-    QTabWidget,
+    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -67,7 +68,6 @@ from turbohud.core.hud import (
     Sizes,
     bar_box,
     base_size,
-    beside,
     centred_text,
     compass_layout,
     content_shift,
@@ -232,9 +232,24 @@ PANEL_COMBO_WIDTH = 56  # the move-mode panel's group lists: wide enough for '-'
 PANEL_SMALL_BUTTON = 32  # its one-character buttons (centre, match a group, delete a preset)
 PANEL_FONT_WIDTH = 96  # its font lists: a font's name, cut where longer (the list opens wider)
 PANEL_FONT_OPEN = 220  # an open font list: wide enough for most fonts' names in full
-PANEL_TABS_ROOM = 8  # room between the help text and the tabs
-PANEL_TAB_LINE, PANEL_TAB_GAP = 2, 4  # the line below the tabs, and the room between it and the rows
-PANEL_TAB_TEXT = '#0f1e37'  # the open tab's name: the panel's dark blue, on the border's light blue
+PANEL_PICKED_TEXT = '#0f1e37'  # the open page's name: the panel's dark blue, on the border's light blue
+PANEL_NAV_WIDTH = 150  # the page list at the window's left
+PANEL_LIST_WIDTH = 230  # the Sections page's list of sections
+PANEL_HEIGHT = 660  # the window's height where the screen has room
+# The page list: a page's name as a button, the open one filled in the border's blue.
+PANEL_NAV_STYLE = (
+    f'QPushButton {{ color: #9fb8d8; background: transparent; border: 1px solid transparent;'
+    ' border-radius: 6px; padding: 7px 12px; text-align: left; font-weight: bold; }'
+    f' QPushButton:checked {{ color: {PANEL_PICKED_TEXT}; background: rgb{BORDER}; }}'
+    ' QPushButton:!checked:hover { color: white; background: rgba(120, 170, 230, 60); }'
+)
+# A section's name in the Sections page's list: picked, it is lit and its options show beside the list.
+PANEL_ROW_STYLE = (
+    'QPushButton { color: white; background: transparent; border: none; border-radius: 4px;'
+    ' padding: 3px 6px; text-align: left; }'
+    ' QPushButton:checked { background: rgba(120, 170, 230, 80); }'
+    ' QPushButton:!checked:hover { background: rgba(120, 170, 230, 35); }'
+)
 FONT_GLOBAL = 'global'  # a section's font list: the global font (FONT_GLOBAL_KEY its item's data)
 FONT_GLOBAL_KEY = '\x00global'  # not a font's name: Qt keeps no None as an item's data
 SYSTEM_FONT = 'System font'
@@ -294,11 +309,13 @@ PANEL_EMPTY = '#5d7799'  # the dot where a section has no such option
 # The panel's text is at most this many pixels: the Mac's own size. Linux desktops use about
 # 15 px (Adwaita Sans 11 pt), which made the panel 866 px tall with a row per section.
 PANEL_FONT_PX = 13
-# The panel fits the screen it opens on (reported on 2026-11-13: 991 px tall on the Mac, more than a
-# small Mac laptop's screen): it keeps this much room above and below, and where it would not fit,
-# the rows of sections scroll, never fewer than PANEL_LEAST_ROWS px of them shown.
+# The window fits the screen it opens on (reported on 2026-11-13: 991 px tall on the Mac, more than a
+# small Mac laptop's screen): it keeps this much room above and below, never shorter than
+# PANEL_LEAST_HEIGHT; its pages scroll where they do not fit.
 PANEL_SCREEN_ROOM = 16
-PANEL_LEAST_ROWS = 160
+PANEL_LEAST_HEIGHT = 360
+PANEL_LEAST_WIDTH = 560  # on a screen too narrow for it, its pages scroll across
+PANEL_PAGE_ROOM = 24  # beside a page's widest row: its scroll bar
 RADAR_ARROW_PEN = (0, 0, 0, 220), 2.0  # the outline of an arrow at the radar's edge (radar_arrow)
 RADAR_CLASS_WARNING = 2.5  # a car of another class: the width of its red or yellow warning outline
 RADAR_CAR_AT = 0.5  # the local car's height in the radar, from the top: the middle
@@ -2516,16 +2533,18 @@ class GridWindow(QWidget):
 
 
 class MovePanel(QWidget):
-    """Shown in move mode: what to do, then per section a tick box to show it, its group,
-    centring and its text options; matching a group, the presets, Undo, Lock, Settings and
-    Quit. Sections in the same group move together. Options for the whole HUD are in the
-    settings window, to keep this panel small."""
+    """TurboHUD's one window, shown in move mode (asked for by the user on 2026-12-08: the move-mode panel,
+    the settings window and the layouts window were three windows, a lot to take in): its pages in a list
+    at the left, one shown at a time, and a bar at the bottom with Undo, Redo, Relearn map, the preset in
+    use, Quit and Lock. Sections lists every section with its Show tick; the one picked shows its own
+    options beside the list. Look holds what goes for every section; the settings window's tabs
+    (adopt_settings) and the layouts (LayoutsWindow) are pages of it too. Sections in the same group move
+    together."""
 
     lock_requested = Signal()
     quit_requested = Signal()
-    settings_requested = Signal()
     wanted_changed = Signal(str, bool)  # section name, shown
-    all_wanted = Signal(bool)  # every section shown (Select all) or hidden (Deselect all)
+    all_wanted = Signal(bool)  # every section shown (All) or hidden (None)
     group_changed = Signal(str, str)  # section name, group ('' for none)
     align_requested = Signal(str, bool, bool)  # section name, centre across, centre down
     preset_save_requested = Signal(int)  # the preset's number
@@ -2555,10 +2574,8 @@ class MovePanel(QWidget):
     family_changed = Signal(str, object)
     global_family_changed = Signal(str)  # the global font: a family, '' the system's
     all_global_family_requested = Signal()  # every text section in the global font
-    # The font buttons of the settings window (Look > Font) in the Text tab too (asked for by the
-    # user on 2026-11-24): Add font... and Fonts folder...
-    add_font_requested = Signal()
-    fonts_folder_requested = Signal()
+    add_font_requested = Signal()  # Add font...: a font file, copied into the fonts folder
+    fonts_folder_requested = Signal()  # Fonts folder...: the fonts folder in the file manager
     spacing_changed = Signal(str, int)  # section name, its line spacing in percent of the usual
     # A section's HUD style (asked for by the user on 2026-12-06): its name and the style's name, None
     # the global one; and the global style.
@@ -2585,93 +2602,58 @@ class MovePanel(QWidget):
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.setStyleSheet('QLabel, QCheckBox { color: white; }' + self._font_cap())
-        column = QVBoxLayout(self)
-        column.setContentsMargins(14, 8, 14, 8)
-        column.setSpacing(3)  # tight, with a row per section
-        column.addWidget(QLabel('<b>TurboHUD - Move Mode</b>'))
-        for line in help_lines(shortcuts, commands, lock_key):
-            column.addWidget(QLabel(line))
-        self.boxes = {}  # the General tab's Show ticks
-        self.text_boxes = {}  # the Text tab's, always the same as the General tab's
+        self.boxes = {}  # section name -> its Show tick
+        self.names = {}  # section name -> its name in the list, which picks it
+        self.details = {}  # section name -> its options, beside the list
         self.groups = {}
         self.centres = {}
-        self.winner_preview = None  # the race leader banner's 🏁 switch, once its row is made
+        self.winner_preview = None  # the race leader banner's 🏁 switch, once its options are made
         self.tints = {}
         self.font_sizes = {}
         self.spacings = {}
         self.families = {}  # section name -> its font list
         self.styles = {}  # section name -> its style list
         self._fonts = ({}, '')  # the fonts offered and the global one (set_fonts)
-        # Two tabs with the same rows of sections (asked for by the user on 2026-11-20): General, with
-        # where each goes and how it looks, and Text, with its text size, line spacing and font. The
-        # rows of each scroll where the screen is too short for them all (fit_height).
-        general = self._rows_grid(
-            (
-                (1, 1, 'Group', 'Sections in the same group move together'),
-                (2, 2, 'Centre', 'Centre the section across (↔) or down (↕) the screen'),
-                (
-                    4,
-                    1,
-                    'Tint',
-                    'A light tint behind the text while locked; on the track map, its dark square',
-                ),
-                (
-                    5,
-                    1,
-                    'Style',
-                    'Its HUD style, or the global one (Global style, below): mix them as you like',
-                ),
-            ),
-            sections,
-            self._section_row,
-            self.boxes,
+        self.pages = {}  # a page's key -> its widget in the stack
+        self.sized_by_hand = None  # the size its corner grip was dragged to (fit_height keeps it)
+        self._fitting = False  # fit_height is sizing it, not the player
+        self.nav = {}  # a page's key -> its name in the page list
+        column = QVBoxLayout(self)
+        column.setContentsMargins(14, 10, 14, 10)
+        column.setSpacing(8)
+        column.addWidget(QLabel('<b>TurboHUD - Move Mode</b>'))
+        body = QHBoxLayout()
+        body.setSpacing(12)
+        nav = QWidget()
+        nav.setFixedWidth(PANEL_NAV_WIDTH)
+        self.nav_column = QVBoxLayout(nav)
+        self.nav_column.setContentsMargins(0, 0, 0, 0)
+        self.nav_column.setSpacing(4)
+        self.nav_group = QButtonGroup(self)
+        self.nav_column.addStretch()
+        self.extra = QVBoxLayout()  # below the page list: Car classes and About (adopt_settings)
+        self.extra.setSpacing(4)
+        self.nav_column.addLayout(self.extra)
+        self.stack = QStackedWidget()
+        body.addWidget(nav)
+        body.addWidget(self.stack, 1)
+        column.addLayout(body, 1)
+        self._add_page(
+            'sections',
+            'Sections',
+            'Show each section, and where it goes and how it looks',
+            self._sections_page(sections, help_lines(shortcuts, commands, lock_key)),
+            scrolls=False,
         )
-        text = self._rows_grid(
-            (
-                (1, 1, 'Mid text', 'Put the text in the middle of the box, not at its left'),
-                (
-                    2,
-                    1,
-                    'Size px',
-                    'Its text size in pixels, or the global one; flags, tire rings and bars go with it',
-                ),
-                (3, 1, 'Lines %', 'The room between its rows, in percent of the usual'),
-                (4, 1, 'Font', 'Its own font, or the global one (Global font, below)'),
-            ),
-            sections,
-            self._text_row,
-            self.text_boxes,
+        self._add_page(
+            'look', 'Look', 'The HUD style, text size and font of every section', self._look_page()
         )
-        self.rows, self.rows_area = self._scrolling(general)
-        self.text_rows, self.text_area = self._scrolling(text)
-        self.tabs = QTabWidget()
-        self.tabs.tabBar().setDrawBase(False)  # the style's own line: the pane's (below) instead
-        self.tabs.addTab(self.rows_area, 'General')
-        self.tabs.addTab(self.text_area, 'Text')
-        self.tabs.setTabToolTip(0, 'Show, group, centre and tint each section')
-        self.tabs.setTabToolTip(1, 'Where the text sits, its size, line spacing and font, for each section')
-        # Tabs that read as tabs, apart from the help text above them (reported by the user on
-        # 2026-11-20: plain words, they were easy to miss): bold, boxed, the open one filled, on a line
-        # that joins it to its rows.
-        edge = f'rgb{BORDER}'
-        self.tabs.setStyleSheet(
-            f'QTabWidget::pane {{ border: none; border-top: {PANEL_TAB_LINE}px solid {edge};'
-            f' background: transparent; padding-top: {PANEL_TAB_GAP}px; }}'
-            f' QTabBar::tab {{ color: {PANEL_HEADING}; background: rgba(120, 170, 230, 35);'
-            f' border: 1px solid {edge}; border-bottom: none; border-top-left-radius: 5px;'
-            ' border-top-right-radius: 5px; padding: 5px 22px; margin-right: 4px; font-weight: bold; }'
-            f' QTabBar::tab:selected {{ color: {PANEL_TAB_TEXT}; background: {edge}; }}'
-            ' QTabBar::tab:!selected:hover { color: white; background: rgba(120, 170, 230, 80); }'
-        )
-        column.addSpacing(PANEL_TABS_ROOM)
-        column.addWidget(self.tabs)
-        self._finish(column, sections)
-        self.fit_height(None)
-        # The presets, layout files and the design screen: a window of their own (asked for by the
-        # user on 2026-11-15), its signals passed on as the panel's.
+        # The presets, layout files and the design screen (a window of their own from 2026-11-15 to
+        # 2026-12-08): a page, its signals passed on as the panel's.
         self.layouts = LayoutsWindow(
             native, window_flags(), shortcuts, saved_presets, preset_names, auto_presets
         )
+        self.layouts.embed()
         for name in (
             'preset_save_requested',
             'preset_load_requested',
@@ -2686,6 +2668,17 @@ class MovePanel(QWidget):
             'design_cancel_requested',
         ):
             getattr(self.layouts, name).connect(getattr(self, name))
+        self._add_page(
+            'layouts',
+            'Layouts',
+            'Presets, which loads for each kind of event, layout files, Design',
+            self.layouts,
+        )
+        column.addLayout(self._bottom_bar(sections))
+        if sections:
+            self.show_section(sections[0].name)
+        self.show_page('sections')
+        self.fit_height(None)
 
     def _font_cap(self):
         """A style rule holding the text at PANEL_FONT_PX where the system's is larger, so the
@@ -2696,7 +2689,7 @@ class MovePanel(QWidget):
         return ''
 
     @staticmethod
-    def _heading(text, tip):
+    def _heading(text, tip=''):
         label = QLabel(f'<small><b>{text}</b></small>')
         label.setStyleSheet(f'color: {PANEL_HEADING};')
         if tip:
@@ -2704,29 +2697,63 @@ class MovePanel(QWidget):
         return label
 
     @staticmethod
-    def _empty():
-        """A faint dot where a section has no such option."""
-        dot = QLabel('·')
-        dot.setStyleSheet(f'color: {PANEL_EMPTY};')
-        dot.setToolTip('Not for this section')
-        return dot
+    def _scrolling(widget, across=True):
+        """`widget` in an area that scrolls down where the window is too short for it, and across (where
+        `across`) where it is too narrow."""
+        area = QScrollArea()
+        area.setWidget(widget)
+        area.setWidgetResizable(True)
+        area.setFrameShape(QFrame.NoFrame)
+        area.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded if across else Qt.ScrollBarAlwaysOff)
+        area.setStyleSheet('QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }')
+        area.viewport().setAutoFillBackground(False)
+        return area
 
-    def _set_all(self, wanted):
-        """Select all / Deselect all: every tick box in both tabs, and one request for the lot."""
-        for box in (*self.boxes.values(), *self.text_boxes.values()):
-            box.blockSignals(True)
-            box.setChecked(wanted)
-            box.blockSignals(False)
-        self.all_wanted.emit(wanted)
+    def _add_page(self, key, label, tip, widget, scrolls=True, before=None):
+        """A page named `label` in the list at the left, showing `widget` (in an area that scrolls where
+        `scrolls`); placed before the page `before`, else after the others."""
+        page = self._scrolling(widget) if scrolls else widget
+        button = QPushButton(label)
+        button.setCheckable(True)
+        button.setStyleSheet(PANEL_NAV_STYLE)
+        button.setToolTip(tip)
+        button.clicked.connect(lambda _checked=False, k=key: self.show_page(k))
+        self.nav_group.addButton(button)
+        keys = list(self.nav)
+        at = keys.index(before) if before in keys else len(keys)
+        self.nav_column.insertWidget(at, button)
+        self.stack.addWidget(page)
+        self.pages[key] = page
+        self.nav = {k: self.nav[k] for k in keys[:at]} | {key: button} | {k: self.nav[k] for k in keys[at:]}
 
-    def _rows_grid(self, headings, sections, make_row, boxes):
-        """A tab's grid: Show with All and None, then `headings` ((column, span, text, tip), ...)
-        over their columns, then a row per section under its kind (`make_row(grid, row,
-        section)`), each starting with its Show tick, kept in `boxes`."""
-        grid = QGridLayout()
-        grid.setHorizontalSpacing(6)
-        grid.setVerticalSpacing(0)
-        grid.setContentsMargins(0, 0, 0, 0)  # in its own widget (_scrolling): no extra room round it
+    def show_page(self, key):
+        """Open the page `key` ('sections', 'look', 'layouts', and the settings' pages)."""
+        page = self.pages.get(key)
+        if page is None:
+            return
+        self.stack.setCurrentWidget(page)
+        self.nav[key].setChecked(True)
+
+    def current_page(self):
+        """The open page's key."""
+        return next(key for key, page in self.pages.items() if page is self.stack.currentWidget())
+
+    # The Sections page: the list with each section's Show tick, and the picked section's options.
+
+    def _sections_page(self, sections, help_texts):
+        page = QWidget()
+        column = QVBoxLayout(page)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(6)
+        for line in help_texts:
+            hint = QLabel(line)
+            hint.setStyleSheet(f'color: {PANEL_HEADING};')
+            hint.setWordWrap(True)
+            column.addWidget(hint)
+        body = QHBoxLayout()
+        body.setSpacing(12)
+        listing = QVBoxLayout()
+        listing.setSpacing(4)
         show = QHBoxLayout()
         show.setSpacing(4)
         show.addWidget(self._heading('Show', 'Tick to show the section'))
@@ -2740,58 +2767,90 @@ class MovePanel(QWidget):
             button.clicked.connect(lambda _checked=False, w=wanted: self._set_all(w))
             show.addWidget(button)
         show.addStretch()
-        grid.addLayout(show, 0, 0)
-        last = max(column_ + span for column_, span, _text, _tip in headings)
-        for column_, span, text, tip in headings:
-            grid.addWidget(self._heading(text, tip), 0, column_, 1, span, Qt.AlignHCenter | Qt.AlignBottom)
+        listing.addLayout(show)
+        self.rows = QWidget()
+        grid = QGridLayout(self.rows)
+        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setHorizontalSpacing(4)
+        grid.setVerticalSpacing(0)
+        self.picks = QButtonGroup(self)
+        self.details_stack = QStackedWidget()
         row = 0
         for heading, listed in panel_categories(sections):
             if heading:
+                label = self._heading(heading.upper())
+                label.setContentsMargins(0, 4 if row else 0, 0, 0)
+                grid.addWidget(label, row, 0, 1, 2)
                 row += 1
-                label = self._heading(heading.upper(), '')
-                label.setContentsMargins(0, 3, 0, 0)
-                grid.addWidget(label, row, 0, 1, last)
             for section in listed:
+                box = readable_tick(QCheckBox())
+                box.setToolTip(f'Show {section.label.lower()}')
+                box.setAccessibleName(f'Show {section.label}')
+                box.toggled.connect(
+                    lambda checked, name=section.name: self.wanted_changed.emit(name, checked)
+                )
+                self.boxes[section.name] = box
+                name = QPushButton(section.label)
+                name.setCheckable(True)
+                name.setStyleSheet(PANEL_ROW_STYLE)
+                name.setToolTip(section.tip or section.label)
+                name.clicked.connect(lambda _checked=False, n=section.name: self.show_section(n))
+                self.picks.addButton(name)
+                self.names[section.name] = name
+                grid.addWidget(box, row, 0)
+                grid.addWidget(name, row, 1)
                 row += 1
-                grid.addWidget(self._show_box(section, boxes), row, 0)
-                make_row(grid, row, section)
-        grid.setColumnStretch(last, 1)
-        return grid
+                detail = self._detail(section)
+                self.details[section.name] = detail
+                self.details_stack.addWidget(detail)
+        grid.setRowStretch(row, 1)
+        grid.setColumnStretch(1, 1)
+        self.rows_area = self._scrolling(self.rows, across=False)
+        self.rows_area.setFixedWidth(PANEL_LIST_WIDTH)
+        listing.addWidget(self.rows_area, 1)
+        body.addLayout(listing)
+        card = QFrame()
+        card.setObjectName('section_card')
+        card.setStyleSheet(
+            f'#section_card {{ border: 1px solid rgba{(*BORDER, 110)}; border-radius: 8px;'
+            ' background: rgba(120, 170, 230, 18); }'
+        )
+        inside = QVBoxLayout(card)
+        inside.setContentsMargins(14, 12, 14, 12)
+        inside.addWidget(self.details_stack)
+        body.addWidget(card, 1)
+        column.addLayout(body, 1)
+        column.addLayout(self._matches(sections))
+        return page
 
-    @staticmethod
-    def _scrolling(grid):
-        """(the rows, the area they scroll in) for a tab's `grid`."""
-        rows = QWidget()
-        rows.setLayout(grid)
-        area = QScrollArea()
-        area.setWidget(rows)
-        area.setWidgetResizable(True)
-        area.setFrameShape(QFrame.NoFrame)
-        area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        area.setStyleSheet('QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }')
-        area.viewport().setAutoFillBackground(False)
-        return rows, area
-
-    def _show_box(self, section, boxes):
-        """A section's Show tick in one tab, in `boxes`; ticked or not, the other tab's follows."""
-        box = readable_tick(QCheckBox(section.label))
-        box.setToolTip(section.tip or f'Show {section.label.lower()}')
-        box.toggled.connect(lambda checked, name=section.name: self._shown(name, checked))
-        boxes[section.name] = box
-        return box
-
-    def _shown(self, name, checked):
-        """A Show tick changed in one tab: the other tab's the same, and one request."""
-        for boxes in (self.boxes, self.text_boxes):
-            box = boxes.get(name)
-            if box is not None and box.isChecked() != checked:
-                box.blockSignals(True)
-                box.setChecked(checked)
-                box.blockSignals(False)
-        self.wanted_changed.emit(name, checked)
-
-    def _section_row(self, grid, row, section):
-        """The General tab's columns for `section`: its group, centring and tint."""
+    def _detail(self, section):
+        """The options of `section`, shown beside the list while it is picked: its HUD style, group and
+        place, its tint, and for text its place in the box, size, line spacing and font. Only those it
+        has."""
+        page = QWidget()
+        form = QGridLayout(page)
+        form.setContentsMargins(0, 0, 0, 0)
+        form.setHorizontalSpacing(10)
+        form.setVerticalSpacing(8)
+        title = QLabel(f'<b>{section.label}</b>')
+        title.setStyleSheet('color: white; font-size: 16px;')
+        form.addWidget(title, 0, 0, 1, 2)
+        if section.tip:
+            about = QLabel(section.tip)
+            about.setStyleSheet(f'color: {PANEL_HEADING};')
+            about.setWordWrap(True)
+            form.addWidget(about, 1, 0, 1, 2)
+        lines = []
+        style = QComboBox()
+        fill_styles(style, True)
+        style.setToolTip('How this section looks: its own HUD style, or Global (Look > Global style)')
+        style.currentIndexChanged.connect(
+            lambda index, name=section.name, box=style: self.style_changed.emit(
+                name, box.itemData(index) or None
+            )
+        )
+        self.styles[section.name] = style
+        lines.append(('Style', 'Its HUD style, or the global one: mix them as you like', style))
         group = QComboBox()
         group.addItems(['-', *GROUPS])
         group.setToolTip('Sections in the same group move together')
@@ -2800,14 +2859,12 @@ class MovePanel(QWidget):
             lambda text, name=section.name: self.group_changed.emit(name, '' if text == '-' else text)
         )
         group.currentTextChanged.connect(lambda _text: self._update_matches())
-        grid.addWidget(group, row, 1)
         self.groups[section.name] = group
-        for column_, (text, tip, across, down) in enumerate(
-            (
-                ('↔', 'Centre across the screen', True, False),
-                ('↕', 'Centre down the screen', False, True),
-            ),
-            start=2,
+        lines.append(('Group', 'Sections in the same group move together', group))
+        centre = QHBoxLayout()
+        for text, tip, across, down in (
+            ('↔', 'Centre across the screen', True, False),
+            ('↕', 'Centre down the screen', False, True),
         ):
             button = QPushButton(text)
             button.setToolTip(tip)
@@ -2817,7 +2874,9 @@ class MovePanel(QWidget):
                     name, a, d
                 )
             )
-            grid.addWidget(button, row, column_)
+            centre.addWidget(button)
+        centre.addStretch()
+        lines.append(('Centre', 'Centre the section across (↔) or down (↕) the screen', centre))
         if has_tint(section):
             tint = readable_tick(QCheckBox())
             tint.setToolTip(
@@ -2826,43 +2885,28 @@ class MovePanel(QWidget):
                 else 'A light tint behind the text of this section while locked'
             )
             tint.toggled.connect(lambda checked, name=section.name: self.tint_changed.emit(name, checked))
-            grid.addWidget(tint, row, 4, Qt.AlignHCenter)
             self.tints[section.name] = tint
-        else:
-            grid.addWidget(self._empty(), row, 4, Qt.AlignHCenter)
-        style = QComboBox()
-        fill_styles(style, True)
-        style.setToolTip('How this section looks: its own HUD style, or Global (Settings > Look > Style)')
-        style.currentIndexChanged.connect(
-            lambda index, name=section.name, box=style: self.style_changed.emit(
-                name, box.itemData(index) or None
+            lines.append(
+                ('Tint', 'A light tint behind the text while locked; on the track map, its dark square', tint)
             )
-        )
-        grid.addWidget(style, row, 5)
-        self.styles[section.name] = style
-
-    def _text_row(self, grid, row, section):
-        """The Text tab's columns for `section`: its text in the middle, size, line spacing, font."""
         if text_can_centre(section):
-            centre = readable_tick(QCheckBox())
-            centre.setToolTip('Put the text in the middle of the box, not at its left')
-            centre.toggled.connect(
+            middle = readable_tick(QCheckBox())
+            middle.setToolTip('Put the text in the middle of the box, not at its left')
+            middle.toggled.connect(
                 lambda checked, name=section.name: self.text_centred_changed.emit(name, checked)
             )
-            grid.addWidget(centre, row, 1, Qt.AlignHCenter)
-            self.centres[section.name] = centre
+            self.centres[section.name] = middle
+            lines.append(('Mid text', 'Put the text in the middle of the box, not at its left', middle))
         elif section.banner and section.end:
-            # Its text is always in the middle, so this column has the switch between a new leader's
-            # banner and the winner's, to see both in move mode (asked for by the user on 2026-11-17).
+            # Its text is always in the middle, so it has the switch between a new leader's banner and
+            # the winner's, to see both in move mode (asked for by the user on 2026-11-17).
             winner = QPushButton('🏁')
             winner.setCheckable(True)
             winner.setFixedWidth(PANEL_SMALL_BUTTON)
             winner.setToolTip("Show the race winner's banner here instead of a new leader's")
             winner.toggled.connect(self.winner_preview_changed)
-            grid.addWidget(winner, row, 1, Qt.AlignHCenter)
             self.winner_preview = winner
-        else:
-            grid.addWidget(self._empty(), row, 1, Qt.AlignHCenter)
+            lines.append(('Winner', "The race winner's banner instead of a new leader's", winner))
         if is_text_section(section):
             size = self._size_box(f'The text size of {section.label.lower()}: its own, or the global one')
             size.setMinimum(FONT_SIZES[0] - 1)
@@ -2872,27 +2916,31 @@ class MovePanel(QWidget):
                     name, 0 if px < FONT_SIZES[0] else px
                 )
             )
-            grid.addWidget(size, row, 2)
             self.font_sizes[section.name] = size
-        else:
-            grid.addWidget(self._empty(), row, 2, Qt.AlignHCenter)
+            lines.append(
+                (
+                    'Size px',
+                    'Its text size in pixels, or the global one; flags, tire rings and bars go with it',
+                    size,
+                )
+            )
         if is_text_section(section) and len(section.samples[0]) > 1:
-            lines = QSpinBox()
+            spacing = QSpinBox()
             low, high, step = SPACINGS
-            lines.setRange(round(low * 100), round(high * 100))
-            lines.setSingleStep(round(step * 100))
-            lines.setValue(100)
-            lines.setKeyboardTracking(False)
-            lines.setFixedWidth(PANEL_LINES_WIDTH)
-            lines.setToolTip(f'The room between the rows of {section.label.lower()}, in percent of the usual')
-            lines.valueChanged.connect(lambda pct, name=section.name: self.spacing_changed.emit(name, pct))
-            grid.addWidget(lines, row, 3)
-            self.spacings[section.name] = lines
-        else:
-            grid.addWidget(self._empty(), row, 3, Qt.AlignHCenter)
+            spacing.setRange(round(low * 100), round(high * 100))
+            spacing.setSingleStep(round(step * 100))
+            spacing.setValue(100)
+            spacing.setKeyboardTracking(False)
+            spacing.setFixedWidth(PANEL_LINES_WIDTH)
+            spacing.setToolTip(
+                f'The room between the rows of {section.label.lower()}, in percent of the usual'
+            )
+            spacing.valueChanged.connect(lambda pct, name=section.name: self.spacing_changed.emit(name, pct))
+            self.spacings[section.name] = spacing
+            lines.append(('Lines %', 'The room between its rows, in percent of the usual', spacing))
         if is_text_section(section):
             family = QComboBox()
-            family.setFixedWidth(PANEL_FONT_WIDTH)
+            family.setFixedWidth(PANEL_FONT_WIDTH * 2)
             family.view().setMinimumWidth(PANEL_FONT_OPEN)
             family.setToolTip(f'The font of {section.label.lower()}: its own, or the global one')
             fill_fonts(family, {}, None, True)
@@ -2901,10 +2949,40 @@ class MovePanel(QWidget):
                     name, family_of(box.itemData(index))
                 )
             )
-            grid.addWidget(family, row, 4)
             self.families[section.name] = family
-        else:
-            grid.addWidget(self._empty(), row, 4, Qt.AlignHCenter)
+            lines.append(('Font', 'Its own font, or the global one (Look > Global font)', family))
+        for row, (text, tip, control) in enumerate(lines, start=2):
+            form.addWidget(self._heading(text, tip), row, 0)
+            if isinstance(control, QHBoxLayout):
+                form.addLayout(control, row, 1)
+            else:
+                form.addWidget(control, row, 1, Qt.AlignLeft)
+        form.setColumnStretch(1, 1)
+        form.setRowStretch(len(lines) + 2, 1)
+        return page
+
+    def show_section(self, name):
+        """Pick the section `name` on the Sections page: its name lit in the list, its options beside
+        it. Also when it is clicked on the screen in move mode."""
+        detail = self.details.get(name)
+        if detail is None:
+            return
+        self.names[name].setChecked(True)
+        self.details_stack.setCurrentWidget(detail)
+        self.rows_area.ensureWidgetVisible(self.names[name])
+
+    def picked_section(self):
+        """The section whose options show."""
+        current = self.details_stack.currentWidget()
+        return next(name for name, detail in self.details.items() if detail is current)
+
+    def _set_all(self, wanted):
+        """All / None: every Show tick, and one request for the lot."""
+        for box in self.boxes.values():
+            box.blockSignals(True)
+            box.setChecked(wanted)
+            box.blockSignals(False)
+        self.all_wanted.emit(wanted)
 
     @staticmethod
     def _size_box(tip):
@@ -2915,11 +2993,12 @@ class MovePanel(QWidget):
         box.setToolTip(tip)
         return box
 
-    def _finish(self, column, sections):
-        """Below the sections: matching a group, the global text size, and the buttons."""
+    def _matches(self, sections):
+        """Below the list: the text sections of a group the same size and width, and Ungroup all."""
         self.text_sections = [section.name for section in sections if not section.drawing]
         self.matches = {}
         matches = QHBoxLayout()
+        matches.setSpacing(4)
         matches.addWidget(QLabel('Same text size and width, group:'))
         for name in GROUPS:
             match = QPushButton(name)
@@ -2936,70 +3015,111 @@ class MovePanel(QWidget):
         self.ungroup_all.clicked.connect(self.ungroup_all_requested)
         matches.addWidget(self.ungroup_all)
         matches.addStretch()
-        column.addLayout(matches)
         self._update_matches()
+        return matches
+
+    # The Look page: what goes for every section; the settings window's Look tab joins it (adopt_settings).
+
+    def _look_page(self):
+        page = QWidget()
+        page.setObjectName('look_page')
+        page.setStyleSheet('#look_page { background: transparent; }')
+        self.look_column = QVBoxLayout(page)
+        self.look_column.setContentsMargins(2, 0, 2, 0)
+        self.look_column.setSpacing(6)
+        self.look_column.addWidget(self._heading('HUD STYLE'))
+        looks = QHBoxLayout()
+        looks.addWidget(QLabel('Global style:'))
+        self.global_style = QComboBox()
+        fill_styles(self.global_style)
+        self.global_style.setToolTip(
+            "The HUD style of every section set to Global; a section's own Style (Sections page) wins over it"
+        )
+        self.global_style.currentIndexChanged.connect(
+            lambda index: self.global_style_changed.emit(self.global_style.itemData(index))
+        )
+        looks.addWidget(self.global_style)
+        self.all_global_style = QPushButton('All global')
+        self.all_global_style.setToolTip('Every section in the global style (one step for Undo)')
+        self.all_global_style.clicked.connect(self.all_global_style_requested)
+        looks.addWidget(self.all_global_style)
+        looks.addStretch()
+        self.look_column.addLayout(looks)
+        self.look_column.addWidget(self._heading('TEXT'))
         every = QHBoxLayout()
         every.addWidget(QLabel('Global text size (px):'))
         self.global_size = self._size_box('The text size of every section set to global')
         self.global_size.valueChanged.connect(self.global_font_changed)
         every.addWidget(self.global_size)
-        follow = QPushButton('All global')
-        follow.setToolTip('Every text section follows the global text size (one step for Undo)')
-        follow.clicked.connect(self.all_global_requested)
-        every.addWidget(follow)
+        self.all_global_size = QPushButton('All global')
+        self.all_global_size.setToolTip('Every text section follows the global text size (one step for Undo)')
+        self.all_global_size.clicked.connect(self.all_global_requested)
+        every.addWidget(self.all_global_size)
         every.addStretch()
-        column.addLayout(every)
-        # The global font, as in the settings window (Look > Font): every section on global is in it.
+        self.look_column.addLayout(every)
         typeface = QHBoxLayout()
         typeface.addWidget(QLabel('Global font:'))
         self.global_family = QComboBox()
         self.global_family.setSizeAdjustPolicy(QComboBox.AdjustToContents)
-        self.global_family.setToolTip(
-            'The font of every section set to global, as Settings > Look > Font; a preset keeps it'
-        )
+        self.global_family.setToolTip('The font of every section set to global; a preset keeps it')
         fill_fonts(self.global_family, {}, '')
         self.global_family.currentIndexChanged.connect(
             lambda index: self.global_family_changed.emit(self.global_family.itemData(index))
         )
         typeface.addWidget(self.global_family)
-        every_font = QPushButton('All global')
-        every_font.setToolTip('Every text section in the global font (one step for Undo)')
-        every_font.clicked.connect(self.all_global_family_requested)
-        typeface.addWidget(every_font)
+        self.all_global_family = QPushButton('All global')
+        self.all_global_family.setToolTip('Every text section in the global font (one step for Undo)')
+        self.all_global_family.clicked.connect(self.all_global_family_requested)
+        typeface.addWidget(self.all_global_family)
+        typeface.addStretch()
+        self.look_column.addLayout(typeface)
+        files = QHBoxLayout()
         add_font = QPushButton('Add font...')
         add_font.setToolTip(
             'Choose a font file (.ttf, .otf): it is copied into the fonts folder and used at once'
         )
         add_font.clicked.connect(self.add_font_requested)
-        typeface.addWidget(add_font)
+        files.addWidget(add_font)
         fonts_folder = QPushButton('Fonts folder...')
         fonts_folder.setToolTip(
             'Open the fonts folder, to add or delete font files; move mode ends, so the folder can be'
             ' seen, and fonts put there show the next time it starts'
         )
         fonts_folder.clicked.connect(self.fonts_folder_requested)
-        typeface.addWidget(fonts_folder)
-        typeface.addStretch()
-        column.addLayout(typeface)
-        # The global HUD style, as in the settings window (Look > Style): every section on Global is in it.
-        looks = QHBoxLayout()
-        looks.addWidget(QLabel('Global style:'))
-        self.global_style = QComboBox()
-        fill_styles(self.global_style)
-        self.global_style.setToolTip(
-            "The HUD style of every section set to Global, as Settings > Look > Style; a section's own"
-            ' Style (General tab) wins over it'
-        )
-        self.global_style.currentIndexChanged.connect(
-            lambda index: self.global_style_changed.emit(self.global_style.itemData(index))
-        )
-        looks.addWidget(self.global_style)
-        every_style = QPushButton('All global')
-        every_style.setToolTip('Every section in the global style (one step for Undo)')
-        every_style.clicked.connect(self.all_global_style_requested)
-        looks.addWidget(every_style)
-        looks.addStretch()
-        column.addLayout(looks)
+        files.addWidget(fonts_folder)
+        files.addStretch()
+        self.look_column.addLayout(files)
+        self.look_column.addStretch()
+        return page
+
+    def adopt_settings(self, window):
+        """Take the settings window's tabs in as pages (turbohud.overlay.settings_window): its Look tab
+        below this window's Look page, the others in the list before Layouts; its Car classes and About
+        below the list. The settings window itself is not shown; its signals stay its own."""
+        window.embed()
+        tabs = window.tabs
+        while tabs.count():
+            widget, name, tip = tabs.widget(0), tabs.tabText(0), tabs.tabToolTip(0)
+            tabs.removeTab(0)
+            if name == 'Look':
+                self.look_column.insertWidget(self.look_column.count() - 1, widget)
+                widget.show()  # its tab widget hid it while another tab was open
+                continue
+            key, label = ('options', 'Section options') if name == 'Sections' else (name.lower(), name)
+            self._add_page(key, label, tip, widget, before='layouts')
+        for text, tip, action in (
+            ('Car classes', 'Every car class a clan tag can name, in its colour', window.open_class_sheet),
+            ('About', "TurboHUD's name and version", window.about_requested.emit),
+        ):
+            button = QPushButton(text)
+            button.setToolTip(tip)
+            button.clicked.connect(lambda _checked=False, act=action: act())
+            self.extra.addWidget(button)
+        self.fit_height(None)
+
+    # The bar at the bottom.
+
+    def _bottom_bar(self, sections):
         row = QHBoxLayout()
         self.undo = QPushButton('Undo')
         self.undo.setToolTip('Go back one change to the layout, as often as there are changes')
@@ -3021,72 +3141,80 @@ class MovePanel(QWidget):
             self.relearn.setEnabled(False)
             self.relearn.clicked.connect(self.relearn_requested)
             row.addWidget(self.relearn)
-        layouts = QPushButton('Layouts')  # no three dots (asked for by the user on 2026-11-20)
-        layouts.setToolTip(
-            'The presets and their names, which loads for each kind of event, layout files, Design'
-        )
-        layouts.clicked.connect(self.open_layouts)
-        row.addWidget(layouts)
-        # The preset in use (asked for by the user on 2026-11-19): set_current_preset.
+        row.addStretch()
+        # The preset in use (asked for by the user on 2026-11-19), in the presets' electric blue and bold.
         self.current_preset = QLabel('Preset: none')
-        # In the presets' electric blue and bold, to stand out (asked for by the user on 2026-11-19).
         self.current_preset.setStyleSheet(f'color: {STATUS_COLOUR}; font-weight: bold;')
         self.current_preset.setToolTip(
             'The preset the layout is in now; (changed): moved on from the one loaded or saved last'
         )
-        lock = QPushButton('Lock')
-        settings = QPushButton('Settings')
-        settings.setToolTip('Colours, sizes, warning times and the options for the whole HUD')
-        quit_ = QPushButton('Quit TurboHUD')
-        lock.clicked.connect(self.lock_requested)
-        settings.clicked.connect(self.settings_requested)
-        quit_.clicked.connect(self.quit_requested)
-        row.addWidget(lock)
-        row.addWidget(settings)
-        row.addWidget(quit_)
+        row.addWidget(self.current_preset)
         row.addStretch()
-        column.addWidget(self.current_preset)  # a line of its own: a long name would widen the row
-        column.addLayout(row)
+        quit_ = QPushButton('Quit TurboHUD')
+        quit_.clicked.connect(self.quit_requested)
+        row.addWidget(quit_)
+        lock = QPushButton('Lock')
+        lock.setToolTip('End move mode: the HUD stays as it is now')
+        lock.clicked.connect(self.lock_requested)
+        row.addWidget(lock)
+        # Its corner, to make the window larger or smaller (reported by the user on 2026-12-08: a page cut off).
+        self.grip = QSizeGrip(self)
+        self.grip.setToolTip('Drag to make the window larger or smaller')
+        row.addWidget(self.grip, 0, Qt.AlignBottom | Qt.AlignRight)
+        return row
 
-    def fit_height(self, available):
-        """Make the panel at most `available` px tall (a screen's usable height; None: no limit),
-        with room to spare: the rows of sections scroll where they do not all fit, the rest of
-        the panel (help, presets, Lock, Quit) always shown."""
-        # Both tabs as tall and as wide as the larger: switching tabs moves nothing below them.
-        areas = ((self.rows, self.rows_area), (self.text_rows, self.text_area))
-        full = max(rows.sizeHint().height() for rows, _area in areas)
-        # The tab bar, and the line below it with its room (the pane's style): the rows come after them.
-        tab_bar = self.tabs.tabBar().sizeHint().height() + PANEL_TAB_LINE + PANEL_TAB_GAP
-        for _rows, area in areas:
-            area.setFixedHeight(full)
-        self.tabs.setFixedHeight(full + tab_bar)  # the tabs follow their rows only when told
-        rest = self.layout().sizeHint().height() - full
-        room = full if available is None else available - 2 * PANEL_SCREEN_ROOM - rest
-        shown = max(min(full, PANEL_LEAST_ROWS), min(full, room))
-        scrolls = shown < full
-        # The style's width: macOS gives its overlay scroll bar's hint as 0, and it then covered the
-        # last column.
-        bar = self.rows_area.style().pixelMetric(QStyle.PM_ScrollBarExtent) + 4 if scrolls else 0
-        wide = max(rows.sizeHint().width() for rows, _area in areas) + bar
-        for _rows, area in areas:
-            area.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOn if scrolls else Qt.ScrollBarAlwaysOff)
-            area.setFixedSize(wide, shown)
-        self.tabs.setFixedSize(wide, shown + tab_bar)
-        self.adjustSize()
-        self.resize(self.sizeHint())
+    def wanted_width(self):
+        """As wide as the widest page needs, beside the page list, or as the window's own rows need."""
+        widest = 0
+        for page in self.pages.values():
+            inner = page.widget() if isinstance(page, QScrollArea) else page
+            widest = max(widest, inner.sizeHint().width() + (PANEL_PAGE_ROOM if inner is not page else 0))
+        margins = self.layout().contentsMargins()
+        around = (
+            PANEL_NAV_WIDTH + self.layout().itemAt(1).layout().spacing() + margins.left() + margins.right()
+        )
+        return max(self.sizeHint().width(), widest + around)
+
+    def fit_height(self, available, available_width=None):
+        """Make the window PANEL_HEIGHT tall and as wide as its widest page, or less where the screen is
+        smaller (`available`, `available_width`: its usable height and width; None: no limit), never under
+        PANEL_LEAST_HEIGHT; its pages scroll where they do not fit. A size dragged by hand (its corner grip) is
+        kept, only made smaller where the screen is. Never narrower than it opens (the user, 2026-12-08: how its
+        rows would fold is not known), but on a screen too narrow for it."""
+        least = self.wanted_width()
+        if self.sized_by_hand is not None:
+            width, height = self.sized_by_hand
+        else:
+            width, height = least, PANEL_HEIGHT
+        width = max(width, least)
+        if available is not None:
+            height = min(height, available - 2 * PANEL_SCREEN_ROOM)
+        if available_width is not None:
+            least = min(least, max(available_width - 2 * PANEL_SCREEN_ROOM, PANEL_LEAST_WIDTH))
+            width = min(width, available_width - 2 * PANEL_SCREEN_ROOM)
+        width = max(width, least)
+        self.setMinimumSize(least, PANEL_LEAST_HEIGHT)
+        self.setMaximumSize(16777215, 16777215)
+        self._fitting = True
+        self.resize(width, max(height, PANEL_LEAST_HEIGHT))
+        self._fitting = False
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if not self._fitting and self.isVisible():
+            self.sized_by_hand = (self.width(), self.height())  # dragged by its grip
 
     def rows_scroll(self):
-        """Whether the rows of sections scroll (the screen is too short for them all)."""
-        return self.rows_area.verticalScrollBarPolicy() == Qt.ScrollBarAlwaysOn
+        """Whether the list of sections scrolls (the window is too short for it all)."""
+        return self.rows.sizeHint().height() > self.rows_area.viewport().height()
 
     def set_wanted(self, name, wanted):
-        """Show whether a section shows, in both tabs, saying nothing back."""
-        for boxes in (self.boxes, self.text_boxes):
-            box = boxes.get(name)
-            if box is not None and box.isChecked() != wanted:
-                box.blockSignals(True)
-                box.setChecked(wanted)
-                box.blockSignals(False)
+        """Show whether a section shows, saying nothing back."""
+        box = self.boxes.get(name)
+        if box is not None and box.isChecked() != wanted:
+            box.blockSignals(True)
+            box.setChecked(wanted)
+            box.blockSignals(False)
 
     def set_group(self, name, group):
         combo = self.groups.get(name)
@@ -3099,11 +3227,12 @@ class MovePanel(QWidget):
 
     def _update_matches(self):
         """A group's button works from two text sections in it."""
+        if not hasattr(self, 'matches'):  # the options are made before the buttons below them
+            return
         for group, button in self.matches.items():
             members = [name for name in self.text_sections if self.groups[name].currentText() == group]
             button.setEnabled(len(members) >= 2)
-        if hasattr(self, 'ungroup_all'):  # the rows are made before the buttons below them
-            self.ungroup_all.setEnabled(any(combo.currentText() != '-' for combo in self.groups.values()))
+        self.ungroup_all.setEnabled(any(combo.currentText() != '-' for combo in self.groups.values()))
 
     def set_tint(self, name, tint):
         box = self.tints.get(name)
@@ -3175,22 +3304,15 @@ class MovePanel(QWidget):
         self.layouts.set_presets_saved(numbers)
 
     def show_preset_status(self, text):
-        """What was just done to a preset, below the presets in the layouts window."""
+        """What was just done to a preset, below the presets on the Layouts page."""
         self.layouts.show_status(text)
 
     def open_layouts(self):
-        """The layouts window beside the panel, wholly on its screen; shown again where it was
-        hidden behind something."""
-        anchor = self.frameGeometry().getRect()
-        screen = self.screen().availableGeometry().getRect() if self.screen() is not None else anchor
-        size = (self.layouts.width(), self.layouts.height())
-        if self.layouts.isVisible():
-            self.native.raise_window(self.layouts)
-        else:
-            self.layouts.show_at(*beside(size, anchor, screen))
+        """The Layouts page."""
+        self.show_page('layouts')
 
     def set_current_preset(self, text):
-        """Show which preset is in use (settings.preset_shown), here and in the layouts window."""
+        """Show which preset is in use (settings.preset_shown), in the bar and on the Layouts page."""
         self.current_preset.setText(text)
         self.layouts.set_current_preset(text)
 

@@ -49,7 +49,7 @@ sits in the menu bar on the Mac, in the notification area of the taskbar on Wind
 behind the **^** arrow), and in the tray of your desktop's panel on Linux. Its menu:
 
 - **Move mode**: switches move mode on or off (the same as Ctrl+Shift+L).
-- **Options**: the on/off options for the whole HUD, the same as in the settings window:
+- **Options**: the on/off options for the whole HUD, the same as on the settings pages (section 6):
   - **Speed in mph**: the speed in mph instead of km/h.
   - **Light tint behind all sections**: a faint dark box behind every section's text, for
     reading it on bright tracks. Each section also has its own **Tint** in move mode.
@@ -80,11 +80,11 @@ behind the **^** arrow), and in the tray of your desktop's panel on Linux. Its m
     ahead and the 3 behind.
   - **Other cars on the track map**: every other car as a faint grey dot.
 
-  The colour choices (**Colour-blind friendly colours** and **TSU Legacy colours**) are only in the settings
-  window's **Colours** tab (section 6).
+  The colour choices (**Colour-blind friendly colours** and **TSU Legacy colours**) are only on the panel's
+  **Colours** page (section 6).
 - **Relearn this track's map**: during a race, forgets the map of this track (the saved one
   too); the map is then learnt again from the next whole clean lap.
-- **Settings…**: opens the settings window (section 6).
+- **Settings…**: starts move mode with the panel on its **Look** page (section 6).
 - **About TurboHUD…**: the name and the version you have, its credit and copyright (TurboHUD by
   CyberPunkk42), its licence and where its source code is.
 - **Install TurboHUD…**: only when this TurboHUD runs from elsewhere than its install folder (the
@@ -180,7 +180,7 @@ uninstalled** says it is done. The unpacked download, if you kept it, is yours t
 
 ## 3. The sections
 
-In move mode the panel lists the sections under four headings, in both its tabs (section 4):
+In move mode the panel's Sections page lists the sections under four headings (section 4):
 **Timing**, **Car**, **Race** and **Other**. Hover over a section's name in the panel, or over the section itself in
 move mode, for a line on what it shows. The colours below are the default ones; the text, highlight and
 outline colours can be changed in the settings.
@@ -375,7 +375,7 @@ only to the games it starts. On the Mac the bars always move in TSU's steps.
 **Nearby cars**
 The race leader on top, then the car ahead of you and the car behind you on the track, with
 you always in the same row, whatever lap each car is on. With **Nearby cars: only the leader
-and the cars next to you** turned off (the icon's Options menu, or the settings window), it
+and the cars next to you** turned off (the icon's Options menu, or the settings), it
 shows the 3 cars ahead and the 3 behind instead, and its box grows to their rows. Either way the box is
 only as tall as the cars there are: in the lead, say, with no car ahead, it is shorter. Each row has the place, the
 flag, the name (up to 18 letters), **PIT** with its timers while in the pits (the name then
@@ -433,7 +433,7 @@ What you see on it:
 | **Arrow** at the top or bottom edge | A car that already counts but is further away than the radar shows, ahead or behind: coloured as a car would be, fainter the further off it is |
 
 The cones can be turned off with **Slipstream cones on the radar**. By default the radar
-shows only in the cockpit cameras; **Every camera** in the settings window (or **Radar in
+shows only in the cockpit cameras; **Every camera** in the settings (or **Radar in
 every camera** in the icon's menu) shows it in the views from outside the car too. In move
 mode the preview shows each of these at once.
 
@@ -467,7 +467,7 @@ back, or a moment's shuffle in the order, shows nothing; none when you take the 
 while driving), and **Race Winner - name**, your own win too, on a black
 banner with a waving checkered flag at its right end as soon as the winner crosses the line. The
 text is always in the middle of the banner (of the room before the flag on the winner's). In move
-mode, the **🏁** button in the Race leader row of the panel's **Text** tab switches the banner shown between a new
+mode, the **🏁** button in the Race leader's options on the panel's Sections page switches the banner shown between a new
 leader's and the winner's, to see both while placing it. Each fades in, stays and fades out, 6
 seconds in all, each fade taking two thirds of a second. Not at the start (the leader off the grid is no change), nor in hotlapping or
 the arena modes; spectating, it shows too. Between banners nothing of it is drawn. Untick it
@@ -503,9 +503,9 @@ race, never while you drive. Each time the camera turns to another driver, the B
 **Watching** in gold, and the driver with their place, **P3 name** (no place in the arena modes).
 The camera must stay on a driver for 1 second first, so flicking through the drivers names only
 the one you stop at. It fades in, stays and fades out, 6 seconds in all; a driver you turn to while
-it shows takes its place at once. With **Show the watched driver at once** (Settings > Sections) it
+it shows takes its place at once. With **Show the watched driver at once** (Settings > Section options) it
 names the driver at once instead, without the second's wait or the fade in, then shows 5 seconds and
-fades out. With **Keep the watched driver shown** (Settings > Sections, on by default) the banner stays
+fades out. With **Keep the watched driver shown** (Settings > Section options, on by default) the banner stays
 for as long as the camera follows that driver, so their name is always on screen even with the
 Standings off (when streaming, say), and fades out only when the camera turns away; turned back to
 them before the fade ends, it comes back up. The same driver is not named again until the camera has turned
@@ -562,71 +562,74 @@ from its name while they show, and no name ever runs into the next column.
   writes them. Sections TurboHUD moves itself (a preset, **Undo**, **Redo**, the design
   screen opening or closing) show no label.
 
-**The panel's tabs.** The panel has two tabs, **General** and **Text**, each with one row per
-section, the same sections in the same order, under the headings Timing, Car, Race, Other. The
-**Show** column is in both, and the same in both:
-- **Show**: tick to show the section. **All** and **None** show or hide every section at once.
+**The panel.** One window holds everything: a list of **pages** at its left (**Sections**, **Look**,
+**Colours**, **Section options**, **Race** and **Layouts**), the open one beside it, and a bar at the
+bottom that is always there. Click a page's name to open it. Below the list, **Car classes** shows
+every car class a clan tag can name, in its colour, and **About** shows TurboHUD's name and version.
 
-**General** has where each section goes and its tint:
-- **Group**: put sections in the same group (A to G) to move them together; resizing one
-  resizes the others by the same amount.
-- **Centre**: **↔** centres the section across the screen it is on, **↕** down it.
-- **Tint**: a light tint behind this section's text while locked; for the track map, its
-  dark square.
-- **Style**: this section's own HUD style, or **Global** (the default) to follow the global
-  style (below, and Settings > Look > Style). Mix them as you like: for example the Standings in
-  **Broadcast**, the delta bar in **Cockpit** and Car status and the speed in **Minimal**. The
-  styles are described in section 6. A style with a font of its own draws the section in it,
-  unless the section has its own **Font** (Text tab), and its box is fitted to it at once.
-
-**Text** has its text:
-- **Mid text**: puts the text in the middle of its box instead of at the left. The Race leader,
-  Battle and Watched driver banners' text is always in the middle; the Race leader row has **🏁** there instead,
-  which shows the winner's banner in move mode (pressed again, a new leader's).
-- **Size px**: this section's text size in pixels, or **global** to follow the global size.
-  Flags, tire rings and bars grow with it.
-- **Lines %**: the room between its rows, in percent of the usual.
-- **Font**: this section's own font, or **global** (the default) to follow the global font (below,
-  and Settings > Look > Font). The list has **System font**, the fonts TurboHUD comes with and your own fonts (section 6); a font
-  whose file is gone shows as "(missing)", and the section is drawn in the system font until it
-  comes back. Its box is fitted to the font at once.
-
-**Below the tabs** (the same whichever tab is open)
+**Sections** lists every section under the headings Timing, Car, Race, Other:
+- **Show**: the tick before a section's name shows it. **All** and **None** show or hide every
+  section at once.
+- **Click a section's name** to see its options beside the list (clicking a section on the screen
+  picks it there too). Each section has only the options it uses:
+  - **Style**: this section's own HUD style, or **Global** (the default) to follow the **Global
+    style** (the Look page). Mix them as you like: for example the Standings in **Broadcast**, the
+    delta bar in **Cockpit** and Car status and the speed in **Minimal**. The styles are described in
+    section 6. A style with a font of its own draws the section in it, unless the section has its
+    own **Font**, and its box is fitted to it at once.
+  - **Group**: put sections in the same group (A to G) to move them together; resizing one
+    resizes the others by the same amount.
+  - **Centre**: **↔** centres the section across the screen it is on, **↕** down it.
+  - **Tint**: a light tint behind this section's text while locked; for the track map, its
+    dark square.
+  - **Mid text**: puts the text in the middle of its box instead of at the left. The Race leader,
+    Battle and Watched driver banners' text is always in the middle; the Race leader has
+    **Winner** **🏁** instead, which shows the winner's banner in move mode (pressed again, a new
+    leader's).
+  - **Size px**: this section's text size in pixels, or **global** to follow the global size.
+    Flags, tire rings and bars grow with it.
+  - **Lines %**: the room between its rows, in percent of the usual.
+  - **Font**: this section's own font, or **global** (the default) to follow the **Global font**
+    (the Look page). The list has **System font**, the fonts TurboHUD comes with and your own fonts
+    (section 6); a font whose file is gone shows as "(missing)", and the section is drawn in the
+    system font until it comes back. Its box is fitted to the font at once.
 - **Same text size and width, group:** **A** to **G** gives that group's text
   sections the largest text size among them and one width (save a preset first to be able
   to go back). **Ungroup all** at the end of the row takes every section out of its group at
   once (one step for **Undo**); it is greyed out while no section is in a group.
+
+**Look** holds what goes for every section, then the colours, sizes and options of section 6's Look:
+- **Global style**: the HUD style of every section whose **Style** is global. **All global** beside
+  it sets every section back to the global style. Both are a step for **Undo**.
 - **Global text size (px)**: the text size of every section set to global. **All global**
   sets every text section back to the global size.
-- **Global font**: the font of every section whose **Font** is global, the same as Settings >
-  Look > Font: change it here to change them all at once. **All global** beside it sets every
-  text section back to the global font. Both are a step for **Undo**. **Add font...** and
-  **Fonts folder...** after them are the same buttons as in Settings > Look > Font (section 6):
-  **Add font...** copies a font file you choose into the fonts folder and uses it at once;
-  **Fonts folder...** opens that folder, so you can paste font files in, and ends move mode so
-  its window can be seen. Fonts pasted there are in the font lists the next time move mode starts.
-- **Global style**: the HUD style of every section whose **Style** is global, the same as
-  Settings > Look > Style. **All global** beside it sets every section back to the global style.
-  Both are a step for **Undo**.
-- **Layouts** opens the layouts window beside the panel: the presets, which preset loads
-  for each kind of event, layout files and the design screen (see below).
-- The line above the buttons, in electric blue, says which preset the layout is in now, such as **Preset: 3 Race**:
-  the one whose sections are all where they are now (loaded, saved, or put back by Undo).
-  **(changed)** after it: you have moved on from the preset loaded or saved last (save it again to
-  keep the change). **Preset: none**: the layout is in none of them.
+- **Global font**: the font of every section whose **Font** is global: change it here to change
+  them all at once. **All global** beside it sets every text section back to the global font. Both
+  are a step for **Undo**. **Add font...** copies a font file you choose into the fonts folder and
+  uses it at once; **Fonts folder...** opens that folder, so you can paste font files in, and ends
+  move mode so its window can be seen. Fonts pasted there are in the font lists the next time
+  move mode starts (section 6).
+
+**Colours**, **Section options** and **Race** are the settings (section 6). **Layouts** has the
+presets, which preset loads for each kind of event, layout files and the design screen (see below).
+
+**The bar at the bottom**
 - **Undo** goes back one change to the layout at a time (moving, sizing, showing, groups,
   centring, matching, fonts, styles, presets); a drag or a run of nudges is one change. **Redo** goes
   forward again. Colours and options are not in it, and it starts afresh at each start.
 - **Relearn map**: the same as **Relearn this track's map** in the icon's menu.
-- **Lock** ends move mode. **Settings** opens the settings window. **Quit TurboHUD** quits.
+- In the middle, in electric blue, which preset the layout is in now, such as **Preset: 3 Race**:
+  the one whose sections are all where they are now (loaded, saved, or put back by Undo).
+  **(changed)** after it: you have moved on from the preset loaded or saved last (save it again to
+  keep the change). **Preset: none**: the layout is in none of them.
+- **Quit TurboHUD** quits. **Lock** ends move mode.
 
 Move mode ends with Ctrl+Shift+L, **Lock**, or when a race begins; a click on the game does
-not end it. Your layout is saved as you change it.
+not end it. Your layout is saved as you change it. Drag the panel by its background to move it, and
+by the grip in its bottom-right corner to make it wider, taller or shorter (never narrower than it
+opens); it keeps that size. A page larger than the panel scrolls.
 
-**The layouts window** (**Layouts** in the panel; it closes with **Close**, and when move
-mode ends):
-- Under the **Presets** heading, the same electric blue line as in the panel says which preset is in use:
-  **Preset: 3 Race**, with **(changed)** after it, or **Preset: none** (see above).
+**The Layouts page**:
 - **Presets** (1 to 5): each has a **Name** box: call it what it is for, such as Race,
   Hotlapping, Practice or Recordings (up to 24 letters). **Enter** (or clicking elsewhere) keeps
   the name. **Save** keeps the layout as it is now in that preset (replacing what was there),
@@ -723,19 +726,19 @@ in their fonts folder (else those sections show the system font, and the **Font*
 that font as their own, so the layout looks as it was made, and your global font stays as it is.
 
 
-## 6. The settings window
+## 6. The settings
 
-Open it with **Settings…** in the icon's menu or **Settings** in the move-mode panel.
-
-The window has four tabs: **Look**, **Colours**, **Sections** and **Race**, each with its options under
-headings. The on/off options are the same as under **Options** in the icon's menu (section 2), but for
+The settings are pages of the move-mode panel (section 4): **Look**, **Colours**, **Section
+options** and **Race**, each with its options under headings. **Settings…** in the icon's menu (or
+`TurboHUD --settings`) starts move mode with the panel on its **Look** page. "Settings > Race" in this
+guide means the panel's Race page. The on/off options are the same as under **Options** in the icon's menu (section 2), but for
 the colour choices, which are only here.
 
 ### Look
 
 **HUD style**
-- **Style:** how every section looks, where its own **Style** in move mode is **Global** (all of
-  them, until you give one its own). It changes how sections are drawn, never what they show:
+- **Global style:** how every section looks, where its own **Style** (the Sections page) is
+  **Global** (all of them, until you give one its own). It changes how sections are drawn, never what they show:
   - **Classic**: TurboHUD's own look, outlined text right over the game (the default).
   - **Broadcast**: like a TV race graphic. Dark navy boxes with square corners, the condensed
     Barlow Condensed font, a red strip behind a heading row (the Standings' Driver, Gap, Best),
@@ -767,7 +770,7 @@ the colour choices, which are only here.
     Fuel and fuel to finish that the event has: a ring that fills round as far as the bar would (in
     the bar's colour), the value inside it, the name and what follows the value (laps, damage, fuel
     to spare) below; fuel to finish has no ring, its number big and "laps" below. With **Car status
-    gauges one under another** (Settings > Sections) they stack instead, each with its name and note
+    gauges one under another** (Settings > Section options) they stack instead, each with its name and note
     at the right of its ring. Its box is exactly as large as the panel, so no empty room is left around it. The **Delta bar** is a card: your running lap at the left and the delta at the right
     (in JetBrains Mono), the bar across the middle, and your last and best lap below, in the
     colours **Current lap** and **My laps** give them. Set to Cockpit, the delta bar's box grows
@@ -821,17 +824,16 @@ the colour choices, which are only here.
 
 **Size and font**
 - **All sections:** **Smaller** and **Bigger** make every section 10% smaller or bigger.
-- **Font:** the global font, for every section whose own **Font** in move mode is global (all
+- **Global font:** the font of every section whose own **Font** (the Sections page) is global (all
   of them, until you give one its own): **System font** (the usual one), one of the fonts
   TurboHUD comes with (**Barlow Condensed**, **BBH Bogle**, **Bebas Neue**, **Bungee**, **Inter**,
   **JetBrains Mono**, **Orbitron**, **Oxanium**, **Rajdhani**, **Roboto**, **Teko**: free fonts, always in the list, never in your fonts folder), or a font of
-  your own. The move-mode panel's **Global font** is the same setting. **Add font...** opens a file window: choose a font file (`.ttf` or `.otf`) and it is copied
+  your own. **Add font...** opens a file window: choose a font file (`.ttf` or `.otf`) and it is copied
   into the **`customization/fonts`** folder (beside `customization/display_presets`, section 5)
   and used at once; your own file stays where it was. **Fonts folder...** opens that folder, to
   add files by hand or delete one to remove its font. As the folder's window would open beneath
-  TurboHUD's, the settings window closes and move mode ends first. Fonts put in the folder by
-  hand show the next time the settings window opens. The move-mode panel's **Text** tab has
-  both buttons too. Every section's box is fitted to
+  TurboHUD's, move mode ends first. Fonts put in the folder by hand show the next time move
+  mode starts. Every section's box is fitted to
   the new font at once. TurboHUD draws its text bold, so a font with a bold style looks best;
   letters a font lacks come from the system font. A chosen font whose file is gone shows as
   "(missing)", and the system font is drawn until it comes back.
@@ -869,7 +871,7 @@ the colour choices, which are only here.
   **Fuel** olive yellow (shown below the tick). Off: TurboHUD's green, yellow and red. Where a section
   is also in colour-blind friendly colours, those win.
 
-### Sections
+### Section options
 
 **Standings**
 - **Classes in the standings**, **Clan tags in the standings** and **Tire wear on the compound
@@ -886,7 +888,7 @@ the colour choices, which are only here.
   keep their tick for when it is on again. **Classes in the standings** is what groups the race
   by class; **Class code** only shows each driver's class after the name, the class lines
   dividing the list either way. A preset keeps the columns shown when it was saved and
-  loads them again (see the layouts window), as do layout files (**Export…**, **Import…**).
+  loads them again (see the Layouts page, section 4), as do layout files (**Export…**, **Import…**).
 - **Narrow view (Ctrl+Shift+S)** and the columns in its row: the Standings with only these
   columns (the place and the name always show), the box as narrow as they need. Tick it, or press
   **Ctrl+Shift+S** at any time, to switch to it; again to go back to the columns above. By default
@@ -1012,9 +1014,9 @@ the colour choices, which are only here.
 
 **More**: a new option not placed under a heading yet, when there is one.
 
-At the bottom, below every tab:
+Below the list of pages:
 - **Car classes**: every car class a clan tag can name, by category in its colour.
-- **About**: the name and the version. **Close** closes the window.
+- **About**: the name and the version.
 
 
 ## 7. Keyboard shortcuts and commands
@@ -1056,7 +1058,7 @@ on every system and tell the TurboHUD that is running what to do:
 |---|---|
 | `TurboHUD --toggle` | move mode on or off |
 | `TurboHUD --move` / `--lock` | move mode on / off |
-| `TurboHUD --settings` | open the settings window |
+| `TurboHUD --settings` | move mode, with the panel's Look page open |
 | `TurboHUD --preset 1` | load layout preset 1 (or 2 to 5) |
 | `TurboHUD --standings` | the Standings' narrow view on or off |
 | `TurboHUD --director` | the Auto director on or off |

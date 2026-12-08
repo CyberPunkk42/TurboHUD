@@ -576,7 +576,7 @@ class PanelFontTests(unittest.TestCase):
         self.assertEqual(chosen, ['Alpha Sans'])
         buttons = [b for b in panel.findChildren(QPushButton) if b.text() == 'All global']
         self.assertEqual(len(buttons), 3)  # for the text size, the font and the HUD style
-        buttons[1].click()
+        panel.all_global_family.click()
         self.assertEqual(every, [True])
 
     def test_the_font_buttons_in_the_text_tab(self):

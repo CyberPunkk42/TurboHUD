@@ -254,12 +254,14 @@ class LayoutsWindowTests(unittest.TestCase):
         self.assertEqual(got, [(1, 'Race'), ('race', 1), ('load', 1)])
         self.assertFalse(panel.layouts.isVisible())
         panel.show()
-        panel.open_layouts()
+        panel.open_layouts()  # since 2026-12-08 a page of the panel, no window of its own
         self.assertTrue(panel.layouts.isVisible())
-        self.assertIn(panel.layouts, native.raised)
+        self.assertTrue(panel.layouts.isHidden() is False and panel.layouts.isWindow() is False)
+        self.assertEqual(panel.current_page(), 'layouts')
 
-    def test_the_panel_no_longer_holds_the_presets(self):
-        # The user, 2026-11-15: in a window of their own, so the panel is not crowded.
+    def test_the_presets_are_a_page_of_their_own(self):
+        # The user, 2026-11-15: apart from the sections, so the panel is not crowded; since 2026-12-08 on
+        # their own page of the panel, with no title, Close or frame of their own.
         from PySide6.QtWidgets import QPushButton
 
         from turbohud.core.hud import RACE_SECTIONS
@@ -267,10 +269,12 @@ class LayoutsWindowTests(unittest.TestCase):
 
         panel = MovePanel(FakeNative(), RACE_SECTIONS, True)
         self.addCleanup(panel.close)
-        self.addCleanup(panel.layouts.close)
-        texts = {b.text() for b in panel.findChildren(QPushButton)}
-        self.assertIn('Layouts', texts)
-        self.assertFalse(texts & {'Save', 'Load', 'Delete', 'Design', 'Export…'})
+        self.assertEqual(panel.nav['layouts'].text(), 'Layouts')
+        sections = {b.text() for b in panel.pages['sections'].findChildren(QPushButton)}
+        self.assertFalse(sections & {'Save', 'Load', 'Delete', 'Design', 'Export...'})
+        self.assertTrue(panel.layouts.embedded)
+        for widget in (panel.layouts.title, panel.layouts.close_button):
+            self.assertTrue(widget.isHidden())
 
 
 if __name__ == '__main__':

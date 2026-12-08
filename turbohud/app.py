@@ -797,7 +797,6 @@ def run(args, folder):
         LayoutHistory,
         back_in_frame,
         below,
-        beside,
         centred,
         colour_blind_for,
         drawing_place,
@@ -1365,7 +1364,8 @@ def run(args, folder):
         shown = [w for w in windows.values() if w.wanted] or list(windows.values())
         boxes = [w.placement() for w in shown]
         screen = screen_of(boxes[0], usable) if boxes else main_screen(usable)
-        panel.fit_height(screen[3] if screen else None)  # rows scroll on a short screen
+        # Its pages scroll on a small screen.
+        panel.fit_height(screen[3] if screen else None, screen[2] if screen else None)
         return panel_place((panel.width(), panel.height()), boxes, usable)
 
     grid_window = None  # move mode's grid, on the main screen only, made the first time
@@ -1417,7 +1417,6 @@ def run(args, folder):
         if value:
             design_end()  # locking leaves the design screen
             select(None)
-            panel.layouts.hide()
             panel.hide()
             native.give_focus_back()
             history.record(layout_state())
@@ -1486,7 +1485,7 @@ def run(args, folder):
         backdrop_action.setChecked(all_tinted())
         show_option('backdrop', all_tinted())
 
-    settings_window = None  # made when first opened (open_settings)
+    settings_window = None  # its tabs are pages of the panel (make_settings)
 
     def show_option(key, on):
         """An option changed: the settings window's tick box shows it, where it is open."""
@@ -2442,7 +2441,8 @@ def run(args, folder):
         save()
         log.info('all sections %s', 'bigger' if factor > 1 else 'smaller')
 
-    def open_settings():
+    def make_settings():
+        """The settings, as pages of the panel (asked for by the user on 2026-12-08: one window, not three)."""
         nonlocal settings_window
         if settings_window is None:
             settings_window = SettingsWindow(
@@ -2505,18 +2505,17 @@ def run(args, folder):
                 lambda seconds: set_seconds('radar_seconds', seconds)
             )
             settings_window.resize_requested.connect(resize_all)
-            settings_window.about_requested.connect(lambda: show_about(settings_window))
+            settings_window.about_requested.connect(lambda: show_about(panel))
             settings_window.font_chosen.connect(set_font_family)
             settings_window.style_chosen.connect(set_hud_style)
             settings_window.fonts_folder_requested.connect(open_fonts_folder)
-            settings_window.add_font_requested.connect(lambda: add_font(settings_window))
-        if not settings_window.isVisible():
-            settings_window.set_fonts(own_fonts(), settings.font_family)  # files added since show now
-            # Beside the panel where it is (it may have been dragged), and wholly on its screen.
-            anchor = panel.geometry().getRect()
-            size = (settings_window.width(), settings_window.height())
-            screen = screen_of(anchor, usable) or anchor
-            settings_window.show_at(*beside(size, anchor, screen))
+            settings_window.add_font_requested.connect(lambda: add_font(panel))
+            panel.adopt_settings(settings_window)
+
+    def open_settings():
+        """Settings (the tray, --settings): move mode, with the panel's Look page open."""
+        set_locked(False)
+        panel.show_page('look')
 
     @undoable
     def set_wanted(name, wanted):
@@ -2676,8 +2675,6 @@ def run(args, folder):
         if fonts_dir is None:
             log.warning('customization/fonts could not be made')
             return
-        if settings_window is not None:
-            settings_window.close_window()
         set_locked(True)
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(fonts_dir)))
         log.info('opened %s', fonts_dir)
@@ -3156,6 +3153,8 @@ def run(args, folder):
                 window.selected = window.section.name == name
                 window.update()
         selected = name
+        if name is not None:
+            panel.show_section(name)  # its options on the panel's Sections page
 
     frame_seen = {}  # section name -> its box at the last look, on the design screen
 
@@ -3466,6 +3465,7 @@ def run(args, folder):
         settings.auto_presets,
     )
     show_current_preset()
+    make_settings()
     panel.preset_save_requested.connect(save_preset)
     panel.preset_renamed.connect(rename_preset)
     panel.auto_preset_changed.connect(set_auto_preset)
@@ -3501,7 +3501,6 @@ def run(args, folder):
     panel.text_centred_changed.connect(set_text_centred)
     panel.winner_preview_changed.connect(show_winner_preview)
     panel.tint_changed.connect(set_tint)
-    panel.settings_requested.connect(open_settings)
     for name, window in windows.items():
         panel.set_wanted(name, window.wanted)
     panel.lock_requested.connect(lambda: set_locked(True))

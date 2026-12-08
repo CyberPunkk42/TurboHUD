@@ -1312,7 +1312,7 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.set_global_font(15)
         self.assertEqual(every, [])
         panel.global_size.setValue(18)
-        next(b for b in panel.findChildren(type(panel.undo)) if b.text() == 'All global').click()
+        panel.all_global_size.click()
         self.assertEqual((every, back), ([18], [True]))
 
     def test_the_design_frame_is_never_on_the_canvas(self):
@@ -1555,9 +1555,7 @@ class MovePanelPresetTests(unittest.TestCase):
             'None',
             'Undo',
             'Relearn map',
-            'Layouts',
             'Lock',
-            'Settings',
             'Quit TurboHUD',
         )
         buttons = [b for b in panel.findChildren(QPushButton) if b.text() in words]
@@ -1584,116 +1582,177 @@ class MovePanelPresetTests(unittest.TestCase):
         self.assertIsNone(clock.relearn)  # no track map, no button
         clock.set_relearn_available(True)
 
-    # Two tabs over the same rows (asked for by the user on 2026-11-20): General and Text.
+    # One window (asked for by the user on 2026-12-08): pages in a list at the left; on Sections, the
+    # picked section's options beside the list of sections.
 
-    @staticmethod
-    def headings(area):
-        from PySide6.QtWidgets import QLabel
-
-        found = [label.text() for label in area.findChildren(QLabel)]
-        return [text.replace('<small><b>', '').replace('</b></small>', '') for text in found]
-
-    def test_general_and_text_tabs_split_the_columns(self):
+    def test_its_pages_and_the_one_shown(self):
         panel = self.panel()
-        self.assertEqual([panel.tabs.tabText(i) for i in range(panel.tabs.count())], ['General', 'Text'])
-        general, text = self.headings(panel.rows_area), self.headings(panel.text_area)
-        for heading in ('Group', 'Centre', 'Tint'):
-            self.assertIn(heading, general)
-            self.assertNotIn(heading, text)
-        for heading in ('Mid text', 'Size px', 'Lines %', 'Font'):
-            self.assertIn(heading, text)
-            self.assertNotIn(heading, general)
-        self.assertTrue(panel.rows_area.isAncestorOf(panel.groups['lap']))
-        self.assertTrue(panel.text_area.isAncestorOf(panel.centres['lap']))
-        self.assertTrue(panel.text_area.isAncestorOf(panel.font_sizes['lap']))
-        self.assertTrue(panel.text_area.isAncestorOf(panel.winner_preview))  # the 🏁 in Mid text's column
+        self.assertEqual(list(panel.nav), ['sections', 'look', 'layouts'])
+        self.assertEqual(panel.current_page(), 'sections')
+        panel.nav['look'].click()
+        self.assertEqual(panel.current_page(), 'look')
+        self.assertTrue(panel.nav['look'].isChecked() and not panel.nav['sections'].isChecked())
+        panel.open_layouts()  # the presets' page, where the Layouts window was
+        self.assertIs(panel.stack.currentWidget(), panel.pages['layouts'])
+        panel.show_page('nothing')  # no such page: stays
+        self.assertEqual(panel.current_page(), 'layouts')
 
-    def test_both_tabs_list_every_section_in_the_same_order(self):
+    def test_a_picked_section_shows_only_its_own_options(self):
         panel = self.panel()
-        self.assertEqual(list(panel.boxes), list(panel.text_boxes))
-        self.assertEqual(
-            [box.text() for box in panel.boxes.values()], [box.text() for box in panel.text_boxes.values()]
-        )
+        self.assertEqual(panel.picked_section(), 'lap')  # the first, at the start
+        panel.names['radar'].click()
+        self.assertEqual(panel.picked_section(), 'radar')
+        self.assertTrue(panel.names['radar'].isChecked() and not panel.names['lap'].isChecked())
+        detail = panel.details['radar']
+        self.assertTrue(detail.isAncestorOf(panel.groups['radar']))
+        self.assertTrue(detail.isAncestorOf(panel.styles['radar']))
+        self.assertNotIn('radar', panel.font_sizes)  # a drawing: no text options at all
+        laptimes = panel.details['laptimes']
+        for boxes in (panel.groups, panel.font_sizes, panel.spacings, panel.families):
+            self.assertTrue(laptimes.isAncestorOf(boxes['laptimes']))
+        self.assertTrue(panel.details['lap'].isAncestorOf(panel.centres['lap']))
+        self.assertTrue(panel.details['leader'].isAncestorOf(panel.winner_preview))  # the 🏁 with its banner
+        texts = [label.text() for label in laptimes.findChildren(type(panel.current_preset))]
+        self.assertTrue(any(panel.names['laptimes'].text() in text for text in texts))  # its name over them
 
-    def test_show_is_the_same_in_both_tabs_and_asks_once(self):
+    def test_show_asks_once_and_says_nothing_back(self):
         panel = self.panel()
         asked = []
         panel.wanted_changed.connect(lambda name, wanted: asked.append((name, wanted)))
-        panel.text_boxes['fuel'].setChecked(True)
-        self.assertTrue(panel.boxes['fuel'].isChecked())
+        panel.boxes['fuel'].setChecked(True)
         panel.boxes['fuel'].setChecked(False)
-        self.assertFalse(panel.text_boxes['fuel'].isChecked())
         self.assertEqual(asked, [('fuel', True), ('fuel', False)])
-        panel.set_wanted('lap', True)  # from the app: both, saying nothing back
-        self.assertTrue(panel.boxes['lap'].isChecked() and panel.text_boxes['lap'].isChecked())
+        panel.set_wanted('lap', True)  # from the app: shown, saying nothing back
+        self.assertTrue(panel.boxes['lap'].isChecked())
         self.assertEqual(len(asked), 2)
 
-    def test_all_and_none_in_the_text_tab(self):
+    def test_all_and_none(self):
         from PySide6.QtWidgets import QPushButton
 
         panel = self.panel()
         every = []
         panel.all_wanted.connect(every.append)
-        button = next(b for b in panel.text_area.findChildren(QPushButton) if b.text() == 'All')
+        button = next(b for b in panel.pages['sections'].findChildren(QPushButton) if b.text() == 'All')
         button.click()
         self.assertEqual(every, [True])
-        self.assertTrue(all(box.isChecked() for box in (*panel.boxes.values(), *panel.text_boxes.values())))
+        self.assertTrue(all(box.isChecked() for box in panel.boxes.values()))
 
-    def test_switching_tabs_moves_nothing_below_them(self):
+    def test_switching_pages_moves_nothing_in_the_bar(self):
         panel = self.panel()
-        panel.fit_height(600)
-        self.assertEqual(panel.rows_area.size(), panel.text_area.size())
-        self.assertTrue(panel.rows_scroll())
-        self.assertEqual(panel.text_area.verticalScrollBarPolicy(), panel.rows_area.verticalScrollBarPolicy())
-        place = panel.undo.geometry()
-        panel.tabs.setCurrentIndex(1)
-        self.assertEqual(panel.undo.geometry(), place)
-        from turbohud.overlay.window import PANEL_TAB_GAP, PANEL_TAB_LINE
+        panel.show()
+        place, size = panel.undo.geometry(), panel.size()
+        for key in panel.nav:
+            panel.show_page(key)
+            self.assertEqual((panel.undo.geometry(), panel.size()), (place, size), key)
 
-        bar = panel.tabs.tabBar().sizeHint().height() + PANEL_TAB_LINE + PANEL_TAB_GAP
-        self.assertEqual(panel.tabs.height(), panel.rows_area.height() + bar)  # no row cut off at the bottom
-
-    def test_the_tabs_stand_out_from_the_help_text_above(self):
-        # Reported by the user on 2026-11-20: plain words under the help text, they were easy to miss.
-        style = self.panel().tabs.styleSheet()
+    def test_the_page_list_stands_out(self):
+        style = self.panel().nav['sections'].styleSheet()
         self.assertIn('font-weight: bold', style)
-        self.assertIn('QTabBar::tab:selected', style)
-        self.assertIn('border-top: 2px solid', style)  # the line joining the open tab to its rows
+        self.assertIn('QPushButton:checked', style)  # the open page filled
 
     def test_the_panel_stays_compact(self):
-        # It was 675 x 978 px with the options and a row per preset: most of a laptop's screen.
-        # Since 2026-11-13 it fits the screen it opens on (fit_height), its rows scrolling.
+        # The old panel was 675 x 978 px with the options and a row per preset: most of a laptop's screen.
         panel = self.panel()
         panel.fit_height(800)
         self.assertLess(panel.height(), 800)
-        # 542 px on the Mac; offscreen its word buttons are at least 80 px wide.
-        self.assertLess(panel.width(), 650)
-        self.assertFalse(hasattr(panel, 'mph'))  # the options for the whole HUD are in the settings
+        self.assertLess(panel.width(), 760)
+        self.assertFalse(hasattr(panel, 'mph'))  # the options for the whole HUD are on the settings' pages
 
     def test_the_panel_fits_a_small_screen(self):
         # Reported on 2026-11-13: 991 px tall on the Mac, more than a small Mac laptop's screen,
-        # so Lock and Quit were off it. The rows of sections scroll; the rest always shows.
-        from turbohud.overlay.window import PANEL_LEAST_ROWS, PANEL_SCREEN_ROOM
+        # so Lock and Quit were off it. The list of sections scrolls; the bar always shows.
+        from turbohud.overlay.window import PANEL_HEIGHT, PANEL_LEAST_HEIGHT, PANEL_SCREEN_ROOM
 
         panel = self.panel()
         panel.fit_height(None)
-        full = panel.height()
-        self.assertFalse(panel.rows_scroll())
-        self.assertEqual(panel.rows_area.height(), panel.rows.sizeHint().height())
-        panel.fit_height(full + 2 * PANEL_SCREEN_ROOM)  # just room enough: nothing scrolls
-        self.assertFalse(panel.rows_scroll())
-        self.assertEqual(panel.height(), full)
+        self.assertEqual(panel.height(), PANEL_HEIGHT)
+        panel.fit_height(PANEL_HEIGHT + 2 * PANEL_SCREEN_ROOM)  # just room enough
+        self.assertEqual(panel.height(), PANEL_HEIGHT)
         panel.fit_height(600)
-        self.assertTrue(panel.rows_scroll())
+        panel.show()
         self.assertLessEqual(panel.height(), 600 - 2 * PANEL_SCREEN_ROOM)
-        self.assertFalse(panel.rows_area.isAncestorOf(panel.undo))  # the buttons stay outside the scrolling
-        self.assertFalse(panel.rows_area.isAncestorOf(panel.global_size))
+        self.assertTrue(panel.rows_scroll())
+        self.assertFalse(panel.rows_area.isAncestorOf(panel.undo))  # the bar stays outside the scrolling
         self.assertTrue(panel.rows_area.isAncestorOf(next(iter(panel.boxes.values()))))
-        panel.fit_height(100)  # absurdly short: still some rows to see
-        self.assertGreaterEqual(panel.rows_area.height(), PANEL_LEAST_ROWS)
+        panel.fit_height(100)  # absurdly short: still a window to use
+        self.assertEqual(panel.height(), PANEL_LEAST_HEIGHT)
         panel.fit_height(None)  # back on a tall screen
-        self.assertFalse(panel.rows_scroll())
-        self.assertEqual(panel.height(), full)
+        self.assertEqual(panel.height(), PANEL_HEIGHT)
+
+    def test_it_is_as_wide_as_its_widest_page_and_resizable(self):
+        # Reported by the user on 2026-12-08: the window kept one size, and Section options was cut off.
+        from PySide6.QtCore import Qt
+        from PySide6.QtWidgets import QScrollArea
+
+        from turbohud.core.settings import Theme
+        from turbohud.overlay.settings_window import SettingsWindow
+        from turbohud.overlay.window import PANEL_LEAST_WIDTH, window_flags
+
+        panel = self.panel()
+        long_label = 'A very long option name that needs a lot of room in its row ' * 3
+        window = SettingsWindow(
+            panel.native,
+            window_flags(),
+            Theme(),
+            options=[('classes', long_label, True, '')],
+            colours=('off', (), [('lap', 'Race progress')]),
+        )
+        self.addCleanup(window.close)
+        panel.adopt_settings(window)
+        options = panel.pages['options']
+        self.assertGreaterEqual(panel.width(), options.widget().sizeHint().width() + 150)  # nothing cut off
+        self.assertEqual(
+            options.horizontalScrollBarPolicy(), Qt.ScrollBarAsNeeded
+        )  # where the screen is narrower
+        panel.fit_height(800, 900)
+        self.assertLessEqual(panel.width(), 900)
+        self.assertGreaterEqual(panel.width(), PANEL_LEAST_WIDTH)
+        self.assertIsInstance(panel.pages['look'], QScrollArea)
+        self.assertTrue(panel.grip.isVisibleTo(panel))
+        panel.fit_height(None)
+        opened = panel.width()
+        panel.show()
+        panel.resize(opened + 100, 500)  # dragged by its grip: wider and shorter
+        panel.fit_height(None)  # move mode again: the size kept
+        self.assertEqual(panel.size().toTuple(), (opened + 100, 500))
+        panel.resize(opened - 100, 500)  # never narrower than it opens (the user, 2026-12-08)
+        self.assertEqual(panel.width(), opened)
+        panel.fit_height(400)  # a smaller screen: smaller still
+        self.assertEqual(panel.height(), 400 - 32)
+
+    def test_the_settings_tabs_become_its_pages(self):
+        from PySide6.QtWidgets import QPushButton
+
+        from turbohud.core.settings import Theme
+        from turbohud.overlay.settings_window import SettingsWindow
+        from turbohud.overlay.window import window_flags
+
+        panel = self.panel()
+        window = SettingsWindow(
+            panel.native,
+            window_flags(),
+            Theme(),
+            reads_per_second=20,
+            options=[('classes', 'Classes in the standings', True, '')],
+            colours=('off', (), [('lap', 'Race progress')]),
+        )
+        self.addCleanup(window.close)
+        panel.adopt_settings(window)
+        self.assertEqual(list(panel.nav), ['sections', 'look', 'colours', 'options', 'race', 'layouts'])
+        self.assertEqual(panel.nav['options'].text(), 'Section options')
+        self.assertEqual(window.tabs.count(), 0)  # every tab taken in
+        look = panel.pages['look']
+        self.assertTrue(look.isAncestorOf(window.swatches['text_color'][0]))  # its colours on the Look page
+        self.assertTrue(look.isAncestorOf(window.tint_slider))
+        self.assertTrue(look.isAncestorOf(window.style_choice))
+        self.assertTrue(window.style_choice.isHidden())  # the panel's own Global style instead
+        self.assertTrue(window.font_choice.isHidden())
+        self.assertTrue(panel.pages['options'].isAncestorOf(window.options['classes']))
+        self.assertTrue(panel.pages['race'].isAncestorOf(window.read_buttons[20]))
+        about = []
+        window.about_requested.connect(lambda: about.append(True))
+        next(b for b in panel.findChildren(QPushButton) if b.text() == 'About').click()
+        self.assertEqual(about, [True])
 
     def test_the_panel_stays_compact_with_linux_sized_text(self):
         # Linux desktops use about 15 px text, also given to buttons and lists on their own,
@@ -2416,10 +2475,10 @@ class SectionTipTests(unittest.TestCase):
 
         panel = MovePanel(self.Native(), RACE_SECTIONS, True)
         self.addCleanup(panel.close)
-        tips = {box.text(): box.toolTip() for box in panel.findChildren(QCheckBox)}
         for section in RACE_SECTIONS:
             with self.subTest(section=section.name):
-                self.assertEqual(tips[section.label], section.tip)
+                self.assertEqual(panel.names[section.name].toolTip(), section.tip)
+                self.assertIsInstance(panel.boxes[section.name], QCheckBox)
 
     def test_a_section_box_names_itself_and_says_what_it_shows(self):
         from turbohud.core.hud import RACE_SECTIONS
