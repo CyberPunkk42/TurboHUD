@@ -424,8 +424,8 @@ LOCK_FILE = 'turbohud.lock'
 
 def single_instance(folder):
     """The lock that lets only one TurboHUD run at a time for this user (asked for by the user on
-    2026-11-13: a second copy could be started; on Windows there is no command socket to find the
-    running one by), or None where another TurboHUD holds it. A lock left by a TurboHUD that is gone
+    2026-11-13: a second copy could be started; it also covers a command socket that does not answer),
+    or None where another TurboHUD holds it. A lock left by a TurboHUD that is gone
     (its process no longer runs) is taken over."""
     from PySide6.QtCore import QLockFile
 
@@ -559,22 +559,25 @@ def start_live_race(platform=sys.platform):
     return live
 
 
-def listen_for_commands(app, on_command):
-    """Answer commands from turbohud.control on its socket; True if listening."""
+def listen_for_commands(app, on_command, path=None):
+    """Answer commands from turbohud.control on its socket (Windows: its named pipe, only the user's
+    own programs may open it); True if listening."""
     from PySide6.QtNetwork import QLocalServer
 
     from turbohud import control
 
-    path = control.control_path()
-    if path is None:
-        return False
-    try:
-        control.prepare_folder(path)
-    except OSError as error:
-        log.info('no command socket: %s', error)
-        return False
-    QLocalServer.removeServer(str(path))  # left behind by a TurboHUD that is gone (none answered)
+    path = path or control.control_path()
+    pipe = str(path).startswith(control.PIPES)
+    if not pipe:
+        try:
+            control.prepare_folder(path)
+        except OSError as error:
+            log.info('no command socket: %s', error)
+            return False
+        QLocalServer.removeServer(str(path))  # left behind by a TurboHUD that is gone (none answered)
     server = QLocalServer(app)
+    if pipe:
+        server.setSocketOptions(QLocalServer.UserAccessOption)
     if not server.listen(str(path)):
         log.info('no command socket: %s', server.errorString())
         return False
@@ -3451,7 +3454,7 @@ def run(args, folder):
         log.warning('no command socket: the Hyprland shortcuts would do nothing, so none')
         native.unregister_hotkeys()
         shortcuts, lock_keys = False, []
-    log.info('commands: run_turbohud.sh --toggle / --quit' if commands else 'no command socket')
+    log.info('commands: TurboHUD --toggle / --quit and the rest' if commands else 'no command socket')
     panel = MovePanel(
         native,
         layout,

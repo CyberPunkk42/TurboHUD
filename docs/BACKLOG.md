@@ -178,12 +178,12 @@ Each one's details are in its changelog entry.
 - **The Cockpit dial with its box** (a player): `hud.ring_box` sizes the ring by the text size only, so a larger box
   is empty room and a smaller one shrinks the dial while the pedal bars keep the box's edges. Scale the ring, its
   text and the pedal bars with the box, both ways, round and centred.
-- **Choosing TurboHUD's keys** (asked about Ctrl+Shift+S): the shortcuts are fixed per system (Windows, Carbon on
-  the Mac, X11 and Hyprland on Linux). A key picker in the settings for each, kept in the settings; on Hyprland only
-  with the owner's OK (AGENTS.md). Until then a key tool can run `TurboHUD --standings`, `--director`, `--preset N`.
 
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.
+- **A key picker for TurboHUD's shortcuts** (asked about Ctrl+Shift+S): left out on 2026-12-08 as too much for
+  what it gives (a key table per system, re-registering, the key names shown everywhere, Hyprland's keymap). A
+  key of one's own runs the command line instead (User Guide section 7), on Windows too since then.
 - **The overtaking row sliding into place** (a player, 2026-12-07, beside the arrows built then): the row
   scaling up briefly and sliding to its new place. Left for later: every pass would move two rows, against the
   steady Standings, and each HUD style draws its rows, badges and class strips its own way.

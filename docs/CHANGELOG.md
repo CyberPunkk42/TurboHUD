@@ -6,6 +6,19 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-08: The command line reaches a running TurboHUD on Windows too (`feature/windows-commands`, backlog 15
+  "Choosing TurboHUD's keys", asked about Ctrl+Shift+S: instead of a key picker, a key of one's own runs the
+  command). `TurboHUD.exe --standings`, `--director`, `--preset N`, `--toggle`, `--quit` and the rest went nowhere
+  on Windows ("not running"): there was no command socket. Now TurboHUD listens there on a named pipe,
+  `\.\pipe	urbohud-control-<tag>` (the tag a hash of the user's name, so the name is in no log), which only the
+  user's own programs may open (`QLocalServer.UserAccessOption`); the command gives up after 2 s
+  (`control._send_pipe`). So a second start now switches the running TurboHUD to move mode, as on Linux and the
+  Mac, and `--uninstall` from Settings > Apps first quits a running one. The User Guide (section 7) and Quick
+  Start say how to put a command on a key of one's own on each system; the key picker went to Nice to have.
+  Tests: the pipe's name per user without the name in it; nothing running answers None; a real pipe round trip
+  through `listen_for_commands` with an answer and an error. Tried by hand: a separate process listening, then
+  `launch_turbohud.py --standings`, `--preset 3` (empty: its error, exit 1), `--director`, `--quit`, then "not
+  running". Not tried: the built TurboHUD.exe, AutoHotkey, the Mac Shortcuts line.
 - 2026-12-08: The Penalties box in each style (`feature/penalty-styles`, backlog 15, from a player: the same orange
   box in every style). Broadcast: a dark slab with an orange PENALTY block at the left, SHORTCUT or JUMP START in
   white, the seconds left big in orange at the right, and an orange bar of the penalty left along its bottom.

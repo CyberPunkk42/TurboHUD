@@ -1031,6 +1031,15 @@ At the bottom, below every tab:
 They work while you play. If Ctrl+Shift+L does nothing on Windows, another program has it
 (AMD Software: Adrenalin Edition does by default): see `Quick Start.txt`.
 
+**A key of your own.** TurboHUD's keys are fixed. If another program has one of them, or you
+want a different key, put the command for it (the table below) on a key of your choice:
+- Windows: in AutoHotkey, or your keyboard's or mouse's own software, run
+  `"%LOCALAPPDATA%\Programs\TurboHUD\TurboHUD.exe" --standings` (the installed TurboHUD; else
+  `TurboHUD.exe` where you unpacked it).
+- Mac: in the Shortcuts app, a shortcut with **Run Shell Script**:
+  `/Applications/TurboHUD.app/Contents/MacOS/TurboHUD --standings`, then give it a key.
+- Linux: in your desktop's own keyboard settings, `TurboHUD --standings`.
+
 On Hyprland (for example Omarchy), TurboHUD adds these keys to Hyprland while it runs and
 takes them away when it quits. Only keys nothing else uses: where your own setup already has
 Ctrl+Shift+L, TurboHUD takes Ctrl+Shift+F12 for move mode, and a key you use for something
@@ -1039,8 +1048,8 @@ reload of Hyprland's settings (Omarchy does one when you change the theme) Turbo
 the keys again within a moment.
 
 Other Linux desktops (KDE, GNOME ...) have no shortcuts in TurboHUD. Use the icon's menu, or
-these commands (on Hyprland too), which you can put on keys in your desktop's own keyboard
-settings:
+these commands, which you can put on keys in your desktop's own keyboard settings. They work
+on every system and tell the TurboHUD that is running what to do:
 
 | Command | Does |
 |---|---|

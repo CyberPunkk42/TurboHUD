@@ -159,6 +159,9 @@ Hover over a section's name in the move-mode panel for a short explanation.
 They work while you play. On Hyprland (Omarchy, for example) TurboHUD adds them while it runs,
 on keys nothing else uses. Other Linux desktops: use the icon's menu, or `TurboHUD --toggle`,
 `--preset 1`, `--standings`, `--director` and `--quit` (a key on your desktop can run them).
+Another program has one of these keys? Those commands work on every system: put one on a key
+of your own (Windows: `TurboHUD.exe --standings`, with AutoHotkey or your keyboard's software;
+User Guide section 7).
 
 ## Ctrl+Shift+L does nothing? (AMD graphics cards)
 
