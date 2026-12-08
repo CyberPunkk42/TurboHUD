@@ -68,6 +68,15 @@ class StyleTests(unittest.TestCase):
             [styles.lit_count(f) for f in (-1, 0, 0.01, 0.5, 0.94, 1, 2)], [0, 0, 1, 5, 9, 10, 10]
         )
 
+    def test_a_cell_bar_drains_smoothly(self):
+        # Asked for by the user on 2026-12-08: Car status's bars drained a whole cell at a time.
+        self.assertEqual(styles.segment_shares(0.55, 10), [1.0] * 5 + [0.5] + [0.0] * 4)
+        self.assertEqual(styles.segment_shares(1.2, 4), [1.0] * 4)
+        self.assertEqual(styles.segment_shares(-1, 4), [0.0] * 4)
+        lit = [sum(styles.segment_shares(fill / 100)) for fill in range(101)]
+        self.assertEqual(lit, sorted(lit))  # never a step back as it fills
+        self.assertEqual(len(set(lit)), 101)  # a new width at every percent, not 11 steps
+
     def test_cells_fill_the_width_with_even_gaps(self):
         boxes = styles.segment_boxes(10, 120, 10)
         self.assertEqual(len(boxes), 10)
@@ -1018,6 +1027,33 @@ class DrawnStyleTests(unittest.TestCase):
                 looks.add(bytes(image.constBits()))
         self.assertEqual(len(looks), 5)  # rev lights differ only in the Minimal style: its dots
         self.assertEqual(painter.current_style().name, 'classic')  # outside `styled`
+
+    def test_a_broadcast_bar_drains_inside_its_last_cell(self):
+        # Asked for by the user on 2026-12-08: Car status's bars lost a whole cell at a time. The rev lights
+        # still light whole cells.
+        from PySide6.QtCore import Qt
+        from PySide6.QtGui import QImage, QPainter
+
+        from turbohud.hud import painter
+        from turbohud.overlay.window import window_flags  # noqa: F401  (Qt is set up)
+
+        class Bar:
+            x, y, width, height, fill, color = 0, 0, 200, 10, 0.55, 'ahead'
+
+        def lit_row(revs):
+            image = QImage(200, 10, QImage.Format_ARGB32_Premultiplied)
+            image.fill(Qt.transparent)
+            with painter.styled(styles.STYLES['broadcast']):
+                drawing = QPainter(image)
+                painter.draw_level(drawing, Bar(), revs)
+                drawing.end()
+            return [image.pixelColor(x, 5).alpha() > 150 for x in range(200)]
+
+        (left, cell), *_ = [box for box in styles.segment_boxes(0, 200, styles.SEGMENTS)][5:6]
+        smooth, stepped = lit_row(False), lit_row(True)
+        self.assertTrue(smooth[int(left + cell * 0.25)])  # the sixth cell lit in its left half
+        self.assertFalse(smooth[int(left + cell * 0.75)])  # and not in its right
+        self.assertEqual(stepped[int(left + cell * 0.25)], stepped[int(left + cell * 0.75)])  # whole
 
     def test_a_layout_sizes_the_box_and_the_section_stays_the_apps(self):
         from turbohud.core.hud import text_box
