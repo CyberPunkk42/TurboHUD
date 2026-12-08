@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-08: The Cockpit's tire dot about as big as the other styles' ring (`fix/cockpit-tyre-dot`, reported by
+  the user with a screenshot of the Cockpit Standings: the dots too small to see, as against the Broadcast ring). It
+  was 0.45 of the ring's radius, a few pixels; now the whole radius (`painter.TYRE_DOT`), the tires-left pie in it
+  kept, now seen. Guide. Test: the dot at least three quarters of the ring's width (it was under half). Checked: the
+  dot drawn at the screenshot's size, new and part worn, beside the ring. Not yet seen in a race.
 - 2026-12-08: The auto director at the finish (`feature/director-finish`, asked for by the user: the camera with the
   leader once they are about 30 s from the finish unless there is a battle, a battle kept until the leader is 7 s
   away, 1.6 s on the leader over the line, then a battle; and "any other incoming car that is then about 7s away from

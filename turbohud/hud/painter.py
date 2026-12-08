@@ -929,6 +929,9 @@ def draw_rule(painter, x, right, line, color, outline):
 
 
 TYRE_RING = 0.13  # a tire compound ring's line, in font sizes
+# The Cockpit's compound dot, as a share of the ring's radius: about the ring's whole size, so it and the tires left in
+# it (a pie) are seen as the Broadcast ring is (reported by the user on 2026-12-08: at 0.45, a speck).
+TYRE_DOT = 1.0
 TYRE_LETTER = 0.78  # its letter's size, as a share of the line's
 TYRE_INSIDE = (0, 0, 0, 150)  # behind the letter, so it reads on any background
 TYRE_WORN = (255, 255, 255, 45)  # the worn part of a ring showing the tires left
@@ -963,7 +966,7 @@ def draw_tyre(painter, right, line, outline):
     color = QColor(line.tyre_color or '#ffffff')
     left = _tyre_left(line)
     if current_style().name == 'cockpit':  # a dot of the compound's colour, as on a dashboard
-        dot = radius * 0.45
+        dot = radius * TYRE_DOT
         painter.save()
         painter.setRenderHint(QPainter.Antialiasing)
         painter.setPen(QPen(QColor(0, 0, 0, 120), 1))
