@@ -2035,11 +2035,11 @@ def run(args, folder):
             resize_sections({window.section.name: (x, y, width, tall)})
             log.info('%s: its box made for %d rows', ROW_FITTED[window.section.name], len(rows))
 
-    def fit_standings_room(facts):
+    def fit_standings_room(facts, made_up=False):
         """The Standings' box refitted where the drivers now need other optional columns (a clan
         tag, the overall place) than it was made for: before their rows are drawn, so no row is
         drawn in a box too narrow for it. Within an event only wider (StandingsRoom)."""
-        standings_room.seen(facts)
+        standings_room.seen(facts, made_up)
         window = windows.get('laptimes')
         if window is None:
             return
@@ -3628,11 +3628,14 @@ def run(args, folder):
                 return
         began = time.perf_counter()
         current = contents()
+        previewing = False
         if not locked:
             relearn_available()  # a race may start or end while the panel is open
             if 'lap' not in current and live is not None:
                 current = {**preview(), **current}  # no race: the preview race, to place the sections by
-        fit_standings_room(current.pop('standingsfacts', None))  # not a section: facts for its box
+                previewing = True
+        # Not a section: facts for its box; the preview race's are not the event's (StandingsRoom.seen).
+        fit_standings_room(current.pop('standingsfacts', None), previewing)
         fit_car_status(current.get('carstatus'))
         together = flags_combined(current)
         if live is not None:

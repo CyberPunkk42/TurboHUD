@@ -2828,13 +2828,15 @@ class StandingsRoom:
         keeps its width, so it does not shrink for an empty list and grow back."""
         self.stale = True
 
-    def seen(self, facts):
+    def seen(self, facts, made_up=False):
         """Note `facts` (standings_facts of the drivers now; None where there are none); True when
-        the facts changed."""
+        the facts changed. `made_up`: they are move mode's preview race's, taken as they are but not kept
+        once a real read comes (reported by the user on 2026-12-08: the preview's classes left the room for
+        the overall place in an AI race without classes, the box wider than its panel)."""
         if facts is None:
             return False
-        if self.stale:
-            self.stale = False
+        if self.stale or made_up:
+            self.stale = made_up
             changed, self.facts = facts != self.facts, facts
             return changed
         if facts <= self.facts:
