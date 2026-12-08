@@ -111,6 +111,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Tire letter centred** (`fix/tyre-letter-centre`): the Standings' compound letters (M and the others) in the
+  middle of their rings, the same room either side.
 - **Classes apart in the Standings** (`fix/class-gap`, the box's height `fix/class-gap-fit`): in a multi-class replay
   or spectating, Broadcast and Cockpit: a small gap at each class line, the watched driver's band clear of it, the
   last driver not cut off (on build .96 it was).

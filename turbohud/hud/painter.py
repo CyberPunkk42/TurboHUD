@@ -615,6 +615,49 @@ def outlined_text(painter, x, y, text, size, color, outline):
     painter.drawImage(QPointF(round((x + left) * ratio) / ratio, round((y + top) * ratio) / ratio), image)
 
 
+def drawn_middle(painter, x, y, text, size, color, outline):
+    """QPointF: the middle of the ink outlined_text puts down for `text` at (x, y), as it is drawn: on whole
+    device pixels, and as the system draws its letters (hinted, a little off their shapes). What is drawn round
+    it centres on this (the tire compound's ring, reported by the user on 2026-12-08: the M sat half a pixel
+    left of its ring's middle, the ring centred by the letter's measures, not by where it was drawn)."""
+    ratio = painter.device().devicePixelRatioF()
+    image, left, top = text_image(text, size, color.rgba(), outline.rgba(), ratio)
+    middle_x, middle_y = _image_middle(image)
+
+    def half(value):  # to the nearest half device pixel: a ring centred there is lit alike either side
+        return round(value * ratio * 2) / ratio / 2
+
+    return QPointF(
+        half(round((x + left) * ratio) / ratio + middle_x), half(round((y + top) * ratio) / ratio + middle_y)
+    )
+
+
+_middles = {}  # a text image's cache key -> its letters' middle (the images are kept: text_image)
+
+
+def _image_middle(image):
+    """(x, y) of the middle of `image`'s letters, in pixels from its corner: weighted by how bright each pixel
+    is, so their fill counts, not their dark outline, which the eye does not centre by."""
+    key = image.cacheKey()
+    found = _middles.get(key)
+    if found is not None:
+        return found
+    ratio = image.devicePixelRatioF()
+    total = across = down = 0.0
+    for y in range(image.height()):
+        for x in range(image.width()):
+            colour = QColor.fromRgba(image.pixel(x, y))
+            light = colour.alphaF() * max(colour.redF(), colour.greenF(), colour.blueF())
+            total += light
+            across += light * (x + 0.5)
+            down += light * (y + 0.5)
+    found = (across / total / ratio, down / total / ratio) if total else (image.width() / 2 / ratio, 0.0)
+    if len(_middles) > 512:
+        _middles.clear()
+    _middles[key] = found
+    return found
+
+
 def cap_height(size):
     """How tall a capital letter or digit of the HUD's font is, in pixels."""
     return _cap(size, font_family())
@@ -934,6 +977,11 @@ def draw_tyre(painter, right, line, outline):
             )
         painter.restore()
         return
+    # The letter lands on whole pixels, drawn as the system draws it: the ring (smooth, at any fraction of a
+    # pixel) is centred on where its ink is, to the nearest half pixel, so the letter sits in its middle.
+    letter = max(6, round(size * TYRE_LETTER))
+    x, y = centre.x() - text_advance(line.tyre, letter) / 2, centre.y() + cap_height(letter) / 2
+    centre = drawn_middle(painter, x, y, line.tyre, letter, color, outline)
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing)
     width = max(1.5, TYRE_RING * size)
@@ -951,9 +999,7 @@ def draw_tyre(painter, right, line, outline):
             box = QRectF(centre.x() - radius, centre.y() - radius, radius * 2, radius * 2)
             painter.drawArc(box, 90 * 16, -round(left * 5760))  # from 12 o'clock, clockwise
     painter.restore()
-    letter = max(6, round(size * TYRE_LETTER))
-    x = centre.x() - text_advance(line.tyre, letter) / 2
-    outlined_text(painter, x, centre.y() + cap_height(letter) / 2, line.tyre, letter, color, outline)
+    outlined_text(painter, x, y, line.tyre, letter, color, outline)
 
 
 def _line_text(painter, x, line, colour, outline):

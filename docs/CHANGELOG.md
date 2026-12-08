@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-08: The tire compound's letter in its ring's middle (`fix/tyre-letter-centre`, reported by the user with a
+  close-up of the Standings: the M left of the middle). Measured there: a ring 20 px wide, the M 7 px, 6 px of room
+  left and 7 right in every row. The ring was centred where the letter should be, the letter then drawn on whole
+  pixels (and hinted by the system), so it landed up to half a pixel and more off. Now the ring follows the letter:
+  centred, to the nearest half pixel, on the middle of its fill as drawn (`painter.drawn_middle`). Measured over
+  sizes 16-24 at four places each: the letter's middle at most 1.19 px from the ring's before, 0.32 px after (Barlow
+  Condensed, Broadcast's font), 0.49 to 0.29 px in the system font. Test: those measures in both fonts (failing on
+  the old drawing). Not yet seen in a race.
 - 2026-12-08: The Standings' box has the room between its classes (`fix/class-gap-fit`, reported by the user with a
   screenshot of a two-class replay on build .96: the last driver cut off at the bottom). The box is fitted to the
   race's rows by its sample rows (`hud.first_rows`), which have no class lines, so the room the classes now have
