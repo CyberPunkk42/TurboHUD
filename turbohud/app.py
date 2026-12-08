@@ -1336,7 +1336,14 @@ def run(args, folder):
         names = [name for name in windows if name in settings.sections]
         sections = {name: settings.sections[name] for name in names}
         current = current_preset(
-            sections, settings.presets, screens, last_preset, settings.preset_fonts, settings.font_family
+            sections,
+            settings.presets,
+            screens,
+            last_preset,
+            settings.preset_fonts,
+            settings.font_family,
+            settings.preset_styles,
+            settings.hud_style,
         )
         panel.set_current_preset(preset_shown(current, settings.preset_names))
 
@@ -2225,6 +2232,7 @@ def run(args, folder):
             settings.font_family,
             settings.preset_fonts,
             settings.hud_style,
+            settings.preset_styles,
         )
 
     def undoable(action):
@@ -2809,7 +2817,8 @@ def run(args, folder):
             number: {**kept, **{name: settings.sections[name] for name in windows}},
         }
         fonts = {**settings.preset_fonts, number: settings.font_family}  # its global font with it
-        settings = replace(settings, presets=presets, preset_fonts=fonts)
+        styles = {**settings.preset_styles, number: settings.hud_style}  # and its global HUD style
+        settings = replace(settings, presets=presets, preset_fonts=fonts, preset_styles=styles)
         write_settings()
         panel.set_presets_saved(settings.presets)
         preset_status(f'Preset {preset_label(number, settings.preset_names)} saved')
@@ -2820,7 +2829,8 @@ def run(args, folder):
         nonlocal settings
         presets = {kept: places for kept, places in settings.presets.items() if kept != number}
         fonts = {kept: family for kept, family in settings.preset_fonts.items() if kept != number}
-        settings = replace(settings, presets=presets, preset_fonts=fonts)
+        styles = {kept: style for kept, style in settings.preset_styles.items() if kept != number}
+        settings = replace(settings, presets=presets, preset_fonts=fonts, preset_styles=styles)
         write_settings()
         panel.set_presets_saved(presets)
         preset_status(f'Preset {preset_label(number, settings.preset_names)} deleted')
@@ -2894,6 +2904,10 @@ def run(args, folder):
         if family is not None and family != settings.font_family:
             use_global_family(family)
             log.info('preset %d: font %s', number, family or 'the system font')
+        style = settings.preset_styles.get(number)  # None: a preset saved before presets kept the style
+        if style is not None and style != settings.hud_style:
+            use_hud_style(style)
+            log.info('preset %d: HUD style %s', number, style)
         apply_places(places)
         settings = replace(settings, sections={**settings.sections, **places})
         write_settings()
@@ -2956,8 +2970,8 @@ def run(args, folder):
         state = history.redo(layout_state())
         if state is None:
             return
-        sections, kept, font_size, family, fonts, hud_style = state
-        settings = replace(settings, font_size=font_size, preset_fonts=fonts)
+        sections, kept, font_size, family, fonts, hud_style, styles = state
+        settings = replace(settings, font_size=font_size, preset_fonts=fonts, preset_styles=styles)
         if family != settings.font_family:
             use_global_family(family)
         if hud_style != settings.hud_style:
@@ -3201,8 +3215,8 @@ def run(args, folder):
         previous = history.undo(layout_state())
         if previous is None:
             return
-        sections, presets, font_size, family, fonts, hud_style = previous
-        settings = replace(settings, font_size=font_size, preset_fonts=fonts)
+        sections, presets, font_size, family, fonts, hud_style, styles = previous
+        settings = replace(settings, font_size=font_size, preset_fonts=fonts, preset_styles=styles)
         if family != settings.font_family:
             use_global_family(family)
         if hud_style != settings.hud_style:
@@ -3500,6 +3514,9 @@ def run(args, folder):
         family = settings.preset_fonts.get(starting)  # its global font, where it keeps one
         if family is not None and family != settings.font_family:
             use_global_family(family)
+        style = settings.preset_styles.get(starting)  # its global HUD style, where it keeps one
+        if style is not None and style != settings.hud_style:
+            use_hud_style(style)
         apply_places(places)
         settings = replace(settings, sections={**settings.sections, **places})
         write_settings()

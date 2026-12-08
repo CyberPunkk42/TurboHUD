@@ -252,6 +252,9 @@ class Settings:
     # Number -> the global font (font_family) the preset was saved with, loaded with it (asked for by
     # the user on 2026-11-20); none: a preset saved before, which leaves the font as it is.
     preset_fonts: dict = field(default_factory=dict)
+    # Number -> the global HUD style (hud_style) the preset was saved with, loaded with it (asked for by
+    # the user on 2026-12-08); none: a preset saved before, which leaves the style as it is.
+    preset_styles: dict = field(default_factory=dict)
     # Event mode (a key of EVENT_MODES) -> the preset loaded as such an event begins; none: off.
     auto_presets: dict = field(default_factory=dict)
     blue_seconds: float = 2.0  # how far behind a car about to lap the player shows the blue flag
@@ -335,17 +338,18 @@ def _same_place(a, b):
     return replace(a, x=b.x, y=b.y, width=b.width, height=b.height) == b
 
 
-def current_preset(sections, presets, screens, last=None, fonts=None, family=''):
+def current_preset(sections, presets, screens, last=None, fonts=None, family='', styles=None, style=None):
     """(number, changed): the preset the layout `sections` {name: SectionPlace} is in now (asked
     for by the user on 2026-11-19: which preset move mode shows), or None. A preset whose every
     section is where `sections` has it, as loading it would put them (preset_places), counts, `last`
     (the preset loaded or saved last) first; else `last`, changed since, where it is still kept.
     A preset that keeps a global font (`fonts` {number: family}) counts only with `family`, the
-    global font now."""
+    global font now; one that keeps a global HUD style (`styles` {number: style}) only with `style`."""
     fonts = fonts or {}
+    styles = styles or {}
     order = ([last] if last in presets else []) + [number for number in sorted(presets) if number != last]
     for number in order:
-        if fonts.get(number, family) != family:
+        if fonts.get(number, family) != family or styles.get(number, style) != style:
             continue
         places = preset_places(presets[number], sections, screens)
         if places and all(_same_place(sections[name], place) for name, place in places.items()):
@@ -482,6 +486,14 @@ def _preset_fonts(data):
     return {number: family for number, family in fonts.items() if family is not None}
 
 
+def _preset_styles(data):
+    """{number: HUD style} from the file; an unknown number or style is left out."""
+    if not isinstance(data, dict):
+        return {}
+    styles = {number: style_value(data.get(str(number))) for number in PRESETS}
+    return {number: style for number, style in styles.items() if style is not None}
+
+
 def preset_name(value):
     """A preset's name as kept: one line, no spaces round it, at most PRESET_NAME_MOST letters."""
     if not isinstance(value, str):
@@ -598,6 +610,7 @@ def load_settings(path):
         presets=_presets(data.get('presets'), data.get('backdrop') is True),
         preset_names=_preset_names(data.get('preset_names')),
         preset_fonts=_preset_fonts(data.get('preset_fonts')),
+        preset_styles=_preset_styles(data.get('preset_styles')),
         auto_presets=_auto_presets(data.get('auto_presets')),
         blue_seconds=_seconds(data.get('blue_seconds'), Settings.blue_seconds, BLUE_SECONDS),
         radar_seconds=_seconds(data.get('radar_seconds'), Settings.radar_seconds, RADAR_SECONDS),
@@ -675,6 +688,7 @@ def save_settings(path, settings):
         'presets': {str(number): _section_data(kept) for number, kept in settings.presets.items()},
         'preset_names': {str(number): name for number, name in settings.preset_names.items()},
         'preset_fonts': {str(number): family for number, family in settings.preset_fonts.items()},
+        'preset_styles': {str(number): style for number, style in settings.preset_styles.items()},
         'auto_presets': dict(settings.auto_presets),
     }
     if settings.class_tags != CLASS_TAGS:  # else the registry's, which may grow

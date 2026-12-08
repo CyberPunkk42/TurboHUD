@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-08: A preset keeps the global HUD style (`fix/preset-hud-style`, reported by the user: a Recording preset
+  saved all in Broadcast, or some sections in it, came back in another style). Each section's own style was kept,
+  but not the global one that the sections on global follow. `Settings.preset_styles` (number -> style) is saved
+  with the preset, loaded with it (also the Race preset at a start), removed with it, part of Undo, and counted
+  when move mode names the preset in use, as the preset's global font is; a preset saved before keeps no style and
+  leaves it as it is. Tests: kept in the settings file, a broken or unknown style left out, the preset in use only
+  in its style. Not tried by hand.
 - 2026-12-08: The Cockpit's tire dot about as big as the other styles' ring (`fix/cockpit-tyre-dot`, reported by
   the user with a screenshot of the Cockpit Standings: the dots too small to see, as against the Broadcast ring). It
   was 0.45 of the ring's radius, a few pixels; now the whole radius (`painter.TYRE_DOT`), the tires-left pie in it

@@ -111,6 +111,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **A preset keeps its style** (`fix/preset-hud-style`): save a preset with the Global style on Broadcast (and a
+  section on Cockpit), switch the Global style, load the preset: Broadcast back, the Cockpit section too. A preset
+  saved before this leaves the style as it is until saved again.
 - **Cockpit tire dots** (`fix/cockpit-tyre-dot`): the Cockpit Standings' compound dots about the Broadcast ring's
   size, the tires-left pie visible in them.
 - **The director at the finish** (`feature/director-finish`): a replay's last lap with the Auto director on: from about

@@ -629,10 +629,11 @@ mode ends):
   seconds, such as "✓ Preset 2 named Race" or "✓ Preset 2 Race saved". A preset holds where
   each section sits, its size, whether it shows and its group, which **Standings** columns
   show (Settings > Standings > Columns), so each preset can have its own standings, and the
-  fonts: the global font and each section's own **Font**, so each preset can have its own look;
-  other colours and options stay as they are. A preset saved before 2026-11-20 keeps no columns
-  and no fonts: loading it shows every column and leaves the global font as it is, until you
-  save it again.
+  fonts: the global font and each section's own **Font**, and the styles: the **Global style**
+  and each section's own **Style**, so each preset can have its own look (all Broadcast, say, or a
+  mix); other colours and options stay as they are. A preset saved before 2026-11-20 keeps no
+  columns and no fonts: loading it shows every column and leaves the global font as it is, and one
+  saved before 2026-12-08 leaves the **Global style** as it is, until you save it again.
 - **Load by itself**: "As an event begins, the preset chosen for its mode". For each kind of
   event, pick a preset (**1** to **5**) or **Off** (all are Off at first):
   - **Recording**: a recording (replay) TSU plays.
@@ -798,7 +799,7 @@ the colour choices, which are only here.
   Broadcast and Cockpit, and such a section is never under a group's tint. The radar, the compass
   and the blue flag look the same in every style. A section's own **Font** wins over its style's.
   A layout file you export keeps each section's style (sections on global get the global one), and
-  each preset keeps its sections' styles.
+  each preset keeps its sections' styles and the global one.
 
 **Text colours**
 - **Text**, **Highlight** and **Outline**: the colours of the text, of the highlighted
