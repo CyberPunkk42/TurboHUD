@@ -72,8 +72,8 @@ behind the **^** arrow), and in the tray of your desktop's panel on Linux. Its m
   - **Clan tags in the standings**: in a race without classes, each driver's clan tag in a
     column of its own.
   - **Tire wear on the compound rings**: each driver's tire ring in the Standings and Nearby
-    cars is lit only as far round as their tires have left (clockwise from the top, the worn part
-    faint), as on TV timing screens; in the Cockpit style the dot (about as big as the ring) fills like a small
+    cars is lit only as far round as their tires have left (the worn part faint, growing clockwise
+    from the top as a clock's hand), as on TV timing screens; in the Cockpit style the dot (about as big as the ring) fills like a small
     pie. No numbers. Only in events with tire wear. Off by default.
   - **Nearby cars: only the leader and the cars next to you**: Nearby cars shows the leader,
     the car ahead, you and the car behind (4 rows). On by default; off, it shows the 3 cars

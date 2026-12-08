@@ -221,6 +221,28 @@ class WearRingTests(unittest.TestCase):
         self.assertNotEqual(self.drawn(0.3), self.drawn(0.7))
         self.assertNotEqual(self.drawn(0.3, 'cockpit'), self.drawn(0.7, 'cockpit'))  # its dot a pie
 
+    def test_the_worn_part_grows_clockwise_from_the_top(self):
+        # Reported by the user on 2026-12-08: the Cockpit's pie went counter-clockwise.
+        from turbohud.hud import painter
+
+        def lit(image, x, y):
+            colour = image.pixelColor(x, y)
+            return colour.alpha() > 128 and colour.red() > 150
+
+        painter.set_tyre_wear(True)
+        for style in ('classic', 'broadcast', 'cockpit'):
+            whole = self.drawn(1.0, style)
+            spots = [(x, y) for x in range(whole.width()) for y in range(whole.height()) if lit(whole, x, y)]
+            left, right = min(x for x, _ in spots), max(x for x, _ in spots)
+            top = min(y for _, y in spots)
+            middle = (left + right) // 2
+            image = self.drawn(0.75, style)  # a quarter worn: from 12 to 3 o'clock faint, the rest lit
+            upper = range(top, top + 4)
+            upper_left = sum(lit(image, x, y) for x in range(left, middle - 1) for y in upper)
+            upper_right = sum(lit(image, x, y) for x in range(middle + 2, right + 1) for y in upper)
+            self.assertGreater(upper_left, 0, style)
+            self.assertEqual(upper_right, 0, style)
+
     def test_the_cockpit_dot_is_about_as_big_as_the_ring(self):
         # Reported by the user on 2026-12-08: the Cockpit's dots too small to see, the Broadcast's rings plain.
         def lit_width(image):

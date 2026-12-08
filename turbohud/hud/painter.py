@@ -940,7 +940,8 @@ _tyre_wear = [False]  # the option Tire wear on the compound rings (Settings.tyr
 
 def set_tyre_wear(on):
     """Whether the compound rings show how much of its tires each car has left (asked for by a player on
-    2026-12-06, as on TV timing screens): from 12 o'clock clockwise, the worn part faint."""
+    2026-12-06, as on TV timing screens): the worn part faint, growing from 12 o'clock clockwise as a clock's hand
+    goes (reported by the user on 2026-12-08: it went the other way)."""
     _tyre_wear[0] = bool(on)
 
 
@@ -954,6 +955,13 @@ def _tyre_left(line):
     if left is None or not _tyre_wear[0] or left >= 1:
         return None  # new tires: the whole ring, as drawn without the option
     return max(left, 0.0)
+
+
+def _tyre_span(left):
+    """(start, span) in Qt's sixteenths of a degree of the lit part of a ring or dot with `left` of its tires: from
+    12 o'clock back round the other way, so the worn part grows clockwise from 12 o'clock (Qt counts angles
+    counter-clockwise)."""
+    return 90 * 16, round(left * 5760)
 
 
 def draw_tyre(painter, right, line, outline):
@@ -975,9 +983,7 @@ def draw_tyre(painter, right, line, outline):
         if left:  # the dot a pie of the tires left
             painter.setPen(Qt.NoPen)
             painter.setBrush(color)
-            painter.drawPie(
-                QRectF(centre.x() - dot, centre.y() - dot, dot * 2, dot * 2), 90 * 16, -round(left * 5760)
-            )
+            painter.drawPie(QRectF(centre.x() - dot, centre.y() - dot, dot * 2, dot * 2), *_tyre_span(left))
         painter.restore()
         return
     # The letter lands on whole pixels, drawn as the system draws it: the ring (smooth, at any fraction of a
@@ -1000,7 +1006,7 @@ def draw_tyre(painter, right, line, outline):
             pen.setCapStyle(Qt.FlatCap)
             painter.setPen(pen)
             box = QRectF(centre.x() - radius, centre.y() - radius, radius * 2, radius * 2)
-            painter.drawArc(box, 90 * 16, -round(left * 5760))  # from 12 o'clock, clockwise
+            painter.drawArc(box, *_tyre_span(left))
     painter.restore()
     outlined_text(painter, x, y, line.tyre, letter, color, outline)
 
