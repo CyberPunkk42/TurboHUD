@@ -176,11 +176,6 @@ Each one's details are in its changelog entry.
   Planned: the replay search's waits and the opened-recording check in the "not known" state too, the wait capped
   at about 20 s (else: only the cap; or a search-now shortcut).
 
-## 16. Menu colour themes (agreed 2026-12-08, after `feature/one-window`)
-- The panel in a neon look, with a choice of 12 menu colour themes saved in the settings (Ice cyan/magenta, Deep
-  blue, Synthwave, Violet gold, Neon city, Acid, Toxic, Circuit, Redline, Afterburner, Blaze, Hot pink), as in the
-  mockup the user liked (first draft). Its own branch; the HUD's own colours stay as they are.
-
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.
 - **A key picker for TurboHUD's shortcuts** (asked about Ctrl+Shift+S): left out on 2026-12-08 as too much for

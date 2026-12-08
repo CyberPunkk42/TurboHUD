@@ -689,6 +689,9 @@ turbohud/
     styles.py           the HUD styles (Classic, Broadcast, Cockpit, Minimal): each a font, panel,
                         text edge and bar look, and the geometry of their bars
     il2cpp.py           finds the game's classes and fields by name
+    menu_themes.py      the 12 colour themes of the move-mode panel (its Theme page), each a main
+                        colour and an accent, the palette worked out from them; Settings.menu_theme
+                        keeps the one picked
     race.py             reads the race and works out what each section shows
     preview.py          move mode's preview: a made-up race at Laguna Seca, through race.py
     trackmap.py         the track map: the learnt track and which cars show

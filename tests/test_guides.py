@@ -150,12 +150,14 @@ class UserGuideWindowTests(GuideTestCase):
         return sorted(found - {None})
 
     def test_every_move_panel_button_and_column(self):
-        from turbohud.overlay.window import MovePanel
+        from turbohud.overlay.window import THEME_NOTE, MovePanel
 
         panel = MovePanel(self.Native(), RACE_SECTIONS, True)
         self.addCleanup(panel.layouts.close)
-        # Left out: the help and each section's line on what it shows, beside its options.
-        names = self.names(panel, [*help_lines(True), *(section.tip for section in RACE_SECTIONS)])
+        # Left out: the help, each section's line on what it shows beside its options, the Theme page's note.
+        names = self.names(
+            panel, [*help_lines(True), *(section.tip for section in RACE_SECTIONS), THEME_NOTE]
+        )
         for expected in ('layouts', 'redo', 'size px', 'lines %'):
             self.assertIn(expected, names)  # the panel is read as meant
         self.assertMentions(USER_GUIDE, names)

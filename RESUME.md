@@ -24,8 +24,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   sizes per section, a grid, five named presets (Ctrl+Shift+1 to 5) and a preset per kind of event (one
   loaded by hand kept for the session), shipped layouts per screen size and five starting presets (all the
   user's own designs), Export and Import, the design screen, one's own fonts (a global one, and per section
-  and per preset), move mode's one window (pages Sections, Look, Colours, Section options, Race, Layouts; since
-  2026-12-08), the preset in use shown in its bar.
+  and per preset), move mode's one window (pages Sections, Look, Theme, Colours, Section options, Race, Layouts;
+  since 2026-12-08, in one of 12 neon colour themes, kept), the preset in use shown in its bar.
 - **Colours**: colour-blind friendly colours (Okabe-Ito) for every section or those chosen, never the flags;
   TSU's Legacy colours for the car sections' bars; the settings window in tabs Look, Colours, Sections, Race.
 - **Latest (2026-11-20 and 21, Windows)**: Ungroup all; Car status; the car sections' text size kept with many
@@ -111,6 +111,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Menu themes** (`feature/menu-themes`): the panel's Theme page; pick a few (Redline, Acid, Hot pink), quit and start
+  again: it opens in the one picked. Every page readable in each (lists, number boxes' arrows, ticks, the tint
+  slider); the Mac and Linux draw the style sheet their own way, so look there too.
 - **One window** (`feature/one-window`): move mode's panel has the settings and the layouts as pages. Click
   through every page on each system (Hyprland: typing a preset name, focus); pick sections on the screen and in
   the list; tray Settings... opens move mode on Look; Fonts folder... ends move mode; a small laptop screen (the

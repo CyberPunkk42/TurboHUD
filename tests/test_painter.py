@@ -1212,12 +1212,14 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.set_current_preset('Preset: 3 Race (changed)')
         self.assertEqual(panel.current_preset.text(), 'Preset: 3 Race (changed)')
 
-    def test_the_preset_in_use_is_bold_in_the_presets_blue(self):
-        from turbohud.overlay.layouts_window import STATUS_COLOUR
-
-        style = self.panel().current_preset.styleSheet()
-        self.assertIn(f'color: {STATUS_COLOUR}', style)
-        self.assertIn('font-weight: bold', style)
+    def test_the_preset_in_use_is_bold_in_the_themes_accent(self):
+        # In the presets' electric blue until 2026-12-08; since then in the window theme's accent.
+        panel = self.panel()
+        self.assertEqual(panel.current_preset.property('menu_role'), 'status')
+        accent = 'rgb' + str(panel.theme.accent)
+        self.assertIn(
+            f'QLabel[menu_role="status"] {{ color: {accent}; font-weight: bold; }}', panel.styleSheet()
+        )
 
     def button(self, panel, number, text):
         from PySide6.QtWidgets import QPushButton
@@ -1587,7 +1589,7 @@ class MovePanelPresetTests(unittest.TestCase):
 
     def test_its_pages_and_the_one_shown(self):
         panel = self.panel()
-        self.assertEqual(list(panel.nav), ['sections', 'look', 'layouts'])
+        self.assertEqual(list(panel.nav), ['sections', 'look', 'theme', 'layouts'])
         self.assertEqual(panel.current_page(), 'sections')
         panel.nav['look'].click()
         self.assertEqual(panel.current_page(), 'look')
@@ -1646,16 +1648,18 @@ class MovePanelPresetTests(unittest.TestCase):
             self.assertEqual((panel.undo.geometry(), panel.size()), (place, size), key)
 
     def test_the_page_list_stands_out(self):
-        style = self.panel().nav['sections'].styleSheet()
+        panel = self.panel()
+        self.assertEqual(panel.nav['sections'].property('menu_role'), 'nav')
+        style = panel.styleSheet()
+        self.assertIn('QPushButton[menu_role="nav"]:checked', style)  # the open page lit
         self.assertIn('font-weight: bold', style)
-        self.assertIn('QPushButton:checked', style)  # the open page filled
 
     def test_the_panel_stays_compact(self):
         # The old panel was 675 x 978 px with the options and a row per preset: most of a laptop's screen.
         panel = self.panel()
         panel.fit_height(800)
         self.assertLess(panel.height(), 800)
-        self.assertLess(panel.width(), 760)
+        self.assertLess(panel.width(), 820)
         self.assertFalse(hasattr(panel, 'mph'))  # the options for the whole HUD are on the settings' pages
 
     def test_the_panel_fits_a_small_screen(self):
@@ -1720,6 +1724,52 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.fit_height(400)  # a smaller screen: smaller still
         self.assertEqual(panel.height(), 400 - 32)
 
+    # The window's colour themes (asked for by the user on 2026-12-08), kept in the settings.
+
+    def test_a_theme_picked_dresses_the_window_and_is_asked_to_be_kept(self):
+        from turbohud.core.menu_themes import MENU_THEMES, menu_palette
+
+        panel = self.panel()
+        self.assertEqual(len(panel.theme_buttons), len(MENU_THEMES))
+        self.assertTrue(panel.theme_buttons['ice'].isChecked())  # the default
+        picked = []
+        panel.menu_theme_changed.connect(picked.append)
+        panel.theme_buttons['redline'].click()
+        self.assertEqual(picked, ['redline'])
+        self.assertEqual(panel.theme.key, 'redline')
+        self.assertIn('rgb' + str(menu_palette('redline').main), panel.styleSheet())
+        self.assertNotIn('rgb' + str(menu_palette('ice').main), panel.styleSheet())
+        panel.set_menu_theme('acid')  # from the app: shown, saying nothing back
+        self.assertEqual(picked, ['redline'])
+        self.assertTrue(panel.theme_buttons['acid'].isChecked())
+
+    def test_it_opens_in_the_theme_kept(self):
+        panel = self.panel(menu_theme='blaze')
+        self.assertEqual(panel.theme.key, 'blaze')
+        self.assertTrue(panel.theme_buttons['blaze'].isChecked())
+        self.assertEqual(self.panel(menu_theme='gone').theme.key, 'ice')  # an unknown one: the default
+
+    def test_the_adopted_pages_lose_their_own_blue(self):
+        from turbohud.core.settings import Theme
+        from turbohud.overlay.settings_window import READS_BUTTON, SettingsWindow
+        from turbohud.overlay.window import window_flags
+
+        panel = self.panel()
+        window = SettingsWindow(
+            panel.native,
+            window_flags(),
+            Theme(),
+            reads_per_second=20,
+            options=[('classes', 'Classes in the standings', True, '')],
+            colours=('off', (), [('lap', 'Race progress')]),
+        )
+        self.addCleanup(window.close)
+        panel.adopt_settings(window)
+        self.assertEqual(window.read_buttons[20].styleSheet(), '')  # was READS_BUTTON's blue
+        self.assertNotEqual(READS_BUTTON, '')
+        self.assertEqual(panel.layouts.current.property('menu_role'), 'status')
+        self.assertEqual(panel.layouts.styleSheet(), '')
+
     def test_the_settings_tabs_become_its_pages(self):
         from PySide6.QtWidgets import QPushButton
 
@@ -1738,7 +1788,9 @@ class MovePanelPresetTests(unittest.TestCase):
         )
         self.addCleanup(window.close)
         panel.adopt_settings(window)
-        self.assertEqual(list(panel.nav), ['sections', 'look', 'colours', 'options', 'race', 'layouts'])
+        self.assertEqual(
+            list(panel.nav), ['sections', 'look', 'theme', 'colours', 'options', 'race', 'layouts']
+        )
         self.assertEqual(panel.nav['options'].text(), 'Section options')
         self.assertEqual(window.tabs.count(), 0)  # every tab taken in
         look = panel.pages['look']

@@ -13,6 +13,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from turbohud.core.class_registry import CLASS_TAGS, MAX_CLASS_TAG, class_tag
+from turbohud.core.menu_themes import DEFAULT_MENU_THEME, menu_theme_key
 from turbohud.core.styles import CLASSIC, TINT_DEFAULT, style_value, tint_value
 
 COLOUR_BLIND_MODES = ('off', 'all', 'chosen')  # Settings.colour_blind (hud.COLOUR_BLIND_MODES)
@@ -279,6 +280,9 @@ class Settings:
     # How strong the tint behind the sections and the styles' panels is, 0 clear to 100 solid; TINT_DEFAULT
     # as made (asked for by the user on 2026-12-06; core.styles.tinted).
     tint_strength: int = TINT_DEFAULT
+    # The colour theme of TurboHUD's window (turbohud.core.menu_themes; asked for by the user on 2026-12-08,
+    # kept for the next start).
+    menu_theme: str = DEFAULT_MENU_THEME
     # The digest of the layout file from customization/display_presets last taken at a start: a file is
     # taken once each time it is new or has changed (turbohud.core.presets.custom_for).
     applied_preset: str = ''
@@ -631,6 +635,7 @@ def load_settings(path):
         font_family=data.get('font_family') if isinstance(data.get('font_family'), str) else '',
         hud_style=style_value(data.get('hud_style')) or CLASSIC,
         tint_strength=tint_value(data.get('tint_strength')),
+        menu_theme=menu_theme_key(data.get('menu_theme')),
         applied_preset=data.get('applied_preset') if isinstance(data.get('applied_preset'), str) else '',
     )
 
@@ -691,6 +696,7 @@ def save_settings(path, settings):
         'font_family': settings.font_family,
         'hud_style': settings.hud_style,
         'tint_strength': settings.tint_strength,
+        'menu_theme': settings.menu_theme,
         'applied_preset': settings.applied_preset,
         'sections': _section_data(settings.sections),
         'presets': {str(number): _section_data(kept) for number, kept in settings.presets.items()},
