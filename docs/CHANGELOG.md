@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-08: The Broadcast Standings' heading in the middle of its red strip (`fix/header-strip-centre`, reported by
+  the user with a screenshot: LAP 10/15 · Leader 11 and the time left near the strip's top). The strip went from the
+  panel's top to halfway to the first driver's row, far below the heading at a wide line spacing (the user's 2.25).
+  It now ends as far below the heading's capitals as the top is above them, never past that halfway
+  (`SectionWindow._paint_header`). Test: at line spacing 1 and 2.25 the room above and below the heading in the
+  strip within 2 px; without the fix 5 and 13 px, as in the screenshot. Not yet seen in a race.
 - 2026-12-08: The Standings draw about a quarter faster (`chore/standings-draw-speed`, asked for by the user: its log
   showed the Standings taking 7.5-9.5 ms of each frame in an AI race). Profiled in Cockpit at the user's size
   (880 x 1040, text size 20, 21 rows): its rows were laid out five times a frame and its samples twice, the sample

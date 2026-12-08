@@ -876,6 +876,34 @@ class DrawnStyleTests(unittest.TestCase):
         painter.end()
         return image
 
+    def test_the_heading_sits_in_the_middle_of_its_strip(self):
+        # Reported by the user on 2026-12-08 with a screenshot: at line spacing 2.25 the Broadcast Standings'
+        # strip went on far below its heading, the heading near its top.
+        from PySide6.QtGui import QColor
+
+        from turbohud.core.hud import Row, text_box
+        from turbohud.hud.painter import shaded
+
+        accent = QColor(shaded(styles.STYLES['broadcast'].accent))
+        rows = [
+            Row('Lap 10/15  -  7:14 left', 'title'),
+            *(Row(f' {n}. Driver {n}', 'small', middle='1:08.380') for n in range(1, 6)),
+        ]
+        for spacing in (1.0, 2.25):
+            window = self.window('laptimes', own='broadcast')
+            window.section = replace(window.section, spacing=spacing)
+            window.setGeometry(*text_box(window.laid, (0, 0, 0, 0), 16, window.measure, window.ink))
+            window.show_content(rows)
+            image = self.image(window)
+
+            def share(y, test, image=image):
+                return sum(test(image.pixelColor(x, y)) for x in range(image.width())) / image.width()
+
+            strip = [y for y in range(image.height()) if share(y, lambda c: c.rgb() == accent.rgb()) > 0.3]
+            letters = [y for y in strip if share(y, lambda c: min(c.red(), c.green(), c.blue()) > 200) > 0]
+            above, below = letters[0] - strip[0], strip[-1] - letters[-1]
+            self.assertLessEqual(abs(above - below), 2, (spacing, above, below))
+
     def test_a_frames_rows_are_laid_out_once(self):
         # Asked for by the user on 2026-12-08: the Standings took most of the drawing time, its rows laid out
         # five times a frame. The same list of rows: the same lines; new rows: laid out anew.
