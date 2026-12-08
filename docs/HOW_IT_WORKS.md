@@ -77,7 +77,7 @@ the menus only the Clock shows; while TurboHUD waits for TSU, nothing does.
    from TurboHUD. That is all it does.
 3. **TurboHUD** (`turbohud/`). The overlay app you start with `run_turbohud.sh`. It
    asks the probe for the race data about 10 times a second (20 or 5 if set so in the
-   settings window), works out what to show and draws the sections. A section that is
+   settings), works out what to show and draws the sections. A section that is
    unticked is not drawn; on the Mac its window also leaves the screen.
 
 You can start and quit TurboHUD at any time; the game does not notice. The probe lives
@@ -722,14 +722,16 @@ turbohud/
                         (`styled`: bars, tire rings, the delta bar)
   overlay/
     window.py           the section windows (drawings: blue flag, delta bar, radar, track
-                        map), the one-window canvas (Mac), the grid and the move-mode panel
-                        (its General and Text tabs over the same rows of sections; the Text
-                        tab's Add font... and Fonts folder..., as in the settings window)
-    settings_window.py  tabs Look, Colours, Sections and Race: text colours, size and font,
-                        colour-blind friendly and Legacy colours, options, warning times,
-                        reads a second
+                        map), the one-window canvas (Mac), the grid and the move-mode panel:
+                        TurboHUD's one window (since 2026-12-08), pages in a list at its left
+                        (Sections: each section's Show tick, the picked one's options beside
+                        the list; Look: global style, size and font), a bar at the bottom;
+                        it takes in the settings' tabs and the layouts as pages
+    settings_window.py  tabs Look, Colours, Sections and Race (text colours, sizes, options,
+                        warning times, reads a second), taken in as pages of the panel
+                        (MovePanel.adopt_settings; embed hides what the panel has itself)
     layouts_window.py   presets (named, the one in use), Load by itself, layout files and the
-                        design screen, opened from the move-mode panel
+                        design screen: the panel's Layouts page (embed)
     class_sheet.py      the list of car classes, opened from the settings
     install_window.py   the install window: menu entry, Start TSU with TurboHUD, start at login, the Steam
                         launch option

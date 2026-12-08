@@ -76,10 +76,12 @@ class LayoutsWindow(QWidget):
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.setStyleSheet('QLabel { color: white; }')
+        self.embedded = False  # a page of TurboHUD's window (embed), not a window of its own
         outer = QVBoxLayout(self)
         outer.setContentsMargins(14, 12, 14, 12)
         outer.setSpacing(6)
-        outer.addWidget(QLabel('<b>TurboHUD - Layouts</b>'))
+        self.title = QLabel('<b>TurboHUD - Layouts</b>')
+        outer.addWidget(self.title)
 
         outer.addWidget(self._heading('Presets'))
         # The preset in use, as move mode's panel shows it (asked for by the user on 2026-11-21):
@@ -214,9 +216,9 @@ class LayoutsWindow(QWidget):
 
         row = QHBoxLayout()
         row.addStretch()
-        close = QPushButton('Close')
-        close.clicked.connect(self.hide)
-        row.addWidget(close)
+        self.close_button = QPushButton('Close')
+        self.close_button.clicked.connect(self.hide)
+        row.addWidget(self.close_button)
         outer.addLayout(row)
         self.set_designing(False)
         self._show_presets()
@@ -321,9 +323,18 @@ class LayoutsWindow(QWidget):
         self.layout().activate()
         self.resize(self.sizeHint())
 
+    def embed(self):
+        """Made a page of TurboHUD's window (window.MovePanel, since 2026-12-08): no title, Close or frame
+        of its own; that window shows the preset in use too, so its line here goes."""
+        self.embedded = True
+        for widget in (self.title, self.close_button, self.current):
+            widget.hide()
+        self.layout().setContentsMargins(2, 0, 2, 0)
+        self.layout().addStretch()  # its rows at the top of the page, the room below them
+
     def mousePressEvent(self, event):
         # Dragged by its background, out of the way of a section if need be.
-        if event.button() == Qt.LeftButton and self.windowHandle() is not None:
+        if not self.embedded and event.button() == Qt.LeftButton and self.windowHandle() is not None:
             self.windowHandle().startSystemMove()
 
     def show_at(self, x, y):
@@ -332,6 +343,8 @@ class LayoutsWindow(QWidget):
         log.info('layouts: %s', self.native.raise_window(self))
 
     def paintEvent(self, _event):
+        if self.embedded:
+            return
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing)
         painter.setPen(QPen(QColor(120, 170, 230), 2))

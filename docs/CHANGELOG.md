@@ -6,6 +6,19 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-08: One window in move mode (`feature/one-window`, asked for by the user: the move-mode panel, the
+  settings window and the layouts window were three windows and a lot to take in). The panel now has a list of
+  pages at its left and one page open beside it: **Sections** lists every section with its Show tick, and clicking
+  a name (or the section on the screen) shows only that section's options beside the list (Style, Group, Centre,
+  Tint, Mid text or Winner, Size px, Lines %, Font: those it has), in place of the General and Text tabs' wide
+  rows; **Look** has the global style, text size and font with the settings' Look tab under them; the settings'
+  Colours, Sections (now **Section options**) and Race tabs and the layouts window are pages too; Car classes and
+  About sit below the list; Undo, Redo, Relearn map, the preset in use, Quit TurboHUD and Lock in a bar at the
+  bottom. The panel's Settings and Layouts buttons and the settings window's Close are gone; the tray's
+  Settings... and `--settings` open move mode on Look. Every control does what it did, saved live as before;
+  the settings window's own Style and Font rows are hidden, as the panel has them. Tests rewritten for the pages
+  (picked section, adopted tabs, the bar steady across pages, small screens); full suite and Ruff pass; each page
+  rendered offscreen and looked at. Not yet tried by hand on any system (To try next).
 - 2026-12-08: The command line reaches a running TurboHUD on Windows too (`feature/windows-commands`, backlog 15
   "Choosing TurboHUD's keys", asked about Ctrl+Shift+S: instead of a key picker, a key of one's own runs the
   command). `TurboHUD.exe --standings`, `--director`, `--preset N`, `--toggle`, `--quit` and the rest went nowhere

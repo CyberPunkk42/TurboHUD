@@ -154,7 +154,8 @@ class UserGuideWindowTests(GuideTestCase):
 
         panel = MovePanel(self.Native(), RACE_SECTIONS, True)
         self.addCleanup(panel.layouts.close)
-        names = self.names(panel, help_lines(True))
+        # Left out: the help and each section's line on what it shows, beside its options.
+        names = self.names(panel, [*help_lines(True), *(section.tip for section in RACE_SECTIONS)])
         for expected in ('layouts', 'redo', 'size px', 'lines %'):
             self.assertIn(expected, names)  # the panel is read as meant
         self.assertMentions(USER_GUIDE, names)

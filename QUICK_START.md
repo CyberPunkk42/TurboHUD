@@ -45,7 +45,7 @@ again simply starts the installed TurboHUD (a newer download offers **Update**).
 - Nothing showing? Rest the pointer on the icon: it says what TurboHUD is waiting for.
 - The first start lays out the HUD for your screen and fills the five presets (Recording,
   Spectator/RD, Practice/Hotlapping, Race, Special Event), each loading by itself for its kind
-  of event: see **Layouts** in move mode to change them.
+  of event: see the **Layouts** page in move mode to change them.
 
 ## 3. Place your HUD (move mode)
 
@@ -53,15 +53,16 @@ again simply starts the installed TurboHUD (a newer download offers **Update**).
    and outside a race every section shows a made-up race at Laguna Seca, so you see it filled.
 2. Drag a section, or click it and nudge it with the arrow keys (Shift: 10 px). A corner sizes
    its text, an edge adds room. While it moves, a label shows its X and Y on its screen and its size.
-3. The panel shows or hides each section; its **General** tab groups (**Ungroup all** below), centres and tints them, its
-   **Text** tab sets their text in the middle, text size, line spacing and **Font** (its own, or
-   **global**: the **Global font** changes every such section at once; **Add font...** and
-   **Fonts folder...** beside it add your own fonts). The General tab's **Style** gives a section
+3. The panel is one window with pages in a list at its left. On **Sections**, tick a section to
+   show it, and click its name to see its options beside the list: its group (**Ungroup all**
+   below), centring, tint, text in the middle, text size, line spacing and **Font** (its own, or
+   **global**: the **Global font** on the **Look** page changes every such section at once; **Add
+   font...** and **Fonts folder...** beside it add your own fonts). Its **Style** gives a section
    its own HUD style (Classic, Broadcast, Cockpit or Minimal), so you can mix them (in Cockpit, Car
    status's ring gauges go one under another with **Car status gauges one under another** in
-   Settings > Sections); **Global style**
-   sets every section on global at once. It has **Undo**
-   and **Redo**, and says which preset the layout is in (**Preset: 3 Race**). Its **Layouts** window
+   Settings > Section options); **Global style**
+   sets every section on global at once. Its bar has **Undo**
+   and **Redo**, and says which preset the layout is in (**Preset: 3 Race**). Its **Layouts** page
    keeps five named layouts, each with its own fonts and styles (**Save** / **Load** presets 1 to 5), can load one by itself as a recording,
    spectating, hotlapping, race or special event begins (and starts in the Race one; one you load
    yourself during an event then stays for that kind of event for the session), and has
@@ -130,7 +131,7 @@ Hover over a section's name in the move-mode panel for a short explanation.
   (Broadcast and Cockpit with a look of their own).
 - **Race leader**: a banner for 6 s, "New Race Leader - name" once another driver has kept the
   lead for 5 s (none for your own car), and "Race Winner - name" with a waving checkered flag as the winner finishes
-  (the **🏁** in the panel's **Text** tab shows the winner's in move mode).
+  (the **🏁** in the Race leader's options in move mode shows the winner's).
 - **Fastest lap**: a banner for 6 s, "Fastest Lap - name" and the time in purple, when a driver
   beats the race's fastest lap so far (not the first laps).
 - **Battle**: only while watching a replay or spectating, a banner "Battle for P3 / Possible
@@ -138,7 +139,7 @@ Hover over a section's name in the move-mode panel for a short explanation.
   "Group around name" for three cars or more within a second of each other; not in the opening lap.
 - **Watched driver**: in a replay and spectating, a banner "Watching / P3 name" each time the camera turns
   to another driver (after a second on them, or at once with **Show the watched driver at once** in
-  Settings > Sections); it stays while the camera follows them (**Keep the watched driver shown**, on
+  Settings > Section options); it stays while the camera follows them (**Keep the watched driver shown**, on
   by default).
 
 **Other**
@@ -152,7 +153,7 @@ Hover over a section's name in the move-mode panel for a short explanation.
 | **Ctrl+Shift+L** | Move mode on / off | Windows, Mac, Hyprland |
 | **Ctrl+Shift+F12** | The same, if another program has Ctrl+Shift+L (see below) | Windows, Hyprland |
 | **Ctrl+Shift+1** to **Ctrl+Shift+5** | Load layout preset 1 to 5, also during a race | Windows, Mac, Hyprland |
-| **Ctrl+Shift+S** | The Standings' narrow view on / off (its columns: Settings > Sections) | Windows, Mac, Hyprland |
+| **Ctrl+Shift+S** | The Standings' narrow view on / off (its columns: Settings > Section options) | Windows, Mac, Hyprland |
 | **Ctrl+Shift+D** | The Auto director on / off: while spectating, the camera follows the battles (Windows and the Mac) | Windows, Mac, Hyprland |
 | **Ctrl+Shift+Q** | Quit TurboHUD | Windows, Mac, Hyprland |
 
