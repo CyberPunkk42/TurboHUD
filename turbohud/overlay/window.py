@@ -21,7 +21,7 @@ from PySide6.QtCore import QFile, QPointF, QRect, QRectF, QSize, Qt, QTemporaryD
 from PySide6.QtGui import (
     QColor,
     QFont,
-    QFontInfo,
+    QFontDatabase,
     QFontMetricsF,
     QIcon,
     QImage,
@@ -37,6 +37,7 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QFrame,
+    QGraphicsDropShadowEffect,
     QGridLayout,
     QHBoxLayout,
     QLabel,
@@ -115,6 +116,7 @@ from turbohud.core.hud import (
 )
 from turbohud.core.leader import NEW_LEADER, WINNER
 from turbohud.core.menu_themes import DEFAULT_MENU_THEME, MENU_THEMES, menu_palette
+from turbohud.core.menu_themes import mix as mix_menu
 from turbohud.core.race import (
     RADAR_FULL,
     Blip,
@@ -174,6 +176,7 @@ from turbohud.hud.painter import (
     draw_sectors,
     draw_speed_row,
     draw_steer,
+    load_font_files,
     measures,
     outlined_text,
     shaded,
@@ -227,7 +230,7 @@ DELTA_BAR_SAMPLE = DeltaBarView(0.4, -1.0, '\u22120.40')  # the delta bar in mov
 LEVEL_SAMPLE = (0.7, 'ahead')  # a level bar in move mode, to place the section
 # The Theme page's help line.
 THEME_NOTE = "The colours of this window: a main neon colour and an accent. The HUD's own colours are on the Look page."
-PANEL_NAV_WIDTH = 150  # the page list at the window's left
+PANEL_NAV_WIDTH = 190  # the page list at the window's left
 PANEL_LIST_WIDTH = 230  # the Sections page's list of sections
 PANEL_HEIGHT = 660  # the window's height where the screen has room
 STEER_SAMPLE = 0.35  # the steering bar in move mode: a little to the right
@@ -298,7 +301,16 @@ PANEL_HEADING = '#9fb8d8'  # the panel's small headings: the columns and the kin
 PANEL_EMPTY = '#5d7799'  # the dot where a section has no such option
 # The panel's text is at most this many pixels: the Mac's own size. Linux desktops use about
 # 15 px (Adwaita Sans 11 pt), which made the panel 866 px tall with a row per section.
-PANEL_FONT_PX = 13
+PANEL_FONT_PX = 15  # Rajdhani is narrow and small for its size: 15 px reads as other fonts' 13
+PANEL_NAV_PX = 17  # the page list's names
+# The window's fonts, as in the mockup the user chose (2026-12-09): Rajdhani for its text, Orbitron for
+# its name and the pages' headings; both ship in assets/fonts.
+PANEL_FONT = 'Rajdhani'
+PANEL_TITLE_FONT = 'Orbitron'
+PANEL_FONT_FILES = ('Rajdhani-Bold.ttf', 'Orbitron-VariableFont_wght.ttf')
+PANEL_FONTS_PATH = Path(__file__).resolve().parents[2] / 'assets' / 'fonts'
+PANEL_BAR_HEIGHT = (52, 56)  # the title bar's and the bottom bar's
+PANEL_PAGE_MARGINS = (24, 20, 24, 20)  # round the open page
 # The window fits the screen it opens on (reported on 2026-11-13: 991 px tall on the Mac, more than a
 # small Mac laptop's screen): it keeps this much room above and below, never shorter than
 # PANEL_LEAST_HEIGHT; its pages scroll where they do not fit.
@@ -2550,49 +2562,116 @@ def arrow_image(direction, colour):
     return path
 
 
+def switch_image(on, theme):
+    """The path of a Show switch, on or off, in the theme `theme`'s colours (menu_sheet): a pill with its
+    knob at the right and lit when on, at the left and dim when off; drawn once, as arrow_image."""
+    arrow_image('down', theme.main)  # the folder
+    key = 'on' if on else 'off'
+    path = f'{_arrows.path()}/switch-{key}-{"".join(f"{c:02x}" for c in theme.main)}.png'
+    for scale, name in ((1, path), (2, path.replace('.png', '@2x.png'))):  # @2x: a high-DPI screen's
+        if QFile.exists(name):
+            continue
+        image = QImage(34 * scale, 18 * scale, QImage.Format_ARGB32_Premultiplied)
+        image.fill(Qt.transparent)
+        painter = QPainter(image)
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.scale(scale, scale)
+        main = QColor(*theme.main)
+        painter.setPen(QPen(main if on else QColor(*mix_menu(theme.main, (38, 42, 54), 0.25)), 1))
+        painter.setBrush(QColor(*theme.main, 90) if on else QColor(*theme.field))
+        painter.drawRoundedRect(QRectF(0.5, 0.5, 33, 17), 8.5, 8.5)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(main if on else QColor(*mix_menu(theme.main, (74, 80, 94), 0.25)))
+        painter.drawEllipse(QRectF(19 if on else 3, 3, 12, 12))
+        painter.end()
+        image.save(name)
+    return path
+
+
 def menu_sheet(theme):
-    """The style sheet of TurboHUD's window in the theme `theme` (core.menu_themes.MenuPalette): a near-black
-    ground, controls edged in the theme's colour, the picked page and the chosen buttons lit in it (asked for
-    by the user on 2026-12-08). Widgets take a part by their `menu_role` property: nav (a page's name), row (a
-    section's name), heading, muted, status, title, primary (Lock), theme (a theme's button)."""
+    """The style sheet of TurboHUD's window in the theme `theme` (core.menu_themes.MenuPalette), as in the
+    mockup the user chose (asked for by the user on 2026-12-08, matched to it on 2026-12-09): a near-black
+    ground, Rajdhani text, controls edged in the theme's colour, the open page and the chosen buttons outlined
+    and lit in it. Widgets take a part by their `menu_role` property: brand and badge (the title bar), hint,
+    page_title, nav (a page's name), row (a section's name), switch (its Show tick), group (its group's
+    letter), heading, muted, status, title, detail_title, ghost (Undo, Redo), quit, primary (Lock HUD), theme
+    (a theme's button). The bars and the list are frames by name: title_bar, nav, bottom_bar, section_list,
+    section_card."""
     main, accent, text, muted = theme.main, theme.accent, _rgb(theme.text), _rgb(theme.muted)
     field, border, on_main = _rgb(theme.field), _rgb(theme.border), _rgb(theme.on_main)
     faint = _rgb(theme.muted, 120)
+    dim = _rgb(mix_menu(main, (127, 136, 150), 0.18))  # a section that is not shown, Redo while there is none
+    band = _rgb(mix_menu(main, (5, 6, 10), 0.04))  # the page list's and the bottom bar's ground
     return (
-        f'QLabel, QCheckBox, QRadioButton {{ color: {text}; background: transparent; }}'
-        f' QLabel[menu_role="heading"] {{ color: {muted}; font-weight: bold; padding-top: 4px; }}'
+        f'* {{ font-family: "{PANEL_FONT}"; font-size: {PANEL_FONT_PX}px; }}'
+        f' QLabel, QCheckBox, QRadioButton {{ color: {text}; background: transparent; }}'
+        f' QLabel[menu_role="brand"] {{ font-family: "{PANEL_TITLE_FONT}"; font-size: 18px; font-weight: 800;'
+        f' color: {_rgb(main)}; }}'
+        f' QLabel[menu_role="badge"] {{ color: {_rgb(accent)}; border: 1px solid {_rgb(accent, 150)};'
+        ' border-radius: 4px; padding: 1px 8px; font-size: 13px; font-weight: bold; }'
+        f' QLabel[menu_role="hint"] {{ color: {muted}; font-size: 14px; }}'
+        f' QLabel[menu_role="page_title"] {{ font-family: "{PANEL_TITLE_FONT}"; font-size: 15px; font-weight: bold;'
+        f' color: {_rgb(main)}; }}'
+        f' QLabel[menu_role="heading"] {{ color: {muted}; font-size: 15px; font-weight: bold; padding-top: 4px; }}'
         f' QLabel[menu_role="muted"] {{ color: {muted}; }}'
         f' QLabel[menu_role="status"] {{ color: {_rgb(accent)}; font-weight: bold; }}'
         f' QLabel[menu_role="title"] {{ color: {_rgb(main)}; font-weight: bold; }}'
+        ' QLabel[menu_role="detail_title"] { color: #ffffff; font-size: 24px; font-weight: bold; }'
+        f' QLabel[menu_role="group"] {{ color: {_rgb(accent)}; border: 1px solid {_rgb(accent, 140)};'
+        ' border-radius: 4px; padding: 0 5px; font-size: 12px; font-weight: bold; }'
+        f' QFrame#title_bar {{ border: none; border-bottom: 1px solid {_rgb(main, 46)};'
+        ' border-top-left-radius: 10px; border-top-right-radius: 10px;'
+        f' background: qlineargradient(x1: 0, y1: 0, x2: 1, y2: 0, stop: 0 {_rgb(main, 20)},'
+        f' stop: 1 {_rgb(main, 0)}); }}'
+        f' QFrame#nav {{ border: none; border-right: 1px solid {_rgb(main, 36)}; background: {band}; }}'
+        f' QFrame#bottom_bar {{ border: none; border-top: 1px solid {_rgb(main, 46)}; background: {band};'
+        ' border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; }'
+        f' QFrame#section_list {{ border: 1px solid {_rgb(mix_menu(main, (18, 20, 28), 0.22))};'
+        f' border-radius: 8px; background: {_rgb(mix_menu(main, (4, 5, 9), 0.04))}; }}'
+        f' QFrame#section_card {{ border: 1px solid {_rgb(main, 64)}; border-radius: 10px;'
+        f' background: {_rgb(main, 8)}; }}'
         f' QCheckBox:disabled {{ color: {faint}; }}'
-        f' QCheckBox::indicator {{ width: 13px; height: 13px; border: 1px solid {border}; border-radius: 3px;'
+        f' QCheckBox::indicator {{ width: 14px; height: 14px; border: 1px solid {border}; border-radius: 3px;'
         f' background: {field}; }}'
         f' QCheckBox::indicator:hover {{ border-color: {_rgb(main)}; }}'
         f' QCheckBox::indicator:checked {{ background: {_rgb(main)}; border-color: {_rgb(main)}; }}'
         f' QCheckBox::indicator:checked:disabled {{ background: {faint}; border-color: {faint}; }}'
+        ' QCheckBox[menu_role="switch"]::indicator { width: 34px; height: 18px; border: none;'
+        f' background: transparent; image: url({switch_image(False, theme)}); }}'
+        ' QCheckBox[menu_role="switch"]::indicator:checked { border: none; background: transparent;'
+        f' image: url({switch_image(True, theme)}); }}'
         f' QPushButton {{ color: {text}; background: {field}; border: 1px solid {border}; border-radius: 6px;'
-        ' padding: 3px 6px; }'
+        ' padding: 4px 12px; font-weight: 600; }'
         f' QPushButton:hover {{ border-color: {_rgb(main)}; }}'
-        f' QPushButton:checked {{ color: {on_main}; background: {_rgb(main)}; border-color: {_rgb(main)}; }}'
-        f' QPushButton:disabled {{ color: {faint}; border-color: {_rgb(theme.border, 120)}; }}'
+        f' QPushButton:checked {{ color: {_rgb(main)}; background: {_rgb(main, 36)}; border-color: {_rgb(main)}; }}'
+        f' QPushButton:disabled {{ color: {dim}; border-color: {_rgb(theme.border, 120)}; }}'
         f' QPushButton[menu_role="nav"] {{ color: {text}; background: transparent; border: 1px solid transparent;'
-        ' padding: 7px 12px; text-align: left; font-weight: bold; }'
+        f' border-radius: 8px; padding: 8px 12px; text-align: left; font-size: {PANEL_NAV_PX}px;'
+        ' font-weight: bold; }'
         f' QPushButton[menu_role="nav"]:hover {{ color: {_rgb(main)}; }}'
         f' QPushButton[menu_role="nav"]:checked {{ color: {_rgb(main)}; background: {_rgb(main, 30)};'
-        f' border-color: {_rgb(main, 160)}; }}'
-        ' QPushButton[menu_role="row"] { background: transparent; border: 1px solid transparent; border-radius: 4px;'
-        ' padding: 2px 6px; text-align: left; }'
+        f' border-color: {_rgb(main, 153)}; }}'
+        ' QPushButton[menu_role="row"] { background: transparent; border: 1px solid transparent; border-radius: 6px;'
+        ' padding: 3px 6px; text-align: left; font-size: 16px; font-weight: 600; }'
         f' QPushButton[menu_role="row"]:hover {{ color: {_rgb(main)}; }}'
-        f' QPushButton[menu_role="row"]:checked {{ color: {_rgb(main)}; background: {_rgb(main, 30)};'
-        f' border-color: {_rgb(main, 120)}; }}'
+        f' QPushButton[menu_role="row"]:checked {{ color: #ffffff; background: {_rgb(main, 30)};'
+        f' border-color: {_rgb(main, 128)}; }}'
+        # Arrows and a flag: Rajdhani has none, the system font has.
+        f' QPushButton[menu_role="symbol"] {{ font-family: "{QFontDatabase.systemFont(QFontDatabase.GeneralFont).family()}";'
+        ' padding: 4px 0; }'
+        f' QPushButton[menu_role="ghost"] {{ background: transparent; padding: 6px 14px; }}'
+        f' QPushButton[menu_role="quit"] {{ color: {_rgb(accent)}; background: transparent;'
+        f' border-color: {_rgb(accent, 153)}; padding: 6px 16px; font-weight: bold; }}'
+        f' QPushButton[menu_role="quit"]:hover {{ border-color: {_rgb(accent)}; background: {_rgb(accent, 30)}; }}'
         f' QPushButton[menu_role="primary"] {{ color: {on_main}; background: {_rgb(main)};'
-        f' border-color: {_rgb(main)}; font-weight: bold; padding: 3px 18px; }}'
+        f' border-color: {_rgb(main)}; font-size: 16px; font-weight: bold; padding: 7px 22px; }}'
         f' QPushButton[menu_role="primary"]:hover {{ background: {_rgb(accent)}; border-color: {_rgb(accent)}; }}'
-        ' QPushButton[menu_role="theme"] { text-align: left; padding: 6px 10px; }'
-        f' QPushButton[menu_role="theme"]:checked {{ color: {text}; background: {_rgb(main, 40)};'
-        f' border: 2px solid {_rgb(main)}; }}'
+        ' QPushButton[menu_role="theme"] { text-align: left; padding: 10px 12px; border-radius: 10px;'
+        ' font-size: 16px; }'
+        f' QPushButton[menu_role="theme"]:checked {{ color: {text}; background: {_rgb(main, 30)};'
+        f' border: 1px solid {_rgb(main)}; }}'
         f' QComboBox, QSpinBox, QDoubleSpinBox, QLineEdit {{ color: {text}; background: {field};'
-        f' border: 1px solid {border}; border-radius: 5px; padding: 2px 6px; selection-background-color:'
+        f' border: 1px solid {border}; border-radius: 6px; padding: 3px 8px; selection-background-color:'
         f' {_rgb(main)}; selection-color: {on_main}; }}'
         f' QComboBox:hover, QSpinBox:hover, QDoubleSpinBox:hover, QLineEdit:hover, QLineEdit:focus'
         f' {{ border-color: {_rgb(main)}; }}'
@@ -2615,13 +2694,11 @@ def menu_sheet(theme):
         f' QSlider::handle:horizontal {{ background: {_rgb(main)}; width: 14px; margin: -5px 0; border-radius: 7px; }}'
         ' QScrollBar:vertical { background: transparent; width: 8px; margin: 0; }'
         ' QScrollBar:horizontal { background: transparent; height: 8px; margin: 0; }'
-        f' QScrollBar::handle {{ background: {_rgb(main, 90)}; border-radius: 4px; min-height: 24px;'
+        f' QScrollBar::handle {{ background: {_rgb(main, 64)}; border-radius: 4px; min-height: 24px;'
         ' min-width: 24px; }'
         f' QScrollBar::handle:hover {{ background: {_rgb(main, 170)}; }}'
         ' QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }'
         ' QScrollBar::add-page, QScrollBar::sub-page { background: none; }'
-        f' QFrame#section_card {{ border: 1px solid {_rgb(main, 90)}; border-radius: 8px;'
-        f' background: {_rgb(main, 12)}; }}'
         f' QToolTip {{ color: {text}; background: {_rgb(theme.ground)}; border: 1px solid {_rgb(main)}; }}'
     )
 
@@ -2742,6 +2819,7 @@ class MovePanel(QWidget):
         self.boxes = {}  # section name -> its Show tick
         self.names = {}  # section name -> its name in the list, which picks it
         self.details = {}  # section name -> its options, beside the list
+        self.badges = {}  # section name -> its group's letter in the list, shown while it is in one
         self.groups = {}
         self.centres = {}
         self.winner_preview = None  # the race leader banner's 🏁 switch, once its options are made
@@ -2754,34 +2832,50 @@ class MovePanel(QWidget):
         self.pages = {}  # a page's key -> its widget in the stack
         self.sized_by_hand = None  # the size its corner grip was dragged to (fit_height keeps it)
         self._fitting = False  # fit_height is sizing it, not the player
+        self._room = (None, None)  # the screen room fit_height last had
         self.nav = {}  # a page's key -> its name in the page list
+        self.glows = []  # (widget, its glow): the name and Lock HUD, lit in the theme's colour
+        load_font_files(PANEL_FONTS_PATH / name for name in PANEL_FONT_FILES)
+        hints = help_lines(shortcuts, commands, lock_key)
         column = QVBoxLayout(self)
-        column.setContentsMargins(14, 10, 14, 10)
-        column.setSpacing(8)
-        title = QLabel('TurboHUD - Move Mode')
-        title.setProperty('menu_role', 'title')
-        column.addWidget(title)
+        column.setContentsMargins(1, 1, 1, 1)  # inside its edge (paintEvent)
+        column.setSpacing(0)
+        column.addWidget(self._title_bar(hints[0]))
         body = QHBoxLayout()
-        body.setSpacing(12)
-        nav = QWidget()
+        body.setSpacing(0)
+        nav = QFrame()
+        nav.setObjectName('nav')
         nav.setFixedWidth(PANEL_NAV_WIDTH)
         self.nav_column = QVBoxLayout(nav)
-        self.nav_column.setContentsMargins(0, 0, 0, 0)
-        self.nav_column.setSpacing(4)
+        self.nav_column.setContentsMargins(12, 16, 12, 16)
+        self.nav_column.setSpacing(6)
         self.nav_group = QButtonGroup(self)
         self.nav_column.addStretch()
         self.extra = QVBoxLayout()  # below the page list: Car classes and About (adopt_settings)
-        self.extra.setSpacing(4)
+        self.extra.setSpacing(6)
         self.nav_column.addLayout(self.extra)
+        # The preset in use (asked for by the user on 2026-11-19), at the foot of the page list as in the
+        # mockup, in the theme's accent.
+        self.current_preset = QLabel('Preset: none')
+        self.current_preset.setProperty('menu_role', 'status')
+        self.current_preset.setWordWrap(True)
+        self.current_preset.setContentsMargins(10, 6, 0, 0)
+        self.current_preset.setToolTip(
+            'The preset the layout is in now; (changed): moved on from the one loaded or saved last'
+        )
+        self.nav_column.addWidget(self.current_preset)
         self.stack = QStackedWidget()
+        page_room = QVBoxLayout()
+        page_room.setContentsMargins(*PANEL_PAGE_MARGINS)
+        page_room.addWidget(self.stack)
         body.addWidget(nav)
-        body.addWidget(self.stack, 1)
+        body.addLayout(page_room, 1)
         column.addLayout(body, 1)
         self._add_page(
             'sections',
             'Sections',
             'Show each section, and where it goes and how it looks',
-            self._sections_page(sections, help_lines(shortcuts, commands, lock_key)),
+            self._sections_page(sections, hints[1:]),
             scrolls=False,
         )
         self._add_page(
@@ -2815,20 +2909,59 @@ class MovePanel(QWidget):
             'Presets, which loads for each kind of event, layout files, Design',
             self.layouts,
         )
-        column.addLayout(self._bottom_bar(sections))
+        column.addWidget(self._bottom_bar(sections))
         if sections:
             self.show_section(sections[0].name)
         self.show_page('sections')
         self.set_menu_theme(self.theme.key)
         self.fit_height(None)
 
-    def _font_cap(self):
-        """A style rule holding the text at PANEL_FONT_PX where the system's is larger, so the
-        panel is the same on Linux as on the Mac. In the style sheet, as Linux gives buttons and
-        lists their own font, which a font set on the panel does not reach."""
-        if QFontInfo(self.font()).pixelSize() > PANEL_FONT_PX:
-            return f' * {{ font-size: {PANEL_FONT_PX}px; }}'
-        return ''
+    def _title_bar(self, hint):
+        """The bar along the top, as in the mockup: TURBOHUD in Orbitron, lit; MOVE MODE in the accent; and how
+        to move a section."""
+        bar = QFrame()
+        bar.setObjectName('title_bar')
+        bar.setFixedHeight(PANEL_BAR_HEIGHT[0])
+        row = QHBoxLayout(bar)
+        row.setContentsMargins(20, 0, 20, 0)
+        row.setSpacing(14)
+        brand = QLabel('TURBOHUD')
+        brand.setProperty('menu_role', 'brand')
+        self._space_letters(brand, 3)
+        self._glow(brand, 12)
+        row.addWidget(brand)
+        badge = QLabel('MOVE MODE')
+        badge.setProperty('menu_role', 'badge')
+        self._space_letters(badge, 2)
+        row.addWidget(badge, 0, Qt.AlignVCenter)
+        row.addStretch()
+        note = QLabel(hint)
+        note.setProperty('menu_role', 'hint')
+        row.addWidget(note)
+        return bar
+
+    @staticmethod
+    def _space_letters(label, pixels):
+        """`label`'s letters `pixels` apart, as the mockup's headings (a style sheet has no letter spacing)."""
+        font = label.font()
+        font.setLetterSpacing(QFont.AbsoluteSpacing, pixels)
+        label.setFont(font)
+
+    def _glow(self, widget, radius):
+        """A soft glow round `widget` in the theme's main colour (set_menu_theme colours it)."""
+        glow = QGraphicsDropShadowEffect(widget)
+        glow.setOffset(0, 0)
+        glow.setBlurRadius(radius)
+        widget.setGraphicsEffect(glow)
+        self.glows.append(glow)
+
+    @staticmethod
+    def _page_title(text):
+        """A page's heading, in Orbitron in the theme's colour."""
+        title = QLabel(text.upper())
+        title.setProperty('menu_role', 'page_title')
+        MovePanel._space_letters(title, 2)
+        return title
 
     @staticmethod
     def _heading(text, tip=''):
@@ -2854,7 +2987,15 @@ class MovePanel(QWidget):
     def _add_page(self, key, label, tip, widget, scrolls=True, before=None):
         """A page named `label` in the list at the left, showing `widget` (in an area that scrolls where
         `scrolls`); placed before the page `before`, else after the others."""
-        page = self._scrolling(widget) if scrolls else widget
+        inner = self._scrolling(widget) if scrolls else widget
+        page = QWidget()
+        page.setObjectName('page')
+        page.content = inner  # what wanted_width measures
+        column = QVBoxLayout(page)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(12)
+        column.addWidget(self._page_title(label))
+        column.addWidget(inner, 1)
         button = QPushButton(label)
         button.setCheckable(True)
         button.setProperty('menu_role', 'nav')
@@ -2893,9 +3034,9 @@ class MovePanel(QWidget):
             hint.setWordWrap(True)
             column.addWidget(hint)
         body = QHBoxLayout()
-        body.setSpacing(12)
+        body.setSpacing(20)
         listing = QVBoxLayout()
-        listing.setSpacing(4)
+        listing.setSpacing(8)
         show = QHBoxLayout()
         show.setSpacing(4)
         show.addWidget(self._heading('Show', 'Tick to show the section'))
@@ -2913,8 +3054,8 @@ class MovePanel(QWidget):
         self.rows = QWidget()
         grid = QGridLayout(self.rows)
         grid.setContentsMargins(0, 0, 0, 0)
-        grid.setHorizontalSpacing(4)
-        grid.setVerticalSpacing(0)
+        grid.setHorizontalSpacing(8)
+        grid.setVerticalSpacing(2)
         self.picks = QButtonGroup(self)
         self.details_stack = QStackedWidget()
         row = 0
@@ -2925,7 +3066,8 @@ class MovePanel(QWidget):
                 grid.addWidget(label, row, 0, 1, 2)
                 row += 1
             for section in listed:
-                box = readable_tick(QCheckBox())
+                box = QCheckBox()
+                box.setProperty('menu_role', 'switch')
                 box.setToolTip(f'Show {section.label.lower()}')
                 box.setAccessibleName(f'Show {section.label}')
                 box.toggled.connect(
@@ -2939,8 +3081,14 @@ class MovePanel(QWidget):
                 name.clicked.connect(lambda _checked=False, n=section.name: self.show_section(n))
                 self.picks.addButton(name)
                 self.names[section.name] = name
+                badge = QLabel()
+                badge.setProperty('menu_role', 'group')
+                badge.setToolTip('Its group: sections in the same group move together')
+                badge.hide()
+                self.badges[section.name] = badge
                 grid.addWidget(box, row, 0)
                 grid.addWidget(name, row, 1)
+                grid.addWidget(badge, row, 2)
                 row += 1
                 detail = self._detail(section)
                 self.details[section.name] = detail
@@ -2948,14 +3096,19 @@ class MovePanel(QWidget):
         grid.setRowStretch(row, 1)
         grid.setColumnStretch(1, 1)
         self.rows_area = self._scrolling(self.rows, across=False)
-        self.rows_area.setFixedWidth(PANEL_LIST_WIDTH)
-        listing.addWidget(self.rows_area, 1)
+        framed = QFrame()  # the list in a frame of its own, as in the mockup
+        framed.setObjectName('section_list')
+        framed.setFixedWidth(PANEL_LIST_WIDTH)
+        inside_list = QVBoxLayout(framed)
+        inside_list.setContentsMargins(6, 6, 2, 6)
+        inside_list.addWidget(self.rows_area)
+        listing.addWidget(framed, 1)
         body.addLayout(listing)
         card = QFrame()
         card.setObjectName('section_card')
         inside = QVBoxLayout(card)
-        inside.setContentsMargins(14, 12, 14, 12)
-        inside.addWidget(self.details_stack)
+        inside.setContentsMargins(20, 18, 20, 18)
+        inside.addWidget(self._scrolling(self.details_stack, across=False))  # a long tip: it scrolls
         body.addWidget(card, 1)
         column.addLayout(body, 1)
         column.addLayout(self._matches(sections))
@@ -2968,10 +3121,10 @@ class MovePanel(QWidget):
         page = QWidget()
         form = QGridLayout(page)
         form.setContentsMargins(0, 0, 0, 0)
-        form.setHorizontalSpacing(10)
-        form.setVerticalSpacing(8)
-        title = QLabel(f'<b>{section.label}</b>')
-        title.setStyleSheet('font-size: 16px;')
+        form.setHorizontalSpacing(12)
+        form.setVerticalSpacing(12)
+        title = QLabel(section.label)
+        title.setProperty('menu_role', 'detail_title')
         form.addWidget(title, 0, 0, 1, 2)
         if section.tip:
             about = QLabel(section.tip)
@@ -2997,6 +3150,7 @@ class MovePanel(QWidget):
             lambda text, name=section.name: self.group_changed.emit(name, '' if text == '-' else text)
         )
         group.currentTextChanged.connect(lambda _text: self._update_matches())
+        group.currentTextChanged.connect(lambda _text, name=section.name: self._show_badge(name))
         self.groups[section.name] = group
         lines.append(('Group', 'Sections in the same group move together', group))
         centre = QHBoxLayout()
@@ -3005,6 +3159,7 @@ class MovePanel(QWidget):
             ('↕', 'Centre down the screen', False, True),
         ):
             button = QPushButton(text)
+            button.setProperty('menu_role', 'symbol')
             button.setToolTip(tip)
             button.setFixedWidth(PANEL_SMALL_BUTTON)
             button.clicked.connect(
@@ -3039,6 +3194,7 @@ class MovePanel(QWidget):
             # Its text is always in the middle, so it has the switch between a new leader's banner and
             # the winner's, to see both in move mode (asked for by the user on 2026-11-17).
             winner = QPushButton('🏁')
+            winner.setProperty('menu_role', 'symbol')
             winner.setCheckable(True)
             winner.setFixedWidth(PANEL_SMALL_BUTTON)
             winner.setToolTip("Show the race winner's banner here instead of a new leader's")
@@ -3090,7 +3246,10 @@ class MovePanel(QWidget):
             self.families[section.name] = family
             lines.append(('Font', 'Its own font, or the global one (Look > Global font)', family))
         for row, (text, tip, control) in enumerate(lines, start=2):
-            form.addWidget(self._heading(text, tip), row, 0)
+            name = QLabel(text)  # as the mockup: in the muted colour, not a heading
+            name.setProperty('menu_role', 'muted')
+            name.setToolTip(tip)
+            form.addWidget(name, row, 0)
             if isinstance(control, QHBoxLayout):
                 form.addLayout(control, row, 1)
             else:
@@ -3236,7 +3395,6 @@ class MovePanel(QWidget):
         column = QVBoxLayout(page)
         column.setContentsMargins(2, 0, 2, 0)
         column.setSpacing(8)
-        column.addWidget(self._heading('THEME'))
         note = QLabel(THEME_NOTE)
         note.setProperty('menu_role', 'muted')
         note.setWordWrap(True)
@@ -3268,7 +3426,9 @@ class MovePanel(QWidget):
     def set_menu_theme(self, key):
         """Dress the window in the theme `key` (core.menu_themes), saying nothing back."""
         self.theme = menu_palette(key)
-        self.setStyleSheet(menu_sheet(self.theme) + self._font_cap())
+        self.setStyleSheet(menu_sheet(self.theme))
+        for glow in self.glows:
+            glow.setColor(QColor(*self.theme.main, 170))
         button = getattr(self, 'theme_buttons', {}).get(self.theme.key)
         if button is not None:
             button.setChecked(True)
@@ -3296,6 +3456,7 @@ class MovePanel(QWidget):
             ('About', "TurboHUD's name and version", window.about_requested.emit),
         ):
             button = QPushButton(text)
+            button.setProperty('menu_role', 'nav')
             button.setToolTip(tip)
             button.clicked.connect(lambda _checked=False, act=action: act())
             self.extra.addWidget(button)
@@ -3305,13 +3466,22 @@ class MovePanel(QWidget):
     # The bar at the bottom.
 
     def _bottom_bar(self, sections):
-        row = QHBoxLayout()
+        """The bar along the foot, as in the mockup: Undo and Redo, Relearn map, then Quit TurboHUD in the
+        accent and Lock HUD lit in the theme's colour; the corner grip at the right."""
+        bar = QFrame()
+        bar.setObjectName('bottom_bar')
+        bar.setFixedHeight(PANEL_BAR_HEIGHT[1])
+        row = QHBoxLayout(bar)
+        row.setContentsMargins(20, 0, 4, 0)
+        row.setSpacing(8)
         self.undo = QPushButton('Undo')
+        self.undo.setProperty('menu_role', 'ghost')
         self.undo.setToolTip('Go back one change to the layout, as often as there are changes')
         self.undo.setEnabled(False)
         self.undo.clicked.connect(self.undo_requested)
         row.addWidget(self.undo)
         self.redo = QPushButton('Redo')
+        self.redo.setProperty('menu_role', 'ghost')
         self.redo.setToolTip('Go forward again to the change Undo went back from')
         self.redo.setEnabled(False)
         self.redo.clicked.connect(self.redo_requested)
@@ -3319,6 +3489,7 @@ class MovePanel(QWidget):
         self.relearn = None  # only with a track map
         if any(section.drawing == 'map' for section in sections):
             self.relearn = QPushButton('Relearn map')
+            self.relearn.setProperty('menu_role', 'ghost')
             self.relearn.setToolTip(
                 'Forget the map of the track being raced (also the saved one);\n'
                 'the next clean lap any car drives draws it again'
@@ -3327,37 +3498,32 @@ class MovePanel(QWidget):
             self.relearn.clicked.connect(self.relearn_requested)
             row.addWidget(self.relearn)
         row.addStretch()
-        # The preset in use (asked for by the user on 2026-11-19), in the presets' electric blue and bold.
-        self.current_preset = QLabel('Preset: none')
-        self.current_preset.setProperty('menu_role', 'status')
-        self.current_preset.setToolTip(
-            'The preset the layout is in now; (changed): moved on from the one loaded or saved last'
-        )
-        row.addWidget(self.current_preset)
-        row.addStretch()
         quit_ = QPushButton('Quit TurboHUD')
+        quit_.setProperty('menu_role', 'quit')
         quit_.clicked.connect(self.quit_requested)
         row.addWidget(quit_)
-        lock = QPushButton('Lock')
+        lock = QPushButton('Lock HUD')
         lock.setProperty('menu_role', 'primary')
         lock.setToolTip('End move mode: the HUD stays as it is now')
         lock.clicked.connect(self.lock_requested)
+        self._glow(lock, 16)
         row.addWidget(lock)
         # Its corner, to make the window larger or smaller (reported by the user on 2026-12-08: a page cut off).
         self.grip = QSizeGrip(self)
         self.grip.setToolTip('Drag to make the window larger or smaller')
         row.addWidget(self.grip, 0, Qt.AlignBottom | Qt.AlignRight)
-        return row
+        return bar
 
     def wanted_width(self):
         """As wide as the widest page needs, beside the page list, or as the window's own rows need."""
         widest = 0
         for page in self.pages.values():
-            inner = page.widget() if isinstance(page, QScrollArea) else page
-            widest = max(widest, inner.sizeHint().width() + (PANEL_PAGE_ROOM if inner is not page else 0))
+            area = page.content
+            inner = area.widget() if isinstance(area, QScrollArea) else area
+            widest = max(widest, inner.sizeHint().width() + (PANEL_PAGE_ROOM if inner is not area else 0))
         margins = self.layout().contentsMargins()
         around = (
-            PANEL_NAV_WIDTH + self.layout().itemAt(1).layout().spacing() + margins.left() + margins.right()
+            PANEL_NAV_WIDTH + PANEL_PAGE_MARGINS[0] + PANEL_PAGE_MARGINS[2] + margins.left() + margins.right()
         )
         return max(self.sizeHint().width(), widest + around)
 
@@ -3367,6 +3533,7 @@ class MovePanel(QWidget):
         PANEL_LEAST_HEIGHT; its pages scroll where they do not fit. A size dragged by hand (its corner grip) is
         kept, only made smaller where the screen is. Never narrower than it opens (the user, 2026-12-08: how its
         rows would fold is not known), but on a screen too narrow for it."""
+        self._room = (available, available_width)
         least = self.wanted_width()
         if self.sized_by_hand is not None:
             width, height = self.sized_by_hand
@@ -3384,6 +3551,12 @@ class MovePanel(QWidget):
         self._fitting = True
         self.resize(width, max(height, PANEL_LEAST_HEIGHT))
         self._fitting = False
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        # Fitted again once shown: the settings' pages (adopt_settings) take the window's fonts only then,
+        # and were measured in the system's (seen on 2026-12-09: Section options cut off at its right).
+        QTimer.singleShot(0, lambda: QTimer.singleShot(0, lambda: self.fit_height(*self._room)))
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -3410,6 +3583,13 @@ class MovePanel(QWidget):
             combo.setCurrentText(text)
             combo.blockSignals(False)
             self._update_matches()
+            self._show_badge(name)
+
+    def _show_badge(self, name):
+        """The group's letter beside the section's name in the list, as in the mockup; none outside a group."""
+        group = self.groups[name].currentText()
+        self.badges[name].setText(group)
+        self.badges[name].setVisible(group != '-')
 
     def _update_matches(self):
         """A group's button works from two text sections in it."""
@@ -3538,9 +3718,9 @@ class MovePanel(QWidget):
         painter.setBrush(QColor(*self.theme.ground, 242))
         painter.drawRoundedRect(frame, 10, 10)
         painter.setBrush(Qt.NoBrush)
-        for inset, alpha in ((5, 18), (3.5, 34), (2, 60)):
+        for inset, alpha in ((4, 10), (2.5, 22), (1.5, 36)):  # the mockup's faint glow inside
             painter.setPen(QPen(QColor(*self.theme.main, alpha), 2))
             painter.drawRoundedRect(frame.adjusted(inset, inset, -inset, -inset), 9, 9)
-        painter.setPen(QPen(QColor(*self.theme.main), 1.5))
+        painter.setPen(QPen(QColor(*self.theme.main, 115), 1))  # its edge: the main colour at 45 %
         painter.drawRoundedRect(frame, 10, 10)
         painter.end()

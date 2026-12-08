@@ -6,6 +6,18 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: The move-mode window made like the mockup the user chose (`feature/menu-mockup-look`; reported by the
+  user: its buttons, font, title bar and the rest did not look like it). Rajdhani for its text and Orbitron for its
+  name and the pages' headings (both shipped in `assets/fonts`, loaded by the window), at one size on every system;
+  a title bar with TURBOHUD lit in the theme's colour, a MOVE MODE badge in the accent and how to move a section; the
+  page list wider, on a band of its own, with the preset in use at its foot; each page under its name; the section
+  list framed, its Show ticks now switches drawn in the theme's colours, a group's letter after a section's name; the
+  section's options in a larger card, its name larger; chosen buttons outlined and lit rather than filled; a bottom
+  bar with Undo, Redo and Relearn map plain, Quit TurboHUD in the accent and **Lock HUD** (was Lock) filled and
+  glowing. The window fits itself again once shown, as the settings' pages take its fonts only then (Section
+  options was cut off at its right). Tests: the bars, fonts, roles, switches and group letters; full suite and Ruff
+  pass; every page drawn offscreen in Ice and Redline and compared with the mockup. Not yet seen by hand.
+
 - 2026-12-08: Neon colour themes for the move-mode panel (`feature/menu-themes`, after `feature/one-window`, asked for
   by the user from the mockup: neon, cyberpunk colours, the one picked remembered). A **Theme** page offers 12, each a
   main colour and an accent (`core/menu_themes.py`): Ice (the default), Deep blue, Synthwave, Violet gold, Neon city,
