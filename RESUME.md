@@ -111,6 +111,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Broadcast Standings' heading strip** (`fix/header-strip-centre`): the lap, leader lap and time left in the
+  middle of the red strip, also at a wide line spacing.
 - **Standings drawing time** (`chore/standings-draw-speed`): in a race of 20, the log's "drawing by section"
   should show laptimes about a quarter lower than the 7.5-9.5 ms of 2026-12-08, the Standings looking the same.
 - **Standings box after move mode on the grid** (`fix/preview-standings-room`): open move mode before a race of one

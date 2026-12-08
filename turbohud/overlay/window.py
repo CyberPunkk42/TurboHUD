@@ -1276,9 +1276,13 @@ class SectionWindow(QWidget):
 
     def _paint_header(self, painter, rows, scale, down, width=None):
         """The Broadcast style's accent strip behind a section's heading: its first row where that is a
-        heading over more rows (styles.has_heading), from the top to halfway to the next row."""
+        heading over more rows (styles.has_heading), from the top as far below the heading's letters as the top
+        is above them, so they sit in its middle (reported by the user on 2026-12-08: with a wide line spacing
+        the strip went on halfway to the next row, the heading near its top); never past that halfway."""
         lines = self._lines(rows, scale)
-        bottom = down + (lines[0].baseline + lines[1].baseline - cap_height(lines[1].size)) / 2
+        halfway = down + (lines[0].baseline + lines[1].baseline - cap_height(lines[1].size)) / 2
+        middle = down + lines[0].baseline - cap_height(lines[0].size) / 2  # the middle of its capitals
+        bottom = min(halfway, 2 * middle)
         if bottom <= 0:
             return
         style = self.style
