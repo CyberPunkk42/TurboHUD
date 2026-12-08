@@ -4562,7 +4562,8 @@ class Retirements:
 
 def shortcut_rows(state, left, jumped=frozenset()):
     """The player's own penalty: SHORTCUT and the seconds left, else JUMP START (a name in
-    `jumped`), or [] without one."""
+    `jumped`), or [] without one. With the seconds known, a bar of the share of the penalty left, draining as
+    it runs out (asked for by the user on 2026-12-08: Row.level, dark on the orange; the Cockpit's ring)."""
     me = next((p for p in state.players if p.local), None)
     if me is None:
         return []
@@ -4570,7 +4571,11 @@ def shortcut_rows(state, left, jumped=frozenset()):
         return [Row('JUMP START', 'title', SHORTCUT_TEXT, centred=True)] if me.name in jumped else []
     seconds = left[me.name]
     text = 'SHORTCUT' + (f'  {seconds:.1f} s' if seconds is not None else '')
-    return [Row(text, 'title', SHORTCUT_TEXT, centred=True)]
+    length = state.shortcut_seconds
+    level = (
+        (min(max(seconds / length, 0.0), 1.0), SHORTCUT_TEXT) if seconds is not None and length > 0 else ()
+    )
+    return [Row(text, 'title', SHORTCUT_TEXT, centred=True, level=level)]
 
 
 MAX_TAG_SHOWN = 5  # characters of a clan tag in the lap times

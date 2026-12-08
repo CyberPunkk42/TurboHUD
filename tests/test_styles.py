@@ -1190,6 +1190,66 @@ class DrawnStyleTests(unittest.TestCase):
         self.assertEqual(rows[0].text, 'NEW RACE LEADER')  # the winner's title comes in move mode, below
         self.image(window)  # draws the winner's (RACE WINNER and the flag) without an error
 
+    def test_the_penalties_box_in_each_style(self):
+        # Asked for by the user on 2026-12-08, from a player: the same orange box in every style.
+        from turbohud.core import hud
+        from turbohud.core.hud import Row, text_box
+
+        self.assertEqual(styles.layout_of('broadcast', 'shortcut'), hud.BROADCAST_PENALTY)
+        self.assertEqual(styles.layout_of('cockpit', 'shortcut'), hud.COCKPIT_PENALTY)
+        self.assertEqual(styles.layout_of('classic', 'shortcut'), '')  # the orange box as before
+        self.assertEqual(styles.layout_of('minimal', 'shortcut'), '')
+        laid = styles.laid_out_rows(
+            [Row('SHORTCUT  2.3 s', 'title', level=(0.5, '#111111'))], hud.BROADCAST_PENALTY
+        )
+        self.assertEqual((laid[0].text, laid[0].right, laid[0].level[0]), ('SHORTCUT', '2.3 s', 0.5))
+        self.assertEqual(hud.penalty_parts(laid), ('SHORTCUT', '2.3 s', 0.5))
+        shortcut = [Row('SHORTCUT  12.3 s', 'title', '#111111', centred=True, level=(0.25, '#111111'))]
+        jump = [Row('JUMP START', 'title', '#111111', centred=True)]
+        for style in ('classic', 'broadcast', 'cockpit', 'minimal'):
+            for rows in (shortcut, jump):
+                window = self.window('shortcut', own=style)
+                window.setGeometry(*text_box(window.laid, (0, 0, 0, 0), 20, window.measure, window.ink))
+                window.show_content(rows)
+                image = self.image(window)
+                # The text fits its box: nothing white or dark cut at the right edge.
+                edge = [image.pixelColor(image.width() - 1, y) for y in range(image.height())]
+                self.assertFalse(any(min(c.getRgb()[:3]) > 230 for c in edge), (style, rows[0].text))
+        box, wide = (
+            hud.penalty_box(
+                styles.laid_out_rows(rows, hud.BROADCAST_PENALTY),
+                1.0,
+                lambda text, size: len(text) * size / 2,
+                hud.BROADCAST_PENALTY,
+            )
+            for rows in (jump, shortcut)
+        )
+        self.assertEqual(box.width, wide.width)  # room for either title and the seconds: nothing moves
+
+    def test_the_penalty_bar_drains(self):
+        # Broadcast's bar along its slab's bottom, Classic's along its box's: as long as the share left.
+        from turbohud.core.hud import Row, text_box
+
+        def lit(style, share):
+            window = self.window('shortcut', own=style)
+            window.setGeometry(*text_box(window.laid, (0, 0, 0, 0), 20, window.measure, window.ink))
+            window.show_content(
+                [Row('SHORTCUT  2.0 s', 'title', '#111111', centred=True, level=(share, '#111111'))]
+            )
+            image = self.image(window)
+            y = image.height() - 2
+            if style == 'broadcast':
+                return sum(
+                    image.pixelColor(x, y).red() > 200 and image.pixelColor(x, y).blue() < 80
+                    for x in range(image.width())
+                )
+            return sum(image.pixelColor(x, y).red() < 60 for x in range(image.width()))
+
+        for style in ('broadcast', 'classic'):
+            full, half = lit(style, 1.0), lit(style, 0.5)
+            self.assertGreater(full, 0, style)
+            self.assertAlmostEqual(half / full, 0.5, delta=0.1, msg=style)
+
     def test_the_cockpit_standings_put_each_position_on_a_badge_in_its_class_colour(self):
         from turbohud.core.hud import Row
 

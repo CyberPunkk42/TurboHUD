@@ -1777,6 +1777,12 @@ class ShortcutTests(unittest.TestCase):
         self.assertEqual(rows[0].text, 'SHORTCUT  2.4 s')
         self.assertTrue(rows[0].centred)
         self.assertEqual(race.shortcut_rows(state, {'Me': None})[0].text, 'SHORTCUT')
+        # Its bar: the share of the penalty left (asked for by the user on 2026-12-08); none without the seconds.
+        share, colour = rows[0].level
+        self.assertAlmostEqual(share, 2.44 / state.shortcut_seconds)
+        self.assertEqual(colour, race.SHORTCUT_TEXT)
+        self.assertEqual(race.shortcut_rows(state, {'Me': None})[0].level, ())
+        self.assertEqual(race.shortcut_rows(state, {}, {'Me'})[0].level, ())  # a jump start: no seconds
         table = race.lap_times_rows([me, other], clock=60_000, cuts={'Other': 2.44})
         cut = next(row for row in table if 'Other' in row.text)
         self.assertEqual((cut.right, cut.right_color), ('CUT 2.4s', race.SHORTCUT_COLOR))

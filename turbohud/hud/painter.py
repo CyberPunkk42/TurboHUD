@@ -34,6 +34,7 @@ from turbohud.core.hud import (
     LAP_LABEL,
     LEADER_BADGE,
     MARGIN,
+    PENALTY_LABEL,
     TYRE_WIDTH,
     before_right,
     blend,
@@ -46,6 +47,7 @@ from turbohud.core.hud import (
     level_color,
     middle_right,
     overall_right,
+    penalty_parts,
     rule_height,
     shade,
     snug_width,
@@ -1802,6 +1804,70 @@ def draw_leader_text(painter, box, rows, height, theme, right):
     _centred_text(
         painter, name.upper(), box.name_size, box.block, room, down + box.name_baseline, white, CLEAR
     )
+
+
+PENALTY_DARK = '#111111'  # the PENALTY label on Broadcast's orange block
+
+
+def draw_penalty(painter, box, rows, width, height, theme, orange, broadcast):
+    """A penalty box in Broadcast or Cockpit (hud.PenaltyBox `box`, hud.PENALTY_LAYOUTS) `width` x `height`, its
+    parts in the middle of the height (asked for by the user on 2026-12-08, from a player: the same orange box in
+    every style). Broadcast (`broadcast`): a dark slab, an `orange` block at the left with PENALTY, the title in
+    white, the seconds left big at the right in orange, and along the bottom a bar of the penalty left, draining.
+    Cockpit: a rounded panel with an orange edge, a countdown ring at the left with the seconds in it (its empty
+    part growing clockwise, as the tire rings), PENALTY small in orange over the title. Without seconds (a jump
+    start, or not known) no bar and a whole ring."""
+    style = current_style()
+    title, seconds, share = penalty_parts(rows)
+    white, accent = QColor(theme.text_color), QColor(shaded(orange))
+    down = (height - box.height) / 2
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    slab = QPainterPath()
+    slab.addRoundedRect(QRectF(0.5, 0.5, width - 1, height - 1), style.radius, style.radius)
+    if broadcast:
+        painter.fillPath(slab, QColor(*style.panel[:3], 235))
+        painter.setClipPath(slab)  # the block's and the bar's corners as round as the slab's
+        painter.fillRect(QRectF(0, 0, box.lead, height), accent)
+        if share is not None:
+            bar = QRectF(0, height - box.bar, width, box.bar)
+            painter.fillRect(bar, QColor(*PILL_TRACK))
+            painter.fillRect(QRectF(0, bar.y(), width * share, box.bar), accent)
+        painter.setClipping(False)
+        middle = (height - box.bar) / 2 + cap_height(box.label_size) / 2
+        _centred_text(
+            painter, PENALTY_LABEL, box.label_size, 0, box.lead, middle, QColor(PENALTY_DARK), CLEAR
+        )
+        outlined_text(painter, box.text_left, down + box.title_baseline, title, box.title_size, white, CLEAR)
+        if seconds:
+            right = width - box.pad - text_advance(seconds, box.title_size)
+            outlined_text(painter, right, down + box.title_baseline, seconds, box.title_size, accent, CLEAR)
+    else:
+        painter.setPen(QPen(accent, 1.5))
+        painter.setBrush(QColor(*style.panel))
+        painter.drawPath(slab)
+        ring = box.lead - box.pad / 2
+        stroke = max(2.0, ring * 0.12)
+        circle = QRectF(box.pad / 2, (height - ring) / 2, ring, ring).adjusted(
+            stroke / 2, stroke / 2, -stroke / 2, -stroke / 2
+        )
+        painter.setBrush(Qt.NoBrush)
+        painter.setPen(QPen(QColor(*PILL_TRACK), stroke))
+        painter.drawEllipse(circle)
+        pen = QPen(accent, stroke)
+        pen.setCapStyle(Qt.FlatCap)
+        painter.setPen(pen)
+        painter.drawArc(circle, 90 * 16, round((1.0 if share is None else share) * 5760))
+        if seconds:
+            number = seconds.removesuffix(' s')
+            size = max(6, round(box.label_size * 0.95))
+            baseline = height / 2 + cap_height(size) / 2
+            _centred_text(painter, number, size, circle.x(), circle.width(), baseline, white, CLEAR)
+        outlined_text(
+            painter, box.text_left, down + box.label_baseline, PENALTY_LABEL, box.label_size, accent, CLEAR
+        )
+        outlined_text(painter, box.text_left, down + box.title_baseline, title, box.title_size, white, CLEAR)
+    painter.restore()
 
 
 RING_SWEEP = 270  # the Cockpit dial's ring, in degrees: open at the bottom

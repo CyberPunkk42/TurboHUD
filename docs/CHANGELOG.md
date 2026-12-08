@@ -6,6 +6,17 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-08: The Penalties box in each style (`feature/penalty-styles`, backlog 15, from a player: the same orange
+  box in every style). Broadcast: a dark slab with an orange PENALTY block at the left, SHORTCUT or JUMP START in
+  white, the seconds left big in orange at the right, and an orange bar of the penalty left along its bottom.
+  Cockpit: a rounded card with an orange edge, a countdown ring with the seconds in it (its empty part growing
+  clockwise, as the tire rings), PENALTY small in orange over the title. Each a graphic whose box is exactly its
+  size (`hud.PENALTY_LAYOUTS` in `GRAPHIC_LAYOUTS`, `hud.penalty_box` with room for the longest title and seconds,
+  `painter.draw_penalty`). Classic and Minimal keep the orange box, now with a thin dark bar along its bottom,
+  draining (`SectionWindow._paint_drain`), the box its size as before. The share left comes with the row
+  (`race.shortcut_rows`: the seconds against the track's `shortcut_seconds`; none for a jump start or unknown
+  seconds). Tests: the share, the layouts and rows, each style drawn with both titles inside its box, the same box
+  for either, the bar draining in Broadcast and Classic. Not yet seen in a race.
 - 2026-12-08: The Broadcast Standings' heading in the middle of its red strip (`fix/header-strip-centre`, reported by
   the user with a screenshot: LAP 10/15 · Leader 11 and the time left near the strip's top). The strip went from the
   panel's top to halfway to the first driver's row, far below the heading at a wide line spacing (the user's 2.25).

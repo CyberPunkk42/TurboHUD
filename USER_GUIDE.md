@@ -456,7 +456,9 @@ instead of a second box. Only your own HUD warns: nothing changes for anyone els
 **Penalties**
 An orange box: **SHORTCUT** with the seconds left while TSU slows you for taking a
 shortcut (on tracks whose maker defined shortcuts), and **JUMP START** while TSU holds you
-for a false start (throttle on the red lights) and 1.5 s more.
+for a false start (throttle on the red lights) and 1.5 s more. Along its bottom a thin dark bar
+shows how much of the shortcut penalty is left, draining as it runs out. Broadcast and Cockpit
+draw it their own way (see **HUD style** in the settings).
 
 **Race leader**
 A grey banner, as on F1's TV graphics: **New Race Leader - name** when
@@ -747,6 +749,9 @@ the colour choices, which are only here.
     several classes each driver's class colour as a strip at the left. **Car status** has a small
     CAR heading, each name at the left and its value with what follows it (laps, damage) at the
     right in its colour, its bar of blocks under them (with **Mid text** on, as in Classic).
+    **Penalties** is a dark slab with an orange PENALTY block at its left, SHORTCUT (or JUMP START)
+    in white, the seconds left big in orange at the right, and along its bottom an orange bar of
+    the penalty left, draining.
     **Speed and pedals** is the
     TV bottom bar, one dark slab with a faint line between its parts: your running lap under
     CURRENT (as the **Current lap** section shows it), the delta to your best lap under VS BEST
@@ -771,6 +776,9 @@ the colour choices, which are only here.
     middle of a ring that fills smoothly round from the bottom left with the revs, green and then yellow
     and red near the shift, the speed and its unit under the gear; the pedal bars at its sides
     and the steering bar below. Without **Gear and revs** the speed shows as in Classic.
+    **Penalties** is a rounded card with an orange edge: a countdown ring at its left with the
+    seconds left in it, emptying clockwise as the penalty runs out (whole for a jump start), and
+    PENALTY small in orange over SHORTCUT (or JUMP START).
   - **Minimal**: no boxes. The Rajdhani font with a soft shadow, thin line bars, the delta in its
     colour over a thin line, and a short yellow line under a banner's text. In the **Standings**
     the drivers' names and the column headings are in capitals, the positions fainter. The **Race leader**

@@ -111,6 +111,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **The Penalties box in each style** (`feature/penalty-styles`): cut a shortcut in Broadcast and in Cockpit (and
+  a jump start): their own look, the bar or ring draining; Classic's orange box with a thin bar along its bottom.
 - **Broadcast Standings' heading strip** (`fix/header-strip-centre`): the lap, leader lap and time left in the
   middle of the red strip, also at a wide line spacing.
 - **Standings drawing time** (`chore/standings-draw-speed`): in a race of 20, the log's "drawing by section"
