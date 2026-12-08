@@ -111,6 +111,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **A preset keeps its style** (`fix/preset-hud-style`): save a preset with the Global style on Broadcast (and a
+  section on Cockpit), switch the Global style, load the preset: Broadcast back, the Cockpit section too. A preset
+  saved before this leaves the style as it is until saved again.
 - **Classes apart in the Standings** (`fix/class-gap`, the box's height `fix/class-gap-fit`): in a multi-class replay
   or spectating, Broadcast and Cockpit: a small gap at each class line, the watched driver's band clear of it, the
   last driver not cut off (on build .96 it was).

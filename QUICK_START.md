@@ -62,7 +62,7 @@ again simply starts the installed TurboHUD (a newer download offers **Update**).
    Settings > Sections); **Global style**
    sets every section on global at once. It has **Undo**
    and **Redo**, and says which preset the layout is in (**Preset: 3 Race**). Its **Layouts** window
-   keeps five named layouts, each with its own fonts (**Save** / **Load** presets 1 to 5), can load one by itself as a recording,
+   keeps five named layouts, each with its own fonts and styles (**Save** / **Load** presets 1 to 5), can load one by itself as a recording,
    spectating, hotlapping, race or special event begins (and starts in the Race one; one you load
    yourself during an event then stays for that kind of event for the session), and has
    **Load screen default**, **Export…**, **Import…** and **Design for** for layout files per screen

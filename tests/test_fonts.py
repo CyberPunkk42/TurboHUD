@@ -360,6 +360,21 @@ class SectionFontSettingsTests(unittest.TestCase):
         self.assertIsNone(read.sections['lap'].family)
         self.assertEqual(read.preset_fonts, {2: 'Alpha Sans'})
 
+    def test_a_preset_keeps_its_global_hud_style(self):
+        kept = settings.Settings(
+            presets={2: {'lap': place(style='cockpit')}, 3: {'lap': place()}},
+            preset_styles={2: 'broadcast', 3: 'classic'},
+        )
+        read = self.round_trip(kept)
+        self.assertEqual(read.presets[2]['lap'].style, 'cockpit')  # a section's own style, mixed in
+        self.assertEqual(read.preset_styles, {2: 'broadcast', 3: 'classic'})
+
+    def test_a_preset_saved_before_keeps_no_style_and_a_broken_one_is_left_out(self):
+        self.path.write_text('{"preset_styles": {"1": "nonesuch", "2": "broadcast", "4": 5, "9": "classic"}}')
+        self.assertEqual(settings.load_settings(self.path).preset_styles, {2: 'broadcast'})
+        self.path.write_text('{"presets": {"1": {"lap": {"x": 1, "y": 2, "width": 90, "height": 30}}}}')
+        self.assertEqual(settings.load_settings(self.path).preset_styles, {})
+
 
 class LayoutFileFontTests(unittest.TestCase):
     def test_a_sections_own_font_and_the_global_one_go_into_the_file(self):
@@ -406,6 +421,22 @@ class PresetInUseFontTests(unittest.TestCase):
             (1, False),
         )
         self.assertEqual(settings.current_preset(sections, kept, screens, None, {}, 'Beta'), (1, False))
+
+    def test_a_preset_counts_only_in_the_global_hud_style_it_keeps(self):
+        sections = {'lap': place()}
+        kept = {1: {'lap': place()}}
+        screens = [(0, 0, 1920, 1080)]
+        styles = {1: 'broadcast'}
+        self.assertIsNone(settings.current_preset(sections, kept, screens, None, {}, '', styles, 'classic'))
+        self.assertEqual(
+            settings.current_preset(sections, kept, screens, None, {}, '', styles, 'broadcast'), (1, False)
+        )
+        self.assertEqual(
+            settings.current_preset(sections, kept, screens, 1, {}, '', styles, 'classic'), (1, True)
+        )
+        self.assertEqual(
+            settings.current_preset(sections, kept, screens, None, {}, '', {}, 'cockpit'), (1, False)
+        )
 
     def test_a_sections_own_font_is_part_of_the_preset(self):
         screens = [(0, 0, 1920, 1080)]
