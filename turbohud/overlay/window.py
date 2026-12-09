@@ -54,6 +54,7 @@ from turbohud.core.arrows import ARROW_SECONDS, turning
 from turbohud.core.hud import (
     BANNER_SHADE,
     BROADCAST_PENALTY,
+    COCKPIT_BANNER,
     COLOUR_BLIND,
     FLAG_WIDTH,
     FONT_SIZES,
@@ -63,6 +64,7 @@ from turbohud.core.hud import (
     MARGIN,
     PENALTY_LAYOUTS,
     SPACINGS,
+    TILES_LAYOUTS,
     WINNER_BLACK_FROM,
     WINNER_FLAG_FROM,
     WINNER_PICTURE,
@@ -114,6 +116,7 @@ from turbohud.core.hud import (
     text_box,
     text_can_centre,
     tight_height,
+    tiles_box,
     tint_height,
 )
 from turbohud.core.leader import NEW_LEADER, WINNER
@@ -184,6 +187,7 @@ from turbohud.hud.painter import (
     draw_sectors,
     draw_speed_row,
     draw_steer,
+    draw_tiles,
     load_font_files,
     measures,
     outlined_text,
@@ -353,6 +357,8 @@ RADAR_COCKPIT_LINES = (255, 255, 255, 120)  # the Cockpit radar's cross: white, 
 RADAR_COCKPIT_FACE = (12, 14, 19, 70)  # its face: faint, the road shows through
 RADAR_COCKPIT_DOTS = (255, 255, 255, 40)
 FASTEST_ACCENT = '#c77dff'  # the fastest lap banner's block, dot or line: race.SESSION_BEST_COLOR
+# The Cockpit banners' title boxes (hud.COCKPIT_BANNER): the fastest lap's purple, the others each its own colour.
+COCKPIT_BANNER_BOXES = {'leader': '#2563eb', 'fastest': '#9d4edd', 'battle': '#e5484d', 'watched': '#c2410c'}
 RADAR_ME = '#f2f2f2'
 RADAR_OTHER = '#8c95a3'  # a car near but not counting (far to the side, or further away)
 RADAR_ARROW_OTHER = '#d3d9e2'  # such a car's arrow at the edge: lighter, to be seen (2026-11-12)
@@ -1074,6 +1080,9 @@ class SectionWindow(QWidget):
         if section.layout in GAUGE_LAYOUTS:  # the Cockpit Car status: a panel of gauges
             self._paint_gauges(painter, rows, section)
             return
+        if section.layout in TILES_LAYOUTS and rows:  # a Cockpit card of tiles, a label over each value
+            self._paint_tiles(painter, rows, section)
+            return
         painter.save()  # the race leader banner fades as a whole: restored at the end
         winner = False
         if section.banner and self.locked and self.banner is not None:
@@ -1136,6 +1145,8 @@ class SectionWindow(QWidget):
             elif section.banner:
                 if section.layout == BROADCAST_FASTEST:
                     left = self._paint_title_block(painter, rows, scale)  # its text from the slab's start
+                elif section.layout == COCKPIT_BANNER:
+                    self._paint_cockpit_banner(painter, rows, scale)
                 else:
                     self._paint_shade(painter)
                 if winner:
@@ -1714,6 +1725,15 @@ class SectionWindow(QWidget):
         sectors = level.colours if level is not None and self.sector_bars else ()
         draw_laps(painter, box, rows, sectors, self.theme, self.width())
 
+    def _paint_tiles(self, painter, rows, section):
+        """A Cockpit card of tiles (hud.tiles_box, painter.draw_tiles) as large as the box's height allows; each tile
+        at least as wide as the sample's, so the card keeps its width while its numbers change."""
+        sample = tiles_box(section.samples[0], 1.0)
+        scale = (
+            min(self.height() / sample.height, self.width() / max(sample.width, 1)) if sample.height else 1.0
+        )
+        draw_tiles(painter, tiles_box(rows, scale, section.samples[0]), rows, self.theme)
+
     def _paint_penalty(self, painter, rows, section):
         """The Penalties box in Broadcast or Cockpit (hud.penalty_box, painter.draw_penalty): its size follows
         the box's height, as the leader banner's; the box is the graphic (hud.GRAPHIC_LAYOUTS)."""
@@ -1757,6 +1777,30 @@ class SectionWindow(QWidget):
             painter.fillRect(QRectF(start, 0, right, self.height()), QColor(shaded(FASTEST_ACCENT)))
             painter.restore()
         return start
+
+    def _paint_cockpit_banner(self, painter, rows, scale):
+        """A Cockpit banner (hud.COCKPIT_BANNER): a card with round corners, its title (styles.title_of) in a box of
+        the banner's colour from the left edge to halfway into the gap after it, white on it."""
+        style = self.style
+        sizes = Sizes.for_scale(scale)
+        row = rows[0] if rows else None
+        size = sizes.title if row is None or row.style == 'title' else sizes.medium
+        card = QPainterPath()
+        card.addRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), style.radius, style.radius)
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setPen(QPen(QColor(*style.edge), 1) if style.edge else Qt.NoPen)
+        painter.setBrush(QColor(*style.panel[:3], BANNER_PANEL_ALPHA))
+        painter.drawPath(card)
+        title = title_of(row) if row is not None else ''
+        if title:
+            right = min(
+                self.width(), sizes.margin + text_advance(title, size) + text_advance(TITLE_GAP, size) / 2
+            )
+            painter.setClipPath(card)
+            colour = COCKPIT_BANNER_BOXES.get(self.section.name, style.accent)
+            painter.fillRect(QRectF(0, 0, right, self.height()), QColor(shaded(colour)))
+        painter.restore()
 
     def _paint_winner(self, painter, flag_width):
         """The race winner's banner from the user's picture (WINNER_PICTURE), the flag part

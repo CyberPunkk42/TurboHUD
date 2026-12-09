@@ -566,7 +566,7 @@ class LayoutTests(unittest.TestCase):
             self.assertEqual((name.text, name.style, name.color), ('ADA EXAMPLE', 'title', '#ffffff'))
         self.assertEqual(styles.layout_of('broadcast', 'leader'), styles.BROADCAST_LEADER)
         self.assertEqual(styles.layout_of('minimal', 'leader'), styles.MINIMAL_LEADER)
-        self.assertEqual(styles.layout_of('cockpit', 'leader'), '')
+        self.assertEqual(styles.layout_of('cockpit', 'leader'), styles.COCKPIT_BANNER)  # its title on a box
 
         def measure(text, size):
             return len(text) * size * 0.6
@@ -1769,6 +1769,144 @@ class DrawnCockpitIdeasTests(unittest.TestCase):
         self.assertGreater(
             right.lightness(), image.pixelColor(round(middle_x) + 40, round(middle_y)).lightness() + 30
         )
+
+
+class CockpitRestTests(unittest.TestCase):
+    """The other Cockpit sections in the look of those made from the user's ideas (asked for on 2026-12-09)."""
+
+    def test_tiles_a_label_over_each_number(self):
+        from turbohud.core.hud import Row
+
+        def tiles(rows, layout):
+            return [(row.text, row.right, row.color) for row in styles.laid_out_rows(rows, layout)]
+
+        lap = Row('Lap 10/15  -  7:14 left', 'title', tail=' · Leader 11', tail_color='text@0.50')
+        self.assertEqual(
+            tiles([lap], styles.COCKPIT_PROGRESS),
+            [
+                ('LAP', '10/15', 'text'),
+                ('LEFT', '7:14', 'text'),
+                ('LEADER', '11', 'text'),
+            ],  # the leader whole
+        )
+        spectating = Row('Spectating  -  Lap 3/10', 'title')
+        self.assertEqual(tiles([spectating], styles.COCKPIT_PROGRESS), [('SPECTATING · LAP', '3/10', 'text')])
+        self.assertEqual(tiles([Row('Finished - 15 laps', 'title')], styles.COCKPIT_PROGRESS)[0][1], '15')
+        self.assertEqual(
+            tiles([Row('1:18.4', 'big')], styles.COCKPIT_CURRENT), [('LAP TIME', '1:18.4', 'text')]
+        )
+        delta = Row('+1.54', 'medium', 'behind', tail=' vs best')
+        self.assertEqual(tiles([delta], styles.COCKPIT_DELTA), [('VS BEST', '+1.54', 'behind')])
+        no_best = Row('-', 'medium', tail=' vs best')
+        self.assertEqual(tiles([no_best], styles.COCKPIT_DELTA), [('VS BEST', '-', 'text')])
+        self.assertEqual(tiles([Row('21:14', 'medium')], styles.COCKPIT_CLOCK), [('TIME', '21:14', 'text')])
+        for section in ('lap', 'current', 'delta', 'localtime'):
+            self.assertIn(styles.layout_of('cockpit', section), styles.TILES_LAYOUTS)
+            self.assertNotIn(styles.layout_of('broadcast', section), styles.TILES_LAYOUTS)
+
+    def test_a_card_of_tiles_fits_its_tiles(self):
+        from turbohud.core.hud import Row, tiles_box
+
+        tiles = [Row('LAP', 'title', right='10/15'), Row('LEFT', 'title', right='7:14')]
+        small, big = tiles_box(tiles, 1.0), tiles_box(tiles, 2.0)
+        self.assertAlmostEqual(big.width / small.width, 2.0, delta=0.1)
+        self.assertLess(small.lefts[0] + small.widths[0], small.lefts[1])  # side by side, apart
+        self.assertLessEqual(small.lefts[1] + small.widths[1], small.width)
+        self.assertLess(small.label_baseline, small.value_baseline)
+        self.assertLessEqual(small.value_baseline, small.height)
+        wider = tiles_box([Row('LAP', 'title', right='9/9'), tiles[1]], 1.0, least=tiles)
+        self.assertEqual(wider.widths, small.widths)  # a shorter number keeps the sample's room
+
+    def test_banners_with_their_title_first(self):
+        from turbohud.core.hud import Row
+
+        (leader,) = styles.banner_rows([Row('New Race Leader  -  Ada Example', 'title', centred=True)])
+        self.assertEqual(
+            (leader.text, styles.title_of(leader), leader.centred),
+            ('NEW RACE LEADER    Ada Example', 'NEW RACE LEADER', False),
+        )
+        (fastest,) = styles.banner_rows([Row('Fastest Lap  -  Ada Example', 'title', tail='  1:21.058')])
+        self.assertEqual(fastest.tail, '  1:21.058')
+        battle = [
+            Row('Battle for P2', 'title'),
+            Row('Possible Overtake', 'title', '#ffc61a'),
+            Row('Ada Example  vs  Bo Sample', 'title'),
+        ]
+        (one,) = styles.banner_rows(battle)
+        self.assertEqual(
+            (one.text, one.tail, one.tail_color),
+            ('BATTLE FOR P2    Ada Example  vs  Bo Sample', '   POSSIBLE OVERTAKE', '#ffc61a'),
+        )
+        (watched,) = styles.banner_rows(
+            [Row('Watching', 'title', '#ffc61a'), Row('P6  Ada Example', 'title')]
+        )
+        self.assertEqual(styles.title_of(watched), 'WATCHING')
+        for section in ('leader', 'fastest', 'battle', 'watched'):
+            self.assertEqual(styles.layout_of('cockpit', section), styles.COCKPIT_BANNER)
+
+    def test_nearby_on_badges_the_players_own_lit(self):
+        from turbohud.core.hud import Row
+
+        rows = [Row(' 1. Ada Example', 'small', right='-1.2'), Row(' 2. You', 'small', 'accent')]
+        first, mine = styles.laid_out_rows(rows, styles.layout_of('cockpit', 'players'))
+        self.assertEqual((first.badge, first.own, mine.badge, mine.own), ('1', False, '2', True))
+        self.assertTrue(first.text.startswith(styles.BADGE_ROOM))
+
+    def test_the_yellow_flag_under_a_head_bar(self):
+        from turbohud.core.hud import RACE_SECTIONS, Row
+
+        rows = [
+            Row('YELLOW  -  Sector 2', 'title', '#111111', centred=True),
+            Row('S2  Ada Example  off track', 'small', '#111111'),
+        ]
+        head, report = styles.laid_out_rows(rows, styles.COCKPIT_YELLOW)
+        self.assertEqual(
+            (head.band_text, head.band_label, head.band),
+            ('SECTOR 2', 'YELLOW FLAG', styles.FLAG_BOXES['yellow'][1]),
+        )
+        self.assertEqual((report.text, report.color), (rows[1].text, 'text'))
+        section = next(s for s in RACE_SECTIONS if s.name == 'yellowflag')
+        self.assertTrue(section.background)
+        self.assertEqual(
+            styles.laid_out(section, styles.COCKPIT_YELLOW).background, ''
+        )  # the dark card, no yellow box
+
+
+@unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
+class DrawnCockpitRestTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        DrawnStyleTests.setUpClass()
+
+    window = DrawnStyleTests.window
+    image = staticmethod(DrawnStyleTests.image)
+
+    def test_a_card_of_tiles_draws_its_label_and_number(self):
+        from turbohud.core.hud import Row
+
+        window = self.window('delta', hud='cockpit', size=(160, 70))
+        self.assertEqual(window.laid.layout, styles.COCKPIT_DELTA)
+        window.show_content([Row('+1.54', 'medium', 'behind', tail=' vs best')])
+        image = self.image(window)
+        colours = (image.pixelColor(x, y) for x in range(image.width()) for y in range(image.height()))
+        red = sum(c.red() > 200 and c.green() < 140 for c in colours)
+        self.assertGreater(red, 20)  # the delta in its colour
+
+    def test_a_banners_title_on_its_box(self):
+        from turbohud.core.hud import Row
+        from turbohud.overlay.window import COCKPIT_BANNER_BOXES
+
+        window = self.window('fastest', hud='cockpit', size=(420, 40))
+        window.show_content(
+            [Row('Fastest Lap  -  Ada Example', 'title', '#ffffff', tail='  1:21.058', centred=True)]
+        )
+        image = self.image(window)
+        box = image.pixelColor(
+            6, image.height() // 2 + 8
+        )  # the box's foot at its left, under the title's letters
+        want = COCKPIT_BANNER_BOXES['fastest']
+        self.assertLess(abs(box.red() - int(want[1:3], 16)), 40)
+        self.assertGreater(box.blue(), box.green())
 
 
 if __name__ == '__main__':

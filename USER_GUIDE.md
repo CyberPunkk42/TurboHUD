@@ -831,7 +831,15 @@ the colour choices, which are only here.
     follows the car (the car white in it): yellow while it is close ahead or behind, red while it is alongside you.
     **Penalties** is a rounded card with an orange edge: a countdown ring at its left with the
     seconds left in it, emptying clockwise as the penalty runs out (whole for a jump start), and
-    PENALTY small in orange over SHORTCUT (or JUMP START).
+    PENALTY small in orange over SHORTCUT (or JUMP START). **Race progress**, **Current lap**, **Delta to best**
+    and **Clock** are cards with a small grey label in capitals over each number in the wide digits: LAP, LEFT and
+    LEADER over your lap, the time left and the leader's lap; LAP TIME over your running lap; VS BEST over the delta
+    in its colour; TIME over the clock. The banners (**Race leader**, **Fastest lap**, **Battle** and **Watched
+    driver**) are cards with their title on a coloured box at the left (blue NEW RACE LEADER, purple FASTEST LAP,
+    red BATTLE FOR P2, orange WATCHING) and the driver after it. **Nearby** has each position on a white badge as the
+    Standings do, yours yellow with your row lit. The **Yellow flag** is a dark card under a head bar: the sector at
+    the left and YELLOW FLAG on a yellow box at the right, the drivers under it in white. Car status's names are in
+    grey capitals.
   - **Minimal**: no boxes. The Rajdhani font with a soft shadow, thin line bars, the delta in its
     colour over a thin line, and a short yellow line under a banner's text. In the **Standings**
     the drivers' names and the column headings are in capitals, the positions fainter. The **Race leader**

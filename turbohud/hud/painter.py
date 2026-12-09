@@ -1537,7 +1537,11 @@ def draw_gauge(painter, x, y, box, row, theme):
     if box.stacked and note:  # the name and note together level with the ring's middle
         label_baseline -= box.line / 2
     for text, baseline, colour in (
-        (row.text, label_baseline, QColor(*GAUGE_LABEL)),
+        (
+            row.text.upper(),
+            label_baseline,
+            QColor(*GAUGE_LABEL),
+        ),  # in capitals, as the cards' labels (2026-12-09)
         (note, box.note_baseline, _pick(colors, row.tail_color)),
     ):
         if not text:
@@ -2049,6 +2053,37 @@ def draw_ring_speed(painter, box, parts, theme, revs=None, share=None):
                 break
             outlined_text(painter, left, baseline, piece, size, colour, CLEAR)
             left += text_advance(piece, size) + size * 0.6
+
+
+def draw_tiles(painter, box, rows, theme):
+    """A Cockpit card of tiles (hud.TilesBox `box`, asked for by the user on 2026-12-09: the other sections in the
+    look of those made from their ideas): the style's panel as wide as the tiles; in each tile (`rows`: styles.
+    tile_rows) its label small and grey in capitals over its value in the style's wide digits, in its colour; a
+    thin line between two tiles."""
+    style = current_style()
+    colors = _theme_colours(theme)
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    card = QPainterPath()
+    card.addRoundedRect(QRectF(0.5, 0.5, box.width - 1, box.height - 1), style.radius, style.radius)
+    painter.setPen(QPen(QColor(*style.edge), 1) if style.edge else Qt.NoPen)
+    painter.setBrush(QColor(*style.panel))
+    painter.drawPath(card)
+    painter.setPen(QPen(QColor(*SECTOR_LINE), 1))
+    for left in box.lefts[1:]:
+        x = left - (box.size * 0.45)
+        painter.drawLine(QPointF(x, box.pad * 0.8), QPointF(x, box.height - box.pad * 0.8))
+    painter.restore()
+    label_colour = QColor(*RING_LABEL)
+    numbers = using(style.numbers) if style.numbers else _same_font()
+    for row, left, width in zip(rows, box.lefts, box.widths):
+        if row.text:
+            _fitted_text(painter, row.text, box.label_size, left, width, box.label_baseline, label_colour)
+        if row.right:
+            with numbers:
+                _fitted_text(
+                    painter, row.right, box.size, left, width, box.value_baseline, _pick(colors, row.color)
+                )
 
 
 LAPS_NAME_COLOUR = (169, 179, 193)  # the Cockpit My laps card's names: a quiet grey

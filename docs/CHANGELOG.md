@@ -20,8 +20,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   it), red alongside, yellow close (the lines and the band to the middle added after the user's review). Cockpit's numbers in Orbitron (wide digits as in the pictures) instead of JetBrains Mono. New
   `race.fastest_lap_row`, `race.event_kind`, `race.radar_side_blips`, `styles.pill_parts`, `pills_layout`,
   `speed_contents`, `times_contents`, `cockpit_head`, `hud.laps_box`; the old delta card (`card_layout`) gone.
+  Then, asked for by the user, the other Cockpit sections in the same look: Race progress, Current lap, Delta to
+  best and Clock as cards of tiles (a small grey label over each number in Orbitron, `hud.TILES_LAYOUTS`,
+  `styles.tile_rows`, `painter.draw_tiles`); the banners with their title on a coloured box (`COCKPIT_BANNER`,
+  `styles.banner_rows`); Nearby on the Standings' badges, the player's row lit (`COCKPIT_NEARBY`); the yellow flag
+  as a dark card under the Standings' head bar (`COCKPIT_YELLOW`); Car status's names in capitals. Left as they
+  were: Draft (its bar and its rows of text), Penalties (already a card), the blue flag, track map and compass.
   Checked: each part rendered offscreen and compared with the pictures (the Standings box keeps its width, 729
-  px for 20 drivers); new tests for each part (2117 pass), Ruff clean. Not tried in TSU. Not done: a column of
+  px for 20 drivers); new tests for each part (2125 pass), Ruff clean. Not tried in TSU. Not done: a column of
   places gained since the start, per-driver sector bars while hotlapping, an RPM number (TSU gives the engine's
   pitch only).
 - 2026-12-09: Hide TSU's own HUD in races, qualifying and special events too (`fix/hide-tsu-hud-in-races`,

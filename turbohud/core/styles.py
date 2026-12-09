@@ -16,12 +16,14 @@ fonts ship in assets/fonts. Drawing is in turbohud.overlay (painter.styled); thi
 """
 
 import functools
+import re
 from dataclasses import dataclass, replace
 
 from turbohud.core.hud import (
     BAR_DELTA_SLOT,
     BAR_LAYOUT,
     BROADCAST_PENALTY,
+    COCKPIT_BANNER,
     COCKPIT_PENALTY,
     FASTEST_LAYOUT,
     FINISH_SLOT,
@@ -37,6 +39,7 @@ from turbohud.core.hud import (
     RULE_GAP,
     RULE_MIDDLE,
     SPEED_ROW_LAYOUT,
+    TILES_LAYOUTS,
     Row,
     blend,
     rule_height,
@@ -233,6 +236,13 @@ TITLE_GAP = '    '  # between the title in its block and the driver: the block e
 BROADCAST_BAR = BAR_LAYOUT  # the speed as the bottom bar: lap, delta, gear and speed, pedals
 
 COCKPIT_LAPS = LAPS_LAYOUT  # My laps as a card: the four laps two by two over the sectors
+# Cards of tiles, a label over each value (hud.TILES_LAYOUTS): race progress, the running lap, the delta, the clock.
+COCKPIT_PROGRESS, COCKPIT_CURRENT, COCKPIT_DELTA, COCKPIT_CLOCK = TILES_LAYOUTS
+TILE_NAMES = {
+    COCKPIT_CURRENT: 'LAP TIME',
+    COCKPIT_DELTA: 'DELTA',
+    COCKPIT_CLOCK: 'TIME',
+}  # a value with no label
 COCKPIT_RING = RING_LAYOUT  # the speed as a dial: the gear in a ring of the revs, the speed under it
 
 BROADCAST_LEADER = LEADER_LAYOUT  # the leader banner: P1 in a block, the title small over the name
@@ -245,7 +255,17 @@ BROADCAST_LIST = 'broadcast-list'
 COCKPIT_LIST = 'cockpit-list'
 MINIMAL_LIST = 'minimal-list'
 LIST_LAYOUTS = (BROADCAST_LIST, COCKPIT_LIST, MINIMAL_LIST)
-BADGE_LAYOUTS = (COCKPIT_LIST, MINIMAL_LIST)  # positions drawn apart from the text (Row.badge)
+# Nearby in Cockpit (the user, 2026-12-09: the other sections in the look of those made from their ideas): the
+# positions on the Standings' badges, white and the player's yellow; no head bar, no lap on top.
+COCKPIT_NEARBY = 'cockpit-nearby'
+# The yellow flag in Cockpit (the same request): a dark card under the Standings' head bar, its place at the left and
+# YELLOW FLAG on its box at the right, the reports under it in white; not the yellow box.
+COCKPIT_YELLOW = 'cockpit-yellow'
+BADGE_LAYOUTS = (
+    COCKPIT_LIST,
+    MINIMAL_LIST,
+    COCKPIT_NEARBY,
+)  # positions drawn apart from the text (Row.badge)
 BADGE_ROOM = '    '  # the position's room before a name: three digits wide, then a space
 # The lap header's room: its widest, the leader a lap ahead (race.lap_title_row). Without the leader's
 # part the box was too narrow for it and the Standings' text shrank to fit (reported by the user on
@@ -267,6 +287,16 @@ LAYOUTS = {
     ('cockpit', 'carstatus'): COCKPIT_GAUGES,
     ('cockpit', 'speed'): COCKPIT_RING,
     ('cockpit', 'times'): COCKPIT_LAPS,
+    ('cockpit', 'lap'): COCKPIT_PROGRESS,
+    ('cockpit', 'current'): COCKPIT_CURRENT,
+    ('cockpit', 'delta'): COCKPIT_DELTA,
+    ('cockpit', 'localtime'): COCKPIT_CLOCK,
+    ('cockpit', 'players'): COCKPIT_NEARBY,
+    ('cockpit', 'yellowflag'): COCKPIT_YELLOW,
+    ('cockpit', 'leader'): COCKPIT_BANNER,
+    ('cockpit', 'fastest'): COCKPIT_BANNER,
+    ('cockpit', 'battle'): COCKPIT_BANNER,
+    ('cockpit', 'watched'): COCKPIT_BANNER,
     ('broadcast', 'shortcut'): BROADCAST_PENALTY,
     ('cockpit', 'shortcut'): COCKPIT_PENALTY,
 }
@@ -301,13 +331,80 @@ def laid_out_rows(rows, layout):
         return [laid for row in rows for laid in _leader_rows(row)]
     if layout == BROADCAST_FASTEST:
         return [_title_row(row) for row in rows]
+    if layout == COCKPIT_BANNER:
+        return banner_rows(rows)
     if layout == BROADCAST_STATUS:
         return [CAR_HEADING, *(_split_status_row(row) for row in rows)] if rows else []
     if layout in LIST_LAYOUTS:
         return [_list_row(row, index, layout) for index, row in enumerate(rows)]
+    if layout == COCKPIT_YELLOW:
+        return yellow_rows(rows)
+    if (
+        layout == COCKPIT_NEARBY
+    ):  # no lap on top: every row a driver's; the player's (in the accent) lit as theirs
+        return [
+            _list_row(replace(row, own=row.own or row.color == 'accent'), index + 1, layout)
+            for index, row in enumerate(rows)
+        ]
     if layout in PENALTY_LAYOUTS:
         return [_penalty_row(row) for row in rows]
+    if layout in TILES_LAYOUTS:
+        return tile_rows(rows, TILE_NAMES.get(layout, ''))
     return list(rows)
+
+
+def tile_rows(rows, name=''):
+    """`rows` as a Cockpit card's tiles (hud.TILES_LAYOUTS): each piece of a row's text and tail (split at ' - '
+    and ' · ') a tile, its words as the label in capitals over its number: 'Lap 10/15  -  7:14 left' and
+    ' · Leader 11' -> LAP 10/15, LEFT 7:14, LEADER 11; '+1.54' with ' vs best' -> VS BEST over +1.54. A piece of
+    words only ('Spectating') goes on the next tile's label; a number with no words gets `name`."""
+    tiles = []
+    for row in rows:
+        pieces = [(piece, row.color) for piece in _pieces(row.text)]
+        tail = row.tail.strip(' ·-')
+        if (
+            tail and not any(_is_value(word) for word in tail.split()) and pieces
+        ):  # words after a number: its label
+            pieces[-1] = (f'{tail} {pieces[-1][0]}', pieces[-1][1])
+        elif tail:
+            colour = row.tail_color.partition('@')[0]  # without its fade in (the leader's lap): a tile whole
+            pieces += [(piece, colour) for piece in _pieces(tail)]
+        words = ''
+        for piece, colour in pieces:
+            label, value = _tile_parts(piece)
+            if not value:
+                words = f'{words} · {label}' if words else label
+                continue
+            label = f'{words} · {label}' if words and label else words or label or name
+            tiles.append(Row(label.upper(), row.style, colour, right=value))
+            words = ''
+        if words:
+            tiles.append(Row(words.upper(), row.style, row.color))
+    return tiles
+
+
+def _pieces(text):
+    """A row's text split at its dashes and dots ('Lap 10/15  -  7:14 left' -> 'Lap 10/15', '7:14 left')."""
+    return [
+        piece.strip() for part in re.split(r'\s+-\s+', text) for piece in part.split('·') if piece.strip()
+    ]
+
+
+def _is_value(word):
+    """Whether a word is a tile's value: a number, a time, or dashes for one not known yet ('-', '-:--.---')."""
+    return any(ch.isdigit() for ch in word) or (word and set(word) <= set('-:.'))
+
+
+def _tile_parts(piece):
+    """(label, value) of a piece of text: its number (the word with a digit) and its other words; 'left' after
+    the time left goes in front ('7:14 left' -> ('LEFT', '7:14'))."""
+    words = piece.split()
+    numbers = [word for word in words if _is_value(word)]
+    if not numbers:
+        return piece, ''
+    value = numbers[0]
+    label = ' '.join(word for word in words if word is not value)
+    return label, value
 
 
 def _penalty_row(row):
@@ -370,6 +467,28 @@ def cockpit_head(row, kind, yellow=False):
     return Row(
         BAND_ROOM, 'small', BAND_INK, band=box, band_text=words.upper(), band_label=label, band_ink=ink
     )
+
+
+def yellow_rows(rows):
+    """The yellow flag's rows in Cockpit (COCKPIT_YELLOW): its heading as a head bar ('YELLOW  -  Sector 2' ->
+    SECTOR 2 at the left, YELLOW FLAG on the yellow box at the right; a heading without a place all on the box),
+    the reports under it in the text's colour, not the dark ink of the yellow box."""
+    if not rows:
+        return []
+    title, dash, place = rows[0].text.partition('  -  ')
+    title = title.strip().upper()
+    label = title if 'FLAG' in title else f'{title} FLAG'
+    _label, box, ink = FLAG_BOXES['yellow']
+    head = Row(
+        BAND_ROOM,
+        'small',
+        BAND_INK,
+        band=box,
+        band_text=place.strip().upper() if dash else '',
+        band_label=label,
+        band_ink=ink,
+    )
+    return [head, *(replace(row, color='text', centred=False) for row in rows[1:])]
 
 
 def _list_row(row, index, layout):
@@ -438,6 +557,33 @@ def _title_row(row):
     return replace(row, text=f'{title.upper()}{TITLE_GAP}{name}', centred=False)
 
 
+def banner_rows(rows):
+    """A banner's rows as one with its title first (COCKPIT_BANNER, title_of finds it): 'New Race Leader  -  Name'
+    -> 'NEW RACE LEADER    Name'; on several rows the first is the title and the last follows it, those between
+    after them in their colour ('Battle for P2', 'Possible Overtake', 'A  vs  B' -> 'BATTLE FOR P2    A  vs  B'
+    and 'POSSIBLE OVERTAKE' after it)."""
+    if len(rows) == 1:
+        title, dash, name = rows[0].text.partition('  -  ')
+        return (
+            [replace(rows[0], text=f'{title.upper()}{TITLE_GAP}{name}', centred=False)]
+            if dash
+            else list(rows)
+        )
+    if not rows:
+        return []
+    first, last, between = rows[0], rows[-1], rows[1:-1]
+    tail = ''.join(f'   {row.text.upper()}' for row in between) + last.tail
+    return [
+        replace(
+            last,
+            text=f'{first.text.upper()}{TITLE_GAP}{last.text}',
+            tail=tail,
+            tail_color=between[0].color if between else last.tail_color,
+            centred=False,
+        )
+    ]
+
+
 def _leader_rows(row):
     """The leader banner's row in two (BROADCAST_LEADER, MINIMAL_LEADER): 'New Race Leader  -  Name' ->
     the title small in capitals in the accent, then the name in capitals at the banner's size, both in the
@@ -480,6 +626,8 @@ def laid_out(section, layout):
         if not any(row.style == 'big' and not row.slot for row in section.samples[0]):
             return section  # no gear, no revs: the speed as it comes
         return replace(section, samples=samples, level=False, layout=layout)
+    if layout == COCKPIT_YELLOW:  # no yellow box behind it: the style's dark card
+        return replace(section, samples=samples, layout=layout, background='')
     if layout in LIST_LAYOUTS:
         head = (
             cockpit_head(LIST_LAP_SAMPLE, 'HOTLAP', True)  # its widest: the longest kind, the yellow flag

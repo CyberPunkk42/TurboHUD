@@ -1178,6 +1178,8 @@ def base_size(section, scale, measure):
     if section.layout == LAPS_LAYOUT:
         box = laps_box(scale)
         return round(box.width), round(box.height)
+    if section.layout in TILES_LAYOUTS:
+        return tiles_size(section, scale)
     if section.bar:
         return round(section.bar[0] * scale), round(section.bar[1] * scale)
     sizes = [content_size(rows, scale, measure, section.spacing) for rows in section.samples]
@@ -1648,9 +1650,13 @@ FASTEST_LAYOUT = 'broadcast-fastest'  # the fastest lap banner in Broadcast (sty
 BROADCAST_PENALTY = 'broadcast-penalty'
 COCKPIT_PENALTY = 'cockpit-penalty'
 PENALTY_LAYOUTS = (BROADCAST_PENALTY, COCKPIT_PENALTY)
+# The Cockpit banners (the user, 2026-12-09: the other sections in the look of those made from their ideas): a card
+# with the title in a box of the banner's colour at its left, as the Standings' flag box, the rest after it.
+COCKPIT_BANNER = 'cockpit-banner'
 GRAPHIC_LAYOUTS = (
     LEADER_LAYOUT,
     FASTEST_LAYOUT,
+    COCKPIT_BANNER,
     *PENALTY_LAYOUTS,
 )  # banners whose box is exactly their graphic
 LEADER_BADGE = 'P1'
@@ -1802,6 +1808,79 @@ def laps_box(scale):
     return LapsBox(
         round(2 * pad + 2 * half + gap), height, size, pad, half, gap, (first, second), (top, height - top)
     )
+
+
+# Cockpit sections as cards of tiles (asked for by the user on 2026-12-09: the other sections in the look of the
+# ones made from their ideas): each tile a small grey label in capitals over its value in the style's wide digits,
+# as KM/H and LAP over theirs on the gearbox card; a thin line between two tiles. A tile is a Row: its label as the
+# text, its value at the right (Row.right) in its colour (Row.color), its size from Row.style.
+TILES_LAYOUTS = ('cockpit-progress', 'cockpit-current', 'cockpit-delta', 'cockpit-clock')
+TILE_LABEL = 0.42  # a label's size, in its value's
+TILE_LETTER = 0.68  # a label's capital's width, in its size (Inter bold)
+TILE_DIGIT = 0.7  # a value's character's width, in its size (Orbitron: wide digits, a narrow colon and dot)
+
+
+@dataclass(frozen=True)
+class TilesBox:
+    """Where a Cockpit card of tiles' parts go, from the box's top left (tiles_box)."""
+
+    width: float
+    height: float
+    size: int  # the values' size
+    label_size: int
+    pad: float
+    lefts: tuple  # each tile's left
+    widths: tuple  # and its width
+    label_baseline: float
+    value_baseline: float
+
+
+def tile_value_size(row, sizes):
+    """A tile's value's size: its row's text size, at least the medium one."""
+    return max(getattr(sizes, row.style, sizes.medium), sizes.medium)
+
+
+def tiles_box(rows, scale, least=()):
+    """The TilesBox of the tiles `rows` at `scale`; `least`: tiles (a section's sample) each tile is at least as
+    wide as, the one at the same place, so a value that changes keeps its room."""
+    sizes = Sizes.for_scale(scale)
+    size = max((tile_value_size(row, sizes) for row in rows), default=sizes.medium)
+    label_size = max(6, round(max(size * TILE_LABEL, sizes.small * 0.8)))  # readable beside a medium value
+    pad = size * 0.6
+    gap = size * 0.9
+
+    def wide(row):
+        return max(len(row.text) * label_size * TILE_LETTER, len(row.right) * size * TILE_DIGIT)
+
+    widths = []
+    for index, row in enumerate(rows):
+        sample = least[index] if index < len(least) else None
+        widths.append(max(wide(row), wide(sample) if sample is not None else 0.0))
+    lefts, left = [], pad
+    for width in widths:
+        lefts.append(left)
+        left += width + gap
+    width = left - gap + pad if widths else 2 * pad
+    label_baseline = pad + label_size * 0.75
+    value_baseline = label_baseline + label_size * 0.45 + size * 0.8
+    height = round(value_baseline + pad * 0.85)
+    return TilesBox(
+        round(width),
+        height,
+        size,
+        label_size,
+        pad,
+        tuple(lefts),
+        tuple(widths),
+        label_baseline,
+        value_baseline,
+    )
+
+
+def tiles_size(section, scale):
+    """(width, height) of a card of tiles (TILES_LAYOUTS) for `section` (laid out) at `scale`: its widest sample."""
+    boxes = [tiles_box(rows, scale) for rows in section.samples] or [tiles_box((), scale)]
+    return round(max(box.width for box in boxes)), round(max(box.height for box in boxes))
 
 
 def penalty_size(section, scale, measure):
@@ -2032,6 +2111,8 @@ def tight_height(section, scale, ink):
         return penalty_size(section, scale, None)[1]
     if section.layout == LAPS_LAYOUT:
         return round(laps_box(scale).height)
+    if section.layout in TILES_LAYOUTS:
+        return tiles_size(section, scale)[1]
     top, bottom = ink_span(section, scale, ink)
     return round(bottom - top + 2 * max(1, round(TIGHT_PAD * scale)))
 
@@ -2228,8 +2309,8 @@ def text_box(section, place, font, measure, ink, keep_width=True, keep_height=No
         if width and height:
             x, y = round(x + (width - needed) / 2), round(y + (height - tall) / 2)
         return x, y, needed, tall
-    if section.layout in (*GAUGE_LAYOUTS, LAPS_LAYOUT):
-        # The Cockpit Car status (and My laps), one panel drawn from the top left: the box exactly as large as it, its
+    if section.layout in (*GAUGE_LAYOUTS, LAPS_LAYOUT, *TILES_LAYOUTS):
+        # The Cockpit Car status (and My laps and the cards of tiles), one panel drawn from the top left: the box exactly as large as it, its
         # corner kept (reported by the user on 2026-12-06: the panel smaller than its box, as the banners were).
         return x, y, needed, tall
     return x, y, max(width, needed) if keep_width else needed, max(height, tall) if keep_height else tall
