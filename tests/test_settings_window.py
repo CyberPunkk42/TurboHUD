@@ -150,10 +150,11 @@ class SettingsWindowTests(unittest.TestCase):
         def row_of(key):
             return grid.getItemPosition(grid.indexOf(window.options[key]))[:2]
 
-        self.assertEqual(row_of('column_flag'), (0, 1))
-        self.assertEqual(row_of('standings_narrow'), (1, 0))  # its tick leads its row
-        self.assertEqual(row_of('narrow_flag'), (1, 1))
-        self.assertEqual(row_of('narrow_gap'), (1, 2))
+        # Each row of ticks under its label (2026-12-09: a column of its own for the labels left a wide gap).
+        self.assertEqual(row_of('column_flag'), (1, 0))
+        self.assertEqual(row_of('standings_narrow'), (2, 0))  # its tick over its row
+        self.assertEqual(row_of('narrow_flag'), (3, 0))
+        self.assertEqual(row_of('narrow_gap'), (3, 1))
         self.assertTrue(window.options['narrow_gap'].isChecked())
         self.assertFalse(window.options['narrow_class'].isEnabled())  # needs classes, as Class code does
         self.assertEqual(window.options['narrow_class'].toolTip(), NEEDS_TIP)
@@ -202,7 +203,16 @@ class SettingsWindowTests(unittest.TestCase):
         )
         window = self.window(options=options, reads_per_second=10)
         headings = [label.text() for label in window.findChildren(QLabel) if '<small>' in label.text()]
-        for heading in ('TEXT COLOURS', 'STANDINGS', 'RADAR', 'FLAGS', 'READING THE RACE', 'MORE'):
+        # Each section's options under its name (2026-12-09: a block for its card in move mode).
+        for heading in (
+            'TEXT COLOURS',
+            'STANDINGS',
+            'RADAR',
+            'YELLOW FLAG',
+            'BLUE FLAG',
+            'READING THE RACE',
+            'MORE',
+        ):
             self.assertTrue(any(heading in text for text in headings), heading)
         tabs = [window.tabs.tabText(index) for index in range(window.tabs.count())]
         self.assertEqual(tabs, ['Look', 'Sections', 'Race'])  # no Colours tab without its choices
@@ -246,7 +256,10 @@ class SettingsWindowTests(unittest.TestCase):
     def test_watched_at_once_is_in_the_sections_tab(self):
         window = self.window(options=(('watched_at_once', 'Show the watched driver at once', False, 'tip'),))
         tabs = [window.tabs.tabText(index) for index in range(window.tabs.count())]
-        self.assertIs(window.options['watched_at_once'].parent(), window.tabs.widget(tabs.index('Sections')))
+        self.assertTrue(
+            window.tabs.widget(tabs.index('Sections')).isAncestorOf(window.options['watched_at_once'])
+        )
+        self.assertTrue(window.section_options['watched'][1].isAncestorOf(window.options['watched_at_once']))
         got = []
         window.option_changed.connect(lambda key, on: got.append((key, on)))
         window.options['watched_at_once'].click()
@@ -258,7 +271,11 @@ class SettingsWindowTests(unittest.TestCase):
             options=(('gauges_stacked', 'Car status gauges one under another', False, 'tip'),)
         )
         tabs = [window.tabs.tabText(index) for index in range(window.tabs.count())]
-        self.assertIs(window.options['gauges_stacked'].parent(), window.tabs.widget(tabs.index('Sections')))
+        self.assertTrue(
+            window.tabs.widget(tabs.index('Sections')).isAncestorOf(window.options['gauges_stacked'])
+        )
+        # In Car status's block, which move mode's panel puts on that section's card.
+        self.assertTrue(window.section_options['carstatus'][1].isAncestorOf(window.options['gauges_stacked']))
 
     def test_colour_blind_off_all_or_chosen_sections(self):
         # Asked for by the user on 2026-11-21: for every section or the ones chosen.

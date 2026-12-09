@@ -42,9 +42,11 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QLayout,
     QPushButton,
     QScrollArea,
     QSizeGrip,
+    QSizePolicy,
     QSlider,
     QSpinBox,
     QStackedWidget,
@@ -3158,29 +3160,30 @@ def spin_box_width(box):
     box.initStyleOption(option)
     width = need
     for _step in range(200):
-        option.rect = QRect(0, 0, width, max(box.sizeHint().height(), 1))
+        option.rect = QRect(0, 0, width, max(QSpinBox.sizeHint(box).height(), 1))
         field = box.style().subControlRect(QStyle.CC_SpinBox, option, QStyle.SC_SpinBoxEditField, box)
         arrows = box.style().subControlRect(QStyle.CC_SpinBox, option, QStyle.SC_SpinBoxUp, box)
         room = min(field.right(), arrows.left() - 1) - field.left() + 1
         if room >= need:
             return width
         width += 1
-    return box.sizeHint().width()
+    return QSpinBox.sizeHint(box).width()
 
 
 class FittedSpinBox(QSpinBox):
-    """A number box as wide as its widest text needs (spin_box_width), fitted when first shown: its font and the
-    panel's style sheet are known only once it is on the panel."""
+    """A number box as wide as its widest text needs (spin_box_width), in its font and style sheet as they are
+    when it is measured: the same whether or not it has been shown yet, so a card not yet seen measures as it
+    will look (the panel is sized from its widest card)."""
 
     def __init__(self, *args):
         super().__init__(*args)
-        self._fitted = False
+        self.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
 
-    def showEvent(self, event):
-        super().showEvent(event)
-        if not self._fitted:
-            self._fitted = True
-            self.setFixedWidth(spin_box_width(self))
+    def sizeHint(self):
+        return QSize(spin_box_width(self), QSpinBox.sizeHint(self).height())
+
+    def minimumSizeHint(self):
+        return self.sizeHint()
 
 
 class TintStrength(QWidget):
@@ -3686,7 +3689,9 @@ class MovePanel(QWidget):
         card.setObjectName('section_card')
         inside = QVBoxLayout(card)
         inside.setContentsMargins(20, 18, 20, 18)
-        inside.addWidget(self._scrolling(self.details_stack, across=False))  # a long tip: it scrolls
+        # Across too, only where the screen is narrower than the widest card (wanted_width counts it).
+        self.details_area = self._scrolling(self.details_stack)
+        inside.addWidget(self.details_area)  # a long tip: it scrolls
         body.addWidget(card, 1)
         column.addLayout(body, 1)
         column.addLayout(self._ungroups())
@@ -3900,7 +3905,40 @@ class MovePanel(QWidget):
                 form.addWidget(control, row, 1, Qt.AlignLeft)
         form.setColumnStretch(1, 1)
         form.setRowStretch(len(lines) + 2, 1)
+        page.form, page.rows = (
+            form,
+            len(lines) + 2,
+        )  # the next free row: options added later (add_card_options)
         return page
+
+    def add_card_options(self, name, heading, block):
+        """The settings' options of section `name` (`block`, under `heading`) on its card, below its own
+        (asked for by the user on 2026-12-09: each section's options with it). False where it has no card."""
+        page = self.details.get(name)
+        if page is None or not hasattr(page, 'form'):
+            return False
+        form, row = page.form, page.rows
+        form.setRowStretch(row, 0)
+        form.addWidget(heading, row, 0, 1, 2)
+        form.addWidget(block, row + 1, 0, 1, 2)
+        page.rows = row + 2
+        form.setRowStretch(page.rows, 1)
+        heading.setText('Options')  # its section's name is the card's own title
+        heading.show()
+        block.show()
+        return True
+
+    def _cards_room(self):
+        """How much wider than its area the widest card is (with the settings' options on some, the Standings'
+        columns and the radar's cameras), its scroll bar beside it: what wanted_width adds to the Sections page,
+        so the window opens wide enough for every card."""
+        area = getattr(self, 'details_area', None)
+        if area is None:
+            return 0
+        widest = max((page.sizeHint().width() for page in self.details.values()), default=0)
+        scroll_bar = area.verticalScrollBar()
+        scroll_bar.ensurePolished()  # in the theme's style sheet, also before the window is first shown
+        return max(0, widest + scroll_bar.sizeHint().width() + 2 - area.sizeHint().width())
 
     def show_section(self, name):
         """Pick the section `name` on the Sections page: its name lit in the list, its options beside
@@ -4091,6 +4129,15 @@ class MovePanel(QWidget):
                 self.look_column.insertWidget(self.look_column.count() - 1, widget)
                 widget.show()  # its tab widget hid it while another tab was open
                 continue
+            if name == 'Sections':  # each section's options on its card; a page only for what has no card
+                moved = [
+                    section
+                    for section, (heading, block) in getattr(window, 'section_options', {}).items()
+                    if self.add_card_options(section, heading, block)
+                ]
+                if len(moved) == len(getattr(window, 'section_options', {})):
+                    widget.deleteLater()
+                    continue
             key, label = ('options', 'Section options') if name == 'Sections' else (name.lower(), name)
             # Section options right under Sections (asked for by the user on 2026-12-09), the others before Layouts.
             self._add_page(key, label, tip, widget, before='look' if key == 'options' else 'layouts')
@@ -4180,16 +4227,24 @@ class MovePanel(QWidget):
         area = self.rows_area
         frame, inside = self.list_frame.contentsMargins(), self.list_frame.layout().contentsMargins()
         around = frame.left() + frame.right() + inside.left() + inside.right() + 2 * area.frameWidth()
+        area.verticalScrollBar().ensurePolished()  # its width in the theme's style sheet, also before it shows
         needed = rows + area.verticalScrollBar().sizeHint().width() + around
         self.list_frame.setFixedWidth(max(PANEL_LIST_WIDTH, needed))
 
     def wanted_width(self):
         """As wide as the widest page needs, beside the page list, or as the window's own rows need."""
         widest = 0
-        for page in self.pages.values():
+        for key, page in self.pages.items():
             area = page.content
             inner = area.widget() if isinstance(area, QScrollArea) else area
-            widest = max(widest, inner.sizeHint().width() + (PANEL_PAGE_ROOM if inner is not area else 0))
+            # Measured afresh: before the window is first shown Qt keeps a layout's old measure of a child resized
+            # since (the Sections list, fitted by fit_list), and the window opened a few pixels narrower.
+            for layout in inner.findChildren(QLayout):
+                layout.invalidate()
+            wanted = inner.sizeHint().width() + (PANEL_PAGE_ROOM if inner is not area else 0)
+            if key == 'sections':
+                wanted += self._cards_room()  # its widest card whole
+            widest = max(widest, wanted)
         margins = self.layout().contentsMargins()
         around = (
             PANEL_NAV_WIDTH + PANEL_PAGE_MARGINS[0] + PANEL_PAGE_MARGINS[2] + margins.left() + margins.right()

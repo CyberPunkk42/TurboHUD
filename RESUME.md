@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Options on the cards** (`feature/options-on-section-cards`): Sections page, click Standings, Nearby cars,
+  Speed, Radar, Blue flag: each has its options under Options, and each still works; no Section options page.
 - **Tint % slider** (`feature/tint-strength-slider`): a section's card, untick Global, drag the slider and type
   in the box: the section's tint follows; tick Global again: the Look page's strength.
 - **Ctrl+S** (`feature/ctrl-s-saves-preset`): in move mode make a section taller, Ctrl+S, load another preset

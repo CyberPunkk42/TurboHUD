@@ -70,6 +70,33 @@ GROUPS = {
         'start_at_login',
     ),  # TurboHUD itself, in the Race tab
 }
+# The section each option of the Sections tab belongs to (asked for by the user on 2026-12-09: on its card in move
+# mode), and the headings of their blocks.
+OPTION_OF = {
+    'nearby_short': 'players',
+    'sector_bars': 'times',
+    'gear': 'speed',
+    'steering': 'speed',
+    'map_others': 'trackmap',
+    'compass_colourblind': 'compass',
+    'compass_sun': 'compass',
+    'watched_at_once': 'watched',
+    'watched_stays': 'watched',
+    'gauges_stacked': 'carstatus',
+}
+OPTION_SECTIONS = {
+    'laptimes': 'Standings',
+    'players': 'Nearby cars',
+    'times': 'My laps',
+    'speed': 'Speed and pedals',
+    'carstatus': 'Car status',
+    'trackmap': 'Track map',
+    'compass': 'Compass',
+    'watched': 'Watched driver',
+    'radar': 'Radar',
+    'yellowflag': 'Yellow flag',
+    'blueflag': 'Blue flag',
+}
 # The radar's cameras (asked for by the user on 2026-11-15: in the views from outside the car too):
 # (radar_cockpit_only, button, tooltip)
 CAMERA_CHOICES = (
@@ -377,40 +404,57 @@ class SettingsWindow(QWidget):
             tab.addStretch()
 
         sections = self._tab('Sections', 'Standings, nearby cars, the radar, flags and the other sections')
+        # Each section's options in a block of its own, under its name: move mode's panel puts each block on its
+        # section's card (asked for by the user on 2026-12-09); one whose section has no card stays here.
+        self.section_options = {}  # section name -> (its heading, its block)
+
+        def block(name):
+            if name not in self.section_options:
+                heading = self._heading(OPTION_SECTIONS[name])
+                holder = QWidget()
+                column = QVBoxLayout(holder)
+                column.setContentsMargins(0, 0, 0, 0)
+                sections.addWidget(heading)
+                sections.addWidget(holder)
+                self.section_options[name] = (heading, holder)
+            return self.section_options[name][1].layout()
+
         standings = [key for key in GROUPS['standings'] if key in listed]
         column_keys = [key for key in listed if key.startswith('column_')]
         narrow_keys = [key for key in listed if key.startswith('narrow_')]
         if standings or column_keys:
-            sections.addWidget(self._heading('Standings'))
-            self._boxes(sections, listed, standings)
+            here = block('laptimes')
+            self._boxes(here, listed, standings)
             if column_keys:
-                # Rows of COLUMNS_PER_ROW, so the window keeps its width as columns are added. The
-                # narrow view's columns below, after its own on/off tick.
+                # Rows of COLUMNS_PER_ROW under their label, so the window keeps its width as columns are
+                # added (and the label takes no column of its own: on the Standings' card it left a wide gap,
+                # 2026-12-09). The narrow view's columns below, under its own on/off tick.
                 grid = QGridLayout()
                 grid.setHorizontalSpacing(14)
-                grid.addWidget(QLabel('Columns:'), 0, 0)
-                first = self._column_rows(grid, listed, column_keys, 0)
+                grid.addWidget(QLabel('Columns:'), 0, 0, 1, COLUMNS_PER_ROW)
+                first = self._column_rows(grid, listed, column_keys, 1)
                 if narrow_keys and 'standings_narrow' in listed:
-                    grid.addWidget(self._box('standings_narrow', *listed['standings_narrow']), first, 0)
-                    self._column_rows(grid, listed, narrow_keys, first)
-                grid.setColumnStretch(COLUMNS_PER_ROW + 1, 1)
-                sections.addLayout(grid)
+                    narrow = self._box('standings_narrow', *listed['standings_narrow'])
+                    grid.addWidget(narrow, first, 0, 1, COLUMNS_PER_ROW)
+                    self._column_rows(grid, listed, narrow_keys, first + 1)
+                grid.setColumnStretch(COLUMNS_PER_ROW, 1)
+                here.addLayout(grid)
             self._follow_needs()
-        if any(key in listed for key in GROUPS['sections']):
-            sections.addWidget(self._heading('Sections'))
-            self._boxes(sections, listed, GROUPS['sections'])
-        sections.addWidget(self._heading('Radar'))
+        for key in GROUPS['sections']:
+            if key in listed:
+                self._boxes(block(OPTION_OF[key]), listed, (key,))
+        here = block('radar')
         if 'radar_cockpit_only' in listed:
-            sections.addLayout(self._camera_row(*listed['radar_cockpit_only']))
-        self._boxes(sections, listed, GROUPS['radar'])
+            here.addLayout(self._camera_row(*listed['radar_cockpit_only']))
+        self._boxes(here, listed, GROUPS['radar'])
         self.radar_seconds = self._seconds_box(radar_seconds, RADAR_SECONDS, self.radar_seconds_changed)
         self.radar_seconds.setToolTip('How far ahead of or behind you a car shows the radar')
-        sections.addLayout(self._row(QLabel('Shows a car within:'), self.radar_seconds))
-        sections.addWidget(self._heading('Flags'))
-        self._boxes(sections, listed, GROUPS['flags'])
+        here.addLayout(self._row(QLabel('Shows a car within:'), self.radar_seconds))
+        if any(key in listed for key in GROUPS['flags']):
+            self._boxes(block('yellowflag'), listed, GROUPS['flags'])
         self.blue_seconds = self._seconds_box(blue_seconds, BLUE_SECONDS, self.blue_seconds_changed)
         self.blue_seconds.setToolTip('How far behind you a car about to lap you shows the blue flag')
-        sections.addLayout(self._row(QLabel('Blue flag for a car within:'), self.blue_seconds))
+        block('blueflag').addLayout(self._row(QLabel('Shows for a car within:'), self.blue_seconds))
         sections.addStretch()
 
         # Anything not placed above (a new option) still shows, in the last tab.
@@ -572,11 +616,11 @@ class SettingsWindow(QWidget):
         return row
 
     def _column_rows(self, grid, listed, keys, first):
-        """The tick boxes `keys` in `grid`'s rows from `first`, COLUMNS_PER_ROW a row after its
-        label column; the row after them."""
+        """The tick boxes `keys` in `grid`'s rows from `first`, COLUMNS_PER_ROW a row below their label's
+        row; the row after them."""
         for index, key in enumerate(keys):
             row, place = divmod(index, COLUMNS_PER_ROW)
-            grid.addWidget(self._box(key, *listed[key]), first + row, place + 1)
+            grid.addWidget(self._box(key, *listed[key]), first + row, place)
         return first + -(-len(keys) // COLUMNS_PER_ROW)
 
     @staticmethod
