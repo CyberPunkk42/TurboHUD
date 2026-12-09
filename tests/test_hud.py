@@ -531,7 +531,12 @@ class HelpLinesTests(unittest.TestCase):
         self.assertIn('Ctrl+Shift+L', hud.help_lines(shortcuts=True)[-1])
         without = ' '.join(hud.help_lines(shortcuts=False))
         self.assertIn('Lock', without)
-        self.assertNotIn('Ctrl', without)
+        self.assertNotIn('Ctrl+Shift', without)  # no shortcut of the whole system
+
+    def test_move_mode_names_ctrl_s(self):
+        # Asked for by the user on 2026-12-09: a key inside TurboHUD, so with or without the system's shortcuts.
+        for shortcuts in (True, False):
+            self.assertIn('Ctrl+S', ' '.join(hud.help_lines(shortcuts=shortcuts)))
 
 
 class HudLinesTests(unittest.TestCase):

@@ -225,6 +225,7 @@ def help_lines(shortcuts, commands=False, lock_key='Ctrl+Shift+L'):
     lines = [
         'Drag a section, or click it and nudge it with the arrow keys (Shift: 10 px).',
         'At a corner: sizes its text; at an edge: adds room. Size and Lines set them.',
+        'Ctrl+S saves the layout into the preset in use.',
         finish,
     ]
     if commands and not shortcuts:

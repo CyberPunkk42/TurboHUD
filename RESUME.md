@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Ctrl+S** (`feature/ctrl-s-saves-preset`): in move mode make a section taller, Ctrl+S, load another preset
+  and back: still taller; Ctrl+S in another program untouched; the panel names the Race preset after a start.
 - **Wider sections** (`feature/wider-sections-centred`): drag the left or right edge of a banner, a Cockpit
   card, Car status, the Standings and a plain text section: content in the middle; restart, load a preset.
 - **Tint strength per section** (`feature/section-tint-strength`): Sections page, a section's card, the box
