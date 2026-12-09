@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Tint % slider** (`feature/tint-strength-slider`): a section's card, untick Global, drag the slider and type
+  in the box: the section's tint follows; tick Global again: the Look page's strength.
 - **Ctrl+S** (`feature/ctrl-s-saves-preset`): in move mode make a section taller, Ctrl+S, load another preset
   and back: still taller; Ctrl+S in another program untouched; the panel names the Race preset after a start.
 - **Wider sections** (`feature/wider-sections-centred`): drag the left or right edge of a banner, a Cockpit

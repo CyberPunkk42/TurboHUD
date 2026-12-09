@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: A section's tint strength on a slider with a number box (`feature/tint-strength-slider`, asked
+  for by the user: they expected a slider, or a number typed): its own line **Tint %** on the card, a
+  **Global** tick box (on at first: the Look page's slider), the slider and the box following each other
+  (`TintStrength` in overlay/window.py). The slider says its value once let go, so a drag is one Undo step;
+  the box follows it while dragging. Checked: a test (Global at first and greyed, set by the app saying
+  nothing back, typed and dragged, Global again), the card rendered; all tests pass.
 - 2026-12-09: Ctrl+S saves the layout into the preset in use (`feature/ctrl-s-saves-preset`, asked for by the
   user after added height was lost on loading a preset: it had never been saved into it). Only while
   TurboHUD has the keyboard in move mode (`ArrowKeys` filter in app.py), never a shortcut of the system; the
