@@ -3424,7 +3424,6 @@ class MovePanel(QWidget):
         self._add_page(
             'look', 'Look', 'The HUD style, text size and font of every section', self._look_page()
         )
-        self._add_page('theme', 'Theme', "This window's colours", self._theme_page())
         # The presets, layout files and the design screen (a window of their own from 2026-11-15 to
         # 2026-12-08): a page, its signals passed on as the panel's.
         self.layouts = LayoutsWindow(
@@ -3452,6 +3451,8 @@ class MovePanel(QWidget):
             'Presets, which loads for each kind of event, layout files, Design',
             self.layouts,
         )
+        # This window's colours last, under Layouts (asked for by the user on 2026-12-09).
+        self._add_page('theme', 'Theme', "This window's colours", self._theme_page())
         column.addWidget(self._bottom_bar(sections))
         if sections:
             self.show_section(sections[0].name)
