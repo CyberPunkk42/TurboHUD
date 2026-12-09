@@ -2514,6 +2514,15 @@ class CockpitFactsTests(unittest.TestCase):
         self.assertEqual(race.event_kind(replace(state, replay=True, spectating=True)), 'REPLAY')
         self.assertEqual(race.event_kind(replace(state, on_a_track=False)), 'EVENT')
 
+    def test_the_grid_is_told_until_the_lights_go_out(self):
+        # Asked for by the user on 2026-12-09: GREEN FLAG on the Standings' head bar only once the lights are out.
+        grid = race.LapState(
+            clock=30_000, time_limit=0, laps_completed=0, laps_to_finish=5, lap_starts=[70_000]
+        )
+        self.assertIn('onthegrid', race.race_sections(racing(grid), 0))
+        going = replace(grid, clock=80_000)
+        self.assertNotIn('onthegrid', race.race_sections(racing(going), 0))
+
     def test_the_radar_band_goes_to_the_nearest_car_on_each_side(self):
         blips = (
             race.Blip(-6.0, 2.5, 0.0, 0.3),  # right, behind

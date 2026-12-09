@@ -430,7 +430,7 @@ def list_with_lap(contents, layout=''):
     """The Standings' rows in a HUD style from the app's `contents` {section name: rows}: the Race progress
     row (the lap and the time left) on top, as in the concepts, then the Standings'. In Cockpit (COCKPIT_LIST)
     that row is its head bar (cockpit_head) and, with a yellow flag out near the player, the yellow band at the
-    foot (YELLOW_BAND)."""
+    foot (YELLOW_BAND); a green flag only in the head bar's box, no band and no frame."""
     rows = list(contents.get('laptimes', []))
     lap = contents.get('lap', [])
     if not (rows and lap):
@@ -439,7 +439,8 @@ def list_with_lap(contents, layout=''):
         return [lap[0], *rows]
     kind = contents.get('eventkind', [])
     yellow = bool(contents.get('yellowflag'))
-    head = cockpit_head(lap[0], kind[0].text if kind else 'RACE', yellow)
+    grid = bool(contents.get('onthegrid'))
+    head = cockpit_head(lap[0], kind[0].text if kind else 'RACE', yellow, grid)
     return [head, *rows, YELLOW_BAND] if yellow else [head, *rows]
 
 
@@ -464,18 +465,20 @@ YELLOW_BAND = Row(
 )
 
 
-def cockpit_head(row, kind, yellow=False):
+def cockpit_head(row, kind, yellow=False, grid=False):
     """The Cockpit Standings' head bar from the Race progress row: at its left the kind of event (race.event_kind), a
     bar, the lap, the time left and the leader's lap as the row has them, in capitals; at its right the flag on its box:
-    FINISH once the race is over, YELLOW FLAG with a yellow flag near the player, else GREEN FLAG. The window draws
-    them (Row.band_text): the row's own text is only room (BAND_ROOM), so the head never widens the columns under it."""
+    FINISH once the race is over, YELLOW FLAG with a yellow flag near the player, else GREEN FLAG once the lights are
+    out; on the grid (`grid`, race.LapState.before_lights_out) no box (asked for by the user on 2026-12-09). The window
+    draws them (Row.band_text): the row's own text is only room (BAND_ROOM), so the head never widens the columns under
+    it."""
     lap, _dash, left = row.text.rpartition('  -  ')
     if not (left.endswith(' left') or left == 'time is up'):
         lap, left = row.text, ''
     lap = lap.removeprefix('Spectating  -  ').replace('  -  ', ' · ')
     words = f'{kind}  |  {lap}' + (f'  ·  {left}' if left else '') + row.tail
-    flag = 'finish' if row.text.startswith('Finished') else 'yellow' if yellow else 'green'
-    label, box, ink = FLAG_BOXES[flag]
+    flag = 'finish' if row.text.startswith('Finished') else 'yellow' if yellow else None if grid else 'green'
+    label, box, ink = FLAG_BOXES[flag] if flag else ('', BAND_INK, BAND_INK)
     return Row(
         BAND_ROOM, 'small', BAND_INK, band=box, band_text=words.upper(), band_label=label, band_ink=ink
     )

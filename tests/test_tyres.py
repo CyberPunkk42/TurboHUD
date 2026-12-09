@@ -351,19 +351,17 @@ class WearRingTests(unittest.TestCase):
             self.assertGreater(upper_left, 0, style)
             self.assertEqual(upper_right, 0, style)
 
-    def test_the_cockpit_dot_is_about_as_big_as_the_ring(self):
-        # Reported by the user on 2026-12-08: the Cockpit's dots too small to see, the Broadcast's rings plain.
-        def lit_width(image):
-            xs = [
-                x
+    def test_cockpit_draws_the_ring_with_its_letter_as_broadcast(self):
+        # Asked for by the user on 2026-12-09: the Cockpit Standings' plain dots gave way to Broadcast's rings.
+        def dark(image):  # the dark face behind the letter, inside the ring: a dot was all its colour
+            return sum(
+                image.pixelColor(x, y).alpha() > 100 and image.pixelColor(x, y).red() < 40
                 for x in range(image.width())
                 for y in range(image.height())
-                if image.pixelColor(x, y).alpha() > 128 and image.pixelColor(x, y).red() > 150
-            ]
-            return max(xs) - min(xs) + 1
+            )
 
-        ring, dot = lit_width(self.drawn(None, 'broadcast')), lit_width(self.drawn(None, 'cockpit'))
-        self.assertGreaterEqual(dot, ring * 0.75)
+        self.assertGreater(dark(self.drawn(None, 'cockpit')), dark(self.drawn(None, 'broadcast')) * 0.75)
+        self.assertGreater(dark(self.drawn(None, 'cockpit')), 0)
 
     def test_the_letter_sits_in_the_rings_middle(self):
         # Reported by the user on 2026-12-08: the M half a pixel left of its ring's middle (an even ring's middle

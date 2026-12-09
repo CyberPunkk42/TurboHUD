@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: Cockpit Standings: tire rings and the green flag (`feature/cockpit-standings-rings-green-flag`, asked
+  for by the user): a tire is its letter in a ring of its colour as in Broadcast, in the Standings and Nearby cars,
+  Cockpit's dots gone (`painter.draw_tyre`, `TYRE_DOT` removed); the head bar's GREEN FLAG box only once the lights are out: the race
+  reports `onthegrid` while `LapState.before_lights_out`, and `styles.cockpit_head` leaves the box out then (the
+  window draws none); a yellow flag and FINISH as before, the green flag with no band at the foot and no frame.
+  Checked: tests for the ring (its dark face; drawn in Cockpit's Nearby cars), the grid fact, the head bar's rows and its drawing (green corner,
+  nothing on the grid, no green foot or side); renders looked at; all tests pass. Not tried over TSU.
 - 2026-12-09: The Lines % box fitted too (`fix/narrow-lines-box`, asked for by the user): a `FittedSpinBox` as
   wide as "300" needs left of its arrows (62 px; it was a fixed 68, `PANEL_LINES_WIDTH`, gone). Checked: measured
   in the panel, the boxes' width test covers it; all tests pass.

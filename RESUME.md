@@ -115,6 +115,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Cockpit Standings: rings and GREEN FLAG** (`feature/cockpit-standings-rings-green-flag`): in Cockpit with the
+  Standings and Nearby cars, a race: the tires in both as Broadcast's ring with the letter (Tire wear on: lit round as far as they last);
+  on the grid no flag box in the head bar, GREEN FLAG at its right as the lights go out, no green band or frame.
 - **Options on the cards** (`feature/options-on-section-cards`): Sections page, click Standings, Nearby cars,
   Speed, Radar, Blue flag: each has its options under Options, and each still works; no Section options page.
 - **Tint % slider** (`feature/tint-strength-slider`): a section's card, untick Global, drag the slider and type

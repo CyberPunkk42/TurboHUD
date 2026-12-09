@@ -1812,10 +1812,11 @@ class SectionWindow(QWidget):
             baseline = strip.center().y() + cap_height(size) / 2
             label = text_advance(row.band_label, size)
             ink = QColor(row.band_ink or '#000000')
-            if index == 0:  # the head: its words at the left, the flag's box at the right
-                box = label + 2 * margin
+            if index == 0:  # the head: its words at the left, the flag's box at the right (none on the grid)
+                box = label + 2 * margin if row.band_label else 0.0
                 painter.fillRect(strip, QColor(*HEAD_STRIP))
-                painter.fillRect(QRectF(width - box, strip.y(), box, strip.height()), QColor(row.band))
+                if box:
+                    painter.fillRect(QRectF(width - box, strip.y(), box, strip.height()), QColor(row.band))
                 room = width - box - 2 * margin
                 words = row.band_text
                 if text_advance(words, size) > room > 0:  # a narrow box: smaller, never under the flag's box
