@@ -12,7 +12,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   it is clicked elsewhere, as on Windows the system drags it and its last sizes can come after the release. Tests:
   the setting's round trip and broken values, a size after the release kept and saved, the window opening at the
   kept size; full suite and Ruff pass; the real window on Windows opened at a kept size, moved and opened again.
-  The grip dragged by hand not yet tried.
+  The grip dragged by hand not yet tried. On the same branch (asked for by the user on 2026-12-09: on one screen
+  the window can be in the way): it opens where it was last dragged by its background (`Settings.panel_place`,
+  `hud.kept_panel_place`: moved just far enough to be wholly on a screen), else where TurboHUD put it before. Only a
+  drag by its background counts, not TurboHUD placing it; Wayland reports no place, so nothing is kept there.
+  Tests: the place kept on a screen, its round trip, a drag kept and TurboHUD's own placing not.
 
 - 2026-12-09: Each global HUD style keeps its own layout (`feature/style-layouts`; reported by the user: changing
   the style kept Broadcast's places and sizes for Classic, whose sections differ). Choosing another **Global style**

@@ -527,6 +527,18 @@ class PanelSizeTests(unittest.TestCase):
                 self.assertIsNone(s.load_settings(path).panel_size)
 
 
+class PanelPlaceTests(unittest.TestCase):
+    def test_it_round_trips_and_starts_unset(self):
+        path = Path(tempfile.mkdtemp()) / 's.json'
+        s.save_settings(path, s.Settings(panel_place=(-1500, 40)))  # a screen left of the main one
+        self.assertEqual(s.load_settings(path).panel_place, (-1500, 40))
+        self.assertIsNone(s.Settings().panel_place)
+        for broken in ([10], [10, 'top'], [10, None], 'there', [10, 99999]):
+            with self.subTest(broken=broken):
+                path.write_text(json.dumps({'panel_place': broken}))
+                self.assertIsNone(s.load_settings(path).panel_place)
+
+
 class StyleLayoutTests(unittest.TestCase):
     # Asked for by the user on 2026-12-09: each HUD style keeps its own layout.
     BROADCAST: ClassVar[dict] = {

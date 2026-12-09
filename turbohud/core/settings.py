@@ -291,6 +291,9 @@ class Settings:
     # The size its corner grip was last dragged to (width, height), kept for the next start (asked for by the user
     # on 2026-12-09); None: its own size.
     panel_size: tuple | None = None
+    # Where it was last dragged to (x, y), kept for the next start (asked for by the user on 2026-12-09: on one
+    # screen it can be in the way); None: placed by TurboHUD (hud.panel_place).
+    panel_place: tuple | None = None
     # The digest of the layout file from customization/display_presets last taken at a start: a file is
     # taken once each time it is new or has changed (turbohud.core.presets.custom_for).
     applied_preset: str = ''
@@ -526,6 +529,15 @@ def _panel_size(value):
     return tuple(value)
 
 
+def _panel_place(value):
+    """The window's place from the file (x, y; negative on a screen left of or above the main one), or None."""
+    if not isinstance(value, list) or len(value) != 2:
+        return None
+    if not all(isinstance(n, int) and not isinstance(n, bool) and abs(n) <= PANEL_SIZE_MOST for n in value):
+        return None
+    return tuple(value)
+
+
 def _style_layouts(data):
     """{style: sections} from the file; an unknown style or an empty layout is left out."""
     if not isinstance(data, dict):
@@ -674,6 +686,7 @@ def load_settings(path):
         tint_strength=tint_value(data.get('tint_strength')),
         menu_theme=menu_theme_key(data.get('menu_theme')),
         panel_size=_panel_size(data.get('panel_size')),
+        panel_place=_panel_place(data.get('panel_place')),
         applied_preset=data.get('applied_preset') if isinstance(data.get('applied_preset'), str) else '',
     )
 
@@ -736,6 +749,7 @@ def save_settings(path, settings):
         'tint_strength': settings.tint_strength,
         'menu_theme': settings.menu_theme,
         'panel_size': list(settings.panel_size) if settings.panel_size else None,
+        'panel_place': list(settings.panel_place) if settings.panel_place else None,
         'applied_preset': settings.applied_preset,
         'sections': _section_data(settings.sections),
         'presets': {str(number): _section_data(kept) for number, kept in settings.presets.items()},

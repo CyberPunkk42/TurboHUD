@@ -823,6 +823,7 @@ def run(args, folder):
         grid_screen,
         has_tint,
         inside,
+        kept_panel_place,
         legacy_for,
         local_time_rows,
         main_screen,
@@ -1378,15 +1379,20 @@ def run(args, folder):
         panel.set_current_preset(preset_shown(current, settings.preset_names))
 
     def panel_spot():
-        """Where the move-mode panel goes: on the screen that holds the first shown
-        section, near the middle a third down, but never over a shown section (it would
-        hide it from dragging)."""
+        """Where the move-mode panel goes: where the player last dragged it (wholly on a screen), else on the
+        screen that holds the first shown section, near the middle a third down, but never over a shown section
+        (it would hide it from dragging)."""
         shown = [w for w in windows.values() if w.wanted] or list(windows.values())
         boxes = [w.placement() for w in shown]
         screen = screen_of(boxes[0], usable) if boxes else main_screen(usable)
         # Its pages scroll on a small screen.
         panel.fit_height(screen[3] if screen else None, screen[2] if screen else None)
-        return panel_place((panel.width(), panel.height()), boxes, usable)
+        size = (panel.width(), panel.height())
+        if settings.panel_place is not None:  # where the player last dragged it, wholly on a screen
+            kept = kept_panel_place(settings.panel_place, size, usable)
+            if kept is not None:
+                return kept
+        return panel_place(size, boxes, usable)
 
     grid_window = None  # move mode's grid, on the main screen only, made the first time
 
@@ -1471,6 +1477,14 @@ def run(args, folder):
         settings = replace(settings, panel_size=(width, height))
         write_settings()
         log.info('panel size: %dx%d', width, height)
+
+    def keep_panel_place(x, y):
+        """Where the window was dragged to, kept for the next time move mode opens (asked for by the user on
+        2026-12-09: on one screen it can be in the way)."""
+        nonlocal settings
+        settings = replace(settings, panel_place=(x, y))
+        write_settings()
+        log.info('panel place: %d, %d', x, y)
 
     def set_mph(mph):
         nonlocal settings
@@ -3547,6 +3561,7 @@ def run(args, folder):
     panel.preset_save_requested.connect(save_preset)
     panel.menu_theme_changed.connect(set_menu_theme)
     panel.size_kept.connect(keep_panel_size)
+    panel.place_kept.connect(keep_panel_place)
     panel.preset_renamed.connect(rename_preset)
     panel.auto_preset_changed.connect(set_auto_preset)
     panel.preset_load_requested.connect(load_preset_by_hand)

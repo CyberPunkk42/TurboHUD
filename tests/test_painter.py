@@ -1811,6 +1811,46 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.fit_height(None)
         self.assertEqual(panel.height(), 500)
 
+    def test_where_it_is_dragged_is_kept_but_not_where_turbohud_puts_it(self):
+        from PySide6.QtCore import QCoreApplication, QPointF, Qt, QThread
+        from PySide6.QtGui import QMouseEvent
+
+        panel = self.panel()
+        kept = []
+        panel.place_kept.connect(lambda x, y: kept.append((x, y)))
+        panel.show_at(50, 60)
+        panel._keep_place.setInterval(10)
+        self.settle()
+        self.assertEqual(kept, [])  # placed by TurboHUD
+        press = QMouseEvent(
+            QMouseEvent.MouseButtonPress,
+            QPointF(5, 5),
+            QPointF(5, 5),
+            Qt.LeftButton,
+            Qt.LeftButton,
+            Qt.NoModifier,
+        )
+        panel.mousePressEvent(press)  # its background taken
+        panel.move(300, 200)  # as the system moves it
+        for _ in range(40):
+            QCoreApplication.processEvents()
+            QThread.msleep(10)
+            if kept:
+                break
+        self.assertEqual(kept, [(300, 200)])
+        kept.clear()
+        panel.show_at(20, 30)  # move mode again, placed by TurboHUD
+        self.settle()
+        self.assertEqual(kept, [])
+
+    @staticmethod
+    def settle():
+        from PySide6.QtCore import QCoreApplication, QThread
+
+        for _ in range(10):
+            QCoreApplication.processEvents()
+            QThread.msleep(10)
+
     def test_it_opens_at_the_size_kept_from_last_time(self):
         panel = self.panel(size=(1000, 520))
         panel.fit_height(None)

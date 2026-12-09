@@ -2797,6 +2797,7 @@ class MovePanel(QWidget):
     all_global_style_requested = Signal()  # every section in the global style
     menu_theme_changed = Signal(str)  # the window's colour theme (core.menu_themes), picked on its Theme page
     size_kept = Signal(int, int)  # the size its corner grip was dragged to, once the drag has settled
+    place_kept = Signal(int, int)  # where it was dragged to by its background, once the drag has settled
 
     focusable = True  # it takes clicks on its tick boxes and buttons
 
@@ -2838,6 +2839,11 @@ class MovePanel(QWidget):
         self._keep_size.setSingleShot(True)
         self._keep_size.setInterval(PANEL_SIZE_SETTLE_MS)
         self._keep_size.timeout.connect(lambda: self.size_kept.emit(*self.sized_by_hand))
+        self._moving = False  # dragged by its background (mousePressEvent) since TurboHUD last placed it
+        self._keep_place = QTimer(self)  # place_kept once a drag has settled
+        self._keep_place.setSingleShot(True)
+        self._keep_place.setInterval(PANEL_SIZE_SETTLE_MS)
+        self._keep_place.timeout.connect(lambda: self.place_kept.emit(self.x(), self.y()))
         self._fitting = False  # fit_height is sizing it, not the player
         self._room = (None, None)  # the screen room fit_height last had
         self._gripping = False  # its corner grip held (eventFilter)
@@ -3724,11 +3730,20 @@ class MovePanel(QWidget):
 
     def mousePressEvent(self, event):
         self._gripping = False  # clicked elsewhere than its grip
-        # Dragged by its background, out of the way of a section if need be.
+        # Dragged by its background, out of the way of a section if need be; where it goes is kept (moveEvent).
+        self._moving = event.button() == Qt.LeftButton
         if event.button() == Qt.LeftButton and self.windowHandle() is not None:
             self.windowHandle().startSystemMove()
 
+    def moveEvent(self, event):
+        super().moveEvent(event)
+        # Only where the player dragged it: a system that does not tell windows where they are (Wayland) never
+        # gets here from a drag, so nothing is kept there.
+        if self._moving and self.isVisible():
+            self._keep_place.start()
+
     def show_at(self, x, y):
+        self._moving = False  # placed by TurboHUD
         self.move(x, y)
         self.show()
         log.info('panel: %s', self.native.raise_window(self))
