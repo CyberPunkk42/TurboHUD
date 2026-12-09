@@ -154,6 +154,7 @@ from turbohud.core.styles import (
     SHADOW_OUTLINE,
     STYLE_TIPS,
     STYLES,
+    TINT_STEP,
     TITLE_GAP,
     has_heading,
     laid_out,
@@ -257,6 +258,7 @@ PANEL_NAV_WIDTH = 190  # the page list at the window's left
 STATUS_PART_LABELS = (('health', 'Health'), ('tires', 'Tires'), ('fuel', 'Fuel'), ('fuelfinish', 'Finish'))
 # Sections drawn as one gauge in Cockpit, their ring from their own bar (SectionWindow._with_gauge_level).
 GAUGE_LEVELS = ('fuel', 'tires', 'health')
+TINT_GLOBAL = -TINT_STEP  # a section's tint strength box at its lowest: global, the Look page's
 PANEL_LIST_WIDTH = 230  # the Sections page's list of sections
 # Between a group's letter and the list's scroll bar: flush with it, the letter's border looked covered by it
 # (reported by the user on 2026-12-09).
@@ -590,6 +592,8 @@ class SectionWindow(QWidget):
         # Car status in the Cockpit style: its gauges one under another (Settings.gauges_stacked)
         self.gauges_stacked = False
         self.moving = False  # dragged by the desktop's own move now (mousePressEvent)
+        # Its own tint strength, 0 to 100 (SectionPlace.tint_strength); None: the Look page's, for all.
+        self.tint_level = None
         # The Clock as a round face with hands, in every style (Settings.analogue_clock; the app sets it).
         self.analogue = False
         self.delta_view = None  # the delta bar's content (a DeltaBarView)
@@ -681,7 +685,7 @@ class SectionWindow(QWidget):
     @property
     def style(self):
         """The Style it is drawn in: its own, else the global one (turbohud.core.styles)."""
-        return style_of(self.own_style, self.hud_style)
+        return style_of(self.own_style, self.hud_style, self.tint_level)
 
     @property
     def laid(self):
@@ -1367,7 +1371,7 @@ class SectionWindow(QWidget):
         its size is the one given it in move mode, and the text keeps its size in it. height: only that
         much of it from the top (hud.tint_height: Car status with fewer rows than it has room for)."""
         painter.setPen(Qt.NoPen)
-        painter.setBrush(QColor(color) if color else QColor(*tinted(BACKDROP)))
+        painter.setBrush(QColor(color) if color else QColor(*tinted(BACKDROP, self.tint_level)))
         box = QRectF(self.rect())
         if height is not None:
             box.setHeight(min(height, box.height()))
@@ -3118,6 +3122,7 @@ class MovePanel(QWidget):
     text_centred_changed = Signal(str, bool)  # section name, its text in the middle of its box
     winner_preview_changed = Signal(bool)  # the race leader banner's 🏁: the winner's banner in move mode
     font_size_changed = Signal(str, int)  # section name, its own text size in pixels; 0: the global one
+    tint_strength_changed = Signal(str, int)  # section name, its own tint strength; -1: the global one
     global_font_changed = Signal(int)  # the global text size in pixels
     all_global_requested = Signal()  # every text section follows the global text size
     # A section's own font (asked for by the user on 2026-11-20): its name and the family, '' the
@@ -3168,6 +3173,7 @@ class MovePanel(QWidget):
         self.status_parts = {}  # Car status's tick boxes: part -> its QCheckBox (_status_parts_line)
         self.tints = {}
         self.font_sizes = {}
+        self.tint_strengths = {}  # section name -> its tint strength box (TINT_GLOBAL: the Look page's)
         self.spacings = {}
         self.families = {}  # section name -> its font list
         self.styles = {}  # section name -> its style list
@@ -3616,8 +3622,32 @@ class MovePanel(QWidget):
             )
             tint.toggled.connect(lambda checked, name=section.name: self.tint_changed.emit(name, checked))
             self.tints[section.name] = tint
+            # Its strength (asked for by the user on 2026-12-09): its own, or global (the Look page's slider).
+            strength = QSpinBox()
+            strength.setRange(TINT_GLOBAL, 100)
+            strength.setSingleStep(TINT_STEP)
+            strength.setSuffix(' %')
+            strength.setSpecialValueText('global')
+            strength.setValue(TINT_GLOBAL)  # until the app shows its own
+            strength.setKeyboardTracking(False)
+            strength.setToolTip(
+                "How strong this section's tint and panel are: its own, or global (Look page)"
+            )
+            strength.valueChanged.connect(
+                lambda value, name=section.name: self.tint_strength_changed.emit(name, max(value, -1))
+            )
+            self.tint_strengths[section.name] = strength
+            row = QHBoxLayout()
+            row.setSpacing(10)
+            row.addWidget(tint)
+            row.addWidget(strength)
+            row.addStretch()
             lines.append(
-                ('Tint', 'A light tint behind the text while locked; on the track map, its dark square', tint)
+                (
+                    'Tint',
+                    'A light tint behind the text while locked (the track map: its dark square), its strength',
+                    row,
+                )
             )
         if text_can_centre(section):
             middle = readable_tick(QCheckBox())
@@ -4097,6 +4127,15 @@ class MovePanel(QWidget):
         if box is not None and box.isChecked() != tint:
             box.blockSignals(True)
             box.setChecked(tint)
+            box.blockSignals(False)
+
+    def set_tint_strength(self, name, strength):
+        """Show a section's own tint strength (None: global), saying nothing back."""
+        box = self.tint_strengths.get(name)
+        value = TINT_GLOBAL if strength is None else strength
+        if box is not None and box.value() != value:
+            box.blockSignals(True)
+            box.setValue(value)
             box.blockSignals(False)
 
     def set_text_centred(self, name, centred):

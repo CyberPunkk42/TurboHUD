@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: A tint strength for each section (`feature/section-tint-strength`, asked for by the user): a box
+  beside each section's **Tint** on its card, **global** (the Look page's slider) or 0 to 100 %. Kept as
+  `SectionPlace.tint_strength` (None: global, not written), so presets and layout files keep it; Undo takes
+  it back. Its tint (`tinted(BACKDROP, window.tint_level)`) and its style's panel (`style_of(..., strength)`)
+  are drawn at it; a group's one tint stays at the global strength. Checked: tests (kept and read back,
+  wrong values global, the box, lighter at 10 % and darker at 90 % than global, tint and Broadcast panel),
+  and in a copy of the app run off-screen: 80 % saved, back to global; all tests pass.
 - 2026-12-09: Sections stay on their screen (`fix/sections-stay-on-screen`, reported by the user: a section
   could be dragged partly below the main monitor's bottom edge). In move mode `keep_on_screens` (app) moves a
   section that stuck out back wholly onto the screen holding most of it (`settings.kept_on_screen`), a group

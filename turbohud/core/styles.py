@@ -116,10 +116,11 @@ def style_value(value):
     return value if isinstance(value, str) and value in STYLES else None
 
 
-def style_of(own, hud_style=CLASSIC):
+def style_of(own, hud_style=CLASSIC, strength=None):
     """The Style a section is drawn in: its own (`own`, a name or None), else the global one; its panel at
-    the tint strength chosen (set_tint_strength)."""
-    return _at_strength(STYLES.get(own) or STYLES.get(hud_style) or STYLES[CLASSIC], _tint[0])
+    the section's own tint strength (`strength`), else the one chosen for all (set_tint_strength)."""
+    strength = _tint[0] if strength is None else tint_value(strength)
+    return _at_strength(STYLES.get(own) or STYLES.get(hud_style) or STYLES[CLASSIC], strength)
 
 
 # The tint's strength (asked for by the user on 2026-12-06: the tint behind the sections adjustable), in
@@ -133,6 +134,14 @@ def tint_value(value):
     """A tint strength from a file: a whole number from 0 to 100, else TINT_DEFAULT."""
     if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= 100:
         return TINT_DEFAULT
+    return value
+
+
+def own_tint_value(value):
+    """A section's own tint strength from a file (SectionPlace.tint_strength): a whole number from 0 to 100,
+    else None (the one chosen for all)."""
+    if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= 100:
+        return None
     return value
 
 
@@ -150,7 +159,7 @@ def tinted(rgba, strength=None):
     less towards clear at 0, more towards solid at 100. () stays ()."""
     if not rgba:
         return rgba
-    strength = _tint[0] if strength is None else strength
+    strength = _tint[0] if strength is None else tint_value(strength)
     *rgb, alpha = rgba
     if strength <= TINT_DEFAULT:
         alpha = alpha * strength / TINT_DEFAULT

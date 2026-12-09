@@ -962,6 +962,26 @@ class DrawnStyleTests(unittest.TestCase):
         window.own_family = 'Teko'
         self.assertEqual(window.family, 'Teko')  # its own font still wins
 
+    def test_a_sections_own_tint_strength_draws_its_tint_and_panel(self):
+        # Asked for by the user on 2026-12-09: the tint's strength for each section, not only for all.
+        from turbohud.core.hud import Row, text_box
+
+        def alpha(hud, level, tint):
+            window = self.window('players', hud=hud)
+            window.backdrop = tint
+            window.tint_level = level
+            window.locked = True
+            window.setGeometry(*text_box(window.laid, (0, 0, 0, 0), 16, window.measure, window.ink))
+            window.show_content([Row('P1  A driver', 'medium')], None, None, None, None, None)
+            image = self.image(window)
+            return image.pixelColor(2, image.height() // 2).alpha()
+
+        for hud, tint in (('classic', True), ('broadcast', False)):  # its tint, a style's panel
+            with self.subTest(hud=hud):
+                weak, strong, global_ = alpha(hud, 10, tint), alpha(hud, 90, tint), alpha(hud, None, tint)
+                self.assertLess(weak, global_)
+                self.assertLess(global_, strong)
+
     def test_a_panel_style_draws_its_box_and_takes_no_group_tint(self):
         from turbohud.core.hud import Row
 

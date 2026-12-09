@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Tint strength per section** (`feature/section-tint-strength`): Sections page, a section's card, the box
+  beside Tint: 10 % and 90 % against global, in Classic (tint) and Broadcast/Cockpit (panel); save a preset.
 - **Sections stay on screen** (`fix/sections-stay-on-screen`): drag a section, and a group, partly past the
   bottom (and a side) of the monitor and let go: it slides back wholly onto it; no jump while still dragging.
 - **Analogue clock** (`feature/analogue-clock`): Sections page, Clock's card, tick Analogue: a round face,

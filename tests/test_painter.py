@@ -1294,6 +1294,23 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.analogue_clock.setChecked(False)
         self.assertEqual(got, [False])
 
+    def test_each_section_has_a_tint_strength_global_at_first(self):
+        # Asked for by the user on 2026-12-09: the tint's strength for each section, beside its Tint.
+        from turbohud.overlay.window import TINT_GLOBAL
+
+        panel = self.panel()
+        got = []
+        panel.tint_strength_changed.connect(lambda name, value: got.append((name, value)))
+        box = panel.tint_strengths['players']
+        self.assertEqual(box.value(), TINT_GLOBAL)
+        self.assertEqual(box.text(), 'global')
+        panel.set_tint_strength('players', 80)
+        self.assertEqual(box.value(), 80)
+        self.assertEqual(got, [])  # set by the app: nothing said back
+        box.setValue(30)
+        box.setValue(TINT_GLOBAL)
+        self.assertEqual(got, [('players', 30), ('players', -1)])
+
     def test_switches_are_drawn_in_the_themes_colour(self):
         from PySide6.QtGui import QImage
 

@@ -14,7 +14,7 @@ from pathlib import Path
 
 from turbohud.core.class_registry import CLASS_TAGS, MAX_CLASS_TAG, class_tag
 from turbohud.core.menu_themes import DEFAULT_MENU_THEME, menu_theme_key
-from turbohud.core.styles import CLASSIC, STYLE_NAMES, TINT_DEFAULT, style_value, tint_value
+from turbohud.core.styles import CLASSIC, STYLE_NAMES, TINT_DEFAULT, own_tint_value, style_value, tint_value
 
 COLOUR_BLIND_MODES = ('off', 'all', 'chosen')  # Settings.colour_blind (hud.COLOUR_BLIND_MODES)
 
@@ -93,6 +93,9 @@ class SectionPlace:
     # status), over what its rows need: each fit to the rows keeps them (reported by the user on 2026-12-09:
     # a preset brought back the rows' height, not theirs).
     extra_height: int = 0
+    # Its own tint strength, 0 to 100 (asked for by the user on 2026-12-09: the tint's strength for each
+    # section); None: the one on the Look page (Settings.tint_strength). Its tint and its style's panel.
+    tint_strength: int | None = None
 
 
 FAMILY_MOST = 100  # the most letters a font family's name has in the settings file
@@ -494,6 +497,7 @@ def _sections(data, tint=False):
             font_family_value(entry.get('family')),
             style_value(entry.get('style')),
             _extra_height(entry.get('extra_height')),
+            own_tint_value(entry.get('tint_strength')),
         )
     return places
 
@@ -662,6 +666,7 @@ def _section_data(sections):
             **({'family': place.family} if place.family is not None else {}),
             **({'style': place.style} if place.style is not None else {}),
             **({'extra_height': place.extra_height} if place.extra_height else {}),
+            **({'tint_strength': place.tint_strength} if place.tint_strength is not None else {}),
         }
         for name, place in sections.items()
     }
