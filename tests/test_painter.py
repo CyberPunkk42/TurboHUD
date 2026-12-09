@@ -1250,7 +1250,7 @@ class MovePanelPresetTests(unittest.TestCase):
         # section's group was cut off by the list's scroll bar. A longer name stands for the wider font.
         from PySide6.QtWidgets import QApplication
 
-        from turbohud.overlay.window import PANEL_LIST_WIDTH
+        from turbohud.overlay.window import PANEL_LIST_GAP, PANEL_LIST_WIDTH
 
         panel = self.panel()
         panel.names['shortcut'].setText('Penalties and jump starts')
@@ -1260,7 +1260,8 @@ class MovePanelPresetTests(unittest.TestCase):
         for _ in range(3):
             QApplication.processEvents()
         badge, viewport = panel.badges['shortcut'], panel.rows_area.viewport()
-        self.assertLessEqual(badge.geometry().right(), viewport.width() - 1)  # all of it in sight
+        # All of it in sight, and clear of the scroll bar (reported again on 2026-12-09: flush with it).
+        self.assertLessEqual(badge.geometry().right(), viewport.width() - 1 - PANEL_LIST_GAP)
         self.assertLessEqual(panel.rows.width(), viewport.width())
         self.assertGreaterEqual(panel.list_frame.width(), PANEL_LIST_WIDTH)
 
