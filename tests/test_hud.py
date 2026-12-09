@@ -947,6 +947,19 @@ class FramePacerTests(unittest.TestCase):
         self.assertEqual(self.pacer.due(1.0, False, 1.1), (True, False))
 
 
+class CarStatusPartsTests(unittest.TestCase):
+    def test_only_the_parts_picked(self):
+        rows = [
+            hud.Row('Health 78%', 'medium'),
+            hud.Row('Tires 63%', 'medium'),
+            hud.Row('Fuel 42.0%', 'medium'),
+            hud.Row('Finish +1.4 laps', 'medium'),
+        ]
+        shown = hud.status_parts_rows(rows, ('fuel', 'fuelfinish'))
+        self.assertEqual([row.text for row in shown], ['Fuel 42.0%', 'Finish +1.4 laps'])
+        self.assertEqual(hud.status_parts_rows(rows, ('health', 'tires', 'fuel', 'fuelfinish')), rows)
+
+
 class LayoutHistoryTests(unittest.TestCase):
     def test_undo_goes_back_one_change_at_a_time_until_none_is_left(self):
         history = hud.LayoutHistory('a')

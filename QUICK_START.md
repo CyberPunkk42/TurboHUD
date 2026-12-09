@@ -57,7 +57,7 @@ again simply starts the installed TurboHUD (a newer download offers **Update**).
    themes, the one picked kept); drag it aside by its background or size it by its corner grip, and it
    opens there and at that size next time. On **Sections**, switch a section on to
    show it, and click its name to see its options beside the list: its group (**Ungroup** **A** to
-   **G** and **Ungroup all** below), centring, tint, text in the middle, text size, line spacing and **Font** (its own, or
+   **G** and **Ungroup all** below), centring, tint, text in the middle, what Car status **Shows**, text size, line spacing and **Font** (its own, or
    **global**: the **Global font** on the **Look** page changes every such section at once; **Add
    font...** and **Fonts folder...** beside it add your own fonts). Its **Style** gives a section
    its own HUD style (Classic, Broadcast, Cockpit or Minimal), so you can mix them (in Cockpit, Car

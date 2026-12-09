@@ -21,6 +21,7 @@ from turbohud.core.game_watch import GameWatch
 from turbohud.core.hud import (
     CLOCK_SECTIONS,
     RACE_SECTIONS,
+    STATUS_WORDS,
     base_size,
     car_status_section,
     common_font,
@@ -35,6 +36,7 @@ from turbohud.core.hud import (
     players_section,
     sector_bar_place,
     status_kinds,
+    status_parts_rows,
     text_box,
     tight_height,
     tight_place,
@@ -46,6 +48,7 @@ from turbohud.core.settings import (
     LOG_FILE,
     PRESETS,
     SETTINGS_FILE,
+    STATUS_PARTS,
     SectionPlace,
     current_preset,
     fit_on_screens,
@@ -1271,6 +1274,14 @@ def run(args, folder):
         base = next(section for section in layout if section.name == 'players')
         window.section = replace(nearby_section(base, settings.nearby_short), spacing=window.section.spacing)
 
+    def with_status_parts(window):
+        """Car status's window made for the parts it shows (Settings.car_status_parts): its samples, so its box
+        is as tall as those; made again for the race's rows at the next frame (fit_car_status)."""
+        base = next(section for section in layout if section.name == 'carstatus')
+        kinds = tuple(STATUS_WORDS[part] for part in settings.car_status_parts)
+        window.section = replace(car_status_section(base, kinds), spacing=window.section.spacing)
+        window.kinds = None
+
     for name, window in windows.items():
         saved = settings.sections.get(name)
         place = (saved.x, saved.y, saved.width, saved.height) if saved else defaults[name]
@@ -1296,6 +1307,8 @@ def run(args, folder):
                 with_columns(window)
             if name == 'players':
                 with_nearby(window)
+            if name == 'carstatus':
+                with_status_parts(window)
             window.text_resized.connect(lambda name: resized_by_hand(name))
             # A snug section (the standings) is as wide as its columns need, no more: its columns
             # sit after the names whatever the box's width, so more would only be empty room.
@@ -2083,6 +2096,25 @@ def run(args, folder):
             resize_sections({'carstatus': box})
             fitted_by_itself({'carstatus': box})
             log.info('car status: its box made for %s', ', '.join(kinds))
+
+    def set_status_parts(parts):
+        """What Car status shows, from its options in the move-mode panel (asked for by the user on 2026-12-09):
+        its box refitted to them at once."""
+        nonlocal settings
+        parts = tuple(part for part in STATUS_PARTS if part in parts) or settings.car_status_parts
+        settings = replace(settings, car_status_parts=parts)
+        panel.set_status_parts(parts)
+        window = windows.get('carstatus')
+        if window is not None:
+            with_status_parts(window)
+            box = text_box(
+                window.laid, tuple(window.placement()), window.font, window.measure, window.ink, True, False
+            )
+            resize_sections({'carstatus': box})
+            fitted_by_itself({'carstatus': box})
+            window.update()
+        save()
+        log.info('car status shows: %s', ', '.join(parts))
 
     def fit_standings_rows(window, rows):
         """The Standings' box as tall as the rows it shows (hud.first_rows): 10 drivers, not the 20 its
@@ -3626,6 +3658,8 @@ def run(args, folder):
     panel.text_centred_changed.connect(set_text_centred)
     panel.winner_preview_changed.connect(show_winner_preview)
     panel.tint_changed.connect(set_tint)
+    panel.set_status_parts(settings.car_status_parts)
+    panel.status_parts_changed.connect(set_status_parts)
     for name, window in windows.items():
         panel.set_wanted(name, window.wanted)
     panel.lock_requested.connect(lambda: set_locked(True))
@@ -3763,6 +3797,8 @@ def run(args, folder):
                 previewing = True
         # Not a section: facts for its box; the preview race's are not the event's (StandingsRoom.seen).
         fit_standings_room(current.pop('standingsfacts', None), previewing)
+        if 'carstatus' in current:  # only the parts the player picked (Settings.car_status_parts)
+            current['carstatus'] = status_parts_rows(current['carstatus'], settings.car_status_parts)
         fit_car_status(current.get('carstatus'))
         together = flags_combined(current)
         if live is not None:

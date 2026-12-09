@@ -251,6 +251,8 @@ LEVEL_SAMPLE = (0.7, 'ahead')  # a level bar in move mode, to place the section
 # The Theme page's help line.
 THEME_NOTE = "The colours of this window: a main neon colour and an accent. The HUD's own colours are on the Look page."
 PANEL_NAV_WIDTH = 190  # the page list at the window's left
+# Car status's parts and their names on its Shows line (Settings.car_status_parts).
+STATUS_PART_LABELS = (('health', 'Health'), ('tires', 'Tires'), ('fuel', 'Fuel'), ('fuelfinish', 'Finish'))
 PANEL_LIST_WIDTH = 230  # the Sections page's list of sections
 # Between a group's letter and the list's scroll bar: flush with it, the letter's border looked covered by it
 # (reported by the user on 2026-12-09).
@@ -3031,6 +3033,7 @@ class MovePanel(QWidget):
     design_cancel_requested = Signal()
     relearn_requested = Signal()  # forget the current track's map and learn it again
     tint_changed = Signal(str, bool)  # section name, a tint behind its text
+    status_parts_changed = Signal(tuple)  # what Car status shows (Settings.car_status_parts)
     text_centred_changed = Signal(str, bool)  # section name, its text in the middle of its box
     winner_preview_changed = Signal(bool)  # the race leader banner's 🏁: the winner's banner in move mode
     font_size_changed = Signal(str, int)  # section name, its own text size in pixels; 0: the global one
@@ -3081,6 +3084,7 @@ class MovePanel(QWidget):
         self.groups = {}
         self.centres = {}
         self.winner_preview = None  # the race leader banner's 🏁 switch, once its options are made
+        self.status_parts = {}  # Car status's tick boxes: part -> its QCheckBox (_status_parts_line)
         self.tints = {}
         self.font_sizes = {}
         self.spacings = {}
@@ -3422,6 +3426,42 @@ class MovePanel(QWidget):
         column.addLayout(self._ungroups())
         return page
 
+    def _status_parts_line(self):
+        """Car status's Shows line: a tick box for each of its parts (asked for by the user on 2026-12-09), at
+        least one kept ticked."""
+        row = QHBoxLayout()
+        row.setSpacing(10)
+        for part, label in STATUS_PART_LABELS:
+            box = readable_tick(QCheckBox(label))
+            box.setChecked(True)
+            box.setToolTip(f'Show {label.lower()} in Car status')
+            box.toggled.connect(lambda _checked, kept=part: self._status_part_toggled(kept))
+            row.addWidget(box)
+            self.status_parts[part] = box
+        row.addStretch()
+        return (
+            'Shows',
+            'What Car status shows: health, tires, fuel and fuel to finish, as the race has them',
+            row,
+        )
+
+    def _status_part_toggled(self, part):
+        chosen = tuple(name for name, box in self.status_parts.items() if box.isChecked())
+        if not chosen:  # the last one: Car status shows something
+            box = self.status_parts[part]
+            box.blockSignals(True)
+            box.setChecked(True)
+            box.blockSignals(False)
+            return
+        self.status_parts_changed.emit(chosen)
+
+    def set_status_parts(self, parts):
+        """Tick what Car status shows, saying nothing back."""
+        for part, box in self.status_parts.items():
+            box.blockSignals(True)
+            box.setChecked(part in parts)
+            box.blockSignals(False)
+
     def _detail(self, section):
         """The options of `section`, shown beside the list while it is picked: its HUD style, group and
         place, its tint, and for text its place in the box, size, line spacing and font. Only those it
@@ -3509,6 +3549,8 @@ class MovePanel(QWidget):
             winner.toggled.connect(self.winner_preview_changed)
             self.winner_preview = winner
             lines.append(('Winner', "The race winner's banner instead of a new leader's", winner))
+        if section.name == 'carstatus':
+            lines.append(self._status_parts_line())
         if is_text_section(section):
             size = self._size_box(f'The text size of {section.label.lower()}: its own, or the global one')
             size.setMinimum(FONT_SIZES[0] - 1)

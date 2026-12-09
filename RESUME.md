@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Car status: Shows** (`feature/car-status-parts`): in the Sections page, Car status's card, untick some of
+  Health, Tires, Fuel and Finish: Car status shows only the rest, its box fitted, in a race too; quit and start again.
 - **Gear white to red** (`feature/gear-white-to-red`): drive with Gear and revs on (Classic, Broadcast, Cockpit):
   the gear stays white through the green and yellow rev lights and glides to red as the red ones light.
 - **Taller sections** (`feature/taller-sections`): in Cockpit and Broadcast, drag the bottom (and top) edge of a
