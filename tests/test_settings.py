@@ -735,6 +735,44 @@ class AnalogueClockSettingTests(unittest.TestCase):
         self.assertTrue(s.load_settings(path).analogue_clock)
 
 
+class SectionTintStrengthTests(unittest.TestCase):
+    """SectionPlace.tint_strength: a section's own tint strength (asked for by the user on 2026-12-09)."""
+
+    def setUp(self):
+        self.folder = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__('shutil').rmtree(self.folder, ignore_errors=True))
+
+    def test_kept_in_the_settings_each_preset_and_a_layout_file(self):
+        from turbohud.core import presets
+
+        path = self.folder / 'settings.json'
+        own = s.SectionPlace(0, 0, 500, 195, tint_strength=80)
+        plain = s.SectionPlace(0, 300, 450, 203)
+        s.save_settings(
+            path, s.Settings(sections={'players': own, 'carstatus': plain}, presets={1: {'players': own}})
+        )
+        data = json.loads(path.read_text(encoding='utf-8'))
+        self.assertEqual(data['sections']['players']['tint_strength'], 80)
+        self.assertNotIn('tint_strength', data['sections']['carstatus'])  # global: not written
+        loaded = s.load_settings(path)
+        self.assertEqual(loaded.sections['players'].tint_strength, 80)
+        self.assertIsNone(loaded.sections['carstatus'].tint_strength)
+        self.assertEqual(loaded.presets[1]['players'].tint_strength, 80)
+        layout = self.folder / 'layout.json'
+        presets.save_file(layout, {'players': own}, (1920, 1080), 16)
+        self.assertEqual(
+            json.loads(layout.read_text(encoding='utf-8'))['sections']['players']['tint_strength'], 80
+        )
+
+    def test_a_wrong_value_is_global(self):
+        from turbohud.core.styles import own_tint_value
+
+        for value in (None, -5, 101, True, '50', 2.5):
+            self.assertIsNone(own_tint_value(value), value)
+        self.assertEqual(own_tint_value(0), 0)
+        self.assertEqual(own_tint_value(100), 100)
+
+
 if __name__ == '__main__':
     unittest.main()
 

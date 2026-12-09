@@ -1289,6 +1289,7 @@ def run(args, folder):
         # Height added by hand over its rows (SectionPlace.extra_height). Not `room`: the Standings' window has
         # that for the columns its box was made for (fit_standings_room).
         window.extra_height = saved.extra_height if saved else 0
+        window.tint_level = saved.tint_strength if saved else None  # its own tint strength; None: global
         window.hud_style = settings.hud_style
         # Before its box is fitted: with Mid text a layout may keep its rows as they come (styles.layout_of).
         window.text_centred = saved.text_centred if saved else False
@@ -1366,6 +1367,7 @@ def run(args, folder):
             window.own_family if is_text_section(window.section) else None,
             window.own_style,
             extra_height=getattr(window, 'extra_height', 0),
+            tint_strength=window.tint_level,
         )
 
     def all_tinted():
@@ -2486,6 +2488,20 @@ def run(args, folder):
         log.info('section %s: tint %s', name, 'on' if tint else 'off')
 
     @undoable
+    def set_section_tint_strength(name, strength):
+        """A section's own tint strength from its card in the move-mode panel (asked for by the user on
+        2026-12-09): 0 to 100, or below 0 for the Look page's, for all."""
+        window = windows[name]
+        window.tint_level = None if strength < 0 else strength
+        window.update()
+        if group_tints is not None:
+            group_tints.refresh()
+        save()
+        log.info(
+            'section %s: tint strength %s', name, 'global' if window.tint_level is None else window.tint_level
+        )
+
+    @undoable
     def set_text_centred(name, centred):
         window = windows[name]
         laid = window.laid
@@ -3114,6 +3130,7 @@ def run(args, folder):
             window.backdrop = place.tint
             window.own_style = place.style
             window.extra_height = place.extra_height  # added again by the next fit to the race's rows
+            window.tint_level = place.tint_strength
             panel.set_style(name, place.style)
             if is_text_section(window.section):
                 window.own_font = place.font
@@ -3131,6 +3148,8 @@ def run(args, folder):
             panel.set_group(name, place.group)
             panel.set_text_centred(name, place.text_centred)
             panel.set_tint(name, place.tint)
+            panel.set_tint_strength(name, place.tint_strength)
+            window.update()
         if 'carstatus' in places and 'carstatus' in windows:
             windows['carstatus'].kinds = None  # made again for the race's rows at the next frame
         show_all_tinted()
@@ -3675,6 +3694,7 @@ def run(args, folder):
     panel.text_centred_changed.connect(set_text_centred)
     panel.winner_preview_changed.connect(show_winner_preview)
     panel.tint_changed.connect(set_tint)
+    panel.tint_strength_changed.connect(set_section_tint_strength)
     panel.set_status_parts(settings.car_status_parts)
     panel.status_parts_changed.connect(set_status_parts)
 
@@ -3694,6 +3714,7 @@ def run(args, folder):
         panel.set_group(name, window.group)
         panel.set_text_centred(name, window.text_centred)
         panel.set_tint(name, window.backdrop)
+        panel.set_tint_strength(name, window.tint_level)
 
     starting = start_preset(settings)
     if starting is not None:
