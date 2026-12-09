@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Nearby cars: my class's leader on top** (`feature/nearby-class-leader`): in a race of several classes, the
+  top row is the leader of your class (its overall place and its class tag P1), none while you lead it.
 - **Cockpit Standings: rings and GREEN FLAG** (`feature/cockpit-standings-rings-green-flag`): in Cockpit with the
   Standings and Nearby cars, a race: the tires in both as Broadcast's ring with the letter (Tire wear on: lit round as far as they last);
   on the grid no flag box in the head bar, GREEN FLAG at its right as the lights go out, no green band or frame.
