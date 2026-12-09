@@ -115,6 +115,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **X, Y, W, H on each card** (`feature/place-size-boxes`): on the Sections page, pick a section: the four boxes follow
+  it as it is dragged; type X and Y (on a second screen too, and a grouped section: its group follows), W and H (a
+  text section never under its text, the Standings in a race keep it), then Undo; also on the design screen.
 - **Nearby cars: my class's leader on top** (`feature/nearby-class-leader`): in a race of several classes, the
   top row is the leader of your class (its overall place and its class tag P1), none while you lead it.
 - **Cockpit Standings: rings and GREEN FLAG** (`feature/cockpit-standings-rings-green-flag`): in Cockpit with the

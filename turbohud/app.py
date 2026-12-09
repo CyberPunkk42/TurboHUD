@@ -834,11 +834,13 @@ def run(args, folder):
         nudge,
         off_where_left_out,
         panel_place,
+        place_numbers,
         screen_of,
         session_rows,
         slow_frame_after,
         speed_section,
         text_box,
+        typed_place,
     )
     from turbohud.core.hud import players_section as nearby_section
     from turbohud.core.styles import (
@@ -2568,6 +2570,30 @@ def run(args, folder):
             'section %s centred%s%s at %s', name, ' across' if across else '', ' down' if down else '', target
         )
 
+    def type_place(name, which, value):
+        """A number typed in a section's X, Y, W or H box on its card (asked for by the user on 2026-12-09), counted as
+        its place label counts (place_numbers): X and Y move it as a nudge does, so its group follows and Undo takes
+        it as a drag; W and H size it as a drag at its right or bottom edge does (type_size)."""
+        window = windows[name]
+        place = tuple(window.placement())
+        target = typed_place(place, screens, which, value, design[1:3] if design is not None else None)
+        if which in ('x', 'y'):
+            move_window(window, target, settle=True)
+            log.info('section %s: %s typed, to %s', name, which.upper(), target)
+        else:
+            type_size(name, place, target)
+
+    @undoable
+    def type_size(name, place, target):
+        window = windows[name]
+        box = tuple(window.typed_size(place, target[2], target[3]))
+        resize_sections({name: box})
+        fit = getattr(window, 'rows_fit', None)
+        if fit is not None:  # a box fitted to the race's rows keeps the height typed (as resized_by_hand)
+            window.rows_fit = (fit[0], box[3], *fit[2:])
+        save()
+        log.info('section %s: size typed, to %s', name, box)
+
     def set_seconds(name, seconds):
         """When the blue flag or the proximity radar shows, from the settings window."""
         nonlocal settings
@@ -3782,6 +3808,7 @@ def run(args, folder):
     panel.group_changed.connect(set_group)
     panel.ungroup_all_requested.connect(ungroup_all)
     panel.align_requested.connect(align)
+    panel.place_typed.connect(type_place)
     show_fonts()
     for name, window in windows.items():
         panel.set_group(name, window.group)
@@ -3979,6 +4006,14 @@ def run(args, folder):
                 keep_on_screens()
             state = layout_state()
             show_moved_places(state[0])
+            if panel is not None:  # each card's X, Y, W and H follow the sections
+                frame = design[1:3] if design is not None else None
+                panel.show_places(
+                    {
+                        n: place_numbers((p.x, p.y, p.width, p.height), screens, frame)
+                        for n, p in state[0].items()
+                    }
+                )
             keep_text_boxes({n: (p.x, p.y, p.width, p.height) for n, p in state[0].items()}, last_seen)
             history.look(state, last_seen)
             show_history(state)

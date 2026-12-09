@@ -2726,6 +2726,37 @@ class TextResizeTests(unittest.TestCase):
         window._resize_text(('left',), box, -40, 0)
         self.assertEqual(window.geometry().getRect()[0] + window.width(), box[0] + box[2])
 
+    def test_a_typed_size_is_as_a_drag_at_the_right_or_bottom_edge(self):
+        # Asked for by the user on 2026-12-09: W and H typed on its card; the text size kept, never under the text.
+        window, box = self.window()
+        wide = window.typed_size(box, box[2] + 80, box[3])
+        self.assertEqual((wide, window.font, window.extra_width), ((*box[:2], box[2] + 80, box[3]), 13, 80))
+        self.assertEqual(window.typed_size(box, 5, box[3])[2], box[2])  # never narrower than its text
+        tall = window.typed_size(box, box[2], box[3] + 30)
+        self.assertEqual((tall[3], window.extra_height), (box[3] + 30, 30))
+        self.assertEqual(window.geometry().getRect(), box)  # worked out only: the app puts it there
+
+    def test_each_card_has_place_and_size_boxes(self):
+        from turbohud.core.hud import RACE_SECTIONS
+        from turbohud.overlay.window import MovePanel
+
+        class Native:
+            def raise_window(self, window):
+                return 'test'
+
+        panel = MovePanel(Native(), RACE_SECTIONS, True)
+        self.addCleanup(panel.close)
+        self.assertEqual(set(panel.places['fuel']), {'x', 'y', 'w', 'h'})
+        self.assertIn('radar', panel.places)  # drawings too
+        got = []
+        panel.place_typed.connect(lambda *typed: got.append(typed))
+        panel.show_places({'fuel': (220, 140, 480, 24)})  # shown: no request back
+        self.assertEqual([panel.places['fuel'][k].value() for k in 'xywh'], [220, 140, 480, 24])
+        self.assertEqual(got, [])
+        panel.places['fuel']['x'].setValue(300)
+        panel.places['fuel']['h'].setValue(40)
+        self.assertEqual(got, [('fuel', 'x', 300), ('fuel', 'h', 40)])
+
     def test_lines_boxes_for_sections_of_several_rows(self):
         from turbohud.core.hud import RACE_SECTIONS, is_text_section
         from turbohud.overlay.window import MovePanel

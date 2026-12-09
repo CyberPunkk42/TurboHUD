@@ -3055,17 +3055,48 @@ def place_text(place, screens, design=None):
     (screen_of), and its size, as 'X 1580  Y 1110  506×270'. On the design screen (`design`: the
     frame (x, y, width, height) and the scale it is shown at) its place and size on the screen size
     being designed for, as Save design writes them (presets.out_of_frame): not on this screen."""
+    x, y, width, height = place_numbers(place, screens, design)
+    return f'X {x}  Y {y}  {width}×{height}'
+
+
+def place_numbers(place, screens, design=None):
+    """A section's place and size as place_text and its card's X, Y, W and H boxes show them: (x, y, width, height),
+    its top-left corner counted from the top-left of its screen (screen_of), or on the design screen (`design`: the
+    frame and its scale) on the screen size being designed for."""
     if design is not None:
         frame, scale = design
         x, y, width, height = place
         return (
-            f'X {round((x - frame[0]) / scale)}  Y {round((y - frame[1]) / scale)}  '
-            f'{max(round(width / scale), 1)}×{max(round(height / scale), 1)}'
+            round((x - frame[0]) / scale),
+            round((y - frame[1]) / scale),
+            max(round(width / scale), 1),
+            max(round(height / scale), 1),
         )
     x, y, width, height = (round(v) for v in place)
     screen = screen_of((x, y, width, height), screens)
     left, top = (screen[0], screen[1]) if screen else (0, 0)
-    return f'X {x - left}  Y {y - top}  {width}×{height}'
+    return x - left, y - top, width, height
+
+
+def typed_place(place, screens, which, value, design=None):
+    """The box (x, y, width, height) on the desktop a section's `place` becomes when its card's box `which` ('x',
+    'y', 'w' or 'h') is set to `value`, counted as place_numbers counts (asked for by the user on 2026-12-09): X and Y
+    move it on its screen, its size kept; W and H size it from its top-left corner, never under a pixel."""
+    x, y, width, height = (round(v) for v in place)
+    if design is not None:
+        frame, scale = design
+        at = {'x': (frame[0], scale), 'y': (frame[1], scale), 'w': (0, scale), 'h': (0, scale)}[which]
+        value = round(at[0] + value * at[1])
+    elif which in ('x', 'y'):
+        screen = screen_of((x, y, width, height), screens)
+        value += (screen[0] if which == 'x' else screen[1]) if screen else 0
+    if which == 'x':
+        return value, y, width, height
+    if which == 'y':
+        return x, value, width, height
+    if which == 'w':
+        return x, y, max(value, 1), height
+    return x, y, width, max(value, 1)
 
 
 PLACE_LABEL_GAP = 4  # pixels between a section and its place label, above or below it

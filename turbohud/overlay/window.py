@@ -1005,6 +1005,22 @@ class SectionWindow(QWidget):
         height), an edge adds room: the top or bottom edge height (longer pedal bars beside the
         speed, the text centred and the same size), the left or right edge width, never less
         than the text needs. The opposite edges stay put."""
+        self.setGeometry(*self._text_box(edges, box, dx, dy))
+        self.update()
+
+    def typed_size(self, box, width, height):
+        """The box `box` (x, y, width, height) becomes at the size typed in its card's W and H boxes (asked for by
+        the user on 2026-12-09), as a drag at its right or bottom edge makes it: a text section's room added
+        (extra_width, extra_height), never less than its text needs; a drawing sized as asked, not under its least.
+        Its top-left corner stays put."""
+        dx, dy = width - box[2], height - box[3]
+        edges = ('right',) if dx else ('bottom',)
+        if self.text:
+            return self._text_box(edges, box, dx, dy)
+        return resized(box, edges, dx, dy, (self.minimumWidth(), self.minimumHeight()))
+
+    def _text_box(self, edges, box, dx, dy):
+        """_resize_text's box, its text size and added room set: what the drag at `edges` by (dx, dy) makes."""
         x, y, width, height = resized(box, edges, dx, dy, (1, 1))
         corner = len(edges) == 2
         # The Standings' box fitted to the race's rows (app.fit_standings_rows): sized by those rows.
@@ -1036,8 +1052,7 @@ class SectionWindow(QWidget):
             fitted = (fitted[0], box[1] + box[3] - fitted[3], *fitted[2:])
         if 'left' in edges:  # the right edge stays put
             fitted = (box[0] + box[2] - fitted[2], fitted[1], *fitted[2:])
-        self.setGeometry(*fitted)
-        self.update()
+        return fitted
 
     def _paint_corner(self, painter):
         """Move mode: two short lines in the bottom right corner of a resizable section,
@@ -3168,6 +3183,17 @@ def spin_box_width(box):
     return QSpinBox.sizeHint(box).width()
 
 
+# A section's card's place and size boxes (asked for by the user on 2026-12-09): (key, label, tip).
+PLACE_BOXES = (
+    ('x', 'X', "Its left edge, in pixels from its screen's left"),
+    ('y', 'Y', "Its top edge, in pixels from its screen's top"),
+    ('w', 'W', 'Its width in pixels; a text section never narrower than its text'),
+    ('h', 'H', 'Its height in pixels; a text section never lower than its text'),
+)
+PLACE_RANGE = (-9999, 9999)
+SIZE_RANGE = (1, 9999)
+
+
 class FittedSpinBox(QSpinBox):
     """A number box as wide as its widest text needs (spin_box_width), in its font and style sheet as they are
     when it is measured: the same whether or not it has been shown yet, so a card not yet seen measures as it
@@ -3278,6 +3304,9 @@ class MovePanel(QWidget):
     all_wanted = Signal(bool)  # every section shown (All) or hidden (None)
     group_changed = Signal(str, str)  # section name, group ('' for none)
     align_requested = Signal(str, bool, bool)  # section name, centre across, centre down
+    place_typed = Signal(
+        str, str, int
+    )  # section name, 'x', 'y', 'w' or 'h', the number typed (place_numbers)
     preset_save_requested = Signal(int)  # the preset's number
     preset_load_requested = Signal(int)
     preset_delete_requested = Signal(int)
@@ -3353,6 +3382,7 @@ class MovePanel(QWidget):
         self.tints = {}
         self.font_sizes = {}
         self.tint_strengths = {}  # section name -> its TintStrength (Global: the Look page's)
+        self.places = {}  # section name -> {'x', 'y', 'w', 'h': its number box} (show_places)
         self.spacings = {}
         self.families = {}  # section name -> its font list
         self.styles = {}  # section name -> its style list
@@ -3795,6 +3825,22 @@ class MovePanel(QWidget):
             centre.addWidget(button)
         centre.addStretch()
         lines.append(('Centre', 'Centre the section across (↔) or down (↕) the screen', centre))
+        # Its place and size typed (asked for by the user on 2026-12-09), as the label beside it counts them.
+        self.places[section.name] = {}
+        for key, text, tip in PLACE_BOXES:
+            box = FittedSpinBox()
+            box.setRange(*(PLACE_RANGE if key in ('x', 'y') else SIZE_RANGE))
+            box.setSuffix(' px')
+            box.setKeyboardTracking(False)  # the number typed, not each digit on the way
+            box.setToolTip(tip)
+            box.valueChanged.connect(
+                lambda value, name=section.name, key=key: self.place_typed.emit(name, key, value)
+            )
+            self.places[section.name][key] = box
+            lines.append((text, tip, box))
+        widest = max(box.sizeHint().width() for box in self.places[section.name].values())
+        for box in self.places[section.name].values():
+            box.setFixedWidth(widest)  # one under another, all as wide as X's (room for a minus)
         if has_tint(section):
             tint = readable_tick(QCheckBox())
             tint.setToolTip(
@@ -4353,6 +4399,18 @@ class MovePanel(QWidget):
             box.blockSignals(True)
             box.setChecked(tint)
             box.blockSignals(False)
+
+    def show_places(self, places):
+        """Show each section's place and size ({name: (x, y, width, height)} as place_numbers counts them) in its
+        X, Y, W and H boxes, saying nothing back; not in a box being typed in."""
+        for name, numbers in places.items():
+            for key, value in zip('xywh', numbers):
+                box = self.places.get(name, {}).get(key)
+                if box is None or box.hasFocus() or box.value() == value:
+                    continue
+                box.blockSignals(True)
+                box.setValue(value)
+                box.blockSignals(False)
 
     def set_tint_strength(self, name, strength):
         """Show a section's own tint strength (None: global), saying nothing back."""
