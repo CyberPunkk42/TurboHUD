@@ -120,6 +120,7 @@ from turbohud.core.hud import (
     speed_parts,
     speed_row_box,
     steady_rows,
+    steady_text,
     steer_bar,
     steer_top,
     text_box,
@@ -1357,17 +1358,18 @@ class SectionWindow(QWidget):
             # as zeros: the gear above the speed, and the speed in its slot, stay put (asked for by the
             # user on 2026-11-13).
             left, centre = 0, True
-        draw_hud(
-            painter,
-            self._lines(rows, scale),
-            theme,
-            scale,
-            left,
-            self.width() - left - inset,
-            centre,
-            reserve,
-            snug=section.snug,
-        )
+        for part, at in self._banner_parts(rows, scale, left, inset):
+            draw_hud(
+                painter,
+                self._lines(part, scale),
+                theme,
+                scale,
+                at,
+                self.width() - at - inset,
+                centre,
+                reserve,
+                snug=section.snug,
+            )
         for bar in (
             row_bars(self._lines(rows, scale), self.width() - inset, scale) if not section.background else ()
         ):
@@ -1960,6 +1962,25 @@ class SectionWindow(QWidget):
             orange,
             section.layout == BROADCAST_PENALTY,
         )
+
+    def _banner_parts(self, rows, scale, left, inset):
+        """[(rows, left)] to draw: the rows from `left` as ever, but a banner with its title in a box (the Cockpit
+        banners, the Broadcast fastest lap) in two: the title at the left, and the rest (the driver, the time) in the
+        middle of the room after it (asked for by the user on 2026-12-10: a short name left the card empty after the
+        time). Measured with its digits as zeros, so it stays put; never left of where it was."""
+        row = rows[0] if len(rows) == 1 else None
+        title = title_of(row) if row is not None else ''
+        if not title or self.laid.layout not in (COCKPIT_BANNER, BROADCAST_FASTEST):
+            return [(rows, left)]
+        size = self._lines(rows, scale)[0].size
+        head = title + TITLE_GAP
+        rest = replace(row, text=row.text[len(head) :])
+        after = left + text_advance(head, size)
+        margin = Sizes.for_scale(scale).margin
+        room = self.width() - inset - after - 2 * margin
+        needed = text_advance(steady_text(rest.text + rest.tail), size)
+        shift = max(0.0, (room - needed) / 2)
+        return [([replace(row, text=head, tail='')], left), ([rest], after + shift)]
 
     def _paint_title_block(self, painter, rows, scale):
         """The Broadcast fastest lap banner (styles.BROADCAST_FASTEST): its slab as long as its text, a

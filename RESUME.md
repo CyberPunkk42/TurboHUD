@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Banner text centred after its title** (`feature/banner-text-centred`): in Cockpit (every banner) and Broadcast
+  (Fastest lap), a short driver name sits with its time in the middle of the card after the title box; no jitter.
 - **X, Y, W, H on each card** (`feature/place-size-boxes`): on the Sections page, pick a section: the four boxes follow
   it as it is dragged; type X and Y (on a second screen too, and a grouped section: its group follows), W and H (a
   text section never under its text, the Standings in a race keep it), then Undo; also on the design screen.
