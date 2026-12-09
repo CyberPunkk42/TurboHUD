@@ -90,6 +90,7 @@ from turbohud.core.hud import (
     help_lines,
     hud_lines,
     is_text_section,
+    kept_panel_place,
     label_spot,
     leader_box,
     legacy_bar,
@@ -311,6 +312,12 @@ PANEL_FONT_FILES = ('Rajdhani-Bold.ttf', 'Orbitron-VariableFont_wght.ttf')
 PANEL_FONTS_PATH = Path(__file__).resolve().parents[2] / 'assets' / 'fonts'
 PANEL_BAR_HEIGHT = (52, 56)  # the title bar's and the bottom bar's
 PANEL_PAGE_MARGINS = (24, 20, 24, 20)  # round the open page
+PANEL_FOLDED_HEIGHT = sum(PANEL_BAR_HEIGHT) + 2  # folded: its two bars and its edge
+FOLD_SIGNS = {False: '▲', True: '▼'}  # the fold button: fold it up, open it down
+FOLD_TIPS = {
+    False: 'Fold the window to its two bars, to see and drag the sections under it',
+    True: 'Open the window again',
+}
 PANEL_SIZE_SETTLE_MS = 500  # a size dragged by the grip is kept for the next start once it has held this long
 # The window fits the screen it opens on (reported on 2026-11-13: 991 px tall on the Mac, more than a
 # small Mac laptop's screen): it keeps this much room above and below, never shorter than
@@ -2660,6 +2667,8 @@ def menu_sheet(theme):
         # Arrows and a flag: Rajdhani has none, the system font has.
         f' QPushButton[menu_role="symbol"] {{ font-family: "{QFontDatabase.systemFont(QFontDatabase.GeneralFont).family()}";'
         ' padding: 4px 0; }'
+        f' QPushButton[menu_role="fold"] {{ font-family: "{QFontDatabase.systemFont(QFontDatabase.GeneralFont).family()}";'
+        f' color: {_rgb(main)}; background: transparent; border-color: {_rgb(main, 90)}; padding: 2px 0; }}'
         f' QPushButton[menu_role="ghost"] {{ background: transparent; padding: 6px 14px; }}'
         f' QPushButton[menu_role="quit"] {{ color: {_rgb(accent)}; background: transparent;'
         f' border-color: {_rgb(accent, 153)}; padding: 6px 16px; font-weight: bold; }}'
@@ -2847,6 +2856,8 @@ class MovePanel(QWidget):
         self._fitting = False  # fit_height is sizing it, not the player
         self._room = (None, None)  # the screen room fit_height last had
         self._gripping = False  # its corner grip held (eventFilter)
+        self.folded = False  # its two bars alone (set_folded)
+        self._open_width = PANEL_LEAST_WIDTH  # its width when it was folded
         self.nav = {}  # a page's key -> its name in the page list
         self.glows = []  # (widget, its glow): the name and Lock HUD, lit in the theme's colour
         load_font_files(PANEL_FONTS_PATH / name for name in PANEL_FONT_FILES)
@@ -2855,7 +2866,9 @@ class MovePanel(QWidget):
         column.setContentsMargins(1, 1, 1, 1)  # inside its edge (paintEvent)
         column.setSpacing(0)
         column.addWidget(self._title_bar(hints[0]))
-        body = QHBoxLayout()
+        self.body = QWidget()  # the page list and the open page: hidden while folded (set_folded)
+        body = QHBoxLayout(self.body)
+        body.setContentsMargins(0, 0, 0, 0)
         body.setSpacing(0)
         nav = QFrame()
         nav.setObjectName('nav')
@@ -2886,7 +2899,7 @@ class MovePanel(QWidget):
         page_room.addWidget(self.stack)
         body.addWidget(nav)
         body.addLayout(page_room, 1)
-        column.addLayout(body, 1)
+        column.addWidget(self.body, 1)
         self._add_page(
             'sections',
             'Sections',
@@ -2954,7 +2967,36 @@ class MovePanel(QWidget):
         note = QLabel(hint)
         note.setProperty('menu_role', 'hint')
         row.addWidget(note)
+        # Fold it to its two bars, to see and drag the sections under it (asked for by the user on 2026-12-09: on
+        # one screen it can be in the way).
+        self.fold = QPushButton(FOLD_SIGNS[False])
+        self.fold.setProperty('menu_role', 'fold')
+        self.fold.setFixedWidth(PANEL_SMALL_BUTTON)
+        self.fold.setToolTip(FOLD_TIPS[False])
+        self.fold.clicked.connect(lambda: self.set_folded(not self.folded))
+        row.addWidget(self.fold, 0, Qt.AlignVCenter)
         return bar
+
+    def set_folded(self, folded):
+        """Fold the window to its title bar and its bottom bar (Undo, Redo, Quit, Lock HUD), the pages hidden, or
+        open it again at the size it had."""
+        if folded == self.folded:
+            return
+        if folded:
+            self._open_width = self.width()  # folded as wide as it is open
+        self.folded = folded
+        self.body.setVisible(not folded)
+        self.grip.setVisible(not folded)
+        self.fold.setText(FOLD_SIGNS[folded])
+        self.fold.setToolTip(FOLD_TIPS[folded])
+        self.fit_height(*self._room)
+        screen = self.screen()
+        if not folded and self.isVisible() and screen is not None:
+            # Opened where it was folded near the screen's foot: moved up, wholly on the screen.
+            area = screen.availableGeometry()
+            spot = kept_panel_place((self.x(), self.y()), (self.width(), self.height()), [area.getRect()])
+            if spot is not None and spot != (self.x(), self.y()):
+                self.move(*spot)
 
     @staticmethod
     def _space_letters(label, pixels):
@@ -3030,6 +3072,8 @@ class MovePanel(QWidget):
         page = self.pages.get(key)
         if page is None:
             return
+        if getattr(self, 'folded', False):
+            self.set_folded(False)  # a page asked for (Settings... in the icon's menu): shown
         self.stack.setCurrentWidget(page)
         self.nav[key].setChecked(True)
 
@@ -3551,6 +3595,16 @@ class MovePanel(QWidget):
         rows would fold is not known), but on a screen too narrow for it."""
         self._room = (available, available_width)
         self._gripping = False  # TurboHUD sizes it now; the grip's drag is over
+        if self.folded:  # its two bars alone, as wide as when open
+            width = self._open_width
+            if available_width is not None:
+                width = min(width, available_width - 2 * PANEL_SCREEN_ROOM)
+            self.setMinimumSize(width, PANEL_FOLDED_HEIGHT)
+            self.setMaximumSize(16777215, PANEL_FOLDED_HEIGHT)
+            self._fitting = True
+            self.resize(width, PANEL_FOLDED_HEIGHT)
+            self._fitting = False
+            return
         least = self.wanted_width()
         if self.sized_by_hand is not None:
             width, height = self.sized_by_hand

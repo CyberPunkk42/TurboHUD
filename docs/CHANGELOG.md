@@ -6,6 +6,15 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: The move-mode window folds to its two bars (`feature/panel-fold`; asked for by the user: on one
+  screen it can be in the way of the sections). A **▲** at the right of its title bar hides the page list and the
+  pages, leaving the title bar and the bottom bar (Undo, Redo, Relearn map, Quit, Lock HUD) at the width it had;
+  **▼** opens it at its size again, moved up where it would run off the screen's foot. It stays folded across move
+  mode for the session; a page asked for (Settings... in the icon's menu) opens it. Folding is no size of the
+  player's (not kept as one). Tests: folding, the bars kept, opening as it was, Settings opening it; full suite and
+  Ruff pass; the real window on Windows folded (823 x 110), moved, folded at the next move mode, opened again
+  (823 x 660).
+
 - 2026-12-09: The window keeps the size its corner grip was dragged to, also the next time TurboHUD starts
   (`fix/panel-size`; reported by the user: the height they gave it was not kept). Saved once a drag has settled
   (`Settings.panel_size`); a size is the player's from a press on the grip until TurboHUD fits the window again or
