@@ -1858,6 +1858,31 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.fit_height(450)  # a smaller screen: smaller still
         self.assertEqual(panel.height(), 450 - 32)
 
+    def test_it_folds_to_its_two_bars_and_opens_again_as_it_was(self):
+        # Asked for by the user on 2026-12-09: on one screen the window can be in the way of the sections.
+        from turbohud.overlay.window import PANEL_FOLDED_HEIGHT
+
+        panel = self.panel()
+        panel.fit_height(None)
+        panel.show()
+        opened = panel.size().toTuple()
+        panel.fold.click()
+        self.assertTrue(panel.folded)
+        self.assertEqual(panel.size().toTuple(), (opened[0], PANEL_FOLDED_HEIGHT))
+        self.assertFalse(panel.body.isVisible())
+        self.assertTrue(panel.undo.isVisible())  # its bars stay: Undo, Quit, Lock HUD
+        self.assertFalse(panel.grip.isVisible())
+        panel.fit_height(None)  # move mode again: still folded
+        self.assertEqual(panel.height(), PANEL_FOLDED_HEIGHT)
+        self.assertIsNone(panel.sized_by_hand)  # folding is not a size of the player's
+        panel.fold.click()
+        self.assertEqual(panel.size().toTuple(), opened)
+        self.assertTrue(panel.body.isVisible())
+        panel.set_folded(True)
+        panel.show_page('look')  # Settings... asked for: opened on its page
+        self.assertFalse(panel.folded)
+        self.assertEqual(panel.size().toTuple(), opened)
+
     def test_a_wrapping_label_does_not_make_windows_resize_it(self):
         # Seen by the user on 2026-12-09: it opened 660 px tall, and Windows made it 773 as soon as TurboHUD
         # resized it, a label whose words wrap asking for a height to suit the width.

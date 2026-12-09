@@ -111,6 +111,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Fold the window** (`feature/panel-fold`): ▲ in its title bar folds it to its two bars; drag sections where it
+  was, lock and open move mode again (still folded), ▼ opens it; tray Settings... while folded opens it.
 - **The window's size and place kept** (`fix/panel-size`): drag its corner grip taller and the window aside, lock,
   open move mode again, then quit and start again: the same size and place each time.
 - **A layout per HUD style** (`feature/style-layouts`): in move mode, Look > Global style from Broadcast to Classic:

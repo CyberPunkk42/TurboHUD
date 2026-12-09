@@ -656,6 +656,10 @@ by the grip in its bottom-right corner to make it wider, taller or shorter (neve
 opens); it keeps that size and opens where you last dragged it, also the next time TurboHUD starts (moved
 back onto the screen where that is gone or smaller). Until you first drag it, TurboHUD puts it in the middle
 of the screen, clear of the sections shown where there is room. A page larger than the panel scrolls.
+The **▲** at the right of its title bar folds the panel to its two bars (the title bar, and the bottom bar with
+**Undo**, **Redo**, **Quit TurboHUD** and **Lock HUD**), to see and drag the sections under it, which helps on
+a single screen; **▼** opens it again at its size. It stays folded when move mode starts again, until you
+open it or TurboHUD starts anew; opening the settings from the icon's menu opens it.
 
 **The Layouts page**:
 - **Presets** (1 to 5): each has a **Name** box: call it what it is for, such as Race,
