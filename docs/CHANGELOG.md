@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: The Lines % box fitted too (`fix/narrow-lines-box`, asked for by the user): a `FittedSpinBox` as
+  wide as "300" needs left of its arrows (62 px; it was a fixed 68, `PANEL_LINES_WIDTH`, gone). Checked: measured
+  in the panel, the boxes' width test covers it; all tests pass.
 - 2026-12-09: Each section's options on its card (`feature/options-on-section-cards`, asked for by the user): the
   Section options page's options are on the Sections page, on their sections' cards under **Options**: the
   Standings' ticks and columns, Nearby cars' short list, My laps' sector bars, Speed's gear and steering, the

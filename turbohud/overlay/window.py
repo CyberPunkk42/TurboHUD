@@ -275,9 +275,6 @@ SECTORS_SAMPLE = Sectors(('#c77dff', '#5ee07a', None))  # the sector bars in mov
 REVS_SAMPLE = Sectors(rev_lights(0.75))  # the gear's rev lights in move mode
 # The Cockpit dial a little smaller, this many times at most, where rounding puts it over its box.
 DIAL_FIT_STEP, DIAL_FIT_STEPS = 0.98, 10
-PANEL_LINES_WIDTH = (
-    68  # the move-mode panel's line spacing boxes: three digits and the arrows, in Rajdhani with room
-)
 PANEL_COMBO_WIDTH = 56  # the move-mode panel's group lists: wide enough for '-' and A to G
 PANEL_SMALL_BUTTON = 32  # its one-character buttons (centre, match a group, delete a preset)
 PANEL_FONT_WIDTH = 96  # its font lists: a font's name, cut where longer (the list opens wider)
@@ -3868,13 +3865,14 @@ class MovePanel(QWidget):
                 )
             )
         if is_text_section(section) and len(section.samples[0]) > 1:
-            spacing = QSpinBox()
+            spacing = (
+                FittedSpinBox()
+            )  # as wide as its widest number needs (asked for by the user on 2026-12-09)
             low, high, step = SPACINGS
             spacing.setRange(round(low * 100), round(high * 100))
             spacing.setSingleStep(round(step * 100))
             spacing.setValue(100)
             spacing.setKeyboardTracking(False)
-            spacing.setFixedWidth(PANEL_LINES_WIDTH)
             spacing.setToolTip(
                 f'The room between the rows of {section.label.lower()}, in percent of the usual'
             )
