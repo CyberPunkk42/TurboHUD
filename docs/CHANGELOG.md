@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: The gear white until the red rev lights, then gliding to red (`feature/gear-white-to-red`, asked for
+  by the user): it went white, yellow with the yellow lights, red with the red ones. Now `hud.GEAR_STOPS` is white
+  to 85 % of the rev bar (the first red light) and red at 95 % (the second), the colour gliding between and back
+  as the revs fall; no yellow, also in the Broadcast bar (`bar_gear_colour`, red as the style's accent). Checked:
+  the gear tests rewritten (white with the green and yellow lights, between white and red at 90 %, red from 95 %,
+  no jump from step to step), all tests pass; not yet seen in a race.
 - 2026-12-09: Height added by hand kept through presets (`fix/kept-room-on-preset`, reported by the user: Nearby
   cars and Car status made taller, saved in presets 1 and 2, came back at their rows' height on loading them).
   The presets had the height; each load (also Undo and a start) refitted the box to its rows ("its box made
