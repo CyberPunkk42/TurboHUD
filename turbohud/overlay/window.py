@@ -4077,7 +4077,8 @@ class MovePanel(QWidget):
 
     def adopt_settings(self, window):
         """Take the settings window's tabs in as pages (turbohud.overlay.settings_window): its Look tab
-        below this window's Look page, the others in the list before Layouts; its Car classes and About
+        below this window's Look page, Section options right under Sections, the others in the list before
+        Layouts; its Car classes and About
         below the list. The settings window itself is not shown; its signals stay its own."""
         window.embed()
         tabs = window.tabs
@@ -4090,7 +4091,8 @@ class MovePanel(QWidget):
                 widget.show()  # its tab widget hid it while another tab was open
                 continue
             key, label = ('options', 'Section options') if name == 'Sections' else (name.lower(), name)
-            self._add_page(key, label, tip, widget, before='layouts')
+            # Section options right under Sections (asked for by the user on 2026-12-09), the others before Layouts.
+            self._add_page(key, label, tip, widget, before='look' if key == 'options' else 'layouts')
             self.nav[key].setProperty('menu_role', 'nav')
         for text, tip, action in (
             ('Car classes', 'Every car class a clan tag can name, in its colour', window.open_class_sheet),

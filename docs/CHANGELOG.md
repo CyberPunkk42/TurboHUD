@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: Section options right under Sections in the panel's page list (`feature/section-options-under-sections`,
+  asked for by the user), not after Theme and Colours (`MovePanel.adopt_settings`). Checked: the list rendered
+  (Sections, Section options, Look, Theme, Colours, Race, Layouts), its test; all tests pass.
 - 2026-12-09: The Tint % and Size px number boxes narrower (`fix/narrow-tint-box`, asked for by the user): each
   as wide as its widest text needs left of its arrows ("100 %"; "global" or the largest size), measured in
   its font and the panel's style sheet once it is shown (`FittedSpinBox`, `spin_box_width`; also the Look

@@ -2056,7 +2056,7 @@ class MovePanelPresetTests(unittest.TestCase):
         self.addCleanup(window.close)
         panel.adopt_settings(window)
         self.assertEqual(
-            list(panel.nav), ['sections', 'look', 'theme', 'colours', 'options', 'race', 'layouts']
+            list(panel.nav), ['sections', 'options', 'look', 'theme', 'colours', 'race', 'layouts']
         )
         self.assertEqual(panel.nav['options'].text(), 'Section options')
         self.assertEqual(window.tabs.count(), 0)  # every tab taken in
