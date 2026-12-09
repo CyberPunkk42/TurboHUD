@@ -575,6 +575,9 @@ class Section:
     # Its columns right after the longest text shown, not at the box's right edge (snug_width).
     snug: bool = False
     spacing: float = 1.0  # the room between its rows, as a share of the usual (a section's own option)
+    # Pixels of height added by hand at its top or bottom edge (SectionPlace.extra_height): its box that much
+    # taller than its content, which is centred in it (asked for by the user on 2026-12-09, for every section).
+    extra: int = 0
     tip: str = ''  # what it shows, in a line: the tooltip on its name in the panel and on its box
     # A banner: the race leader's grey, the Battle and Watched ones shaded from grey to black, the whole box fading in and out (its
     # Banner's opacity), and the race's winner has a checkered flag at its right end.
@@ -2298,14 +2301,15 @@ def text_box(section, place, font, measure, ink, keep_width=True, keep_height=No
     wide and as tall as its text needs, or with `keep_width` and `keep_height` (the same as
     `keep_width` where not given) as wide and as tall as `place` where that is more: room an
     edge added (asked for by the user on 2026-11-13: longer pedal bars beside the speed, its
-    text the same size), or the width Match gave a group. It keeps its top left corner."""
+    text the same size). Always the height added by hand (Section.extra) taller than its content, also a
+    piece drawn as one (drawn_as_one), centred in it. It keeps its top left corner."""
     keep_height = keep_width if keep_height is None else keep_height
     if section.snug:
         keep_width = False  # its columns sit after the names: more width would be empty room
     scale = font_scale(font)
     x, y, width, height = place
     needed = base_size(section, scale, measure)[0]
-    tall = tight_height(section, scale, ink)
+    tall = tight_height(section, scale, ink) + section.extra
     if section.layout in GRAPHIC_LAYOUTS:
         # A banner drawn as one graphic: the box exactly as large as it, around the same middle (asked for
         # by the user on 2026-12-06: a box left from the one-line Classic banner was far wider and taller).
@@ -2322,10 +2326,17 @@ def text_box(section, place, font, measure, ink, keep_width=True, keep_height=No
 SPACINGS = (0.0, 3.0, 0.25)  # line spacing: least, most and step, as a share of the usual
 
 
+def drawn_as_one(section):
+    """Whether a text section is one piece drawn from its top left at its own size (a banner of a HUD style,
+    a Cockpit card or its gauges): in a taller box (Section.extra) it is drawn in the middle."""
+    return section.layout in (*GRAPHIC_LAYOUTS, *GAUGE_LAYOUTS, LAPS_LAYOUT, *TILES_LAYOUTS)
+
+
 def font_for_height(section, height, ink):
     """The largest text size whose box (text_box) is at most `height` tall: what dragging a
-    text section's top or bottom edge sets (asked for by the user on 2026-11-13: height
-    changes the size, width adds room); at least the smallest size."""
+    text section's corner sets (asked for by the user on 2026-11-13: height changes the size,
+    width adds room); at least the smallest size. The height added by hand (Section.extra) stays."""
+    height -= section.extra
     fitting = [font for font, tall in _box_heights(section, ink) if tall <= height]
     return max(fitting, default=FONT_SIZES[0])
 

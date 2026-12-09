@@ -115,6 +115,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Taller sections** (`feature/taller-sections`): in Cockpit and Broadcast, drag the bottom (and top) edge of a
+  banner, a card (Race progress, My laps), Car status and Nearby: each grows, its content in the middle; save a
+  preset, load another and back, restart: the height stays. A corner still sizes the text.
 - **Added height kept** (`fix/kept-room-on-preset`): make Nearby cars and Car status taller at their bottom edge,
   save presets 1 and 2, load 3, then 1 and 2 again: the height stays; also after a restart and in a race.
 - **Ungroup by letter, and Undo** (`feature/ungroup-by-letter`, on `fix/match-group-undo`): put sections in groups A

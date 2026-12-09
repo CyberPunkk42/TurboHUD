@@ -77,6 +77,7 @@ from turbohud.core.hud import (
     compass_layout,
     content_shift,
     content_size,
+    drawn_as_one,
     drawn_scale,
     drawn_width,
     end_room,
@@ -596,6 +597,9 @@ class SectionWindow(QWidget):
         self.text = is_text_section(section)  # sized by a text size, not by its box
         self.resizable = True  # at its edges in move mode: a text section by its text size (_resize_text)
         self.own_font = None  # a text section's own text size; None: the global one (the app sets it)
+        self.extra_height = (
+            0  # height added by hand at its top or bottom edge (Section.extra; the app sets it)
+        )
         # A text section's own font family ('' the system's); None: the global one (the app sets it).
         self.own_family = None
         # Its HUD style (turbohud.core.styles, asked for by the user on 2026-12-06): its own, a style's
@@ -671,9 +675,12 @@ class SectionWindow(QWidget):
     def laid(self):
         """Its section as its HUD style lays it out (core.styles.laid_out): what its box is sized and
         drawn by. `section` stays the app's, as the race and the options make it."""
-        return laid_out(
-            self.section,
-            layout_of(self.style.name, self.section.name, self.text_centred, self.gauges_stacked),
+        return replace(
+            laid_out(
+                self.section,
+                layout_of(self.style.name, self.section.name, self.text_centred, self.gauges_stacked),
+            ),
+            extra=self.extra_height,  # the height added by hand (SectionPlace.extra_height)
         )
 
     @property
@@ -976,6 +983,15 @@ class SectionWindow(QWidget):
             font = font_for_height(laid, height, self.ink)
             if font != self.font:
                 self.font = self.own_font = font
+        elif 'top' in edges or 'bottom' in edges:
+            # The height over what its content needs, for every section (asked for by the user on 2026-12-09):
+            # kept with its place and by every fit of its box, its content centred in it.
+            content = replace(laid, extra=0)
+            needed = text_box(content, (x, y, width, height), self.font, self.measure, self.ink, True, False)[
+                3
+            ]
+            self.extra_height = max(0, height - needed)
+            laid = replace(content, extra=self.extra_height)
         fitted = text_box(
             laid, (x, y, width, height), self.font, self.measure, self.ink, keep_height=not corner
         )
@@ -1040,7 +1056,21 @@ class SectionWindow(QWidget):
         if not self.wanted or self.veiled:
             return
         with using(self.family), colours(COLOUR_BLIND if self.colour_blind else {}), styled(self.style):
+            painter.save()  # _draw may move the painter (a piece in the middle of a taller box)
             self._draw(painter, own_tint, faded)
+            painter.restore()
+
+    def _piece_height(self):
+        """The height its content is drawn in: a piece drawn as one (hud.drawn_as_one) at its own height, without the
+        height added by hand, and moved to the middle (_draw); any other section's content centres itself in the
+        whole box."""
+        if self.extra_height and drawn_as_one(self.laid):
+            return max(1, self.height() - self.extra_height)
+        return self.height()
+
+    def _piece_rect(self):
+        """The rectangle its content is drawn in (_piece_height), from its top left."""
+        return QRect(0, 0, self.width(), self._piece_height())
 
     def _draw(self, painter, own_tint, faded):
         """draw, in the section's font."""
@@ -1073,8 +1103,10 @@ class SectionWindow(QWidget):
         if not self.locked:
             painter.setPen(QPen(QColor(*BORDER), 2))
             painter.setBrush(QColor(*TINT))
-            painter.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 8, 8)
+            painter.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 8, 8)  # round the whole box
             rows = rows or list(section.samples[0])  # something to place, also before a race
+        # A piece drawn as one in a box made taller by hand: in its middle (_piece_height).
+        painter.translate(0, (self.height() - self._piece_height()) / 2)
         if self.legacy:  # TSU's colour for each value's bar (hud.LEGACY_BARS), in Car status
             rows = [
                 replace(row, level=legacy_bar(row.level, row.level[2])) if len(row.level) > 2 else row
@@ -1104,7 +1136,7 @@ class SectionWindow(QWidget):
             ]
         # After the text: the winner's checkered flag. Only with the flag: kept for every banner, it
         # put a new leader's text that far left of the middle (reported by the user on 2026-11-17).
-        inset = end_room(section, self.height()) if winner else 0
+        inset = end_room(section, self._piece_height()) if winner else 0
         if section.layout == BROADCAST_LEADER and rows:  # P1 in its block, the title over the name
             self._paint_leader_banner(painter, rows, winner, inset)
             painter.restore()
@@ -1132,7 +1164,7 @@ class SectionWindow(QWidget):
         else:
             scale = drawn_scale(
                 section,
-                (self.width(), self.height()),
+                (self.width(), self._piece_height()),
                 rows,
                 self.base[1],
                 self.theme.scale,
@@ -1140,7 +1172,7 @@ class SectionWindow(QWidget):
                 text_width,
             )
         left = 0
-        down = content_shift(section, self.height(), scale, text_ink)
+        down = content_shift(section, self._piece_height(), scale, text_ink)
         style = self.style
         if section.background and rows:  # its own colour, also in move mode, to see it
             if section.banner and winner and style.name == CLASSIC and self._paint_winner(painter, inset):
@@ -1169,7 +1201,9 @@ class SectionWindow(QWidget):
                 panel_width = min(
                     panel_width, drawn_width(lines, reserve, self.width() - inset, scale, text_advance)
                 )
-            panel_height = tint_height(section, rows, self.height(), scale, text_ink, follow=section.snug)
+            panel_height = tint_height(
+                section, rows, self._piece_height(), scale, text_ink, follow=section.snug
+            )
             self._paint_panel(painter, panel_height, panel_width)
             if style.header and has_heading(rows):
                 self._paint_header(painter, rows, scale, down, panel_width)
@@ -1183,7 +1217,9 @@ class SectionWindow(QWidget):
             self._paint_badges(painter, rows, scale, down)
         elif self.locked and self.backdrop and rows and own_tint:
             # Car status: to just below its last row where the event has fewer (Section.tint_to_rows).
-            self._paint_backdrop(painter, height=tint_height(section, rows, self.height(), scale, text_ink))
+            self._paint_backdrop(
+                painter, height=tint_height(section, rows, self._piece_height(), scale, text_ink)
+            )
         if section.layout in (
             MINIMAL_SPEED,
             BROADCAST_BAR,
@@ -1195,10 +1231,10 @@ class SectionWindow(QWidget):
             return
         if section.pedals and rows:  # no bars without a speed (menu, no game)
             throttle, brake = self.pedals or (None, None)
-            draw_bars(painter, pedal_bars(self.width(), self.height(), scale, throttle, brake))
+            draw_bars(painter, pedal_bars(self.width(), self._piece_height(), scale, throttle, brake))
             # The bars keep to the window's edges however small the text gets.
             left, centred_down = centred_text(
-                (self.width(), self.height()),
+                (self.width(), self._piece_height()),
                 rows,
                 scale,
                 text_width,
@@ -1406,7 +1442,9 @@ class SectionWindow(QWidget):
         stacked = section.layout == GAUGES_STACKED
         scale = font_scale(self.font) if self.font is not None else self.theme.scale
         width, height = gauges_size(section.samples[0], scale, text_width, stacked)
-        shrink = min(1.0, self.width() / width if width else 1.0, self.height() / height if height else 1.0)
+        shrink = min(
+            1.0, self.width() / width if width else 1.0, self._piece_height() / height if height else 1.0
+        )
         if 0 < shrink < 1:
             scale *= shrink
         box = gauge_box(section.samples[0], scale, text_width, stacked)
@@ -1662,7 +1700,7 @@ class SectionWindow(QWidget):
             brush.setColorAt(1.0, QColor(BANNER_SHADE[1]))
         painter.setPen(Qt.NoPen)
         painter.setBrush(brush)
-        painter.drawRoundedRect(QRectF(self.rect()), 6, 6)
+        painter.drawRoundedRect(QRectF(self._piece_rect()), 6, 6)
 
     def _paint_styled_banner(self, painter, style):
         """_paint_shade in a HUD style (turbohud.core.styles)."""
@@ -1699,30 +1737,32 @@ class SectionWindow(QWidget):
         new leader's in the middle of a wider box, as the banners always were (2026-12-06)."""
         style = self.style
         sample = leader_box(self.laid.samples[0], 1.0, text_width, self.laid.end)
-        scale = self.height() / sample.height if sample.height else 1.0
+        scale = self._piece_height() / sample.height if sample.height else 1.0
         box = leader_box(rows, scale, text_width)
         end = self.width()  # the box is the graphic (hud.GRAPHIC_LAYOUTS): its slab fills it
         start = 0.0
         painter.translate(start, 0)
         painter.setPen(Qt.NoPen)
         painter.setBrush(QColor(*style.panel[:3], 235))
-        painter.drawRoundedRect(QRectF(0, 0, end, self.height()), style.radius, style.radius)
+        painter.drawRoundedRect(QRectF(0, 0, end, self._piece_height()), style.radius, style.radius)
         slab = QPainterPath()
-        slab.addRoundedRect(QRectF(0, 0, end, self.height()), style.radius, style.radius)
+        slab.addRoundedRect(QRectF(0, 0, end, self._piece_height()), style.radius, style.radius)
         painter.save()
         painter.setClipPath(slab)  # the block's left corners as round as the slab's, as in the concept
-        painter.fillRect(QRectF(0, 0, box.block, self.height()), QColor(shaded(style.accent)))
+        painter.fillRect(QRectF(0, 0, box.block, self._piece_height()), QColor(shaded(style.accent)))
         painter.restore()
         if winner:
             self._paint_checkers(painter, inset)
-        draw_leader_text(painter, box, rows, self.height(), self.theme, end - (inset if winner else 0))
+        draw_leader_text(painter, box, rows, self._piece_height(), self.theme, end - (inset if winner else 0))
         painter.translate(-start, 0)
 
     def _paint_laps(self, painter, rows, section):
         """The Cockpit My laps card (hud.laps_box, painter.draw_laps) as large as the box's height allows, as wide as
         the box; its sectors as the race has them (in move mode a sample), none with Sector bars off."""
         sample = laps_box(1.0)
-        scale = min(self.height() / sample.height, self.width() / sample.width) if sample.height else 1.0
+        scale = (
+            min(self._piece_height() / sample.height, self.width() / sample.width) if sample.height else 1.0
+        )
         box = laps_box(scale)
         level = self.level if isinstance(self.level, Sectors) else (None if self.locked else SECTORS_SAMPLE)
         sectors = level.colours if level is not None and self.sector_bars else ()
@@ -1733,7 +1773,9 @@ class SectionWindow(QWidget):
         at least as wide as the sample's, so the card keeps its width while its numbers change."""
         sample = tiles_box(section.samples[0], 1.0)
         scale = (
-            min(self.height() / sample.height, self.width() / max(sample.width, 1)) if sample.height else 1.0
+            min(self._piece_height() / sample.height, self.width() / max(sample.width, 1))
+            if sample.height
+            else 1.0
         )
         draw_tiles(painter, tiles_box(rows, scale, section.samples[0]), rows, self.theme)
 
@@ -1741,7 +1783,7 @@ class SectionWindow(QWidget):
         """The Penalties box in Broadcast or Cockpit (hud.penalty_box, painter.draw_penalty): its size follows
         the box's height, as the leader banner's; the box is the graphic (hud.GRAPHIC_LAYOUTS)."""
         sample = penalty_box(section.samples[0], 1.0, text_width, section.layout)
-        scale = self.height() / sample.height if sample.height else 1.0
+        scale = self._piece_height() / sample.height if sample.height else 1.0
         box = penalty_box(rows, scale, text_width, section.layout)
         orange = section.background or '#ff8c1a'
         draw_penalty(
@@ -1749,7 +1791,7 @@ class SectionWindow(QWidget):
             box,
             rows,
             self.width(),
-            self.height(),
+            self._piece_height(),
             self.theme,
             orange,
             section.layout == BROADCAST_PENALTY,
@@ -1769,15 +1811,15 @@ class SectionWindow(QWidget):
         start = 0.0
         painter.setPen(Qt.NoPen)
         painter.setBrush(QColor(*style.panel))
-        painter.drawRoundedRect(QRectF(start, 0, end, self.height()), style.radius, style.radius)
+        painter.drawRoundedRect(QRectF(start, 0, end, self._piece_height()), style.radius, style.radius)
         title = title_of(row) if row is not None else ''
         if title:
             right = min(end, sizes.margin + text_advance(title, size) + text_advance(TITLE_GAP, size) / 2)
             slab = QPainterPath()
-            slab.addRoundedRect(QRectF(start, 0, end, self.height()), style.radius, style.radius)
+            slab.addRoundedRect(QRectF(start, 0, end, self._piece_height()), style.radius, style.radius)
             painter.save()
             painter.setClipPath(slab)  # its left corners as round as the slab's, as in the concept
-            painter.fillRect(QRectF(start, 0, right, self.height()), QColor(shaded(FASTEST_ACCENT)))
+            painter.fillRect(QRectF(start, 0, right, self._piece_height()), QColor(shaded(FASTEST_ACCENT)))
             painter.restore()
         return start
 
@@ -1789,7 +1831,9 @@ class SectionWindow(QWidget):
         row = rows[0] if rows else None
         size = sizes.title if row is None or row.style == 'title' else sizes.medium
         card = QPainterPath()
-        card.addRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), style.radius, style.radius)
+        card.addRoundedRect(
+            QRectF(self._piece_rect()).adjusted(0.5, 0.5, -0.5, -0.5), style.radius, style.radius
+        )
         painter.save()
         painter.setRenderHint(QPainter.Antialiasing)
         painter.setPen(QPen(QColor(*style.edge), 1) if style.edge else Qt.NoPen)
@@ -1802,29 +1846,29 @@ class SectionWindow(QWidget):
             )
             painter.setClipPath(card)
             colour = COCKPIT_BANNER_BOXES.get(self.section.name, style.accent)
-            painter.fillRect(QRectF(0, 0, right, self.height()), QColor(shaded(colour)))
+            painter.fillRect(QRectF(0, 0, right, self._piece_height()), QColor(shaded(colour)))
         painter.restore()
 
     def _paint_winner(self, painter, flag_width):
         """The race winner's banner from the user's picture (WINNER_PICTURE), the flag part
         `flag_width` wide at the right end; False where the picture cannot be read."""
         ratio = self.devicePixelRatioF()
-        made = winner_banner(self.width(), self.height(), round(flag_width), ratio)
+        made = winner_banner(self.width(), self._piece_height(), round(flag_width), ratio)
         if made is None:
             return False
-        painter.drawImage(QRectF(self.rect()), made)
+        painter.drawImage(QRectF(self._piece_rect()), made)
         return True
 
     def _paint_checkers(self, painter, width):
         """The race winner's checkered flag at the right end of the banner's box, `width` pixels
         wide: CHECKER_ROWS squares down, inside the box's rounded corners."""
-        height = self.height()
+        height = self._piece_height()
         if width <= 0 or height <= 0:
             return
         size = height / CHECKER_ROWS
         painter.save()
         box = QPainterPath()
-        box.addRoundedRect(QRectF(self.rect()), 6, 6)
+        box.addRoundedRect(QRectF(self._piece_rect()), 6, 6)
         painter.setClipPath(box)
         painter.setPen(Qt.NoPen)
         left = self.width() - width
