@@ -354,6 +354,9 @@ CONE_OUT, CONE_IN = 30, 80  # a slipstream cone's opacity (0-255): elsewhere, lo
 RADAR_EDGE = (120, 130, 150, 200)
 RADAR_LINES = (120, 130, 150, 90)
 RADAR_COCKPIT_LINES = (255, 255, 255, 120)  # the Cockpit radar's cross: white, as in the user's ideas
+RADAR_COCKPIT_ACROSS = (
+    0.009  # the lines across at the local car's nose and tail: thickness, in the radar's width
+)
 RADAR_COCKPIT_FACE = (12, 14, 19, 70)  # its face: faint, the road shows through
 RADAR_COCKPIT_DOTS = (255, 255, 255, 40)
 FASTEST_ACCENT = '#c77dff'  # the fastest lap banner's block, dot or line: race.SESSION_BEST_COLOR
@@ -2032,6 +2035,8 @@ class SectionWindow(QWidget):
             painter.setClipping(False)
             painter.setPen(QPen(QColor(*RADAR_COCKPIT_LINES), 1))
             painter.drawLine(QPointF(centre.x(), box.top() + 6), QPointF(centre.x(), box.bottom() - 6))
+            # The two across thicker (the user, 2026-12-09), growing with the radar.
+            painter.setPen(QPen(QColor(*RADAR_COCKPIT_LINES), max(2.0, box.width() * RADAR_COCKPIT_ACROSS)))
             for across in (centre.y() - h / 2, centre.y() + h / 2):
                 painter.drawLine(QPointF(box.left() + 6, across), QPointF(box.right() - 6, across))
         else:
