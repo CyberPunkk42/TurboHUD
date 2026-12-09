@@ -251,6 +251,8 @@ LEVEL_SAMPLE = (0.7, 'ahead')  # a level bar in move mode, to place the section
 # The Theme page's help line.
 THEME_NOTE = "The colours of this window: a main neon colour and an accent. The HUD's own colours are on the Look page."
 PANEL_NAV_WIDTH = 190  # the page list at the window's left
+# Sections drawn as one gauge in Cockpit, their ring from their own bar (SectionWindow._with_gauge_level).
+GAUGE_LEVELS = ('fuel', 'tires', 'health')
 PANEL_LIST_WIDTH = 230  # the Sections page's list of sections
 # Between a group's letter and the list's scroll bar: flush with it, the letter's border looked covered by it
 # (reported by the user on 2026-12-09).
@@ -1116,7 +1118,7 @@ class SectionWindow(QWidget):
                 for row in rows
             ]
         if section.layout in GAUGE_LAYOUTS:  # the Cockpit Car status: a panel of gauges
-            self._paint_gauges(painter, rows, section)
+            self._paint_gauges(painter, self._with_gauge_level(rows), section)
             return
         if section.layout in TILES_LAYOUTS and rows:  # a Cockpit card of tiles, a label over each value
             self._paint_tiles(painter, rows, section)
@@ -1435,6 +1437,20 @@ class SectionWindow(QWidget):
         painter.setClipPath(outline)
         painter.fillRect(QRectF(0, 0, width, min(bottom, self.height())), QColor(shaded(style.accent)))
         painter.restore()
+
+    def _with_gauge_level(self, rows):
+        """A single Cockpit gauge's rows (Fuel, Tire wear, Car health): its ring from the section's own bar (its
+        `level`, below the text in the other styles), full in move mode before a race. Car status's rows carry
+        theirs; Fuel to finish has none (its number big)."""
+        name = self.section.name
+        if name not in GAUGE_LEVELS:
+            return rows
+        level = self.level if isinstance(self.level, tuple) and len(self.level) >= 2 else None
+        if level is None and not self.locked:
+            level = (1.0, 'ahead')  # a sample, to see the ring while placing it
+        if level is None:
+            return rows
+        return [row if row.level else replace(row, level=(*level[:2], name)) for row in rows]
 
     def _paint_gauges(self, painter, rows, section):
         """The Cockpit Car status (hud.gauges_size): one panel with a gauge for each row the event has,

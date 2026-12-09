@@ -282,6 +282,12 @@ LAYOUTS = {
     ('minimal', 'carstatus'): MINIMAL_STATUS,
     ('minimal', 'speed'): MINIMAL_SPEED,
     ('cockpit', 'carstatus'): COCKPIT_GAUGES,
+    # Fuel, Fuel to finish, Tire wear and Car health each as one gauge, as in Car status, not a bar (asked
+    # for by the user on 2026-12-09); the ring from the section's own bar (SectionWindow._with_gauge_level).
+    ('cockpit', 'fuel'): COCKPIT_GAUGES,
+    ('cockpit', 'fuelfinish'): COCKPIT_GAUGES,
+    ('cockpit', 'tires'): COCKPIT_GAUGES,
+    ('cockpit', 'health'): COCKPIT_GAUGES,
     ('cockpit', 'speed'): COCKPIT_RING,
     ('cockpit', 'times'): COCKPIT_LAPS,
     ('cockpit', 'lap'): COCKPIT_PROGRESS,

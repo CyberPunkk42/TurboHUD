@@ -1533,6 +1533,48 @@ class DrawnStyleTests(unittest.TestCase):
                 window._resize_text(('bottom',), (*base[:3], base[3] + 40), 0, -60)  # and back, smaller
                 self.assertEqual((window.extra_height, window.height()), (0, base[3]))
 
+    def test_fuel_tires_and_health_are_gauges_in_cockpit(self):
+        # Asked for by the user on 2026-12-09: Fuel, Fuel to finish, Tire wear and Car health as gauges in
+        # Cockpit, as in Car status, not bars; the ring from the section's own bar.
+        from PySide6.QtGui import QColor
+
+        from turbohud.core.hud import GAUGES_LAYOUT, Row, text_box
+        from turbohud.hud.painter import shaded
+
+        for name in ('fuel', 'fuelfinish', 'tires', 'health'):
+            self.assertEqual(styles.layout_of('cockpit', name), GAUGES_LAYOUT)
+            self.assertEqual(styles.layout_of('classic', name), '')  # a bar in the other styles
+        green = QColor(shaded('ahead')) if shaded('ahead').startswith('#') else None
+        for name, text, level in (
+            ('fuel', 'Fuel 42.0%', (0.42, 'ahead')),
+            ('tires', 'Tires 63%  ~9.0 laps', (0.63, 'ahead')),
+            ('health', 'Health 78%', (0.78, 'ahead')),
+        ):
+            with self.subTest(section=name):
+                window = self.window(name, hud='cockpit')
+                window.setGeometry(*text_box(window.laid, (0, 0, 0, 0), 16, window.measure, window.ink))
+                window.show_content([Row(text, 'medium')], None, None, None, None, level)
+                rows = window._with_gauge_level(styles.laid_out_rows(window.rows, GAUGES_LAYOUT))
+                self.assertEqual(rows[0].level, (*level, name))  # its ring from its bar
+                image = self.image(window)
+                lit = sum(
+                    image.pixelColor(x, y).alpha() > 0
+                    for x in range(image.width())
+                    for y in range(image.height())
+                )
+                self.assertGreater(lit, 0)
+                if green is not None:  # the ring drawn in the bar's colour
+                    ring = sum(
+                        image.pixelColor(x, y).rgb() == green.rgb()
+                        for x in range(image.width())
+                        for y in range(image.height())
+                    )
+                    self.assertGreater(ring, 0)
+        placing = self.window('fuel', hud='cockpit')
+        placing.locked = False  # move mode before a race: a full sample ring
+        rows = placing._with_gauge_level(list(placing.laid.samples[0]))
+        self.assertEqual(rows[0].level, (1.0, 'ahead', 'fuel'))
+
 
 @unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
 class StyleListTests(unittest.TestCase):
