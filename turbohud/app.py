@@ -27,6 +27,7 @@ from turbohud.core.hud import (
     default_tint,
     drawing_place,
     first_rows,
+    fitted_rows,
     font_of_box,
     font_scale,
     is_text_section,
@@ -1275,6 +1276,9 @@ def run(args, folder):
         saved = settings.sections.get(name)
         place = (saved.x, saved.y, saved.width, saved.height) if saved else defaults[name]
         window.own_style = saved.style if saved else None  # its HUD style (core.styles); None: global
+        # Height added by hand over its rows (SectionPlace.extra_height). Not `room`: the Standings' window has
+        # that for the columns its box was made for (fit_standings_room).
+        window.extra_height = saved.extra_height if saved else 0
         window.hud_style = settings.hud_style
         # Before its box is fitted: with Mid text a layout may keep its rows as they come (styles.layout_of).
         window.text_centred = saved.text_centred if saved else False
@@ -1348,6 +1352,7 @@ def run(args, folder):
             settings.lap_columns if window is windows.get('laptimes') else None,
             window.own_family if is_text_section(window.section) else None,
             window.own_style,
+            extra_height=getattr(window, 'extra_height', 0),
         )
 
     def all_tinted():
@@ -2072,9 +2077,10 @@ def run(args, folder):
         base = next(section for section in layout if section.name == 'carstatus')
         window.section = replace(car_status_section(base, kinds), spacing=window.section.spacing)
         window.kinds = kinds
-        box = text_box(
+        x, y, width, tall = text_box(
             window.laid, tuple(window.placement()), window.font, window.measure, window.ink, True, False
         )
+        box = (x, y, width, tall + window.extra_height)  # with the room added by hand
         if box != tuple(window.placement()):
             resize_sections({'carstatus': box})
             fitted_by_itself({'carstatus': box})
@@ -2104,6 +2110,7 @@ def run(args, folder):
             True,
             False,
         )[3]
+        tall += window.extra_height  # with the room added by hand
         window.rows_fit = (len(rows), tall, rules)
         if tall != height:
             resize_sections({window.section.name: (x, y, width, tall)})
@@ -2878,10 +2885,18 @@ def run(args, folder):
         if window.own_font == settings.font_size and saved is not None and saved.font is None:
             window.own_font = None  # dragged back to the global size: it follows it again
         fit = getattr(window, 'rows_fit', None)
+        box = tuple(window.placement())
         if fit is not None:
-            # A box fitted to the race's rows keeps the height given by hand until the rows' number changes: it
-            # went back at once (fit_standings_rows took it for a height set elsewhere).
-            window.rows_fit = (fit[0], window.placement()[3], *fit[2:])
+            # A box fitted to the race's rows keeps the height given by hand: it went back at once
+            # (fit_standings_rows took it for a height set elsewhere).
+            window.rows_fit = (fit[0], box[3], *fit[2:])
+        if name in ROW_FITTED or name == 'carstatus':
+            # The height over what its rows need is kept with its place, so every later fit to the rows (a
+            # preset, Undo, a start, another race) adds it again (reported by the user on 2026-12-09).
+            needed = text_box(
+                fitted_rows(window.laid, fit), box, window.font, window.measure, window.ink, True, False
+            )[3]
+            window.extra_height = max(0, box[3] - needed)
         save()
         show_fonts()
         log.info('section %s resized by hand: text size %s', name, window.own_font or 'global')
@@ -3054,6 +3069,7 @@ def run(args, folder):
             window.text_centred = place.text_centred
             window.backdrop = place.tint
             window.own_style = place.style
+            window.extra_height = place.extra_height  # added again by the next fit to the race's rows
             panel.set_style(name, place.style)
             if is_text_section(window.section):
                 window.own_font = place.font

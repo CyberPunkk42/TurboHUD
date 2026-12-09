@@ -89,6 +89,10 @@ class SectionPlace:
     # Its HUD style (turbohud.core.styles, asked for by the user on 2026-12-06): a style's name, None
     # for the global one (Settings.hud_style). Kept with its place, as its font.
     style: str | None = None
+    # Pixels of height added by hand to a box fitted to a race's rows (the Standings, Nearby cars, Car
+    # status), over what its rows need: each fit to the rows keeps them (reported by the user on 2026-12-09:
+    # a preset brought back the rows' height, not theirs).
+    extra_height: int = 0
 
 
 FAMILY_MOST = 100  # the most letters a font family's name has in the settings file
@@ -461,8 +465,19 @@ def _sections(data, tint=False):
             _columns(entry.get('columns')),
             font_family_value(entry.get('family')),
             style_value(entry.get('style')),
+            _extra_height(entry.get('extra_height')),
         )
     return places
+
+
+EXTRA_HEIGHT_MOST = 4000  # the most height added by hand a section keeps, in pixels
+
+
+def _extra_height(value):
+    """Height added by hand from the file (SectionPlace.extra_height), from 0 to EXTRA_HEIGHT_MOST."""
+    if not isinstance(value, int) or isinstance(value, bool):
+        return 0
+    return min(max(value, 0), EXTRA_HEIGHT_MOST)
 
 
 def _narrow_columns(value):
@@ -602,6 +617,7 @@ def _section_data(sections):
             **({'columns': list(place.columns)} if place.columns is not None else {}),
             **({'family': place.family} if place.family is not None else {}),
             **({'style': place.style} if place.style is not None else {}),
+            **({'extra_height': place.extra_height} if place.extra_height else {}),
         }
         for name, place in sections.items()
     }

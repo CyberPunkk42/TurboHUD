@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Added height kept** (`fix/kept-room-on-preset`): make Nearby cars and Car status taller at their bottom edge,
+  save presets 1 and 2, load 3, then 1 and 2 again: the height stays; also after a restart and in a race.
 - **Ungroup by letter, and Undo** (`feature/ungroup-by-letter`, on `fix/match-group-undo`): put sections in groups A
   and B; below the list, Ungroup B takes only B's out (A stays), Undo puts them back. In a race with the Standings,
   Undo goes back step by step (the count in the log falls) and is not taken back by the Standings' refit.
