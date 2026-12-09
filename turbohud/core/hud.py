@@ -2859,6 +2859,14 @@ class LayoutHistory:
         else:
             self.current = self._seen = state
 
+    def amend(self, change):
+        """TurboHUD changed the layout by itself (a box fitted to the rows a race shows): the step Undo is at
+        becomes `change(step)`, with no step of its own. Else an Undo to a box made for other rows was fitted
+        again at once and taken for a new change, and the next Undo came back to it (reported by the user on
+        2026-12-09: Undo went no further)."""
+        self.current = change(self.current)
+        self._seen = change(self._seen)
+
     def can_undo(self, state):
         return bool(self.past) or state != self.current
 

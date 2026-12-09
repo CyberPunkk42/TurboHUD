@@ -2972,7 +2972,7 @@ class MovePanel(QWidget):
     preset_delete_requested = Signal(int)
     preset_renamed = Signal(int, str)  # the preset's number, its name
     auto_preset_changed = Signal(str, int)  # an event mode, the preset loaded as one begins (0: none)
-    match_requested = Signal(str)  # the group
+    ungroup_requested = Signal(str)  # a group's sections out of it (asked for by the user on 2026-12-09)
     ungroup_all_requested = Signal()  # every section out of its group (asked for by the user on 2026-11-20)
     undo_requested = Signal()
     redo_requested = Signal()  # forward again after Undo (asked for by the user on 2026-11-13)
@@ -3369,7 +3369,7 @@ class MovePanel(QWidget):
         inside.addWidget(self._scrolling(self.details_stack, across=False))  # a long tip: it scrolls
         body.addWidget(card, 1)
         column.addLayout(body, 1)
-        column.addLayout(self._matches(sections))
+        column.addLayout(self._ungroups())
         return page
 
     def _detail(self, section):
@@ -3407,7 +3407,7 @@ class MovePanel(QWidget):
         group.currentTextChanged.connect(
             lambda text, name=section.name: self.group_changed.emit(name, '' if text == '-' else text)
         )
-        group.currentTextChanged.connect(lambda _text: self._update_matches())
+        group.currentTextChanged.connect(lambda _text: self._update_ungroups())
         group.currentTextChanged.connect(lambda _text, name=section.name: self._show_badge(name))
         self.groups[section.name] = group
         lines.append(('Group', 'Sections in the same group move together', group))
@@ -3548,30 +3548,28 @@ class MovePanel(QWidget):
         box.setToolTip(tip)
         return box
 
-    def _matches(self, sections):
-        """Below the list: the text sections of a group the same size and width, and Ungroup all."""
-        self.text_sections = [section.name for section in sections if not section.drawing]
-        self.matches = {}
-        matches = QHBoxLayout()
-        matches.setSpacing(4)
-        matches.addWidget(QLabel('Same text size and width, group:'))
+    def _ungroups(self):
+        """Below the list: a button per group that takes its sections out of it, and Ungroup all. They made the
+        group's text one size and width before (Match); the user expected a letter to undo its group
+        (2026-12-09), and a section's own text size is in its options."""
+        self.ungroups = {}
+        row = QHBoxLayout()
+        row.setSpacing(4)
+        row.addWidget(QLabel('Ungroup:'))
         for name in GROUPS:
-            match = QPushButton(name)
-            match.setFixedWidth(PANEL_SMALL_BUTTON)
-            match.setToolTip(
-                f'Give the text sections in group {name} the largest text size among them and one '
-                'width. Save a preset first to be able to go back.'
-            )
-            match.clicked.connect(lambda _checked=False, group=name: self.match_requested.emit(group))
-            matches.addWidget(match)
-            self.matches[name] = match
+            button = QPushButton(name)
+            button.setFixedWidth(PANEL_SMALL_BUTTON)
+            button.setToolTip(f'Take the sections in group {name} out of it (one step for Undo)')
+            button.clicked.connect(lambda _checked=False, group=name: self.ungroup_requested.emit(group))
+            row.addWidget(button)
+            self.ungroups[name] = button
         self.ungroup_all = QPushButton('Ungroup all')
         self.ungroup_all.setToolTip('Take every section out of its group (one step for Undo)')
         self.ungroup_all.clicked.connect(self.ungroup_all_requested)
-        matches.addWidget(self.ungroup_all)
-        matches.addStretch()
-        self._update_matches()
-        return matches
+        row.addWidget(self.ungroup_all)
+        row.addStretch()
+        self._update_ungroups()
+        return row
 
     # The Look page: what goes for every section; the settings window's Look tab joins it (adopt_settings).
 
@@ -3889,7 +3887,7 @@ class MovePanel(QWidget):
             combo.blockSignals(True)
             combo.setCurrentText(text)
             combo.blockSignals(False)
-            self._update_matches()
+            self._update_ungroups()
             self._show_badge(name)
 
     def _show_badge(self, name):
@@ -3898,13 +3896,13 @@ class MovePanel(QWidget):
         self.badges[name].setText(group)
         self.badges[name].setVisible(group != '-')
 
-    def _update_matches(self):
-        """A group's button works from two text sections in it."""
-        if not hasattr(self, 'matches'):  # the options are made before the buttons below them
+    def _update_ungroups(self):
+        """A group's button works while a section is in it; Ungroup all while any is in one."""
+        if not hasattr(self, 'ungroups'):  # the options are made before the buttons below them
             return
-        for group, button in self.matches.items():
-            members = [name for name in self.text_sections if self.groups[name].currentText() == group]
-            button.setEnabled(len(members) >= 2)
+        used = {combo.currentText() for combo in self.groups.values()}
+        for group, button in self.ungroups.items():
+            button.setEnabled(group in used)
         self.ungroup_all.setEnabled(any(combo.currentText() != '-' for combo in self.groups.values()))
 
     def set_tint(self, name, tint):

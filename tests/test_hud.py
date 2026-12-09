@@ -978,6 +978,19 @@ class LayoutHistoryTests(unittest.TestCase):
         self.assertEqual(history.undo('moving'), 'start')
         self.assertFalse(history.can_undo('start'))
 
+    def test_a_box_fitted_by_turbohud_after_undo_does_not_bring_it_back(self):
+        # Reported by the user on 2026-12-09: after Match, each Undo was taken back at once by the Standings'
+        # box fitted again to its rows, which counted as a new change, and Undo went no further.
+        history = hud.LayoutHistory('start')
+        history.record('matched')
+        self.assertEqual(history.undo('matched'), 'start')
+        history.amend(str.upper)  # its box fitted to its rows again, by TurboHUD
+        for now in (0.2, 0.4, 2.0):  # and seen there, standing still
+            history.look('START', now)
+        self.assertEqual(history.past, [])  # no new step
+        self.assertFalse(history.can_undo('START'))
+        self.assertEqual(history.redo('START'), 'matched')  # Redo still there
+
     def test_a_button_right_after_a_drag_is_a_step_of_its_own(self):
         history = hud.LayoutHistory('start')
         history.look('dragged', 0.2)

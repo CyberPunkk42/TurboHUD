@@ -6,6 +6,24 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: The letters below the Sections list ungroup their group (`feature/ungroup-by-letter`, asked for by
+  the user: they expected A to take group A apart). The row reads **Ungroup:** A to G, then Ungroup all; a letter
+  is greyed out while its group is empty, and each press is one step for Undo. Match (Same text size and width),
+  which these letters did before, is gone with its code (`hud.matched_boxes`, `hud.takes_width`): a section's own
+  text size stays in its options. The Undo fix of `fix/match-group-undo` stays. Guides updated. Checked: panel
+  tests for the letters, all tests pass; not yet tried in the app.
+- 2026-12-09: Match (Same text size and width, group A to G) and Undo fixed (`fix/match-group-undo`, reported by
+  the user from Windows: pressed again and again, one section went off to the side, and Undo did not take it
+  back). Two causes, seen in their log. A banner drawn as one graphic keeps its box round its middle; Match
+  gave it the group's widest width, the next press centred it again in that width, and so on (50 px a press in
+  a test with the old rule). Now Match gives one width only to the sections that take one (`hud.takes_width`;
+  `hud.matched_boxes`), and pressing again changes nothing. And the Standings, refitted to their rows the
+  moment after (the group held them), counted as a new change after every Match and every Undo, so each Undo
+  was taken back at once ("undone; 163 more to go back" again and again): a box TurboHUD fits by itself to a
+  race's rows (Standings, Nearby cars, Car status, the Standings' room) now amends the step Undo is at
+  (`LayoutHistory.amend`) instead of adding one. The text size is still the group's largest (a group with the
+  Standings and a 37 px clock makes the Standings 37 px). The tooltip and the User Guide say Undo goes back.
+  Checked: tests for both, all tests pass; not yet tried in the app.
 - 2026-12-09: A group's letter no longer cut off in the Sections list (`fix/group-badge-in-list`, reported by the
   user with a picture from Windows): the list was 230 px wide whatever the fonts, and Windows draws the names a
   few pixels wider than the room left, so the letter went under the scroll bar. The list now measures its rows

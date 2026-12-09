@@ -2038,8 +2038,27 @@ def run(args, folder):
         if window is None:
             return
         with_columns(window)
-        resize_sections({'laptimes': fitted(window, keep_width=False)})
+        box = fitted(window, keep_width=False)
+        resize_sections({'laptimes': box})
         window.update()
+        return box
+
+    def fitted_by_itself(boxes):
+        """Sections TurboHUD has just fitted by itself to what a race shows (resize_sections; {name: box}):
+        the step Undo is at takes their sizes (LayoutHistory.amend), so going back is not undone by the fit.
+        Inside a change of the player's (undoable) the fit is part of that change."""
+        if history is None or acting:
+            return
+
+        def change(state):
+            sections, *rest = state
+            sized = dict(sections)
+            for name, (_x, _y, width, height) in boxes.items():
+                if name in sized:
+                    sized[name] = replace(sized[name], width=width, height=height)
+            return (sized, *rest)
+
+        history.amend(change)
 
     def fit_car_status(rows):
         """The Car status box as tall as the rows the race shows (hud.car_status_section): an event without
@@ -2058,6 +2077,7 @@ def run(args, folder):
         )
         if box != tuple(window.placement()):
             resize_sections({'carstatus': box})
+            fitted_by_itself({'carstatus': box})
             log.info('car status: its box made for %s', ', '.join(kinds))
 
     def fit_standings_rows(window, rows):
@@ -2087,6 +2107,7 @@ def run(args, folder):
         window.rows_fit = (len(rows), tall, rules)
         if tall != height:
             resize_sections({window.section.name: (x, y, width, tall)})
+            fitted_by_itself({window.section.name: (x, y, width, tall)})
             log.info('%s: its box made for %d rows', ROW_FITTED[window.section.name], len(rows))
 
     def fit_standings_room(facts, made_up=False):
@@ -2100,7 +2121,7 @@ def run(args, folder):
         used = standings_room.used(standings_columns(settings), settings.clan_tags)
         if getattr(window, 'room', None) == used:
             return
-        refit_standings()
+        fitted_by_itself({'laptimes': refit_standings()})
         log.info('standings: room for %s', ', '.join(sorted(used)) or 'no clan tag nor overall place')
 
     def set_classes(shown):
@@ -2280,6 +2301,7 @@ def run(args, folder):
     group_moving = False  # a group followed a drag at the last look
 
     history = None  # made once the panel is there
+    acting = 0  # an Undo step being made (undoable): what TurboHUD fits meanwhile belongs to it
 
     def layout_state():
         """The sections as they are now and the presets: what Undo goes back through."""
@@ -2302,8 +2324,13 @@ def run(args, folder):
         after counts as a step of its own."""
 
         def run(*arguments):
+            nonlocal acting
             history.record(layout_state())
-            action(*arguments)
+            acting += 1
+            try:
+                action(*arguments)
+            finally:
+                acting -= 1
             state = layout_state()
             history.record(state)
             show_history(state)
@@ -2317,16 +2344,27 @@ def run(args, folder):
         save()
         log.info('section %s in group %s', name, group or '(none)')
 
-    @undoable
-    def ungroup_all():
-        """Every section out of its group (the panel's Ungroup all; asked for by the user on 2026-11-20)."""
-        grouped = [name for name, window in windows.items() if window.group]
-        for name in grouped:
+    def take_out_of_groups(names):
+        for name in names:
             windows[name].group = ''
             panel.set_group(name, '')
         mover.known.clear()  # start comparing afresh
         save()
+
+    @undoable
+    def ungroup_all():
+        """Every section out of its group (the panel's Ungroup all; asked for by the user on 2026-11-20)."""
+        grouped = [name for name, window in windows.items() if window.group]
+        take_out_of_groups(grouped)
         log.info('ungrouped: %s', ', '.join(grouped) or 'none were grouped')
+
+    @undoable
+    def ungroup(group):
+        """The sections of one group out of it (the panel's letters below the list; asked for by the user on
+        2026-12-09)."""
+        members = [name for name, window in windows.items() if window.group == group]
+        take_out_of_groups(members)
+        log.info('group %s ungrouped: %s', group, ', '.join(members) or 'none was in it')
 
     # Move mode on Wayland: Qt does not know where the sections are, so their place labels follow
     # what the desktop says at each look (on Windows and the Mac each window shows its own as it moves).
@@ -2580,28 +2618,6 @@ def run(args, folder):
         for window in windows.values():
             window.set_wanted(wanted)
         log.info('every section %s', 'shown' if wanted else 'hidden')
-
-    @undoable
-    def match_group(group):
-        """The group's text sections get the same text size and width (the panel's Match).
-        The settings take these places, not what the desktop says yet (see load_preset)."""
-        members = [w for w in windows.values() if w.group == group and is_text_section(w.section)]
-        if len(members) < 2:
-            return
-        font = max(window.font for window in members)
-        for window in members:
-            window.own_font = None if font == settings.font_size else font
-            window.font = font
-        boxes = {
-            window.section.name: text_box(
-                window.laid, tuple(window.placement()), font, window.measure, window.ink, keep_width=False
-            )
-            for window in members
-        }
-        widest = max(box[2] for box in boxes.values())
-        resize_sections({name: (x, y, widest, height) for name, (x, y, _w, height) in boxes.items()})
-        show_fonts()
-        log.info('group %s: text size %d px, one width', group, font)
 
     def resize_sections(boxes):
         """Put sections in `boxes` {name: (x, y, width, height)}, resized by TurboHUD (Match,
@@ -3569,7 +3585,7 @@ def run(args, folder):
     panel.auto_preset_changed.connect(set_auto_preset)
     panel.preset_load_requested.connect(load_preset_by_hand)
     panel.preset_delete_requested.connect(delete_preset)
-    panel.match_requested.connect(match_group)
+    panel.ungroup_requested.connect(ungroup)
     panel.font_size_changed.connect(set_own_font)
     panel.global_font_changed.connect(set_global_font)
     panel.all_global_requested.connect(all_global)

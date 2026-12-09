@@ -115,6 +115,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Ungroup by letter, and Undo** (`feature/ungroup-by-letter`, on `fix/match-group-undo`): put sections in groups A
+  and B; below the list, Ungroup B takes only B's out (A stays), Undo puts them back. In a race with the Standings,
+  Undo goes back step by step (the count in the log falls) and is not taken back by the Standings' refit.
 - **A group's letter in the Sections list** (`fix/group-badge-in-list`): on Windows, put a section in a group (A to G):
   its letter shows whole at the right of its name, clear of the list's scroll bar.
 - **Cockpit from the user's ideas** (`feature/cockpit-ideas`): set the Global style to Cockpit and drive a race, a

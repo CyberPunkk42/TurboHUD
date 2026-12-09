@@ -596,10 +596,10 @@ under them, in the theme's accent colour, the preset the layout is in now (see *
     (the Look page). The list has **System font**, the fonts TurboHUD comes with and your own fonts
     (section 6); a font whose file is gone shows as "(missing)", and the section is drawn in the
     system font until it comes back. Its box is fitted to the font at once.
-- **Same text size and width, group:** **A** to **G** gives that group's text
-  sections the largest text size among them and one width (save a preset first to be able
-  to go back). **Ungroup all** at the end of the row takes every section out of its group at
-  once (one step for **Undo**); it is greyed out while no section is in a group.
+- **Ungroup:** **A** to **G** takes the sections of that group out of it (one step for **Undo**);
+  a letter is greyed out while no section is in its group. **Ungroup all** at the end of the row
+  takes every section out of its group at once (one step for **Undo**); it is greyed out while no
+  section is in a group.
 
 **Look** holds what goes for every section, then the colours, sizes and options of section 6's Look:
 - **Global style**: the HUD style of every section whose **Style** is global. **All global** beside
@@ -646,7 +646,7 @@ keep the change). **Preset: none**: the layout is in none of them.
 
 **The bar at the bottom**
 - **Undo** goes back one change to the layout at a time (moving, sizing, showing, groups,
-  centring, matching, fonts, styles, presets); a drag or a run of nudges is one change. **Redo** goes
+  centring, fonts, styles, presets); a drag or a run of nudges is one change. **Redo** goes
   forward again. Colours and options are not in it, and it starts afresh at each start.
 - **Relearn map**: the same as **Relearn this track's map** in the icon's menu.
 - **Quit TurboHUD** quits. **Lock HUD** ends move mode.
