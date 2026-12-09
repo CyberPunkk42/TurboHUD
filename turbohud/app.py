@@ -1464,6 +1464,14 @@ def run(args, folder):
         save()
         log.info('menu theme: %s', key)
 
+    def keep_panel_size(width, height):
+        """The size the window's corner grip was dragged to, kept for the next start (asked for by the user on
+        2026-12-09)."""
+        nonlocal settings
+        settings = replace(settings, panel_size=(width, height))
+        write_settings()
+        log.info('panel size: %dx%d', width, height)
+
     def set_mph(mph):
         nonlocal settings
         settings = replace(settings, speed_unit='mph' if mph else 'kmh')
@@ -3532,11 +3540,13 @@ def run(args, folder):
         settings.preset_names,
         settings.auto_presets,
         settings.menu_theme,
+        settings.panel_size,
     )
     show_current_preset()
     make_settings()
     panel.preset_save_requested.connect(save_preset)
     panel.menu_theme_changed.connect(set_menu_theme)
+    panel.size_kept.connect(keep_panel_size)
     panel.preset_renamed.connect(rename_preset)
     panel.auto_preset_changed.connect(set_auto_preset)
     panel.preset_load_requested.connect(load_preset_by_hand)

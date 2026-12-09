@@ -311,6 +311,7 @@ PANEL_FONT_FILES = ('Rajdhani-Bold.ttf', 'Orbitron-VariableFont_wght.ttf')
 PANEL_FONTS_PATH = Path(__file__).resolve().parents[2] / 'assets' / 'fonts'
 PANEL_BAR_HEIGHT = (52, 56)  # the title bar's and the bottom bar's
 PANEL_PAGE_MARGINS = (24, 20, 24, 20)  # round the open page
+PANEL_SIZE_SETTLE_MS = 500  # a size dragged by the grip is kept for the next start once it has held this long
 # The window fits the screen it opens on (reported on 2026-11-13: 991 px tall on the Mac, more than a
 # small Mac laptop's screen): it keeps this much room above and below, never shorter than
 # PANEL_LEAST_HEIGHT; its pages scroll where they do not fit.
@@ -2795,6 +2796,7 @@ class MovePanel(QWidget):
     global_style_changed = Signal(str)
     all_global_style_requested = Signal()  # every section in the global style
     menu_theme_changed = Signal(str)  # the window's colour theme (core.menu_themes), picked on its Theme page
+    size_kept = Signal(int, int)  # the size its corner grip was dragged to, once the drag has settled
 
     focusable = True  # it takes clicks on its tick boxes and buttons
 
@@ -2809,6 +2811,7 @@ class MovePanel(QWidget):
         preset_names=None,
         auto_presets=None,
         menu_theme=DEFAULT_MENU_THEME,
+        size=None,
     ):
         super().__init__(None, window_flags())
         self.native = native
@@ -2830,7 +2833,11 @@ class MovePanel(QWidget):
         self.styles = {}  # section name -> its style list
         self._fonts = ({}, '')  # the fonts offered and the global one (set_fonts)
         self.pages = {}  # a page's key -> its widget in the stack
-        self.sized_by_hand = None  # the size its corner grip was dragged to (fit_height keeps it)
+        self.sized_by_hand = tuple(size) if size else None  # dragged by its corner grip (fit_height keeps it)
+        self._keep_size = QTimer(self)  # size_kept once a drag has settled, not at each step of it
+        self._keep_size.setSingleShot(True)
+        self._keep_size.setInterval(PANEL_SIZE_SETTLE_MS)
+        self._keep_size.timeout.connect(lambda: self.size_kept.emit(*self.sized_by_hand))
         self._fitting = False  # fit_height is sizing it, not the player
         self._room = (None, None)  # the screen room fit_height last had
         self._gripping = False  # its corner grip held (eventFilter)
@@ -3537,6 +3544,7 @@ class MovePanel(QWidget):
         kept, only made smaller where the screen is. Never narrower than it opens (the user, 2026-12-08: how its
         rows would fold is not known), but on a screen too narrow for it."""
         self._room = (available, available_width)
+        self._gripping = False  # TurboHUD sizes it now; the grip's drag is over
         least = self.wanted_width()
         if self.sized_by_hand is not None:
             width, height = self.sized_by_hand
@@ -3562,17 +3570,13 @@ class MovePanel(QWidget):
         QTimer.singleShot(0, lambda: QTimer.singleShot(0, lambda: self.fit_height(*self._room)))
 
     def eventFilter(self, watched, event):
-        # The player holds its corner grip: a size from now on is theirs (resizeEvent).
-        if watched is getattr(self, 'grip', None):
-            if event.type() == QEvent.MouseButtonPress:
-                self._gripping = True
-            elif event.type() == QEvent.MouseButtonRelease:
-                self._gripping = False
+        # The player takes its corner grip: the sizes from now until TurboHUD fits it again (fit_height) or the
+        # window is clicked elsewhere are theirs (resizeEvent). Not only until the grip is let go: on Windows the
+        # system drags it, and its last sizes can come after the release (reported by the user on 2026-12-09: the
+        # height they gave it was not kept).
+        if watched is getattr(self, 'grip', None) and event.type() == QEvent.MouseButtonPress:
+            self._gripping = True
         return super().eventFilter(watched, event)
-
-    def mouseReleaseEvent(self, event):
-        self._gripping = False  # a system resize took the grip's release (Windows)
-        super().mouseReleaseEvent(event)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -3580,6 +3584,7 @@ class MovePanel(QWidget):
         # 2026-12-09: Windows made it taller once shown, and it kept that height).
         if not self._fitting and self.isVisible() and self._gripping:
             self.sized_by_hand = (self.width(), self.height())
+            self._keep_size.start()
 
     def rows_scroll(self):
         """Whether the list of sections scrolls (the window is too short for it all)."""
@@ -3718,6 +3723,7 @@ class MovePanel(QWidget):
             self.relearn.setEnabled(available)
 
     def mousePressEvent(self, event):
+        self._gripping = False  # clicked elsewhere than its grip
         # Dragged by its background, out of the way of a section if need be.
         if event.button() == Qt.LeftButton and self.windowHandle() is not None:
             self.windowHandle().startSystemMove()

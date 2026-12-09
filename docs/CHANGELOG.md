@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: The window keeps the size its corner grip was dragged to, also the next time TurboHUD starts
+  (`fix/panel-size`; reported by the user: the height they gave it was not kept). Saved once a drag has settled
+  (`Settings.panel_size`); a size is the player's from a press on the grip until TurboHUD fits the window again or
+  it is clicked elsewhere, as on Windows the system drags it and its last sizes can come after the release. Tests:
+  the setting's round trip and broken values, a size after the release kept and saved, the window opening at the
+  kept size; full suite and Ruff pass; the real window on Windows opened at a kept size, moved and opened again.
+  The grip dragged by hand not yet tried.
+
 - 2026-12-09: Each global HUD style keeps its own layout (`feature/style-layouts`; reported by the user: changing
   the style kept Broadcast's places and sizes for Classic, whose sections differ). Choosing another **Global style**
   keeps the layout left as that style's (`Settings.style_layouts`, saved in the settings file; `style_switch`) and

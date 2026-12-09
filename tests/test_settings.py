@@ -509,6 +509,24 @@ class CurrentPresetTests(unittest.TestCase):
         self.assertEqual(s.preset_shown((2, True), {}), 'Preset: 2 (changed)')
 
 
+class PanelSizeTests(unittest.TestCase):
+    # Asked for by the user on 2026-12-09: the window's size dragged by hand kept for the next start.
+    def test_it_round_trips_and_starts_unset(self):
+        path = Path(tempfile.mkdtemp()) / 's.json'
+        s.save_settings(path, s.Settings(panel_size=(900, 540)))
+        self.assertEqual(s.load_settings(path).panel_size, (900, 540))
+        self.assertIsNone(s.Settings().panel_size)
+        s.save_settings(path, s.Settings())
+        self.assertIsNone(s.load_settings(path).panel_size)
+
+    def test_a_broken_size_is_left_out(self):
+        path = Path(tempfile.mkdtemp()) / 's.json'
+        for broken in ([900], [900, 'tall'], [0, 500], [900, True], 'big', [900, 99999]):
+            with self.subTest(broken=broken):
+                path.write_text(json.dumps({'panel_size': broken}))
+                self.assertIsNone(s.load_settings(path).panel_size)
+
+
 class StyleLayoutTests(unittest.TestCase):
     # Asked for by the user on 2026-12-09: each HUD style keeps its own layout.
     BROADCAST: ClassVar[dict] = {
