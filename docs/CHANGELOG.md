@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: Nearby cars puts the leader of your class on top in a multi-class race (`feature/nearby-class-leader`,
+  asked for by the user): `race.class_leader`, the first in race order of the local car's class (car_classes); the
+  race's leader as before without classes or when your class is not known, and no row on top while you lead your
+  class (as when you lead the race). Checked: a test in `tests/test_relative.py` (class leader, no classes, leading
+  your class); all tests pass. Not tried in a multi-class race.
 - 2026-12-09: Cockpit Standings: tire rings and the green flag (`feature/cockpit-standings-rings-green-flag`, asked
   for by the user): a tire is its letter in a ring of its colour as in Broadcast, in the Standings and Nearby cars,
   Cockpit's dots gone (`painter.draw_tyre`, `TYRE_DOT` removed); the head bar's GREEN FLAG box only once the lights are out: the race

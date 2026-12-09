@@ -131,6 +131,25 @@ class RelativeTests(unittest.TestCase):
         plain = race.players_rows([me, lmp, gt], clan_tags=True, clock=self.CLOCK)
         self.assertEqual({row.tag for row in plain if row.text}, {'GT3', 'LMP'})  # no classes: clan tags
 
+    def test_the_leader_of_my_class_on_top(self):
+        # Asked for by the user on 2026-12-09: in a multi-class race the leader of my class, not the race's.
+        lmp = car('Proto', 40_000, 8, tag='LMP', start=-8000)  # the race's leader, 8 s up the road
+        top = car('Gtlead', 40_000, 8, tag='GT3', start=-6000)  # my class's leader
+        near = car('Near', 40_000, 8, tag='LMP', start=-300)
+        me = car('Me', 40_000, 8, local=True, tag='GT3')
+        back = car('Back', 40_000, 8, tag='GT3', start=300)
+        order = [lmp, top, near, me, back]
+        tags = ('LMP', 'GT3')
+        rows = race.players_rows(order, order, self.CLOCK, class_tags=tags, short=True)
+        self.assertEqual(self.names(rows), ['Gtlead', 'Near', 'Me', 'Back'])
+        self.assertEqual(rows[0].text, '2. Gtlead')  # its place in the race kept, its class place in the tag
+        self.assertEqual(rows[0].tag, 'GT3 P1')
+        plain = race.players_rows(order, order, self.CLOCK, short=True)  # no classes: the race's leader
+        self.assertEqual(self.names(plain)[0], 'Proto')
+        first = [lmp, me, top, near, back]  # I lead my class: no car on top, the race's leader not put there
+        leading = race.players_rows(first, first, self.CLOCK, class_tags=tags, short=True)
+        self.assertEqual(self.names(leading), ['', 'Near', 'Me', 'Back'])
+
     def test_a_spectator_keeps_the_race_order(self):
         others = [car('P1', 40_000, 8), car('P2', 40_000, 8, start=1000)]
         rows = race.players_rows(others, watching=True)

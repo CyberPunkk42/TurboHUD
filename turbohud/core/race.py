@@ -4310,8 +4310,8 @@ def players_rows(
     retired=frozenset(),
     short=False,
 ):
-    """The player list. Racing (asked for by the user on 2026-11-12): the race's leader on top,
-    with the race gap (empty where the leader is the local car or is shown below), then the
+    """The player list. Racing (asked for by the user on 2026-11-12): the race's leader on top (in a multi-class
+    race the leader of the local car's class, class_leader: asked for by the user on 2026-12-09), with the race gap (empty where the leader is the local car or is shown below), then the
     cars around the local one on the track (relative_players), it always in the same row, each with its race
     position, flag, name (in LAPPING_COLOR or LAPPED_COLOR a lap or more apart in the race),
     PIT, its class and place in it in the class's colour (a multi-class race; else its clan
@@ -4333,7 +4333,7 @@ def players_rows(
     near = 1 if short else RELATIVE_AHEAD
     ahead, behind = relative_players(players, me, order, clock, gates, near, 1 if short else RELATIVE_BEHIND)
     most = len(order)
-    leader = order[0] if order else None
+    leader = class_leader(order, classes, me)
     listed = {id(p) for p, _found in (*ahead, *behind)} | {id(me)}
     top = []
     if leader is not None and id(leader) not in listed:
@@ -4368,6 +4368,16 @@ def players_rows(
             )
         )
     return rows
+
+
+def class_leader(order, classes, me):
+    """The car Nearby cars puts on top: the first in race `order` of `me`'s class in a multi-class race (`classes`,
+    car_classes), else the race's leader; None without cars. A car whose class is not known (OTHER_CLASS) gets
+    the race's leader."""
+    mine = classes.get(id(me))
+    if mine is not None and mine != OTHER_CLASS:
+        return next((p for p in order if classes.get(id(p)) == mine), None)
+    return order[0] if order else None
 
 
 def _short_name(name, tail):

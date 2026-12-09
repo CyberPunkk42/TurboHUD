@@ -372,7 +372,7 @@ only to the games it starts. On the Mac the bars always move in TSU's steps.
 ### Race
 
 **Nearby cars**
-The race leader on top, then the car ahead of you and the car behind you on the track, with
+The race leader on top (in a race of several classes, the leader of your class; none when that is you), then the car ahead of you and the car behind you on the track, with
 you always in the same row, whatever lap each car is on. With **Nearby cars: only the leader
 and the cars next to you** turned off (the icon's Options menu, or the settings), it
 shows the 3 cars ahead and the 3 behind instead, and its box grows to their rows. Either way the box is
