@@ -572,8 +572,8 @@ from its name while they show, and no name ever runs into the next column.
   screen opening or closing) show no label.
 
 **The panel.** One window holds everything: a bar along the top with TurboHUD's name, **MOVE MODE** and
-how to move a section; a list of **pages** at its left (**Sections**, **Look**, **Theme**, **Colours**,
-**Section options**, **Race** and **Layouts**), the open one beside it under its name; and a bar at the
+how to move a section; a list of **pages** at its left (**Sections**, **Section options**, **Look**, **Colours**,
+**Race**, **Layouts** and **Theme**), the open one beside it under its name; and a bar at the
 bottom that is always there. Click a page's name to open it. Below the list, **Car classes** shows
 every car class a clan tag can name, in its colour, and **About** shows TurboHUD's name and version;
 under them, in the theme's accent colour, the preset the layout is in now (see **The preset in use** below).

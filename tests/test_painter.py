@@ -1737,7 +1737,7 @@ class MovePanelPresetTests(unittest.TestCase):
 
     def test_its_pages_and_the_one_shown(self):
         panel = self.panel()
-        self.assertEqual(list(panel.nav), ['sections', 'look', 'theme', 'layouts'])
+        self.assertEqual(list(panel.nav), ['sections', 'look', 'layouts', 'theme'])
         self.assertEqual(panel.current_page(), 'sections')
         panel.nav['look'].click()
         self.assertEqual(panel.current_page(), 'look')
@@ -2056,7 +2056,7 @@ class MovePanelPresetTests(unittest.TestCase):
         self.addCleanup(window.close)
         panel.adopt_settings(window)
         self.assertEqual(
-            list(panel.nav), ['sections', 'look', 'theme', 'colours', 'options', 'race', 'layouts']
+            list(panel.nav), ['sections', 'options', 'look', 'colours', 'race', 'layouts', 'theme']
         )
         self.assertEqual(panel.nav['options'].text(), 'Section options')
         self.assertEqual(window.tabs.count(), 0)  # every tab taken in
