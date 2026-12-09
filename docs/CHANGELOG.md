@@ -6,6 +6,17 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: Every section wider at its side edges, its content in the middle (`feature/wider-sections-centred`,
+  asked for by the user): before, the content stayed at the left (bars and columns stretched), and the
+  Standings, banners, cards and gauges could not be widened at all. The width added by hand is kept like the
+  height (`Section.extra_width`, `SectionPlace.extra_width`, `text_box` adds it to every fit); the content is
+  drawn at its own width moved right by half of it (`SectionWindow.draw`: `width()` and `rect()` give the
+  content's width meanwhile), and the move-mode frame, the tint, a style's panel and Broadcast's row marks
+  fill the whole box (`_whole_box`). A box already wider (no width added by hand) is drawn as before until
+  a side edge is dragged. Checked: rendered in Classic, Broadcast and Cockpit; tests (the same content 20 px
+  to the right, kept by every fit, back smaller, the left edge, the panel filling the box, saved in
+  settings, presets and layout files); in a copy of the app run off-screen Nearby cars and Car status stay
+  wider through the race-row fits and are saved; all tests pass.
 - 2026-12-09: A tint strength for each section (`feature/section-tint-strength`, asked for by the user): a box
   beside each section's **Tint** on its card, **global** (the Look page's slider) or 0 to 100 %. Kept as
   `SectionPlace.tint_strength` (None: global, not written), so presets and layout files keep it; Undo takes

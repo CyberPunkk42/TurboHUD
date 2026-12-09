@@ -683,6 +683,21 @@ class RoomTests(unittest.TestCase):
         self.assertEqual(loaded.sections['carstatus'].extra_height, 0)
         self.assertEqual(loaded.presets[1]['players'].extra_height, 32)
 
+    def test_the_width_added_is_kept_too(self):
+        from turbohud.core import presets
+
+        path = self.folder / 'settings.json'
+        wide = s.SectionPlace(0, 0, 500, 195, extra_width=60)
+        s.save_settings(path, s.Settings(sections={'players': wide}, presets={1: {'players': wide}}))
+        loaded = s.load_settings(path)
+        self.assertEqual(loaded.sections['players'].extra_width, 60)
+        self.assertEqual(loaded.presets[1]['players'].extra_width, 60)
+        layout = self.folder / 'layout.json'
+        presets.save_file(layout, {'players': wide}, (1920, 1080), 16)
+        self.assertEqual(presets.load_file(layout)[1]['players'].extra_width, 60)
+        s.save_settings(path, s.Settings(sections={'players': s.SectionPlace(0, 0, 500, 195)}))
+        self.assertNotIn('extra_width', json.loads(path.read_text(encoding='utf-8'))['sections']['players'])
+
     def test_a_layout_file_keeps_the_extra_height(self):
         from turbohud.core import presets
 

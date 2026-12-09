@@ -96,6 +96,9 @@ class SectionPlace:
     # Its own tint strength, 0 to 100 (asked for by the user on 2026-12-09: the tint's strength for each
     # section); None: the one on the Look page (Settings.tint_strength). Its tint and its style's panel.
     tint_strength: int | None = None
+    # Pixels of width added by hand at its left or right edge, over what its content needs, its content in the
+    # middle (asked for by the user on 2026-12-09): each fit of its box keeps them.
+    extra_width: int = 0
 
 
 FAMILY_MOST = 100  # the most letters a font family's name has in the settings file
@@ -498,6 +501,7 @@ def _sections(data, tint=False):
             style_value(entry.get('style')),
             _extra_height(entry.get('extra_height')),
             own_tint_value(entry.get('tint_strength')),
+            extra_width=_extra_height(entry.get('extra_width')),
         )
     return places
 
@@ -667,6 +671,7 @@ def _section_data(sections):
             **({'style': place.style} if place.style is not None else {}),
             **({'extra_height': place.extra_height} if place.extra_height else {}),
             **({'tint_strength': place.tint_strength} if place.tint_strength is not None else {}),
+            **({'extra_width': place.extra_width} if place.extra_width else {}),
         }
         for name, place in sections.items()
     }

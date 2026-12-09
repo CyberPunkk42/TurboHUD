@@ -1291,6 +1291,7 @@ def run(args, folder):
         # that for the columns its box was made for (fit_standings_room).
         window.extra_height = saved.extra_height if saved else 0
         window.tint_level = saved.tint_strength if saved else None  # its own tint strength; None: global
+        window.extra_width = saved.extra_width if saved else 0  # and width, its content in the middle
         window.hud_style = settings.hud_style
         # Before its box is fitted: with Mid text a layout may keep its rows as they come (styles.layout_of).
         window.text_centred = saved.text_centred if saved else False
@@ -1369,6 +1370,7 @@ def run(args, folder):
             window.own_style,
             extra_height=getattr(window, 'extra_height', 0),
             tint_strength=window.tint_level,
+            extra_width=getattr(window, 'extra_width', 0),
         )
 
     def all_tinted():
@@ -2992,10 +2994,11 @@ def run(args, folder):
         save()
         show_fonts()
         log.info(
-            'section %s resized by hand: text size %s, %d px added',
+            'section %s resized by hand: text size %s, %d px added in height, %d in width',
             name,
             window.own_font or 'global',
             window.extra_height,
+            window.extra_width,
         )
 
     def keep_text_boxes(found, now):
@@ -3168,6 +3171,7 @@ def run(args, folder):
             window.own_style = place.style
             window.extra_height = place.extra_height  # added again by the next fit to the race's rows
             window.tint_level = place.tint_strength
+            window.extra_width = place.extra_width
             panel.set_style(name, place.style)
             if is_text_section(window.section):
                 window.own_font = place.font

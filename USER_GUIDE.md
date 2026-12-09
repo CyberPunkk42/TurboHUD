@@ -553,11 +553,13 @@ from its name while they show, and no name ever runs into the next column.
   (the top or bottom edge height, a side width). A box is never smaller than its text needs at its
   size: an edge dragged further in springs back. Every section can be made taller at its top or
   bottom edge, its content in the middle of it: also the banners, Cockpit's cards and its gauges,
-  which keep their own size, drawn in the middle of the taller box. The height you add stays when
-  a section fits itself again (a text size, a race's rows in the standings, Nearby cars and Car
-  status), and is saved with presets and layouts. The standings are always exactly as wide as their
-  columns; a banner or a card exactly as wide as itself. Rest the pointer on a section to see its
-  name and what it shows.
+  which keep their own size, drawn in the middle of the taller box. In the same way every section
+  can be made wider at its left or right edge, its content kept at its own width in the middle: also
+  the standings, the banners, the cards and the gauges. The tint and a style's panel fill the whole
+  box. The height and width you add stay when a section fits itself again (a text size, a race's
+  rows in the standings, Nearby cars and Car status), and are saved with presets and layouts.
+  A box made wider before this showed its content at the left; drag one of its side edges once and
+  its content goes to the middle. Rest the pointer on a section to see its name and what it shows.
 - **Where it is**: while you move, size or nudge a section, and when you click it, a small
   label just above it shows its place and size, for example **X 1580  Y 1110  506×270**:
   X and Y count in pixels from the top-left corner of the screen it is on, then its width ×
