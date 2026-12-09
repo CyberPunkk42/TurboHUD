@@ -1838,9 +1838,8 @@ class CockpitRestTests(unittest.TestCase):
         ]
         (one,) = styles.banner_rows(battle)
         self.assertEqual(
-            (one.text, one.tail, one.tail_color),
-            ('BATTLE FOR P2    Ada Example  vs  Bo Sample', '   POSSIBLE OVERTAKE', '#ffc61a'),
-        )
+            (one.text, one.tail), ('BATTLE FOR P2    Ada Example  vs  Bo Sample', '')
+        )  # no Possible Overtake (the user, 2026-12-09)
         (watched,) = styles.banner_rows(
             [Row('Watching', 'title', '#ffc61a'), Row('P6  Ada Example', 'title')]
         )

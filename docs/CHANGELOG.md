@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: The Cockpit Battle banner without Possible Overtake (`fix/cockpit-battle-subtitle`, asked for by the
+  user): BATTLE FOR P2 on its box and the two drivers only (`styles.banner_rows` leaves out the rows between the
+  title and the drivers); the other styles keep it. Checked: rendered, its test updated, all tests pass.
 - 2026-12-09: The Cockpit style from the user's ideas (`feature/cockpit-ideas`; pictures of another racing game's
   HUD, its look matched, nothing of its name or branding). Six parts: the **Delta bar** as three pills (the last
   lap with its number in yellow, its time and its gap to the best in red, else the running lap; the dotted bar

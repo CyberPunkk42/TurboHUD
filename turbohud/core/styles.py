@@ -557,8 +557,8 @@ def _title_row(row):
 def banner_rows(rows):
     """A banner's rows as one with its title first (COCKPIT_BANNER, title_of finds it): 'New Race Leader  -  Name'
     -> 'NEW RACE LEADER    Name'; on several rows the first is the title and the last follows it, those between
-    after them in their colour ('Battle for P2', 'Possible Overtake', 'A  vs  B' -> 'BATTLE FOR P2    A  vs  B'
-    and 'POSSIBLE OVERTAKE' after it)."""
+    left out ('Battle for P2', 'Possible Overtake', 'A  vs  B' -> 'BATTLE FOR P2    A  vs  B': the user, 2026-12-09,
+    the title says it is a battle)."""
     if len(rows) == 1:
         title, dash, name = rows[0].text.partition('  -  ')
         return (
@@ -568,14 +568,11 @@ def banner_rows(rows):
         )
     if not rows:
         return []
-    first, last, between = rows[0], rows[-1], rows[1:-1]
-    tail = ''.join(f'   {row.text.upper()}' for row in between) + last.tail
+    first, last = rows[0], rows[-1]
     return [
         replace(
             last,
             text=f'{first.text.upper()}{TITLE_GAP}{last.text}',
-            tail=tail,
-            tail_color=between[0].color if between else last.tail_color,
             centred=False,
         )
     ]
