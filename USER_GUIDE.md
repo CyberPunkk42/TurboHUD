@@ -547,10 +547,12 @@ from its name while they show, and no name ever runs into the next column.
 - **Drag** a section to move it anywhere, also to another screen.
 - **Click** a section to select it (a frame in the highlight colour), then **nudge** it with
   the arrow keys: 1 px, with Shift 10 px.
-- **Drag a corner**, or the top or bottom edge, to make its text bigger or smaller; **drag a
-  side edge** to give it more room. A box is never narrower than its text needs at its size:
-  a side dragged further in springs back. The standings are always exactly as wide as their
-  columns. Rest the pointer on a section to see its name and what it shows.
+- **Drag a corner** to make its text bigger or smaller; **drag an edge** to give it more room
+  (the top or bottom edge height, a side width). A box is never smaller than its text needs at its
+  size: an edge dragged further in springs back. The height you add to the standings, Nearby cars
+  and Car status stays when they fit themselves to a race's rows, and is saved with presets and
+  layouts. The standings are always exactly as wide as their columns. In Broadcast and Cockpit the
+  banners, and Cockpit's cards, are drawn as one piece: only their text size sizes them. Rest the pointer on a section to see its name and what it shows.
 - **Where it is**: while you move, size or nudge a section, and when you click it, a small
   label just above it shows its place and size, for example **X 1580  Y 1110  506×270**:
   X and Y count in pixels from the top-left corner of the screen it is on, then its width ×
