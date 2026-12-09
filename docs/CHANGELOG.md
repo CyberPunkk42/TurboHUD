@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: The letters below the Sections list ungroup their group (`feature/ungroup-by-letter`, asked for by
+  the user: they expected A to take group A apart). The row reads **Ungroup:** A to G, then Ungroup all; a letter
+  is greyed out while its group is empty, and each press is one step for Undo. Match (Same text size and width),
+  which these letters did before, is gone with its code (`hud.matched_boxes`, `hud.takes_width`): a section's own
+  text size stays in its options. The Undo fix of `fix/match-group-undo` stays. Guides updated. Checked: panel
+  tests for the letters, all tests pass; not yet tried in the app.
 - 2026-12-09: Match (Same text size and width, group A to G) and Undo fixed (`fix/match-group-undo`, reported by
   the user from Windows: pressed again and again, one section went off to the side, and Undo did not take it
   back). Two causes, seen in their log. A banner drawn as one graphic keeps its box round its middle; Match

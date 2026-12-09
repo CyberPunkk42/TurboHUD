@@ -1408,30 +1408,31 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.show()
         self.assertLessEqual(panel.height(), 800)  # still within a small screen
 
-    def test_seven_groups_to_choose_and_match(self):
+    def test_seven_groups_to_choose_and_ungroup(self):
         # A to G since 2026-11-15 (asked for by players; A to D before).
         panel = self.panel()
         letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G']
         combo = panel.groups['lap']
         self.assertEqual([combo.itemText(i) for i in range(combo.count())], ['-', *letters])
-        self.assertEqual(list(panel.matches), letters)
+        self.assertEqual(list(panel.ungroups), letters)
         panel.set_group('lap', 'G')
-        panel.groups['delta'].setCurrentText('G')
-        self.assertTrue(panel.matches['G'].isEnabled())
+        self.assertTrue(panel.ungroups['G'].isEnabled())
 
-    def test_match_works_from_two_text_sections_in_a_group(self):
+    def test_a_groups_letter_below_the_list_ungroups_it(self):
+        # Asked for by the user on 2026-12-09: A ungroups group A (it made the group's text one size before).
         panel = self.panel()
         got = []
-        panel.match_requested.connect(got.append)
-        self.assertFalse(panel.matches['A'].isEnabled())
-        panel.set_group('lap', 'A')
-        panel.set_group('radar', 'A')  # a drawing has no text to match
-        self.assertFalse(panel.matches['A'].isEnabled())
+        panel.ungroup_requested.connect(got.append)
+        self.assertFalse(panel.ungroups['A'].isEnabled())  # nothing in it
+        panel.set_group('radar', 'A')  # a drawing too
+        self.assertTrue(panel.ungroups['A'].isEnabled())
         panel.groups['delta'].setCurrentText('A')  # changed by the player
-        self.assertTrue(panel.matches['A'].isEnabled())
-        self.assertFalse(panel.matches['B'].isEnabled())
-        panel.matches['A'].click()
+        self.assertFalse(panel.ungroups['B'].isEnabled())
+        panel.ungroups['A'].click()
         self.assertEqual(got, ['A'])
+        for name in ('radar', 'delta'):  # as the app does for each section
+            panel.set_group(name, '')
+        self.assertFalse(panel.ungroups['A'].isEnabled())
 
     def test_a_matched_group_is_drawn_at_one_font_size(self):
         from turbohud.core import hud

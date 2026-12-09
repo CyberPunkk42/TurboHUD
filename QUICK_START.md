@@ -56,8 +56,8 @@ again simply starts the installed TurboHUD (a newer download offers **Update**).
 3. The panel is one window with pages in a list at its left (its colours: the **Theme** page, 12 neon
    themes, the one picked kept); drag it aside by its background or size it by its corner grip, and it
    opens there and at that size next time. On **Sections**, switch a section on to
-   show it, and click its name to see its options beside the list: its group (**Ungroup all**
-   below), centring, tint, text in the middle, text size, line spacing and **Font** (its own, or
+   show it, and click its name to see its options beside the list: its group (**Ungroup** **A** to
+   **G** and **Ungroup all** below), centring, tint, text in the middle, text size, line spacing and **Font** (its own, or
    **global**: the **Global font** on the **Look** page changes every such section at once; **Add
    font...** and **Fonts folder...** beside it add your own fonts). Its **Style** gives a section
    its own HUD style (Classic, Broadcast, Cockpit or Minimal), so you can mix them (in Cockpit, Car
