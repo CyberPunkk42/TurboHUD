@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: Banner text centred after its title (`feature/banner-text-centred`, asked for by the user): the box
+  of a Cockpit banner and of Broadcast's fastest lap is as wide as the longest name, so a short name left the card
+  empty after the time; now the driver and the time sit in the middle of the room after the title box
+  (`SectionWindow._banner_parts`, measured with digits as zeros so nothing moves while it shows). Checked: a test
+  on both styles; Cockpit Fastest lap, Race leader and Battle and Broadcast Fastest lap rendered and looked at; all
+  tests pass. Not seen in a race.
 - 2026-12-10: X, Y, W and H boxes on each section's card (`feature/place-size-boxes`, asked for by the user): its
   place and size in pixels, counted as the place label counts them (`hud.place_numbers`: from the top-left of its
   screen, or on the design screen's size), kept up to date each placement check (`MovePanel.show_places`, not in a

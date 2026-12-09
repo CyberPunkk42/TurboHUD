@@ -1940,6 +1940,24 @@ class DrawnCockpitIdeasTests(unittest.TestCase):
         square = (right - left + 1) * (bottom - top + 1)
         self.assertLess(len(red), square / 2)  # a ring and its letter on a dark face; a dot filled most of it
 
+    def test_a_short_name_on_a_banner_sits_in_the_middle_after_its_title(self):
+        # Asked for by the user on 2026-12-10: a short name left the Cockpit card empty after the time.
+        from turbohud.core import race
+        from turbohud.core.hud import font_scale, text_box
+
+        for style in ('cockpit', 'broadcast'):
+            window = self.window('fastest', hud=style)
+            window.setGeometry(*text_box(window.laid, (0, 0, 0, 0), 16, window.measure, window.ink))
+            laid = styles.laid_out_rows(race.fastest_rows('Ada', 812_340), window.laid.layout)
+            (head, _), (rest, at) = window._banner_parts(laid, font_scale(16), 0, 0)
+            self.assertEqual(head[0].text, 'FASTEST LAP' + styles.TITLE_GAP)
+            self.assertEqual((rest[0].text, rest[0].tail), ('Ada', '  1:21.234'))
+            longest = styles.laid_out_rows(
+                race.fastest_rows('Playername1234567', 812_340), window.laid.layout
+            )
+            (_head, _), (_rest, start) = window._banner_parts(longest, font_scale(16), 0, 0)
+            self.assertGreater(at, start + 40, style)  # moved into the middle of the room left
+
     def test_green_flag_only_in_the_corner_once_the_lights_are_out(self):
         # Asked for by the user on 2026-12-09: GREEN FLAG at the head bar's right, no band at the foot and no frame;
         # on the grid no flag's box.

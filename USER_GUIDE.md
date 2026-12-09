@@ -479,7 +479,8 @@ laps of the race are no news (every first lap is the fastest so far), nor is a f
 before TurboHUD was looking (started or switched on mid-race): only a lap that beats one already known
 shows. In a race or a hotlapping session, also while watching or spectating; not in the arena
 modes. In the **Broadcast** style it is the TV pill: **FASTEST LAP** in a purple block, then the
-driver and the time, its box exactly as large as the pill; the other styles draw it as their other banners, with a purple accent. Its
+driver and the time in the middle of the rest of the pill (as in every Cockpit banner after its title box), its box
+exactly as large as the pill; the other styles draw it as their other banners, with a purple accent. Its
 first place is in the middle, below the Battle banner. Switch it off on the panel's Sections page if you do not want it.
 
 **Battle**
