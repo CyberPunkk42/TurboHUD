@@ -1839,6 +1839,15 @@ class CockpitIdeasTests(unittest.TestCase):
         self.assertEqual(yellow[-1], styles.YELLOW_BAND)  # the band at the foot
         over = styles.cockpit_head(Row('Finished - 15 laps', 'title'), 'RACE')
         self.assertEqual(over.band_label, 'FINISH')
+        # On the grid no flag's box (the user, 2026-12-09: GREEN FLAG once the lights are out), no band at the foot.
+        grid = styles.list_with_lap({**contents, 'onthegrid': [Row('GRID', 'small')]}, styles.COCKPIT_LIST)
+        self.assertEqual((grid[0].band_label, grid[0].band_text), ('', head.band_text))
+        self.assertEqual(grid[1:], drivers)
+        held = styles.list_with_lap(
+            {**contents, 'onthegrid': [Row('GRID', 'small')], 'yellowflag': [Row('YELLOW', 'title')]},
+            styles.COCKPIT_LIST,
+        )
+        self.assertEqual(held[0].band_label, 'YELLOW FLAG')  # a yellow flag still shows
         live = styles.cockpit_head(Row('Spectating  -  Lap 3/10', 'title'), 'LIVE')
         self.assertEqual(live.band_text, 'LIVE  |  LAP 3/10')
         self.assertEqual(styles.list_with_lap(contents), [lap, *drivers])  # the other styles as before
@@ -1874,17 +1883,17 @@ class DrawnCockpitIdeasTests(unittest.TestCase):
         self.assertGreater(green.green(), green.red())
         self.assertIsInstance(window, SectionWindow)
 
-    def test_the_standings_head_bar_has_the_flag_box_at_the_right(self):
-        from turbohud.core.hud import Row
+    def standings(self, **more):
+        """The Cockpit Standings drawn as the app fits them, with `more` in the app's contents: (image, its right)."""
+        from turbohud.core.hud import Row, first_rows, text_box
 
         lap = Row('Lap 10/15  -  7:14 left', 'title')
         drivers = [Row('Driver', 'small', 'accent', right='Last')]
         drivers += [Row(f' {n}. Driver {n}', 'small', right='1:22.157') for n in range(1, 6)]
         rows = styles.list_with_lap(
-            {'lap': [lap], 'laptimes': drivers, 'eventkind': [Row('RACE', 'small')], 'yellowflag': [lap]},
+            {'lap': [lap], 'laptimes': drivers, 'eventkind': [Row('RACE', 'small')], **more},
             styles.COCKPIT_LIST,
         )
-        from turbohud.core.hud import first_rows, text_box
 
         window = self.window('laptimes', hud='cockpit', size=(520, 260))
         # As the app fits it (app.fit_standings_rows): as tall as these rows.
@@ -1893,14 +1902,59 @@ class DrawnCockpitIdeasTests(unittest.TestCase):
         window.rows_fit = (len(rows), box[3], tuple(row.rule for row in rows))
         window.show_content(rows)
         image = self.image(window)
+        return image, max(x for x in range(image.width()) if image.pixelColor(x, 8).alpha() > 0)
+
+    def test_the_standings_head_bar_has_the_flag_box_at_the_right(self):
+        from turbohud.core.hud import Row
+
+        image, right = self.standings(yellowflag=[Row('YELLOW', 'title')])
         # The panel ends with its columns (hud.drawn_width): the flag box just inside its right end, yellow.
-        right = max(x for x in range(image.width()) if image.pixelColor(x, 8).alpha() > 0)
         corner = image.pixelColor(right - 40, 2)  # above its name's letters
         self.assertGreater(corner.red(), 200)
         self.assertGreater(corner.green(), 170)
         self.assertLess(corner.blue(), 120)
         foot = image.pixelColor(image.width() // 2, image.height() - 4)  # the yellow band
         self.assertGreater(foot.red(), 200)
+
+    def test_nearby_cars_tires_are_rings_with_their_letter(self):
+        # Asked for by the user on 2026-12-09: the Cockpit's tire dots gave way to rings in Nearby cars too.
+        from turbohud.core.hud import Row, first_rows, text_box
+
+        window = self.window('players', hud='cockpit', size=(360, 80))
+        self.assertEqual(window.laid.layout, styles.COCKPIT_NEARBY)
+        rows = [Row(' 3. Driver 3', 'small', right='+1.2', tyre='S', tyre_color='#ff3b30')]
+        box = text_box(first_rows(window.laid, len(rows)), (0, 0, 0, 0), 16, window.measure, window.ink)
+        window.setGeometry(*box)
+        window.rows_fit = (len(rows), box[3], tuple(row.rule for row in rows))
+        window.show_content(rows)
+        image = self.image(window)
+        red = [
+            (x, y)
+            for x in range(image.width())
+            for y in range(image.height())
+            if image.pixelColor(x, y).red() > 200 and image.pixelColor(x, y).green() < 120
+        ]
+        self.assertTrue(red)  # the ring
+        left, right = min(x for x, _ in red), max(x for x, _ in red)
+        top, bottom = min(y for _, y in red), max(y for _, y in red)
+        square = (right - left + 1) * (bottom - top + 1)
+        self.assertLess(len(red), square / 2)  # a ring and its letter on a dark face; a dot filled most of it
+
+    def test_green_flag_only_in_the_corner_once_the_lights_are_out(self):
+        # Asked for by the user on 2026-12-09: GREEN FLAG at the head bar's right, no band at the foot and no frame;
+        # on the grid no flag's box.
+        from turbohud.core.hud import Row
+
+        image, right = self.standings()
+        corner = image.pixelColor(right - 40, 2)
+        self.assertGreater(corner.green(), corner.red() + 80)
+        foot = image.pixelColor(image.width() // 2, image.height() - 4)
+        self.assertLess(foot.green(), 150)  # the panel, not a green band
+        edge = image.pixelColor(1, image.height() // 2)  # the panel's left side: no green frame
+        self.assertLess(edge.green(), 150)
+        image, right = self.standings(onthegrid=[Row('GRID', 'small')])
+        corner = image.pixelColor(right - 40, 2)
+        self.assertLess(corner.green(), 100)  # the head bar's dark strip
 
     def test_the_radar_band_reaches_the_middle_and_lines_mark_the_cars_ends(self):
         # The user's review (2026-12-09): two lines across at the local car's nose and tail, and a car's band from

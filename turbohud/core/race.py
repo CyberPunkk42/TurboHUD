@@ -3119,6 +3119,8 @@ def race_sections(
     if fastest is not None:
         sections['fastestlap'] = [fastest]
     sections['eventkind'] = [Row(event_kind(state), 'small')]
+    if state.before_lights_out:  # no GREEN FLAG on the Cockpit Standings' head bar until the lights go out
+        sections['onthegrid'] = [Row('GRID', 'small')]
     if 'draft' in sections and state.draft is not None:
         sections['draft'] = sections['draft'] + draft_rows(state)
     if state.players:
