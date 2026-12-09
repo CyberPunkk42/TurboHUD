@@ -308,7 +308,7 @@ size; health, tires and fuel each with its bar right under it. It shows only the
 (no Tires row without tire wear, no Health row without damage), from the top of the box, with no gap
 for the others. Its box then shrinks to those rows (its top left corner and any width you added stay), so
 in move mode the frame fits what is drawn; a section below it does not move up. Between races it keeps
-its size; in move mode without a race the preview shows all four rows, and the box grows to them. Off at first: tick it in move mode's panel and untick the four separate sections it
+its size; in move mode without a race the preview shows all four rows, and the box grows to them. Off at first: switch it on on the panel's Sections page and switch off the four separate sections it
 stands for. It starts where the Fuel section is. A preset saved before Car status came hides it.
 
 **Fuel**
@@ -470,18 +470,18 @@ text is always in the middle of the banner (of the room before the flag on the w
 mode, the **🏁** button in the Race leader's options on the panel's Sections page switches the banner shown between a new
 leader's and the winner's, to see both while placing it. Each fades in, stays and fades out, 6
 seconds in all, each fade taking two thirds of a second. Not at the start (the leader off the grid is no change), nor in hotlapping or
-the arena modes; spectating, it shows too. Between banners nothing of it is drawn. Untick it
-in the panel if you do not want it; ticked again, it starts from the leader at that moment.
+the arena modes; spectating, it shows too. Between banners nothing of it is drawn. Switch it off
+on the panel's Sections page if you do not want it; switched on again, it starts from the leader at that moment.
 
 **Fastest lap**
 A banner when a driver beats the fastest lap of the race so far: **Fastest Lap - name** and the
 time in the fastest lap's purple. It fades in, stays and fades out, 6 seconds in all. The first
 laps of the race are no news (every first lap is the fastest so far), nor is a fastest lap set
-before TurboHUD was looking (started or ticked mid-race): only a lap that beats one already known
+before TurboHUD was looking (started or switched on mid-race): only a lap that beats one already known
 shows. In a race or a hotlapping session, also while watching or spectating; not in the arena
 modes. In the **Broadcast** style it is the TV pill: **FASTEST LAP** in a purple block, then the
 driver and the time, its box exactly as large as the pill; the other styles draw it as their other banners, with a purple accent. Its
-first place is in the middle, below the Battle banner. Untick it in the panel if you do not want it.
+first place is in the middle, below the Battle banner. Switch it off on the panel's Sections page if you do not want it.
 
 **Battle**
 The first part of a Race Director mode: only while you watch, in a replay or spectating, never
@@ -567,7 +567,7 @@ how to move a section; a list of **pages** at its left (**Sections**, **Look**, 
 **Section options**, **Race** and **Layouts**), the open one beside it under its name; and a bar at the
 bottom that is always there. Click a page's name to open it. Below the list, **Car classes** shows
 every car class a clan tag can name, in its colour, and **About** shows TurboHUD's name and version;
-under them, in the theme's accent colour, the preset the layout is in now (see the bar at the bottom).
+under them, in the theme's accent colour, the preset the layout is in now (see **The preset in use** below).
 
 **Sections** lists every section under the headings Timing, Car, Race, Other:
 - **Show**: the switch before a section's name shows it (lit: shown). A section in a group has
@@ -639,16 +639,18 @@ stay as they are (the Look page). The themes:
 **Colours**, **Section options** and **Race** are the settings (section 6). **Layouts** has the
 presets, which preset loads for each kind of event, layout files and the design screen (see below).
 
+**The preset in use**, below the page list in the theme's accent colour, such as **Preset: 3 Race**:
+the one whose sections are all where they are now (loaded, saved, or put back by Undo).
+**(changed)** after it: you have moved on from the preset loaded or saved last (save it again to
+keep the change). **Preset: none**: the layout is in none of them.
+
 **The bar at the bottom**
 - **Undo** goes back one change to the layout at a time (moving, sizing, showing, groups,
   centring, matching, fonts, styles, presets); a drag or a run of nudges is one change. **Redo** goes
   forward again. Colours and options are not in it, and it starts afresh at each start.
 - **Relearn map**: the same as **Relearn this track's map** in the icon's menu.
-- Below the page list, in the theme's accent colour, which preset the layout is in now, such as **Preset: 3 Race**:
-  the one whose sections are all where they are now (loaded, saved, or put back by Undo).
-  **(changed)** after it: you have moved on from the preset loaded or saved last (save it again to
-  keep the change). **Preset: none**: the layout is in none of them.
 - **Quit TurboHUD** quits. **Lock HUD** ends move mode.
+- The grip in its bottom-right corner sizes the panel (see below).
 
 Move mode ends with Ctrl+Shift+L, **Lock HUD**, or when a race begins; a click on the game does
 not end it. Your layout is saved as you change it. Drag the panel by its background to move it, and
@@ -669,7 +671,7 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
   during a race), **Delete** deletes it. A line in the accent colour below the presets confirms each for a few
   seconds, such as "✓ Preset 2 named Race" or "✓ Preset 2 Race saved". A preset holds where
   each section sits, its size, whether it shows and its group, which **Standings** columns
-  show (Settings > Standings > Columns), so each preset can have its own standings, and the
+  show (Settings > Section options, **Columns**), so each preset can have its own standings, and the
   fonts: the global font and each section's own **Font**, and the styles: the **Global style**
   and each section's own **Style**, so each preset can have its own look (all Broadcast, say, or a
   mix); other colours and options stay as they are. A preset saved before 2026-11-20 keeps no
@@ -795,7 +797,7 @@ the colour choices, which are only here.
     on a block coloured as the **Delta bar**: green while you gain, red while you lose, turning only once
     you truly do and fading over, so it does not flicker ("-" before you have a best lap), the gear in white, gliding to yellow with the yellow rev lights and to red with the red ones, with the speed and its unit beside it under the rev lights as blocks
     (with **Gear and revs** on; the speed alone without), and THR and BRK as bars across, filling
-    from the left; the steering bar below it with **Steering** on. Untick **Current lap** and
+    from the left; the steering bar below it with **Steering** on. Switch off **Current lap** and
     **Delta to best** if you do not want them twice.
   - **Cockpit**: like a car's dashboard. Rounded dark cards with a thin light edge, the Inter
     font, rounded pill bars, a dot of the compound's colour for a tire (the size of the other styles' ring), and
@@ -829,7 +831,7 @@ the colour choices, which are only here.
     what follows the value (laps, damage, fuel to spare) below at the right. **Speed and pedals**
     is laid out side by side: the speed under its unit (KM/H or MPH) at the left, the gear in the
     middle under its rev lights as round dots (with **Gear and revs** on), and your running lap
-    under LAP at the right, as the **Current lap** section shows it (untick that section if you do
+    under LAP at the right, as the **Current lap** section shows it (switch that section off if you do
     not want it twice); the pedal bars stay at its edges and the steering bar below, both thin.
     Its sections keep their **Tint** option.
 
@@ -1111,7 +1113,8 @@ TurboHUD writes only its own files, in its settings folder:
 - macOS: `~/Library/Application Support/TurboHUD`
 - Linux: `~/.config/TurboHUD`
 
-There you find `settings.json` (your layout, presets, colours and options), `tracks/` (the
+There you find `settings.json` (your layout, each HUD style's own layout, presets, colours and options,
+and the panel's theme, size and place), `tracks/` (the
 learnt track maps), `flags/` (TSU's flag pictures, read from your copy of the game and made
 small), and the logs: `turbohud.log`, plus `bottle_reader.log` on the Mac and
 `memory_probe.log` on Linux. Beside TurboHUD (or in that folder, as section 5 says: so on the Mac

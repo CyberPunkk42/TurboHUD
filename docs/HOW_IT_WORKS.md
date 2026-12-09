@@ -332,7 +332,11 @@ outline, none on a panel, or a faint one as a shadow), its bars (`classic`, `seg
 `line`), Broadcast's heading strip and its accent. `Settings.hud_style` is the global one and
 `SectionPlace.style` a section's own, kept in presets and layout files like its font; an
 exported layout file gets the global style written into each section on global, so it looks as
-made elsewhere. The window resolves its style (`SectionWindow.style`) and font (`family`: its own,
+made elsewhere. Each global style keeps its own layout (`Settings.style_layouts`, 2026-12-09: the
+styles' boxes differ in size, so one style's places did not fit another's): choosing another global
+style keeps the layout left as that style's and brings back the chosen one's (`settings.style_switch`);
+a style with none yet starts with the clocks alone (`hud.clocks_only`) and the player is told to place
+its sections. A preset with another style keeps the layout left first; Undo and Redo do not touch them. The window resolves its style (`SectionWindow.style`) and font (`family`: its own,
 else its style's, else the global one), measures in that font so the box fits, and draws inside
 `painter.styled(style)`, which the bar, tire, delta bar functions read. Drawings with a look of
 their own: the delta bar (three layouts), the banners (`_paint_styled_banner`) and the track map's
@@ -404,8 +408,9 @@ effect for the probe the next time TSU is started.
 **Files TurboHUD writes**, all its own, in its settings folder (Linux `~/.config/TurboHUD/`,
 macOS `~/Library/Application Support/TurboHUD`, Windows `%APPDATA%\TurboHUD`):
 
-- `settings.json`: section places, sizes, text sizes, groups, shown or hidden, presets, the
-  colours and the options
+- `settings.json`: section places, sizes, text sizes, groups, shown or hidden, presets, each
+  global HUD style's own layout, the colours and the options, and the move-mode window's theme,
+  size and place
 - `flags/`: TSU's flag images, read from your copy of the game and made small
 - `turbohud.lock`: held while TurboHUD runs, so only one runs at a time
 - `tracks/`: the track map's learnt tracks, one small file per track (the line it
@@ -472,7 +477,7 @@ gives no control over the car.
 
 - Move mode is a short, deliberate step: while the overlay takes the mouse, the game gets
   no mouse input under it. Since 2026-11-13 (asked for by the user) a click on the game no
-  longer ends it; it ends by its shortcut, the panel's Lock, or a race beginning.
+  longer ends it; it ends by its shortcut, the panel's Lock HUD, or a race beginning.
 - Set the pointer explicitly in move mode; TSU hides the system pointer at times.
 - Locked: hide the background completely and show only the content, with a shadow for
   readability.
@@ -726,10 +731,16 @@ turbohud/
   overlay/
     window.py           the section windows (drawings: blue flag, delta bar, radar, track
                         map), the one-window canvas (Mac), the grid and the move-mode panel:
-                        TurboHUD's one window (since 2026-12-08), pages in a list at its left
-                        (Sections: each section's Show tick, the picked one's options beside
-                        the list; Look: global style, size and font), a bar at the bottom;
-                        it takes in the settings' tabs and the layouts as pages
+                        TurboHUD's one window (since 2026-12-08), as the mockup the user chose:
+                        Rajdhani and Orbitron (assets/fonts), a title bar with a fold button,
+                        pages in a list at its left (Sections: each section's Show switch, the
+                        picked one's options beside the list; Look: global style, size and
+                        font), a bar at the bottom; it takes in the settings' tabs and the
+                        layouts as pages. Styled by one sheet from its theme (menu_sheet),
+                        widgets by their menu_role. Its size and place dragged by hand are kept
+                        (Settings.panel_size, panel_place); no label in it wraps, as Windows
+                        gives a top-level window whose layout has a height for its width that
+                        height whenever TurboHUD resizes it
     settings_window.py  tabs Look, Colours, Sections and Race (text colours, sizes, options,
                         warning times, reads a second), taken in as pages of the panel
                         (MovePanel.adopt_settings; embed hides what the panel has itself)
