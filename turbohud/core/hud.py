@@ -165,14 +165,16 @@ class Sizes:
 
 
 # The gear's colour along the rev bar (gear_blend): (share of the bar, which colour) where each is reached whole.
-GEAR_STOPS = ((0.45, 'text'), (0.6, 'yellow'), (0.75, 'yellow'), (0.9, 'red'))
+# White until the red rev lights (the last two of race.REV_LIGHTS, lit from 85 % and 95 % of the bar), then
+# gliding to red across them (asked for by the user on 2026-12-09: white the whole time, no yellow).
+GEAR_STOPS = ((0.85, 'text'), (0.95, 'red'))
 
 
-def gear_blend(share, text, yellow, red):
-    """The gear's colour, '#rrggbb', for a rev bar `share` full: `text` (white) at low revs, then gliding to
-    `yellow` as the yellow rev lights come and to `red` as the red ones do, and back the same way as the revs fall
-    (asked for by the user on 2026-12-07: a seamless change, not a jump from light to light)."""
-    named = {'text': text, 'yellow': yellow, 'red': red}
+def gear_blend(share, text, red):
+    """The gear's colour, '#rrggbb', for a rev bar `share` full: `text` (white) until the red rev lights, then
+    gliding to `red` across them (GEAR_STOPS), and back the same way as the revs fall (asked for by the user on
+    2026-12-07: a seamless change, not a jump; on 2026-12-09: white the whole time before the red)."""
+    named = {'text': text, 'red': red}
     share = min(max(share, 0.0), 1.0)
     before = GEAR_STOPS[0]
     if share <= before[0]:

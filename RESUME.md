@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Gear white to red** (`feature/gear-white-to-red`): drive with Gear and revs on (Classic, Broadcast, Cockpit):
+  the gear stays white through the green and yellow rev lights and glides to red as the red ones light.
 - **Taller sections** (`feature/taller-sections`): in Cockpit and Broadcast, drag the bottom (and top) edge of a
   banner, a card (Race progress, My laps), Car status and Nearby: each grows, its content in the middle; save a
   preset, load another and back, restart: the height stays. A corner still sizes the text.

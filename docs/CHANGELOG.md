@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: The gear white until the red rev lights, then gliding to red (`feature/gear-white-to-red`, asked for
+  by the user): it went white, yellow with the yellow lights, red with the red ones. Now `hud.GEAR_STOPS` is white
+  to 85 % of the rev bar (the first red light) and red at 95 % (the second), the colour gliding between and back
+  as the revs fall; no yellow, also in the Broadcast bar (`bar_gear_colour`, red as the style's accent). Checked:
+  the gear tests rewritten (white with the green and yellow lights, between white and red at 90 %, red from 95 %,
+  no jump from step to step), all tests pass; not yet seen in a race.
 - 2026-12-09: Every section taller at its top or bottom edge, its content in the middle (`feature/taller-sections`,
   asked for by the user). Plain text already centred itself in added height (`content_shift`); a piece drawn
   as one (Broadcast and Cockpit banners, Penalties, Cockpit's cards, My laps and gauges: `hud.drawn_as_one`)

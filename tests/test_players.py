@@ -2232,9 +2232,11 @@ class GearSectionTests(unittest.TestCase):
     def test_in_the_speed_section(self):
         sections = race.car_sections(self.car(4, 0.75))
         self.assertEqual([row.text + row.tail for row in sections['speed']], ['4', '108 km/h'])
-        # A yellow rev light lit: gliding to yellow (the user, 2026-12-07).
-        self.assertEqual(sections['speed'][0].color, race.gear_colour(race.rev_share(0.75)))
-        self.assertTrue(sections['speed'][0].color.startswith('#'))
+        # A yellow rev light lit: still white (the user, 2026-12-09: white until the red lights).
+        self.assertEqual(sections['speed'][0].color, 'text')
+        red = race.REVS_LOW + 0.9 * (race.REVS_TOP - race.REVS_LOW)  # the first red light lit
+        gliding = race.car_sections(self.car(4, red))['speed'][0].color
+        self.assertTrue(gliding.startswith('#'))  # on its way to red
         low = race.car_sections(self.car(4, race.REVS_LOW))
         self.assertEqual(low['speed'][0].color, 'text')  # low revs: white
         self.assertIsInstance(sections['levels']['speed'], race.Sectors)  # the rev lights below

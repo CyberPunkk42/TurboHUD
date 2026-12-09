@@ -1614,18 +1614,16 @@ BAR_BLOCK_EVEN = (255, 255, 255, 46)  # the delta's block with no gain or loss (
 
 
 def bar_gear_colour(name, text, accent, share=None):
-    """The Broadcast bar's gear colour: the text's (white) while the revs are low, yellow with the yellow rev
-    lights (the row's 'lift', asked for by the user on 2026-12-07), the style's red accent near the shift (the
-    row's 'behind', red in Classic). It was the other way round, the accent at low revs and Classic's light red
-    near the shift, which looked white on the navy panel (reported by the user, 2026-12-06). With the rev bar's
-    `share` the colour glides from the text's to yellow to the accent (hud.gear_blend, asked for on 2026-12-07)."""
+    """The Broadcast bar's gear colour: the text's (white), the style's red accent near the shift (the row's
+    'behind', red in Classic). It was the other way round, the accent at low revs and Classic's light red near
+    the shift, which looked white on the navy panel (reported by the user, 2026-12-06). With the rev bar's
+    `share` the colour stays white until the red rev lights and glides to the accent across them (hud.gear_blend;
+    no yellow since 2026-12-09, asked for by the user)."""
     if share is not None:
-        return gear_blend(share, text, LIFT_COLOR, accent)
+        return gear_blend(share, text, accent)
     if name == 'behind':
         return accent
-    if name == 'lift':
-        return LIFT_COLOR
-    return name if name.startswith('#') else text
+    return name if name.startswith('#') else text  # 'lift' (yellow) too: white
 
 
 def draw_bar(painter, box, parts, theme, accent, revs=None, pedals=(None, None)):

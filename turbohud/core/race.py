@@ -3754,12 +3754,12 @@ def rev_lights(share):
 
 
 def gear_colour(share):
-    """The gear's colour for a rev bar `share` full, in step with the rev lights (asked for by the user on
-    2026-12-07): 'text' (the theme's white) at low revs, else a blend gliding to the yellow lights' yellow and
-    then to the red lights' red (hud.gear_blend), back the same way as the revs fall."""
+    """The gear's colour for a rev bar `share` full, in step with the rev lights: 'text' (the theme's white)
+    until the red lights, then a blend gliding to their red (hud.gear_blend), back the same way as the revs fall
+    (asked for by the user on 2026-12-07, white until the red since 2026-12-09)."""
     if share <= GEAR_STOPS[0][0]:
         return 'text'
-    return gear_blend(share, '#ffffff', REV_LIGHTS[5], REV_LIGHTS[-1])
+    return gear_blend(share, '#ffffff', REV_LIGHTS[-1])
 
 
 def rev_share(pitch):

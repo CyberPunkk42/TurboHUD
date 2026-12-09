@@ -359,7 +359,7 @@ Only in events with drafting on.
 Your speed in km/h or mph (yellow while you roll without throttle or brake), with throttle
 and brake bars beside it: the brake on the left and the throttle on the right, as the pedals
 are. With **Gear and revs in the speed section**, the gear above it (R
-only while reversing; white, gliding to yellow with the yellow rev lights and to red with the red ones) and rev lights below it. With **Steering in the
+only while reversing; white, gliding to red with the red rev lights) and rev lights below it. With **Steering in the
 speed section**, a bar below all that shows your steering: its white marker sits in the middle
 while you drive straight and swings left or right as far as you steer, to the end of the bar
 at full lock, and goes back to the middle the moment you let go.
@@ -800,7 +800,7 @@ the colour choices, which are only here.
     TV bottom bar, one dark slab with a faint line between its parts: your running lap under
     CURRENT (as the **Current lap** section shows it), the delta to your best lap under VS BEST
     on a block coloured as the **Delta bar**: green while you gain, red while you lose, turning only once
-    you truly do and fading over, so it does not flicker ("-" before you have a best lap), the gear in white, gliding to yellow with the yellow rev lights and to red with the red ones, with the speed and its unit beside it under the rev lights as blocks
+    you truly do and fading over, so it does not flicker ("-" before you have a best lap), the gear in white, gliding to red with the red rev lights, with the speed and its unit beside it under the rev lights as blocks
     (with **Gear and revs** on; the speed alone without), and THR and BRK as bars across, filling
     from the left; the steering bar below it with **Steering** on. Switch off **Current lap** and
     **Delta to best** if you do not want them twice.
