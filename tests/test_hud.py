@@ -1630,6 +1630,22 @@ class CarStatusTests(unittest.TestCase):
             hud.off_where_left_out({}, {'carstatus': shown}), {}
         )  # an empty preset loads nothing
 
+    def test_a_style_without_its_own_layout_starts_with_the_clocks_alone(self):
+        # Asked for by the user on 2026-12-09.
+        from turbohud.core.settings import SectionPlace
+
+        shown, hidden = SectionPlace(10, 20, 200, 90), SectionPlace(10, 20, 200, 90, visible=False)
+        places = {'lap': shown, 'laptimes': shown, 'localtime': shown, 'clock': hidden}
+        self.assertEqual(
+            hud.clocks_only(places),
+            {
+                'lap': hidden,
+                'laptimes': hidden,
+                'localtime': shown,
+                'clock': hidden,
+            },  # the clocks as they were
+        )
+
     def test_the_tint_ends_below_the_last_row_shown(self):
         font = 16
         scale = hud.font_scale(font)

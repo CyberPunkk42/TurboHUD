@@ -14,7 +14,7 @@ from pathlib import Path
 
 from turbohud.core.class_registry import CLASS_TAGS, MAX_CLASS_TAG, class_tag
 from turbohud.core.menu_themes import DEFAULT_MENU_THEME, menu_theme_key
-from turbohud.core.styles import CLASSIC, TINT_DEFAULT, style_value, tint_value
+from turbohud.core.styles import CLASSIC, STYLE_NAMES, TINT_DEFAULT, style_value, tint_value
 
 COLOUR_BLIND_MODES = ('off', 'all', 'chosen')  # Settings.colour_blind (hud.COLOUR_BLIND_MODES)
 
@@ -264,6 +264,11 @@ class Settings:
     # Number -> the global HUD style (hud_style) the preset was saved with, loaded with it (asked for by
     # the user on 2026-12-08); none: a preset saved before, which leaves the style as it is.
     preset_styles: dict = field(default_factory=dict)
+    # Each global HUD style's own layout (asked for by the user on 2026-12-09: Broadcast's places, sized for its
+    # slabs, were Classic's too): a style's name -> a kept `sections`, as it was when the player last left that
+    # style. The style in use has its layout in `sections`; none kept for a style: it starts with the clocks
+    # alone (style_switch).
+    style_layouts: dict = field(default_factory=dict)
     # Event mode (a key of EVENT_MODES) -> the preset loaded as such an event begins; none: off.
     auto_presets: dict = field(default_factory=dict)
     blue_seconds: float = 2.0  # how far behind a car about to lap the player shows the blue flag
@@ -506,6 +511,22 @@ def _preset_styles(data):
     return {number: style for number, style in styles.items() if style is not None}
 
 
+def _style_layouts(data):
+    """{style: sections} from the file; an unknown style or an empty layout is left out."""
+    if not isinstance(data, dict):
+        return {}
+    kept = {style: _sections(data.get(style)) for style in STYLE_NAMES}
+    return {style: sections for style, sections in kept.items() if sections}
+
+
+def style_switch(style_layouts, old, current, new):
+    """The global HUD style changed by the player from `old` to `new`, the sections as they are now `current`
+    ({name: SectionPlace}): (the style layouts with `current` kept as `old`'s, the layout kept for `new` or None
+    where it has none yet)."""
+    kept = {**style_layouts, old: dict(current)}
+    return kept, (kept.get(new) if new != old else None)
+
+
 def preset_name(value):
     """A preset's name as kept: one line, no spaces round it, at most PRESET_NAME_MOST letters."""
     if not isinstance(value, str):
@@ -623,6 +644,7 @@ def load_settings(path):
         preset_names=_preset_names(data.get('preset_names')),
         preset_fonts=_preset_fonts(data.get('preset_fonts')),
         preset_styles=_preset_styles(data.get('preset_styles')),
+        style_layouts=_style_layouts(data.get('style_layouts')),
         auto_presets=_auto_presets(data.get('auto_presets')),
         blue_seconds=_seconds(data.get('blue_seconds'), Settings.blue_seconds, BLUE_SECONDS),
         radar_seconds=_seconds(data.get('radar_seconds'), Settings.radar_seconds, RADAR_SECONDS),
@@ -703,6 +725,7 @@ def save_settings(path, settings):
         'preset_names': {str(number): name for number, name in settings.preset_names.items()},
         'preset_fonts': {str(number): family for number, family in settings.preset_fonts.items()},
         'preset_styles': {str(number): style for number, style in settings.preset_styles.items()},
+        'style_layouts': {style: _section_data(kept) for style, kept in settings.style_layouts.items()},
         'auto_presets': dict(settings.auto_presets),
     }
     if settings.class_tags != CLASS_TAGS:  # else the registry's, which may grow

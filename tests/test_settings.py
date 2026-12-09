@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from typing import ClassVar
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -506,6 +507,44 @@ class CurrentPresetTests(unittest.TestCase):
         self.assertEqual(s.preset_shown(None, {}), 'Preset: none')
         self.assertEqual(s.preset_shown((3, False), {3: 'Race'}), 'Preset: 3 Race')
         self.assertEqual(s.preset_shown((2, True), {}), 'Preset: 2 (changed)')
+
+
+class StyleLayoutTests(unittest.TestCase):
+    # Asked for by the user on 2026-12-09: each HUD style keeps its own layout.
+    BROADCAST: ClassVar[dict] = {
+        'lap': s.SectionPlace(10, 20, 300, 60),
+        'clock': s.SectionPlace(5, 5, 80, 30),
+    }
+    CLASSIC: ClassVar[dict] = {'lap': s.SectionPlace(40, 50, 200, 30, visible=False)}
+
+    def test_they_round_trip_and_start_empty(self):
+        path = Path(tempfile.mkdtemp()) / 's.json'
+        s.save_settings(path, s.Settings(style_layouts={'broadcast': self.BROADCAST}))
+        self.assertEqual(s.load_settings(path).style_layouts, {'broadcast': self.BROADCAST})
+        self.assertEqual(s.Settings().style_layouts, {})
+
+    def test_an_unknown_style_or_a_broken_layout_is_left_out(self):
+        path = Path(tempfile.mkdtemp()) / 's.json'
+        good = {'x': 1, 'y': 2, 'width': 30, 'height': 40}
+        path.write_text(
+            json.dumps(
+                {'style_layouts': {'neon': {'lap': good}, 'cockpit': 'broken', 'minimal': {'lap': good}}}
+            )
+        )
+        self.assertEqual(
+            s.load_settings(path).style_layouts, {'minimal': {'lap': s.SectionPlace(1, 2, 30, 40)}}
+        )
+
+    def test_a_switch_keeps_the_layout_left_and_brings_back_the_one_chosen(self):
+        layouts, kept = s.style_switch({'classic': self.CLASSIC}, 'broadcast', self.BROADCAST, 'classic')
+        self.assertEqual(layouts, {'classic': self.CLASSIC, 'broadcast': self.BROADCAST})
+        self.assertEqual(kept, self.CLASSIC)
+
+    def test_a_style_without_a_layout_has_none_to_bring_back(self):
+        layouts, kept = s.style_switch({}, 'broadcast', self.BROADCAST, 'cockpit')
+        self.assertEqual(layouts, {'broadcast': self.BROADCAST})
+        self.assertIsNone(kept)
+        self.assertIsNone(s.style_switch(layouts, 'broadcast', self.BROADCAST, 'broadcast')[1])  # no switch
 
 
 class StartPresetTests(unittest.TestCase):

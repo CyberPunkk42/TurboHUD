@@ -839,6 +839,15 @@ class SavedStyleTests(unittest.TestCase):
         _size, read = presets.load_file(path)
         self.assertEqual((read['laptimes'].style, read['speed'].style), ('broadcast', 'cockpit'))
 
+    def test_a_style_without_a_layout_tells_the_player_to_place_its_sections(self):
+        # Asked for by the user on 2026-12-09.
+        from turbohud.app import new_style_text
+
+        text = new_style_text('Classic', 'Broadcast')
+        self.assertIn('Classic style has no layout of its own yet', text)
+        self.assertIn('Sections page', text)
+        self.assertIn('Choosing Broadcast again brings back its own layout', text)
+
 
 @unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
 class DrawnStyleTests(unittest.TestCase):

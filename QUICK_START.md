@@ -62,7 +62,8 @@ again simply starts the installed TurboHUD (a newer download offers **Update**).
    its own HUD style (Classic, Broadcast, Cockpit or Minimal), so you can mix them (in Cockpit, Car
    status's ring gauges go one under another with **Car status gauges one under another** in
    Settings > Section options); **Global style**
-   sets every section on global at once. Its bar has **Undo**
+   sets every section on global at once, and each global style keeps its own layout (a style not
+   used yet starts with only the clocks on, for you to place its sections). Its bar has **Undo**
    and **Redo**, and says which preset the layout is in (**Preset: 3 Race**). Its **Layouts** page
    keeps five named layouts, each with its own fonts and styles (**Save** / **Load** presets 1 to 5), can load one by itself as a recording,
    spectating, hotlapping, race or special event begins (and starts in the Race one; one you load

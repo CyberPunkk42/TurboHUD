@@ -111,6 +111,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **A layout per HUD style** (`feature/style-layouts`): in move mode, Look > Global style from Broadcast to Classic:
+  only the clocks stay on and a message says to place the sections; place a few, go back to Broadcast (its layout
+  comes back), then Classic again (yours comes back). Quit and start again in between; Undo across a switch.
 - **Menu themes** (`feature/menu-themes`): the panel's Theme page; pick a few (Redline, Acid, Hot pink), quit and start
   again: it opens in the one picked. Every page readable in each (lists, number boxes' arrows, ticks, the tint
   slider); the Mac and Linux draw the style sheet their own way, so look there too.

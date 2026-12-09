@@ -601,6 +601,12 @@ every car class a clan tag can name, in its colour, and **About** shows TurboHUD
 **Look** holds what goes for every section, then the colours, sizes and options of section 6's Look:
 - **Global style**: the HUD style of every section whose **Style** is global. **All global** beside
   it sets every section back to the global style. Both are a step for **Undo**.
+  Each global style has **its own layout**, as the styles' boxes differ in size: choosing another
+  one keeps the layout you leave for its style and brings back the one you last had in the style
+  you choose (places, sizes, which sections show, their options). A style you have not used yet
+  starts with every section off but the clocks (**Time since start** and **Clock**, as they were),
+  and a message says so: turn on the sections you want on the **Sections** page and place them.
+  A preset loads its own style with its own places, as always.
 - **Global text size (px)**: the text size of every section set to global. **All global**
   sets every text section back to the global size.
 - **Global font**: the font of every section whose **Font** is global: change it here to change
@@ -755,7 +761,8 @@ the colour choices, which are only here.
 
 **HUD style**
 - **Global style:** how every section looks, where its own **Style** (the Sections page) is
-  **Global** (all of them, until you give one its own). It changes how sections are drawn, never what they show:
+  **Global** (all of them, until you give one its own). Each global style keeps its own layout (section 4,
+  the Look page). It changes how sections are drawn, never what they show:
   - **Classic**: TurboHUD's own look, outlined text right over the game (the default).
   - **Broadcast**: like a TV race graphic. Dark navy boxes with square corners, the condensed
     Barlow Condensed font, a red strip behind a heading row (the Standings' Driver, Gap, Best),

@@ -57,6 +57,7 @@ from turbohud.core.settings import (
     settings_dir,
     standings_columns,
     start_preset,
+    style_switch,
 )
 
 FRAME_MS = 50  # redraw interval, also what checks a race for a late read (hud.FramePacer)
@@ -170,6 +171,7 @@ def upgrade_layout(settings, path, ink, measure=None):
 
     sections = converted(settings.sections)
     presets = {number: converted(kept) for number, kept in settings.presets.items()}
+    style_layouts = {style: converted(kept) for style, kept in settings.style_layouts.items()}
     font_size = settings.font_size
     if version < 6:
         # Text sizes: each text section keeps the size its box drew it at; the size most of
@@ -220,8 +222,14 @@ def upgrade_layout(settings, path, ink, measure=None):
 
         sections = shorter(sections)
         presets = {number: shorter(kept) for number, kept in presets.items()}
+        style_layouts = {style: shorter(kept) for style, kept in style_layouts.items()}
     settings = replace(
-        settings, sections=sections, presets=presets, font_size=font_size, layout_version=LAYOUT_VERSION
+        settings,
+        sections=sections,
+        presets=presets,
+        style_layouts=style_layouts,
+        font_size=font_size,
+        layout_version=LAYOUT_VERSION,
     )
     if settings.sections or settings.presets:
         try:
@@ -451,6 +459,16 @@ ALREADY_RUNNING = (
     'TurboHUD is already running. Its icon in the system tray (Mac: the menu bar) has its menu; '
     'Ctrl+Shift+L switches move mode (Windows, Mac).'
 )
+
+
+def new_style_text(style, old):
+    """What the player is told on choosing a HUD style (its label `style`) with no layout of its own yet, coming
+    from `old` (asked for by the user on 2026-12-09)."""
+    return (
+        f'The {style} style has no layout of its own yet, so every section is off but the clocks.\n\n'
+        'Turn on the sections you want on the Sections page and place them: TurboHUD keeps this layout for '
+        f'{style}. Choosing {old} again brings back its own layout.'
+    )
 
 
 def already_running():
@@ -798,6 +816,7 @@ def run(args, folder):
         back_in_frame,
         below,
         centred,
+        clocks_only,
         colour_blind_for,
         drawing_place,
         first_launch,
@@ -822,6 +841,7 @@ def run(args, folder):
         CARD_STYLES,
         LIST_LAYOUTS,
         MINIMAL_SPEED,
+        STYLES,
         card_height,
         card_rows,
         list_with_lap,
@@ -2609,9 +2629,49 @@ def run(args, folder):
     @undoable
     def set_hud_style(name):
         """The global HUD style, from the settings window or the panel (asked for by the user on
-        2026-12-06): every section without a style of its own drawn in it, its text fitted to its font."""
+        2026-12-06): every section without a style of its own drawn in it, its text fitted to its font. Each
+        style has its own layout (asked for by the user on 2026-12-09: Broadcast's places, sized for its slabs,
+        were Classic's too): the one left is kept as its own, the one chosen comes back as it was left; a style
+        with none yet starts with the clocks alone, and the player is told to place its sections."""
+        nonlocal settings
+        old = settings.hud_style
+        layouts, kept = style_switch(settings.style_layouts, old, layout_state()[0], name)
+        settings = replace(settings, style_layouts=layouts)
         use_hud_style(name)
-        log.info('HUD style: %s', name)
+        if name == old:
+            return
+        if kept:
+            places = off_where_left_out(preset_places(kept, windows, screens), settings.sections)
+            apply_places(places)
+            settings = replace(settings, sections={**settings.sections, **places})
+            write_settings()
+            log.info('HUD style: %s, with its own layout', name)
+            return
+        for section, place in clocks_only(layout_state()[0]).items():
+            windows[section].set_wanted(place.visible)
+            if panel is not None:
+                panel.set_wanted(section, place.visible)
+        save()
+        log.info('HUD style: %s, no layout of its own yet: the clocks alone', name)
+        QTimer.singleShot(0, lambda: tell_new_style_layout(name, old))
+
+    def keep_style_layout():
+        """The layout as it is now kept as the global HUD style's own, before a preset with another style
+        changes it. Not before Undo or Redo: they step back through the changes, so the style's layout as it
+        was before them stays."""
+        nonlocal settings
+        layouts, _kept = style_switch(
+            settings.style_layouts, settings.hud_style, layout_state()[0], settings.hud_style
+        )
+        settings = replace(settings, style_layouts=layouts)
+
+    def tell_new_style_layout(name, old):
+        """Say that the style `name` has no layout yet, so its sections are off, to be placed."""
+        box = QMessageBox(panel if panel is not None and panel.isVisible() else None)
+        box.setWindowTitle('TurboHUD')
+        box.setIcon(QMessageBox.Information)
+        box.setText(new_style_text(STYLES[name].label, STYLES[old].label))
+        on_top(box, native).exec()
 
     def use_hud_style(name):
         """The global HUD style `name` in the settings, both lists and every section following it."""
@@ -2921,6 +2981,7 @@ def run(args, folder):
             log.info('preset %d: font %s', number, family or 'the system font')
         style = settings.preset_styles.get(number)  # None: a preset saved before presets kept the style
         if style is not None and style != settings.hud_style:
+            keep_style_layout()
             use_hud_style(style)
             log.info('preset %d: HUD style %s', number, style)
         apply_places(places)
