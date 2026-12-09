@@ -907,6 +907,16 @@ RACE_SECTIONS = tuple(section for section in EVERY_RACE_SECTION if section.name 
 OFF_AT_FIRST = frozenset({'carstatus'})
 
 
+def clocks_only(places):
+    """`places` {name: SectionPlace} with every section off but the clocks (CLOCK_SECTIONS), which stay as they
+    are: a HUD style with no layout of its own yet starts so, for the player to place its sections (asked for by
+    the user on 2026-12-09: another style's places do not fit it)."""
+    clocks = {section.name for section in CLOCK_SECTIONS}
+    return {
+        name: place if name in clocks else replace(place, visible=False) for name, place in places.items()
+    }
+
+
 def off_where_left_out(places, current):
     """`places` {name: SectionPlace} a preset loads, with each OFF_AT_FIRST section it leaves out
     hidden where it is now (`current`: the settings' places): a preset saved before Car status came

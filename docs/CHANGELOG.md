@@ -6,6 +6,16 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: Each global HUD style keeps its own layout (`feature/style-layouts`; reported by the user: changing
+  the style kept Broadcast's places and sizes for Classic, whose sections differ). Choosing another **Global style**
+  keeps the layout left as that style's (`Settings.style_layouts`, saved in the settings file; `style_switch`) and
+  brings back the one last had in the style chosen; a style with none yet starts with every section off but the
+  clocks (`hud.clocks_only`), and a message says to turn on and place its sections. A preset with another style
+  keeps the layout left first, then loads its own; Undo and Redo step through as before. A layout upgrade converts
+  the style layouts as the presets. Tests: the layouts' file round trip and broken entries, the switch, the clocks
+  alone, the message; full suite and Ruff pass. The switch in the running app is not tested by a test (it lives in
+  `app.run`): not yet seen by hand.
+
 - 2026-12-09: The move-mode window made like the mockup the user chose (`feature/menu-mockup-look`; reported by the
   user: its buttons, font, title bar and the rest did not look like it). Rajdhani for its text and Orbitron for its
   name and the pages' headings (both shipped in `assets/fonts`, loaded by the window), at one size on every system;
