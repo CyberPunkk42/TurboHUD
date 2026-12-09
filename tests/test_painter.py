@@ -1319,6 +1319,33 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.set_tint_strength('players', None)
         self.assertTrue(strength.follows.isChecked())
 
+    def test_the_tint_and_size_boxes_are_as_wide_as_their_widest_text_needs(self):
+        # Asked for by the user on 2026-12-09: narrower, but "100 %" (Size px: "global") whole, not under the arrows.
+        from PySide6.QtWidgets import QApplication, QStyle, QStyleOptionSpinBox
+
+        panel = self.panel()
+        panel.show_page('sections')
+        panel.show_section('players')
+        panel.show()
+        QApplication.processEvents()
+        tint, size = panel.tint_strengths['players'].box, panel.font_sizes['players']  # and Size px
+        for box, widest in ((tint, 100), (size, size.minimum()), (size, size.maximum())):
+            with self.subTest(text=widest):
+                box.setValue(widest)
+                QApplication.processEvents()
+                self.assertLess(box.width(), box.sizeHint().width())
+                option = QStyleOptionSpinBox()
+                box.initStyleOption(option)
+                arrows = box.style().subControlRect(QStyle.CC_SpinBox, option, QStyle.SC_SpinBoxUp, box)
+                field = box.lineEdit().geometry()
+                self.assertLess(
+                    field.right(), arrows.left()
+                )  # "100 %", "global" or "120" not under the arrows
+                self.assertGreaterEqual(
+                    field.width(), box.lineEdit().fontMetrics().horizontalAdvance(box.text())
+                )
+        panel.hide()
+
     def test_switches_are_drawn_in_the_themes_colour(self):
         from PySide6.QtGui import QImage
 

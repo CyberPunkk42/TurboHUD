@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: The Tint % and Size px number boxes narrower (`fix/narrow-tint-box`, asked for by the user): each
+  as wide as its widest text needs left of its arrows ("100 %"; "global" or the largest size), measured in
+  its font and the panel's style sheet once it is shown (`FittedSpinBox`, `spin_box_width`; also the Look
+  page's global text size): 73 px instead of Qt's 96, and 78 instead of 98. Checked: rendered, a test (narrower
+  than Qt's size, each widest text whole and clear of the arrows); all tests pass.
 - 2026-12-09: A section's tint strength on a slider with a number box (`feature/tint-strength-slider`, asked
   for by the user: they expected a slider, or a number typed): its own line **Tint %** on the card, a
   **Global** tick box (on at first: the Look page's slider), the slider and the box following each other
