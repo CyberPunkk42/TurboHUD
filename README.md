@@ -8,7 +8,7 @@ click through, and shows what matters while you race. It works with TSU's Fullsc
 **What it shows:** lap times and the delta to your best lap, fuel, tires, car health, the
 slipstream, speed with pedal bars, the cars near you with their gaps, the standings, yellow and blue
 flags, a radar, a track map, and banners for a new race leader, the winner, a new fastest lap and, while watching, a
-battle. It works offline, in hotlaps and Custom races, online (as a guest, a host or a spectator)
+battle, in four looks to mix as you like (Classic, Broadcast, Cockpit and Minimal). It works offline, in hotlaps and Custom races, online (as a guest, a host or a spectator)
 and in TSU's replays, on **Windows**, **macOS** (TSU in CrossOver, Apple silicon) and **Linux** (TSU's
 native version). It only reads the game: it never changes it, sends nothing to other players or
 servers, and gives no control over the car (its key presses, each an option: on Windows and the Mac, Space, once a
@@ -67,7 +67,8 @@ once TSU runs, and the race sections when a race starts.
 | **Ctrl+Shift+Q** | Quit |
 
 The keys work on Windows, macOS and Hyprland (for example Omarchy); on other Linux desktops use
-the icon's menu or the `TurboHUD --toggle` style commands in the User Guide. Everything else is in
+the icon's menu or the `TurboHUD --toggle` style commands in the User Guide. Move mode opens
+TurboHUD's window: its sections, look, colour theme, settings and layouts on pages. Everything else is in
 the icon's menu (**Settings…**, **Options**, **Move mode**).
 
 ## Guides

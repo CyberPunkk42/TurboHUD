@@ -6,6 +6,15 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: The documents brought in step with the app (`docs/current-state`, asked for by the user). User Guide:
+  the Show switches (no more "tick" or "untick" for a section), the preset in use below the page list in its own
+  paragraph, the Standings columns under Section options, what `settings.json` holds now. Quick Start: the settings
+  as the window's pages, the bottom bar, the window's size and place kept. README: the four looks and the window.
+  HOW_IT_WORKS: Lock HUD, the style layouts, the window's code (fonts, fold, sheet, kept size and place, why no
+  label wraps), `settings.json`. RESUME's current state. The window pictures in `docs/screenshots/windows` drawn
+  anew from the current window (Ice, every page and folded; the old panel and settings windows' pictures gone).
+  Found while drawing them: the Lines % box cut "100" to "10" in Rajdhani; it is wider now (68 px).
+
 - 2026-12-09: The move-mode window folds to its two bars (`feature/panel-fold`; asked for by the user: on one
   screen it can be in the way of the sections). A **▲** at the right of its title bar hides the page list and the
   pages, leaving the title bar and the bottom bar (Undo, Redo, Relearn map, Quit, Lock HUD) at the width it had;

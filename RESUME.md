@@ -3,7 +3,7 @@
 Kept short: the state now and what to do next. Every change, with how it was checked, is in
 `docs/CHANGELOG.md`; open work in `docs/BACKLOG.md`; how it works in `docs/HOW_IT_WORKS.md`.
 
-## Current state (2026-12-07)
+## Current state (2026-12-09)
 - **The app** (`turbohud/`, Python with Qt): a see-through, click-through HUD over TSU with a locked
   mode and a move mode (Ctrl+Shift+L, or Ctrl+Shift+F12; quit Ctrl+Shift+Q), a tray icon, and one
   window in move mode with pages for the sections, the settings and the layouts. Start from the source with `run_turbohud.sh` / `run_turbohud.cmd`.
@@ -24,10 +24,14 @@ Kept short: the state now and what to do next. Every change, with how it was che
   sizes per section, a grid, five named presets (Ctrl+Shift+1 to 5) and a preset per kind of event (one
   loaded by hand kept for the session), shipped layouts per screen size and five starting presets (all the
   user's own designs), Export and Import, the design screen, one's own fonts (a global one, and per section
-  and per preset), move mode's one window (pages Sections, Look, Theme, Colours, Section options, Race, Layouts;
-  since 2026-12-08, in one of 12 neon colour themes, kept), the preset in use shown in its bar.
+  and per preset), four HUD styles (Classic, Broadcast, Cockpit, Minimal; per section too), each global style
+  with its own layout (2026-12-09), move mode's one window (pages Sections, Look, Theme, Colours, Section
+  options, Race, Layouts; since 2026-12-08, in one of 12 neon colour themes, kept; since 2026-12-09 as the
+  chosen mockup, Rajdhani and Orbitron, Show switches, Lock HUD; its size and place kept, foldable to its two
+  bars), the preset in use shown below its page list.
 - **Colours**: colour-blind friendly colours (Okabe-Ito) for every section or those chosen, never the flags;
-  TSU's Legacy colours for the car sections' bars; the settings window in tabs Look, Colours, Sections, Race.
+  TSU's Legacy colours for the car sections' bars; the settings are pages of move mode's window (Look, Colours,
+  Section options, Race).
 - **Latest (2026-11-20 and 21, Windows)**: Ungroup all; Car status; the car sections' text size kept with many
   laps; colour-blind friendly and Legacy colours; the settings window in tabs; the preset in use in the layouts
   window. All seen working in races by the user (2026-11-28).
@@ -62,7 +66,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
   multi-class replay (builds .96-.105). Also: Hide TSU's own HUD in replays too; Start TSU with TurboHUD leaves a
   running TSU alone; the Broadcast bar's gear white, red near the shift; Nearby cars' box as tall as its cars.
 - **Latest (2026-12-06)**: HUD styles: Classic (as before) or the modern Broadcast, Cockpit and Minimal, in Settings >
-  Look > Style and per section in move mode's General tab (Style), so they mix; four free fonts added for them. The
+  Look > Style and per section on move mode's Sections page (Style), so they mix; four free fonts added for them. The
   Broadcast Standings, Cockpit delta card and Minimal Car status and speed laid out as in the concepts, and the
   Cockpit Car status as ring gauge cards, the Minimal speed side by side with the running lap, the Broadcast
   speed as the TV bottom bar (lap, delta block, gear and speed under segment lights, THR and BRK), the Cockpit

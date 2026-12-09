@@ -54,7 +54,8 @@ again simply starts the installed TurboHUD (a newer download offers **Update**).
 2. Drag a section, or click it and nudge it with the arrow keys (Shift: 10 px). A corner sizes
    its text, an edge adds room. While it moves, a label shows its X and Y on its screen and its size.
 3. The panel is one window with pages in a list at its left (its colours: the **Theme** page, 12 neon
-   themes, the one picked kept). On **Sections**, tick a section to
+   themes, the one picked kept); drag it aside by its background or size it by its corner grip, and it
+   opens there and at that size next time. On **Sections**, switch a section on to
    show it, and click its name to see its options beside the list: its group (**Ungroup all**
    below), centring, tint, text in the middle, text size, line spacing and **Font** (its own, or
    **global**: the **Global font** on the **Look** page changes every such section at once; **Add
@@ -63,8 +64,8 @@ again simply starts the installed TurboHUD (a newer download offers **Update**).
    status's ring gauges go one under another with **Car status gauges one under another** in
    Settings > Section options); **Global style**
    sets every section on global at once, and each global style keeps its own layout (a style not
-   used yet starts with only the clocks on, for you to place its sections). Its bar has **Undo**
-   and **Redo**, and says which preset the layout is in (**Preset: 3 Race**). Its **Layouts** page
+   used yet starts with only the clocks on, for you to place its sections). Its bottom bar has
+   **Undo** and **Redo**; below the page list it says which preset the layout is in (**Preset: 3 Race**). Its **Layouts** page
    keeps five named layouts, each with its own fonts and styles (**Save** / **Load** presets 1 to 5), can load one by itself as a recording,
    spectating, hotlapping, race or special event begins (and starts in the Race one; one you load
    yourself during an event then stays for that kind of event for the session), and has
@@ -76,7 +77,8 @@ again simply starts the installed TurboHUD (a newer download offers **Update**).
 
 ## 4. Settings
 
-Icon menu, **Settings...**, in four tabs (**Look**, **Colours**, **Sections**, **Race**): colours, **Colour-blind friendly colours**
+Icon menu, **Settings...** opens move mode on the panel's **Look** page; the settings are its pages **Look**,
+**Colours**, **Section options** and **Race**: colours, **Colour-blind friendly colours**
 (**Off**, **All sections** or **Chosen sections**; never the blue and yellow flags) and **TSU Legacy colours** for
 the car sections' bars, the HUD **Style** (Classic, TurboHUD's own look, or the modern Broadcast,
 Cockpit or Minimal), all sections bigger or smaller, the **Font** of every section
