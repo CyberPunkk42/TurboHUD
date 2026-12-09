@@ -735,6 +735,37 @@ class AnalogueClockSettingTests(unittest.TestCase):
         self.assertTrue(s.load_settings(path).analogue_clock)
 
 
+class KeptOnScreenTests(unittest.TestCase):
+    """A section dragged partly off its screen goes back wholly onto it (reported by the user on 2026-12-09)."""
+
+    MAIN = (0, 0, 1920, 1080)
+    RIGHT = (1920, 0, 2560, 1440)
+
+    def test_past_the_bottom_edge_it_comes_back_up(self):
+        self.assertEqual(s.kept_on_screen((100, 1050, 300, 80), [self.MAIN]), (100, 1000, 300, 80))
+        self.assertEqual(s.kept_on_screen((-40, -10, 300, 80), [self.MAIN]), (0, 0, 300, 80))
+
+    def test_on_its_screen_it_stays(self):
+        self.assertEqual(s.kept_on_screen((100, 100, 300, 80), [self.MAIN, self.RIGHT]), (100, 100, 300, 80))
+        self.assertEqual(
+            s.kept_on_screen((2000, 1300, 300, 80), [self.MAIN, self.RIGHT]), (2000, 1300, 300, 80)
+        )
+
+    def test_onto_the_screen_holding_most_of_it(self):
+        # Mostly on the right screen, past the main one's bottom: onto the right one, below 1080.
+        self.assertEqual(
+            s.kept_on_screen((1800, 1060, 400, 80), [self.MAIN, self.RIGHT]), (1920, 1060, 400, 80)
+        )
+        # Wholly off every screen: onto the nearest.
+        self.assertEqual(
+            s.kept_on_screen((100, 1200, 300, 80), [self.MAIN, self.RIGHT]), (100, 1000, 300, 80)
+        )
+
+    def test_larger_than_the_screen_its_corner_on_it(self):
+        self.assertEqual(s.kept_on_screen((50, 50, 2000, 1200), [self.MAIN]), (0, 0, 2000, 1200))
+        self.assertEqual(s.kept_on_screen((5, 5, 10, 10), []), (5, 5, 10, 10))
+
+
 if __name__ == '__main__':
     unittest.main()
 

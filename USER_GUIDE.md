@@ -545,6 +545,8 @@ from its name while they show, and no name ever runs into the next column.
 
 **On the screen**
 - **Drag** a section to move it anywhere, also to another screen.
+  A section left partly past a screen's edge goes back wholly onto that screen once you let go (a
+  group as one, keeping its shape).
 - **Click** a section to select it (a frame in the highlight colour), then **nudge** it with
   the arrow keys: 1 px, with Shift 10 px.
 - **Drag a corner** to make its text bigger or smaller; **drag an edge** to give it more room

@@ -589,6 +589,7 @@ class SectionWindow(QWidget):
         self.text_centred = False  # its text in the middle of its box (an option)
         # Car status in the Cockpit style: its gauges one under another (Settings.gauges_stacked)
         self.gauges_stacked = False
+        self.moving = False  # dragged by the desktop's own move now (mousePressEvent)
         # The Clock as a round face with hands, in every style (Settings.analogue_clock; the app sets it).
         self.analogue = False
         self.delta_view = None  # the delta bar's content (a DeltaBarView)
@@ -923,7 +924,11 @@ class SectionWindow(QWidget):
         if not edges:
             # Windows' move returns only once the drag is over; Wayland's at once, and its label
             # moves after it, so that nothing comes between the press and the desktop's drag.
-            self.windowHandle().startSystemMove()
+            self.moving = True  # on Windows the drag is over when this returns: kept from app.keep_on_screens
+            try:
+                self.windowHandle().startSystemMove()
+            finally:
+                self.moving = False
             if not self._follows_live():
                 self.show_place(self.placement())
             return
