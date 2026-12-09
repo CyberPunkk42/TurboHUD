@@ -6,6 +6,15 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: X, Y, W and H boxes on each section's card (`feature/place-size-boxes`, asked for by the user): its
+  place and size in pixels, counted as the place label counts them (`hud.place_numbers`: from the top-left of its
+  screen, or on the design screen's size), kept up to date each placement check (`MovePanel.show_places`, not in a
+  box being typed in). A number typed (`place_typed`, `hud.typed_place`): X and Y move it as a nudge does (its
+  group follows, Undo takes it as a drag); W and H size it as a drag at its right or bottom edge
+  (`SectionWindow.typed_size`, `_text_box` split out of `_resize_text`), one Undo step. Checked: tests for the
+  numbers on two screens and the design screen, the typed size of a text section, the card's boxes; the card
+  rendered and looked at; the app started off-screen in move mode for 6 s, no errors; all tests pass. Not tried
+  by hand: typing into the boxes over a real desktop, Hyprland (moves through the desktop) and the Mac.
 - 2026-12-09: Nearby cars puts the leader of your class on top in a multi-class race (`feature/nearby-class-leader`,
   asked for by the user): `race.class_leader`, the first in race order of the local car's class (car_classes); the
   race's leader as before without classes or when your class is not known, and no row on top while you lead your

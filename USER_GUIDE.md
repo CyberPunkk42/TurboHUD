@@ -591,6 +591,12 @@ under them, in the theme's accent colour, the preset the layout is in now (see *
   - **Group**: put sections in the same group (A to G) to move them together; resizing one
     resizes the others by the same amount.
   - **Centre**: **↔** centres the section across the screen it is on, **↕** down it.
+  - **X**, **Y**, **W** and **H**: where the section is and how big, in pixels, as the label beside it shows
+    while it moves: **X** and **Y** its top-left corner from the top-left of the screen it is on, **W** its width
+    and **H** its height. Type a number (Enter, or click away) or use the arrows: X and Y move it (its group goes
+    with it), W and H size it from its top-left corner as dragging its right or bottom edge does, so a text
+    section is never smaller than its text (its text size: a corner, or **Size px**). Undo takes each back. On
+    the design screen the numbers are on the screen size being designed for.
   - **Tint**: a light tint behind this section's text while locked; for the track map, its
     dark square.
   - **Tint %**: how strong this section's tint is, and its Broadcast or Cockpit panel. With **Global**

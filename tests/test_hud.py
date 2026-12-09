@@ -1093,6 +1093,29 @@ class CentreTests(unittest.TestCase):
         self.assertEqual(hud.place_text((1500, -1300, 480, 24), self.SCREENS), 'X 220  Y 140  480×24')
         self.assertEqual(hud.place_text((10.4, 20.6, 100, 50), []), 'X 10  Y 21  100×50')  # no screens
 
+    def test_the_cards_numbers_count_as_the_place_label(self):
+        # Asked for by the user on 2026-12-09: X, Y, W and H boxes on each section's card.
+        self.assertEqual(hud.place_numbers((1500, -1300, 480, 24), self.SCREENS), (220, 140, 480, 24))
+        frame, scale = (1000, 200, 960, 540), 0.5
+        self.assertEqual(
+            hud.place_numbers((1100, 300, 200, 51), self.SCREENS, (frame, scale)), (200, 200, 400, 102)
+        )
+
+    def test_a_typed_number_moves_or_sizes_the_section_on_its_screen(self):
+        flag = (1500, -1300, 480, 24)  # on the upper monitor, at X 220 Y 140
+        self.assertEqual(hud.typed_place(flag, self.SCREENS, 'x', 300), (1580, -1300, 480, 24))
+        self.assertEqual(hud.typed_place(flag, self.SCREENS, 'y', 0), (1500, -1440, 480, 24))
+        self.assertEqual(hud.typed_place(flag, self.SCREENS, 'w', 600), (1500, -1300, 600, 24))
+        self.assertEqual(
+            hud.typed_place(flag, self.SCREENS, 'h', 0), (1500, -1300, 480, 1)
+        )  # never under a pixel
+        for which, value in (('x', 220), ('y', 140), ('w', 480), ('h', 24)):  # its own numbers: it stays
+            self.assertEqual(hud.typed_place(flag, self.SCREENS, which, value), flag)
+        frame, scale = (1000, 200, 960, 540), 0.5  # the design screen: numbers on the size designed for
+        box = (1100, 300, 200, 51)
+        self.assertEqual(hud.typed_place(box, self.SCREENS, 'x', 400, (frame, scale)), (1200, 300, 200, 51))
+        self.assertEqual(hud.typed_place(box, self.SCREENS, 'w', 800, (frame, scale)), (1100, 300, 400, 51))
+
     def test_the_place_label_sits_above_the_section(self):
         # Asked for by the user on 2026-11-20: not over the section, whose content it hid.
         gap = hud.PLACE_LABEL_GAP
