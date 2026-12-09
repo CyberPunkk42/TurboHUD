@@ -340,6 +340,28 @@ def fit_on_screens(placement, screens):
     return (sx + DEFAULT_PLACEMENT[0], sy + DEFAULT_PLACEMENT[1], width, height)
 
 
+def kept_on_screen(box, screens):
+    """`box` (x, y, width, height) moved, as little as it takes, to lie wholly on the screen that holds the
+    most of it (the one nearest it where none does): a section dragged past a screen's bottom edge was left
+    partly off it (reported by the user on 2026-12-09). Larger than the screen: its top left corner on it.
+    `screens` are (x, y, width, height); with none known, `box` as it is."""
+    if not screens:
+        return box
+    x, y, width, height = box
+
+    def overlap(screen):
+        sx, sy, sw, sh = screen
+        return max(0, min(x + width, sx + sw) - max(x, sx)) * max(0, min(y + height, sy + sh) - max(y, sy))
+
+    def distance(screen):
+        sx, sy, sw, sh = screen
+        cx, cy = x + width / 2, y + height / 2
+        return max(sx - cx, 0, cx - sx - sw) ** 2 + max(sy - cy, 0, cy - sy - sh) ** 2
+
+    sx, sy, sw, sh = max(screens, key=lambda screen: (overlap(screen), -distance(screen)))
+    return (max(sx, min(x, sx + sw - width)), max(sy, min(y, sy + sh - height)), width, height)
+
+
 def preset_places(preset, names, screens):
     """{name: SectionPlace} to load from `preset`, for the sections in `names`: each on a
     screen (see fit_on_screens). A section the preset does not have stays out of it. The Standings

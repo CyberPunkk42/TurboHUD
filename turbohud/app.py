@@ -52,6 +52,7 @@ from turbohud.core.settings import (
     SectionPlace,
     current_preset,
     fit_on_screens,
+    kept_on_screen,
     load_settings,
     preset_label,
     preset_places,
@@ -2461,6 +2462,42 @@ def run(args, folder):
         if getattr(window, 'on_canvas', False):  # a section's window (not the design frame)
             window.update()  # a hidden window does not draw itself again: the canvas does
 
+    still = {}  # move mode: where each shown section was at the last check (keep_on_screens)
+
+    def keep_on_screens():
+        """Move mode: a section dragged partly off its screen (past its bottom edge, reported by the user on
+        2026-12-09) moved back wholly onto it once it stays put, a group as one so that it keeps its shape.
+        Never during a drag or a resize: only what stood still since the last check."""
+        nonlocal still
+        busy = group_moving or QGuiApplication.mouseButtons() != Qt.NoButton
+        if busy or any(w.moving or w.resizing_by_hand for w in windows.values()):
+            still = {}
+            return
+        places = {name: tuple(place) for name, place in placements().items() if windows[name].wanted}
+        settled = {name: place for name, place in places.items() if still.get(name) == place}
+        still = places
+        units = {}  # a group's sections together, every other section on its own
+        for name in places:
+            units.setdefault(windows[name].group or f' {name}', []).append(name)
+        boxes = {}
+        for names in units.values():
+            if any(name not in settled for name in names):
+                continue
+            left = min(settled[name][0] for name in names)
+            top = min(settled[name][1] for name in names)
+            right = max(settled[name][0] + settled[name][2] for name in names)
+            bottom = max(settled[name][1] + settled[name][3] for name in names)
+            x, y, _w, _h = kept_on_screen((left, top, right - left, bottom - top), screens)
+            if (x, y) != (left, top):
+                for name in names:
+                    bx, by, bw, bh = settled[name]
+                    boxes[name] = (bx + x - left, by + y - top, bw, bh)
+        if boxes:
+            resize_sections(boxes)
+            still = {**still, **boxes}
+            for name, box in boxes.items():
+                log.info('section %s: moved back onto its screen, to %s', name, box)
+
     def follow_groups(now):
         """Move mode: move the rest of a group along with the section being dragged; once
         the drag is over, settle the moved ones (workspace and pin on Hyprland)."""
@@ -3878,6 +3915,8 @@ def run(args, folder):
                 follow_groups(last_seen)
             if design is not None:
                 keep_in_frame()
+            else:
+                keep_on_screens()
             state = layout_state()
             show_moved_places(state[0])
             keep_text_boxes({n: (p.x, p.y, p.width, p.height) for n, p in state[0].items()}, last_seen)

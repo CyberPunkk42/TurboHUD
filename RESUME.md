@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Sections stay on screen** (`fix/sections-stay-on-screen`): drag a section, and a group, partly past the
+  bottom (and a side) of the monitor and let go: it slides back wholly onto it; no jump while still dragging.
 - **Analogue clock** (`feature/analogue-clock`): Sections page, Clock's card, tick Analogue: a round face,
   its box square at once; check it in each style, with Tint, resized, and after a restart.
 - **Car status: Shows** (`feature/car-status-parts`): in the Sections page, Car status's card, untick some of

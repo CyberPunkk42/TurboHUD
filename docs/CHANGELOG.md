@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: Sections stay on their screen (`fix/sections-stay-on-screen`, reported by the user: a section
+  could be dragged partly below the main monitor's bottom edge). In move mode `keep_on_screens` (app) moves a
+  section that stuck out back wholly onto the screen holding most of it (`settings.kept_on_screen`), a group
+  as one box so that it keeps its shape; only once it stood still between two checks, no mouse button down,
+  no resize, and not while Windows' own drag runs (`SectionWindow.moving`). Checked: tests (past an edge,
+  two screens, nearest screen, larger than the screen), and in a copy of the app run off-screen: a section
+  past the bottom came back up, a group past the right edge came back with its spacing; all tests pass.
 - 2026-12-09: The Clock can be analogue (`feature/analogue-clock`, asked for by the user): an **Analogue** tick
   box on its card in the Sections page (`Settings.analogue_clock`, off at first). On, the Clock takes the
   `analogue-clock` layout in every style: a square box (4 medium text sizes across, so Size px sizes it), a
