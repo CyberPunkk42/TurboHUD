@@ -1245,6 +1245,25 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.groups['fuel'].setCurrentText('-')  # picked in its options
         self.assertTrue(panel.badges['fuel'].isHidden())
 
+    def test_a_groups_letter_is_never_under_the_list_scroll_bar(self):
+        # Reported by the user on 2026-12-09: on Windows, whose fonts are a little wider, the letter of a
+        # section's group was cut off by the list's scroll bar. A longer name stands for the wider font.
+        from PySide6.QtWidgets import QApplication
+
+        from turbohud.overlay.window import PANEL_LIST_WIDTH
+
+        panel = self.panel()
+        panel.names['shortcut'].setText('Penalties and jump starts')
+        panel.fit_list()
+        panel.show()
+        panel.set_group('shortcut', 'G')
+        for _ in range(3):
+            QApplication.processEvents()
+        badge, viewport = panel.badges['shortcut'], panel.rows_area.viewport()
+        self.assertLessEqual(badge.geometry().right(), viewport.width() - 1)  # all of it in sight
+        self.assertLessEqual(panel.rows.width(), viewport.width())
+        self.assertGreaterEqual(panel.list_frame.width(), PANEL_LIST_WIDTH)
+
     def test_switches_are_drawn_in_the_themes_colour(self):
         from PySide6.QtGui import QImage
 

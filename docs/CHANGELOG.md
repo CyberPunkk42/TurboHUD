@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: A group's letter no longer cut off in the Sections list (`fix/group-badge-in-list`, reported by the
+  user with a picture from Windows): the list was 230 px wide whatever the fonts, and Windows draws the names a
+  few pixels wider than the room left, so the letter went under the scroll bar. The list now measures its rows
+  in the window's fonts (switch, longest name, room for a letter, scroll bar) and widens where they need it,
+  never under 230 px (`MovePanel.fit_list`, run as the window is fitted). Checked: a test with a longer name
+  fails before and passes after, all tests pass; not yet seen on Windows itself.
 - 2026-12-09: The Cockpit Battle banner without Possible Overtake (`fix/cockpit-battle-subtitle`, asked for by the
   user): BATTLE FOR P2 on its box and the two drivers only (`styles.banner_rows` leaves out the rows between the
   title and the drivers); the other styles keep it. Checked: rendered, its test updated, all tests pass.
