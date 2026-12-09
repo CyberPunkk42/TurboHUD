@@ -562,13 +562,16 @@ from its name while they show, and no name ever runs into the next column.
   writes them. Sections TurboHUD moves itself (a preset, **Undo**, **Redo**, the design
   screen opening or closing) show no label.
 
-**The panel.** One window holds everything: a list of **pages** at its left (**Sections**, **Look**,
-**Theme**, **Colours**, **Section options**, **Race** and **Layouts**), the open one beside it, and a bar at the
+**The panel.** One window holds everything: a bar along the top with TurboHUD's name, **MOVE MODE** and
+how to move a section; a list of **pages** at its left (**Sections**, **Look**, **Theme**, **Colours**,
+**Section options**, **Race** and **Layouts**), the open one beside it under its name; and a bar at the
 bottom that is always there. Click a page's name to open it. Below the list, **Car classes** shows
-every car class a clan tag can name, in its colour, and **About** shows TurboHUD's name and version.
+every car class a clan tag can name, in its colour, and **About** shows TurboHUD's name and version;
+under them, in the theme's accent colour, the preset the layout is in now (see the bar at the bottom).
 
 **Sections** lists every section under the headings Timing, Car, Race, Other:
-- **Show**: the tick before a section's name shows it. **All** and **None** show or hide every
+- **Show**: the switch before a section's name shows it (lit: shown). A section in a group has
+  the group's letter after its name. **All** and **None** show or hide every
   section at once.
 - **Click a section's name** to see its options beside the list (clicking a section on the screen
   picks it there too). Each section has only the options it uses:
@@ -610,7 +613,7 @@ every car class a clan tag can name, in its colour, and **About** shows TurboHUD
   move mode so its window can be seen. Fonts pasted there are in the font lists the next time
   move mode starts (section 6).
 
-**Theme** dresses the panel in a neon colour theme: a main colour (the open page, the ticks, **Lock**, the
+**Theme** dresses the panel in a neon colour theme: a main colour (the open page, the switches and ticks, **Lock HUD**, the
 edge of the window) and an accent (the preset in use), over a near-black ground. Click one to use it at once;
 TurboHUD keeps it and opens in it the next time. **Ice** (the first) is the default. The HUD's own colours
 stay as they are (the Look page). The themes:
@@ -635,13 +638,13 @@ presets, which preset loads for each kind of event, layout files and the design 
   centring, matching, fonts, styles, presets); a drag or a run of nudges is one change. **Redo** goes
   forward again. Colours and options are not in it, and it starts afresh at each start.
 - **Relearn map**: the same as **Relearn this track's map** in the icon's menu.
-- In the middle, in the theme's accent colour, which preset the layout is in now, such as **Preset: 3 Race**:
+- Below the page list, in the theme's accent colour, which preset the layout is in now, such as **Preset: 3 Race**:
   the one whose sections are all where they are now (loaded, saved, or put back by Undo).
   **(changed)** after it: you have moved on from the preset loaded or saved last (save it again to
   keep the change). **Preset: none**: the layout is in none of them.
-- **Quit TurboHUD** quits. **Lock** ends move mode.
+- **Quit TurboHUD** quits. **Lock HUD** ends move mode.
 
-Move mode ends with Ctrl+Shift+L, **Lock**, or when a race begins; a click on the game does
+Move mode ends with Ctrl+Shift+L, **Lock HUD**, or when a race begins; a click on the game does
 not end it. Your layout is saved as you change it. Drag the panel by its background to move it, and
 by the grip in its bottom-right corner to make it wider, taller or shorter (never narrower than it
 opens); it keeps that size. A page larger than the panel scrolls.

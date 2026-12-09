@@ -211,7 +211,7 @@ def help_lines(shortcuts, commands=False, lock_key='Ctrl+Shift+L'):
     """The move-mode hint, as lines, for the move-mode panel. `commands`: the command
     line can switch move mode (turbohud.control), for systems without shortcuts. `lock_key`:
     the key that switches it (Ctrl+Shift+F12 where another program has Ctrl+Shift+L)."""
-    finish = f'{lock_key} or Lock finishes.' if shortcuts else 'Lock finishes.'
+    finish = f'{lock_key} or Lock HUD finishes.' if shortcuts else 'Lock HUD finishes.'
     lines = [
         'Drag a section, or click it and nudge it with the arrow keys (Shift: 10 px).',
         'At a corner: sizes its text; at an edge: adds room. Size and Lines set them.',

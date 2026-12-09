@@ -69,7 +69,7 @@ again simply starts the installed TurboHUD (a newer download offers **Update**).
    yourself during an event then stays for that kind of event for the session), and has
    **Load screen default**, **Export…**, **Import…** and **Design for** for layout files per screen
    size (in `customization/display_presets`; TurboHUD's own never replace yours).
-4. Press **Ctrl+Shift+L** again (or **Lock**) to finish; a race starting also locks it. Your
+4. Press **Ctrl+Shift+L** again (or **Lock HUD**) to finish; a race starting also locks it. Your
    layout is saved.
 
 ## 4. Settings

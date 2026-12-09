@@ -1212,6 +1212,52 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.set_current_preset('Preset: 3 Race (changed)')
         self.assertEqual(panel.current_preset.text(), 'Preset: 3 Race (changed)')
 
+    def test_it_looks_like_the_mockup(self):
+        # Reported by the user on 2026-12-09: the window was not like the mockup they chose (its title bar,
+        # fonts, buttons and the rest).
+        from PySide6.QtWidgets import QFrame, QLabel, QPushButton
+
+        from turbohud.overlay.window import PANEL_FONT, PANEL_TITLE_FONT
+
+        panel = self.panel()
+        frames = {frame.objectName() for frame in panel.findChildren(QFrame)}
+        self.assertLessEqual({'title_bar', 'nav', 'bottom_bar', 'section_list', 'section_card'}, frames)
+        labels = {label.text(): label for label in panel.findChildren(QLabel)}
+        self.assertEqual(labels['TURBOHUD'].property('menu_role'), 'brand')
+        self.assertEqual(labels['MOVE MODE'].property('menu_role'), 'badge')
+        self.assertEqual(labels['SECTIONS'].property('menu_role'), 'page_title')  # each page under its name
+        sheet = panel.styleSheet()
+        self.assertIn(f'font-family: "{PANEL_FONT}"', sheet)
+        self.assertIn(f'font-family: "{PANEL_TITLE_FONT}"', sheet)
+        roles = {button.text(): button.property('menu_role') for button in panel.findChildren(QPushButton)}
+        self.assertEqual(roles['Lock HUD'], 'primary')
+        self.assertEqual(roles['Quit TurboHUD'], 'quit')
+        self.assertEqual(roles['Undo'], 'ghost')
+        self.assertEqual(panel.current_preset.parent().objectName(), 'nav')  # at the foot of the page list
+
+    def test_show_is_a_switch_and_a_group_shows_its_letter(self):
+        panel = self.panel()
+        self.assertEqual(panel.boxes['fuel'].property('menu_role'), 'switch')
+        self.assertTrue(panel.badges['fuel'].isHidden())
+        panel.set_group('fuel', 'B')
+        self.assertEqual(panel.badges['fuel'].text(), 'B')
+        self.assertFalse(panel.badges['fuel'].isHidden())
+        panel.groups['fuel'].setCurrentText('-')  # picked in its options
+        self.assertTrue(panel.badges['fuel'].isHidden())
+
+    def test_switches_are_drawn_in_the_themes_colour(self):
+        from PySide6.QtGui import QImage
+
+        from turbohud.core.menu_themes import menu_palette
+        from turbohud.overlay.window import switch_image
+
+        theme = menu_palette('redline')
+        on = QImage(switch_image(True, theme))
+        self.assertEqual((on.width(), on.height()), (34, 18))
+        knob = on.pixelColor(25, 9)
+        self.assertEqual((knob.red(), knob.green(), knob.blue()), theme.main)
+        self.assertNotEqual(switch_image(True, theme), switch_image(False, theme))
+
     def test_the_preset_in_use_is_bold_in_the_themes_accent(self):
         # In the presets' electric blue until 2026-12-08; since then in the window theme's accent.
         panel = self.panel()
@@ -1557,7 +1603,7 @@ class MovePanelPresetTests(unittest.TestCase):
             'None',
             'Undo',
             'Relearn map',
-            'Lock',
+            'Lock HUD',
             'Quit TurboHUD',
         )
         buttons = [b for b in panel.findChildren(QPushButton) if b.text() in words]
@@ -1659,7 +1705,7 @@ class MovePanelPresetTests(unittest.TestCase):
         panel = self.panel()
         panel.fit_height(800)
         self.assertLess(panel.height(), 800)
-        self.assertLess(panel.width(), 820)
+        self.assertLess(panel.width(), 900)  # Rajdhani and the mockup's wider page list (2026-12-09)
         self.assertFalse(hasattr(panel, 'mph'))  # the options for the whole HUD are on the settings' pages
 
     def test_the_panel_fits_a_small_screen(self):
@@ -1685,12 +1731,12 @@ class MovePanelPresetTests(unittest.TestCase):
 
     def test_it_is_as_wide_as_its_widest_page_and_resizable(self):
         # Reported by the user on 2026-12-08: the window kept one size, and Section options was cut off.
-        from PySide6.QtCore import Qt
+        from PySide6.QtCore import QEvent, Qt
         from PySide6.QtWidgets import QScrollArea
 
         from turbohud.core.settings import Theme
         from turbohud.overlay.settings_window import SettingsWindow
-        from turbohud.overlay.window import PANEL_LEAST_WIDTH, window_flags
+        from turbohud.overlay.window import PANEL_LEAST_WIDTH, PANEL_NAV_WIDTH, window_flags
 
         panel = self.panel()
         long_label = 'A very long option name that needs a lot of room in its row ' * 3
@@ -1703,26 +1749,48 @@ class MovePanelPresetTests(unittest.TestCase):
         )
         self.addCleanup(window.close)
         panel.adopt_settings(window)
-        options = panel.pages['options']
-        self.assertGreaterEqual(panel.width(), options.widget().sizeHint().width() + 150)  # nothing cut off
+        options = panel.pages['options'].content
+        self.assertGreaterEqual(
+            panel.width(), options.widget().sizeHint().width() + PANEL_NAV_WIDTH
+        )  # nothing cut off
         self.assertEqual(
             options.horizontalScrollBarPolicy(), Qt.ScrollBarAsNeeded
         )  # where the screen is narrower
         panel.fit_height(800, 900)
         self.assertLessEqual(panel.width(), 900)
         self.assertGreaterEqual(panel.width(), PANEL_LEAST_WIDTH)
-        self.assertIsInstance(panel.pages['look'], QScrollArea)
+        self.assertIsInstance(panel.pages['look'].content, QScrollArea)
         self.assertTrue(panel.grip.isVisibleTo(panel))
         panel.fit_height(None)
         opened = panel.width()
         panel.show()
+        panel.resize(opened + 100, 400)  # the system resizing it, not the player: not kept
+        panel.fit_height(None)
+        self.assertEqual(panel.height(), 660)
+        self.grip(panel, QEvent.MouseButtonPress)
         panel.resize(opened + 100, 500)  # dragged by its grip: wider and shorter
+        self.grip(panel, QEvent.MouseButtonRelease)
         panel.fit_height(None)  # move mode again: the size kept
         self.assertEqual(panel.size().toTuple(), (opened + 100, 500))
         panel.resize(opened - 100, 500)  # never narrower than it opens (the user, 2026-12-08)
         self.assertEqual(panel.width(), opened)
         panel.fit_height(400)  # a smaller screen: smaller still
         self.assertEqual(panel.height(), 400 - 32)
+
+    @staticmethod
+    def grip(panel, kind):
+        """The player pressing or letting go of the window's corner grip."""
+        from PySide6.QtCore import QPointF, Qt
+        from PySide6.QtGui import QMouseEvent
+
+        event = QMouseEvent(kind, QPointF(2, 2), QPointF(2, 2), Qt.LeftButton, Qt.LeftButton, Qt.NoModifier)
+        panel.eventFilter(panel.grip, event)
+
+    def test_a_wrapping_label_does_not_make_windows_resize_it(self):
+        # Seen by the user on 2026-12-09: it opened 660 px tall, and Windows made it 773 as soon as TurboHUD
+        # resized it, a label whose words wrap asking for a height to suit the width.
+        panel = self.panel()
+        self.assertFalse(panel.layout().hasHeightForWidth())
 
     # The window's colour themes (asked for by the user on 2026-12-08), kept in the settings.
 
@@ -1808,11 +1876,12 @@ class MovePanelPresetTests(unittest.TestCase):
 
     def test_the_panel_stays_compact_with_linux_sized_text(self):
         # Linux desktops use about 15 px text, also given to buttons and lists on their own,
-        # which made the panel 866 px tall (2026-11-12). Its text is held at the Mac's 13 px.
+        # which made the panel 866 px tall (2026-11-12). Its text is held at its own size on every
+        # system: Rajdhani at PANEL_FONT_PX, the page list's names at PANEL_NAV_PX (2026-12-09).
         from PySide6.QtGui import QFontInfo
         from PySide6.QtWidgets import QApplication, QComboBox, QPushButton
 
-        from turbohud.overlay.window import PANEL_FONT_PX
+        from turbohud.overlay.window import PANEL_NAV_PX
 
         before = QApplication.font()
         self.addCleanup(QApplication.setFont, before)
@@ -1826,7 +1895,7 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.fit_height(800)
         self.assertLess(panel.height(), 800)
         for widget in (*panel.findChildren(QPushButton), *panel.findChildren(QComboBox)):
-            self.assertLessEqual(QFontInfo(widget.font()).pixelSize(), PANEL_FONT_PX)
+            self.assertLessEqual(QFontInfo(widget.font()).pixelSize(), PANEL_NAV_PX)
 
     def test_load_names_its_shortcut_where_there_are_shortcuts(self):
         self.assertIn('Ctrl+Shift+2', self.button(self.panel(), 2, 'Load').toolTip())
