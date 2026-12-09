@@ -836,7 +836,7 @@ the colour choices, which are only here.
     LEADER over your lap, the time left and the leader's lap; LAP TIME over your running lap; VS BEST over the delta
     in its colour; the clock alone, with no label. The banners (**Race leader**, **Fastest lap**, **Battle** and **Watched
     driver**) are cards with their title on a coloured box at the left (blue NEW RACE LEADER, purple FASTEST LAP,
-    red BATTLE FOR P2, orange WATCHING) and the driver after it. **Nearby** has each position on a white badge as the
+    red BATTLE FOR P2, orange WATCHING) and the driver after it (the Battle's two drivers, without Possible Overtake). **Nearby** has each position on a white badge as the
     Standings do, yours yellow with your row lit. The **Yellow flag** is a dark card under a head bar: the sector at
     the left and YELLOW FLAG on a yellow box at the right, the drivers under it in white. Car status's names are in
     grey capitals.
