@@ -815,7 +815,8 @@ the colour choices, which are only here.
     the bar's colour), the value inside it, the name and what follows the value (laps, damage, fuel
     to spare) below; fuel to finish has no ring, its number big and "laps" below. With **Car status
     gauges one under another** (Settings > Section options) they stack instead, each with its name and note
-    at the right of its ring. Its box is exactly as large as the panel, so no empty room is left around it. The **Delta bar** is three pills one under another:
+    at the right of its ring. Its box is exactly as large as the panel, so no empty room is left around it. **Fuel**,
+    **Fuel to finish**, **Tire wear** and **Car health** on their own are each one such gauge, not a bar. The **Delta bar** is three pills one under another:
     your last lap on top (its number in yellow, its time in the colour **My laps** gives it and, when it was not
     your best, how far it was off your best in red; your running lap before you have done one), the bar in the
     middle, filling from its centre (green while you gain, red while you lose), and the delta big below. Set to

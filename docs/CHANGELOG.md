@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: Fuel, Fuel to finish, Tire wear and Car health as gauges in Cockpit (`feature/cockpit-single-gauges`,
+  asked for by the user): each is one ring gauge as in Car status, not a text row with a bar. They take Car
+  status's gauge layout (`styles.LAYOUTS`); their ring comes from the section's own bar (`window.level`, put on
+  the row by `SectionWindow._with_gauge_level`), full in move mode before a race; Fuel to finish has no ring
+  (its number big). Checked: rendered (four gauges as Car status's), a test (layout, ring from the bar in its
+  colour, the sample ring), all tests pass; not yet seen in a race.
 - 2026-12-09: A group's letter in the middle of its box in the Sections list (`fix/group-letter-centred`, reported
   by the user): the box is as wide as the widest letter (`fit_list`), and the label drew a narrower one at its
   left. Now centred (`Qt.AlignCenter`). Checked: its test asks for it (fails without), all tests pass.
