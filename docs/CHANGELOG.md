@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: A group's letter in the middle of its box in the Sections list (`fix/group-letter-centred`, reported
+  by the user): the box is as wide as the widest letter (`fit_list`), and the label drew a narrower one at its
+  left. Now centred (`Qt.AlignCenter`). Checked: its test asks for it (fails without), all tests pass.
 - 2026-12-09: The gear white until the red rev lights, then gliding to red (`feature/gear-white-to-red`, asked for
   by the user): it went white, yellow with the yellow lights, red with the red ones. Now `hud.GEAR_STOPS` is white
   to 85 % of the rev bar (the first red light) and red at 95 % (the second), the colour gliding between and back

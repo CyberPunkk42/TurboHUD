@@ -3387,6 +3387,9 @@ class MovePanel(QWidget):
                 self.names[section.name] = name
                 badge = QLabel()
                 badge.setProperty('menu_role', 'group')
+                # In the middle of its box, which is as wide as the widest letter (fit_list): at the left, a
+                # narrower letter sat off centre (reported by the user on 2026-12-09).
+                badge.setAlignment(Qt.AlignCenter)
                 badge.setToolTip('Its group: sections in the same group move together')
                 badge.hide()
                 self.badges[section.name] = badge

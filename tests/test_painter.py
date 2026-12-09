@@ -1236,11 +1236,14 @@ class MovePanelPresetTests(unittest.TestCase):
         self.assertEqual(panel.current_preset.parent().objectName(), 'nav')  # at the foot of the page list
 
     def test_show_is_a_switch_and_a_group_shows_its_letter(self):
+        from PySide6.QtCore import Qt
+
         panel = self.panel()
         self.assertEqual(panel.boxes['fuel'].property('menu_role'), 'switch')
         self.assertTrue(panel.badges['fuel'].isHidden())
         panel.set_group('fuel', 'B')
         self.assertEqual(panel.badges['fuel'].text(), 'B')
+        self.assertEqual(panel.badges['fuel'].alignment(), Qt.AlignCenter)  # in the middle of its box
         self.assertFalse(panel.badges['fuel'].isHidden())
         panel.groups['fuel'].setCurrentText('-')  # picked in its options
         self.assertTrue(panel.badges['fuel'].isHidden())
