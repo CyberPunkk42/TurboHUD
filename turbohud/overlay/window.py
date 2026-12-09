@@ -251,6 +251,9 @@ LEVEL_SAMPLE = (0.7, 'ahead')  # a level bar in move mode, to place the section
 THEME_NOTE = "The colours of this window: a main neon colour and an accent. The HUD's own colours are on the Look page."
 PANEL_NAV_WIDTH = 190  # the page list at the window's left
 PANEL_LIST_WIDTH = 230  # the Sections page's list of sections
+# Between a group's letter and the list's scroll bar: flush with it, the letter's border looked covered by it
+# (reported by the user on 2026-12-09).
+PANEL_LIST_GAP = 8
 PANEL_HEIGHT = 660  # the window's height where the screen has room
 STEER_SAMPLE = 0.35  # the steering bar in move mode: a little to the right
 SECTORS_SAMPLE = Sectors(('#c77dff', '#5ee07a', None))  # the sector bars in move mode
@@ -3310,7 +3313,7 @@ class MovePanel(QWidget):
         listing.addLayout(show)
         self.rows = QWidget()
         grid = QGridLayout(self.rows)
-        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setContentsMargins(0, 0, PANEL_LIST_GAP, 0)  # counted in its width (fit_list)
         grid.setHorizontalSpacing(8)
         grid.setVerticalSpacing(2)
         self.picks = QButtonGroup(self)
