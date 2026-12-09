@@ -239,7 +239,7 @@ SECTORS_SAMPLE = Sectors(('#c77dff', '#5ee07a', None))  # the sector bars in mov
 REVS_SAMPLE = Sectors(rev_lights(0.75))  # the gear's rev lights in move mode
 # The Cockpit dial a little smaller, this many times at most, where rounding puts it over its box.
 DIAL_FIT_STEP, DIAL_FIT_STEPS = 0.98, 10
-PANEL_LINES_WIDTH = 50  # the move-mode panel's line spacing boxes: three digits and the arrows
+PANEL_LINES_WIDTH = 68  # the move-mode panel's line spacing boxes: three digits and the arrows, in Rajdhani with room
 PANEL_COMBO_WIDTH = 56  # the move-mode panel's group lists: wide enough for '-' and A to G
 PANEL_SMALL_BUTTON = 32  # its one-character buttons (centre, match a group, delete a preset)
 PANEL_FONT_WIDTH = 96  # its font lists: a font's name, cut where longer (the list opens wider)
