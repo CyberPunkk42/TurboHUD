@@ -1329,7 +1329,9 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.show()
         QApplication.processEvents()
         tint, size = panel.tint_strengths['players'].box, panel.font_sizes['players']  # and Size px
-        for box, widest in ((tint, 100), (size, size.minimum()), (size, size.maximum())):
+        lines = panel.spacings['players']  # and Lines %
+        cases = ((tint, 100), (size, size.minimum()), (size, size.maximum()), (lines, lines.maximum()))
+        for box, widest in cases:
             with self.subTest(text=widest):
                 box.setValue(widest)
                 QApplication.processEvents()
