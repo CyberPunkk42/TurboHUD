@@ -61,6 +61,7 @@ def preset_data(places, size, font_size, family=''):
                 **({'family': place.family} if place.family is not None else {}),
                 **({'style': place.style} if place.style is not None else {}),
                 **({'extra_height': place.extra_height} if place.extra_height else {}),
+                **({'extra_width': place.extra_width} if place.extra_width else {}),
             }
             for name, place in places.items()
         },

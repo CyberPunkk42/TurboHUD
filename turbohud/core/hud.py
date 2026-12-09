@@ -580,6 +580,9 @@ class Section:
     # Pixels of height added by hand at its top or bottom edge (SectionPlace.extra_height): its box that much
     # taller than its content, which is centred in it (asked for by the user on 2026-12-09, for every section).
     extra: int = 0
+    # Pixels of width added by hand at its left or right edge (SectionPlace.extra_width): its box that much wider
+    # than its content, which is drawn at its own width in the middle (asked for by the user on 2026-12-09).
+    extra_width: int = 0
     tip: str = ''  # what it shows, in a line: the tooltip on its name in the panel and on its box
     # A banner: the race leader's grey, the Battle and Watched ones shaded from grey to black, the whole box fading in and out (its
     # Banner's opacity), and the race's winner has a checkered flag at its right end.
@@ -2346,13 +2349,15 @@ def text_box(section, place, font, measure, ink, keep_width=True, keep_height=No
     `keep_width` where not given) as wide and as tall as `place` where that is more: room an
     edge added (asked for by the user on 2026-11-13: longer pedal bars beside the speed, its
     text the same size). Always the height added by hand (Section.extra) taller than its content, also a
-    piece drawn as one (drawn_as_one), centred in it. It keeps its top left corner."""
+    piece drawn as one (drawn_as_one), centred in it; and with width added by hand (Section.extra_width) exactly
+    that much wider than its content, which is drawn in its middle. It keeps its top left corner."""
     keep_height = keep_width if keep_height is None else keep_height
     if section.snug:
         keep_width = False  # its columns sit after the names: more width would be empty room
     scale = font_scale(font)
     x, y, width, height = place
-    needed = base_size(section, scale, measure)[0]
+    content = base_size(section, scale, measure)[0]
+    needed = content + section.extra_width
     tall = tight_height(section, scale, ink) + section.extra
     if section.layout in GRAPHIC_LAYOUTS:
         # A banner drawn as one graphic: the box exactly as large as it, around the same middle (asked for
@@ -2364,6 +2369,8 @@ def text_box(section, place, font, measure, ink, keep_width=True, keep_height=No
         # The Cockpit Car status (and My laps and the cards of tiles), one panel drawn from the top left: the box exactly as large as it, its
         # corner kept (reported by the user on 2026-12-06: the panel smaller than its box, as the banners were).
         return x, y, needed, tall
+    if section.extra_width:
+        keep_width = False  # its width is its content's and what was added by hand
     return x, y, max(width, needed) if keep_width else needed, max(height, tall) if keep_height else tall
 
 

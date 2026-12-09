@@ -93,6 +93,9 @@ class SectionPlace:
     # status), over what its rows need: each fit to the rows keeps them (reported by the user on 2026-12-09:
     # a preset brought back the rows' height, not theirs).
     extra_height: int = 0
+    # Pixels of width added by hand at its left or right edge, over what its content needs, its content in the
+    # middle (asked for by the user on 2026-12-09): each fit of its box keeps them.
+    extra_width: int = 0
 
 
 FAMILY_MOST = 100  # the most letters a font family's name has in the settings file
@@ -472,6 +475,7 @@ def _sections(data, tint=False):
             font_family_value(entry.get('family')),
             style_value(entry.get('style')),
             _extra_height(entry.get('extra_height')),
+            extra_width=_extra_height(entry.get('extra_width')),
         )
     return places
 
@@ -640,6 +644,7 @@ def _section_data(sections):
             **({'family': place.family} if place.family is not None else {}),
             **({'style': place.style} if place.style is not None else {}),
             **({'extra_height': place.extra_height} if place.extra_height else {}),
+            **({'extra_width': place.extra_width} if place.extra_width else {}),
         }
         for name, place in sections.items()
     }

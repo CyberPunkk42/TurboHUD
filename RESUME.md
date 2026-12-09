@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Wider sections** (`feature/wider-sections-centred`): drag the left or right edge of a banner, a Cockpit
+  card, Car status, the Standings and a plain text section: content in the middle; restart, load a preset.
 - **Analogue clock** (`feature/analogue-clock`): Sections page, Clock's card, tick Analogue: a round face,
   its box square at once; check it in each style, with Tint, resized, and after a restart.
 - **Car status: Shows** (`feature/car-status-parts`): in the Sections page, Car status's card, untick some of

@@ -1533,6 +1533,60 @@ class DrawnStyleTests(unittest.TestCase):
                 window._resize_text(('bottom',), (*base[:3], base[3] + 40), 0, -60)  # and back, smaller
                 self.assertEqual((window.extra_height, window.height()), (0, base[3]))
 
+    def test_every_section_grows_at_its_side_edges_its_content_in_the_middle(self):
+        # Asked for by the user on 2026-12-09: every section wider at its left or right edge, its content in the
+        # middle; it stayed at the left (a piece could not be made wider at all).
+        from turbohud.core.hud import text_box
+
+        for name, style in (
+            ('lap', 'cockpit'),
+            ('carstatus', 'cockpit'),
+            ('fastest', 'broadcast'),
+            ('lap', 'classic'),
+            ('times', 'classic'),
+            ('players', 'classic'),
+        ):
+            with self.subTest(section=name, style=style):
+                window = self.window(name, own=style)
+                base = text_box(window.laid, (0, 0, 0, 0), 16, window.measure, window.ink)
+                window.setGeometry(*base)
+                window.show_content(list(window.laid.samples[0]))
+                plain = self.image(window)
+                window._resize_text(('right',), base, 40, 0)  # its right edge dragged 40 px out
+                self.assertEqual(window.extra_width, 40)
+                self.assertEqual(window.geometry().getRect(), (base[0], base[1], base[2] + 40, base[3]))
+                # Every later fit of its box keeps the width (a preset, a text size, a race's rows).
+                self.assertEqual(text_box(window.laid, base, 16, window.measure, window.ink)[2], base[2] + 40)
+                wider = self.image(window)
+                left = [wider.pixelColor(x, y).alpha() for x in range(15) for y in range(wider.height())]
+                self.assertEqual(max(left), 0, 'nothing drawn in the room at its left')
+                moved = [  # the same content, 20 px to the right
+                    (plain.pixel(x, y), wider.pixel(x + 20, y))
+                    for y in range(0, plain.height(), 3)
+                    for x in range(0, plain.width(), 3)
+                ]
+                self.assertTrue(all(a == b for a, b in moved))
+                window._resize_text(
+                    ('right',), (*base[:2], base[2] + 40, base[3]), -60, 0
+                )  # and back, smaller
+                self.assertEqual((window.extra_width, window.width()), (0, base[2]))
+
+    def test_a_wider_box_keeps_its_right_edge_and_its_panel_fills_it(self):
+        from turbohud.core.hud import text_box
+
+        window = self.window('carstatus', own='broadcast')
+        base = text_box(window.laid, (100, 0, 0, 0), 16, window.measure, window.ink)
+        window.setGeometry(*base)
+        window.show_content(list(window.laid.samples[0]))
+        window._resize_text(('left',), base, -50, 0)  # its left edge 50 px out
+        self.assertEqual(window.extra_width, 50)
+        self.assertEqual(window.geometry().getRect(), (base[0] - 50, base[1], base[2] + 50, base[3]))
+        image = self.image(window)
+        self.assertGreater(image.pixelColor(2, image.height() // 2).alpha(), 0)  # the panel at its left edge
+        self.assertGreater(
+            image.pixelColor(image.width() - 3, image.height() // 2).alpha(), 0
+        )  # and its right
+
     def test_fuel_tires_and_health_are_gauges_in_cockpit(self):
         # Asked for by the user on 2026-12-09: Fuel, Fuel to finish, Tire wear and Car health as gauges in
         # Cockpit, as in Car status, not bars; the ring from the section's own bar.

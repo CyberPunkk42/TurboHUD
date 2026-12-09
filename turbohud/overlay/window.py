@@ -7,6 +7,7 @@ section's box fits closely round its text, so its name shows only when the point
 on it; the others show their name. The panel says what to do, shows or hides sections, and locks or quits.
 """
 
+import contextlib
 import dataclasses
 import functools
 import logging
@@ -611,6 +612,11 @@ class SectionWindow(QWidget):
         self.extra_height = (
             0  # height added by hand at its top or bottom edge (Section.extra; the app sets it)
         )
+        self.extra_width = (
+            0  # width added by hand at its left or right edge (Section.extra_width; the app sets it)
+        )
+        self._shift = 0.0  # while its content is drawn: how far right of the box's left edge (draw)
+        self._content_width = None  # while its content is drawn: its own width, what width() and rect() say
         # A text section's own font family ('' the system's); None: the global one (the app sets it).
         self.own_family = None
         # Its HUD style (turbohud.core.styles, asked for by the user on 2026-12-06): its own, a style's
@@ -693,6 +699,7 @@ class SectionWindow(QWidget):
         return replace(
             laid_out(self.section, layout),
             extra=self.extra_height,  # the height added by hand (SectionPlace.extra_height)
+            extra_width=self.extra_width,  # and the width (SectionPlace.extra_width)
         )
 
     @property
@@ -1004,6 +1011,13 @@ class SectionWindow(QWidget):
             ]
             self.extra_height = max(0, height - needed)
             laid = replace(content, extra=self.extra_height)
+        else:
+            # The width over what its content needs (asked for by the user on 2026-12-09), kept the same way, its
+            # content drawn at its own width in the middle.
+            content = replace(laid, extra_width=0)
+            needed = text_box(content, (x, y, width, height), self.font, self.measure, self.ink, False)[2]
+            self.extra_width = max(0, width - needed)
+            laid = replace(content, extra_width=self.extra_width)
         fitted = text_box(
             laid, (x, y, width, height), self.font, self.measure, self.ink, keep_height=not corner
         )
@@ -1069,7 +1083,43 @@ class SectionWindow(QWidget):
             return
         with using(self.family), colours(COLOUR_BLIND if self.colour_blind else {}), styled(self.style):
             painter.save()  # _draw may move the painter (a piece in the middle of a taller box)
-            self._draw(painter, own_tint, faded)
+            # Width added by hand: its content at its own width in the middle (width() and rect() say that
+            # width meanwhile); the move-mode frame, the tint and a style's panel fill the box (_whole_box).
+            spare = min(self.extra_width, super().width() - 1) if self.text else 0
+            if spare > 0:
+                self._shift = spare / 2
+                self._content_width = super().width() - spare
+                painter.translate(self._shift, 0)
+            try:
+                self._draw(painter, own_tint, faded)
+            finally:
+                self._shift, self._content_width = 0.0, None
+                painter.restore()
+
+    def width(self):
+        return super().width() if self._content_width is None else self._content_width
+
+    def rect(self):
+        rect = super().rect()
+        if self._content_width is not None:
+            rect.setWidth(self._content_width)
+        return rect
+
+    @contextlib.contextmanager
+    def _whole_box(self, painter):
+        """While its content is drawn in the middle of a box made wider by hand (draw): the whole box, for what
+        fills it (the move-mode frame, the tint, a style's panel and its row marks)."""
+        shift, width = self._shift, self._content_width
+        if width is None:
+            yield
+            return
+        painter.save()
+        painter.translate(-shift, 0)
+        self._shift, self._content_width = 0.0, None
+        try:
+            yield
+        finally:
+            self._shift, self._content_width = shift, width
             painter.restore()
 
     def _piece_height(self):
@@ -1113,9 +1163,12 @@ class SectionWindow(QWidget):
         section = fitted_rows(self.laid, getattr(self, 'rows_fit', None))
         rows = laid_out_rows(self.rows, section.layout) if self.rows else self.rows
         if not self.locked:
-            painter.setPen(QPen(QColor(*BORDER), 2))
-            painter.setBrush(QColor(*TINT))
-            painter.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 8, 8)  # round the whole box
+            with self._whole_box(painter):
+                painter.setPen(QPen(QColor(*BORDER), 2))
+                painter.setBrush(QColor(*TINT))
+                painter.drawRoundedRect(
+                    QRectF(self.rect()).adjusted(1, 1, -1, -1), 8, 8
+                )  # round the whole box
             rows = rows or list(section.samples[0])  # something to place, also before a race
         # A piece drawn as one in a box made taller by hand: in its middle (_piece_height).
         painter.translate(0, (self.height() - self._piece_height()) / 2)
@@ -1209,7 +1262,9 @@ class SectionWindow(QWidget):
         elif style.panel and rows and section.layout != COCKPIT_RING:  # a HUD style's panel: always, also in
             # move mode, to see it; the Cockpit gearbox card is its own panel (painter.draw_ring_speed)
             panel_width = self.width()
-            if section.snug and not (self.text_centred and text_can_centre(section)):
+            if self._content_width is not None:
+                panel_width = None  # widened by hand: the panel fills the box (_whole_box)
+            elif section.snug and not (self.text_centred and text_can_centre(section)):
                 # Only as wide as its columns are drawn (hud.drawn_width): no empty room at the right.
                 reserve = self._reserve(section, scale) if self.rows else ()
                 lines = self._lines(rows, scale)
@@ -1219,14 +1274,16 @@ class SectionWindow(QWidget):
             panel_height = tint_height(
                 section, rows, self._piece_height(), scale, text_ink, follow=section.snug
             )
-            self._paint_panel(painter, panel_height, panel_width)
+            with self._whole_box(painter):
+                self._paint_panel(painter, panel_height, panel_width)
+                if style.header and has_heading(rows):
+                    self._paint_header(painter, rows, scale, down, panel_width)
+                if style.name == 'broadcast' and section.layout != BROADCAST_BAR:
+                    self._paint_row_marks(painter, rows, scale, down, panel_width)
             if style.header and has_heading(rows):
-                self._paint_header(painter, rows, scale, down, panel_width)
                 heading = rows[0]  # white on the strip, its accent colour would not read there
                 rows = [replace(heading, color='text', middle_color='text', right_color='text'), *rows[1:]]
-            if style.name == 'broadcast' and section.layout != BROADCAST_BAR:
-                self._paint_row_marks(painter, rows, scale, down, panel_width)
-            elif style.name == 'cockpit':
+            if style.name == 'cockpit':
                 self._paint_badges(painter, rows, scale, down, panel_width, panel_height)
         elif section.layout == MINIMAL_LIST and rows:  # no panel: its faint positions only
             self._paint_badges(painter, rows, scale, down)
@@ -1361,12 +1418,13 @@ class SectionWindow(QWidget):
         with each incident (the yellow flag, reported by the user on 2026-11-11). Either way
         its size is the one given it in move mode, and the text keeps its size in it. height: only that
         much of it from the top (hud.tint_height: Car status with fewer rows than it has room for)."""
-        painter.setPen(Qt.NoPen)
-        painter.setBrush(QColor(color) if color else QColor(*tinted(BACKDROP)))
-        box = QRectF(self.rect())
-        if height is not None:
-            box.setHeight(min(height, box.height()))
-        painter.drawRoundedRect(box, 6, 6)
+        with self._whole_box(painter):
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(QColor(color) if color else QColor(*tinted(BACKDROP)))
+            box = QRectF(self.rect())
+            if height is not None:
+                box.setHeight(min(height, box.height()))
+            painter.drawRoundedRect(box, 6, 6)
 
     def _paint_drain(self, painter, rows):
         """On a solid box (Section.background: the Penalties), a thin dark bar along its bottom, inside its rounded
