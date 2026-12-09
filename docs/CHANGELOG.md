@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: Ctrl+S saves the layout into the preset in use (`feature/ctrl-s-saves-preset`, asked for by the
+  user after added height was lost on loading a preset: it had never been saved into it). Only while
+  TurboHUD has the keyboard in move mode (`ArrowKeys` filter in app.py), never a shortcut of the system; the
+  preset is `current_preset`'s, what the panel names; none in use: said below the presets, nothing saved.
+  Fixed with it: TurboHUD starting in the Race preset did not count it as in use (`last_preset` stayed None),
+  so once changed the layout was in no preset. The move-mode help names Ctrl+S. Checked: in a copy of the
+  app run off-screen with the user's settings: Nearby cars 50 px taller, Ctrl+S, preset 3 then 4: still
+  taller and saved in preset 4 (before the start fix: "no preset in use"); all tests pass.
 - 2026-12-09: Every section wider at its side edges, its content in the middle (`feature/wider-sections-centred`,
   asked for by the user): before, the content stayed at the left (bars and columns stretched), and the
   Standings, banners, cards and gauges could not be widened at all. The width added by hand is kept like the

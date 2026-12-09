@@ -3425,12 +3425,44 @@ def run(args, folder):
 
     arrows = {Qt.Key_Left: 'left', Qt.Key_Right: 'right', Qt.Key_Up: 'up', Qt.Key_Down: 'down'}
 
+    def save_preset_in_use():
+        """Ctrl+S in move mode (asked for by the user on 2026-12-09): the layout saved into the preset in use, the
+        one the panel shows (current_preset); none in use: said, nothing saved."""
+        names = [name for name in windows if name in settings.sections]
+        current = current_preset(
+            {name: settings.sections[name] for name in names},
+            settings.presets,
+            screens,
+            last_preset,
+            settings.preset_fonts,
+            settings.font_family,
+            settings.preset_styles,
+            settings.hud_style,
+        )
+        if current is None:
+            preset_status('No preset in use: save into one with its Save button')
+            log.info('Ctrl+S: no preset in use, nothing saved')
+            return
+        log.info('Ctrl+S: saving preset %d', current[0])
+        save_preset(current[0])
+
     class ArrowKeys(QObject):
         """In move mode, the arrow keys nudge the section clicked last; not while a text, number
-        or list box has the keyboard (there they change its value)."""
+        or list box has the keyboard (there they change its value). Ctrl+S saves the preset in use (only while
+        TurboHUD has the keyboard: never a shortcut of the whole system)."""
 
         def eventFilter(self, watched, event):
-            if locked or selected is None or event.type() != QEvent.KeyPress:
+            if locked or event.type() != QEvent.KeyPress:
+                return False
+            if (
+                event.key() == Qt.Key_S
+                and event.modifiers() & Qt.KeyboardModifierMask == Qt.ControlModifier
+                and QApplication.activeModalWidget() is None
+                and not event.isAutoRepeat()
+            ):
+                save_preset_in_use()
+                return True
+            if selected is None:
                 return False
             key = arrows.get(event.key())
             if key is None or QApplication.activeModalWidget() is not None:  # a dialog: its own keys
@@ -3770,6 +3802,9 @@ def run(args, folder):
             use_hud_style(style)
         apply_places(places)
         settings = replace(settings, sections={**settings.sections, **places})
+        # The preset in use (current_preset) from the start: changed by hand, the panel still names it and
+        # Ctrl+S saves into it (reported on 2026-12-09: neither knew the preset TurboHUD started in).
+        last_preset = starting
         write_settings()
         log.info('started in preset %d, the one for a race', starting)
     history = LayoutHistory(layout_state())

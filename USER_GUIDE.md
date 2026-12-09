@@ -684,7 +684,10 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
 **The Layouts page**:
 - **Presets** (1 to 5): each has a **Name** box: call it what it is for, such as Race,
   Hotlapping, Practice or Recordings (up to 24 letters). **Enter** (or clicking elsewhere) keeps
-  the name. **Save** keeps the layout as it is now in that preset (replacing what was there),
+  the name. **Save** keeps the layout as it is now in that preset (replacing what was there);
+  **Ctrl+S** (Cmd+S on a Mac) does the same for the preset in use, the one named below the page list,
+  while a TurboHUD window has the keyboard in move mode (in no other program). Loading another preset
+  puts back what was last saved in it, so save the changes you want to keep first;
   **Load** puts the sections back as it has them (also Ctrl+Shift+1 to 5, at any time, also
   during a race), **Delete** deletes it. A line in the accent colour below the presets confirms each for a few
   seconds, such as "✓ Preset 2 named Race" or "✓ Preset 2 Race saved". A preset holds where
