@@ -9,12 +9,14 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from turbohud.core.native_hud import BAR_WAIT, CHECK_AFTER, PRESS_AFTER, NativeHudHider
+from turbohud.core.native_hud import BAR_WAIT, CHECK_AFTER, PRESS_AFTER, PRESS_TRIES, NativeHudHider
 from turbohud.core.settings import Settings, load_settings, save_settings
 
 
-def race(shown, replay=False, controls=None):
-    return SimpleNamespace(native_hud=shown, replay=replay, replay_controls=controls)
+def race(shown, replay=False, controls=None, lights=False):
+    return SimpleNamespace(
+        native_hud=shown, replay=replay, replay_controls=controls, before_lights_out=lights
+    )
 
 
 class HiderTest(unittest.TestCase):
@@ -65,12 +67,28 @@ class HiderTest(unittest.TestCase):
         self.run_for(True, 6.0, 1.0)
         self.assertEqual(len(self.pressed), 1)
 
-    def test_gives_up_for_the_session_when_space_does_not_hide_it(self):
+    def test_pressed_again_once_then_only_that_event_is_left_alone(self):
+        # The user (2026-12-09): after one miss TSU's HUD stayed in every later race of the session.
         with self.assertLogs('turbohud.core.native_hud', 'INFO') as logged:
-            self.run_for(True, 0.0, PRESS_AFTER + CHECK_AFTER + 1)
-        self.assertIn('not pressed again this session', ' '.join(logged.output))
-        self.hider.update(True, None, False, 20.0)
-        self.run_for(True, 21.0, 5.0)
+            self.run_for(True, 0.0, PRESS_AFTER + PRESS_TRIES * CHECK_AFTER + 2)
+        self.assertEqual(len(self.pressed), PRESS_TRIES)
+        self.assertIn('not pressed again in this event', ' '.join(logged.output))
+        self.hider.update(True, None, False, 30.0)  # the next event: tried afresh
+        self.run_for(True, 31.0, 2.0)
+        self.assertEqual(len(self.pressed), PRESS_TRIES + 1)
+
+    def test_a_second_press_that_hides_it_ends_the_event(self):
+        self.run_for(True, 0.0, PRESS_AFTER + CHECK_AFTER + 0.5)
+        self.run_for(False, 10.0, 5.0)
+        self.run_for(True, 15.0, 10.0)  # the player shows it again: theirs
+        self.assertEqual(len(self.pressed), 2)
+
+    def test_a_race_on_the_grid_waits_for_the_lights(self):
+        # The user (2026-12-09): TSU's HUD stayed in races, qualifying and special events, hidden only in
+        # practice and replays, which have no lights.
+        self.run_for(True, 0.0, 10.0, lights=True)
+        self.assertEqual(self.pressed, [])
+        self.assertTrue(self.hider.update(True, race(True), True, 10.5))  # lights out: pressed at once
         self.assertEqual(len(self.pressed), 1)
 
     def test_nothing_where_the_system_cannot_press(self):

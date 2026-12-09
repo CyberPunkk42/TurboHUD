@@ -972,16 +972,17 @@ the colour choices, which are only here.
   anything. TurboHUD keeps reading the race meanwhile, so everything is up to date when it shows. Only
   on Windows, the Mac and Hyprland: other Linux desktops do not say which program is in front, and
   the option is not there.
-- **Hide TSU's own HUD:** on by default, on Windows and the Mac (not on Linux yet). Once each race (also hotlapping and
-  spectating), about a second after the cars are on the grid, TurboHUD presses Space, TSU's own key for
+- **Hide TSU's own HUD:** on by default, on Windows and the Mac (not on Linux yet). Once each event (races,
+  practice, qualifying, special events, hotlapping and spectating), about a second after the cars are on the
+  grid, or in a race as the lights go out (TSU lets the key go by before), TurboHUD presses Space, TSU's own key for
   hiding its HUD, as you would. It presses only while TSU's HUD shows (Space shows a hidden one again),
   only while TSU itself is the program in front; in a replay too, as Space hides TSU's HUD there as well.
   In a replay on Windows and the Mac, if TSU's replay control bar (pause, play, fast forward) is open, TurboHUD first
   closes it with one left click in TSU, as you would (in the middle of the picture if the pointer is near the
   bar), then presses Space. A click on a closed bar would open it, so it clicks only while the bar is open.
   Press Space to bring TSU's HUD back: TurboHUD leaves it for the rest of that race and hides it again
-  in the next. If you gave Space another job in TSU's controls and TSU's HUD stays, TurboHUD does not
-  press it again until it starts anew. Nothing of TSU's settings is changed. On the Mac, macOS lets
+  in the next. If TSU's HUD still shows after the press (say you gave Space another job in TSU's controls), TurboHUD
+  presses once more, then leaves that event alone and tries again in the next. Nothing of TSU's settings is changed. On the Mac, macOS lets
   TurboHUD press a key or click only with the Accessibility permission: with this option or the **Auto
   director** on, TurboHUD asks for it as it starts (macOS shows its own window). Allow TurboHUD in System Settings > Privacy & Security >
   Accessibility, then quit TurboHUD and start it again. Without it TSU's HUD stays, and the log says

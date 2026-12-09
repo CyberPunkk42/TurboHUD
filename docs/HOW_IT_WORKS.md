@@ -570,13 +570,16 @@ own "hide UI" key, once an event, as the player would; TSU's memory and files st
 (`LapReader.native_hud`, at the full reads) through the race controller's `m_gameGUI.m_gameHUD
 .m_playerHUDs[0].m_rankingListGUI.m_hudVisible` (found in the game's metadata on 2026-12-06) into
 `LapState.native_hud`. Space toggles, so `NativeHudHider` presses only while that reads shown, a second
-after the cars are on the grid (`race.on_grid`), in a replay too (Space hides TSU's HUD there as well, the
+after the cars are on the grid (`race.on_grid`); in a race the player drives only once its lights are out
+(`LapState.before_lights_out`: on the grid TSU let the key go by, so its HUD stayed in races, qualifying and
+special events while practice and replays had it hidden, the user, 2026-12-09); in a replay too (Space hides TSU's HUD there as well, the
 user, 2026-12-06; a miss there leaves only that replay alone), and
 only with TSU itself in front (`Native.tsu_in_front`: not TurboHUD's own windows, which `game_in_front`
 counts as TSU), since the key goes to the window in front. Windows' `SendInput` sends Space by its scan code
 (`Native.press_space`), which games read as a real key. After one press it waits: hidden, done for the
-event; shown again later is the player's choice, left so; still shown after 3 s (Space bound to something
-else) means no press again this session. On the Mac (2026-12-07, not yet seen there) `overlay/macos.py` posts
+event; shown again later is the player's choice, left so; still shown after 3 s means one press more (`PRESS_TRIES`, 2 in all), then that event is
+left alone and the next tried afresh (until 2026-12-09 one miss ended it for the session, so one race whose
+press came too early left every later event with TSU's HUD). On the Mac (2026-12-07, not yet seen there) `overlay/macos.py` posts
 Space as the keyboard's with Quartz (`CGEventCreateKeyboardEvent`, `kVK_Space`, `CGEventPost` at the HID tap)
 to the app in front, TSU in CrossOver; `tsu_in_front` is the frontmost app when its command line runs TSU.exe
 (`core.front.front_is_tsu`). macOS posts it only for an app with the Accessibility permission:
