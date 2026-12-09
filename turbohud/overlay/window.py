@@ -48,6 +48,8 @@ from PySide6.QtWidgets import (
     QSlider,
     QSpinBox,
     QStackedWidget,
+    QStyle,
+    QStyleOptionSpinBox,
     QVBoxLayout,
     QWidget,
 )
@@ -3143,6 +3145,44 @@ def theme_dots(main, accent, size=18):
     return QIcon(pixmap)
 
 
+def spin_box_width(box):
+    """The least width of `box` (a QSpinBox, styled) that shows its widest text whole, left of its arrows: its
+    lowest or highest number with its prefix and suffix, or its special text (such as 'global'). Asked for by
+    the user on 2026-12-09: the tint strength and text size boxes were wider than their numbers need."""
+    box.ensurePolished()
+    metrics = box.fontMetrics()
+    texts = [f'{box.prefix()}{value}{box.suffix()}' for value in (box.minimum(), box.maximum())]
+    texts.append(box.specialValueText())
+    need = max(metrics.horizontalAdvance(text) for text in texts) + 4  # the text box's own small margins
+    option = QStyleOptionSpinBox()
+    box.initStyleOption(option)
+    width = need
+    for _step in range(200):
+        option.rect = QRect(0, 0, width, max(box.sizeHint().height(), 1))
+        field = box.style().subControlRect(QStyle.CC_SpinBox, option, QStyle.SC_SpinBoxEditField, box)
+        arrows = box.style().subControlRect(QStyle.CC_SpinBox, option, QStyle.SC_SpinBoxUp, box)
+        room = min(field.right(), arrows.left() - 1) - field.left() + 1
+        if room >= need:
+            return width
+        width += 1
+    return box.sizeHint().width()
+
+
+class FittedSpinBox(QSpinBox):
+    """A number box as wide as its widest text needs (spin_box_width), fitted when first shown: its font and the
+    panel's style sheet are known only once it is on the panel."""
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self._fitted = False
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if not self._fitted:
+            self._fitted = True
+            self.setFixedWidth(spin_box_width(self))
+
+
 class TintStrength(QWidget):
     """A section's tint strength on its card (asked for by the user on 2026-12-09): Global ticked, the Look page's
     slider for all; else its own, set on the slider or typed in the box beside it, each following the other.
@@ -3165,7 +3205,7 @@ class TintStrength(QWidget):
         self.slider.setTracking(False)  # said once let go; the box follows it meanwhile
         self.slider.setMinimumWidth(80)
         self.slider.setToolTip("This section's own tint strength: 0 clear, 50 as made, 100 solid")
-        self.box = QSpinBox()
+        self.box = FittedSpinBox()
         self.box.setRange(0, 100)
         self.box.setSuffix(' %')
         self.box.setKeyboardTracking(False)  # the number typed, not each digit on the way
@@ -3886,8 +3926,8 @@ class MovePanel(QWidget):
 
     @staticmethod
     def _size_box(tip):
-        """A text size in pixels (FONT_SIZES)."""
-        box = QSpinBox()
+        """A text size in pixels (FONT_SIZES), as wide as its widest number or 'global' needs."""
+        box = FittedSpinBox()
         box.setRange(*FONT_SIZES)
         box.setKeyboardTracking(False)  # the size typed, not each digit on the way
         box.setToolTip(tip)
