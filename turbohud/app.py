@@ -1276,7 +1276,9 @@ def run(args, folder):
         saved = settings.sections.get(name)
         place = (saved.x, saved.y, saved.width, saved.height) if saved else defaults[name]
         window.own_style = saved.style if saved else None  # its HUD style (core.styles); None: global
-        window.room = saved.room if saved else 0  # height added by hand over its rows (SectionPlace.room)
+        # Height added by hand over its rows (SectionPlace.extra_height). Not `room`: the Standings' window has
+        # that for the columns its box was made for (fit_standings_room).
+        window.extra_height = saved.extra_height if saved else 0
         window.hud_style = settings.hud_style
         # Before its box is fitted: with Mid text a layout may keep its rows as they come (styles.layout_of).
         window.text_centred = saved.text_centred if saved else False
@@ -1350,7 +1352,7 @@ def run(args, folder):
             settings.lap_columns if window is windows.get('laptimes') else None,
             window.own_family if is_text_section(window.section) else None,
             window.own_style,
-            room=getattr(window, 'room', 0),
+            extra_height=getattr(window, 'extra_height', 0),
         )
 
     def all_tinted():
@@ -2078,7 +2080,7 @@ def run(args, folder):
         x, y, width, tall = text_box(
             window.laid, tuple(window.placement()), window.font, window.measure, window.ink, True, False
         )
-        box = (x, y, width, tall + window.room)  # with the room added by hand
+        box = (x, y, width, tall + window.extra_height)  # with the room added by hand
         if box != tuple(window.placement()):
             resize_sections({'carstatus': box})
             fitted_by_itself({'carstatus': box})
@@ -2108,7 +2110,7 @@ def run(args, folder):
             True,
             False,
         )[3]
-        tall += window.room  # with the room added by hand
+        tall += window.extra_height  # with the room added by hand
         window.rows_fit = (len(rows), tall, rules)
         if tall != height:
             resize_sections({window.section.name: (x, y, width, tall)})
@@ -2894,7 +2896,7 @@ def run(args, folder):
             needed = text_box(
                 fitted_rows(window.laid, fit), box, window.font, window.measure, window.ink, True, False
             )[3]
-            window.room = max(0, box[3] - needed)
+            window.extra_height = max(0, box[3] - needed)
         save()
         show_fonts()
         log.info('section %s resized by hand: text size %s', name, window.own_font or 'global')
@@ -3067,7 +3069,7 @@ def run(args, folder):
             window.text_centred = place.text_centred
             window.backdrop = place.tint
             window.own_style = place.style
-            window.room = place.room  # added again by the next fit to the race's rows
+            window.extra_height = place.extra_height  # added again by the next fit to the race's rows
             panel.set_style(name, place.style)
             if is_text_section(window.section):
                 window.own_font = place.font

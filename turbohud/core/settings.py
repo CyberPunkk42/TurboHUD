@@ -92,7 +92,7 @@ class SectionPlace:
     # Pixels of height added by hand to a box fitted to a race's rows (the Standings, Nearby cars, Car
     # status), over what its rows need: each fit to the rows keeps them (reported by the user on 2026-12-09:
     # a preset brought back the rows' height, not theirs).
-    room: int = 0
+    extra_height: int = 0
 
 
 FAMILY_MOST = 100  # the most letters a font family's name has in the settings file
@@ -465,19 +465,19 @@ def _sections(data, tint=False):
             _columns(entry.get('columns')),
             font_family_value(entry.get('family')),
             style_value(entry.get('style')),
-            _room(entry.get('room')),
+            _extra_height(entry.get('extra_height')),
         )
     return places
 
 
-ROOM_MOST = 4000  # the most pixels of room added by hand a section keeps (SectionPlace.room)
+EXTRA_HEIGHT_MOST = 4000  # the most height added by hand a section keeps, in pixels
 
 
-def _room(value):
-    """Room added by hand from the file (SectionPlace.room), within 0 and ROOM_MOST; 0 where there is none."""
+def _extra_height(value):
+    """Height added by hand from the file (SectionPlace.extra_height), from 0 to EXTRA_HEIGHT_MOST."""
     if not isinstance(value, int) or isinstance(value, bool):
         return 0
-    return min(max(value, 0), ROOM_MOST)
+    return min(max(value, 0), EXTRA_HEIGHT_MOST)
 
 
 def _narrow_columns(value):
@@ -617,7 +617,7 @@ def _section_data(sections):
             **({'columns': list(place.columns)} if place.columns is not None else {}),
             **({'family': place.family} if place.family is not None else {}),
             **({'style': place.style} if place.style is not None else {}),
-            **({'room': place.room} if place.room else {}),
+            **({'extra_height': place.extra_height} if place.extra_height else {}),
         }
         for name, place in sections.items()
     }

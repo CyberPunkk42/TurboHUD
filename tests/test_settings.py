@@ -660,7 +660,7 @@ class StandingsColumnsTests(unittest.TestCase):
 
 
 class RoomTests(unittest.TestCase):
-    """SectionPlace.room: height added by hand over a box's rows (reported by the user on 2026-12-09: a preset
+    """SectionPlace.extra_height: height added by hand over a box's rows (reported by the user on 2026-12-09: a preset
     brought back the rows' height of Nearby cars and Car status, not theirs)."""
 
     def setUp(self):
@@ -669,36 +669,38 @@ class RoomTests(unittest.TestCase):
 
     def test_the_room_is_kept_in_the_settings_and_in_each_preset(self):
         path = self.folder / 'settings.json'
-        nearby = s.SectionPlace(0, 0, 500, 195, room=32)
+        nearby = s.SectionPlace(0, 0, 500, 195, extra_height=32)
         status = s.SectionPlace(0, 300, 450, 203)  # none added
         s.save_settings(
             path,
             s.Settings(sections={'players': nearby, 'carstatus': status}, presets={1: {'players': nearby}}),
         )
         data = json.loads(path.read_text(encoding='utf-8'))
-        self.assertEqual(data['sections']['players']['room'], 32)
-        self.assertNotIn('room', data['sections']['carstatus'])  # 0 is not written
+        self.assertEqual(data['sections']['players']['extra_height'], 32)
+        self.assertNotIn('extra_height', data['sections']['carstatus'])  # 0 is not written
         loaded = s.load_settings(path)
-        self.assertEqual(loaded.sections['players'].room, 32)
-        self.assertEqual(loaded.sections['carstatus'].room, 0)
-        self.assertEqual(loaded.presets[1]['players'].room, 32)
+        self.assertEqual(loaded.sections['players'].extra_height, 32)
+        self.assertEqual(loaded.sections['carstatus'].extra_height, 0)
+        self.assertEqual(loaded.presets[1]['players'].extra_height, 32)
 
-    def test_a_layout_file_keeps_the_room(self):
+    def test_a_layout_file_keeps_the_extra_height(self):
         from turbohud.core import presets
 
         path = self.folder / 'layout.json'
-        presets.save_file(path, {'players': s.SectionPlace(0, 0, 500, 195, room=32)}, (1920, 1080), 16)
+        presets.save_file(
+            path, {'players': s.SectionPlace(0, 0, 500, 195, extra_height=32)}, (1920, 1080), 16
+        )
         _size, read = presets.load_file(path)
-        self.assertEqual(read['players'].room, 32)
+        self.assertEqual(read['players'].extra_height, 32)
 
     def test_a_broken_room_is_none(self):
         path = self.folder / 'settings.json'
         s.save_settings(path, s.Settings(sections={'players': s.SectionPlace(0, 0, 500, 195)}))
         data = json.loads(path.read_text(encoding='utf-8'))
-        for value, kept in (('32', 0), (True, 0), (-5, 0), (10**6, s.ROOM_MOST), (12, 12)):
-            data['sections']['players']['room'] = value
+        for value, kept in (('32', 0), (True, 0), (-5, 0), (10**6, s.EXTRA_HEIGHT_MOST), (12, 12)):
+            data['sections']['players']['extra_height'] = value
             path.write_text(json.dumps(data), encoding='utf-8')
-            self.assertEqual(s.load_settings(path).sections['players'].room, kept, value)
+            self.assertEqual(s.load_settings(path).sections['players'].extra_height, kept, value)
 
 
 if __name__ == '__main__':

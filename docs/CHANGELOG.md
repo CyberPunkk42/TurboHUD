@@ -10,11 +10,15 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   cars and Car status made taller, saved in presets 1 and 2, came back at their rows' height on loading them).
   The presets had the height; each load (also Undo and a start) refitted the box to its rows ("its box made
   for 4 rows"), as a height a preset sets may be for other rows. A box fitted to a race's rows (the Standings,
-  Nearby cars, Car status) now keeps the height added over its rows as `SectionPlace.room`, set by a drag at its
+  Nearby cars, Car status) now keeps the height added over its rows as `SectionPlace.extra_height`, set by a drag at its
   edge, saved in the settings, presets and layout files, and added again by every fit to the rows, also with
   more or fewer cars. Presets saved before keep no room: save them again. The User Guide's edge drag corrected
   (a corner sizes the text, an edge adds room). Checked: tests for the room in the settings, a preset and a
-  layout file, all tests pass; the fits themselves not tested (inside the app), not yet tried in the app.
+  layout file, all tests pass. A first version named it `room`, which the Standings' window already uses for
+  the columns its box was made for: every save of the settings failed ("frozenset is not JSON serializable"),
+  so neither presets nor places were saved (the user's console). Checked after the fix in a copy of the app
+  run off-screen with a copy of the user's settings, in move mode: Nearby resized by 32 px, preset saved
+  (with its `extra_height`), another preset loaded and this one again: the height back; no error.
 - 2026-12-09: The letters below the Sections list ungroup their group (`feature/ungroup-by-letter`, asked for by
   the user: they expected A to take group A apart). The row reads **Ungroup:** A to G, then Ungroup all; a letter
   is greyed out while its group is empty, and each press is one step for Undo. Match (Same text size and width),
