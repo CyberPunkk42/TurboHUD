@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: Hide TSU's own HUD in races, qualifying and special events too (`fix/hide-tsu-hud-in-races`,
+  reported by the user: TSU's HUD went in practice and replays only). Two causes found in the code, neither
+  seen in a log (the last one held no race): in a race Space went out a second after the grid, before the
+  lights, and TSU's HUD stayed; and one press that did not hide it stopped every press for the rest of the
+  session. Now in a race the press waits for the lights to go out (`LapState.before_lights_out`), a miss gets
+  one press more, and only that event is then left alone. Tests: the wait for the lights, the second press, the
+  next event tried afresh. Not yet seen over TSU.
+
 - 2026-12-09: The documents brought in step with the app (`docs/current-state`, asked for by the user). User Guide:
   the Show switches (no more "tick" or "untick" for a section), the preset in use below the page list in its own
   paragraph, the Standings columns under Section options, what `settings.json` holds now. Quick Start: the settings

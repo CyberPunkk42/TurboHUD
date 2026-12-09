@@ -4,11 +4,15 @@ it again with Space; TurboHUD then leaves it for the rest of the event.
 
 It presses only where it is safe:
 - the race is on the grid or running (core.race.on_grid), or a replay plays (Space hides TSU's HUD there too,
-  the user, 2026-12-06);
+  the user, 2026-12-06); in a race the player drives, only once its lights are out
+  (LapState.before_lights_out): on the grid TSU let the key go by, so its HUD stayed in races, qualifying and
+  special events, while practice and replays, which have no lights, had it hidden (reported by the user on
+  2026-12-09);
 - TSU's HUD reads as shown (LapState.native_hud): Space toggles, so a press on a hidden HUD would show it;
 - TSU itself is the program in front (the key goes to the window in front), not TurboHUD's own windows.
-If TSU's HUD still shows after the press (Space bound to something else, say), TurboHUD gives up for the
-session and says so in the log.
+If TSU's HUD still shows after the press, TurboHUD presses once more (PRESS_TRIES in all), then leaves that
+event alone and says so in the log; the next event is tried afresh (until 2026-12-09 one miss gave up for the
+whole session, so after one race on the grid no later event had it hidden).
 
 In a replay TSU's replay control bar (pause, play, fast forward) may show; it takes the keys, and a left click
 anywhere closes it (the user, 2026-12-07: TSU's HUD and the bar stayed in the replays). While it reads as shown
@@ -25,6 +29,7 @@ log = logging.getLogger(__name__)
 
 PRESS_AFTER = 1.0  # seconds on the grid before the press: TSU's HUD settles as the event begins
 CHECK_AFTER = 3.0  # seconds after the press for the HUD to read hidden (it is read about once a second)
+PRESS_TRIES = 2  # presses in one event while TSU's HUD still reads as shown after each
 BAR_WAIT = 2.0  # seconds after the click for TSU's replay control bar to read closed, before Space anyway
 
 
@@ -39,7 +44,8 @@ class NativeHudHider:
         self._grid_since = None  # when the event was first seen on the grid
         self._done = False  # this event needs nothing more
         self._pressed_at = None  # when Space was pressed in this event
-        self.given_up = False  # a press did not hide it: none again this session
+        self._presses = 0  # Space pressed in this event
+        self.given_up = False  # Space could not be sent: none again this session
 
     @property
     def available(self):
@@ -50,6 +56,7 @@ class NativeHudHider:
         racing (race.on_grid); `now`: time.monotonic(). Returns True when it pressed Space."""
         if state is None or not grid:
             self._grid_since, self._done, self._pressed_at = None, False, None  # the next event afresh
+            self._presses = 0
             self._clicked_at = None
             return False
         if self._grid_since is None:
@@ -65,15 +72,24 @@ class NativeHudHider:
                 # In a replay Space may have met TSU's replay controls: only this replay is left alone.
                 log.info("TSU's own HUD: still shown after Space in the replay: not pressed again in it")
                 self._done = True
+            elif now - self._pressed_at >= CHECK_AFTER and self._presses < PRESS_TRIES:
+                log.info("TSU's own HUD: still shown after Space: pressed again")
+                self._pressed_at = None  # pressed again below, as the first time
             elif now - self._pressed_at >= CHECK_AFTER:
-                log.info("TSU's own HUD: still shown after Space: not pressed again this session")
-                self.given_up, self._done = True, True
-            return False
+                log.info(
+                    "TSU's own HUD: still shown after Space %d times: not pressed again in this event",
+                    self._presses,
+                )
+                self._done = True
+            if self._pressed_at is not None:
+                return False
         if shown is False:
             self._done = True  # hidden already (by the player, or kept from the event before)
             return False
         if not wanted or shown is not True or now - self._grid_since < PRESS_AFTER:
             return False
+        if getattr(state, 'before_lights_out', False):
+            return False  # on the grid TSU lets the key go by: pressed once the lights are out
         if self.tsu_in_front() is not True:
             return False  # pressed once TSU is in front again
         if self._bar_in_the_way(state, now):
@@ -83,6 +99,7 @@ class NativeHudHider:
             self.given_up, self._done = True, True
             return False
         self._pressed_at = now
+        self._presses += 1
         log.info("TSU's own HUD: Space pressed to hide it")
         return True
 

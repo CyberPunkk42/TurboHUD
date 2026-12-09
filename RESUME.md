@@ -115,6 +115,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **TSU's HUD hidden in every event** (`fix/hide-tsu-hud-in-races`): with Hide TSU's own HUD on, a race,
+  qualifying, practice and a special event, one after another in one session: TSU's HUD goes as the lights go
+  out (or a second after the grid where there are none). If it stays, send the log (lines "TSU's own HUD").
 - **Fold the window** (`feature/panel-fold`): ▲ in its title bar folds it to its two bars; drag sections where it
   was, lock and open move mode again (still folded), ▼ opens it; tray Settings... while folded opens it.
 - **The window's size and place kept** (`fix/panel-size`): drag its corner grip taller and the window aside, lock,
