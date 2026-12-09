@@ -1861,8 +1861,11 @@ def tiles_box(rows, scale, least=()):
         lefts.append(left)
         left += width + gap
     width = left - gap + pad if widths else 2 * pad
-    label_baseline = pad + label_size * 0.75
-    value_baseline = label_baseline + label_size * 0.45 + size * 0.8
+    labelled = any(row.text for row in (*rows, *least))
+    label_baseline = pad + label_size * 0.75 if labelled else pad
+    value_baseline = (
+        label_baseline + (label_size * 0.45 if labelled else 0.0) + size * 0.8
+    )  # no labels: no room
     height = round(value_baseline + pad * 0.85)
     return TilesBox(
         round(width),

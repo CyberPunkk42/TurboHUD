@@ -238,11 +238,8 @@ BROADCAST_BAR = BAR_LAYOUT  # the speed as the bottom bar: lap, delta, gear and 
 COCKPIT_LAPS = LAPS_LAYOUT  # My laps as a card: the four laps two by two over the sectors
 # Cards of tiles, a label over each value (hud.TILES_LAYOUTS): race progress, the running lap, the delta, the clock.
 COCKPIT_PROGRESS, COCKPIT_CURRENT, COCKPIT_DELTA, COCKPIT_CLOCK = TILES_LAYOUTS
-TILE_NAMES = {
-    COCKPIT_CURRENT: 'LAP TIME',
-    COCKPIT_DELTA: 'DELTA',
-    COCKPIT_CLOCK: 'TIME',
-}  # a value with no label
+# A value with no label of its own; the clock needs none (the user, 2026-12-09).
+TILE_NAMES = {COCKPIT_CURRENT: 'LAP TIME', COCKPIT_DELTA: 'DELTA'}
 COCKPIT_RING = RING_LAYOUT  # the speed as a dial: the gear in a ring of the revs, the speed under it
 
 BROADCAST_LEADER = LEADER_LAYOUT  # the leader banner: P1 in a block, the title small over the name

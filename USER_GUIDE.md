@@ -834,7 +834,7 @@ the colour choices, which are only here.
     PENALTY small in orange over SHORTCUT (or JUMP START). **Race progress**, **Current lap**, **Delta to best**
     and **Clock** are cards with a small grey label in capitals over each number in the wide digits: LAP, LEFT and
     LEADER over your lap, the time left and the leader's lap; LAP TIME over your running lap; VS BEST over the delta
-    in its colour; TIME over the clock. The banners (**Race leader**, **Fastest lap**, **Battle** and **Watched
+    in its colour; the clock alone, with no label. The banners (**Race leader**, **Fastest lap**, **Battle** and **Watched
     driver**) are cards with their title on a coloured box at the left (blue NEW RACE LEADER, purple FASTEST LAP,
     red BATTLE FOR P2, orange WATCHING) and the driver after it. **Nearby** has each position on a white badge as the
     Standings do, yours yellow with your row lit. The **Yellow flag** is a dark card under a head bar: the sector at

@@ -1799,7 +1799,9 @@ class CockpitRestTests(unittest.TestCase):
         self.assertEqual(tiles([delta], styles.COCKPIT_DELTA), [('VS BEST', '+1.54', 'behind')])
         no_best = Row('-', 'medium', tail=' vs best')
         self.assertEqual(tiles([no_best], styles.COCKPIT_DELTA), [('VS BEST', '-', 'text')])
-        self.assertEqual(tiles([Row('21:14', 'medium')], styles.COCKPIT_CLOCK), [('TIME', '21:14', 'text')])
+        self.assertEqual(
+            tiles([Row('21:14', 'medium')], styles.COCKPIT_CLOCK), [('', '21:14', 'text')]
+        )  # no label
         for section in ('lap', 'current', 'delta', 'localtime'):
             self.assertIn(styles.layout_of('cockpit', section), styles.TILES_LAYOUTS)
             self.assertNotIn(styles.layout_of('broadcast', section), styles.TILES_LAYOUTS)
@@ -1814,6 +1816,8 @@ class CockpitRestTests(unittest.TestCase):
         self.assertLessEqual(small.lefts[1] + small.widths[1], small.width)
         self.assertLess(small.label_baseline, small.value_baseline)
         self.assertLessEqual(small.value_baseline, small.height)
+        clock = tiles_box([Row('', 'medium', right='21:14')], 1.0)  # no label: no room for one
+        self.assertLess(clock.height, tiles_box([Row('TIME', 'medium', right='21:14')], 1.0).height)
         wider = tiles_box([Row('LAP', 'title', right='9/9'), tiles[1]], 1.0, least=tiles)
         self.assertEqual(wider.widths, small.widths)  # a shorter number keeps the sample's room
 

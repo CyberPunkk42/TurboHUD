@@ -21,7 +21,7 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   `race.fastest_lap_row`, `race.event_kind`, `race.radar_side_blips`, `styles.pill_parts`, `pills_layout`,
   `speed_contents`, `times_contents`, `cockpit_head`, `hud.laps_box`; the old delta card (`card_layout`) gone.
   Then, asked for by the user, the other Cockpit sections in the same look: Race progress, Current lap, Delta to
-  best and Clock as cards of tiles (a small grey label over each number in Orbitron, `hud.TILES_LAYOUTS`,
+  best and Clock as cards of tiles (a small grey label over each number in Orbitron, the clock without one, `hud.TILES_LAYOUTS`,
   `styles.tile_rows`, `painter.draw_tiles`); the banners with their title on a coloured box (`COCKPIT_BANNER`,
   `styles.banner_rows`); Nearby on the Standings' badges, the player's row lit (`COCKPIT_NEARBY`); the yellow flag
   as a dark card under the Standings' head bar (`COCKPIT_YELLOW`); Car status's names in capitals. Left as they
