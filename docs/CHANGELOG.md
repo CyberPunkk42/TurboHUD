@@ -6,6 +6,18 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: Every section taller at its top or bottom edge, its content in the middle (`feature/taller-sections`,
+  asked for by the user). Plain text already centred itself in added height (`content_shift`); a piece drawn
+  as one (Broadcast and Cockpit banners, Penalties, Cockpit's cards, My laps and gauges: `hud.drawn_as_one`)
+  was always exactly its own height. The height added at an edge is now `Section.extra` (from the window's
+  `extra_height`, kept as `SectionPlace.extra_height`): `text_box` makes every box that much taller, so each fit
+  keeps it (a text size, a style, a preset, a race's rows), and `font_for_height` leaves it out. A piece drawn
+  as one is drawn at its own height, moved down by half the added height (`_piece_height`); the move-mode frame
+  still goes round the whole box. The added height is worked out by the window as the edge is dragged and
+  logged with the hand resize ("N px added"). The radar, map, delta bar and blue flag unchanged (their drawing
+  follows the box). Checked: a drawing test in Cockpit, Broadcast and Classic (40 px added: kept by a fit,
+  nothing drawn above, the piece the same 20 px lower, back to its own height when dragged smaller), all tests
+  pass; not yet tried in the app.
 - 2026-12-09: A gap between a group's letter and the Sections list's scroll bar (`fix/group-letter-gap`, reported
   by the user after `fix/group-badge-in-list`: the letter still overlapped the bar a bit). Measured, the letter's
   box ended on the list's last pixel, its border against the bar. The rows now keep 8 px clear before the bar

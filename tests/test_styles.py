@@ -1497,6 +1497,43 @@ class DrawnStyleTests(unittest.TestCase):
         self.assertGreater(lit(drawn[1], round(place.delta[0]), 108), 20)  # the delta under the bar
         self.assertLess(top + tall, bar)
 
+    def test_every_section_grows_at_its_bottom_edge_its_content_in_the_middle(self):
+        # Asked for by the user on 2026-12-09: every section taller at its top or bottom edge, its content
+        # centred in it; a piece drawn as one (a banner, a Cockpit card or its gauges) was always its own height.
+        from turbohud.core.hud import drawn_as_one, text_box
+
+        for name, style in (
+            ('lap', 'cockpit'),
+            ('carstatus', 'cockpit'),
+            ('fastest', 'broadcast'),
+            ('lap', 'classic'),
+        ):
+            with self.subTest(section=name, style=style):
+                window = self.window(name, own=style)
+                base = text_box(window.laid, (0, 0, 0, 0), 16, window.measure, window.ink)
+                window.setGeometry(*base)
+                window.show_content(list(window.laid.samples[0]))
+                plain = self.image(window)
+                window._resize_text(('bottom',), base, 0, 40)  # its bottom edge dragged 40 px down
+                self.assertEqual(window.extra_height, 40)
+                self.assertEqual(window.geometry().getRect(), (*base[:3], base[3] + 40))
+                # Every later fit of its box keeps the height (a preset, a text size, a race's rows).
+                self.assertEqual(
+                    text_box(window.laid, base, 16, window.measure, window.ink, True, False)[3], base[3] + 40
+                )
+                taller = self.image(window)
+                top = [taller.pixelColor(x, y).alpha() for y in range(15) for x in range(taller.width())]
+                self.assertEqual(max(top), 0, 'nothing drawn in the room above it')
+                if drawn_as_one(window.laid):  # the same piece, 20 px lower
+                    moved = [
+                        (plain.pixel(x, y), taller.pixel(x, y + 20))
+                        for y in range(0, plain.height(), 3)
+                        for x in range(0, plain.width(), 3)
+                    ]
+                    self.assertTrue(all(a == b for a, b in moved))
+                window._resize_text(('bottom',), (*base[:3], base[3] + 40), 0, -60)  # and back, smaller
+                self.assertEqual((window.extra_height, window.height()), (0, base[3]))
+
 
 @unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
 class StyleListTests(unittest.TestCase):

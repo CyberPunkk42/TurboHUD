@@ -549,10 +549,13 @@ from its name while they show, and no name ever runs into the next column.
   the arrow keys: 1 px, with Shift 10 px.
 - **Drag a corner** to make its text bigger or smaller; **drag an edge** to give it more room
   (the top or bottom edge height, a side width). A box is never smaller than its text needs at its
-  size: an edge dragged further in springs back. The height you add to the standings, Nearby cars
-  and Car status stays when they fit themselves to a race's rows, and is saved with presets and
-  layouts. The standings are always exactly as wide as their columns. In Broadcast and Cockpit the
-  banners, and Cockpit's cards, are drawn as one piece: only their text size sizes them. Rest the pointer on a section to see its name and what it shows.
+  size: an edge dragged further in springs back. Every section can be made taller at its top or
+  bottom edge, its content in the middle of it: also the banners, Cockpit's cards and its gauges,
+  which keep their own size, drawn in the middle of the taller box. The height you add stays when
+  a section fits itself again (a text size, a race's rows in the standings, Nearby cars and Car
+  status), and is saved with presets and layouts. The standings are always exactly as wide as their
+  columns; a banner or a card exactly as wide as itself. Rest the pointer on a section to see its
+  name and what it shows.
 - **Where it is**: while you move, size or nudge a section, and when you click it, a small
   label just above it shows its place and size, for example **X 1580  Y 1110  506×270**:
   X and Y count in pixels from the top-left corner of the screen it is on, then its width ×

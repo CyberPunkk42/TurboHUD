@@ -27,7 +27,6 @@ from turbohud.core.hud import (
     default_tint,
     drawing_place,
     first_rows,
-    fitted_rows,
     font_of_box,
     font_scale,
     is_text_section,
@@ -2077,10 +2076,9 @@ def run(args, folder):
         base = next(section for section in layout if section.name == 'carstatus')
         window.section = replace(car_status_section(base, kinds), spacing=window.section.spacing)
         window.kinds = kinds
-        x, y, width, tall = text_box(
+        box = text_box(  # with the height added by hand (Section.extra in window.laid)
             window.laid, tuple(window.placement()), window.font, window.measure, window.ink, True, False
         )
-        box = (x, y, width, tall + window.extra_height)  # with the room added by hand
         if box != tuple(window.placement()):
             resize_sections({'carstatus': box})
             fitted_by_itself({'carstatus': box})
@@ -2109,8 +2107,7 @@ def run(args, folder):
             window.ink,
             True,
             False,
-        )[3]
-        tall += window.extra_height  # with the room added by hand
+        )[3]  # with the height added by hand (Section.extra in window.laid)
         window.rows_fit = (len(rows), tall, rules)
         if tall != height:
             resize_sections({window.section.name: (x, y, width, tall)})
@@ -2890,16 +2887,14 @@ def run(args, folder):
             # A box fitted to the race's rows keeps the height given by hand: it went back at once
             # (fit_standings_rows took it for a height set elsewhere).
             window.rows_fit = (fit[0], box[3], *fit[2:])
-        if name in ROW_FITTED or name == 'carstatus':
-            # The height over what its rows need is kept with its place, so every later fit to the rows (a
-            # preset, Undo, a start, another race) adds it again (reported by the user on 2026-12-09).
-            needed = text_box(
-                fitted_rows(window.laid, fit), box, window.font, window.measure, window.ink, True, False
-            )[3]
-            window.extra_height = max(0, box[3] - needed)
         save()
         show_fonts()
-        log.info('section %s resized by hand: text size %s', name, window.own_font or 'global')
+        log.info(
+            'section %s resized by hand: text size %s, %d px added',
+            name,
+            window.own_font or 'global',
+            window.extra_height,
+        )
 
     def keep_text_boxes(found, now):
         """Move mode: a text section's box follows its text, so one the desktop resized
