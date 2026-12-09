@@ -6,6 +6,18 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: Match (Same text size and width, group A to G) and Undo fixed (`fix/match-group-undo`, reported by
+  the user from Windows: pressed again and again, one section went off to the side, and Undo did not take it
+  back). Two causes, seen in their log. A banner drawn as one graphic keeps its box round its middle; Match
+  gave it the group's widest width, the next press centred it again in that width, and so on (50 px a press in
+  a test with the old rule). Now Match gives one width only to the sections that take one (`hud.takes_width`;
+  `hud.matched_boxes`), and pressing again changes nothing. And the Standings, refitted to their rows the
+  moment after (the group held them), counted as a new change after every Match and every Undo, so each Undo
+  was taken back at once ("undone; 163 more to go back" again and again): a box TurboHUD fits by itself to a
+  race's rows (Standings, Nearby cars, Car status, the Standings' room) now amends the step Undo is at
+  (`LayoutHistory.amend`) instead of adding one. The text size is still the group's largest (a group with the
+  Standings and a 37 px clock makes the Standings 37 px). The tooltip and the User Guide say Undo goes back.
+  Checked: tests for both, all tests pass; not yet tried in the app.
 - 2026-12-09: The Cockpit Battle banner without Possible Overtake (`fix/cockpit-battle-subtitle`, asked for by the
   user): BATTLE FOR P2 on its box and the two drivers only (`styles.banner_rows` leaves out the rows between the
   title and the drivers); the other styles keep it. Checked: rendered, its test updated, all tests pass.

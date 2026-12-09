@@ -115,6 +115,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Match and Undo** (`fix/match-group-undo`): put a few sections, a banner and the Standings among them, in a group;
+  press its letter (Same text size and width) many times: nothing moves after the first press; then Undo goes back
+  step by step (the count falls), also in a race.
 - **Cockpit from the user's ideas** (`feature/cockpit-ideas`): set the Global style to Cockpit and drive a race, a
   hotlap and watch a replay: the delta bar as three pills (last lap with its number and gap, the bar, the delta);
   Speed and pedals (Gear and revs on) as the gearbox card with rev dots, KM/H, LAP and the fuel strip (with FINISH and the laps to spare at its right); My laps as

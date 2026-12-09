@@ -597,8 +597,9 @@ under them, in the theme's accent colour, the preset the layout is in now (see *
     (section 6); a font whose file is gone shows as "(missing)", and the section is drawn in the
     system font until it comes back. Its box is fitted to the font at once.
 - **Same text size and width, group:** **A** to **G** gives that group's text
-  sections the largest text size among them and one width (save a preset first to be able
-  to go back). **Ungroup all** at the end of the row takes every section out of its group at
+  sections the largest text size among them and one width (one step for **Undo**). What is drawn
+  as one piece keeps its own width: the Standings, and in Broadcast and Cockpit the banners and
+  Cockpit's cards. Pressing again changes nothing. **Ungroup all** at the end of the row takes every section out of its group at
   once (one step for **Undo**); it is greyed out while no section is in a group.
 
 **Look** holds what goes for every section, then the colours, sizes and options of section 6's Look:

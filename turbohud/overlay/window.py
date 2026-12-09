@@ -3559,7 +3559,7 @@ class MovePanel(QWidget):
             match.setFixedWidth(PANEL_SMALL_BUTTON)
             match.setToolTip(
                 f'Give the text sections in group {name} the largest text size among them and one '
-                'width. Save a preset first to be able to go back.'
+                'width (one step for Undo). Banners keep their own width.'
             )
             match.clicked.connect(lambda _checked=False, group=name: self.match_requested.emit(group))
             matches.addWidget(match)

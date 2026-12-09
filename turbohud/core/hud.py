@@ -2293,6 +2293,36 @@ def font_scale(font):
     return min(max(font, FONT_SIZES[0]), FONT_SIZES[1]) / DEFAULT_FONT
 
 
+def takes_width(section):
+    """Whether a text section's box can be wider than its text (text_box's keep_width): not a banner drawn
+    as one graphic (its box stays around the graphic's middle), a panel drawn from its corner, nor a list
+    whose columns sit after the names (snug). Match gives a group one width only where it takes it."""
+    return not section.snug and section.layout not in (
+        *GRAPHIC_LAYOUTS,
+        *GAUGE_LAYOUTS,
+        LAPS_LAYOUT,
+        *TILES_LAYOUTS,
+    )
+
+
+def matched_boxes(members, font):
+    """Match for a group: {name: (x, y, width, height)} for `members` {name: (section, place, measure, ink)}
+    (each in its own font) at one text size `font`, each fitted to its text where it is (text_box), and the widest of those that take a width
+    (takes_width) given to them all. Pressed again it gives the same boxes. A banner keeps its box round its
+    graphic: given more width it was centred again on the next press, and pressed again and again it went off
+    to the side (reported by the user on 2026-12-09)."""
+    boxes = {
+        name: text_box(section, tuple(place), font, measure, ink, keep_width=False)
+        for name, (section, place, measure, ink) in members.items()
+    }
+    wide = [name for name, (section, *_rest) in members.items() if takes_width(section)]
+    widest = max((boxes[name][2] for name in wide), default=0)
+    for name in wide:
+        x, y, _width, height = boxes[name]
+        boxes[name] = (x, y, widest, height)
+    return boxes
+
+
 def text_box(section, place, font, measure, ink, keep_width=True, keep_height=None):
     """The box (x, y, width, height) of a text section at `place` with text size `font`: as
     wide and as tall as its text needs, or with `keep_width` and `keep_height` (the same as
@@ -2858,6 +2888,14 @@ class LayoutHistory:
             self.record(state)
         else:
             self.current = self._seen = state
+
+    def amend(self, change):
+        """TurboHUD changed the layout by itself (a box fitted to the rows a race shows): the step Undo is at
+        becomes `change(step)`, with no step of its own. Else an Undo to a box made for other rows was fitted
+        again at once and taken for a new change, and the next Undo came back to it (reported by the user on
+        2026-12-09: Undo went no further)."""
+        self.current = change(self.current)
+        self._seen = change(self._seen)
 
     def can_undo(self, state):
         return bool(self.past) or state != self.current

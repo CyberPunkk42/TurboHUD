@@ -978,6 +978,19 @@ class LayoutHistoryTests(unittest.TestCase):
         self.assertEqual(history.undo('moving'), 'start')
         self.assertFalse(history.can_undo('start'))
 
+    def test_a_box_fitted_by_turbohud_after_undo_does_not_bring_it_back(self):
+        # Reported by the user on 2026-12-09: after Match, each Undo was taken back at once by the Standings'
+        # box fitted again to its rows, which counted as a new change, and Undo went no further.
+        history = hud.LayoutHistory('start')
+        history.record('matched')
+        self.assertEqual(history.undo('matched'), 'start')
+        history.amend(str.upper)  # its box fitted to its rows again, by TurboHUD
+        for now in (0.2, 0.4, 2.0):  # and seen there, standing still
+            history.look('START', now)
+        self.assertEqual(history.past, [])  # no new step
+        self.assertFalse(history.can_undo('START'))
+        self.assertEqual(history.redo('START'), 'matched')  # Redo still there
+
     def test_a_button_right_after_a_drag_is_a_step_of_its_own(self):
         history = hud.LayoutHistory('start')
         history.look('dragged', 0.2)
@@ -1712,3 +1725,43 @@ class ColourChoiceTests(unittest.TestCase):
         self.assertEqual(hud.legacy_bar((0.4, 'lift'), 'fuel'), (0.4, hud.LEGACY_BARS['fuel']))
         self.assertEqual(hud.legacy_bar((0.4, 'draft'), 'draft'), (0.4, 'draft'))  # TSU has none there
         self.assertEqual(hud.legacy_bar((), 'fuel'), ())
+
+
+class MatchTests(unittest.TestCase):
+    """Match: a group's text sections at one text size, one width where a section takes it."""
+
+    @staticmethod
+    def measure(text, size):
+        return len(text) * size * 0.6
+
+    @staticmethod
+    def ink(text, size):
+        return size * 0.75, size * 0.2
+
+    def members(self, boxes, sections):
+        return {name: (sections[name], boxes[name], self.measure, self.ink) for name in sections}
+
+    def test_a_banner_keeps_its_place_however_often_it_is_pressed(self):
+        # Reported by the user on 2026-12-09: pressed again and again, a banner of the group went off to
+        # the side, centred each time in the wider box the last press had given it.
+        from turbohud.core import styles
+
+        found = {s.name: s for s in hud.RACE_SECTIONS}
+        sections = {
+            'lap': found['lap'],
+            'clock': found['localtime'],
+            'leader': styles.laid_out(found['leader'], styles.BROADCAST_LEADER),
+        }
+        self.assertFalse(hud.takes_width(sections['leader']))
+        self.assertTrue(hud.takes_width(sections['lap']))
+        boxes = {'lap': (10, 10, 50, 20), 'clock': (10, 200, 50, 20)}
+        boxes['leader'] = hud.text_box(sections['leader'], (400, 300, 0, 0), 20, self.measure, self.ink)
+        first = hud.matched_boxes(self.members(boxes, sections), 30)
+        self.assertEqual(first['lap'][2], first['clock'][2])  # one width
+        self.assertEqual(first['lap'][2], max(first['lap'][2], first['clock'][2]))
+        alone = hud.text_box(sections['leader'], (0, 0, 0, 0), 30, self.measure, self.ink)
+        self.assertEqual(first['leader'][2:], alone[2:])  # the banner exactly its graphic, not widened
+        again = first
+        for _ in range(10):
+            again = hud.matched_boxes(self.members(again, sections), 30)
+        self.assertEqual(again, first)  # nothing moves on later presses
