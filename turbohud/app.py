@@ -840,6 +840,8 @@ def run(args, folder):
     from turbohud.core.styles import (
         BROADCAST_BAR,
         CARD_STYLES,
+        COCKPIT_LAPS,
+        COCKPIT_RING,
         LIST_LAYOUTS,
         MINIMAL_SPEED,
         STYLES,
@@ -847,7 +849,8 @@ def run(args, folder):
         card_rows,
         list_with_lap,
         set_tint_strength,
-        speed_with_lap,
+        speed_contents,
+        times_contents,
     )
     from turbohud.hud.painter import (
         cached_images,
@@ -3751,11 +3754,15 @@ def run(args, folder):
             rows = current.get(name, [])
             if name == 'deltabar' and window.style.name in CARD_STYLES:
                 rows = card_rows(current)  # its card shows the running lap and the last and best lap
-            elif name == 'speed' and window.laid.layout in (MINIMAL_SPEED, BROADCAST_BAR):
-                # Side by side with the running lap (and the delta in the bar), as in the concepts.
-                rows = speed_with_lap(current, delta=window.laid.layout == BROADCAST_BAR)
+            elif name == 'speed' and window.laid.layout in (MINIMAL_SPEED, BROADCAST_BAR, COCKPIT_RING):
+                # Side by side with the running lap (and the delta in the bar, the fuel in the card).
+                rows = speed_contents(current, window.laid.layout)
+            elif name == 'times' and window.laid.layout == COCKPIT_LAPS:
+                rows = times_contents(current, window.laid.layout)  # with the running and the fastest lap
             elif name == 'laptimes' and window.laid.layout in LIST_LAYOUTS:
-                rows = list_with_lap(current)  # the lap and the time left on top, as in the concepts
+                rows = list_with_lap(
+                    current, window.laid.layout
+                )  # the lap and the time left on top, as in the concepts
             elif name == 'lap' and lap_in_standings(windows):
                 rows = []  # shown on top of the Standings instead (asked for by the user on 2026-12-06)
             if name in ROW_FITTED:

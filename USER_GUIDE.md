@@ -800,22 +800,33 @@ the colour choices, which are only here.
     from the left; the steering bar below it with **Steering** on. Switch off **Current lap** and
     **Delta to best** if you do not want them twice.
   - **Cockpit**: like a car's dashboard. Rounded dark cards with a thin light edge, the Inter
-    font, rounded pill bars, a dot of the compound's colour for a tire (the size of the other styles' ring), and
-    banners as rounded pills. In the **Standings** each position is on a square badge in the driver's class colour
-    (a faint grey one in a race of one class), every badge the same size, and your own row is lit yellow in a rounded band. **Car status** is one panel of ring gauges side by side, one for each of Health, Tires,
+    font with wide square digits (Orbitron) for the numbers, rounded pill bars, a dot of the compound's colour for a tire (the size of the other styles' ring), and
+    banners as rounded pills. The **Standings** sit under a head bar: the kind of event (RACE, HOTLAP for practice
+    and qualifying, LIVE while spectating, REPLAY, EVENT), your lap, the time left and the leader's lap at the left,
+    and at the right a box with the flag: GREEN FLAG, YELLOW FLAG (yellow) or FINISH; under a yellow flag a yellow
+    band with YELLOW FLAG also runs along the foot of the list. Each position is on a square badge, white (yours
+    yellow), or in the driver's class colour in a race of several classes, every badge the same size, and your own row is lit yellow in a rounded band. **Car status** is one panel of ring gauges side by side, one for each of Health, Tires,
     Fuel and fuel to finish that the event has: a ring that fills round as far as the bar would (in
     the bar's colour), the value inside it, the name and what follows the value (laps, damage, fuel
     to spare) below; fuel to finish has no ring, its number big and "laps" below. With **Car status
     gauges one under another** (Settings > Section options) they stack instead, each with its name and note
-    at the right of its ring. Its box is exactly as large as the panel, so no empty room is left around it. The **Delta bar** is a card: your running lap at the left and the delta at the right
-    (in JetBrains Mono), the bar across the middle, and your last and best lap below, in the
-    colours **Current lap** and **My laps** give them. Set to Cockpit, the delta bar's box grows
-    tall enough for the card (a box shorter than about a third of its width shows only the delta
-    and the bar). With **Gear and revs** on, **Speed and pedals** is a dial: the gear big in the
-    middle of a ring that fills smoothly round from the bottom left with the revs, green and then yellow
-    and red near the shift, the speed and its unit under the gear; the pedal bars at its sides
-    and the steering bar below. The dial grows and shrinks with its box, staying round in the
-    middle of it, the pedal bars beside it. Without **Gear and revs** the speed shows as in Classic.
+    at the right of its ring. Its box is exactly as large as the panel, so no empty room is left around it. The **Delta bar** is three pills one under another:
+    your last lap on top (its number in yellow, its time in the colour **My laps** gives it and, when it was not
+    your best, how far it was off your best in red; your running lap before you have done one), the bar in the
+    middle, filling from its centre (green while you gain, red while you lose), and the delta big below. Set to
+    Cockpit, the delta bar's box grows tall enough for the three (a box shorter than about a third of its width
+    shows only the bar and the delta). **My laps** is a card: Current, Best, Last and Fastest (the
+    fastest lap of anyone in the event, purple) two by two, and under them a block for each sector (S1, S2 ...),
+    as many as **Sector bars in My laps** shows, in the sector's colour once you have driven it (purple fastest of all,
+    green your best, yellow slower); with **Sector bars in My laps** off, the laps only. With **Gear and revs** on,
+    **Speed and pedals** is a gearbox card: the gear big in white in a ring at its left that lights round with
+    the revs, green and then yellow and red near the top (TSU has no manual shift, so nothing more happens
+    there); in the card the rev lights as dots over the speed (under KM/H or MPH) and your running lap (under LAP, as **Current lap**
+    shows it), and along its foot a strip with your fuel, a dot in the **Fuel** bar's colour and the laps it
+    lasts (with **Fuel** in the event); the pedal bars at its sides and the steering bar below. The card grows
+    and shrinks with its box. Without **Gear and revs** the speed shows as in Classic. The **Radar** has a dark
+    face with a grid of dots, and the nearest car on each side lights a band from that edge up to it: yellow
+    while it is close ahead or behind, red while it is alongside you.
     **Penalties** is a rounded card with an orange edge: a countdown ring at its left with the
     seconds left in it, emptying clockwise as the penalty runs out (whole for a jump start), and
     PENALTY small in orange over SHORTCUT (or JUMP START).
@@ -848,8 +859,8 @@ the colour choices, which are only here.
   Classic in the Minimal look, and centres the cards in Cockpit.
 
   A style draws its box always, in move mode too, so a section's **Tint** does nothing in
-  Broadcast and Cockpit, and such a section is never under a group's tint. The radar, the compass
-  and the blue flag look the same in every style. A section's own **Font** wins over its style's.
+  Broadcast and Cockpit, and such a section is never under a group's tint. The compass and the blue
+  flag look the same in every style, and the radar too except in Cockpit. A section's own **Font** wins over its style's.
   A layout file you export keeps each section's style (sections on global get the global one), and
   each preset keeps its sections' styles and the global one.
 

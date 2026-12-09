@@ -351,14 +351,20 @@ and speed, and the Cockpit Car status as one panel of ring gauges, side by side 
 another (`Settings.gauges_stacked`, the window's `gauges_stacked`, styles.layout_of), and the
 Minimal speed side by side with the running lap (`styles.speed_with_lap`), and the Broadcast speed
 as the bottom bar with the lap and the delta too: the layouts not made of rows, sized by
-`hud.gauges_size`, `hud.speed_row_box`, `hud.bar_box` and `hud.ring_box` (the Cockpit speed's dial)
+`hud.gauges_size`, `hud.speed_row_box`, `hud.bar_box`, `hud.ring_box` (the Cockpit speed's gearbox card, with
+the running lap and the fuel: `styles.speed_contents`) and `hud.laps_box` (the Cockpit My laps card: four laps two by
+two and the sectors, `styles.times_contents`, the event's fastest lap from `race.fastest_lap_row`)
 (base_size and tight_height ask them). A layout only rearranges the rows the race makes (`laid_out_rows`), keeping their
 colours, bars and slots, and the section's samples are laid out the same way (`laid_out`), so its
 box is sized, fitted and dragged by the layout with no code of its own: the window's `laid` is
 what it is sized and drawn by, while `section` stays the app's (gear, steering, columns, spacing
 change it as before). Other looks are painted from the rows: the Broadcast list's row lines, own
-row and class strips (`Row.own`, `Row.class_color`, set by the race), and the Cockpit delta card,
-which the app gives the Current lap's and My laps' rows (`styles.card_rows`).
+row and class strips (`Row.own`, `Row.class_color`, set by the race), and the Cockpit delta bar's three pills,
+which the app gives the Current lap's, My laps' and the lap's rows (`styles.card_rows`, `styles.pill_parts`). The
+Cockpit Standings' head bar and yellow band (from the user's ideas, 2026-12-09) are rows too (`styles.cockpit_head`,
+`YELLOW_BAND`, with `Row.band`): their text is only a short room text in a clear colour, so they keep a line's height
+without widening the name column, and the window draws their words over the strip (`_paint_bands`). The Cockpit
+radar draws a band to the nearest car on each side (`race.radar_side_blips`).
 
 ## Commands from the command line
 

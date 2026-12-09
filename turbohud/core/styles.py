@@ -5,8 +5,10 @@ how its bars, delta bar and banner look.
 
 - Broadcast: a TV graphic. Dark navy slabs with square corners, Barlow Condensed, an accent strip
   behind a heading row, segmented bars.
-- Cockpit: a car's dashboard. Rounded dark cards with a thin light edge, Inter (JetBrains Mono for
-  the delta), pill-shaped bars.
+- Cockpit: a car's dashboard. Rounded dark cards with a thin light edge, Inter (Orbitron's wide digits for
+  the numbers), pill-shaped bars; since 2026-12-09 as the user's ideas (a racing game's HUD) have it: the delta
+  bar as three pills, the speed as a gearbox card, My laps as a card with its sectors, the Standings under a head
+  bar with the flag, the radar with a band for the car beside.
 - Minimal: no panels. Rajdhani with a soft shadow, thin line bars, rev lights as dots.
 
 Settings.hud_style is the global style; a section's own (SectionPlace.style) wins over it. The
@@ -22,10 +24,12 @@ from turbohud.core.hud import (
     BROADCAST_PENALTY,
     COCKPIT_PENALTY,
     FASTEST_LAYOUT,
+    FUEL_SLOT,
     GAUGE_LAYOUTS,
     GAUGES_LAYOUT,
     GAUGES_STACKED,
     LAP_SLOT,
+    LAPS_LAYOUT,
     LEADER_LAYOUT,
     PENALTY_LAYOUTS,
     RING_LAYOUT,
@@ -78,7 +82,7 @@ STYLES = {
         'cockpit',
         'Cockpit',
         family='Inter',
-        numbers='JetBrains Mono',
+        numbers='Orbitron',
         panel=(12, 14, 19, 190),
         radius=14.0,
         edge=(255, 255, 255, 26),
@@ -101,8 +105,6 @@ SEGMENTS = 10  # a Broadcast bar's cells, and the Minimal rev lights' dots
 SEGMENT_GAP = 0.25  # the room between two cells, as a share of a cell's width
 LINE_SHARE = 0.4  # a Minimal bar's line, as a share of the bar's height (at least LINE_LEAST)
 LINE_LEAST = 2.0
-CARD_INSET = 0.12  # the Cockpit delta bar's track: this share of the box's height in from its edges
-CARD_TRACK = 0.2  # and this share of its height thick
 
 
 def style_value(value):
@@ -215,16 +217,6 @@ def line_band(y, height):
     return y + (height - thick) / 2, thick
 
 
-def card_track(width, height):
-    """The Cockpit delta bar's track (x, y, width, height) along the bottom of its card, and the
-    room above it for the digits (top, height)."""
-    inset = max(4.0, height * CARD_INSET)
-    thick = max(4.0, height * CARD_TRACK)
-    side = max(inset, min(width * 0.06, 16.0))
-    top = height - inset - thick
-    return (side, top, width - 2 * side, thick), (inset * 0.5, max(top - inset, 1.0))
-
-
 # Layouts (asked for by the user on 2026-12-06: the sections as in the concepts, doing all they did):
 # a style may lay a section's rows out its own way. A layout only rearranges the rows the race makes, in
 # their colours, with their bars and options, so the section shows and does what it does in Classic.
@@ -239,6 +231,7 @@ BROADCAST_FASTEST = FASTEST_LAYOUT
 TITLE_GAP = '    '  # between the title in its block and the driver: the block ends halfway across
 BROADCAST_BAR = BAR_LAYOUT  # the speed as the bottom bar: lap, delta, gear and speed, pedals
 
+COCKPIT_LAPS = LAPS_LAYOUT  # My laps as a card: the four laps two by two over the sectors
 COCKPIT_RING = RING_LAYOUT  # the speed as a dial: the gear in a ring of the revs, the speed under it
 
 BROADCAST_LEADER = LEADER_LAYOUT  # the leader banner: P1 in a block, the title small over the name
@@ -272,6 +265,7 @@ LAYOUTS = {
     ('minimal', 'speed'): MINIMAL_SPEED,
     ('cockpit', 'carstatus'): COCKPIT_GAUGES,
     ('cockpit', 'speed'): COCKPIT_RING,
+    ('cockpit', 'times'): COCKPIT_LAPS,
     ('broadcast', 'shortcut'): BROADCAST_PENALTY,
     ('cockpit', 'shortcut'): COCKPIT_PENALTY,
 }
@@ -322,18 +316,67 @@ def _penalty_row(row):
     return replace(row, text=title.strip().upper(), right=seconds.strip(), centred=False)
 
 
-def list_with_lap(contents):
+def list_with_lap(contents, layout=''):
     """The Standings' rows in a HUD style from the app's `contents` {section name: rows}: the Race progress
-    row (the lap and the time left) on top, as in the concepts, then the Standings'."""
+    row (the lap and the time left) on top, as in the concepts, then the Standings'. In Cockpit (COCKPIT_LIST)
+    that row is its head bar (cockpit_head) and, with a yellow flag out near the player, the yellow band at the
+    foot (YELLOW_BAND)."""
     rows = list(contents.get('laptimes', []))
     lap = contents.get('lap', [])
-    return [lap[0], *rows] if rows and lap else rows
+    if not (rows and lap):
+        return rows
+    if layout != COCKPIT_LIST:
+        return [lap[0], *rows]
+    kind = contents.get('eventkind', [])
+    yellow = bool(contents.get('yellowflag'))
+    head = cockpit_head(lap[0], kind[0].text if kind else 'RACE', yellow)
+    return [head, *rows, YELLOW_BAND] if yellow else [head, *rows]
+
+
+# The Cockpit Standings' flag box at the right of its head bar (asked for by the user on 2026-12-09, from their
+# ideas): (its text, the box's colour, the text's), the flags' colours in every colour choice.
+FLAG_BOXES = {
+    'green': ('GREEN FLAG', '#22c55e', '#06200f'),
+    'yellow': ('YELLOW FLAG', '#ffd23f', '#2a2000'),
+    'finish': ('FINISH', '#f2f4f7', '#0c0e13'),
+}
+# A band row's own text: a line's height of capitals, unseen (a clear colour), narrower than any name; the window
+# draws the band's words over it (Row.band_text).
+BAND_ROOM = 'LAP'
+BAND_INK = '#00000000'
+YELLOW_BAND = Row(
+    BAND_ROOM,
+    'small',
+    BAND_INK,
+    band=FLAG_BOXES['yellow'][1],
+    band_label=FLAG_BOXES['yellow'][0],
+    band_ink=FLAG_BOXES['yellow'][2],
+)
+
+
+def cockpit_head(row, kind, yellow=False):
+    """The Cockpit Standings' head bar from the Race progress row: at its left the kind of event (race.event_kind), a
+    bar, the lap, the time left and the leader's lap as the row has them, in capitals; at its right the flag on its box:
+    FINISH once the race is over, YELLOW FLAG with a yellow flag near the player, else GREEN FLAG. The window draws
+    them (Row.band_text): the row's own text is only room (BAND_ROOM), so the head never widens the columns under it."""
+    lap, _dash, left = row.text.rpartition('  -  ')
+    if not (left.endswith(' left') or left == 'time is up'):
+        lap, left = row.text, ''
+    lap = lap.removeprefix('Spectating  -  ').replace('  -  ', ' · ')
+    words = f'{kind}  |  {lap}' + (f'  ·  {left}' if left else '') + row.tail
+    flag = 'finish' if row.text.startswith('Finished') else 'yellow' if yellow else 'green'
+    label, box, ink = FLAG_BOXES[flag]
+    return Row(
+        BAND_ROOM, 'small', BAND_INK, band=box, band_text=words.upper(), band_label=label, band_ink=ink
+    )
 
 
 def _list_row(row, index, layout):
     """A Standings row in a list layout (LIST_LAYOUTS): the lap row on top (a title, first) as a header,
     the lap at the left and the time left at the right, in capitals; with badges, a driver's position
     taken out of the text into Row.badge, the text keeping BADGE_ROOM for it; Minimal's in capitals."""
+    if row.band:
+        return row  # the Cockpit head bar and yellow band, made ready (list_with_lap)
     if index == 0 and row.style == 'title':
         lap, _dash, left = row.text.rpartition('  -  ')
         if not (left.endswith(' left') or left == 'time is up'):  # no time left: all of it at the left
@@ -437,7 +480,13 @@ def laid_out(section, layout):
             return section  # no gear, no revs: the speed as it comes
         return replace(section, samples=samples, level=False, layout=layout)
     if layout in LIST_LAYOUTS:
-        samples = tuple((laid_out_rows([LIST_LAP_SAMPLE], layout)[0], *sample) for sample in samples)
+        head = (
+            cockpit_head(LIST_LAP_SAMPLE, 'HOTLAP', True)  # its widest: the longest kind, the yellow flag
+            if layout == COCKPIT_LIST
+            else laid_out_rows([LIST_LAP_SAMPLE], layout)[0]
+        )
+        band = (YELLOW_BAND,) if layout == COCKPIT_LIST else ()  # room for the yellow band at the foot
+        samples = tuple((head, *sample, *band) for sample in samples)
         return replace(section, samples=samples, layout=layout)
     if layout == BROADCAST_BAR:
         # Room for the running lap and the delta (speed_with_lap); the rev lights in the bar (the window
@@ -504,6 +553,52 @@ def _speed_rows(rows):
 DELTA_SAMPLE = Row('+00.00', 'big', slot=BAR_DELTA_SLOT)  # the delta's room in the Broadcast bar
 
 
+def times_contents(contents, layout):
+    """My laps' rows for its layout from the app's `contents`: in the Cockpit card (COCKPIT_LAPS) one row a lap, its
+    name as the text and its time at the right in its colour, in the card's order (Current, Best, Last, Fastest:
+    two by two); a lap not there yet as '-'. Else My laps' own rows."""
+    if layout != COCKPIT_LAPS:
+        return list(contents.get('times', []))
+    running = contents.get('current', [])
+    _lap, pairs = card_parts(contents.get('times', []))
+    found = {label: (value, colour) for label, value, colour in pairs}
+    if running:
+        found['Current'] = (running[0].text, running[0].color)
+    fastest = contents.get('fastestlap', [])
+    if fastest:
+        label, _space, value = fastest[0].text.partition(' ')
+        found[label] = (value, fastest[0].color)
+    return [
+        Row(
+            name,
+            'medium',
+            right=found.get(name, ('-', 'text'))[0],
+            right_color=found.get(name, ('-', 'text'))[1],
+        )
+        for name in LAPS_NAMES
+    ]
+
+
+LAPS_NAMES = ('Current', 'Best', 'Last', 'Fastest')  # the Cockpit My laps card's, two by two
+
+
+def speed_contents(contents, layout):
+    """The speed's rows for its layout from the app's `contents`: the Minimal speed and the Broadcast bar with the
+    running lap (and the bar with the delta: speed_with_lap); the Cockpit card with the running lap and the fuel
+    for its strip (FUEL_SLOT), coloured as the Fuel section's bar is; else the speed's own rows."""
+    if layout in (MINIMAL_SPEED, BROADCAST_BAR):
+        return speed_with_lap(contents, delta=layout == BROADCAST_BAR)
+    if layout != COCKPIT_RING:
+        return list(contents.get('speed', []))
+    rows = speed_with_lap(contents)
+    fuel = contents.get('fuel', [])
+    if rows and fuel:
+        level = contents.get('levels', {}).get('fuel')
+        colour = level[1] if isinstance(level, tuple) and len(level) == 2 else 'text'
+        rows.append(replace(fuel[0], slot=FUEL_SLOT, color=colour, centred=False))
+    return rows
+
+
 def speed_with_lap(contents, delta=False):
     """The Minimal speed's rows from the app's `contents` {section name: rows}: the speed's, and the
     running lap's (the Current lap section's first row) at its right, marked by its slot (hud.LAP_SLOT).
@@ -562,36 +657,6 @@ CARD_FULL_LEAST = 56  # a Cockpit delta bar this tall (pixels) or more shows the
 CARD_SHARE = 0.3  # the box's height for the whole card, as a share of its width (the app sizes it so)
 
 
-@dataclass(frozen=True)
-class CardLayout:
-    """Where the Cockpit delta card's parts go, in a box from (0, 0)."""
-
-    left: float  # the text's left edge; the right edge is as far in from the right
-    top_size: int  # the running lap and the delta: their text size ...
-    top_baseline: float  # ... and baseline
-    track: tuple  # the bar's track (x, y, width, height)
-    bottom_size: int  # the last and best lap: their text size ...
-    bottom_baseline: float  # ... and baseline
-
-
-def card_layout(width, height):
-    """The Cockpit delta card in a box `width` x `height`: the running lap at the left and the delta at
-    the right on top, the bar across the middle, the last and best lap below."""
-    pad = max(6.0, height * 0.12)
-    side = max(pad, min(width * 0.05, 16.0))
-    top_size = max(8, round(height * 0.28))
-    thick = max(4.0, height * 0.075)
-    bottom_size = max(7, round(height * 0.16))
-    return CardLayout(
-        left=side,
-        top_size=top_size,
-        top_baseline=pad + top_size * 0.75,
-        track=(side, height * 0.52, width - 2 * side, thick),
-        bottom_size=bottom_size,
-        bottom_baseline=height - pad,
-    )
-
-
 def card_parts(rows):
     """The Cockpit delta card's texts from the Current lap's and My laps' rows (as the race makes them):
     (running lap, [(label, value, colour), (label, value, colour)] for the last and best lap). Either may
@@ -610,8 +675,93 @@ def card_parts(rows):
 
 def card_rows(contents):
     """The rows the Cockpit delta card shows besides the delta, from the sections' contents
-    ({section: rows}): the Current lap's and My laps', as those sections have them."""
-    return [*contents.get('current', []), *contents.get('times', [])]
+    ({section: rows}): the Current lap's and My laps', as those sections have them, and the Race progress
+    title (the lap's number, for the Cockpit pills: pill_parts)."""
+    return [*contents.get('current', []), *contents.get('times', []), *contents.get('lap', [])[:1]]
+
+
+def lap_seconds(text):
+    """A lap time as TurboHUD writes it ('1:22.935', '58.120') in seconds; None for anything else ('-:--.---')."""
+    minutes, _colon, seconds = text.strip().rpartition(':')
+    try:
+        whole = float(seconds) + (int(minutes) * 60 if minutes else 0)
+    except ValueError:
+        return None
+    return whole if whole >= 0 else None
+
+
+def lap_number(rows):
+    """The lap's number from the Race progress title among `rows` ('Lap 10/15  -  7:14 left' -> 10), or None."""
+    for row in rows:
+        if row.style == 'title':
+            words = row.text.split()
+            for index, word in enumerate(words[:-1]):
+                if word == 'Lap':
+                    number = words[index + 1].partition('/')[0]
+                    return int(number) if number.isdigit() else None
+    return None
+
+
+@dataclass(frozen=True)
+class PillParts:
+    """The Cockpit delta bar's top pill (asked for by the user on 2026-12-09, from their ideas): the lap's number,
+    its time in its colour, and, for the last lap, how far it was off the best ('+1.37'; '' for the best itself)."""
+
+    number: int | None
+    time: str
+    colour: str
+    gap: str
+
+
+def pill_parts(rows):
+    """The top pill from the card's rows (card_rows): the last lap with its number and its gap to the best lap
+    where a last lap is there, else the running lap with this lap's number; None with neither."""
+    number = lap_number(rows)
+    lap, pairs = card_parts(rows)
+    times = {label: (value, colour) for label, value, colour in pairs}
+    last, best = times.get('Last'), times.get('Best')
+    if last is not None and lap_seconds(last[0]) is not None:
+        gap = ''
+        if best is not None and lap_seconds(best[0]) is not None:
+            off = lap_seconds(last[0]) - lap_seconds(best[0])
+            gap = f'+{off:.2f}' if off >= 0.005 else ''
+        return PillParts(number - 1 if number and number > 1 else None, last[0], last[1], gap)
+    if lap is not None:
+        return PillParts(number, lap[0], lap[1], '')
+    return None
+
+
+PILL_TOP, PILL_BAR, PILL_DELTA = 0.27, 0.19, 0.4  # the three pills' heights, as shares of the box's
+PILL_TEXT = 0.6  # a pill's digits, as a share of its height
+
+
+@dataclass(frozen=True)
+class PillsLayout:
+    """Where the Cockpit delta bar's three pills go in a box from (0, 0): (top, height) of each; the top pill
+    and the delta's are as wide as their text, in the middle; the bar is as wide as the box less `side`."""
+
+    top: tuple  # the last lap's pill; None in a box too short for it
+    bar: tuple
+    delta: tuple
+    side: float
+
+
+def pills_layout(width, height, full=True):
+    """The PillsLayout in a box `width` x `height`: with `full`, the three pills one under another (the last
+    lap, the bar, the delta), else the bar and the delta only, sharing the height."""
+    shares = (PILL_TOP, PILL_BAR, PILL_DELTA) if full else (0.0, PILL_BAR / (PILL_BAR + PILL_DELTA), 0.0)
+    if not full:
+        shares = (0.0, shares[1] * 0.92, (1 - shares[1]) * 0.92)
+    gap = height * (1 - sum(shares)) / (3 if full else 1)
+    y, places = (gap / 2 if full else 0.0), []
+    for share in shares:
+        if share:
+            places.append((y, height * share))
+            y += height * share + gap
+        else:
+            places.append(None)
+    side = max(2.0, min(width * 0.02, 8.0))
+    return PillsLayout(places[0], places[1], places[2], side)
 
 
 MINIMAL_DELTA_SHARE = 0.24  # the Minimal delta with LAST and BEST under it: its height, a share of its width

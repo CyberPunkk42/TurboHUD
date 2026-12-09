@@ -92,6 +92,7 @@ from turbohud.core.hud import (
     is_text_section,
     kept_panel_place,
     label_spot,
+    laps_box,
     leader_box,
     legacy_bar,
     level_bar,
@@ -119,6 +120,8 @@ from turbohud.core.leader import NEW_LEADER, WINNER
 from turbohud.core.menu_themes import DEFAULT_MENU_THEME, MENU_THEMES, menu_palette
 from turbohud.core.menu_themes import mix as mix_menu
 from turbohud.core.race import (
+    CAR_LENGTH,
+    CAR_WIDTH,
     RADAR_FULL,
     Blip,
     CompassView,
@@ -128,6 +131,7 @@ from turbohud.core.race import (
     radar_car_size,
     radar_class_colour,
     radar_edge_blips,
+    radar_side_blips,
     rev_lights,
 )
 from turbohud.core.settings import GROUPS
@@ -137,6 +141,7 @@ from turbohud.core.styles import (
     BROADCAST_FASTEST,
     BROADCAST_LEADER,
     CLASSIC,
+    COCKPIT_LAPS,
     COCKPIT_RING,
     MINIMAL_LIST,
     MINIMAL_SPEED,
@@ -159,6 +164,7 @@ from turbohud.hud.painter import (
     AHEAD_COLOR,
     BADGE_SIDE,
     BEHIND_COLOR,
+    CLEAR,
     DRAFT_COLOR,
     GAUGE_LINE_COLOUR,
     LIFT_COLOR,
@@ -169,6 +175,7 @@ from turbohud.hud.painter import (
     draw_delta_bar,
     draw_gauge,
     draw_hud,
+    draw_laps,
     draw_leader_text,
     draw_level,
     draw_penalty,
@@ -219,7 +226,14 @@ def _arrow_ages(rows, now):
 BLUE_FRAME_EDGE = 3  # the blue frame's top and bottom on the yellow box, in pixels at scale 1
 BACKDROP = (0, 0, 0, 40)  # the light tint behind a section's text (option), RGBA
 OWN_ROW = (255, 210, 63, 42)  # the Broadcast list's own row: the accent's yellow, faint
-BADGE_PLAIN = (255, 255, 255, 30)  # a Cockpit position badge in a race of one class
+BADGE_PLAIN = (
+    240,
+    244,
+    248,
+)  # a Cockpit position badge in a race of one class: white, as in the user's ideas
+BADGE_OWN = '#ffd23f'  # the player's own badge: yellow
+BADGE_INK = (12, 14, 19)  # the number on a white or yellow badge
+HEAD_STRIP = (0, 0, 0, 110)  # behind the Cockpit Standings' head bar: darker than its panel
 BADGE_ALPHA = 150  # a class colour's badge: strong enough to see the class, the white number on it reads
 ROW_LINE = (255, 255, 255, 16)  # the faint line between the rows of a Broadcast list
 BANNER_BLOCK = 0.14  # the Broadcast banner's accent block at its left, as a share of its height
@@ -239,7 +253,9 @@ SECTORS_SAMPLE = Sectors(('#c77dff', '#5ee07a', None))  # the sector bars in mov
 REVS_SAMPLE = Sectors(rev_lights(0.75))  # the gear's rev lights in move mode
 # The Cockpit dial a little smaller, this many times at most, where rounding puts it over its box.
 DIAL_FIT_STEP, DIAL_FIT_STEPS = 0.98, 10
-PANEL_LINES_WIDTH = 68  # the move-mode panel's line spacing boxes: three digits and the arrows, in Rajdhani with room
+PANEL_LINES_WIDTH = (
+    68  # the move-mode panel's line spacing boxes: three digits and the arrows, in Rajdhani with room
+)
 PANEL_COMBO_WIDTH = 56  # the move-mode panel's group lists: wide enough for '-' and A to G
 PANEL_SMALL_BUTTON = 32  # its one-character buttons (centre, match a group, delete a preset)
 PANEL_FONT_WIDTH = 96  # its font lists: a font's name, cut where longer (the list opens wider)
@@ -333,6 +349,9 @@ CONE_STEPS = 8  # points along a slipstream cone's far edge
 CONE_OUT, CONE_IN = 30, 80  # a slipstream cone's opacity (0-255): elsewhere, local car in it
 RADAR_EDGE = (120, 130, 150, 200)
 RADAR_LINES = (120, 130, 150, 90)
+RADAR_COCKPIT_LINES = (255, 255, 255, 120)  # the Cockpit radar's cross: white, as in the user's ideas
+RADAR_COCKPIT_FACE = (12, 14, 19, 70)  # its face: faint, the road shows through
+RADAR_COCKPIT_DOTS = (255, 255, 255, 40)
 FASTEST_ACCENT = '#c77dff'  # the fastest lap banner's block, dot or line: race.SESSION_BEST_COLOR
 RADAR_ME = '#f2f2f2'
 RADAR_OTHER = '#8c95a3'  # a car near but not counting (far to the side, or further away)
@@ -1078,6 +1097,10 @@ class SectionWindow(QWidget):
             self._paint_leader_banner(painter, rows, winner, inset)
             painter.restore()
             return
+        if section.layout == COCKPIT_LAPS and rows:  # the Cockpit My laps card, its sectors in it
+            self._paint_laps(painter, rows, section)
+            painter.restore()
+            return
         if section.layout in PENALTY_LAYOUTS and rows:  # the style's own penalty box, not the orange one
             self._paint_penalty(painter, rows, section)
             painter.restore()
@@ -1122,7 +1145,8 @@ class SectionWindow(QWidget):
                 self._paint_drain(painter, rows)
             if self.opacity is not None and not section.banner:
                 self._paint_blue_frame(painter, scale)  # the blue flag too (turbohud.core.flagstack)
-        elif style.panel and rows:  # a HUD style's panel: always, also in move mode, to see it
+        elif style.panel and rows and section.layout != COCKPIT_RING:  # a HUD style's panel: always, also in
+            # move mode, to see it; the Cockpit gearbox card is its own panel (painter.draw_ring_speed)
             panel_width = self.width()
             if section.snug and not (self.text_centred and text_can_centre(section)):
                 # Only as wide as its columns are drawn (hud.drawn_width): no empty room at the right.
@@ -1140,7 +1164,7 @@ class SectionWindow(QWidget):
             if style.name == 'broadcast' and section.layout != BROADCAST_BAR:
                 self._paint_row_marks(painter, rows, scale, down, panel_width)
             elif style.name == 'cockpit':
-                self._paint_badges(painter, rows, scale, down, panel_width)
+                self._paint_badges(painter, rows, scale, down, panel_width, panel_height)
         elif section.layout == MINIMAL_LIST and rows:  # no panel: its faint positions only
             self._paint_badges(painter, rows, scale, down)
         elif self.locked and self.backdrop and rows and own_tint:
@@ -1501,7 +1525,7 @@ class SectionWindow(QWidget):
                 painter.fillRect(QRectF(0, top, width, 1), QColor(*ROW_LINE))
         painter.restore()
 
-    def _paint_badges(self, painter, rows, scale, down, width=None):
+    def _paint_badges(self, painter, rows, scale, down, width=None, height=None):
         """The Cockpit and Minimal Standings' marks, as in their concepts: Cockpit's own row lit in a rounded
         band, and each position (Row.badge) drawn in the room its text keeps (styles.BADGE_ROOM): on Cockpit
         a square badge in the driver's class colour (a faint one in a race of one class), every badge the
@@ -1519,6 +1543,8 @@ class SectionWindow(QWidget):
         painter.setRenderHint(QPainter.Antialiasing)
         painter.setPen(Qt.NoPen)
         side = None
+        if cockpit and any(row.band for row in rows):
+            self._paint_bands(painter, rows, lines, bands, down, width, height or self.height(), scale)
         for row, line, (top, bottom) in zip(rows, lines, bands):
             top, bottom = top + down, bottom + down
             tall = bottom - top
@@ -1532,14 +1558,17 @@ class SectionWindow(QWidget):
             room = text_advance(
                 BADGE_ROOM[:-1], line.size
             )  # its digits' room (rstrip takes figure spaces too)
-            fill = None
+            fill, ink = None, None
             if cockpit:
                 if side is None:  # one size for every badge: the first row's, the rows are alike
                     # Clear of a class line in the gap above its row (painter.RULE_MIDDLE).
                     side = min(tall * 0.78, room * 0.92, line.size * BADGE_SIDE)
-                fill = QColor(shaded(row.class_color)) if row.class_color else QColor(*BADGE_PLAIN)
-                if row.class_color:
+                if row.class_color:  # its class's colour, the white number on it
+                    fill = QColor(shaded(row.class_color))
                     fill.setAlpha(BADGE_ALPHA)
+                else:  # white, the player's yellow, the number dark
+                    fill = QColor(BADGE_OWN) if row.own else QColor(*BADGE_PLAIN)
+                    ink = QColor(*BADGE_INK)
             draw_position(
                 painter,
                 x,
@@ -1552,7 +1581,54 @@ class SectionWindow(QWidget):
                 outline,
                 row.arrow,
                 row.arrow_since,
+                ink,
             )
+        painter.restore()
+
+    def _paint_bands(self, painter, rows, lines, bands, down, width, height, scale):
+        """The Cockpit Standings' head bar and yellow band (Row.band, styles.list_with_lap; from the user's ideas of
+        2026-12-09): the head row on a darker strip across the top with the flag's box in its colour behind its text
+        at the right (GREEN FLAG, YELLOW FLAG, FINISH), and a row of its own as a band across in its colour. Each
+        reaches halfway into the gaps beside it, the head up to the panel's top and the last row down to its foot
+        (`height`: the panel's, it may end above the box's), inside its round corners."""
+        panel = QPainterPath()
+        panel.addRoundedRect(QRectF(0, 0, width, height), self.style.radius, self.style.radius)
+        painter.save()
+        painter.setClipPath(panel)
+        last = len(rows) - 1
+        for index, (row, line, (top, bottom)) in enumerate(zip(rows, lines, bands)):
+            if not row.band:
+                continue
+            # From halfway into the gap above (the box's top for the head) to halfway into the gap below (its foot for
+            # the last row), inside the box: the words go in the middle of what shows.
+            above = (top + bands[index - 1][1]) / 2 + down if index else 0.0
+            below = (bottom + bands[index + 1][0]) / 2 + down if index < last else float(height)
+            above, below = max(0.0, above), min(float(height), below)
+            if below - above < 1:
+                continue
+            strip = QRectF(0, above, width, below - above)
+            margin = round(MARGIN * scale)
+            size = line.size
+            baseline = strip.center().y() + cap_height(size) / 2
+            label = text_advance(row.band_label, size)
+            ink = QColor(row.band_ink or '#000000')
+            if index == 0:  # the head: its words at the left, the flag's box at the right
+                box = label + 2 * margin
+                painter.fillRect(strip, QColor(*HEAD_STRIP))
+                painter.fillRect(QRectF(width - box, strip.y(), box, strip.height()), QColor(row.band))
+                room = width - box - 2 * margin
+                words = row.band_text
+                if text_advance(words, size) > room > 0:  # a narrow box: smaller, never under the flag's box
+                    size = max(6, int(size * room / text_advance(words, size)))
+                outlined_text(painter, margin, baseline, words, size, QColor(self.theme.text_color), CLEAR)
+                outlined_text(painter, width - box + margin, baseline, row.band_label, line.size, ink, CLEAR)
+            else:  # the yellow band: the flag's name over and over across it
+                painter.fillRect(strip, QColor(row.band))
+                step = label + size * 3
+                x = margin
+                while x + label <= width - margin:
+                    outlined_text(painter, x, baseline, row.band_label, size, ink, CLEAR)
+                    x += step
         painter.restore()
 
     def _paint_shade(self, painter):
@@ -1627,6 +1703,16 @@ class SectionWindow(QWidget):
             self._paint_checkers(painter, inset)
         draw_leader_text(painter, box, rows, self.height(), self.theme, end - (inset if winner else 0))
         painter.translate(-start, 0)
+
+    def _paint_laps(self, painter, rows, section):
+        """The Cockpit My laps card (hud.laps_box, painter.draw_laps) as large as the box's height allows, as wide as
+        the box; its sectors as the race has them (in move mode a sample), none with Sector bars off."""
+        sample = laps_box(1.0)
+        scale = min(self.height() / sample.height, self.width() / sample.width) if sample.height else 1.0
+        box = laps_box(scale)
+        level = self.level if isinstance(self.level, Sectors) else (None if self.locked else SECTORS_SAMPLE)
+        sectors = level.colours if level is not None and self.sector_bars else ()
+        draw_laps(painter, box, rows, sectors, self.theme, self.width())
 
     def _paint_penalty(self, painter, rows, section):
         """The Penalties box in Broadcast or Cockpit (hud.penalty_box, painter.draw_penalty): its size follows
@@ -1820,6 +1906,48 @@ class SectionWindow(QWidget):
             )
         )
 
+    def _paint_radar_face(self, painter, box):
+        """The Cockpit radar's face (from the user's ideas, 2026-12-09): a faint dark square with round corners and
+        a grid of dots, light enough for the road to show through."""
+        painter.save()
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QColor(*RADAR_COCKPIT_FACE))
+        painter.drawRoundedRect(box, self.style.radius, self.style.radius)
+        step = max(6.0, box.width() / 22)
+        painter.setBrush(QColor(*RADAR_COCKPIT_DOTS))
+        radius = max(0.8, step * 0.1)
+        y = box.top() + step
+        while y < box.bottom() - step / 2:
+            x = box.left() + step
+            while x < box.right() - step / 2:
+                painter.drawEllipse(QPointF(x, y), radius, radius)
+                x += step
+            y += step
+        painter.restore()
+
+    def _paint_radar_band(self, painter, box, centre, per_unit, blip, length, colour):
+        """The Cockpit radar's band for the nearest car on one side (race.radar_side_blips): from the radar's edge on
+        that side to the car, as tall as a car, fading out towards the edge; red with the car alongside, yellow
+        while it is close ahead or behind."""
+        x = centre.x() + blip.side * per_unit
+        y = centre.y() - blip.ahead * per_unit
+        edge = box.left() if blip.side < 0 else box.right()
+        band = QRectF(min(edge, x), y - length * 0.55, abs(x - edge), length * 1.1)
+        if band.width() < 1:
+            return
+        full = QColor(shaded(colour))
+        clear = QColor(full)
+        clear.setAlpha(0)
+        fade = QLinearGradient(QPointF(edge, y), QPointF(x, y))
+        fade.setColorAt(0.0, clear)
+        fade.setColorAt(0.7, full)
+        fade.setColorAt(1.0, full)
+        painter.save()
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(fade)
+        painter.drawRoundedRect(band, 3, 3)
+        painter.restore()
+
     def _paint_radar(self, painter):
         """The proximity radar: the local car in the middle heading up, the others
         where they are around it; red when beside or within RADAR_FULL behind, yellow
@@ -1845,10 +1973,17 @@ class SectionWindow(QWidget):
         centre = QPointF(box.center().x(), box.top() + box.height() * RADAR_CAR_AT)
         per_unit = box.height() * (1 - RADAR_CAR_AT) / view.view
         w, h = radar_car_size(per_unit, box.width())
-        painter.setPen(QPen(QColor(*RADAR_LINES), 1))
+        cockpit = self.style.name == 'cockpit'
+        if cockpit:
+            self._paint_radar_face(painter, box)
+        painter.setPen(QPen(QColor(*(RADAR_COCKPIT_LINES if cockpit else RADAR_LINES)), 1))
         painter.drawLine(QPointF(centre.x(), box.top() + 6), QPointF(centre.x(), box.bottom() - 6))
         painter.drawLine(QPointF(box.left() + 6, centre.y()), QPointF(box.right() - 6, centre.y()))
         painter.setClipRect(box)
+        if cockpit:
+            for blip in radar_side_blips(view, CAR_WIDTH * 0.6):
+                band_colour = BEHIND_COLOR if abs(blip.ahead) < CAR_LENGTH else LIFT_COLOR
+                self._paint_radar_band(painter, box, centre, per_unit, blip, h, band_colour)
 
         def car(ahead, side, angle, color):
             painter.save()
