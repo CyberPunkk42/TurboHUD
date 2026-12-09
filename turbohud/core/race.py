@@ -3115,6 +3115,10 @@ def race_sections(
     sectors = sector_colours(state) if sector_bars else None
     if sectors is not None:
         sections['levels'] = {**sections.get('levels', {}), 'times': Sectors(sectors)}
+    fastest = fastest_lap_row(state)
+    if fastest is not None:
+        sections['fastestlap'] = [fastest]
+    sections['eventkind'] = [Row(event_kind(state), 'small')]
     if 'draft' in sections and state.draft is not None:
         sections['draft'] = sections['draft'] + draft_rows(state)
     if state.players:
@@ -3526,6 +3530,35 @@ def _player_best_and_when(player):
         if NO_CHECKPOINT not in (start, end) and end > start and (best is None or end - start < best[0]):
             best = (end - start, end)
     return best or (None, None)
+
+
+def event_kind(state):
+    """What the event in view is, in a word for the Cockpit Standings' head bar (asked for by the user on
+    2026-12-09): REPLAY, LIVE (spectating), HOTLAP (hotlapping, as TSU runs practice and qualifying), EVENT (an
+    arena mode, not on a track) or RACE. Short: the head bar must not be wider than the drivers' rows."""
+    if state.replay:
+        return 'REPLAY'
+    if state.spectating:
+        return 'LIVE'
+    if state.hotlapping:
+        return 'HOTLAP'
+    if not state.on_a_track:
+        return 'EVENT'
+    return 'RACE'
+
+
+def fastest_lap_row(state):
+    """The race's fastest lap, anyone's (the local player's too), in purple: 'Fastest 1:21.058', for the Cockpit My
+    laps card (styles.times_contents; asked for by the user on 2026-12-09). None before anyone has done a lap."""
+    times = [time for time in (_best_and_when(state.lap_times, state.lap_starts)[0],) if time is not None]
+    times.extend(
+        best
+        for best, _when in (_player_best_and_when(p) for p in state.players if not p.local)
+        if best is not None
+    )
+    if not times:
+        return None
+    return Row(f'Fastest {format_time(min(times))}', 'medium', SESSION_BEST_COLOR)
 
 
 def lap_colours(state):
@@ -5508,6 +5541,25 @@ class RadarView:
     view: float = RADAR_VIEW  # how far behind the local car the radar reaches
     cone: tuple | None = None  # (reach, angle in degrees) of the slipstream behind cars ahead
     within: float = RADAR_FROM  # seconds: a car this close counts
+
+
+def radar_side_blips(view, apart):
+    """The nearest car on each side of the local one that counts on the radar (a time gap within `view.within`, in
+    its reach): more than `apart` to the left or right (a car right behind or ahead is on neither side). For the
+    Cockpit radar's bands (asked for by the user on 2026-12-09, from their ideas): at most one a side."""
+    sides = {}
+    for blip in view.blips:
+        if (
+            blip.seconds is None
+            or blip.seconds > view.within
+            or abs(blip.ahead) > view.view
+            or abs(blip.side) <= apart
+        ):
+            continue
+        side = blip.side > 0
+        if side not in sides or abs(blip.ahead) < abs(sides[side].ahead):
+            sides[side] = blip
+    return [sides[side] for side in (False, True) if side in sides]
 
 
 def radar_reach(speed, within=RADAR_FROM):

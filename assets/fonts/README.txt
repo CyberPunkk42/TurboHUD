@@ -17,9 +17,10 @@ SIL Open Font License 1.1 (OFL.txt):
 - Inter (Inter-VariableFont_opsz_wght.ttf): Copyright 2020 The Inter Project Authors
   (https://github.com/rsms/inter); the Cockpit style's font
 - JetBrains Mono (JetBrainsMono-VariableFont_wght.ttf): Copyright 2020 The JetBrains Mono Project
-  Authors (https://github.com/JetBrains/JetBrainsMono); the Cockpit style's delta digits
+  Authors (https://github.com/JetBrains/JetBrainsMono)
 - Orbitron (Orbitron-VariableFont_wght.ttf): Copyright 2018 The Orbitron Project Authors
-  (https://github.com/theleagueof/orbitron), with Reserved Font Name "Orbitron"
+  (https://github.com/theleagueof/orbitron), with Reserved Font Name "Orbitron"; the Cockpit style's
+  numbers
 - Oxanium (Oxanium-VariableFont_wght.ttf): Copyright 2019 The Oxanium Project Authors
   (https://github.com/sevmeyer/oxanium)
 - Rajdhani Bold (Rajdhani-Bold.ttf): Copyright (c) 2014, Indian Type Foundry

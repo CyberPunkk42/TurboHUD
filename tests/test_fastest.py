@@ -98,7 +98,9 @@ class SectionTest(unittest.TestCase):
         from turbohud.core import race, styles
 
         self.assertEqual(styles.layout_of('broadcast', 'fastest'), styles.BROADCAST_FASTEST)
-        self.assertEqual(styles.layout_of('cockpit', 'fastest'), '')
+        self.assertEqual(
+            styles.layout_of('cockpit', 'fastest'), styles.COCKPIT_BANNER
+        )  # its title on a box too
         (row,) = styles.laid_out_rows(race.fastest_rows('Some Driver', 810580), styles.BROADCAST_FASTEST)
         self.assertEqual(row.text, 'FASTEST LAP    Some Driver')
         self.assertFalse(row.centred)

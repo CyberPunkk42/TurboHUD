@@ -98,6 +98,14 @@ class Row:
     # How much fuel a car has left, 0 to 1, drawn as a bar standing just after its tire ring that empties
     # downwards (the Standings' Fuel column, asked for by the user on 2026-12-08); None: no bar.
     fuel_left: float | None = None
+    # '#rrggbb' of a strip behind the row (the Cockpit Standings, from the user's ideas of 2026-12-09): on its head
+    # row the flag's box at the right, on a row of its own the yellow flag's band across.
+    band: str = ''
+    # The words the window draws on such a row (its own text is only room: they do not widen the Standings' columns): on
+    # the head row what is at its left (the kind of event, the lap ...), the flag's name being in its box (band_label).
+    band_text: str = ''
+    band_label: str = ''  # the flag box's name (GREEN FLAG ...), in band_ink
+    band_ink: str = ''
 
 
 FLAG_WIDTH = 1.5  # a flag's room before the text, in font sizes
@@ -1167,6 +1175,11 @@ def base_size(section, scale, measure):
         return leader_size(section, scale, measure)
     if section.layout in PENALTY_LAYOUTS:
         return penalty_size(section, scale, measure)
+    if section.layout == LAPS_LAYOUT:
+        box = laps_box(scale)
+        return round(box.width), round(box.height)
+    if section.layout in TILES_LAYOUTS:
+        return tiles_size(section, scale)
     if section.bar:
         return round(section.bar[0] * scale), round(section.bar[1] * scale)
     sizes = [content_size(rows, scale, measure, section.spacing) for rows in section.samples]
@@ -1345,14 +1358,18 @@ class SpeedRowBox:
 
 
 def speed_parts(rows):
-    """{'gear': row, 'speed': row, 'lap': row, 'delta': row} of the Minimal speed's or the Broadcast bar's
-    rows (each where there is one)."""
+    """{'gear': row, 'speed': row, 'lap': row, 'delta': row, 'fuel': row, 'finish': row} of the Minimal speed's,
+    the Broadcast bar's or the Cockpit card's rows (each where there is one)."""
     parts = {}
     for row in rows:
         if row.slot == LAP_SLOT:
             parts['lap'] = row
         elif row.slot == BAR_DELTA_SLOT:
             parts['delta'] = row
+        elif row.slot == FUEL_SLOT:
+            parts['fuel'] = row
+        elif row.slot == FINISH_SLOT:
+            parts['finish'] = row
         elif row.tail.strip():
             parts['speed'] = row
         elif row.style == 'big' and 'gear' not in parts and not row.slot:
@@ -1534,18 +1551,25 @@ def bar_box(rows, scale, measure, steer=False, width=None):
     )
 
 
-# The Cockpit style's speed as the concept's dial (asked for by the user on 2026-12-06): the gear big in
-# the middle of a ring that fills round with the revs (270 degrees, from the bottom left), the speed and
-# its unit under the gear inside it, the pedal bars at the box's edges and the steering bar below. Only
-# with Gear and revs on (no revs to show without); else the speed as it comes.
+# The Cockpit style's speed as a gearbox card (asked for by the user on 2026-12-09, from their ideas; a dial before):
+# the gear big in a ring that fills round with the revs (270 degrees, from the bottom left), at the left of a
+# card with round ends holding the rev lights over the speed and the running lap, each under a small label,
+# and a strip along the card's foot with the fuel. The pedal bars at the box's edges, the steering bar below.
+# Only with Gear and revs on (no revs to show without); else the speed as it comes.
 RING_LAYOUT = 'cockpit-ring'
-RING_ACROSS = 4.4  # the ring's width across, in big text sizes
-RING_PAD = 6  # above and below the ring, at scale 1
+RING_ACROSS = 2.9  # the ring's width across, in big text sizes
+RING_PAD = 4  # above and below, at scale 1
+RING_CARD = 0.74  # the card's height, as a share of the ring's
+RING_NUMBER = 1.05  # the speed's and the lap's size, in big text sizes
+RING_SPEED_COLUMN = 2.6  # the speed's column, in its sizes: three of the style's wide digits
+RING_LAP_COLUMN = 4.6  # the running lap's column ('1:18.4')
+FUEL_SLOT = 'fuel-strip'  # the fuel's row in the Cockpit speed (styles.speed_contents)
+FINISH_SLOT = 'fuel-finish'  # and the fuel to finish's, at the strip's right end (the user, 2026-12-09)
 
 
 @dataclass(frozen=True)
 class RingBox:
-    """Where the Cockpit dial's parts go, from the box's top left (ring_box)."""
+    """Where the Cockpit gearbox card's parts go, from the box's top left (ring_box)."""
 
     width: float
     height: float
@@ -1553,8 +1577,17 @@ class RingBox:
     ring_left: float
     ring_top: float
     gear_size: int
-    speed_size: int
+    speed_size: int  # the speed's and the lap's digits
     steer_top: float
+    card: tuple = (0.0, 0.0, 0.0, 0.0)  # (x, y, width, height) of the card behind the text
+    content_left: float = 0.0  # where the rev lights and the speed begin
+    lap_left: float = 0.0  # where the running lap begins
+    content_right: float = 0.0  # where the rev lights end
+    lights_middle: float = 0.0  # the rev lights' middle, down
+    label_size: int = 0
+    label_baseline: float = 0.0  # KM/H and LAP
+    number_baseline: float = 0.0  # the speed and the lap
+    strip: tuple = (0.0, 0.0, 0.0, 0.0)  # (x, y, width, height) of the fuel strip
 
 
 def ring_box(scale, pedals=True, steer=False):
@@ -1563,13 +1596,41 @@ def ring_box(scale, pedals=True, steer=False):
     ring = round(sizes.big * RING_ACROSS)
     pad = max(1, round(RING_PAD * scale))
     side = pedal_space(scale) // 2 if pedals else 0
-    whole = ring + 2 * (side + sizes.margin)
     left = side + sizes.margin
-    height = pad + ring + pad
+    number = max(6, round(sizes.big * RING_NUMBER))
+    label = max(6, round(sizes.small * 0.8))
+    card_height = ring * RING_CARD
+    card_top = pad + (ring - card_height) / 2 - ring * 0.06
+    content_left = left + ring + sizes.big * 0.45
+    lap_left = content_left + number * RING_SPEED_COLUMN + sizes.big * 0.6
+    content_right = lap_left + number * RING_LAP_COLUMN
+    card_right = content_right + card_height * 0.4
+    strip_height = card_height * 0.32
+    strip_top = card_top + card_height - strip_height * 0.4
+    strip_left = left + ring * 0.8
+    height = max(pad + ring, strip_top + strip_height) + pad
     steer_top = height
     if steer:
         height += steer_space(scale) + pad
-    return RingBox(whole, height, ring, left, pad, round(sizes.big * SPEED_GEAR), sizes.small, steer_top)
+    return RingBox(
+        round(card_right + sizes.margin + side),
+        round(height),
+        ring,
+        left,
+        pad,
+        round(sizes.big * SPEED_GEAR),
+        number,
+        steer_top,
+        card=(left + ring * 0.45, card_top, card_right - left - ring * 0.45, card_height),
+        content_left=content_left,
+        lap_left=lap_left,
+        content_right=content_right,
+        lights_middle=card_top + card_height * 0.17,
+        label_size=label,
+        label_baseline=card_top + card_height * 0.43,
+        number_baseline=card_top + card_height * 0.43 + label * 0.35 + number * CAP_SHARE,
+        strip=(strip_left, strip_top, card_right - card_height * 0.3 - strip_left, strip_height),
+    )
 
 
 def ring_size(section, scale, measure):
@@ -1589,9 +1650,13 @@ FASTEST_LAYOUT = 'broadcast-fastest'  # the fastest lap banner in Broadcast (sty
 BROADCAST_PENALTY = 'broadcast-penalty'
 COCKPIT_PENALTY = 'cockpit-penalty'
 PENALTY_LAYOUTS = (BROADCAST_PENALTY, COCKPIT_PENALTY)
+# The Cockpit banners (the user, 2026-12-09: the other sections in the look of those made from their ideas): a card
+# with the title in a box of the banner's colour at its left, as the Standings' flag box, the rest after it.
+COCKPIT_BANNER = 'cockpit-banner'
 GRAPHIC_LAYOUTS = (
     LEADER_LAYOUT,
     FASTEST_LAYOUT,
+    COCKPIT_BANNER,
     *PENALTY_LAYOUTS,
 )  # banners whose box is exactly their graphic
 LEADER_BADGE = 'P1'
@@ -1704,6 +1769,121 @@ def penalty_box(rows, scale, measure, layout):
     return PenaltyBox(
         width, round(height), lead, lead + pad, small, big, label_baseline, title_baseline, pad, 0
     )
+
+
+# The Cockpit My laps as a card (asked for by the user on 2026-12-09, from their ideas): the running, best, last and
+# the race's fastest lap two by two, each name at the left of its half and its time at the right, and under them
+# a block per sector of the lap, its name over a bar, both in the sector's colour (purple, green, dark yellow).
+LAPS_LAYOUT = 'cockpit-laps'
+LAPS_NAME = 5.0  # a lap's name ('Current'), in its text sizes
+LAPS_TIME = 6.6  # its time, in the style's wide digits ('1:22.935')
+LAPS_GAP = 1.4  # between the two halves
+LAPS_LINE = 1.7  # from one line of laps to the next
+
+
+@dataclass(frozen=True)
+class LapsBox:
+    """Where the Cockpit My laps card's parts go, from the box's top left (laps_box)."""
+
+    width: float
+    height: float
+    size: int  # the names' and times' text size
+    pad: float
+    half: float  # a half's width: a name and its time
+    gap: float
+    baselines: tuple  # the two lines of laps
+    sectors: tuple  # (top, height) of the sector blocks
+
+
+def laps_box(scale):
+    """The LapsBox at `scale` (its size needs no text widths: the times are as wide as their slot)."""
+    size = max(6, Sizes.for_scale(scale).medium)
+    pad = size * 0.85
+    half = size * (LAPS_NAME + LAPS_TIME)
+    gap = size * LAPS_GAP
+    first = pad + size * 0.72
+    second = first + size * LAPS_LINE
+    top = second + size * 0.75
+    height = round(top + size * 2.1)
+    return LapsBox(
+        round(2 * pad + 2 * half + gap), height, size, pad, half, gap, (first, second), (top, height - top)
+    )
+
+
+# Cockpit sections as cards of tiles (asked for by the user on 2026-12-09: the other sections in the look of the
+# ones made from their ideas): each tile a small grey label in capitals over its value in the style's wide digits,
+# as KM/H and LAP over theirs on the gearbox card; a thin line between two tiles. A tile is a Row: its label as the
+# text, its value at the right (Row.right) in its colour (Row.color), its size from Row.style.
+TILES_LAYOUTS = ('cockpit-progress', 'cockpit-current', 'cockpit-delta', 'cockpit-clock')
+TILE_LABEL = 0.42  # a label's size, in its value's
+TILE_LETTER = 0.68  # a label's capital's width, in its size (Inter bold)
+TILE_DIGIT = 0.7  # a value's character's width, in its size (Orbitron: wide digits, a narrow colon and dot)
+
+
+@dataclass(frozen=True)
+class TilesBox:
+    """Where a Cockpit card of tiles' parts go, from the box's top left (tiles_box)."""
+
+    width: float
+    height: float
+    size: int  # the values' size
+    label_size: int
+    pad: float
+    lefts: tuple  # each tile's left
+    widths: tuple  # and its width
+    label_baseline: float
+    value_baseline: float
+
+
+def tile_value_size(row, sizes):
+    """A tile's value's size: its row's text size, at least the medium one."""
+    return max(getattr(sizes, row.style, sizes.medium), sizes.medium)
+
+
+def tiles_box(rows, scale, least=()):
+    """The TilesBox of the tiles `rows` at `scale`; `least`: tiles (a section's sample) each tile is at least as
+    wide as, the one at the same place, so a value that changes keeps its room."""
+    sizes = Sizes.for_scale(scale)
+    size = max((tile_value_size(row, sizes) for row in rows), default=sizes.medium)
+    label_size = max(6, round(max(size * TILE_LABEL, sizes.small * 0.8)))  # readable beside a medium value
+    pad = size * 0.6
+    gap = size * 0.9
+
+    def wide(row):
+        return max(len(row.text) * label_size * TILE_LETTER, len(row.right) * size * TILE_DIGIT)
+
+    widths = []
+    for index, row in enumerate(rows):
+        sample = least[index] if index < len(least) else None
+        widths.append(max(wide(row), wide(sample) if sample is not None else 0.0))
+    lefts, left = [], pad
+    for width in widths:
+        lefts.append(left)
+        left += width + gap
+    width = left - gap + pad if widths else 2 * pad
+    labelled = any(row.text for row in (*rows, *least))
+    label_baseline = pad + label_size * 0.75 if labelled else pad
+    value_baseline = (
+        label_baseline + (label_size * 0.45 if labelled else 0.0) + size * 0.8
+    )  # no labels: no room
+    height = round(value_baseline + pad * 0.85)
+    return TilesBox(
+        round(width),
+        height,
+        size,
+        label_size,
+        pad,
+        tuple(lefts),
+        tuple(widths),
+        label_baseline,
+        value_baseline,
+    )
+
+
+def tiles_size(section, scale):
+    """(width, height) of a card of tiles (TILES_LAYOUTS) for `section` (laid out) at `scale`: its widest sample."""
+    boxes = [tiles_box(rows, scale) for rows in section.samples] or [tiles_box((), scale)]
+    return round(max(box.width for box in boxes)), round(max(box.height for box in boxes))
 
 
 def penalty_size(section, scale, measure):
@@ -1932,6 +2112,10 @@ def tight_height(section, scale, ink):
         return leader_size(section, scale, None)[1]
     if section.layout in PENALTY_LAYOUTS:
         return penalty_size(section, scale, None)[1]
+    if section.layout == LAPS_LAYOUT:
+        return round(laps_box(scale).height)
+    if section.layout in TILES_LAYOUTS:
+        return tiles_size(section, scale)[1]
     top, bottom = ink_span(section, scale, ink)
     return round(bottom - top + 2 * max(1, round(TIGHT_PAD * scale)))
 
@@ -2128,8 +2312,8 @@ def text_box(section, place, font, measure, ink, keep_width=True, keep_height=No
         if width and height:
             x, y = round(x + (width - needed) / 2), round(y + (height - tall) / 2)
         return x, y, needed, tall
-    if section.layout in GAUGE_LAYOUTS:
-        # The Cockpit Car status, one panel drawn from the top left: the box exactly as large as it, its
+    if section.layout in (*GAUGE_LAYOUTS, LAPS_LAYOUT, *TILES_LAYOUTS):
+        # The Cockpit Car status (and My laps and the cards of tiles), one panel drawn from the top left: the box exactly as large as it, its
         # corner kept (reported by the user on 2026-12-06: the panel smaller than its box, as the banners were).
         return x, y, needed, tall
     return x, y, max(width, needed) if keep_width else needed, max(height, tall) if keep_height else tall

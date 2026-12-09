@@ -62,7 +62,9 @@ again simply starts the installed TurboHUD (a newer download offers **Update**).
    font...** and **Fonts folder...** beside it add your own fonts). Its **Style** gives a section
    its own HUD style (Classic, Broadcast, Cockpit or Minimal), so you can mix them (in Cockpit, Car
    status's ring gauges go one under another with **Car status gauges one under another** in
-   Settings > Section options); **Global style**
+   Settings > Section options; the delta bar is three pills, My laps a card with its sectors, the speed
+   a gearbox card, the Standings and the yellow flag sit under a head bar with the flag, the banners have their
+   title on a coloured box and the lap, delta and clock are cards with a label over each number); **Global style**
    sets every section on global at once, and each global style keeps its own layout (a style not
    used yet starts with only the clocks on, for you to place its sections). Its bottom bar has
    **Undo** and **Redo**; below the page list it says which preset the layout is in (**Preset: 3 Race**). Its **Layouts** page

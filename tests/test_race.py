@@ -6,6 +6,7 @@ import struct
 import sys
 import time
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from typing import ClassVar
 from unittest import mock
@@ -2490,6 +2491,41 @@ def _passes(laps, current=(), start=0):
         passes.append(passes[-1] + round(sector * unit))
     out.append(tuple(passes))
     return out
+
+
+class CockpitFactsTests(unittest.TestCase):
+    """What the Cockpit style's new look shows (asked for by the user on 2026-12-09, from their ideas): the race's
+    fastest lap in My laps, the kind of event in the Standings' head bar, the car beside on the radar."""
+
+    me = staticmethod(LapColourTests.me)
+
+    def test_the_fastest_lap_is_anyones(self):
+        self.assertIsNone(race.fastest_lap_row(self.me()))  # nobody has done a lap
+        mine = race.fastest_lap_row(self.me(80.0, 79.5))
+        self.assertEqual((mine.text, mine.color), ('Fastest 1:19.500', race.SESSION_BEST_COLOR))
+        theirs = race.fastest_lap_row(self.me(80.0, others=[[81.0, 78.25]]))
+        self.assertEqual(theirs.text, 'Fastest 1:18.250')
+
+    def test_the_kind_of_event_in_a_word(self):
+        state = self.me(80.0)
+        self.assertEqual(race.event_kind(state), 'RACE')
+        self.assertEqual(race.event_kind(replace(state, hotlapping=True)), 'HOTLAP')
+        self.assertEqual(race.event_kind(replace(state, spectating=True)), 'LIVE')
+        self.assertEqual(race.event_kind(replace(state, replay=True, spectating=True)), 'REPLAY')
+        self.assertEqual(race.event_kind(replace(state, on_a_track=False)), 'EVENT')
+
+    def test_the_radar_band_goes_to_the_nearest_car_on_each_side(self):
+        blips = (
+            race.Blip(-6.0, 2.5, 0.0, 0.3),  # right, behind
+            race.Blip(-1.0, 2.8, 0.0, 0.0),  # right, alongside: the nearer
+            race.Blip(-3.0, -2.6, 0.0, 0.2),  # left
+            race.Blip(-5.0, 0.2, 0.0, 0.25),  # right behind: on neither side
+            race.Blip(2.0, -2.0, 0.0, None),  # left but not counting
+        )
+        view = race.RadarView(1.0, blips, view=20.0, within=0.5)
+        left, right = race.radar_side_blips(view, race.CAR_WIDTH * 0.6)
+        self.assertEqual((left.ahead, right.ahead), (-3.0, -1.0))
+        self.assertEqual(race.radar_side_blips(race.RadarView(1.0, blips[3:]), race.CAR_WIDTH * 0.6), [])
 
 
 class SectorTests(unittest.TestCase):

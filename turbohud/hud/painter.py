@@ -60,16 +60,17 @@ from turbohud.core.hud import (
 from turbohud.core.styles import (
     CARD_FULL_LEAST,
     CLASSIC,
+    PILL_TEXT,
     SEGMENTS,
     SHADOW_OUTLINE,
     STYLES,
-    card_layout,
     card_parts,
-    card_track,
     dot_centres,
     line_band,
     lit_count,
     minimal_delta_layout,
+    pill_parts,
+    pills_layout,
     position_part,
     segment_boxes,
     segment_shares,
@@ -1347,35 +1348,10 @@ def _styled_delta_bar(painter, width, height, fill, trend, text, theme, rows=())
         size = max(round(height * DELTA_BAR_TEXT), 8)
         _centred_text(painter, text, size, 0, width, (height + cap_height(size)) / 2, QColor('white'), CLEAR)
         return
-    if style.name == 'cockpit' and rows and height >= CARD_FULL_LEAST:
-        painter.restore()
-        _cockpit_card(painter, width, height, fill, colour, text, theme, rows)
-        return
     if style.name == 'cockpit':
-        painter.setBrush(QColor(*style.panel))
-        if style.edge:
-            painter.setPen(QPen(QColor(*style.edge), 1))
-        radius = min(style.radius, height / 2)
-        painter.drawRoundedRect(QRectF(0.5, 0.5, width - 1, height - 1), radius, radius)
-        painter.setPen(Qt.NoPen)
-        (tx, ty, tw, th), (room_top, room) = card_track(width, height)
-        painter.setBrush(QColor(*PILL_TRACK))
-        painter.drawRoundedRect(QRectF(tx, ty, tw, th), th / 2, th / 2)
-        reach = abs(fill) * tw / 2
-        middle = tx + tw / 2
-        if reach >= 1:
-            painter.setBrush(colour)
-            left = middle - reach if fill < 0 else middle
-            painter.drawRoundedRect(QRectF(left, ty, reach, th), th / 2, th / 2)
-        painter.fillRect(QRectF(middle - 1, ty - th * 0.4, 2, th * 1.8), QColor(244, 246, 250))
         painter.restore()
-        size = max(round(room * 0.8), 8)
-        baseline = room_top + (room + cap_height(size)) / 2
-        if style.numbers:
-            with using(style.numbers):
-                _centred_text(painter, text, size, 0, width, baseline, colour, CLEAR)
-        else:
-            _centred_text(painter, text, size, 0, width, baseline, colour, CLEAR)
+        full = bool(rows) and height >= CARD_FULL_LEAST and pill_parts(rows) is not None
+        _cockpit_pills(painter, width, height, fill, colour, text, theme, rows if full else ())
         return
     if rows and height >= CARD_FULL_LEAST and card_parts(rows)[1]:
         painter.restore()
@@ -1399,7 +1375,6 @@ def _styled_delta_bar(painter, width, height, fill, trend, text, theme, rows=())
     _centred_text(painter, text, size, 0, width, baseline, colour, _rgba(SHADOW_OUTLINE))
 
 
-CARD_LABEL = (142, 153, 171)  # the Cockpit card's labels (Last, Best): a quiet grey
 MINIMAL_LABEL = (255, 255, 255, 180)  # the Minimal delta's labels (LAST, BEST): white, a little faint
 
 
@@ -1437,62 +1412,87 @@ def _minimal_with_laps(painter, width, height, fill, colour, text, theme, rows):
         x += text_advance(piece, small) + (gap if index % 2 else 0)
 
 
-def _cockpit_card(painter, width, height, fill, colour, text, theme, rows):
-    """The Cockpit delta bar with room for it (CARD_FULL_LEAST): a rounded card with the running lap
-    (Current lap's row, in its colour) at the left and the delta at the right, both in the style's
-    digits, the bar across the middle, and the last and best lap (My laps' row, in their colours) below."""
-    style = current_style()
-    place = card_layout(width, height)
-    colors = {
-        'text': QColor(theme.text_color),
-        'accent': QColor(theme.accent_color),
-        'ahead': QColor(shaded(AHEAD_COLOR)),
-        'behind': QColor(shaded(BEHIND_COLOR)),
-        'lift': QColor(shaded(LIFT_COLOR)),
-        'draft': QColor(shaded(DRAFT_COLOR)),
-    }
-    painter.save()
-    painter.setRenderHint(QPainter.Antialiasing)
+PILL_DOTS = (255, 255, 255, 30)  # the Cockpit delta bar's dotted track
+PILL_NUMBER = '#ffd23f'  # the lap's number in the top pill: yellow, as in the user's ideas
+PILL_MARK = (255, 255, 255, 150)  # the bar's middle
+
+
+def _pill(painter, x, y, width, height, style):
+    """A Cockpit pill: the style's panel with round ends and its thin light edge."""
     painter.setPen(QPen(QColor(*style.edge), 1) if style.edge else Qt.NoPen)
     painter.setBrush(QColor(*style.panel))
-    radius = min(style.radius, height / 2)
-    painter.drawRoundedRect(QRectF(0.5, 0.5, width - 1, height - 1), radius, radius)
+    painter.drawRoundedRect(QRectF(x + 0.5, y + 0.5, width - 1, height - 1), height / 2, height / 2)
     painter.setPen(Qt.NoPen)
-    tx, ty, tw, th = place.track
-    painter.setBrush(QColor(*PILL_TRACK))
-    painter.drawRoundedRect(QRectF(tx, ty, tw, th), th / 2, th / 2)
-    middle = tx + tw / 2
-    reach = abs(min(max(fill, -1.0), 1.0)) * tw / 2
+
+
+def _cockpit_pills(painter, width, height, fill, colour, text, theme, rows):
+    """The Cockpit delta bar as the user's ideas have it (2026-12-09): three pills one under another in the
+    middle of the box. On top the last lap: its number in yellow, its time in its colour (purple fastest, green
+    own best) and how far it was off the best in red; with no last lap yet, the running lap. Then the bar, a
+    dotted dark track that fills from its middle, green to the left while gaining and red to the right while
+    losing; then the delta large in the bar's colour. Without `rows` (a short box, or nothing to show) only
+    the bar and the delta. All digits in the style's (Style.numbers)."""
+    style = current_style()
+    parts = pill_parts(rows) if rows else None
+    place = pills_layout(width, height, parts is not None)
+    numbers = using(style.numbers) if style.numbers else _same_font()
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    # The bar: a pill with dots, the gain or loss a block from its middle.
+    top, tall = place.bar
+    left, across = place.side, width - 2 * place.side
+    _pill(painter, left, top, across, tall, style)
+    step = max(4.0, tall * 0.3)
+    painter.setBrush(QColor(*PILL_DOTS))
+    dot = max(1.0, step * 0.18)
+    y = top + tall / 2 - step
+    while y <= top + tall / 2 + step + 0.1:
+        x = left + tall / 2
+        while x <= left + across - tall / 2:
+            painter.drawEllipse(QPointF(x, y), dot, dot)
+            x += step
+        y += step
+    middle = width / 2
+    block = tall * 0.62
+    reach = abs(min(max(fill, -1.0), 1.0)) * (across / 2 - tall / 2)
     if reach >= 1:
         painter.setBrush(colour)
-        painter.drawRoundedRect(QRectF(middle - reach if fill < 0 else middle, ty, reach, th), th / 2, th / 2)
-    painter.fillRect(QRectF(middle - 1, ty - th * 0.5, 2, th * 2), QColor(244, 246, 250))
-    painter.restore()
-    lap, pairs = card_parts(rows)
-    right = width - place.left
-    with using(style.numbers) if style.numbers else _same_font():
-        size = place.top_size
-        if lap is not None:
-            outlined_text(painter, place.left, place.top_baseline, lap[0], size, _pick(colors, lap[1]), CLEAR)
-        x = right - text_advance(steady_text(text), size)
-        outlined_text(painter, x, place.top_baseline, text, size, colour, CLEAR)
-    small = place.bottom_size
-    for index, (label, value, shade_name) in enumerate(pairs):
-        label_width = text_advance(label + ' ', small)
-        with using(style.numbers) if style.numbers else _same_font():
-            value_width = text_advance(steady_text(value), small)
-        x = place.left if index == 0 else right - label_width - value_width
-        outlined_text(painter, x, place.bottom_baseline, label, small, QColor(*CARD_LABEL), CLEAR)
-        with using(style.numbers) if style.numbers else _same_font():
-            outlined_text(
-                painter,
-                x + label_width,
-                place.bottom_baseline,
-                value,
-                small,
-                _pick(colors, shade_name),
-                CLEAR,
-            )
+        x = middle - reach if fill < 0 else middle
+        painter.drawRoundedRect(QRectF(x, top + (tall - block) / 2, reach, block), 2, 2)
+    painter.fillRect(QRectF(middle - 1, top + (tall - block) / 2 - 1, 2, block + 2), QColor(*PILL_MARK))
+    # The delta, large, in its own pill.
+    top, tall = place.delta
+    size = max(8, round(tall * PILL_TEXT))
+    with numbers:
+        wide = text_advance(steady_text(text), size) + tall
+        _pill(painter, (width - wide) / 2, top, wide, tall, style)
+        painter.restore()
+        _centred_text(painter, text, size, 0, width, top + (tall + cap_height(size)) / 2, colour, CLEAR)
+        if parts is None:
+            return
+        # The last lap's pill.
+        top, tall = place.top
+        size = max(7, round(tall * PILL_TEXT))
+        colors = _theme_colours(theme)
+        pieces = []
+        if parts.number is not None:
+            pieces.append((f'{parts.number}:', QColor(shaded(PILL_NUMBER))))
+        pieces.append((parts.time, _pick(colors, parts.colour)))
+        if parts.gap:
+            pieces.append((parts.gap, QColor(shaded(BEHIND_COLOR))))
+        space = size * 0.55
+        whole = sum(text_advance(steady_text(piece), size) for piece, _c in pieces) + space * (
+            len(pieces) - 1
+        )
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing)
+        _pill(painter, (width - whole - tall) / 2, top, whole + tall, tall, style)
+        painter.restore()
+        x = (width - whole) / 2
+        baseline = top + (tall + cap_height(size)) / 2
+        for piece, piece_colour in pieces:
+            outlined_text(painter, x, baseline, piece, size, piece_colour, CLEAR)
+            x += text_advance(steady_text(piece), size) + space
 
 
 GAUGE_LABEL = (201, 209, 221)  # a Cockpit gauge's name
@@ -1537,7 +1537,11 @@ def draw_gauge(painter, x, y, box, row, theme):
     if box.stacked and note:  # the name and note together level with the ring's middle
         label_baseline -= box.line / 2
     for text, baseline, colour in (
-        (row.text, label_baseline, QColor(*GAUGE_LABEL)),
+        (
+            row.text.upper(),
+            label_baseline,
+            QColor(*GAUGE_LABEL),
+        ),  # in capitals, as the cards' labels (2026-12-09)
         (note, box.note_baseline, _pick(colors, row.tail_color)),
     ):
         if not text:
@@ -1740,7 +1744,18 @@ BADGE_FAINT = 150  # a Minimal position's alpha: fainter than the name, as in th
 
 
 def draw_position(
-    painter, left, room, baseline, size, number, fill=None, side=0.0, outline=None, arrow='', since=0.0
+    painter,
+    left,
+    room,
+    baseline,
+    size,
+    number,
+    fill=None,
+    side=0.0,
+    outline=None,
+    arrow='',
+    since=0.0,
+    ink=None,
 ):
     """A list's position (Row.badge) in the `room` pixels from `left` its row keeps for it (styles.BADGE_ROOM),
     on the line at `baseline` in text `size`. With `fill` (a QColor), the Cockpit's: a square `side` wide in
@@ -1750,12 +1765,13 @@ def draw_position(
 
     With an overtake `arrow` begun at monotonic time `since` (core.arrows), the position turns over like a
     card to the arrow and back: on Cockpit the badge, its back in the arrow's colour with a white arrow; on
-    Minimal the faint number to the arrow in its colour."""
+    Minimal the faint number to the arrow in its colour. `ink` (a QColor): the badge's number in it, not white (the
+    Cockpit's white and yellow badges, from the user's ideas of 2026-12-09)."""
     turn = turn_at(time.monotonic() - since) if arrow else SETTLED
     if turn != SETTLED:
         with turned_position(painter, baseline, size, turn.height):
             if turn.face == 'number':
-                draw_position(painter, left, room, baseline, size, number, fill, side, outline)
+                draw_position(painter, left, room, baseline, size, number, fill, side, outline, ink=ink)
             elif fill is not None:
                 draw_position(painter, left, room, baseline, size, '', arrow_colour(arrow), side, outline)
                 middle = baseline - cap_height(size) / 2
@@ -1784,7 +1800,14 @@ def draw_position(
             return
         number_size = size if text_advance(number, size) <= side * 0.86 else max(6, round(size * 0.82))
         _centred_text(
-            painter, number, number_size, square.x(), side, middle + cap_height(number_size) / 2, white, clear
+            painter,
+            number,
+            number_size,
+            square.x(),
+            side,
+            middle + cap_height(number_size) / 2,
+            ink or white,
+            CLEAR if ink is not None else clear,
         )
         return
     white.setAlpha(BADGE_FAINT)
@@ -1889,55 +1912,256 @@ def draw_penalty(painter, box, rows, width, height, theme, orange, broadcast):
 RING_SWEEP = 270  # the Cockpit dial's ring, in degrees: open at the bottom
 
 
+RING_FACE = (12, 14, 19, 235)  # inside the Cockpit gear's ring: nearly solid, so the gear reads on any road
+RING_LABEL = (201, 209, 221)  # KM/H and LAP over their numbers
+STRIP_FACE = (8, 9, 12, 230)  # the fuel strip along the card's foot
+STRIP_EDGE = (255, 255, 255, 60)
+RING_LIGHT_OFF = (255, 255, 255, 38)  # an unlit rev light
+
+
 def draw_ring_speed(painter, box, parts, theme, revs=None, share=None):
-    """The Cockpit dial (hud.RingBox `box`): a ring open at the bottom lit round from its bottom left as far
-    as the revs go (`share`, 0 to 1: smooth, asked for by the user on 2026-12-06, as it jumped from light to
-    light; without it, as far as the rev lights `revs` are lit: hud.Sectors' colours, None for an unlit
-    one), in the colour of the last lit light (green, then yellow and red near the shift), the gear big in
-    its middle in its colour, the speed and its unit under it. `parts`: hud.speed_parts of the rows shown."""
+    """The Cockpit gearbox card (hud.RingBox `box`, asked for by the user on 2026-12-09 from their ideas): a card
+    with round ends in the style's panel; at its left the gear big in white in a ring lit round from its bottom
+    left as far as the revs go (`share`, 0 to 1, smooth; without it as far as the rev lights `revs` are lit:
+    hud.Sectors' colours, None for an unlit one), in the colour of the last lit light (green, then yellow and red
+    near the top of the revs). In the card the rev lights as dots over the speed and the running lap, each under
+    a small label (its unit, LAP); along its foot a strip with the fuel, a dot in the Fuel bar's colour. TSU has
+    no manual shift, so nothing more happens at the top of the revs (the user). `parts`: hud.speed_parts."""
+    style = current_style()
     colors = _theme_colours(theme)
-    outline = _rgba(theme.outline_color)
-    ring = QRectF(box.ring_left, box.ring_top, box.ring, box.ring)
-    stroke = max(3.0, box.ring * GAUGE_STROKE * 0.8)
-    inner = ring.adjusted(stroke / 2, stroke / 2, -stroke / 2, -stroke / 2)
-    start = 225 * 16  # the bottom left, counter-clockwise from three o'clock
+    white = QColor(theme.text_color)
+    label_colour = QColor(*RING_LABEL)
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing)
+    x, y, width, height = box.card
+    painter.setPen(QPen(QColor(*style.edge), 1) if style.edge else Qt.NoPen)
+    painter.setBrush(QColor(*style.panel) if style.panel else QColor(*RING_FACE))
+    painter.drawRoundedRect(QRectF(x, y, width, height), height / 2, height / 2)
+    # The rev lights.
+    colours = list(revs or ())
+    if colours:
+        centres, radius = dot_centres(
+            box.content_left, box.content_right - box.content_left, height * 0.11, len(colours)
+        )
+        painter.setPen(Qt.NoPen)
+        for centre, colour in zip(centres, colours):
+            painter.setBrush(QColor(shaded(colour)) if colour else QColor(*RING_LIGHT_OFF))
+            painter.drawEllipse(QPointF(centre, box.lights_middle), radius, radius)
+    # The fuel strip.
+    fuel = parts.get('fuel')
+    if fuel is not None:
+        sx, sy, sw, sh = box.strip
+        painter.setPen(QPen(QColor(*STRIP_EDGE), 1))
+        painter.setBrush(QColor(*STRIP_FACE))
+        painter.drawRoundedRect(QRectF(sx, sy, sw, sh), sh / 2, sh / 2)
+    # The ring.
+    ring = QRectF(box.ring_left, box.ring_top, box.ring, box.ring)
+    stroke = max(3.0, box.ring * 0.075)
+    inner = ring.adjusted(stroke / 2, stroke / 2, -stroke / 2, -stroke / 2)
+    painter.setPen(Qt.NoPen)
+    painter.setBrush(QColor(*RING_FACE))
+    painter.drawEllipse(ring)
     painter.setBrush(Qt.NoBrush)
+    start = 225 * 16  # the bottom left, counter-clockwise from three o'clock
     painter.setPen(QPen(QColor(*PILL_TRACK), stroke, Qt.SolidLine, Qt.RoundCap))
     painter.drawArc(inner, start, -RING_SWEEP * 16)
-    lit = [colour for colour in (revs or ()) if colour]
+    lit = [colour for colour in colours if colour]
     if share is None and lit:
-        share = len(lit) / len(revs)
-    colour = (
-        lit[-1] if lit else next((c for c in (revs or ()) if c), None)
-    )  # the first light's, before it lights
+        share = len(lit) / len(colours)
+    colour = lit[-1] if lit else next((c for c in colours if c), None)  # the first light's, before it lights
     if share and colour:
         share = min(max(share, 0.0), 1.0)
         painter.setPen(QPen(QColor(shaded(colour)), stroke, Qt.SolidLine, Qt.RoundCap))
         painter.drawArc(inner, start, -round(share * RING_SWEEP * 16))
     painter.restore()
-    middle = ring.center().y()
+    numbers = using(style.numbers) if style.numbers else _same_font()
     gear = parts.get('gear')
     if gear is not None:
-        baseline = middle + cap_height(box.gear_size) * 0.45
-        _centred_text(
-            painter,
-            gear.text,
-            box.gear_size,
-            ring.x(),
-            ring.width(),
-            baseline,
-            _pick(colors, gear.color),
-            outline,
-        )
+        with numbers:
+            baseline = ring.center().y() + cap_height(box.gear_size) / 2
+            _centred_text(painter, gear.text, box.gear_size, ring.x(), ring.width(), baseline, white, CLEAR)
     speed = parts.get('speed')
     if speed is not None:
-        text = speed.text + speed.tail
-        baseline = ring.y() + ring.height() * 0.8
-        _centred_text(
-            painter, text, box.speed_size, ring.x(), ring.width(), baseline, QColor(*GAUGE_LABEL), outline
+        outlined_text(
+            painter,
+            box.content_left,
+            box.label_baseline,
+            speed_label(speed),
+            box.label_size,
+            label_colour,
+            CLEAR,
         )
+        with numbers:
+            _fitted_text(
+                painter,
+                speed.text,
+                box.speed_size,
+                box.content_left,
+                box.lap_left - box.content_left,
+                box.number_baseline,
+                white,
+            )
+    lap = parts.get('lap')
+    if lap is not None:
+        outlined_text(
+            painter, box.lap_left, box.label_baseline, LAP_LABEL, box.label_size, label_colour, CLEAR
+        )
+        with numbers:
+            _fitted_text(
+                painter,
+                lap.text,
+                box.speed_size,
+                box.lap_left,
+                box.content_right - box.lap_left,
+                box.number_baseline,
+                _pick(colors, lap.color),
+            )
+    if fuel is not None:
+        sx, sy, sw, sh = box.strip
+        size = max(6, round(sh * 0.48))
+        baseline = sy + (sh + cap_height(size)) / 2
+        dot = sh * 0.18
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(_pick(colors, fuel.color))
+        painter.drawEllipse(QPointF(sx + sh * 0.55, sy + sh / 2), dot, dot)
+        painter.restore()
+        # The fuel to finish at the right end: FINISH and the laps to spare (or short) in its colour.
+        right = sx + sw - sh * 0.55
+        finish = parts.get('finish')
+        if finish is not None:
+            label, _space, rest = finish.text.partition(' ')
+            number, _space, unit = rest.partition(' ')
+            pieces = [
+                (label.upper(), label_colour),
+                (number, _pick(colors, finish.color)),
+                (unit.upper(), label_colour),
+            ]
+            pieces = [(piece, colour) for piece, colour in pieces if piece]
+            gap = size * 0.6
+            at = right - sum(text_advance(piece, size) for piece, _colour in pieces) - gap * (len(pieces) - 1)
+            right = at - size * 1.2  # the fuel's text keeps clear of it
+            for piece, colour in pieces:
+                outlined_text(painter, at, baseline, piece, size, colour, CLEAR)
+                at += text_advance(piece, size) + gap
+        name, _space, value = fuel.text.partition(' ')
+        laps = fuel.tail.strip().split('  ')[0] if fuel.tail.strip() else ''
+        left = sx + sh * 0.55 + dot + sh * 0.35
+        for piece, colour in ((name.upper(), label_colour), (value, white), (laps.upper(), label_colour)):
+            if not piece or left + text_advance(piece, size) > right:
+                break
+            outlined_text(painter, left, baseline, piece, size, colour, CLEAR)
+            left += text_advance(piece, size) + size * 0.6
+
+
+def draw_tiles(painter, box, rows, theme):
+    """A Cockpit card of tiles (hud.TilesBox `box`, asked for by the user on 2026-12-09: the other sections in the
+    look of those made from their ideas): the style's panel as wide as the tiles; in each tile (`rows`: styles.
+    tile_rows) its label small and grey in capitals over its value in the style's wide digits, in its colour; a
+    thin line between two tiles."""
+    style = current_style()
+    colors = _theme_colours(theme)
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    card = QPainterPath()
+    card.addRoundedRect(QRectF(0.5, 0.5, box.width - 1, box.height - 1), style.radius, style.radius)
+    painter.setPen(QPen(QColor(*style.edge), 1) if style.edge else Qt.NoPen)
+    painter.setBrush(QColor(*style.panel))
+    painter.drawPath(card)
+    painter.setPen(QPen(QColor(*SECTOR_LINE), 1))
+    for left in box.lefts[1:]:
+        x = left - (box.size * 0.45)
+        painter.drawLine(QPointF(x, box.pad * 0.8), QPointF(x, box.height - box.pad * 0.8))
+    painter.restore()
+    label_colour = QColor(*RING_LABEL)
+    numbers = using(style.numbers) if style.numbers else _same_font()
+    for row, left, width in zip(rows, box.lefts, box.widths):
+        if row.text:
+            _fitted_text(painter, row.text, box.label_size, left, width, box.label_baseline, label_colour)
+        if row.right:
+            with numbers:
+                _fitted_text(
+                    painter, row.right, box.size, left, width, box.value_baseline, _pick(colors, row.color)
+                )
+
+
+LAPS_NAME_COLOUR = (169, 179, 193)  # the Cockpit My laps card's names: a quiet grey
+SECTOR_EMPTY = (255, 255, 255, 18)  # a sector block still to come
+SECTOR_LINE = (255, 255, 255, 30)  # between the laps and the sectors, and between two sectors
+
+
+def draw_laps(painter, box, rows, sectors, theme, width):
+    """The Cockpit My laps card (hud.LapsBox `box`, asked for by the user on 2026-12-09 from their ideas) in a box
+    `width` wide: the style's panel; the laps two by two (`rows`: styles.times_contents, a name as the text, its
+    time at the right in its colour), names grey, times in the style's digits; under them a block per sector
+    (`sectors`: hud.Sectors' colours, None for one still to come) with its name (S1, S2 ...) over a bar, the block
+    faintly in the sector's colour and the bar fully (purple fastest of all, green own best, dark yellow slower)."""
+    style = current_style()
+    colors = _theme_colours(theme)
+    height = box.height
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    card = QPainterPath()
+    card.addRoundedRect(QRectF(0.5, 0.5, width - 1, height - 1), style.radius, style.radius)
+    painter.setPen(QPen(QColor(*style.edge), 1) if style.edge else Qt.NoPen)
+    painter.setBrush(QColor(*style.panel))
+    painter.drawPath(card)
+    painter.setPen(Qt.NoPen)
+    top, tall = box.sectors
+    painter.fillRect(QRectF(0, top, width, 1), QColor(*SECTOR_LINE))
+    colours = list(sectors or ())
+    if colours:
+        painter.setClipPath(card)  # the blocks' outer corners as round as the card's
+        each = width / len(colours)
+        bar = max(2.0, tall * 0.16)
+        for index, colour in enumerate(colours):
+            left = index * each
+            if colour:
+                faint = QColor(shaded(colour))
+                faint.setAlpha(60)
+                painter.fillRect(QRectF(left, top + 1, each, tall - 1), faint)
+                painter.fillRect(
+                    QRectF(left + 4, top + tall - bar - 4, each - 8, bar), QColor(shaded(colour))
+                )
+            else:
+                painter.fillRect(QRectF(left + 4, top + tall - bar - 4, each - 8, bar), QColor(*SECTOR_EMPTY))
+            if index:
+                painter.fillRect(QRectF(left, top + 1, 1, tall - 1), QColor(*SECTOR_LINE))
+    painter.restore()
+    size = box.size
+    numbers = using(style.numbers) if style.numbers else _same_font()
+    room = (width - box.half * 2 - box.gap) / 2  # a wider box: the room shared out at both sides
+    for index, row in enumerate(rows[:4]):
+        left = box.pad + room + (index % 2) * (box.half + box.gap)
+        baseline = box.baselines[index // 2]
+        outlined_text(painter, left, baseline, row.text, size, QColor(*LAPS_NAME_COLOUR), CLEAR)
+        with numbers:
+            wide = text_advance(steady_text(row.right), size)
+            outlined_text(
+                painter,
+                left + box.half - wide,
+                baseline,
+                row.right,
+                size,
+                _pick(colors, row.right_color),
+                CLEAR,
+            )
+    if colours:
+        each = width / len(colours)
+        baseline = top + (tall - max(2.0, tall * 0.16) - 4 + cap_height(size)) / 2
+        for index in range(len(colours)):
+            _centred_text(
+                painter, f'S{index + 1}', size, index * each, each, baseline, QColor(theme.text_color), CLEAR
+            )
+
+
+def _fitted_text(painter, text, size, left, room, baseline, colour):
+    """`text` from `left`, smaller where it would run past `room` pixels (a font wider than the box counted on)."""
+    wide = text_advance(steady_text(text), size)
+    if wide > room > 0:
+        size = max(6, int(size * room / wide))
+    outlined_text(painter, left, baseline, text, size, colour, CLEAR)
 
 
 def draw_rev_segments(painter, rect, colours):
