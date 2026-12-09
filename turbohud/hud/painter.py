@@ -2023,12 +2023,30 @@ def draw_ring_speed(painter, box, parts, theme, revs=None, share=None):
         painter.setBrush(_pick(colors, fuel.color))
         painter.drawEllipse(QPointF(sx + sh * 0.55, sy + sh / 2), dot, dot)
         painter.restore()
+        # The fuel to finish at the right end: FINISH and the laps to spare (or short) in its colour.
+        right = sx + sw - sh * 0.55
+        finish = parts.get('finish')
+        if finish is not None:
+            label, _space, rest = finish.text.partition(' ')
+            number, _space, unit = rest.partition(' ')
+            pieces = [
+                (label.upper(), label_colour),
+                (number, _pick(colors, finish.color)),
+                (unit.upper(), label_colour),
+            ]
+            pieces = [(piece, colour) for piece, colour in pieces if piece]
+            gap = size * 0.6
+            at = right - sum(text_advance(piece, size) for piece, _colour in pieces) - gap * (len(pieces) - 1)
+            right = at - size * 1.2  # the fuel's text keeps clear of it
+            for piece, colour in pieces:
+                outlined_text(painter, at, baseline, piece, size, colour, CLEAR)
+                at += text_advance(piece, size) + gap
         name, _space, value = fuel.text.partition(' ')
         laps = fuel.tail.strip().split('  ')[0] if fuel.tail.strip() else ''
         left = sx + sh * 0.55 + dot + sh * 0.35
         for piece, colour in ((name.upper(), label_colour), (value, white), (laps.upper(), label_colour)):
-            if not piece or left >= sx + sw - sh * 0.4:
-                continue
+            if not piece or left + text_advance(piece, size) > right:
+                break
             outlined_text(painter, left, baseline, piece, size, colour, CLEAR)
             left += text_advance(piece, size) + size * 0.6
 

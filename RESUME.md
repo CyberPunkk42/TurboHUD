@@ -117,7 +117,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
 ## To try next (most recent first)
 - **Cockpit from the user's ideas** (`feature/cockpit-ideas`): set the Global style to Cockpit and drive a race, a
   hotlap and watch a replay: the delta bar as three pills (last lap with its number and gap, the bar, the delta);
-  Speed and pedals (Gear and revs on) as the gearbox card with rev dots, KM/H, LAP and the fuel strip; My laps as
+  Speed and pedals (Gear and revs on) as the gearbox card with rev dots, KM/H, LAP and the fuel strip (with FINISH and the laps to spare at its right); My laps as
   the card with Current, Best, Last, Fastest and S1 to S3; the Standings' head bar (RACE, HOTLAP, LIVE, REPLAY with
   GREEN FLAG, YELLOW FLAG, FINISH) and the yellow band under a yellow flag; white badges, yours yellow; the radar's
   dotted face, its lines at your car's nose and tail, and the side bands reaching the middle line. Each box larger and smaller.

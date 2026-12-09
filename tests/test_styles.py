@@ -1603,7 +1603,7 @@ class CockpitIdeasTests(unittest.TestCase):
         self.assertLessEqual(short.delta[0] + short.delta[1], 40)
 
     def test_the_speed_card_gets_the_running_lap_and_the_fuel(self):
-        from turbohud.core.hud import FUEL_SLOT, LAP_SLOT, Row, speed_parts
+        from turbohud.core.hud import FINISH_SLOT, FUEL_SLOT, LAP_SLOT, Row, speed_parts
 
         contents = {
             'speed': [Row('5', 'big'), Row('154', 'big', tail=' km/h')],
@@ -1618,6 +1618,13 @@ class CockpitIdeasTests(unittest.TestCase):
             (parts['fuel'].slot, parts['fuel'].color), (FUEL_SLOT, 'lift')
         )  # the Fuel bar's colour
         self.assertEqual((parts['gear'].text, parts['speed'].text), ('5', '154'))
+        self.assertNotIn('finish', parts)  # no fuel to finish (a hotlap): the fuel alone
+        finish = Row('Finish +4.8 laps', 'medium', 'ahead')
+        parts = speed_parts(styles.speed_contents({**contents, 'fuelfinish': [finish]}, styles.COCKPIT_RING))
+        self.assertEqual(
+            (parts['finish'].slot, parts['finish'].text, parts['finish'].color),
+            (FINISH_SLOT, finish.text, 'ahead'),
+        )
         self.assertEqual(styles.speed_contents(contents, ''), contents['speed'])
 
     def test_the_speed_card_fits_its_box(self):

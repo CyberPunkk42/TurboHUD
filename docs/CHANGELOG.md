@@ -11,7 +11,7 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   lap with its number in yellow, its time and its gap to the best in red, else the running lap; the dotted bar
   filling from its middle; the delta big); **Speed and pedals** with Gear and revs as a gearbox card (the gear in a
   ring lit by the revs, rev lights as dots, the speed and the running lap under KM/H and LAP, a fuel strip along
-  its foot; no shift warning, as TSU has no manual shift, the user); **My laps** as a card (Current, Best, Last and
+  its foot with the fuel to finish at its right end (added after the user's review); no shift warning, as TSU has no manual shift, the user); **My laps** as a card (Current, Best, Last and
   the event's Fastest two by two, a block per sector as many as the track has, the user: no cell per checkpoint);
   the **Standings** under a head bar (RACE, HOTLAP, LIVE, REPLAY or EVENT, the lap, time left and leader, a GREEN
   FLAG, YELLOW FLAG or FINISH box) with a yellow band at the foot under a yellow flag, white position badges and

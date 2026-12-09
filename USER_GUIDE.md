@@ -823,7 +823,8 @@ the colour choices, which are only here.
     the revs, green and then yellow and red near the top (TSU has no manual shift, so nothing more happens
     there); in the card the rev lights as dots over the speed (under KM/H or MPH) and your running lap (under LAP, as **Current lap**
     shows it), and along its foot a strip with your fuel, a dot in the **Fuel** bar's colour and the laps it
-    lasts (with **Fuel** in the event); the pedal bars at its sides and the steering bar below. The card grows
+    lasts (with **Fuel** in the event), and at its right end FINISH with the laps of fuel to spare at the finish (green)
+    or short of it (red), as **Fuel to finish** shows them; the pedal bars at its sides and the steering bar below. The card grows
     and shrinks with its box. Without **Gear and revs** the speed shows as in Classic. The **Radar** has a dark
     face with a grid of dots, a line down the middle and two across, level with your car's nose and tail. The
     nearest car on each side gets a band across from that edge to the middle line, at the car's height, so it

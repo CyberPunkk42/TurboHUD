@@ -1356,8 +1356,8 @@ class SpeedRowBox:
 
 
 def speed_parts(rows):
-    """{'gear': row, 'speed': row, 'lap': row, 'delta': row, 'fuel': row} of the Minimal speed's, the Broadcast
-    bar's or the Cockpit card's rows (each where there is one)."""
+    """{'gear': row, 'speed': row, 'lap': row, 'delta': row, 'fuel': row, 'finish': row} of the Minimal speed's,
+    the Broadcast bar's or the Cockpit card's rows (each where there is one)."""
     parts = {}
     for row in rows:
         if row.slot == LAP_SLOT:
@@ -1366,6 +1366,8 @@ def speed_parts(rows):
             parts['delta'] = row
         elif row.slot == FUEL_SLOT:
             parts['fuel'] = row
+        elif row.slot == FINISH_SLOT:
+            parts['finish'] = row
         elif row.tail.strip():
             parts['speed'] = row
         elif row.style == 'big' and 'gear' not in parts and not row.slot:
@@ -1560,6 +1562,7 @@ RING_NUMBER = 1.05  # the speed's and the lap's size, in big text sizes
 RING_SPEED_COLUMN = 2.6  # the speed's column, in its sizes: three of the style's wide digits
 RING_LAP_COLUMN = 4.6  # the running lap's column ('1:18.4')
 FUEL_SLOT = 'fuel-strip'  # the fuel's row in the Cockpit speed (styles.speed_contents)
+FINISH_SLOT = 'fuel-finish'  # and the fuel to finish's, at the strip's right end (the user, 2026-12-09)
 
 
 @dataclass(frozen=True)

@@ -24,6 +24,7 @@ from turbohud.core.hud import (
     BROADCAST_PENALTY,
     COCKPIT_PENALTY,
     FASTEST_LAYOUT,
+    FINISH_SLOT,
     FUEL_SLOT,
     GAUGE_LAYOUTS,
     GAUGES_LAYOUT,
@@ -585,7 +586,8 @@ LAPS_NAMES = ('Current', 'Best', 'Last', 'Fastest')  # the Cockpit My laps card'
 def speed_contents(contents, layout):
     """The speed's rows for its layout from the app's `contents`: the Minimal speed and the Broadcast bar with the
     running lap (and the bar with the delta: speed_with_lap); the Cockpit card with the running lap and the fuel
-    for its strip (FUEL_SLOT), coloured as the Fuel section's bar is; else the speed's own rows."""
+    for its strip (FUEL_SLOT), coloured as the Fuel section's bar is, and the fuel to finish at its right end
+    (FINISH_SLOT, in its own colour: the user, 2026-12-09); else the speed's own rows."""
     if layout in (MINIMAL_SPEED, BROADCAST_BAR):
         return speed_with_lap(contents, delta=layout == BROADCAST_BAR)
     if layout != COCKPIT_RING:
@@ -596,6 +598,9 @@ def speed_contents(contents, layout):
         level = contents.get('levels', {}).get('fuel')
         colour = level[1] if isinstance(level, tuple) and len(level) == 2 else 'text'
         rows.append(replace(fuel[0], slot=FUEL_SLOT, color=colour, centred=False))
+        finish = contents.get('fuelfinish', [])
+        if finish:
+            rows.append(replace(finish[0], slot=FINISH_SLOT, centred=False))
     return rows
 
 
