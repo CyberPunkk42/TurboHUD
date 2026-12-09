@@ -1926,21 +1926,23 @@ class SectionWindow(QWidget):
         painter.restore()
 
     def _paint_radar_band(self, painter, box, centre, per_unit, blip, length, colour):
-        """The Cockpit radar's band for the nearest car on one side (race.radar_side_blips): from the radar's edge on
-        that side to the car, as tall as a car, fading out towards the edge; red with the car alongside, yellow
-        while it is close ahead or behind."""
+        """The Cockpit radar's band for the nearest car on one side (race.radar_side_blips): across from the radar's
+        edge on that side to its middle line, at the car's height and as tall as a car, so it follows the car;
+        full from the car inwards, fading out towards the edge (the user, 2026-12-09, from their ideas). Red with
+        the car alongside, yellow while it is close ahead or behind."""
         x = centre.x() + blip.side * per_unit
         y = centre.y() - blip.ahead * per_unit
         edge = box.left() if blip.side < 0 else box.right()
-        band = QRectF(min(edge, x), y - length * 0.55, abs(x - edge), length * 1.1)
+        band = QRectF(min(edge, centre.x()), y - length * 0.55, abs(centre.x() - edge), length * 1.1)
         if band.width() < 1:
             return
         full = QColor(shaded(colour))
         clear = QColor(full)
         clear.setAlpha(0)
-        fade = QLinearGradient(QPointF(edge, y), QPointF(x, y))
+        fade = QLinearGradient(QPointF(edge, y), QPointF(centre.x(), y))
+        reach = min(max(abs(x - edge) / band.width(), 0.05), 1.0)  # where the car is along the band
         fade.setColorAt(0.0, clear)
-        fade.setColorAt(0.7, full)
+        fade.setColorAt(reach * 0.7, full)
         fade.setColorAt(1.0, full)
         painter.save()
         painter.setPen(Qt.NoPen)
@@ -1975,15 +1977,25 @@ class SectionWindow(QWidget):
         w, h = radar_car_size(per_unit, box.width())
         cockpit = self.style.name == 'cockpit'
         if cockpit:
+            # As in the user's ideas (2026-12-09): the bands under the lines, a line down the middle and one across
+            # at the nose and at the tail of the local car, so a car beside shows against its length.
             self._paint_radar_face(painter, box)
-        painter.setPen(QPen(QColor(*(RADAR_COCKPIT_LINES if cockpit else RADAR_LINES)), 1))
-        painter.drawLine(QPointF(centre.x(), box.top() + 6), QPointF(centre.x(), box.bottom() - 6))
-        painter.drawLine(QPointF(box.left() + 6, centre.y()), QPointF(box.right() - 6, centre.y()))
-        painter.setClipRect(box)
-        if cockpit:
-            for blip in radar_side_blips(view, CAR_WIDTH * 0.6):
+            painter.setClipRect(box)
+            banded = radar_side_blips(view, CAR_WIDTH * 0.6)
+            for blip in banded:
                 band_colour = BEHIND_COLOR if abs(blip.ahead) < CAR_LENGTH else LIFT_COLOR
                 self._paint_radar_band(painter, box, centre, per_unit, blip, h, band_colour)
+            painter.setClipping(False)
+            painter.setPen(QPen(QColor(*RADAR_COCKPIT_LINES), 1))
+            painter.drawLine(QPointF(centre.x(), box.top() + 6), QPointF(centre.x(), box.bottom() - 6))
+            for across in (centre.y() - h / 2, centre.y() + h / 2):
+                painter.drawLine(QPointF(box.left() + 6, across), QPointF(box.right() - 6, across))
+        else:
+            banded = []
+            painter.setPen(QPen(QColor(*RADAR_LINES), 1))
+            painter.drawLine(QPointF(centre.x(), box.top() + 6), QPointF(centre.x(), box.bottom() - 6))
+            painter.drawLine(QPointF(box.left() + 6, centre.y()), QPointF(box.right() - 6, centre.y()))
+        painter.setClipRect(box)
 
         def car(ahead, side, angle, color):
             painter.save()
@@ -2052,7 +2064,9 @@ class SectionWindow(QWidget):
             if abs(blip.ahead) > view.view:
                 continue  # an arrow at the edge, drawn last (edge)
             color = blip_color(blip)
-            if blip.class_color is None:
+            if any(blip is other for other in banded):  # its band shows the warning: the car white over it
+                car(blip.ahead, blip.side, blip.angle, class_colour(blip) or RADAR_ME)
+            elif blip.class_color is None:
                 car(blip.ahead, blip.side, blip.angle, color)
             else:
                 # Another class: filled in its class's colour, the warning (red, yellow) as its outline.

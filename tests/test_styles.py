@@ -1743,6 +1743,26 @@ class DrawnCockpitIdeasTests(unittest.TestCase):
         foot = image.pixelColor(image.width() // 2, image.height() - 4)  # the yellow band
         self.assertGreater(foot.red(), 200)
 
+    def test_the_radar_band_reaches_the_middle_and_lines_mark_the_cars_ends(self):
+        # The user's review (2026-12-09): two lines across at the local car's nose and tail, and a car's band from
+        # the edge to the middle line, at its height.
+        from turbohud.core.race import Blip, RadarView, radar_car_size
+        from turbohud.overlay.window import RADAR_CAR_AT
+
+        window = self.window('radar', hud='cockpit', size=(240, 240))
+        window.show_content([], radar=RadarView(1.0, (Blip(0.0, -2.6, 0.0, 0.0),), view=20.0, within=0.5))
+        image = self.image(window)
+        box = 238  # the radar's square, 1 px in from each side
+        middle_x, middle_y = 1 + box / 2, 1 + box * RADAR_CAR_AT
+        width, length = radar_car_size(box * (1 - RADAR_CAR_AT) / 20.0, box)
+        # Between the car beside and the local car (in the middle): still the band.
+        near_middle = image.pixelColor(round(middle_x - width * 1.1), round(middle_y + length * 0.25))
+        self.assertGreater(near_middle.red(), near_middle.green() + 60)  # red right up to the middle line
+        right = image.pixelColor(round(middle_x) + 40, round(middle_y - length / 2))
+        self.assertGreater(
+            right.lightness(), image.pixelColor(round(middle_x) + 40, round(middle_y)).lightness() + 30
+        )
+
 
 if __name__ == '__main__':
     unittest.main()

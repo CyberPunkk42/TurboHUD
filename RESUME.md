@@ -120,7 +120,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
   Speed and pedals (Gear and revs on) as the gearbox card with rev dots, KM/H, LAP and the fuel strip; My laps as
   the card with Current, Best, Last, Fastest and S1 to S3; the Standings' head bar (RACE, HOTLAP, LIVE, REPLAY with
   GREEN FLAG, YELLOW FLAG, FINISH) and the yellow band under a yellow flag; white badges, yours yellow; the radar's
-  dotted face and its side bands. Each box larger and smaller.
+  dotted face, its lines at your car's nose and tail, and the side bands reaching the middle line. Each box larger and smaller.
 - **TSU's HUD hidden in every event** (`fix/hide-tsu-hud-in-races`): with Hide TSU's own HUD on, a race,
   qualifying, practice and a special event, one after another in one session: TSU's HUD goes as the lights go
   out (or a second after the grid where there are none). If it stays, send the log (lines "TSU's own HUD").

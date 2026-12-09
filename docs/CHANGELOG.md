@@ -15,8 +15,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   the event's Fastest two by two, a block per sector as many as the track has, the user: no cell per checkpoint);
   the **Standings** under a head bar (RACE, HOTLAP, LIVE, REPLAY or EVENT, the lap, time left and leader, a GREEN
   FLAG, YELLOW FLAG or FINISH box) with a yellow band at the foot under a yellow flag, white position badges and
-  yours yellow; the **Radar** with a dotted face and a band to the nearest car on each side, red alongside,
-  yellow close. Cockpit's numbers in Orbitron (wide digits as in the pictures) instead of JetBrains Mono. New
+  yours yellow; the **Radar** with a dotted face, a line down the middle and two across at your car's nose and
+  tail, and a band from the edge to the middle line following the nearest car on each side (the car white in
+  it), red alongside, yellow close (the lines and the band to the middle added after the user's review). Cockpit's numbers in Orbitron (wide digits as in the pictures) instead of JetBrains Mono. New
   `race.fastest_lap_row`, `race.event_kind`, `race.radar_side_blips`, `styles.pill_parts`, `pills_layout`,
   `speed_contents`, `times_contents`, `cockpit_head`, `hud.laps_box`; the old delta card (`card_layout`) gone.
   Checked: each part rendered offscreen and compared with the pictures (the Standings box keeps its width, 729

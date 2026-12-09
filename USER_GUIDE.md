@@ -825,8 +825,9 @@ the colour choices, which are only here.
     shows it), and along its foot a strip with your fuel, a dot in the **Fuel** bar's colour and the laps it
     lasts (with **Fuel** in the event); the pedal bars at its sides and the steering bar below. The card grows
     and shrinks with its box. Without **Gear and revs** the speed shows as in Classic. The **Radar** has a dark
-    face with a grid of dots, and the nearest car on each side lights a band from that edge up to it: yellow
-    while it is close ahead or behind, red while it is alongside you.
+    face with a grid of dots, a line down the middle and two across, level with your car's nose and tail. The
+    nearest car on each side gets a band across from that edge to the middle line, at the car's height, so it
+    follows the car (the car white in it): yellow while it is close ahead or behind, red while it is alongside you.
     **Penalties** is a rounded card with an orange edge: a countdown ring at its left with the
     seconds left in it, emptying clockwise as the penalty runs out (whole for a jump start), and
     PENALTY small in orange over SHORTCUT (or JUMP START).
