@@ -3355,7 +3355,8 @@ class MovePanel(QWidget):
         self.rows_area = self._scrolling(self.rows, across=False)
         framed = QFrame()  # the list in a frame of its own, as in the mockup
         framed.setObjectName('section_list')
-        framed.setFixedWidth(PANEL_LIST_WIDTH)
+        framed.setFixedWidth(PANEL_LIST_WIDTH)  # at least; wider where its rows need it (fit_list)
+        self.list_frame = framed
         inside_list = QVBoxLayout(framed)
         inside_list.setContentsMargins(6, 6, 2, 6)
         inside_list.addWidget(self.rows_area)
@@ -3772,6 +3773,30 @@ class MovePanel(QWidget):
         row.addWidget(self.grip, 0, Qt.AlignBottom | Qt.AlignRight)
         return bar
 
+    def fit_list(self):
+        """Make the Sections page's list wide enough for its rows: a switch, the longest name and room for a
+        group's letter (kept even where no section is in a group yet), beside its scroll
+        bar; never narrower than PANEL_LIST_WIDTH. Measured in the window's fonts, which differ by system
+        (reported by the user on 2026-12-09: on Windows the letter was cut off by the scroll bar)."""
+        badge = next(iter(self.badges.values()), None)
+        if badge is None:
+            return
+        letter = badge.text()
+        badge.setText('W')  # the widest letter
+        badge.ensurePolished()
+        grid = self.rows.layout()
+        grid.setColumnMinimumWidth(2, badge.sizeHint().width())
+        badge.setText(letter)
+        rows = self.rows.minimumSizeHint().width()
+        if all(shown.isHidden() for shown in self.badges.values()):
+            # the gap before the letters: the grid leaves it out while none shows
+            rows += grid.horizontalSpacing()
+        area = self.rows_area
+        frame, inside = self.list_frame.contentsMargins(), self.list_frame.layout().contentsMargins()
+        around = frame.left() + frame.right() + inside.left() + inside.right() + 2 * area.frameWidth()
+        needed = rows + area.verticalScrollBar().sizeHint().width() + around
+        self.list_frame.setFixedWidth(max(PANEL_LIST_WIDTH, needed))
+
     def wanted_width(self):
         """As wide as the widest page needs, beside the page list, or as the window's own rows need."""
         widest = 0
@@ -3803,6 +3828,7 @@ class MovePanel(QWidget):
             self.resize(width, PANEL_FOLDED_HEIGHT)
             self._fitting = False
             return
+        self.fit_list()
         least = self.wanted_width()
         if self.sized_by_hand is not None:
             width, height = self.sized_by_hand

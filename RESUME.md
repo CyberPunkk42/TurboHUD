@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **A group's letter in the Sections list** (`fix/group-badge-in-list`): on Windows, put a section in a group (A to G):
+  its letter shows whole at the right of its name, clear of the list's scroll bar.
 - **Cockpit from the user's ideas** (`feature/cockpit-ideas`): set the Global style to Cockpit and drive a race, a
   hotlap and watch a replay: the delta bar as three pills (last lap with its number and gap, the bar, the delta);
   Speed and pedals (Gear and revs on) as the gearbox card with rev dots, KM/H, LAP and the fuel strip (with FINISH and the laps to spare at its right); My laps as
