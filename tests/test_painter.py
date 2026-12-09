@@ -1731,7 +1731,7 @@ class MovePanelPresetTests(unittest.TestCase):
 
     def test_it_is_as_wide_as_its_widest_page_and_resizable(self):
         # Reported by the user on 2026-12-08: the window kept one size, and Section options was cut off.
-        from PySide6.QtCore import Qt
+        from PySide6.QtCore import QEvent, Qt
         from PySide6.QtWidgets import QScrollArea
 
         from turbohud.core.settings import Theme
@@ -1764,13 +1764,33 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.fit_height(None)
         opened = panel.width()
         panel.show()
+        panel.resize(opened + 100, 400)  # the system resizing it, not the player: not kept
+        panel.fit_height(None)
+        self.assertEqual(panel.height(), 660)
+        self.grip(panel, QEvent.MouseButtonPress)
         panel.resize(opened + 100, 500)  # dragged by its grip: wider and shorter
+        self.grip(panel, QEvent.MouseButtonRelease)
         panel.fit_height(None)  # move mode again: the size kept
         self.assertEqual(panel.size().toTuple(), (opened + 100, 500))
         panel.resize(opened - 100, 500)  # never narrower than it opens (the user, 2026-12-08)
         self.assertEqual(panel.width(), opened)
         panel.fit_height(400)  # a smaller screen: smaller still
         self.assertEqual(panel.height(), 400 - 32)
+
+    @staticmethod
+    def grip(panel, kind):
+        """The player pressing or letting go of the window's corner grip."""
+        from PySide6.QtCore import QPointF, Qt
+        from PySide6.QtGui import QMouseEvent
+
+        event = QMouseEvent(kind, QPointF(2, 2), QPointF(2, 2), Qt.LeftButton, Qt.LeftButton, Qt.NoModifier)
+        panel.eventFilter(panel.grip, event)
+
+    def test_a_wrapping_label_does_not_make_windows_resize_it(self):
+        # Seen by the user on 2026-12-09: it opened 660 px tall, and Windows made it 773 as soon as TurboHUD
+        # resized it, a label whose words wrap asking for a height to suit the width.
+        panel = self.panel()
+        self.assertFalse(panel.layout().hasHeightForWidth())
 
     # The window's colour themes (asked for by the user on 2026-12-08), kept in the settings.
 

@@ -16,7 +16,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   bar with Undo, Redo and Relearn map plain, Quit TurboHUD in the accent and **Lock HUD** (was Lock) filled and
   glowing. The window fits itself again once shown, as the settings' pages take its fonts only then (Section
   options was cut off at its right). Tests: the bars, fonts, roles, switches and group letters; full suite and Ruff
-  pass; every page drawn offscreen in Ice and Redline and compared with the mockup. Not yet seen by hand.
+  pass; every page drawn offscreen in Ice and Redline and compared with the mockup. Fixed after the user tried it:
+  it opened short and grew to 773 px once moved, as wrapping labels (the Sections help, the preset in use) asked
+  Windows for a height to suit the width; they are one line now, and only a size dragged by the corner grip is
+  kept. Checked with the real window on Windows: 660 px shown, moved and opened again.
 
 - 2026-12-08: Neon colour themes for the move-mode panel (`feature/menu-themes`, after `feature/one-window`, asked for
   by the user from the mockup: neon, cyberpunk colours, the one picked remembered). A **Theme** page offers 12, each a

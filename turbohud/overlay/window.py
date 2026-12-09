@@ -17,7 +17,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import ClassVar
 
-from PySide6.QtCore import QFile, QPointF, QRect, QRectF, QSize, Qt, QTemporaryDir, QTimer, Signal
+from PySide6.QtCore import QEvent, QFile, QPointF, QRect, QRectF, QSize, Qt, QTemporaryDir, QTimer, Signal
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -2833,6 +2833,7 @@ class MovePanel(QWidget):
         self.sized_by_hand = None  # the size its corner grip was dragged to (fit_height keeps it)
         self._fitting = False  # fit_height is sizing it, not the player
         self._room = (None, None)  # the screen room fit_height last had
+        self._gripping = False  # its corner grip held (eventFilter)
         self.nav = {}  # a page's key -> its name in the page list
         self.glows = []  # (widget, its glow): the name and Lock HUD, lit in the theme's colour
         load_font_files(PANEL_FONTS_PATH / name for name in PANEL_FONT_FILES)
@@ -2858,8 +2859,10 @@ class MovePanel(QWidget):
         # mockup, in the theme's accent.
         self.current_preset = QLabel('Preset: none')
         self.current_preset.setProperty('menu_role', 'status')
-        self.current_preset.setWordWrap(True)
         self.current_preset.setContentsMargins(10, 6, 0, 0)
+        # One line, as the Sections page's help: a label whose words wrap asks a top-level window for a height
+        # to suit its width, which Windows gives it whenever TurboHUD resizes it (seen by the user on 2026-12-09:
+        # 773 px where 660 was asked for).
         self.current_preset.setToolTip(
             'The preset the layout is in now; (changed): moved on from the one loaded or saved last'
         )
@@ -3031,7 +3034,6 @@ class MovePanel(QWidget):
         for line in help_texts:
             hint = QLabel(line)
             hint.setProperty('menu_role', 'muted')
-            hint.setWordWrap(True)
             column.addWidget(hint)
         body = QHBoxLayout()
         body.setSpacing(20)
@@ -3511,6 +3513,7 @@ class MovePanel(QWidget):
         # Its corner, to make the window larger or smaller (reported by the user on 2026-12-08: a page cut off).
         self.grip = QSizeGrip(self)
         self.grip.setToolTip('Drag to make the window larger or smaller')
+        self.grip.installEventFilter(self)
         row.addWidget(self.grip, 0, Qt.AlignBottom | Qt.AlignRight)
         return bar
 
@@ -3558,10 +3561,25 @@ class MovePanel(QWidget):
         # and were measured in the system's (seen on 2026-12-09: Section options cut off at its right).
         QTimer.singleShot(0, lambda: QTimer.singleShot(0, lambda: self.fit_height(*self._room)))
 
+    def eventFilter(self, watched, event):
+        # The player holds its corner grip: a size from now on is theirs (resizeEvent).
+        if watched is getattr(self, 'grip', None):
+            if event.type() == QEvent.MouseButtonPress:
+                self._gripping = True
+            elif event.type() == QEvent.MouseButtonRelease:
+                self._gripping = False
+        return super().eventFilter(watched, event)
+
+    def mouseReleaseEvent(self, event):
+        self._gripping = False  # a system resize took the grip's release (Windows)
+        super().mouseReleaseEvent(event)
+
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        if not self._fitting and self.isVisible():
-            self.sized_by_hand = (self.width(), self.height())  # dragged by its grip
+        # Kept only when dragged by its grip: a size the system gives it is not the player's (seen by the user on
+        # 2026-12-09: Windows made it taller once shown, and it kept that height).
+        if not self._fitting and self.isVisible() and self._gripping:
+            self.sized_by_hand = (self.width(), self.height())
 
     def rows_scroll(self):
         """Whether the list of sections scrolls (the window is too short for it all)."""
