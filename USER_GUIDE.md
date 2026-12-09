@@ -594,6 +594,9 @@ under them, in the theme's accent colour, the preset the layout is in now (see *
     Battle and Watched driver banners' text is always in the middle; the Race leader has
     **Winner** **🏁** instead, which shows the winner's banner in move mode (pressed again, a new
     leader's).
+  - **Shows** (Car status only): tick **Health**, **Tires**, **Fuel** and **Finish** (fuel to finish) to
+    choose what Car status shows, of what the race has; its box fits them at once. At least one stays
+    ticked. One choice for all presets.
   - **Size px**: this section's text size in pixels, or **global** to follow the global size.
     Flags, tire rings and bars grow with it.
   - **Lines %**: the room between its rows, in percent of the usual.

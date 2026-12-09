@@ -1084,6 +1084,21 @@ def status_kinds(rows):
     return tuple(dict.fromkeys(row.text.split(' ', 1)[0] for row in rows if row.text))
 
 
+STATUS_WORDS = {
+    'health': 'Health',
+    'tires': 'Tires',
+    'fuel': 'Fuel',
+    'fuelfinish': 'Finish',
+}  # a row's first word
+
+
+def status_parts_rows(rows, parts):
+    """Car status's `rows` of the `parts` it shows (Settings.car_status_parts: 'health', 'tires', 'fuel',
+    'fuelfinish'), the others left out (asked for by the user on 2026-12-09)."""
+    words = {STATUS_WORDS[part] for part in parts if part in STATUS_WORDS}
+    return [row for row in rows if row.text.split(' ', 1)[0] in words]
+
+
 def car_status_section(section, kinds):
     """The Car status `section` with only the sample rows of `kinds` (status_kinds): its box as tall as
     the rows the race shows, so the panel drawn to its rows fills it (reported by the user on 2026-12-06:

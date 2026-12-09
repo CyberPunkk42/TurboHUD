@@ -1268,6 +1268,21 @@ class MovePanelPresetTests(unittest.TestCase):
         self.assertLessEqual(panel.rows.width(), viewport.width())
         self.assertGreaterEqual(panel.list_frame.width(), PANEL_LIST_WIDTH)
 
+    def test_car_status_has_a_tick_box_for_each_part_and_keeps_one(self):
+        # Asked for by the user on 2026-12-09: what Car status shows, among its options.
+        panel = self.panel()
+        got = []
+        panel.status_parts_changed.connect(got.append)
+        self.assertEqual(list(panel.status_parts), ['health', 'tires', 'fuel', 'fuelfinish'])
+        panel.set_status_parts(('health', 'fuel'))
+        self.assertEqual([box.isChecked() for box in panel.status_parts.values()], [True, False, True, False])
+        self.assertEqual(got, [])  # set by the app: nothing said back
+        panel.status_parts['health'].setChecked(False)
+        self.assertEqual(got, [('fuel',)])
+        panel.status_parts['fuel'].setChecked(False)  # the last one
+        self.assertTrue(panel.status_parts['fuel'].isChecked())
+        self.assertEqual(got, [('fuel',)])  # nothing asked
+
     def test_switches_are_drawn_in_the_themes_colour(self):
         from PySide6.QtGui import QImage
 

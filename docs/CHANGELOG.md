@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: Car status shows what the player picks (`feature/car-status-parts`, asked for by the user): a
+  **Shows** line on its card in the Sections page, a tick box each for Health, Tires, Fuel and Finish, at least
+  one kept. Saved as `Settings.car_status_parts` (every part at first; an unknown or empty list in the file is
+  every part). Each frame its rows are only those (`hud.status_parts_rows`), and its window is made for them
+  (`with_status_parts`: its samples, so its box fits at once, also in move mode before a race). Checked: tests
+  (the setting kept and read back, the filter, the tick boxes keeping one), and in a copy of the app run
+  off-screen with the user's settings in move mode: only Fuel ticked, its box 203 to 56 px, the choice saved,
+  no error; all tests pass.
 - 2026-12-09: Fuel, Fuel to finish, Tire wear and Car health as gauges in Cockpit (`feature/cockpit-single-gauges`,
   asked for by the user): each is one ring gauge as in Car status, not a text row with a bar. They take Car
   status's gauge layout (`styles.LAYOUTS`); their ring comes from the section's own bar (`window.level`, put on

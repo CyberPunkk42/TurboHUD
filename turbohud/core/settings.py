@@ -224,6 +224,9 @@ class Settings:
     # Car status in the Cockpit style: its gauges one under another in their panel (asked for by the user
     # on 2026-12-06); off: side by side.
     gauges_stacked: bool = False
+    # What Car status shows, of STATUS_PARTS, in their order (asked for by the user on 2026-12-09): each one the
+    # race has; at least one.
+    car_status_parts: tuple = ('health', 'tires', 'fuel', 'fuelfinish')
     yellow_flags: bool = True  # the yellow flag section and the yellow rings on the track map
     # TurboHUD quits once TSU has quit (asked for by drivers, 2026-11-28); off: it keeps running.
     quit_with_tsu: bool = False
@@ -494,6 +497,22 @@ def _columns(value):
     return tuple(column for column in LAP_COLUMNS if column in value)
 
 
+STATUS_PARTS = (
+    'health',
+    'tires',
+    'fuel',
+    'fuelfinish',
+)  # Car status's rows, in its order (race.CAR_STATUS_ORDER)
+
+
+def _status_parts(value):
+    """What Car status shows, from the file (Settings.car_status_parts): the known parts listed, in STATUS_PARTS'
+    order; every one where there is no list or none of them is known."""
+    if not isinstance(value, list):
+        return STATUS_PARTS
+    return tuple(part for part in STATUS_PARTS if part in value) or STATUS_PARTS
+
+
 def _spacing(value):
     """A line spacing from the file, from none to three times the usual; 1 where there is none."""
     if not isinstance(value, (int, float)) or isinstance(value, bool) or math.isnan(value):
@@ -656,6 +675,7 @@ def load_settings(path):
         legacy_colours=data.get('legacy_colours') is True,
         compass_sun=data.get('compass_sun') is not False,
         nearby_short=data.get('nearby_short') is not False,
+        car_status_parts=_status_parts(data.get('car_status_parts')),
         radar_cone=data.get('radar_cone') is not False,
         radar_cockpit_only=data.get('radar_cockpit_only') is not False,
         sector_bars=data.get('sector_bars') is not False,
@@ -731,6 +751,7 @@ def save_settings(path, settings):
         'legacy_colours': settings.legacy_colours,
         'compass_sun': settings.compass_sun,
         'nearby_short': settings.nearby_short,
+        'car_status_parts': list(settings.car_status_parts),
         'radar_cone': settings.radar_cone,
         'radar_cockpit_only': settings.radar_cockpit_only,
         'sector_bars': settings.sector_bars,

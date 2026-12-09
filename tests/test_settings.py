@@ -703,6 +703,28 @@ class RoomTests(unittest.TestCase):
             self.assertEqual(s.load_settings(path).sections['players'].extra_height, kept, value)
 
 
+class CarStatusPartsTests(unittest.TestCase):
+    """What Car status shows (asked for by the user on 2026-12-09)."""
+
+    def setUp(self):
+        self.folder = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__('shutil').rmtree(self.folder, ignore_errors=True))
+
+    def test_every_part_at_first_and_the_choice_kept(self):
+        path = self.folder / 'settings.json'
+        self.assertEqual(s.Settings().car_status_parts, s.STATUS_PARTS)
+        s.save_settings(path, s.Settings(car_status_parts=('fuel', 'health')))
+        data = json.loads(path.read_text(encoding='utf-8'))
+        self.assertEqual(data['car_status_parts'], ['fuel', 'health'])
+        self.assertEqual(s.load_settings(path).car_status_parts, ('health', 'fuel'))  # in Car status's order
+
+    def test_an_unknown_or_empty_list_is_every_part(self):
+        path = self.folder / 'settings.json'
+        for value in ([], ['wings'], 'fuel', None):
+            path.write_text(json.dumps({'car_status_parts': value}), encoding='utf-8')
+            self.assertEqual(s.load_settings(path).car_status_parts, s.STATUS_PARTS, value)
+
+
 if __name__ == '__main__':
     unittest.main()
 
