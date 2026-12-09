@@ -594,6 +594,9 @@ under them, in the theme's accent colour, the preset the layout is in now (see *
     Battle and Watched driver banners' text is always in the middle; the Race leader has
     **Winner** **🏁** instead, which shows the winner's banner in move mode (pressed again, a new
     leader's).
+  - **Analogue** (Clock only): the clock as a round face with an hour and a minute hand instead of
+    digits, in every style; its box becomes square at once (**Size px** or a corner drag sizes it).
+    With **Tint** on, a dark disc behind it.
   - **Size px**: this section's text size in pixels, or **global** to follow the global size.
     Flags, tire rings and bars grow with it.
   - **Lines %**: the room between its rows, in percent of the usual.

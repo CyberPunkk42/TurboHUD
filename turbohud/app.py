@@ -1282,6 +1282,7 @@ def run(args, folder):
         # Before its box is fitted: with Mid text a layout may keep its rows as they come (styles.layout_of).
         window.text_centred = saved.text_centred if saved else False
         window.gauges_stacked = settings.gauges_stacked
+        window.analogue = settings.analogue_clock and name == 'localtime'
         if is_text_section(window.section):
             window.own_font = saved.font if saved else None
             window.font = window.own_font or settings.font_size
@@ -1977,6 +1978,22 @@ def run(args, folder):
             window.update()
         save()
         log.info('car status gauges %s', 'one under another' if on else 'side by side')
+
+    def set_analogue_clock(on):
+        """The Clock as a round face or as digits (its card in the move-mode panel; asked for by the user on
+        2026-12-09): its box fitted at once."""
+        nonlocal settings
+        settings = replace(settings, analogue_clock=on)
+        panel.set_analogue_clock(on)
+        window = windows.get('localtime')
+        if window is not None:
+            window.analogue = on
+            box = fitted(window)
+            resize_sections({'localtime': box})
+            fitted_by_itself({'localtime': box})
+            window.update()
+        save()
+        log.info('clock: %s', 'analogue' if on else 'digits')
 
     def set_sector_bars(shown):
         nonlocal settings
@@ -3626,6 +3643,8 @@ def run(args, folder):
     panel.text_centred_changed.connect(set_text_centred)
     panel.winner_preview_changed.connect(show_winner_preview)
     panel.tint_changed.connect(set_tint)
+    panel.set_analogue_clock(settings.analogue_clock)
+    panel.analogue_clock_changed.connect(set_analogue_clock)
     for name, window in windows.items():
         panel.set_wanted(name, window.wanted)
     panel.lock_requested.connect(lambda: set_locked(True))

@@ -224,6 +224,8 @@ class Settings:
     # Car status in the Cockpit style: its gauges one under another in their panel (asked for by the user
     # on 2026-12-06); off: side by side.
     gauges_stacked: bool = False
+    # The Clock as a round face with hands (asked for by the user on 2026-12-09, Analogue on its card); off: digits.
+    analogue_clock: bool = False
     yellow_flags: bool = True  # the yellow flag section and the yellow rings on the track map
     # TurboHUD quits once TSU has quit (asked for by drivers, 2026-11-28); off: it keeps running.
     quit_with_tsu: bool = False
@@ -662,6 +664,7 @@ def load_settings(path):
         watched_at_once=data.get('watched_at_once') is True,
         watched_stays=data.get('watched_stays') is not False,
         gauges_stacked=data.get('gauges_stacked') is True,
+        analogue_clock=data.get('analogue_clock') is True,
         yellow_flags=data.get('yellow_flags') is not False,
         gear=data.get('gear') is not False,
         steering=data.get('steering') is True,
@@ -737,6 +740,7 @@ def save_settings(path, settings):
         'watched_at_once': settings.watched_at_once,
         'watched_stays': settings.watched_stays,
         'gauges_stacked': settings.gauges_stacked,
+        'analogue_clock': settings.analogue_clock,
         'yellow_flags': settings.yellow_flags,
         'gear': settings.gear,
         'steering': settings.steering,

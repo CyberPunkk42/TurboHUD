@@ -1,6 +1,7 @@
 import itertools
 import sys
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from typing import ClassVar
 
@@ -945,6 +946,23 @@ class FramePacerTests(unittest.TestCase):
         self.pacer.due(1.0, False, 1.0)
         self.assertEqual(self.pacer.due(1.0, False, 1.05), (True, False))
         self.assertEqual(self.pacer.due(1.0, False, 1.1), (True, False))
+
+
+class AnalogueClockTests(unittest.TestCase):
+    def test_the_hands_from_the_time(self):
+        self.assertEqual(hud.clock_hands('00:00'), (0.0, 0.0))
+        self.assertEqual(hud.clock_hands('15:00'), (90.0, 0.0))
+        self.assertEqual(hud.clock_hands('18:30'), (195.0, 180.0))  # the hour hand halfway to 7
+        self.assertEqual(hud.clock_hands('--'), (0.0, 0.0))
+
+    def test_its_box_is_square_and_grows_with_the_text_size(self):
+        clock = next(section for section in hud.RACE_SECTIONS if section.name == 'localtime')
+        face = replace(clock, layout=hud.ANALOGUE_CLOCK)
+        small = hud.base_size(face, 1.0, lambda text, size: len(text) * size)
+        big = hud.base_size(face, 2.0, lambda text, size: len(text) * size)
+        self.assertEqual(small[0], small[1])
+        self.assertGreater(big[0], small[0])
+        self.assertTrue(hud.drawn_as_one(face))
 
 
 class LayoutHistoryTests(unittest.TestCase):

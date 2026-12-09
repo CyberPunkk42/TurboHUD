@@ -52,6 +52,7 @@ from PySide6.QtWidgets import (
 
 from turbohud.core.arrows import ARROW_SECONDS, turning
 from turbohud.core.hud import (
+    ANALOGUE_CLOCK,
     BANNER_SHADE,
     BROADCAST_PENALTY,
     COCKPIT_BANNER,
@@ -74,6 +75,7 @@ from turbohud.core.hud import (
     bar_box,
     base_size,
     centred_text,
+    clock_hands,
     compass_layout,
     content_shift,
     content_size,
@@ -583,6 +585,8 @@ class SectionWindow(QWidget):
         self.text_centred = False  # its text in the middle of its box (an option)
         # Car status in the Cockpit style: its gauges one under another (Settings.gauges_stacked)
         self.gauges_stacked = False
+        # The Clock as a round face with hands, in every style (Settings.analogue_clock; the app sets it).
+        self.analogue = False
         self.delta_view = None  # the delta bar's content (a DeltaBarView)
         self.banner = None  # the race leader banner's core.leader.Banner while it shows
         self.preview_winner = False  # move mode shows the race winner's banner (the panel's 🏁)
@@ -678,11 +682,12 @@ class SectionWindow(QWidget):
     def laid(self):
         """Its section as its HUD style lays it out (core.styles.laid_out): what its box is sized and
         drawn by. `section` stays the app's, as the race and the options make it."""
+        if self.analogue and self.section.name == 'localtime':
+            layout = ANALOGUE_CLOCK  # its face, whatever the style
+        else:
+            layout = layout_of(self.style.name, self.section.name, self.text_centred, self.gauges_stacked)
         return replace(
-            laid_out(
-                self.section,
-                layout_of(self.style.name, self.section.name, self.text_centred, self.gauges_stacked),
-            ),
+            laid_out(self.section, layout),
             extra=self.extra_height,  # the height added by hand (SectionPlace.extra_height)
         )
 
@@ -1115,6 +1120,9 @@ class SectionWindow(QWidget):
                 replace(row, level=legacy_bar(row.level, row.level[2])) if len(row.level) > 2 else row
                 for row in rows
             ]
+        if section.layout == ANALOGUE_CLOCK:
+            self._paint_analogue(painter, rows)
+            return
         if section.layout in GAUGE_LAYOUTS:  # the Cockpit Car status: a panel of gauges
             self._paint_gauges(painter, rows, section)
             return
@@ -1434,6 +1442,56 @@ class SectionWindow(QWidget):
         painter.save()
         painter.setClipPath(outline)
         painter.fillRect(QRectF(0, 0, width, min(bottom, self.height())), QColor(shaded(style.accent)))
+        painter.restore()
+
+    def _paint_analogue(self, painter, rows):
+        """The Clock as a round face (asked for by the user on 2026-12-09): 12 hour marks, the hour and minute
+        hands from its 'HH:MM' (hud.clock_hands) in the text colour with their dark edge, a dot in the accent
+        at the middle. Behind it the style's panel colour, or with its tint a dark disc. In move mode before
+        its first time, ten past ten."""
+        text = rows[0].text if rows else ('10:10' if not self.locked else '')
+        if not text:
+            return
+        hour, minute = clock_hands(text)
+        width, height = self.width(), self._piece_height()
+        radius = max(2.0, min(width, height) / 2 - 2)
+        centre = QPointF(width / 2, height / 2)
+        style = self.style
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing)
+        if style.panel or self.backdrop:
+            painter.setPen(QPen(QColor(*style.edge), 1) if style.edge else Qt.NoPen)
+            painter.setBrush(QColor(*style.panel) if style.panel else QColor(*COMPASS_BACK))
+            painter.drawEllipse(centre, radius, radius)
+        ink = QColor(self.theme.text_color)
+        outline = QColor(self.theme.outline_color[:7])
+        painter.setBrush(Qt.NoBrush)
+        painter.setPen(QPen(ink, max(1.0, radius / 30)))
+        painter.drawEllipse(centre, radius * 0.96, radius * 0.96)
+        for mark in range(12):  # longer and thicker at 12, 3, 6 and 9
+            quarter = mark % 3 == 0
+            angle = math.radians(mark * 30)
+            inner = radius * (0.74 if quarter else 0.82)
+            outer = radius * 0.9
+            painter.setPen(QPen(ink, max(1.0, radius / (12 if quarter else 22)), Qt.SolidLine, Qt.RoundCap))
+            painter.drawLine(
+                QPointF(centre.x() + inner * math.sin(angle), centre.y() - inner * math.cos(angle)),
+                QPointF(centre.x() + outer * math.sin(angle), centre.y() - outer * math.cos(angle)),
+            )
+        for degrees, length, thickness in ((hour, 0.5, 0.09), (minute, 0.78, 0.06)):
+            angle = math.radians(degrees)
+            reach = radius * length
+            tip = QPointF(centre.x() + reach * math.sin(angle), centre.y() - reach * math.cos(angle))
+            for colour, extra in (
+                (outline, max(1.5, radius / 25)),
+                (ink, 0.0),
+            ):  # its dark edge, then the hand
+                painter.setPen(QPen(colour, max(1.5, radius * thickness) + extra, Qt.SolidLine, Qt.RoundCap))
+                painter.drawLine(centre, tip)
+        dot = max(1.5, radius * 0.07)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QColor(shaded(style.accent)) if style.accent else QColor(self.theme.accent_color))
+        painter.drawEllipse(centre, dot, dot)
         painter.restore()
 
     def _paint_gauges(self, painter, rows, section):
@@ -3031,6 +3089,7 @@ class MovePanel(QWidget):
     design_cancel_requested = Signal()
     relearn_requested = Signal()  # forget the current track's map and learn it again
     tint_changed = Signal(str, bool)  # section name, a tint behind its text
+    analogue_clock_changed = Signal(bool)  # the Clock as a round face (Settings.analogue_clock)
     text_centred_changed = Signal(str, bool)  # section name, its text in the middle of its box
     winner_preview_changed = Signal(bool)  # the race leader banner's 🏁: the winner's banner in move mode
     font_size_changed = Signal(str, int)  # section name, its own text size in pixels; 0: the global one
@@ -3422,6 +3481,14 @@ class MovePanel(QWidget):
         column.addLayout(self._ungroups())
         return page
 
+    def set_analogue_clock(self, on):
+        """Tick Analogue on the Clock's card, saying nothing back."""
+        box = getattr(self, 'analogue_clock', None)
+        if box is not None and box.isChecked() != on:
+            box.blockSignals(True)
+            box.setChecked(on)
+            box.blockSignals(False)
+
     def _detail(self, section):
         """The options of `section`, shown beside the list while it is picked: its HUD style, group and
         place, its tint, and for text its place in the box, size, line spacing and font. Only those it
@@ -3509,6 +3576,12 @@ class MovePanel(QWidget):
             winner.toggled.connect(self.winner_preview_changed)
             self.winner_preview = winner
             lines.append(('Winner', "The race winner's banner instead of a new leader's", winner))
+        if section.name == 'localtime':
+            analogue = readable_tick(QCheckBox())
+            analogue.setToolTip('The clock as a round face with hands, not digits')
+            analogue.toggled.connect(self.analogue_clock_changed)
+            self.analogue_clock = analogue
+            lines.append(('Analogue', 'The clock as a round face with hands, not digits', analogue))
         if is_text_section(section):
             size = self._size_box(f'The text size of {section.label.lower()}: its own, or the global one')
             size.setMinimum(FONT_SIZES[0] - 1)

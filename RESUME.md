@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Analogue clock** (`feature/analogue-clock`): Sections page, Clock's card, tick Analogue: a round face,
+  its box square at once; check it in each style, with Tint, resized, and after a restart.
 - **Gear white to red** (`feature/gear-white-to-red`): drive with Gear and revs on (Classic, Broadcast, Cockpit):
   the gear stays white through the green and yellow rev lights and glides to red as the red ones light.
 - **Taller sections** (`feature/taller-sections`): in Cockpit and Broadcast, drag the bottom (and top) edge of a

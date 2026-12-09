@@ -1268,6 +1268,17 @@ class MovePanelPresetTests(unittest.TestCase):
         self.assertLessEqual(panel.rows.width(), viewport.width())
         self.assertGreaterEqual(panel.list_frame.width(), PANEL_LIST_WIDTH)
 
+    def test_the_clock_has_an_analogue_tick_box(self):
+        # Asked for by the user on 2026-12-09: the Clock as a round face, among its options.
+        panel = self.panel()
+        got = []
+        panel.analogue_clock_changed.connect(got.append)
+        panel.set_analogue_clock(True)
+        self.assertTrue(panel.analogue_clock.isChecked())
+        self.assertEqual(got, [])  # set by the app: nothing said back
+        panel.analogue_clock.setChecked(False)
+        self.assertEqual(got, [False])
+
     def test_switches_are_drawn_in_the_themes_colour(self):
         from PySide6.QtGui import QImage
 

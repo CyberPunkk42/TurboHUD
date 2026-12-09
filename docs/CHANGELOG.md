@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: The Clock can be analogue (`feature/analogue-clock`, asked for by the user): an **Analogue** tick
+  box on its card in the Sections page (`Settings.analogue_clock`, off at first). On, the Clock takes the
+  `analogue-clock` layout in every style: a square box (4 medium text sizes across, so Size px sizes it), a
+  round face with 12 marks, hour and minute hands from its 'HH:MM' (`hud.clock_hands`) in the text colour
+  with their dark edge, a dot in the style's accent; behind it the style's panel or, with Tint, a dark disc.
+  Checked: rendered in each style, tests (the hands, the square box, the setting, the tick box); all tests pass.
 - 2026-12-09: A group's letter in the middle of its box in the Sections list (`fix/group-letter-centred`, reported
   by the user): the box is as wide as the widest letter (`fit_list`), and the label drew a narrower one at its
   left. Now centred (`Qt.AlignCenter`). Checked: its test asks for it (fails without), all tests pass.
