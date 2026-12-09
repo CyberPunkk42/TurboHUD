@@ -111,6 +111,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **The window's size and place kept** (`fix/panel-size`): drag its corner grip taller and the window aside, lock,
+  open move mode again, then quit and start again: the same size and place each time.
 - **A layout per HUD style** (`feature/style-layouts`): in move mode, Look > Global style from Broadcast to Classic:
   only the clocks stay on and a message says to place the sections; place a few, go back to Broadcast (its layout
   comes back), then Classic again (yours comes back). Quit and start again in between; Undo across a switch.

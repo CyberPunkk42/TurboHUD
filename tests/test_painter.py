@@ -1786,6 +1786,78 @@ class MovePanelPresetTests(unittest.TestCase):
         event = QMouseEvent(kind, QPointF(2, 2), QPointF(2, 2), Qt.LeftButton, Qt.LeftButton, Qt.NoModifier)
         panel.eventFilter(panel.grip, event)
 
+    def test_a_size_dragged_by_the_grip_is_kept_also_when_it_comes_after_the_release(self):
+        # Reported by the user on 2026-12-09: the height they gave it was not kept. On Windows the system drags
+        # it, and its last sizes can come after the grip is let go.
+        from PySide6.QtCore import QCoreApplication, QEvent, QThread
+
+        panel = self.panel()
+        panel.fit_height(None)
+        panel.show()
+        kept = []
+        panel.size_kept.connect(lambda width, height: kept.append((width, height)))
+        self.grip(panel, QEvent.MouseButtonPress)
+        self.grip(panel, QEvent.MouseButtonRelease)
+        panel.resize(panel.width() + 50, 500)  # after the release
+        panel.fit_height(None)  # move mode again
+        self.assertEqual(panel.height(), 500)
+        for _ in range(40):  # the drag settles, then it is kept for the next start
+            QCoreApplication.processEvents()
+            QThread.msleep(20)
+            if kept:
+                break
+        self.assertEqual(kept, [panel.size().toTuple()])
+        panel.resize(panel.width(), 600)  # TurboHUD fitted it since: the system's, not the player's
+        panel.fit_height(None)
+        self.assertEqual(panel.height(), 500)
+
+    def test_where_it_is_dragged_is_kept_but_not_where_turbohud_puts_it(self):
+        from PySide6.QtCore import QCoreApplication, QPointF, Qt, QThread
+        from PySide6.QtGui import QMouseEvent
+
+        panel = self.panel()
+        kept = []
+        panel.place_kept.connect(lambda x, y: kept.append((x, y)))
+        panel.show_at(50, 60)
+        panel._keep_place.setInterval(10)
+        self.settle()
+        self.assertEqual(kept, [])  # placed by TurboHUD
+        press = QMouseEvent(
+            QMouseEvent.MouseButtonPress,
+            QPointF(5, 5),
+            QPointF(5, 5),
+            Qt.LeftButton,
+            Qt.LeftButton,
+            Qt.NoModifier,
+        )
+        panel.mousePressEvent(press)  # its background taken
+        panel.move(300, 200)  # as the system moves it
+        for _ in range(40):
+            QCoreApplication.processEvents()
+            QThread.msleep(10)
+            if kept:
+                break
+        self.assertEqual(kept, [(300, 200)])
+        kept.clear()
+        panel.show_at(20, 30)  # move mode again, placed by TurboHUD
+        self.settle()
+        self.assertEqual(kept, [])
+
+    @staticmethod
+    def settle():
+        from PySide6.QtCore import QCoreApplication, QThread
+
+        for _ in range(10):
+            QCoreApplication.processEvents()
+            QThread.msleep(10)
+
+    def test_it_opens_at_the_size_kept_from_last_time(self):
+        panel = self.panel(size=(1000, 520))
+        panel.fit_height(None)
+        self.assertEqual(panel.size().toTuple(), (1000, 520))
+        panel.fit_height(450)  # a smaller screen: smaller still
+        self.assertEqual(panel.height(), 450 - 32)
+
     def test_a_wrapping_label_does_not_make_windows_resize_it(self):
         # Seen by the user on 2026-12-09: it opened 660 px tall, and Windows made it 773 as soon as TurboHUD
         # resized it, a label whose words wrap asking for a height to suit the width.

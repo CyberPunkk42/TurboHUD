@@ -2744,6 +2744,19 @@ def panel_place(size, boxes, screens, margin=LAYOUT_MARGIN):
     return free_spot(size, screen, boxes, wanted, margin=min(margin, max(0, (sh - size[1]) // 2)))
 
 
+def kept_panel_place(place, size, screens):
+    """(x, y) for the move-mode panel of `size` where the player last dragged it (`place`, asked for by the user
+    on 2026-12-09: on one screen it can be in the way), moved just far enough to be wholly on the screen holding
+    its middle (else the largest: a screen gone since); None without screens."""
+    screen = screen_of((*place, *size), screens)
+    if screen is None:
+        return None
+    sx, sy, sw, sh = screen
+    x = max(sx, min(place[0], sx + sw - size[0]))
+    y = max(sy, min(place[1], sy + sh - size[1]))
+    return x, y
+
+
 BESIDE_GAP = 20  # between the move-mode panel and the settings window
 SCREEN_EDGE = 8  # the least room a window beside the panel keeps from the screen's edges
 

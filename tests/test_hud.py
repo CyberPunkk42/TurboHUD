@@ -1143,6 +1143,15 @@ class PanelPlaceTests(unittest.TestCase):
         spot = hud.panel_place(self.PANEL, [(5000, 5000, 200, 50)], [self.USABLE])
         self.assertTrue(self.on_screen(spot), spot)
 
+    def test_where_the_player_dragged_it_is_kept_wholly_on_a_screen(self):
+        # Asked for by the user on 2026-12-09: on one screen it can be in the way, so where it was put is kept.
+        self.assertEqual(hud.kept_panel_place((100, 200), self.PANEL, [self.USABLE]), (100, 200))
+        self.assertEqual(hud.kept_panel_place((1900, 0), self.PANEL, [self.USABLE]), (2056 - 675, 40))
+        self.assertTrue(
+            self.on_screen(hud.kept_panel_place((-4000, 3000), self.PANEL, [self.USABLE]))
+        )  # gone
+        self.assertIsNone(hud.kept_panel_place((100, 200), self.PANEL, []))
+
     def test_it_stays_out_of_the_menu_bar_and_the_dock(self):
         spot = hud.panel_place(self.PANEL, [(10, 10, 200, 50)], [self.USABLE])
         self.assertGreaterEqual(spot[1], 40)
