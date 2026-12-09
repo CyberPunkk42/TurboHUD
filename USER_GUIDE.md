@@ -593,10 +593,12 @@ under them, in the theme's accent colour, the preset the layout is in now (see *
     resizes the others by the same amount.
   - **Centre**: **↔** centres the section across the screen it is on, **↕** down it.
   - **Tint**: a light tint behind this section's text while locked; for the track map, its
-    dark square. The box beside it sets how strong this section's tint is, and its Broadcast or Cockpit
-    panel: **global** (the default) follows the **Tint strength** slider on the **Look** page, or give it
-    its own percent (0 clear, 50 as made, 100 solid; steps of 5, or type any). Kept with its place, in
-    every preset. Sections in a group under one tint share the global strength.
+    dark square.
+  - **Tint %**: how strong this section's tint is, and its Broadcast or Cockpit panel. With **Global**
+    ticked (the default) it follows the **Tint strength** slider on the **Look** page; untick it and
+    drag its own slider, or type a number in the box beside it (0 clear, 50 as made, 100 solid): each
+    follows the other. Kept with its place, in every preset. Sections in a group under one tint share
+    the global strength.
   - **Mid text**: puts the text in the middle of its box instead of at the left. The Race leader,
     Battle and Watched driver banners' text is always in the middle; the Race leader has
     **Winner** **🏁** instead, which shows the winner's banner in move mode (pressed again, a new
@@ -923,7 +925,7 @@ the colour choices, which are only here.
   goes in whole percent: drag it, or use the **−** and **+** buttons beside it or the arrow keys for
   1% at a time (hold a button to keep going); a click beside the handle, or Page Up and Page Down,
   moves it 5%. It changes at once and is kept; the **Tint** of each section still turns it on or off,
-  and a section given its own strength beside its **Tint** keeps that one.
+  and a section given its own strength (its **Tint %**, **Global** unticked) keeps that one.
 
 ### Colours
 

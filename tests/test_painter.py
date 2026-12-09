@@ -1295,21 +1295,29 @@ class MovePanelPresetTests(unittest.TestCase):
         self.assertEqual(got, [False])
 
     def test_each_section_has_a_tint_strength_global_at_first(self):
-        # Asked for by the user on 2026-12-09: the tint's strength for each section, beside its Tint.
-        from turbohud.overlay.window import TINT_GLOBAL
-
+        # Asked for by the user on 2026-12-09: the tint's strength for each section, on a slider or typed in a
+        # box beside it; Global (the Look page's) at first.
         panel = self.panel()
         got = []
         panel.tint_strength_changed.connect(lambda name, value: got.append((name, value)))
-        box = panel.tint_strengths['players']
-        self.assertEqual(box.value(), TINT_GLOBAL)
-        self.assertEqual(box.text(), 'global')
+        strength = panel.tint_strengths['players']
+        self.assertTrue(strength.follows.isChecked())
+        self.assertFalse(strength.slider.isEnabled() or strength.box.isEnabled())
+        self.assertEqual(strength.value(), -1)
         panel.set_tint_strength('players', 80)
-        self.assertEqual(box.value(), 80)
+        self.assertEqual((strength.slider.value(), strength.box.value(), strength.value()), (80, 80, 80))
+        self.assertTrue(strength.slider.isEnabled())
         self.assertEqual(got, [])  # set by the app: nothing said back
-        box.setValue(30)
-        box.setValue(TINT_GLOBAL)
-        self.assertEqual(got, [('players', 30), ('players', -1)])
+        strength.box.setValue(30)  # typed: the slider follows
+        self.assertEqual(strength.slider.value(), 30)
+        strength.slider.setValue(65)  # the slider let go: the box follows
+        self.assertEqual(strength.box.value(), 65)
+        strength.follows.setChecked(True)
+        self.assertEqual(got, [('players', 30), ('players', 65), ('players', -1)])
+        strength.follows.setChecked(False)  # its own again, where it was
+        self.assertEqual(got[-1], ('players', 65))
+        panel.set_tint_strength('players', None)
+        self.assertTrue(strength.follows.isChecked())
 
     def test_switches_are_drawn_in_the_themes_colour(self):
         from PySide6.QtGui import QImage

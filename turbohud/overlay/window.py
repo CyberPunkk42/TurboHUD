@@ -45,6 +45,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QSizeGrip,
+    QSlider,
     QSpinBox,
     QStackedWidget,
     QVBoxLayout,
@@ -155,6 +156,7 @@ from turbohud.core.styles import (
     SHADOW_OUTLINE,
     STYLE_TIPS,
     STYLES,
+    TINT_DEFAULT,
     TINT_STEP,
     TITLE_GAP,
     has_heading,
@@ -259,7 +261,6 @@ PANEL_NAV_WIDTH = 190  # the page list at the window's left
 STATUS_PART_LABELS = (('health', 'Health'), ('tires', 'Tires'), ('fuel', 'Fuel'), ('fuelfinish', 'Finish'))
 # Sections drawn as one gauge in Cockpit, their ring from their own bar (SectionWindow._with_gauge_level).
 GAUGE_LEVELS = ('fuel', 'tires', 'health')
-TINT_GLOBAL = -TINT_STEP  # a section's tint strength box at its lowest: global, the Look page's
 PANEL_LIST_WIDTH = 230  # the Sections page's list of sections
 # Between a group's letter and the list's scroll bar: flush with it, the letter's border looked covered by it
 # (reported by the user on 2026-12-09).
@@ -3142,6 +3143,85 @@ def theme_dots(main, accent, size=18):
     return QIcon(pixmap)
 
 
+class TintStrength(QWidget):
+    """A section's tint strength on its card (asked for by the user on 2026-12-09): Global ticked, the Look page's
+    slider for all; else its own, set on the slider or typed in the box beside it, each following the other.
+    `changed` says the strength (0 to 100), or -1 for Global; the slider only once let go (one Undo step)."""
+
+    changed = Signal(int)
+
+    def __init__(self):
+        super().__init__()
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(6)
+        self.follows = readable_tick(QCheckBox('Global'))
+        self.follows.setToolTip(
+            "Follow the Tint strength slider on the Look page, as every section does at first"
+        )
+        self.slider = QSlider(Qt.Horizontal)
+        self.slider.setRange(0, 100)
+        self.slider.setPageStep(TINT_STEP)
+        self.slider.setTracking(False)  # said once let go; the box follows it meanwhile
+        self.slider.setMinimumWidth(80)
+        self.slider.setToolTip("This section's own tint strength: 0 clear, 50 as made, 100 solid")
+        self.box = QSpinBox()
+        self.box.setRange(0, 100)
+        self.box.setSuffix(' %')
+        self.box.setKeyboardTracking(False)  # the number typed, not each digit on the way
+        self.box.setToolTip(self.slider.toolTip())
+        row.addWidget(self.follows)
+        row.addWidget(self.slider, 1)
+        row.addWidget(self.box)
+        self.slider.sliderMoved.connect(self._show_in_box)
+        self.slider.valueChanged.connect(self._own)
+        self.box.valueChanged.connect(self._own)
+        self.follows.toggled.connect(self._global)
+        self.show_strength(None)
+
+    def value(self):
+        """Its strength: 0 to 100, or -1 for Global."""
+        return -1 if self.follows.isChecked() else self.box.value()
+
+    def show_strength(self, strength):
+        """Show `strength` (None: Global), saying nothing back."""
+        for widget in (self.follows, self.slider, self.box):
+            widget.blockSignals(True)
+        self.follows.setChecked(strength is None)
+        if strength is not None:
+            self.slider.setValue(strength)
+            self.box.setValue(strength)
+        elif self.box.value() == 0:
+            self.slider.setValue(TINT_DEFAULT)  # Global at first: its own starts as made
+            self.box.setValue(TINT_DEFAULT)
+        for widget in (self.follows, self.slider, self.box):
+            widget.blockSignals(False)
+        self._enable()
+
+    def _enable(self):
+        own = not self.follows.isChecked()
+        self.slider.setEnabled(own)
+        self.box.setEnabled(own)
+
+    def _show_in_box(self, value):
+        self.box.blockSignals(True)
+        self.box.setValue(value)
+        self.box.blockSignals(False)
+
+    def _own(self, value):
+        for widget in (self.slider, self.box):
+            if widget.value() != value:
+                widget.blockSignals(True)
+                widget.setValue(value)
+                widget.blockSignals(False)
+        if not self.follows.isChecked():
+            self.changed.emit(value)
+
+    def _global(self, on):
+        self._enable()
+        self.changed.emit(-1 if on else self.box.value())
+
+
 class MovePanel(QWidget):
     """TurboHUD's one window, shown in move mode (asked for by the user on 2026-12-08: the move-mode panel,
     the settings window and the layouts window were three windows, a lot to take in): its pages in a list
@@ -3231,7 +3311,7 @@ class MovePanel(QWidget):
         self.status_parts = {}  # Car status's tick boxes: part -> its QCheckBox (_status_parts_line)
         self.tints = {}
         self.font_sizes = {}
-        self.tint_strengths = {}  # section name -> its tint strength box (TINT_GLOBAL: the Look page's)
+        self.tint_strengths = {}  # section name -> its TintStrength (Global: the Look page's)
         self.spacings = {}
         self.families = {}  # section name -> its font list
         self.styles = {}  # section name -> its style list
@@ -3680,31 +3760,21 @@ class MovePanel(QWidget):
             )
             tint.toggled.connect(lambda checked, name=section.name: self.tint_changed.emit(name, checked))
             self.tints[section.name] = tint
-            # Its strength (asked for by the user on 2026-12-09): its own, or global (the Look page's slider).
-            strength = QSpinBox()
-            strength.setRange(TINT_GLOBAL, 100)
-            strength.setSingleStep(TINT_STEP)
-            strength.setSuffix(' %')
-            strength.setSpecialValueText('global')
-            strength.setValue(TINT_GLOBAL)  # until the app shows its own
-            strength.setKeyboardTracking(False)
-            strength.setToolTip(
-                "How strong this section's tint and panel are: its own, or global (Look page)"
+            lines.append(
+                ('Tint', 'A light tint behind the text while locked; on the track map, its dark square', tint)
             )
-            strength.valueChanged.connect(
-                lambda value, name=section.name: self.tint_strength_changed.emit(name, max(value, -1))
+            # Its strength (asked for by the user on 2026-12-09: a slider, or a number typed): its own, or
+            # Global, the Look page's slider.
+            strength = TintStrength()
+            strength.changed.connect(
+                lambda value, name=section.name: self.tint_strength_changed.emit(name, value)
             )
             self.tint_strengths[section.name] = strength
-            row = QHBoxLayout()
-            row.setSpacing(10)
-            row.addWidget(tint)
-            row.addWidget(strength)
-            row.addStretch()
             lines.append(
                 (
-                    'Tint',
-                    'A light tint behind the text while locked (the track map: its dark square), its strength',
-                    row,
+                    'Tint %',
+                    "How strong this section's tint and panel are: Global (the Look page's), or its own",
+                    strength,
                 )
             )
         if text_can_centre(section):
@@ -4190,11 +4260,8 @@ class MovePanel(QWidget):
     def set_tint_strength(self, name, strength):
         """Show a section's own tint strength (None: global), saying nothing back."""
         box = self.tint_strengths.get(name)
-        value = TINT_GLOBAL if strength is None else strength
-        if box is not None and box.value() != value:
-            box.blockSignals(True)
-            box.setValue(value)
-            box.blockSignals(False)
+        if box is not None:
+            box.show_strength(strength)
 
     def set_text_centred(self, name, centred):
         box = self.centres.get(name)

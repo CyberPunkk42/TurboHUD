@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Tint % slider** (`feature/tint-strength-slider`): a section's card, untick Global, drag the slider and type
+  in the box: the section's tint follows; tick Global again: the Look page's strength.
 - **Wider sections** (`feature/wider-sections-centred`): drag the left or right edge of a banner, a Cockpit
   card, Car status, the Standings and a plain text section: content in the middle; restart, load a preset.
 - **Tint strength per section** (`feature/section-tint-strength`): Sections page, a section's card, the box
