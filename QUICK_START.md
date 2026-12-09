@@ -62,7 +62,7 @@ again simply starts the installed TurboHUD (a newer download offers **Update**).
    font...** and **Fonts folder...** beside it add your own fonts). Its **Style** gives a section
    its own HUD style (Classic, Broadcast, Cockpit or Minimal), so you can mix them (in Cockpit, Car
    status, Fuel, Tire wear and Car health are ring gauges; Car status's go one under another with **Car status gauges one under another** in
-   Settings > Section options; the delta bar is three pills, My laps a card with its sectors, the speed
+   Car status's card; the delta bar is three pills, My laps a card with its sectors, the speed
    a gearbox card, the Standings and the yellow flag sit under a head bar with the flag, the banners have their
    title on a coloured box and the lap, delta and clock are cards with a label over each number); **Global style**
    sets every section on global at once, and each global style keeps its own layout (a style not
@@ -80,7 +80,7 @@ again simply starts the installed TurboHUD (a newer download offers **Update**).
 ## 4. Settings
 
 Icon menu, **Settings...** opens move mode on the panel's **Look** page; the settings are its pages **Look**,
-**Colours**, **Section options** and **Race**: colours, **Colour-blind friendly colours**
+**Colours** and **Race** (each section's own options are on its card): colours, **Colour-blind friendly colours**
 (**Off**, **All sections** or **Chosen sections**; never the blue and yellow flags) and **TSU Legacy colours** for
 the car sections' bars, the HUD **Style** (Classic, TurboHUD's own look, or the modern Broadcast,
 Cockpit or Minimal), all sections bigger or smaller, the **Font** of every section
@@ -146,7 +146,7 @@ Hover over a section's name in the move-mode panel for a short explanation.
   "Group around name" for three cars or more within a second of each other; not in the opening lap.
 - **Watched driver**: in a replay and spectating, a banner "Watching / P3 name" each time the camera turns
   to another driver (after a second on them, or at once with **Show the watched driver at once** in
-  Settings > Section options); it stays while the camera follows them (**Keep the watched driver shown**, on
+  the Watched driver's card); it stays while the camera follows them (**Keep the watched driver shown**, on
   by default).
 
 **Other**
@@ -160,7 +160,7 @@ Hover over a section's name in the move-mode panel for a short explanation.
 | **Ctrl+Shift+L** | Move mode on / off | Windows, Mac, Hyprland |
 | **Ctrl+Shift+F12** | The same, if another program has Ctrl+Shift+L (see below) | Windows, Hyprland |
 | **Ctrl+Shift+1** to **Ctrl+Shift+5** | Load layout preset 1 to 5, also during a race | Windows, Mac, Hyprland |
-| **Ctrl+Shift+S** | The Standings' narrow view on / off (its columns: Settings > Section options) | Windows, Mac, Hyprland |
+| **Ctrl+Shift+S** | The Standings' narrow view on / off (its columns: the Standings' card) | Windows, Mac, Hyprland |
 | **Ctrl+Shift+D** | The Auto director on / off: while spectating, the camera follows the battles (Windows and the Mac) | Windows, Mac, Hyprland |
 | **Ctrl+Shift+Q** | Quit TurboHUD | Windows, Mac, Hyprland |
 

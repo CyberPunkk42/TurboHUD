@@ -1321,7 +1321,7 @@ class MovePanelPresetTests(unittest.TestCase):
 
     def test_the_tint_and_size_boxes_are_as_wide_as_their_widest_text_needs(self):
         # Asked for by the user on 2026-12-09: narrower, but "100 %" (Size px: "global") whole, not under the arrows.
-        from PySide6.QtWidgets import QApplication, QStyle, QStyleOptionSpinBox
+        from PySide6.QtWidgets import QApplication, QSpinBox, QStyle, QStyleOptionSpinBox
 
         panel = self.panel()
         panel.show_page('sections')
@@ -1333,7 +1333,7 @@ class MovePanelPresetTests(unittest.TestCase):
             with self.subTest(text=widest):
                 box.setValue(widest)
                 QApplication.processEvents()
-                self.assertLess(box.width(), box.sizeHint().width())
+                self.assertLess(box.width(), QSpinBox.sizeHint(box).width())  # narrower than Qt makes it
                 option = QStyleOptionSpinBox()
                 box.initStyleOption(option)
                 arrows = box.style().subControlRect(QStyle.CC_SpinBox, option, QStyle.SC_SpinBoxUp, box)
@@ -1851,12 +1851,12 @@ class MovePanelPresetTests(unittest.TestCase):
         )
         self.addCleanup(window.close)
         panel.adopt_settings(window)
-        options = panel.pages['options'].content
-        self.assertGreaterEqual(
-            panel.width(), options.widget().sizeHint().width() + PANEL_NAV_WIDTH
-        )  # nothing cut off
+        # The option is on the Standings' card now (2026-12-09): the window wide enough for that card.
+        card = panel.details['laptimes']
+        self.assertTrue(card.isAncestorOf(window.options['classes']))
+        self.assertGreaterEqual(panel.width(), card.sizeHint().width() + PANEL_NAV_WIDTH)  # nothing cut off
         self.assertEqual(
-            options.horizontalScrollBarPolicy(), Qt.ScrollBarAsNeeded
+            panel.details_area.horizontalScrollBarPolicy(), Qt.ScrollBarAsNeeded
         )  # where the screen is narrower
         panel.fit_height(800, 900)
         self.assertLessEqual(panel.width(), 900)
@@ -2056,9 +2056,8 @@ class MovePanelPresetTests(unittest.TestCase):
         self.addCleanup(window.close)
         panel.adopt_settings(window)
         self.assertEqual(
-            list(panel.nav), ['sections', 'options', 'look', 'colours', 'race', 'layouts', 'theme']
-        )
-        self.assertEqual(panel.nav['options'].text(), 'Section options')
+            list(panel.nav), ['sections', 'look', 'colours', 'race', 'layouts', 'theme']
+        )  # no Section options page: each section's options on its card (asked for by the user on 2026-12-09)
         self.assertEqual(window.tabs.count(), 0)  # every tab taken in
         look = panel.pages['look']
         self.assertTrue(look.isAncestorOf(window.swatches['text_color'][0]))  # its colours on the Look page
@@ -2066,12 +2065,57 @@ class MovePanelPresetTests(unittest.TestCase):
         self.assertTrue(look.isAncestorOf(window.style_choice))
         self.assertTrue(window.style_choice.isHidden())  # the panel's own Global style instead
         self.assertTrue(window.font_choice.isHidden())
-        self.assertTrue(panel.pages['options'].isAncestorOf(window.options['classes']))
+        self.assertTrue(panel.details['laptimes'].isAncestorOf(window.options['classes']))
         self.assertTrue(panel.pages['race'].isAncestorOf(window.read_buttons[20]))
         about = []
         window.about_requested.connect(lambda: about.append(True))
         next(b for b in panel.findChildren(QPushButton) if b.text() == 'About').click()
         self.assertEqual(about, [True])
+
+    def test_each_sections_options_go_on_its_card(self):
+        # Asked for by the user on 2026-12-09: the Section options page's options on their sections' cards; a
+        # section without a card (the compass where it is hidden) keeps a Section options page for its own.
+        from PySide6.QtWidgets import QLabel
+
+        from turbohud.core.settings import Theme
+        from turbohud.overlay.settings_window import SettingsWindow
+        from turbohud.overlay.window import window_flags
+
+        cases = {
+            'nearby_short': 'players',
+            'sector_bars': 'times',
+            'gear': 'speed',
+            'steering': 'speed',
+            'map_others': 'trackmap',
+            'watched_at_once': 'watched',
+            'watched_stays': 'watched',
+            'gauges_stacked': 'carstatus',
+            'radar_cone': 'radar',
+            'yellow_flags': 'yellowflag',
+            'clan_tags': 'laptimes',
+            'compass_sun': 'compass',
+        }
+        panel = self.panel()
+        window = SettingsWindow(
+            panel.native, window_flags(), Theme(), options=[(key, key, True, '') for key in cases]
+        )
+        self.addCleanup(window.close)
+        got = []
+        window.option_changed.connect(lambda key, on: got.append((key, on)))
+        panel.adopt_settings(window)
+        for key, name in cases.items():
+            with self.subTest(option=key):
+                if name in panel.details:
+                    self.assertTrue(panel.details[name].isAncestorOf(window.options[key]))
+                else:  # no card for it here: on the page that stays
+                    self.assertTrue(panel.pages['options'].isAncestorOf(window.options[key]))
+        self.assertTrue(panel.details['radar'].isAncestorOf(window.radar_seconds))
+        self.assertTrue(panel.details['blueflag'].isAncestorOf(window.blue_seconds))
+        headings = [label.text() for label in panel.details['speed'].findChildren(QLabel)]
+        self.assertTrue(any('Options' in text for text in headings))
+        window.options['gear'].click()  # still the settings' own signal, as before
+        self.assertEqual(got, [('gear', False)])
+        self.assertEqual('compass' in panel.details, 'options' not in panel.pages)
 
     def test_the_panel_stays_compact_with_linux_sized_text(self):
         # Linux desktops use about 15 px text, also given to buttons and lists on their own,

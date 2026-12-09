@@ -503,9 +503,9 @@ race, never while you drive. Each time the camera turns to another driver, the B
 **Watching** in gold, and the driver with their place, **P3 name** (no place in the arena modes).
 The camera must stay on a driver for 1 second first, so flicking through the drivers names only
 the one you stop at. It fades in, stays and fades out, 6 seconds in all; a driver you turn to while
-it shows takes its place at once. With **Show the watched driver at once** (Settings > Section options) it
+it shows takes its place at once. With **Show the watched driver at once** (the Watched driver's card) it
 names the driver at once instead, without the second's wait or the fade in, then shows 5 seconds and
-fades out. With **Keep the watched driver shown** (Settings > Section options, on by default) the banner stays
+fades out. With **Keep the watched driver shown** (the Watched driver's card, on by default) the banner stays
 for as long as the camera follows that driver, so their name is always on screen even with the
 Standings off (when streaming, say), and fades out only when the camera turns away; turned back to
 them before the fade ends, it comes back up. The same driver is not named again until the camera has turned
@@ -572,7 +572,7 @@ from its name while they show, and no name ever runs into the next column.
   screen opening or closing) show no label.
 
 **The panel.** One window holds everything: a bar along the top with TurboHUD's name, **MOVE MODE** and
-how to move a section; a list of **pages** at its left (**Sections**, **Section options**, **Look**, **Colours**,
+how to move a section; a list of **pages** at its left (**Sections**, **Look**, **Colours**,
 **Race**, **Layouts** and **Theme**), the open one beside it under its name; and a bar at the
 bottom that is always there. Click a page's name to open it. Below the list, **Car classes** shows
 every car class a clan tag can name, in its colour, and **About** shows TurboHUD's name and version;
@@ -656,7 +656,8 @@ stay as they are (the Look page). The themes:
 - **Blaze** Orange · pink
 - **Hot pink** Pink · cyan
 
-**Colours**, **Section options** and **Race** are the settings (section 6). **Layouts** has the
+**Colours** and **Race** are the settings (section 6); each section's own options are on its card on
+**Sections**. **Layouts** has the
 presets, which preset loads for each kind of event, layout files and the design screen (see below).
 
 **The preset in use**, below the page list in the theme's accent colour, such as **Preset: 3 Race**:
@@ -694,7 +695,7 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
   during a race), **Delete** deletes it. A line in the accent colour below the presets confirms each for a few
   seconds, such as "✓ Preset 2 named Race" or "✓ Preset 2 Race saved". A preset holds where
   each section sits, its size, whether it shows and its group, which **Standings** columns
-  show (Settings > Section options, **Columns**), so each preset can have its own standings, and the
+  show (the Standings' card, **Columns**), so each preset can have its own standings, and the
   fonts: the global font and each section's own **Font**, and the styles: the **Global style**
   and each section's own **Style**, so each preset can have its own look (all Broadcast, say, or a
   mix); other colours and options stay as they are. A preset saved before 2026-11-20 keeps no
@@ -832,7 +833,7 @@ the colour choices, which are only here.
     Fuel and fuel to finish that the event has: a ring that fills round as far as the bar would (in
     the bar's colour), the value inside it, the name and what follows the value (laps, damage, fuel
     to spare) below; fuel to finish has no ring, its number big and "laps" below. With **Car status
-    gauges one under another** (Settings > Section options) they stack instead, each with its name and note
+    gauges one under another** (Car status's card) they stack instead, each with its name and note
     at the right of its ring. Its box is exactly as large as the panel, so no empty room is left around it. **Fuel**,
     **Fuel to finish**, **Tire wear** and **Car health** on their own are each one such gauge, not a bar. The **Delta bar** is three pills one under another:
     your last lap on top (its number in yellow, its time in the colour **My laps** gives it and, when it was not
@@ -953,7 +954,13 @@ the colour choices, which are only here.
   **Fuel** olive yellow (shown below the tick). Off: TurboHUD's green, yellow and red. Where a section
   is also in colour-blind friendly colours, those win.
 
-### Section options
+### Each section's options
+
+Each section's own options are on its card on the **Sections** page of move mode's panel, under
+**Options**, below its style, place, tint and text: click the section's name in the list, or the
+section itself on the screen. They are there whether the section is shown or not. (Where a section
+has no card, such as the Compass where TurboHUD cannot read the car's heading, its options are on a
+**Section options** page instead.)
 
 **Standings**
 - **Classes in the standings**, **Clan tags in the standings** and **Tire wear on the compound
@@ -977,16 +984,27 @@ the colour choices, which are only here.
   only **Gap** is ticked in its row. It is the same for every preset; a preset keeps the columns
   above, not these.
 
-**Sections**
-- **Nearby cars: only the leader and the cars next to you**, **Sector bars in My laps**,
-  **Gear and revs in the speed section**, **Steering in the speed section** and **Other cars
-  on the track map**.
+**Nearby cars**
+- **Nearby cars: only the leader and the cars next to you**.
+
+**My laps**
+- **Sector bars in My laps**.
+
+**Speed and pedals**
+- **Gear and revs in the speed section** and **Steering in the speed section**.
+
+**Track map**
+- **Other cars on the track map**.
+
+**Watched driver**
 - **Show the watched driver at once:** off by default. On, the **Watched driver** banner names the
   driver as soon as the camera turns to them, at full strength, like TSU's replays, instead of after
   a second on them and fading in. Flicking through the drivers then names each one.
 - **Keep the watched driver shown:** on by default. The **Watched driver** banner stays for as long
   as the camera follows that driver, instead of a few seconds each time, and fades out once the
   camera turns away. Handy with the Standings off, so viewers of a stream always see who is shown.
+
+**Car status**
 - **Car status gauges one under another:** off by default. In the **Cockpit** style, **Car status**
   shows Health, Tires and Fuel as ring gauges in one panel side by side; on, one under another, its
   box refitted. It changes nothing in the other styles.
@@ -999,9 +1017,11 @@ the colour choices, which are only here.
 - **Shows a car within:** 0.2 to 3 seconds (0.5 by default); a longer time zooms the radar
   out.
 
-**Flags**
+**Yellow flag**
 - **Yellow flags**.
-- **Blue flag for a car within:** how far behind you a car about to lap you shows the blue
+
+**Blue flag**
+- **Shows for a car within:** how far behind you a car about to lap you shows the blue
   flag, 1 to 10 seconds (2 by default).
 
 ### Race

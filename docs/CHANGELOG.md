@@ -6,6 +6,19 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-09: Each section's options on its card (`feature/options-on-section-cards`, asked for by the user): the
+  Section options page's options are on the Sections page, on their sections' cards under **Options**: the
+  Standings' ticks and columns, Nearby cars' short list, My laps' sector bars, Speed's gear and steering, the
+  Track map's other cars, the Watched driver's two, Car status's stacked gauges, the Radar's cameras, cones
+  and seconds, the Yellow flag's tick and the Blue flag's seconds. The settings window builds them in a block
+  per section (`section_options`), which `MovePanel.adopt_settings` puts on each card (`add_card_options`);
+  their signals stay the settings window's. A section without a card (the Compass where it is hidden) keeps a
+  Section options page for its own; none left, no page. The Standings' column ticks now go under their label
+  (the label column left a wide gap). The window is as wide as its widest card (`_cards_room`), its cards'
+  area scrolling across only on a narrower screen; measured afresh each time (`wanted_width` recounts its
+  pages' layouts, which Qt kept stale before the window was first shown; the fitted number boxes measure
+  fitted whether shown or not). Checked: the cards rendered from the app with the user's settings, tests
+  (each option on its card and still working, the page gone, the width); all tests pass.
 - 2026-12-09: Section options right under Sections, Theme under Layouts, in the panel's page list (`feature/section-options-under-sections`,
   asked for by the user), not after Theme and Colours (`MovePanel.adopt_settings`). Checked: the list rendered
   (Sections, Section options, Look, Colours, Race, Layouts, Theme: Theme last, under Layouts, also asked for), its
