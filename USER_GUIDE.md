@@ -597,6 +597,9 @@ under them, in the theme's accent colour, the preset the layout is in now (see *
   - **Shows** (Car status only): tick **Health**, **Tires**, **Fuel** and **Finish** (fuel to finish) to
     choose what Car status shows, of what the race has; its box fits them at once. At least one stays
     ticked. One choice for all presets.
+  - **Analogue** (Clock only): the clock as a round face with an hour and a minute hand instead of
+    digits, in every style; its box becomes square at once (**Size px** or a corner drag sizes it).
+    With **Tint** on, a dark disc behind it.
   - **Size px**: this section's text size in pixels, or **global** to follow the global size.
     Flags, tire rings and bars grow with it.
   - **Lines %**: the room between its rows, in percent of the usual.

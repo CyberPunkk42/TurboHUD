@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Analogue clock** (`feature/analogue-clock`): Sections page, Clock's card, tick Analogue: a round face,
+  its box square at once; check it in each style, with Tint, resized, and after a restart.
 - **Car status: Shows** (`feature/car-status-parts`): in the Sections page, Car status's card, untick some of
   Health, Tires, Fuel and Finish: Car status shows only the rest, its box fitted, in a race too; quit and start again.
 - **Cockpit gauges** (`feature/cockpit-single-gauges`): in Cockpit, show Fuel, Fuel to finish, Tire wear and Car

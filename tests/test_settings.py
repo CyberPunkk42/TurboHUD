@@ -725,6 +725,16 @@ class CarStatusPartsTests(unittest.TestCase):
             self.assertEqual(s.load_settings(path).car_status_parts, s.STATUS_PARTS, value)
 
 
+class AnalogueClockSettingTests(unittest.TestCase):
+    def test_off_at_first_and_kept(self):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__('shutil').rmtree(folder, ignore_errors=True))
+        path = folder / 'settings.json'
+        self.assertFalse(s.Settings().analogue_clock)
+        s.save_settings(path, s.Settings(analogue_clock=True))
+        self.assertTrue(s.load_settings(path).analogue_clock)
+
+
 if __name__ == '__main__':
     unittest.main()
 

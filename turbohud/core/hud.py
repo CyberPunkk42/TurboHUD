@@ -1180,9 +1180,34 @@ CLOCK_SECTIONS = (
 )
 
 
+# The Clock as a round face with hands (asked for by the user on 2026-12-09, the option Analogue on its card):
+# a square box, its side in medium text sizes, so Size px and a corner drag size it as any text section.
+ANALOGUE_CLOCK = 'analogue-clock'
+ANALOGUE_SIDE = 4.0  # the face's width across, in medium text sizes
+
+
+def analogue_side(scale):
+    """The analogue clock's box side at `scale`."""
+    return max(8, round(ANALOGUE_SIDE * Sizes.for_scale(scale).medium))
+
+
+def clock_hands(text):
+    """(hour hand, minute hand) angles in degrees clockwise from 12 for a time 'HH:MM' (local_time_rows); the
+    hour hand moves on with the minutes. (0, 0) where the text is no time."""
+    hours, _colon, minutes = text.strip().partition(':')
+    try:
+        hour, minute = int(hours) % 12, int(minutes) % 60
+    except ValueError:
+        return 0.0, 0.0
+    return (hour + minute / 60) * 30.0, minute * 6.0
+
+
 def base_size(section, scale, measure):
     """(width, height) of a section at scale 1 of its own: as wide as its usual content
     (the first sample, and its pedal bars) and as tall as its tallest."""
+    if section.layout == ANALOGUE_CLOCK:
+        side = analogue_side(scale)
+        return side, side
     if section.layout in GAUGE_LAYOUTS:
         return gauges_size(section.samples[0], scale, measure, section.layout == GAUGES_STACKED)
     if section.layout == SPEED_ROW_LAYOUT:
@@ -2120,6 +2145,8 @@ def _text_ink_span(section, scale, ink):
 
 def tight_height(section, scale, ink):
     """A text section's normal height: its box fits closely round its content."""
+    if section.layout == ANALOGUE_CLOCK:
+        return analogue_side(scale)
     if section.layout in GAUGE_LAYOUTS:
         return gauges_height(section.samples[0], scale, section.layout == GAUGES_STACKED)
     if section.layout == SPEED_ROW_LAYOUT:
@@ -2333,7 +2360,7 @@ def text_box(section, place, font, measure, ink, keep_width=True, keep_height=No
         if width and height:
             x, y = round(x + (width - needed) / 2), round(y + (height - tall) / 2)
         return x, y, needed, tall
-    if section.layout in (*GAUGE_LAYOUTS, LAPS_LAYOUT, *TILES_LAYOUTS):
+    if section.layout in (*GAUGE_LAYOUTS, LAPS_LAYOUT, *TILES_LAYOUTS, ANALOGUE_CLOCK):
         # The Cockpit Car status (and My laps and the cards of tiles), one panel drawn from the top left: the box exactly as large as it, its
         # corner kept (reported by the user on 2026-12-06: the panel smaller than its box, as the banners were).
         return x, y, needed, tall
@@ -2346,7 +2373,7 @@ SPACINGS = (0.0, 3.0, 0.25)  # line spacing: least, most and step, as a share of
 def drawn_as_one(section):
     """Whether a text section is one piece drawn from its top left at its own size (a banner of a HUD style,
     a Cockpit card or its gauges): in a taller box (Section.extra) it is drawn in the middle."""
-    return section.layout in (*GRAPHIC_LAYOUTS, *GAUGE_LAYOUTS, LAPS_LAYOUT, *TILES_LAYOUTS)
+    return section.layout in (*GRAPHIC_LAYOUTS, *GAUGE_LAYOUTS, LAPS_LAYOUT, *TILES_LAYOUTS, ANALOGUE_CLOCK)
 
 
 def font_for_height(section, height, ink):
