@@ -1,5 +1,5 @@
 """The colour themes of TurboHUD's window, the move-mode panel (asked for by the user on 2026-12-08: neon,
-cyberpunk colours to choose from, the choice kept). Each is a main neon colour and an accent; the window's
+futuristic colours to choose from, the choice kept). Each is a main neon colour and an accent; the window's
 other colours are worked out from them over a near-black ground. The HUD's own colours are not in it
 (Settings > Look)."""
 
