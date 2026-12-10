@@ -293,7 +293,8 @@ Standings** (**Settings… > Sections**).
 The **country flags** here and in **Nearby cars** are TSU's own pictures: at its start
 TurboHUD reads them from your copy of the game (only reading) and keeps them, made small,
 in its own folder. Where the game is not found, the system's emoji flags show (on Windows,
-which has none, the country code).
+which has none, the country code). A driver who has crossed the finish line has a checkered flag in
+place of their country's, in the Standings and Nearby cars alike (the **Flag** column turns both off).
 
 **Car classes (multi-class races).** Drivers name their class with their clan tag in TSU
 (`[GT3]`, `[LMP]`, `[LMP2]` ...). With two or more classes in a race, the standings come by

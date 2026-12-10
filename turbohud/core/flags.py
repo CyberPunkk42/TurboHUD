@@ -232,6 +232,19 @@ FLAGS = (
 )
 
 
+# A driver who has crossed the finish line: the checkered flag in place of their country's in the standings (asked
+# for by the user on 2026-12-10, always). Not an ISO code (those are two letters): the painter draws it itself.
+CHECKERED = 'FINISHED'
+
+
+def row_flag(value, finished=False):
+    """What a standings row shows as a driver's flag: CHECKERED once they have finished, else their country's code
+    (flag_code) or its text stand-in (flag_text)."""
+    if finished:
+        return CHECKERED
+    return flag_code(value) or flag_text(value)
+
+
 def flag_code(value):
     """The ISO code ('DE') for a TS.Flag value, or None (no flag, or none exists)."""
     if not isinstance(value, int) or not 0 < value < len(FLAGS):

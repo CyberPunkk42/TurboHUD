@@ -977,12 +977,45 @@ def flag_box(x, baseline, size, image_width, image_height):
     return QRectF(left, top, image_width, image_height)
 
 
+FLAG_CHECKER_COLUMNS, FLAG_CHECKER_ROWS = 6, 4  # the checkered flag's squares, as wide as a 3:2 flag
+
+
+def checkered_box(x, baseline, size):
+    """Where the checkered flag goes: FLAG_HEIGHT high and 3:2, in the middle of a flag's box (flag_box)."""
+    height = FLAG_HEIGHT * size
+    return flag_box(x, baseline, size, height * FLAG_CHECKER_COLUMNS / FLAG_CHECKER_ROWS, height)
+
+
+def draw_checkered(painter, x, baseline, size, outline):
+    """The checkered flag in a flag's place (flags.CHECKERED: a driver who has finished), black and white squares
+    with the game flags' thin edge."""
+    box = checkered_box(x, baseline, size)
+    side = box.height() / FLAG_CHECKER_ROWS
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing, False)
+    painter.fillRect(box, QColor('white'))
+    for row in range(FLAG_CHECKER_ROWS):
+        for column in range(row % 2, FLAG_CHECKER_COLUMNS, 2):
+            painter.fillRect(
+                QRectF(box.x() + column * side, box.y() + row * side, side, side), QColor('#111111')
+            )
+    edge = QColor(outline)
+    edge.setAlpha(min(edge.alpha(), 140))
+    painter.setPen(QPen(edge, 1))
+    painter.setBrush(Qt.NoBrush)
+    painter.drawRect(box)
+    painter.restore()
+
+
 def draw_flag(painter, x, baseline, code, size, outline):
     """A country flag from its code: TSU's own image where it was read from the game
     (all of the same height, and none wider than its box), else an emoji where a colour
     emoji font is installed, else the code as text."""
-    from turbohud.core.flags import flag_emoji
+    from turbohud.core.flags import CHECKERED, flag_emoji
 
+    if code == CHECKERED:
+        draw_checkered(painter, x, baseline, size, outline)
+        return
     ratio = painter.device().devicePixelRatioF() if painter.device() is not None else 1.0
     image = _flag_image(code, round(FLAG_HEIGHT * size * ratio), round(FLAG_BOX_WIDTH * size * ratio))
     if image is not None:

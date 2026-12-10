@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from turbohud.core import hud, race
-from turbohud.core.flags import FLAGS, flag_code, flag_emoji, flag_text
+from turbohud.core.flags import CHECKERED, FLAGS, flag_code, flag_emoji, flag_text, row_flag
 
 GERMANY = [name for name, _code in FLAGS].index('Germany')
 NORTHERN_CYPRUS = [name for name, _code in FLAGS].index('Northern_Cyprus')
@@ -23,6 +23,24 @@ def player(name, checkpoints, laps=None, local=False, finished=False, in_pit=Fal
 
 
 class FlagTests(unittest.TestCase):
+    def test_a_driver_who_finished_has_the_checkered_flag(self):
+        # Asked for by the user on 2026-12-10: in every standings, always (no option).
+        self.assertEqual(row_flag(GERMANY), 'DE')
+        self.assertEqual(row_flag(GERMANY, finished=True), CHECKERED)
+        self.assertEqual(
+            row_flag(0, finished=True), CHECKERED
+        )  # no flag of their own: the checkered one all the same
+        self.assertEqual(row_flag(0), '')
+        done = player('Done', [lap(0), lap(40_000), lap(85_000, count=1)], laps=2, finished=True)
+        racing = player('Racing', [lap(0), lap(42_000, count=3)], laps=1, local=True)
+        lap_rows = race.lap_times_rows([done, racing], clock=90_000)
+        self.assertEqual([row.flag for row in lap_rows[1:]], [CHECKERED, 'DE'])  # the Standings
+        self.assertEqual(
+            race.lap_times_rows([done, racing], clock=90_000, columns=('lap',))[1].flag, ''
+        )  # the Flag column off: no flag at all
+        near = race.players_rows([done, racing])
+        self.assertEqual({row.flag for row in near if row.flag}, {CHECKERED, 'DE'})  # Nearby cars
+
     def test_codes_and_emoji(self):
         self.assertEqual(len(FLAGS), 222)
         self.assertEqual(flag_code(GERMANY), 'DE')
