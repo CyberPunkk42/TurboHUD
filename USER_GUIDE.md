@@ -975,6 +975,14 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
 - **Overtake arrows in the Standings:** on by default. When a driver's place changes, their
   position number turns over to a green arrow up or a red arrow down for 3 seconds, then back to
   the new number (section 3, Standings). Off, the number simply changes.
+- **Three-letter names in the Standings (F1 style):** off by default. Each driver by a code of three
+  capitals, as F1 shows them (VER, HAM): the first three letters of the surname (the last word of three
+  letters or more) or of a one-word name, accents dropped and digits read as letters (R0cket: ROC); where two
+  drivers would get the same code, one gets another (the first name's initial and two of the surname, or the first
+  letter and two later ones), so no two are alike. The Standings' box narrows to the codes. Your own codes come
+  first: TurboHUD reads (never writes) the list your post-race report TurboMetrics keeps,
+  `Documents\TurboMetrics\driver_codes.txt` (or in the folder `TURBOMETRICS_FOLDER` names), one driver a line,
+  the code first (`SUN  Lea Sun`); a change there shows at once.
 - **Columns:** **Flag**, **Lap** (the lap each driver is on), **Tire**, **Fuel** (each driver's fuel
   as a bar beside the tire; off at first), **Gap** (to the
   leader), **Best**, **Last** (the last lap), **Class code** and **Overall place** (in a race with

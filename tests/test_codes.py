@@ -1,0 +1,136 @@
+"""Three-letter driver codes for the Standings, as TurboMetrics makes them (asked for by the user on 2026-12-10). Made-up
+names only."""
+
+import dataclasses
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from turbohud.core import codes, race
+
+
+class CandidatesTests(unittest.TestCase):
+    """The same answers as TurboMetrics' own tests (src/codes.rs)."""
+
+    def test_a_code_is_the_surname_or_the_name(self):
+        self.assertEqual(codes.candidates('Mia Danvers')[0], 'DAN')
+        self.assertEqual(codes.candidates('speedy_99')[0], 'SPE')
+        self.assertEqual(codes.candidates('Zoë Ölander')[0], 'OLA')
+        self.assertEqual(codes.candidates('Turb0B0y')[0], 'TUR')
+        self.assertEqual(codes.candidates('Bo Li')[0], 'BOL')
+        self.assertEqual(codes.candidates('Q')[0], 'QXX')
+        self.assertTrue(all(len(c) == 3 for c in codes.candidates('Bo Li')))
+        self.assertEqual(codes.candidates('Kim Racer (she/her)')[0], 'RAC')
+        self.assertEqual(codes.candidates('fast.kim@mail.example')[0], 'KIM')
+        self.assertEqual(codes.candidates('(TBA)')[0], 'TBA')
+        self.assertEqual(codes.candidates('')[0], 'XXX')
+
+    def test_other_codes_keep_the_first_letter(self):
+        found = codes.candidates('Racerpunk')
+        self.assertEqual(found[0], 'RAC')
+        self.assertIn('RPK', found)
+        self.assertTrue(all(c.startswith('R') for c in found))
+        self.assertEqual(codes.candidates('Mia Fastlane')[1], 'MFA')
+
+
+class AssignTests(unittest.TestCase):
+    def test_codes_are_unique_and_do_not_hang_on_the_order(self):
+        names = ['Anna Kovac', 'Ben Kovacs', 'Kova', 'Lea Sun']
+        given = codes.assign(names)
+        self.assertEqual(len(set(given.values())), 4)
+        self.assertEqual(given['Lea Sun'], 'SUN')
+        self.assertEqual(codes.assign(list(reversed(names))), given)
+
+    def test_the_users_codes_come_first(self):
+        names = ['Lea Sun', 'Sunny']
+        fixed = [('LSN', 'lea sun'), ('SUN', 'Sunny')]
+        self.assertEqual(codes.assign(names, fixed), {'Lea Sun': 'LSN', 'Sunny': 'SUN'})
+        fixed = [('ABC', 'Lea Sun'), ('ABC', 'Sunny')]  # a code given twice goes to the first only
+        self.assertEqual(codes.assign(names, fixed), {'Lea Sun': 'ABC', 'Sunny': 'SUN'})
+
+    def test_the_list_is_read_as_turbometrics_writes_it(self):
+        text = '# Driver codes\nKOV  Anna  Kovac\nSUN\tLea Sun\ntoolong Name\nAB\n# RAC x\nab1 Name\n'
+        self.assertEqual(
+            codes.parse_list(text), [('KOV', 'Anna  Kovac'), ('SUN', 'Lea Sun'), ('AB1', 'Name')]
+        )
+
+
+class DriverCodesTests(unittest.TestCase):
+    def test_turbometrics_folder(self):
+        with mock.patch.dict(os.environ, {'TURBOMETRICS_FOLDER': ''}):
+            self.assertEqual(codes.turbometrics_folder('/docs'), Path('/docs') / 'TurboMetrics')
+            self.assertIsNone(codes.turbometrics_folder(''))
+        with mock.patch.dict(os.environ, {'TURBOMETRICS_FOLDER': '/elsewhere'}):
+            self.assertEqual(codes.turbometrics_folder('/docs'), Path('/elsewhere'))
+
+    def test_the_users_list_read_and_read_again_when_it_changes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / codes.FILE
+            reader = codes.DriverCodes(path)
+            self.assertEqual(
+                reader.codes(['Lea Sun', 'Kova']), {'Kova': 'KOV', 'Lea Sun': 'SUN'}
+            )  # no list yet
+            path.write_text('LSN  Lea Sun\n', encoding='utf-8')
+            os.utime(path, (1_000_000, 1_000_000))
+            self.assertEqual(reader.codes(['Lea Sun', 'Kova'])['Lea Sun'], 'LSN')
+            path.write_text('LEA  Lea Sun\n', encoding='utf-8')
+            os.utime(path, (2_000_000, 2_000_000))
+            self.assertEqual(reader.codes(['Kova', 'Lea Sun'])['Lea Sun'], 'LEA')
+        self.assertEqual(codes.DriverCodes(None).codes(['Kova', '']), {'Kova': 'KOV'})
+
+
+def driver(name, local=False):
+    return race.PlayerState(name, 0, 1, ((0,), (60_000,)), False, False, local)
+
+
+class StandingsCodesTests(unittest.TestCase):
+    def test_each_driver_by_their_code_with_the_option(self):
+        players = [driver('Lea Sun', local=True), driver('Anna Kovac')]
+        plain = race.lap_times_rows(players, players, 70_000)
+        self.assertIn('Lea Sun', plain[1].text)
+        named = race.lap_times_rows(players, players, 70_000, codes={'Lea Sun': 'SUN', 'Anna Kovac': 'KOV'})
+        self.assertEqual([row.text.split('. ', 1)[1] for row in named[1:]], ['SUN', 'KOV'])
+        self.assertEqual(named[1].color, plain[1].color)  # yours still in the highlight
+
+    def test_race_sections_name_them_through_the_reader(self):
+        state = race.LapState(
+            clock=70_000,
+            time_limit=0,
+            laps_completed=1,
+            laps_to_finish=5,
+            lap_starts=[0, 60_000],
+            players=(driver('Lea Sun', local=True), driver('Anna Kovac')),
+        )
+        snapshot = race.Snapshot(race.RACING, state, True, 100.0, moved_at=100.0)
+        rows = race.race_sections(snapshot, 100.0, driver_codes=codes.DriverCodes())['laptimes']
+        self.assertEqual({row.text.split('. ', 1)[1] for row in rows[1:]}, {'SUN', 'KOV'})
+
+    def test_the_box_has_room_for_a_code_not_a_whole_name(self):
+        from turbohud.core.hud import RACE_SECTIONS
+
+        base = next(s for s in RACE_SECTIONS if s.name == 'laptimes')
+        made = race.standings_section(base, codes=True)
+        driver_rows = [row for row in made.samples[0] if '. ' in row.text]
+        self.assertTrue(driver_rows)
+        self.assertTrue(all(row.text.endswith('. ' + race.CODE_ROOM) for row in driver_rows))
+        self.assertEqual(made.samples[0][0], dataclasses.replace(race.standings_section(base).samples[0][0]))
+
+
+class SettingTests(unittest.TestCase):
+    def test_off_at_first_and_saved(self):
+        from turbohud.core import settings
+
+        self.assertFalse(settings.Settings().driver_codes)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'settings.json'
+            settings.save_settings(path, dataclasses.replace(settings.Settings(), driver_codes=True))
+            self.assertTrue(settings.load_settings(path).driver_codes)
+
+
+if __name__ == '__main__':
+    unittest.main()

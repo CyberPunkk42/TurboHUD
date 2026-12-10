@@ -3043,6 +3043,7 @@ def race_sections(
     compass_sun=False,
     fastest_laps=None,
     position_arrows=None,
+    driver_codes=None,
 ):
     """{section name: rows} for a live-reader snapshot (see core.hud.RACE_SECTIONS); a
     section with nothing to show has no rows. Nothing before the grid: in the menus, the
@@ -3065,7 +3066,8 @@ def race_sections(
     `compass_sun`: the compass's north from the track's sun (sun_north), else up on the map.
     `fastest_laps` (a core.fastest.FastestLaps) the fastest lap banner, under 'fastest' and its
     FastestBanner under 'fastestbanner'. `position_arrows` (a core.arrows.PositionArrows) the Standings'
-    overtake arrows."""
+    overtake arrows. `driver_codes` (a core.codes.DriverCodes): the Standings name each driver by their three-letter
+    code (F1's way), else by name."""
     if not on_grid(snapshot, now):
         return {}
     state = snapshot.state
@@ -3088,6 +3090,7 @@ def race_sections(
             watched,
             fastest_laps,
             position_arrows,
+            driver_codes,
         )
     if state.finished or state.laps_to_finish and state.laps_completed >= state.laps_to_finish:
         # Finished: the lap sections say so, and the rest stays (the player list above
@@ -3159,6 +3162,7 @@ def race_sections(
             watching=state.replay or state.spectating or fastest_name,
             arrows=position_arrows,
             now=now,
+            codes=_codes(state.players, driver_codes),
         )
         rows = shortcut_rows(state, cuts or {}, jumped)
         if rows:
@@ -3226,6 +3230,7 @@ def _watching_sections(
     watched=None,
     fastest_laps=None,
     position_arrows=None,
+    driver_codes=None,
 ):
     """What a spectator sees: the race, with the leader's lap, the player list with the
     gaps to the leader, the lap times and the map; nothing about a car of their own. The watched
@@ -3255,6 +3260,7 @@ def _watching_sections(
             watching=True,
             arrows=position_arrows,
             now=now,
+            codes=_codes(state.players, driver_codes),
         )
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
         sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps))
@@ -4744,6 +4750,11 @@ def by_class(order, classes):
     return grouped, places
 
 
+def _codes(players, driver_codes):
+    """{name: three-letter code} of the race's drivers (core.codes.DriverCodes), or None without the option."""
+    return driver_codes.codes(p.name for p in players) if driver_codes is not None else None
+
+
 def lap_times_rows(
     players,
     order=None,
@@ -4759,6 +4770,7 @@ def lap_times_rows(
     watching=False,
     arrows=None,
     now=0.0,
+    codes=None,
 ):
     """The lap times list: a heading, then each driver in race order with flag and name,
     their best lap and their last lap (asked for by the user on 2026-11-12; before, the running one) at
@@ -4831,6 +4843,8 @@ def lap_times_rows(
     last_class = None
     for position, player in shown:
         name = player.name or '?'
+        if codes is not None:  # its three-letter code, F1's way (core.codes)
+            name = codes.get(player.name) or name[:3].upper()
         if len(name) > LAP_NAME_SHOWN:
             name = name[: LAP_NAME_SHOWN - 1] + '…'
         group = classes.get(id(player))
@@ -4979,12 +4993,13 @@ def _only_columns(row, columns):
     return dataclasses.replace(row, **changes) if changes else row
 
 
-def standings_section(section, columns=LAP_COLUMNS, clan_tags=True, classes=True, used=None):
+def standings_section(section, columns=LAP_COLUMNS, clan_tags=True, classes=True, used=None, codes=False):
     """The standings section (hud.RACE_SECTIONS' laptimes) made for the columns the player
     shows, so its box is only as wide as those need (asked for by the user on 2026-11-15:
     unticking a column left its room). Without classes no overall place; without classes and
     clan tags no tag column. `used`: the optional columns (StandingsRoom.OPTIONAL) the event in
-    view has; the others get no room either (None: room for all)."""
+    view has; the others get no room either (None: room for all). `codes`: the drivers named by their
+    three-letter codes, room for the widest (CODE_ROOM), not for a whole name."""
     drop = {}
     if not classes or 'overall' not in columns or (used is not None and 'overall' not in used):
         drop['overall'] = ''
@@ -4999,6 +5014,8 @@ def standings_section(section, columns=LAP_COLUMNS, clan_tags=True, classes=True
         )
         for sample in section.samples
     )
+    if codes:
+        samples = tuple(tuple(_with_code_room(row) for row in sample) for sample in samples)
     if 'gap' not in columns and ('best' in columns) != ('current' in columns):
         # One lap column and no Gap: a pit stop's two times there (_pit_columns), its room kept.
         samples = tuple(_with_compact_pit(sample) for sample in samples)
@@ -5006,6 +5023,16 @@ def standings_section(section, columns=LAP_COLUMNS, clan_tags=True, classes=True
 
 
 COMPACT_PIT_SAMPLE = '00.0 (0.0)'  # the widest of a pit stop's two times in one column
+CODE_ROOM = 'WWW'  # the widest three-letter code: the name's room with the codes on
+
+
+def _with_code_room(row):
+    """A sample driver's row with CODE_ROOM for its name ('10. Playername12345678' -> '10. WWW'); others as they
+    are."""
+    number, dot, _name = row.text.partition('. ')
+    return (
+        dataclasses.replace(row, text=f'{number}. {CODE_ROOM}') if dot and number.strip().isdigit() else row
+    )
 
 
 def _with_compact_pit(sample):

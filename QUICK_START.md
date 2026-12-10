@@ -117,7 +117,8 @@ Hover over a section's name in the move-mode panel for a short explanation.
   multi-class race. The last lap is purple (fastest), green (the driver's best) or yellow
   (slower). Every column but place and name can be turned off; watching without Best, the
   fastest lap's holder has a purple name. When a driver's place changes, their number turns
-  over to a green or red arrow for 3 seconds (**Overtake arrows in the Standings**).
+  over to a green or red arrow for 3 seconds (**Overtake arrows in the Standings**). **Three-letter names in
+  the Standings (F1 style)** names each driver by a code such as SUN, your own codes from TurboMetrics first.
 
 **Car**
 - **Fuel** and **Fuel to finish**: fuel left, laps it lasts, and whether it reaches the end.

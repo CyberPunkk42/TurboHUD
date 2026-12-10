@@ -45,7 +45,7 @@ COLOURS = (
 GROUPS = {
     'look': ('backdrop', 'group_tint', 'grid', 'mph'),
     'colours': ('legacy_colours',),
-    'standings': ('classes', 'clan_tags', 'tyre_wear', 'standings_arrows'),
+    'standings': ('classes', 'clan_tags', 'tyre_wear', 'standings_arrows', 'driver_codes'),
     'sections': (
         'nearby_short',
         'sector_bars',

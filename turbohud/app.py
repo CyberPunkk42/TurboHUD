@@ -14,6 +14,8 @@ from pathlib import Path
 
 from turbohud import __version__
 from turbohud.core import stalls
+from turbohud.core.codes import FILE as CODES_FILE
+from turbohud.core.codes import DriverCodes, turbometrics_folder
 from turbohud.core.director import FADE as DIRECTOR_FADE
 from turbohud.core.director import AutoDirector
 from turbohud.core.front import FrontWatch
@@ -128,6 +130,7 @@ START_MESSAGE_LABEL = 'Say when TurboHUD starts'  # the option, in the settings 
 HIDE_BEHIND_LABEL = 'Hide the HUD when TSU is not in front'  # the option, in the settings window's Race tab
 TYRE_WEAR_LABEL = 'Tire wear on the compound rings'
 STANDINGS_ARROWS_LABEL = 'Overtake arrows in the Standings'  # the option, in the settings window
+DRIVER_CODES_LABEL = 'Three-letter names in the Standings (F1 style)'  # the option, in the settings window
 AUTO_DIRECTOR_LABEL = 'Auto director: the camera follows the battles'  # the option, in the Race tab
 HIDE_TSU_HUD_LABEL = "Hide TSU's own HUD"  # the option, in the settings window's Race tab
 START_AT_LOGIN_LABEL = 'Start TurboHUD when I log in'  # the option, in the settings window's Race tab
@@ -784,7 +787,7 @@ def ask_and_install(settings, settings_path, native, icon, where, bundle, window
 
 def run(args, folder):
     import PySide6
-    from PySide6.QtCore import QEvent, QObject, Qt, QTimer, QUrl, Signal
+    from PySide6.QtCore import QEvent, QObject, QStandardPaths, Qt, QTimer, QUrl, Signal
     from PySide6.QtGui import QAction, QDesktopServices, QFontDatabase, QGuiApplication, QIcon
     from PySide6.QtWidgets import (
         QAbstractItemView,
@@ -1047,6 +1050,9 @@ def run(args, folder):
         fastest_laps = FastestLaps()
         battles = Battles()
         position_arrows = PositionArrows()  # the Standings' overtake arrows
+        # The Standings' three-letter codes, the user's own first: TurboMetrics' list, read only (core.codes).
+        codes_folder = turbometrics_folder(QStandardPaths.writableLocation(QStandardPaths.DocumentsLocation))
+        driver_codes = DriverCodes(codes_folder / CODES_FILE if codes_folder else None)
         watched_driver = WatchedDriver(at_once=settings.watched_at_once, stays=settings.watched_stays)
         steering_values = SteeringValues()  # TSU's steering values, by device, for the log
 
@@ -1116,6 +1122,7 @@ def run(args, folder):
                 compass_sun=settings.compass_sun,
                 fastest_laps=fastest_laps if timing_fastest else None,
                 position_arrows=position_arrows if settings.standings_arrows else None,
+                driver_codes=driver_codes if settings.driver_codes else None,
             )
             if not settings.yellow_flags:
                 yellow_flags.reset()  # turned on again, it starts afresh
@@ -1162,6 +1169,7 @@ def run(args, folder):
                 tuple(settings.class_tags),
                 settings.nearby_short,
                 settings.steering,
+                settings.driver_codes,
             )
         except Exception:
             log.exception('move mode: no preview race')
@@ -1267,7 +1275,9 @@ def run(args, folder):
         base = next(section for section in layout if section.name == 'laptimes')
         columns = standings_columns(settings)
         used = standings_room.used(columns, settings.clan_tags)  # the view shown, from the drivers
-        made = standings_section(base, columns, settings.clan_tags, settings.classes, used)
+        made = standings_section(
+            base, columns, settings.clan_tags, settings.classes, used, settings.driver_codes
+        )
         window.section = replace(made, spacing=window.section.spacing)
         window.room = used  # what its box was made for (fit_standings_room)
 
@@ -1776,6 +1786,17 @@ def run(args, folder):
             )
             listed.append(
                 (
+                    'driver_codes',
+                    DRIVER_CODES_LABEL,
+                    settings.driver_codes,
+                    (
+                        "Each driver by a three-letter code as in F1 (VER, HAM): from the surname or the name, no"
+                        " two alike; your own codes first, from TurboMetrics' driver_codes.txt where it is there"
+                    ),
+                )
+            )
+            listed.append(
+                (
                     'standings_arrows',
                     STANDINGS_ARROWS_LABEL,
                     settings.standings_arrows,
@@ -2214,6 +2235,15 @@ def run(args, folder):
             position_arrows.reset()  # turned on again, only a change from then on has an arrow
         save()
         log.info('overtake arrows in the standings %s', 'on' if on else 'off')
+
+    def set_driver_codes(on):
+        """The option Three-letter names in the Standings, from the settings window: the box fitted to them."""
+        nonlocal settings
+        settings = replace(settings, driver_codes=on)
+        show_option('driver_codes', on)
+        refit_standings()
+        save()
+        log.info('three-letter names in the standings %s', 'on' if on else 'off')
 
     def set_clan_tags(shown):
         nonlocal settings
@@ -2715,6 +2745,7 @@ def run(args, folder):
                 'clan_tags': set_clan_tags,
                 'tyre_wear': set_tyre_wear_shown,
                 'standings_arrows': set_standings_arrows,
+                'driver_codes': set_driver_codes,
                 **{f'column_{c}': (lambda shown, c=c: set_lap_column(c, shown)) for c in LAP_COLUMNS},
                 'standings_narrow': set_standings_narrow,
                 **{f'narrow_{c}': (lambda shown, c=c: set_narrow_column(c, shown)) for c in LAP_COLUMNS},
