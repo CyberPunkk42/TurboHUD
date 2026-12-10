@@ -6,6 +6,15 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: Three-letter names in the Standings (`feature/standings-driver-codes`, asked for by the user, as their
+  report TurboMetrics names drivers): an option (`Settings.driver_codes`, off at first) naming each driver by an F1
+  code. `turbohud/core/codes.py` ports TurboMetrics' `src/codes.rs` (the surname's first three letters, accents
+  folded, digits read as letters, no two alike), the user's own codes first from TurboMetrics' `driver_codes.txt`
+  (Documents\TurboMetrics, or TURBOMETRICS_FOLDER), read only and again when it changes (`DriverCodes`). The race
+  and watching Standings (`lap_times_rows(codes=)`) and move mode's preview use them; the box has room for `WWW`
+  only (`standings_section(codes=True)`). Checked: TurboMetrics' own test cases give the same codes, tests for the
+  list, the reader, the rows, the room and the setting; Classic and Cockpit preview Standings rendered (689 to 566
+  px wide in Cockpit); all tests pass. Not seen in a real race.
 - 2026-12-10: Banner text centred after its title (`feature/banner-text-centred`, asked for by the user): the box
   of a Cockpit banner and of Broadcast's fastest lap is as wide as the longest name, so a short name left the card
   empty after the time; now the driver and the time sit in the middle of the room after the title box

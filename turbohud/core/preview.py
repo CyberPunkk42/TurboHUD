@@ -17,6 +17,7 @@ from dataclasses import replace
 
 from turbohud.core import race
 from turbohud.core.battle import OVERTAKE
+from turbohud.core.codes import DriverCodes
 from turbohud.core.flags import FLAGS
 from turbohud.core.hud import BANNER_TEXT, OVERTAKE_COLOUR, Row
 from turbohud.core.trackmap import TrackMap, outline_from_path
@@ -388,6 +389,7 @@ def preview_sections(
     class_tags=(),
     nearby_short=False,
     steering=False,
+    driver_codes=False,
 ):
     """{section name: content} for move mode, as race_sections gives them in a race with the
     player's options, and the sections a calm moment leaves empty filled in: a yellow flag a
@@ -414,6 +416,8 @@ def preview_sections(
         # Without the Best column, the fastest lap's holder in purple, as while watching (asked for
         # by the user on 2026-11-20: the preview is where the look is judged).
         'fastest_name': True,
+        # Three-letter codes for the made-up drivers (core.codes), none of the user's own: no real names here.
+        'driver_codes': DriverCodes() if driver_codes else None,
     }
     # Twice, as the radar and the delta bar follow the cars from one read to the next.
     race.race_sections(snapshot, 1.0, speed_unit, race.Standings(), radar, track_map, **options)

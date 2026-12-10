@@ -115,6 +115,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Three-letter names** (`feature/standings-driver-codes`): settings, Standings, tick **Three-letter names in the
+  Standings (F1 style)**: codes in move mode's preview and in a race (also watching), the box narrower; add a line
+  `ABC  <a driver's name>` to TurboMetrics' driver_codes.txt during a race: that driver shows ABC.
 - **Banner text centred after its title** (`feature/banner-text-centred`): in Cockpit (every banner) and Broadcast
   (Fastest lap), a short driver name sits with its time in the middle of the card after the title box; no jitter.
 - **X, Y, W, H on each card** (`feature/place-size-boxes`): on the Sections page, pick a section: the four boxes follow
