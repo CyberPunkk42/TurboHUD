@@ -2711,7 +2711,7 @@ class EverythingShownTests(unittest.TestCase):
     def test_a_bar_under_the_last_row_counted_in_the_height(self):
         from turbohud.core.hud import Row, Section, tight_height
 
-        ink = lambda text, size: (size * 0.7, size * 0.2)  # noqa: E731
+        ink = lambda text, size: (size * 0.7, size * 0.2)
         plain = Section('x', 'X', ((Row('Health 100%', 'medium'),),))
         barred = Section('x', 'X', ((Row('Health 100%', 'medium', level=(1.0, 'ahead')),),))
         self.assertGreater(tight_height(barred, 1.0, ink), tight_height(plain, 1.0, ink) + 5)
@@ -2719,7 +2719,7 @@ class EverythingShownTests(unittest.TestCase):
     def test_more_rows_than_the_box_was_made_for_drawn_smaller_inside_it(self):
         from turbohud.core.hud import Row, Section, ink_span, kept_inside
 
-        ink = lambda text, size: (size * 0.7, size * 0.2)  # noqa: E731
+        ink = lambda text, size: (size * 0.7, size * 0.2)
         section = Section('x', 'X', ((Row('A driver', 'medium'),),))
         rows = [Row(f'Driver {i}', 'medium') for i in range(6)]
         scale, down = kept_inside(section, rows, 1.0, 0, 80, ink)
