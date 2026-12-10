@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **My laps hidden before a race in Cockpit** (`fix/my-laps-before-race`): locked, TSU in a lobby or before the
+  race: no My laps card; once a lap runs it shows.
 - **Starting presets per screen size** (`feature/starting-presets-per-size`): a first start (no settings) at
   1920x1080 or 2560x1440: the five presets load with their styles, no sections on top of each other.
 - **Cockpit head bar on two lines** (`fix/cockpit-head-text-size`): Cockpit Standings with three-letter names and few

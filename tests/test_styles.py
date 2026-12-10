@@ -1815,6 +1815,9 @@ class CockpitIdeasTests(unittest.TestCase):
         )
         empty = styles.times_contents({'current': [Row('0:03.1', 'big')]}, styles.COCKPIT_LAPS)
         self.assertEqual([row.right for row in empty], ['0:03.1', '-', '-', '-'])
+        # No lap at all (before a race, reported by the user on 2026-12-10): no rows, so the card is not shown.
+        self.assertEqual(styles.times_contents({}, styles.COCKPIT_LAPS), [])
+        self.assertEqual(styles.times_contents({'times': [], 'current': []}, styles.COCKPIT_LAPS), [])
         self.assertEqual(styles.layout_of('cockpit', 'times'), styles.COCKPIT_LAPS)
         small, big = laps_box(1.0), laps_box(2.0)
         self.assertAlmostEqual(big.width / small.width, 2.0, delta=0.05)

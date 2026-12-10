@@ -747,9 +747,13 @@ DELTA_SAMPLE = Row('+00.00', 'big', slot=BAR_DELTA_SLOT)  # the delta's room in 
 def times_contents(contents, layout):
     """My laps' rows for its layout from the app's `contents`: in the Cockpit card (COCKPIT_LAPS) one row a lap, its
     name as the text and its time at the right in its colour, in the card's order (Current, Best, Last, Fastest:
-    two by two); a lap not there yet as '-'. Else My laps' own rows."""
+    two by two); a lap not there yet as '-'. Else My laps' own rows. Without any lap (no race, before one) none, so
+    the card is not shown, as My laps in the other styles (reported by the user on 2026-12-10: it showed before the
+    race, four dashes)."""
     if layout != COCKPIT_LAPS:
         return list(contents.get('times', []))
+    if not any(contents.get(name) for name in ('times', 'current', 'fastestlap')):
+        return []
     running = contents.get('current', [])
     _lap, pairs = card_parts(contents.get('times', []))
     found = {label: (value, colour) for label, value, colour in pairs}
