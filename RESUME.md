@@ -44,11 +44,11 @@ Kept short: the state now and what to do next. Every change, with how it was che
 - **Latest (2026-12-06)**: the install window stays on a last step that says where TurboHUD is installed, with
   Open folder and Close (it closed itself before, players missed where it went; nothing starts by itself after an
   install, as starting TurboHUD and TSU at once felt forced); on Windows a note explains
-  the "Windows protected your PC" warning (not signed). Not yet tried from a real download.
+  the "Windows protected your PC" warning (not signed). Installing seen working by the user on Windows and the Mac (2026-12-10).
 - **Latest (2026-12-07)**: battle shots end at 45 s, once the gap is over 0.6 s for 5 s or a pass has held 5 s; cars
   0.1 s apart take the camera; Shift+5 held on the Mac. Build 2026.12.07.6, not yet seen in TSU.
 - **Latest (2026-12-07)**: the auto director on the Mac too (Quartz keys and click, the Accessibility permission),
-  and Down/Up as its only keys everywhere (no Right tried first). Not yet seen in TSU on the Mac.
+  and Down/Up as its only keys everywhere (no Right tried first). Seen working by the user (2026-12-10).
 - **Latest (2026-12-07)**: overtake arrows in the Standings (option, on by default): a driver whose place changes has
   their number turn over to a green arrow up or red arrow down for 3 s, then back to the new number. Not yet seen in a
   race.
@@ -76,7 +76,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
   as large as its panel, the
   Cockpit Standings' class-colour position badges, the
   race leader banner as in the concepts in Broadcast (P1 block) and Minimal, and a Fastest lap
-  banner (the Broadcast TV pill in that style). Not yet seen over TSU.
+  banner (the Broadcast TV pill in that style). Seen working by the user (2026-12-10).
 - **Latest (2026-12-06)**: Hide TSU's own HUD (Settings > Race, on by default, Windows): TurboHUD presses Space,
   TSU's own key, once a race while TSU's HUD shows and TSU is in front. Seen working by the user (build 2026.12.06.91,
   a race driven and one spectated): hidden at each event's start, Space by hand left alone.
@@ -96,13 +96,13 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (`LICENSE`) with the owner's credit, marked changes and the name kept (`NOTICE.md`, section 7), shown in About;
   third-party notices in every download.
 - **Latest (2026-12-04)**: a pit stop in the Standings' Gap, as on F1's timing screens: `PIT 23.4` in yellow in the
-  Gap, the time standing in brackets in the Last lap, Best unchanged; the Gap never purple. Not yet seen in a race.
+  Gap, the time standing in brackets in the Last lap, Best unchanged; the Gap never purple. Seen working by the user (2026-12-10).
 - **Latest (2026-12-04)**: the Standings' box ends at its last column: room for a clan tag or the overall place
   only when the race has one, only ever wider within a race. Not yet seen in a race.
 - **Latest (2026-12-04)**: the Standings' narrow view: Ctrl+Shift+S (or `--standings`, or its tick in Settings >
-  Sections) switches to the columns ticked for it and back. Seen on Windows by simulated key presses only.
+  Sections) switches to the columns ticked for it and back. Seen working by the user (2026-12-10).
 - **Latest (2026-12-04)**: lap colours: the Standings' Last lap purple, green or yellow; the Current lap white, and
-  the lap just done in its colour for 6 s after the line. Not yet seen in a race.
+  the lap just done in its colour for 6 s after the line. Seen working by the user (2026-12-10).
 - **Latest (2026-11-29)**: seven free fonts ship with every build (`assets/fonts`, OFL and Apache 2.0, with their
   licences), in every font list; not yet seen by hand in a built app. Before that, the steering bar (option) with an XInput controller's stick on Windows, smooth (seen by
   the user); the pedal bars swapped: brake left, throttle right.
@@ -119,34 +119,15 @@ Kept short: the state now and what to do next. Every change, with how it was che
   race: no My laps card; once a lap runs it shows.
 - **Starting presets per screen size** (`feature/starting-presets-per-size`): a first start (no settings) at
   1920x1080 or 2560x1440: the five presets load with their styles, no sections on top of each other.
-- **Cockpit head bar on two lines** (`fix/cockpit-head-text-size`): Cockpit Standings with three-letter names and few
-  columns: RACE | LAP on the first line, the time left and the leader's lap on the second, large, the flag's box over
-  both, the Standings no wider than its columns; with every column, one line as before.
-- **The wheel changes no value** (`fix/no-wheel-on-values`): in move mode, turn the mouse wheel over a card's number
-  boxes, lists and the Tint slider: the page scrolls, nothing changes; arrows and typing still do.
 - **The lap on top with three-letter names** (`fix/standings-head-with-codes`): Standings with the codes on and few
   columns (or the narrow view): Cockpit's head bar words full size beside the flag box, Minimal's LAP 10/15 whole.
-- **Three-letter names in Nearby cars** (`feature/nearby-driver-codes`): tick it on the Nearby cars card: codes in
-  the preview and a race (also spectating), the box narrower, the same code as in the Standings; untick: wider again.
-- **Three-letter names** (`feature/standings-driver-codes`): settings, Standings, tick **Three-letter names in the
-  Standings (F1 style)**: codes in move mode's preview and in a race (also watching), the box narrower; add a line
-  `ABC  <a driver's name>` to TurboMetrics' driver_codes.txt during a race: that driver shows ABC.
 - **Banner text centred after its title** (`feature/banner-text-centred`): in Cockpit (every banner) and Broadcast
   (Fastest lap), a short driver name sits with its time in the middle of the card after the title box; no jitter.
-- **X, Y, W, H on each card** (`feature/place-size-boxes`): on the Sections page, pick a section: the four boxes follow
-  it as it is dragged; type X and Y (on a second screen too, and a grouped section: its group follows), W and H (a
-  text section never under its text, the Standings in a race keep it), then Undo; also on the design screen.
 - **Nearby cars: my class's leader on top** (`feature/nearby-class-leader`): in a race of several classes, the
   top row is the leader of your class (its overall place and its class tag P1), none while you lead it.
 - **Cockpit Standings: rings and GREEN FLAG** (`feature/cockpit-standings-rings-green-flag`): in Cockpit with the
   Standings and Nearby cars, a race: the tires in both as Broadcast's ring with the letter (Tire wear on: lit round as far as they last);
   on the grid no flag box in the head bar, GREEN FLAG at its right as the lights go out, no green band or frame.
-- **Options on the cards** (`feature/options-on-section-cards`): Sections page, click Standings, Nearby cars,
-  Speed, Radar, Blue flag: each has its options under Options, and each still works; no Section options page.
-- **Tint % slider** (`feature/tint-strength-slider`): a section's card, untick Global, drag the slider and type
-  in the box: the section's tint follows; tick Global again: the Look page's strength.
-- **Ctrl+S** (`feature/ctrl-s-saves-preset`): in move mode make a section taller, Ctrl+S, load another preset
-  and back: still taller; Ctrl+S in another program untouched; the panel names the Race preset after a start.
 - **Wider sections** (`feature/wider-sections-centred`): drag the left or right edge of a banner, a Cockpit
   card, Car status, the Standings and a plain text section: content in the middle; restart, load a preset.
 - **Tint strength per section** (`feature/section-tint-strength`): Sections page, a section's card, the box
@@ -244,11 +225,6 @@ Kept short: the state now and what to do next. Every change, with how it was che
   `the longest`).
 - **Shift+5 on the Mac** (build 2026.12.07.6, `main`): the director's start should switch TSU to the Shift+5 camera, not
   the 5 one. On build .5 the rest worked (replay bar, Space, Down turning the camera).
-- **Auto director on the Mac** (build 2026.12.07.5; on .4 nothing turned: no Accessibility permission for the new
-  build, and TSU's window not found, fixed): turn it on (Settings > Race or Ctrl+Shift+D); in System Settings >
-  Privacy & Security > Accessibility remove TurboHUD and add it again, switched on; start TurboHUD again; spectate or play a replay: Shift+5 once, the camera turned
-  with Down/Up (the log's `auto director:` lines), the replay bar clicked away inside TSU, the black cover over TSU
-  on long moves. On Windows: no Right pressed first any more.
 - **Overtake arrows** (`feature/standings-position-arrows`): in a race or a replay, each pass in the Standings turns
   the two drivers' numbers over to ▲ green and ▼ red and back after 3 s, smoothly, with the names not moving; in
   Classic, Broadcast, Cockpit (the badge turns) and Minimal; none at the start or when a driver joins.
@@ -283,53 +259,23 @@ Kept short: the state now and what to do next. Every change, with how it was che
   closed. Left: the Mac (CrossOver bottle's Steam): ask the Mac tester.
 Details of each: its entry in `docs/CHANGELOG.md` (earlier months in `docs/changelog/`). Checks on the Mac and Windows, and rare cases not yet seen:
 backlog item 14.
-1. **HUD styles** (`feature/hud-styles`): set Settings > Look > Style to each of Broadcast, Cockpit and Minimal and
-   race: text readable over bright and dark tracks, boxes fitted to the new fonts, the bars, delta bar, banners and
-   track map in each look. Then mix them per section in move mode (Style) and save a preset: it comes back as made.
-   The user's mix: Standings Broadcast (own row lit, class strips in a multi-class race), Delta bar Cockpit (the card
-   with lap, Last and Best; its box grows), Car status and speed Minimal (side by side: speed, gear under its dots, the running lap); Mid text, text sizes,
-   columns, gear and steering options as in Classic. Car status in Cockpit: Health, Tires and Fuel as ring gauges in one
-   panel, the rings in the bars' colours, Mid text centring them; Settings > Sections > Car status gauges one under
-   another stacks them. The Fastest lap banner when a driver beats the race's fastest lap (not the first laps); in
-   Broadcast the purple FASTEST LAP block. Race leader in Broadcast and
-   Minimal: the title over the name, the winner's flag. Delta bar in Minimal: LAST
-   and BEST under the delta. Speed in Cockpit: the
-   dial's ring following the revs, red near the shift. Speed in Broadcast: the
-   bottom bar, the delta block's colour, the pedal bars filling, the gear red near the shift.
-2. **The watched driver at once** (`feature/watched-at-once`): in a replay, tick Show the watched driver at once and
+1. **The watched driver at once** (`feature/watched-at-once`): in a replay, tick Show the watched driver at once and
    switch cars: the banner names each at once at full strength, then fades out; off, a second's wait and the fade in.
-3. **Hidden while TSU is not in front** (`feature/hide-when-tsu-not-in-front`): in a race, Alt+Tab to a browser:
+2. **Hidden while TSU is not in front** (`feature/hide-when-tsu-not-in-front`): in a race, Alt+Tab to a browser:
    the HUD goes within a quarter second and comes back with TSU; the settings window opened from the tray keeps it;
    move mode always shows it; on Hyprland the same on another workspace. On the Mac, turn it on and check TSU in
    CrossOver counts as TSU (then it can be on by default there).
-4. **Installing** (`feature/install-wizard`, `fix/install-window-main-screen`, `feature/run-installed-copy`): a
-   build started from the unpacked folder opens the install window in the middle of the main screen, and once
-   installed, the same download started again starts the installed copy with no window; Install shows a progress
-   bar, then "TurboHUD is installed", and the installed copy is placed on Hyprland and has its shortcuts;
-   Install puts it in `~/.local/share/TurboHUD` (Windows `%LOCALAPPDATA%\Programs\TurboHUD`, Mac Applications),
-   in the app menu or Start menu, and starts it; the tray says "TurboHUD is running". Then Uninstall TurboHUD… in
-   the tray menu or `--uninstall` (with and without the settings tick): entries gone, the folder gone once it
-   has quit; Windows' Settings > Apps lists it and uninstalls. On Linux, the copied launch option works in Steam.
-   On Windows and the Mac not yet tried at all.
-5. **A pit stop in the Gap** (`feature/pit-in-gap`, with `fix/gap-colour`): in a race, a car in the pits shows
-   `PIT 23.4` in yellow in the Gap and `(4.20s)` in the Last lap, Best unchanged; with only Name, Gap and Last both
-   show; nothing moves. While watching with Best off, the fastest driver's Gap stays white.
-6. **Standings' box width** (`fix/standings-box-width`): in a race without clan tags the box ends right after its
+3. **Standings' box width** (`fix/standings-box-width`): in a race without clan tags the box ends right after its
    last column, in the full and the narrow view; with a tagged driver joining, it widens once and stays. Names,
    lap times and pit stops move nothing.
-7. **Standings' narrow view** (`feature/standings-narrow-view`): in a race, Ctrl+Shift+S: the Standings shrink to the
-   narrow view's columns (Gap by default) and back; on the Mac and on Hyprland too (on Hyprland, `hyprctl binds`
-   lists CTRL+SHIFT+S as TurboHUD's while it runs).
-8. **Lap colours** (`feature/lap-colours`): in a race, the Standings' Last lap purple, green or yellow until the
-   driver's next lap; the Current lap white, then the lap just done in its colour for 6 s after the line.
-9. **The controller on Windows** (`feature/stick-steering`): an XInput controller's stick seen smooth (2026-11-29).
+4. **The controller on Windows** (`feature/stick-steering`): an XInput controller's stick seen smooth (2026-11-29).
    Still to see: the pedal bars following its triggers, and the log's `steering values seen:` with `controller:` and
    `keyboard:` from TSU's own flag (a session started after that change). A Steam Controller stays in thirds.
-10. **Sections whole on Hyprland**: start TurboHUD with ordinary windows on the screen (no game), and again over TSU;
+5. **Sections whole on Hyprland**: start TurboHUD with ordinary windows on the screen (no game), and again over TSU;
    every section shows whole, in move mode and locked (was only a corner of each).
-11. **A preset load on Hyprland**: Ctrl+Shift+1 to 5 in a race, the HUD should no longer freeze (was 1.2-1.4 s, the
+6. **A preset load on Hyprland**: Ctrl+Shift+1 to 5 in a race, the HUD should no longer freeze (was 1.2-1.4 s, the
    log's `slow frame` lines after `preset N loaded`); `Hyprland: no batches` in the log means it went one by one.
-12. **TurboHUD's memory** (backlog item 10): a session started as `TURBOHUD_TRACE_MEMORY=1 sh run_turbohud.sh`;
+7. **TurboHUD's memory** (backlog item 10): a session started as `TURBOHUD_TRACE_MEMORY=1 sh run_turbohud.sh`;
    the `memory grew:` lines say where Python's slow rise is. Windows levels off (2026-11-28); the Mac in a long race.
 
 Seen working in races by the user (2026-11-28): font buttons, radar zoom, steady standings, the preset in use
