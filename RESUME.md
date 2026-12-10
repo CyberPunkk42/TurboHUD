@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **The wheel changes no value** (`fix/no-wheel-on-values`): in move mode, turn the mouse wheel over a card's number
+  boxes, lists and the Tint slider: the page scrolls, nothing changes; arrows and typing still do.
 - **The lap on top with three-letter names** (`fix/standings-head-with-codes`): Standings with the codes on and few
   columns (or the narrow view): Cockpit's head bar words full size beside the flag box, Minimal's LAP 10/15 whole.
 - **Three-letter names in Nearby cars** (`feature/nearby-driver-codes`): tick it on the Nearby cars card: codes in
