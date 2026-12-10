@@ -111,7 +111,6 @@ class OptionTests(unittest.TestCase):
             self.assertEqual(s.load_settings(path).hide_behind, s.hide_behind_default())
 
 
-@unittest.skipUnless(sys.platform == 'win32', 'Windows only')
 class MacTsuInFrontTests(unittest.TestCase):
     # Where Space goes on the Mac (Hide TSU's own HUD, asked for by the user on 2026-12-07): TSU in front only.
     def test_tsu_in_front(self):
@@ -127,6 +126,7 @@ class MacTsuInFrontTests(unittest.TestCase):
         self.assertIsNone(front_is_tsu(9, 1, lambda pid: None))  # ps did not say
 
 
+@unittest.skipUnless(sys.platform == 'win32', 'Windows only')
 class WindowsAnswerTests(unittest.TestCase):
     def test_tsu_turbohud_another_program_or_not_known(self):
         from turbohud.overlay.windows import front_answer, program_of
