@@ -6,6 +6,15 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: A newer download started while TurboHUD runs offers to update it (`fix/update-while-running`, reported
+  by the user: the new build's TurboHUD.exe opened move mode instead of the install window). Any plain start while
+  TurboHUD ran only switched the running one to move mode, before the install offer was reached. Now a built download
+  that would offer to install, over an older installed TurboHUD (or none), asks first (**Update TurboHUD**): **Quit it
+  and update** quits the running one, waits for it, and goes on to the install window; **No** leaves it as it is. The
+  same version or newer, `--move`, or Don't ask again: move mode as before (`app.ask_update`, `update_wanted`). The box's
+  Qt application is the one the start goes on with (`app.qt_app`: a second one would fail). The
+  User Guide's "already running" line corrected (move mode on every system). Checked: tests (both answers, the
+  versions, a running one that does not quit, the box). Not checked with a real build.
 - 2026-12-10: The Cockpit Standings' yellow band says the sector (`fix/standings-yellow-flag-sector`, asked for by the
   user: it read YELLOW FLAG YELLOW FLAG). It now reads once, in the middle, YELLOW FLAG · SECTOR 2 from the Yellow flag
   section's heading, or a hazard's words (CAR STOPPED AHEAD) with its car's sector; YELLOW FLAG alone where sectors are

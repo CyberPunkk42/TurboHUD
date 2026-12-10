@@ -115,6 +115,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Update while running** (`fix/update-while-running`): with the installed TurboHUD running, start a newer download's
+  TurboHUD.exe: Update TurboHUD asks; Quit it and update quits it and shows the install window with Update; No changes
+  nothing. The same version started again still switches the running one to move mode.
 - **The yellow band says where** (`fix/standings-yellow-flag-sector`): Cockpit Standings under a yellow flag: the band at
   the foot reads YELLOW FLAG · SECTOR n once (or CAR STOPPED AHEAD · SECTOR n).
 - **Mac: TSU crashed after the HUD was locked** (a tester, 2026-12-10, CrossOver): the replay search made gentler

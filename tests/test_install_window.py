@@ -78,6 +78,127 @@ class InstallCommandLineTests(unittest.TestCase):
         self.assertEqual(sent, ['ping'])  # not switched to move mode
         self.assertIn('quit it first', err.getvalue())
 
+    def test_a_newer_download_asks_to_update_the_running_one(self):
+        # Asked for by the user on 2026-12-10: it only switched the running one to move mode.
+        sent, answers = [], iter(['ok', 'ok', None])
+
+        def send(command):
+            sent.append(command)
+            return next(answers) if command == 'ping' else 'ok'
+
+        args = app.parse_args([])
+        with mock.patch('time.sleep'):
+            self.assertIsNone(
+                app.tell_running(args, send, update=lambda _args: 'update')
+            )  # then this one starts
+        self.assertEqual(sent[:2], ['ping', 'quit'])  # quit, not switched to move mode
+        self.assertNotIn('move', sent)
+        self.assertTrue(args.updating)  # main waits for its lock
+
+    def test_no_leaves_the_running_one_as_it_is(self):
+        sent = []
+
+        def send(command):
+            sent.append(command)
+            return 'ok'
+
+        self.assertEqual(app.tell_running(app.parse_args([]), send, update=lambda _args: 'no'), 0)
+        self.assertEqual(sent, ['ping'])
+
+    def test_nothing_to_update_switches_to_move_mode_as_before(self):
+        sent = []
+
+        def send(command):
+            sent.append(command)
+            return 'ok'
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(app.tell_running(app.parse_args([]), send, update=lambda _args: None), 0)
+            self.assertEqual(app.tell_running(app.parse_args(['--move']), send, update=self.fail), 0)
+        self.assertEqual(sent, ['ping', 'move', 'ping', 'move'])
+
+    def test_an_update_stops_when_the_running_one_does_not_quit(self):
+        with (
+            mock.patch.object(app, 'UNINSTALL_WAIT', 0),
+            contextlib.redirect_stderr(io.StringIO()) as err,
+        ):
+            self.assertEqual(
+                app.tell_running(app.parse_args([]), lambda c: 'ok', update=lambda _a: 'update'), 1
+            )
+        self.assertIn('did not quit', err.getvalue())
+
+    def test_an_update_is_offered_only_over_an_older_one(self):
+        with tempfile.TemporaryDirectory() as root:
+            where = places(root, 'win32')
+            bundle = Path(root) / 'Downloads' / 'TurboHUD'
+            self.assertTrue(app.update_wanted(bundle, where, True, '2026.12.10.17', '2026.12.10.18'))
+            self.assertTrue(app.update_wanted(bundle, where, True, None, '2026.12.10.18'))  # none installed
+            self.assertFalse(app.update_wanted(bundle, where, True, '2026.12.10.18', '2026.12.10.18'))
+            self.assertFalse(app.update_wanted(bundle, where, True, '2026.12.11', '2026.12.10.18'))
+            self.assertFalse(
+                app.update_wanted(bundle, where, False, '2026.12.10.17', '2026.12.10.18')
+            )  # Don't ask
+            self.assertFalse(
+                app.update_wanted(None, where, True, '2026.12.10.17', '2026.12.10.18')
+            )  # the source
+            self.assertFalse(app.update_wanted(where.folder, where, True, '2026.12.10.17', '2026.12.10.18'))
+
+    def test_the_update_question_names_both_versions(self):
+        text = app.update_question('2026.12.10.17', '2026.12.10.18')
+        self.assertIn('TurboHUD 2026.12.10.17 is running', text)
+        self.assertIn('update to 2026.12.10.18', text)
+        self.assertIn('TurboHUD is running', app.update_question(None, '2026.12.10.18'))
+
+    def test_a_download_over_an_older_one_asks_in_a_box(self):
+        texts = []  # (title, text) of each box shown
+
+        class Box:
+            pressed = 0  # which button the player presses: the first added (Quit it and update) or the second
+
+            def __init__(self, icon, title, text):
+                texts.append((title, text))
+                self.buttons = []
+
+            def addButton(self, *what):
+                self.buttons.append(what)
+                return what
+
+            def exec(self):
+                pass
+
+            def clickedButton(self):
+                return self.buttons[Box.pressed]
+
+        with tempfile.TemporaryDirectory() as root:
+            where = places(root, 'win32')
+            with (
+                mock.patch.object(install, 'bundle_of', return_value=Path(root) / 'Downloads' / 'TurboHUD'),
+                mock.patch.object(install, 'places', return_value=where),
+                mock.patch.object(install, 'installed_version', return_value='2000.01.01'),
+                mock.patch.object(app, 'settings_dir', return_value=Path(root) / 'settings'),
+                mock.patch.object(app, '__version__', '2026.12.10.18'),
+            ):
+                self.assertEqual(app.ask_update(app.parse_args([]), box_class=Box), 'update')
+                Box.pressed = 1
+                self.assertEqual(app.ask_update(app.parse_args([]), box_class=Box), 'no')
+                self.assertEqual(
+                    texts[0], (app.UPDATE_TITLE, app.update_question('2000.01.01', '2026.12.10.18'))
+                )
+                texts.clear()
+                with mock.patch.object(install, 'installed_version', return_value='9999.01.01'):
+                    self.assertIsNone(app.ask_update(app.parse_args([]), box_class=Box))  # newer installed
+                self.assertEqual(texts, [])
+
+    def test_the_start_after_the_question_uses_its_qt_application(self):
+        # Qt allows one QApplication a process: the update box's is the one the start (run) goes on with.
+        from PySide6.QtWidgets import QApplication
+
+        made = QApplication.instance() or QApplication([])
+        self.assertEqual(app.qt_app(), (made, None))
+
+    def test_from_the_source_folder_no_update_is_asked(self):
+        self.assertIsNone(app.ask_update(app.parse_args([]), box_class=self.fail))
+
     def test_install_with_none_running_starts(self):
         self.assertIsNone(app.tell_running(app.parse_args(['--install']), lambda command: None))
 
