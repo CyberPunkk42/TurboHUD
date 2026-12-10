@@ -850,6 +850,7 @@ def run(args, folder):
         BROADCAST_BAR,
         CARD_STYLES,
         COCKPIT_LAPS,
+        COCKPIT_LIST,
         COCKPIT_RING,
         LIST_LAYOUTS,
         MINIMAL_SPEED,
@@ -859,6 +860,7 @@ def run(args, folder):
         list_with_lap,
         set_tint_strength,
         speed_contents,
+        split_head,
         times_contents,
     )
     from turbohud.hud.painter import (
@@ -4027,6 +4029,13 @@ def run(args, folder):
                 rows = list_with_lap(
                     current, window.laid.layout
                 )  # the lap and the time left on top, as in the concepts
+                if (
+                    window.laid.layout == COCKPIT_LIST
+                    and rows
+                    and rows[0].band
+                    and not window.head_fits(rows[0])
+                ):
+                    rows = split_head(rows)  # its words on two lines, large, the Standings' width kept
             elif name == 'lap' and lap_in_standings(windows):
                 rows = []  # shown on top of the Standings instead (asked for by the user on 2026-12-06)
             if name in ROW_FITTED:

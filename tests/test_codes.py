@@ -147,15 +147,18 @@ class HeadWithCodesTests(unittest.TestCase):
         def measure(text, size):
             return len(text) * size * 0.6
 
-        for layout in (styles.COCKPIT_LIST, styles.MINIMAL_LIST):
-            section = self.section(layout, ('gap',))
-            sample = section.samples[0]
-            lines = hud._content(sample, hud.Sizes.for_scale(1.0))[0]
-            head = next(line for line in lines if line.across)
-            self.assertGreaterEqual(hud.lines_width(lines, measure), hud.line_width(head, measure), layout)
-        cockpit = self.section(styles.COCKPIT_LIST, ('gap',)).samples[0][0]
-        self.assertIn('YELLOW FLAG', cockpit.text)  # room for the words and the flag's box
-        self.assertEqual(cockpit.color, styles.BAND_INK)  # only room, never seen
+        section = self.section(styles.MINIMAL_LIST, ('gap',))
+        lines = hud._content(section.samples[0], hud.Sizes.for_scale(1.0))[0]
+        head = next(line for line in lines if line.across)
+        self.assertGreaterEqual(hud.lines_width(lines, measure), hud.line_width(head, measure))
+
+    def test_the_cockpit_head_bar_never_widens_the_standings(self):
+        # Asked for by the user on 2026-12-10: its words go on two lines instead (styles.split_head).
+        from turbohud.core import styles
+
+        sample = self.section(styles.COCKPIT_LIST, ('gap',)).samples[0]
+        self.assertEqual(sample[0].text, styles.BAND_ROOM)  # only room for a line's height
+        self.assertEqual(sample[1], styles.HEAD_MORE_ROOM)  # and for its second line, in the box's height
 
     def test_a_line_across_adds_no_column_room(self):
         def measure(text, size):
@@ -167,6 +170,35 @@ class HeadWithCodesTests(unittest.TestCase):
         ]
         self.assertEqual(hud.lines_width(rows, measure), 300)  # the long line itself, not it and the columns
         self.assertEqual(hud.lines_width(rows[:1], measure), hud.lines_width([rows[0]], measure))
+
+
+class HeadWordsSizeTests(unittest.TestCase):
+    """The Cockpit head bar's words larger (reported by the user on 2026-12-10: too small), the box's width kept."""
+
+    @staticmethod
+    def measure(text, size):
+        return len(text) * size * 0.6
+
+    @staticmethod
+    def cap(size):
+        return size * 0.72
+
+    def test_larger_where_there_is_room(self):
+        from turbohud.overlay.window import HEAD_WORDS, head_words_size
+
+        words = 'RACE  |  LAP 10/15'
+        self.assertEqual(head_words_size(words, 16, 1000, 40, self.measure, self.cap), round(16 * HEAD_WORDS))
+
+    def test_never_wider_than_the_room_nor_taller_than_the_strip(self):
+        from turbohud.overlay.window import HEAD_WORDS_FILL, head_words_size
+
+        words = 'RACE  |  LAP 10/15  ·  7:14 LEFT'
+        fitted = head_words_size(words, 16, 250, 40, self.measure, self.cap)
+        self.assertLessEqual(self.measure(words, fitted), 250)
+        low = head_words_size(words, 16, 1000, 24, self.measure, self.cap)
+        self.assertLessEqual(self.cap(low), 24 * HEAD_WORDS_FILL)
+        self.assertEqual(low, 16 + 4)  # 20: its capitals 14.4, as many as the strip takes
+        self.assertEqual(head_words_size(words, 16, 10, 40, self.measure, self.cap), 6)  # at least 6
 
 
 class NearbyCodesTests(unittest.TestCase):

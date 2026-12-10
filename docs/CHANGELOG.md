@@ -6,6 +6,15 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: The Cockpit Standings' head bar on two lines where it is narrow (`fix/cockpit-head-text-size`,
+  asked for by the user: its words were too small, and they wanted the Standings' width kept). The head no longer
+  widens the Standings (`styles.head_room` gone); where its words do not fit beside the flag's box at the text size
+  (`SectionWindow.head_fits`), the app puts the time left and the leader's lap on a second row (`styles.split_head`,
+  `HEAD_MORE`), drawn in the head's strip with the flag's box over both, and the samples keep room for it so the
+  fitted box grows by that line. The words are drawn up to 1.35 times the row's size where the room and the strip
+  allow (`head_words_size`). Checked: tests for the split, the fit, the box over both lines and the word size; the
+  real app with the owner's Standings settings (439 px, size 20): two large lines, 439 px kept, the yellow band
+  still at the foot; all tests pass.
 - 2026-12-10: The Standings' lap on top with three-letter names (`fix/standings-head-with-codes`, reported by the
   user): the codes made the box narrow, so Cockpit's head bar words shrank to a speck (its sample was only room for
   `LAP`) and Minimal's lap was cut to `LA…` where the columns started. The Cockpit head's sample is now as wide as

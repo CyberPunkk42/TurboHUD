@@ -156,6 +156,7 @@ from turbohud.core.styles import (
     CLASSIC,
     COCKPIT_LAPS,
     COCKPIT_RING,
+    HEAD_MORE,
     MINIMAL_LIST,
     MINIMAL_SPEED,
     SHADOW_OUTLINE,
@@ -250,6 +251,26 @@ BADGE_PLAIN = (
 BADGE_OWN = '#ffd23f'  # the player's own badge: yellow
 BADGE_INK = (12, 14, 19)  # the number on a white or yellow badge
 HEAD_STRIP = (0, 0, 0, 110)  # behind the Cockpit Standings' head bar: darker than its panel
+# The Cockpit head bar's words, in its row's text sizes (reported by the user on 2026-12-10: too small): as large as
+# the room beside the flag's box and the strip's height allow, never wider than that room (head_words_size).
+HEAD_WORDS = 1.35
+HEAD_WORDS_FILL = 0.6  # the most of the strip's height their capitals fill
+
+
+def head_words_size(words, size, room, strip, measure, cap):
+    """The size the Cockpit head bar's `words` are drawn at, from its row's `size`: HEAD_WORDS times it, smaller
+    where their capitals would fill more than HEAD_WORDS_FILL of the `strip`'s height or where they would be wider
+    than the `room` beside the flag's box (then down to what fits, so the Standings' width never changes for them);
+    at least 6."""
+    grown = round(size * HEAD_WORDS)
+    while grown > size and cap(grown) > strip * HEAD_WORDS_FILL:
+        grown -= 1
+    width = measure(words, grown)
+    if room > 0 and width > room:
+        grown = int(grown * room / width)
+    return max(6, grown)
+
+
 BADGE_ALPHA = 150  # a class colour's badge: strong enough to see the class, the white number on it reads
 ROW_LINE = (255, 255, 255, 16)  # the faint line between the rows of a Broadcast list
 BANNER_BLOCK = 0.14  # the Broadcast banner's accent block at its left, as a share of its height
@@ -1802,6 +1823,16 @@ class SectionWindow(QWidget):
             )
         painter.restore()
 
+    def head_fits(self, head):
+        """Whether the Cockpit Standings' head bar `head` (styles.cockpit_head) has its words on one line beside its
+        flag's box at the section's text size in this box's width; else the app puts them on two (styles.split_head).
+        Asked for by the user on 2026-12-10: large words, the Standings' width kept."""
+        scale = font_scale(self.font) if self.font is not None else self.theme.scale
+        size = getattr(Sizes.for_scale(scale), head.style)
+        margin = round(MARGIN * scale)
+        box = text_advance(head.band_label, size) + 2 * margin if head.band_label else 0.0
+        return text_advance(head.band_text, size) <= self.width() - box - 2 * margin
+
     def _paint_bands(self, painter, rows, lines, bands, down, width, height, scale):
         """The Cockpit Standings' head bar and yellow band (Row.band, styles.list_with_lap; from the user's ideas of
         2026-12-09): the head row on a darker strip across the top with the flag's box in its colour behind its text
@@ -1813,14 +1844,23 @@ class SectionWindow(QWidget):
         painter.save()
         painter.setClipPath(panel)
         last = len(rows) - 1
-        for index, (row, line, (top, bottom)) in enumerate(zip(rows, lines, bands)):
-            if not row.band:
-                continue
+
+        def strip_of(index):
             # From halfway into the gap above (the box's top for the head) to halfway into the gap below (its foot for
             # the last row), inside the box: the words go in the middle of what shows.
+            top, bottom = bands[index]
             above = (top + bands[index - 1][1]) / 2 + down if index else 0.0
             below = (bottom + bands[index + 1][0]) / 2 + down if index < last else float(height)
-            above, below = max(0.0, above), min(float(height), below)
+            return max(0.0, above), min(float(height), below)
+
+        for index, (row, line) in enumerate(zip(rows, lines)):
+            if not row.band or row.band == HEAD_MORE:
+                continue  # its second line (styles.split_head): drawn with the head
+            above, below = strip_of(index)
+            more = index == 0 and index < last and rows[1].band == HEAD_MORE
+            lines_below = [strip_of(1)] if more else []  # the head's second line, under it
+            if lines_below:
+                below = lines_below[0][1]
             if below - above < 1:
                 continue
             strip = QRectF(0, above, width, below - above)
@@ -1835,10 +1875,17 @@ class SectionWindow(QWidget):
                 if box:
                     painter.fillRect(QRectF(width - box, strip.y(), box, strip.height()), QColor(row.band))
                 room = width - box - 2 * margin
-                words = row.band_text
-                if text_advance(words, size) > room > 0:  # a narrow box: smaller, never under the flag's box
-                    size = max(6, int(size * room / text_advance(words, size)))
-                outlined_text(painter, margin, baseline, words, size, QColor(self.theme.text_color), CLEAR)
+                # Each line of words in the middle of its own row's part of the strip, all at one size.
+                parts = [(row.band_text, above, lines_below[0][0] if more else below)]
+                if more:
+                    parts.append((rows[1].band_text, *lines_below[0]))
+                size = min(
+                    head_words_size(words, line.size, room, end - start, text_advance, cap_height)
+                    for words, start, end in parts
+                )
+                for words, start, end in parts:
+                    at = (start + end) / 2 + cap_height(size) / 2
+                    outlined_text(painter, margin, at, words, size, QColor(self.theme.text_color), CLEAR)
                 outlined_text(painter, width - box + margin, baseline, row.band_label, line.size, ink, CLEAR)
             else:  # the yellow band: the flag's name over and over across it
                 painter.fillRect(strip, QColor(row.band))

@@ -115,6 +115,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Cockpit head bar on two lines** (`fix/cockpit-head-text-size`): Cockpit Standings with three-letter names and few
+  columns: RACE | LAP on the first line, the time left and the leader's lap on the second, large, the flag's box over
+  both, the Standings no wider than its columns; with every column, one line as before.
 - **The lap on top with three-letter names** (`fix/standings-head-with-codes`): Standings with the codes on and few
   columns (or the narrow view): Cockpit's head bar words full size beside the flag box, Minimal's LAP 10/15 whole.
 - **Three-letter names in Nearby cars** (`feature/nearby-driver-codes`): tick it on the Nearby cars card: codes in

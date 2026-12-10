@@ -484,14 +484,25 @@ def cockpit_head(row, kind, yellow=False, grid=False):
     )
 
 
-HEAD_GAP = '      '  # between the Cockpit head bar's words and its flag's box, with the box's own margins
+HEAD_MORE = (
+    'head'  # Row.band of the Cockpit head bar's second line (split_head): drawn with the head, in its strip
+)
+HEAD_MORE_ROOM = Row(BAND_ROOM, 'small', BAND_INK, band=HEAD_MORE)  # its room in the samples
+HEAD_SPLIT = '  ·  '  # where the head's words go on to its second line: after the lap, before the time left
 
 
-def head_room(head):
-    """The Cockpit head bar's sample (cockpit_head) as wide as what the window draws on it, its words and the flag's
-    box: the box is sized by it (with three-letter names the Standings got narrow, and the words shrank to a speck,
-    reported by the user on 2026-12-10). Only room, never drawn: its text in BAND_INK."""
-    return replace(head, text=f'{head.band_text}{HEAD_GAP}{head.band_label}', across=True)
+def split_head(rows):
+    """The Cockpit Standings' `rows` (list_with_lap) with their head bar on two lines: the kind of event and the lap on
+    the first, beside the flag's box, the time left and the leader's lap on a row of their own under it (HEAD_MORE),
+    the box over both. For a Standings too narrow for its words on one line (the window decides, SectionWindow
+    head_fits): they stay large and the Standings keeps its width (asked for by the user on 2026-12-10; on one line
+    they shrank to a speck with three-letter names). Unchanged where there is nothing to split."""
+    head = rows[0] if rows else None
+    if head is None or not head.band or head.band == HEAD_MORE or HEAD_SPLIT not in head.band_text:
+        return rows
+    first, _split, rest = head.band_text.partition(HEAD_SPLIT)
+    more = Row(BAND_ROOM, head.style, BAND_INK, band=HEAD_MORE, band_text=rest)
+    return [replace(head, band_text=first), more, *rows[1:]]
 
 
 def yellow_rows(rows):
@@ -658,14 +669,15 @@ def laid_out(section, layout):
         return replace(section, samples=samples, layout=layout, background='')
     if layout in LIST_LAYOUTS:
         head = (
-            head_room(
-                cockpit_head(LIST_LAP_SAMPLE, 'HOTLAP', True)
-            )  # its widest: the longest kind, the yellow flag
+            cockpit_head(LIST_LAP_SAMPLE, 'HOTLAP', True)  # only room: the head never widens the Standings
             if layout == COCKPIT_LIST
             else laid_out_rows([LIST_LAP_SAMPLE], layout)[0]
         )
         band = (YELLOW_BAND,) if layout == COCKPIT_LIST else ()  # room for the yellow band at the foot
-        samples = tuple((head, *sample, *band) for sample in samples)
+        # Room for the head bar's second line (split_head) too: the box fitted to the rows (hud.first_rows) is
+        # measured by as many samples as it has rows.
+        more = (HEAD_MORE_ROOM,) if layout == COCKPIT_LIST else ()
+        samples = tuple((head, *more, *sample, *band) for sample in samples)
         return replace(section, samples=samples, layout=layout)
     if layout == BROADCAST_BAR:
         # Room for the running lap and the delta (speed_with_lap); the rev lights in the bar (the window
