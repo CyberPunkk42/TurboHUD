@@ -115,6 +115,7 @@ from turbohud.core.hud import (
     gauge_places,
     gauges_size,
     group_tint_boxes,
+    hand_room,
     has_tint,
     help_lines,
     hud_lines,
@@ -695,6 +696,10 @@ class SectionWindow(QWidget):
         self.extra_width = (
             0  # width added by hand at its left or right edge (Section.extra_width; the app sets it)
         )
+        # Its box's width and height set by hand (Section.set_width, set_height; 0 none): an edge drag sets them,
+        # every fit keeps them (2026-12-10).
+        self.set_width = 0
+        self.set_height = 0
         self._shift = 0.0  # while its content is drawn: how far right of the box's left edge (draw)
         self._content_width = None  # while its content is drawn: its own width, what width() and rect() say
         # A text section's own font family ('' the system's); None: the global one (the app sets it).
@@ -780,6 +785,8 @@ class SectionWindow(QWidget):
             laid_out(self.section, layout),
             extra=self.extra_height,  # the height added by hand (SectionPlace.extra_height)
             extra_width=self.extra_width,  # and the width (SectionPlace.extra_width)
+            set_width=self.set_width,  # the box's size set by hand (SectionPlace.set_width, set_height)
+            set_height=self.set_height,
         )
 
     @property
@@ -1099,25 +1106,31 @@ class SectionWindow(QWidget):
         # The Standings' box fitted to the race's rows (app.fit_standings_rows): sized by those rows.
         laid = fitted_rows(self.laid, getattr(self, 'rows_fit', None))
         if corner:
+            # The text size from the height: the box follows its text again, no size set by hand.
+            self.set_width = self.set_height = 0
+            laid = replace(laid, set_width=0, set_height=0)
             font = font_for_height(laid, height, self.ink)
             if font != self.font:
                 self.font = self.own_font = font
         elif 'top' in edges or 'bottom' in edges:
             # The height over what its content needs, for every section (asked for by the user on 2026-12-09):
-            # kept with its place and by every fit of its box, its content centred in it.
-            content = replace(laid, extra=0)
+            # kept with its place and by every fit of its box, its content centred in it. The height itself is
+            # kept as set (2026-12-10), so a fit to fewer rows does not undo it.
+            content = replace(laid, extra=0, set_height=0)
             needed = text_box(content, (x, y, width, height), self.font, self.measure, self.ink, True, False)[
                 3
             ]
             self.extra_height = max(0, height - needed)
-            laid = replace(content, extra=self.extra_height)
+            self.set_height = max(height, needed)
+            laid = replace(content, set_height=self.set_height)
         else:
             # The width over what its content needs (asked for by the user on 2026-12-09), kept the same way, its
-            # content drawn at its own width in the middle.
-            content = replace(laid, extra_width=0)
+            # content drawn at its own width in the middle; the width itself kept as set (2026-12-10).
+            content = replace(laid, extra_width=0, set_width=0)
             needed = text_box(content, (x, y, width, height), self.font, self.measure, self.ink, False)[2]
             self.extra_width = max(0, width - needed)
-            laid = replace(content, extra_width=self.extra_width)
+            self.set_width = max(width, needed)
+            laid = replace(content, set_width=self.set_width)
         fitted = text_box(
             laid, (x, y, width, height), self.font, self.measure, self.ink, keep_height=not corner
         )
@@ -1184,7 +1197,7 @@ class SectionWindow(QWidget):
             painter.save()  # _draw may move the painter (a piece in the middle of a taller box)
             # Width added by hand: its content at its own width in the middle (width() and rect() say that
             # width meanwhile); the move-mode frame, the tint and a style's panel fill the box (_whole_box).
-            spare = min(self.extra_width, super().width() - 1) if self.text else 0
+            spare = min(self._room()[0], super().width() - 1) if self.text else 0
             if spare > 0:
                 self._shift = spare / 2
                 self._content_width = super().width() - spare
@@ -1225,9 +1238,21 @@ class SectionWindow(QWidget):
         """The height its content is drawn in: a piece drawn as one (hud.drawn_as_one) at its own height, without the
         height added by hand, and moved to the middle (_draw); any other section's content centres itself in the
         whole box."""
-        if self.extra_height and drawn_as_one(self.laid):
-            return max(1, self.height() - self.extra_height)
+        room = self._room()[1]
+        if room and drawn_as_one(self.laid):
+            return max(1, self.height() - room)
         return self.height()
+
+    def _room(self):
+        """(width, height) of its box over what its content needs: the room added by hand (extra_width,
+        extra_height), or with a size set by hand (set_width, set_height) whatever that box has over its content."""
+        width, height = self.extra_width, self.extra_height
+        if (self.set_width or self.set_height) and self.font is not None:
+            laid = self.laid
+            spare = hand_room(laid, super().width(), super().height(), self.font, self.measure, self.ink)
+            width = spare[0] if self.set_width else width
+            height = spare[1] if self.set_height else height
+        return width, height
 
     def _piece_rect(self):
         """The rectangle its content is drawn in (_piece_height), from its top left."""

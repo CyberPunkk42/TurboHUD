@@ -2769,7 +2769,54 @@ class TextResizeTests(unittest.TestCase):
         window._resize_text(('left',), box, -40, 0)
         self.assertEqual(window.geometry().getRect()[0] + window.width(), box[0] + box[2])
 
+    def test_a_size_set_by_hand_is_kept_when_the_content_shrinks(self):
+        # Reported by the user on 2026-12-10: Car status went back to the height of its rows on loading a preset,
+        # not the one set; a height or width set by hand is kept by every fit, for every section.
+        from dataclasses import replace
+
+        from turbohud.core.hud import car_status_section, hand_room, text_box
+
+        window, box = self.window('carstatus')
+        window._resize_text(('bottom',), box, 0, 30)
+        tall = box[3] + 30
+        self.assertEqual((window.height(), window.set_height, window.set_width), (tall, tall, 0))
+        window.section = car_status_section(window.section, ('Health', 'Tires'))  # an event with two rows
+        fitted = text_box(
+            window.laid, tuple(window.placement()), window.font, window.measure, window.ink, True, False
+        )
+        self.assertEqual(fitted[3], tall)  # its height as set, not the two rows'
+        bare = text_box(
+            replace(window.laid, set_height=0, extra=0),
+            box,
+            window.font,
+            window.measure,
+            window.ink,
+            True,
+            False,
+        )
+        self.assertLess(bare[3], tall)  # which are less
+        room = hand_room(window.laid, box[2], tall, window.font, window.measure, window.ink)[1]
+        self.assertEqual(room, tall - bare[3])  # the room its content is centred in
+        window._resize_text(('right',), box, 50, 0)
+        self.assertEqual(window.set_width, box[2] + 50)
+        wider = text_box(window.laid, (0, 0, 10, 10), window.font, window.measure, window.ink, False)
+        self.assertEqual(wider[2], box[2] + 50)  # kept, also by a fit that would make it narrower
+        window._resize_text(('right', 'bottom'), box, 0, 10)  # a corner: the text size, the box follows it
+        self.assertEqual((window.set_width, window.set_height), (0, 0))
+
+    def test_a_size_set_by_hand_never_cuts_the_content(self):
+        from dataclasses import replace
+
+        from turbohud.core.hud import text_box
+
+        window, box = self.window('carstatus')
+        laid = replace(window.laid, set_height=10, set_width=10)
+        self.assertEqual(
+            text_box(laid, box, window.font, window.measure, window.ink, True, False)[2:], box[2:]
+        )
+
     def test_a_typed_size_is_as_a_drag_at_the_right_or_bottom_edge(self):
+
         # Asked for by the user on 2026-12-09: W and H typed on its card; the text size kept, never under the text.
         window, box = self.window()
         wide = window.typed_size(box, box[2] + 80, box[3])

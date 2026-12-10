@@ -64,6 +64,8 @@ def preset_data(places, size, font_size, family=''):
                 **({'extra_height': place.extra_height} if place.extra_height else {}),
                 **({'tint_strength': place.tint_strength} if place.tint_strength is not None else {}),
                 **({'extra_width': place.extra_width} if place.extra_width else {}),
+                **({'set_width': place.set_width} if place.set_width else {}),
+                **({'set_height': place.set_height} if place.set_height else {}),
             }
             for name, place in places.items()
         },
@@ -216,7 +218,17 @@ def fit_layout(places, from_size, to_size, sections, measure, ink):
         share_y = min(max((place.y + place.height / 2) / from_size[1], 0.0), 1.0)
         x = round(min(max(map_x(place.x) + spare_x * share_x, 0), max(to_size[0] - width, 0)))
         y = round(min(max(map_y(place.y) + spare_y * share_y, 0), max(to_size[1] - height, 0)))
-        result[name] = replace(place, x=x, y=y, width=width, height=height, font=font)
+        result[name] = replace(
+            place,
+            x=x,
+            y=y,
+            width=width,
+            height=height,
+            font=font,
+            # The size set by hand scaled with it: the box's, which it was (2026-12-10).
+            set_width=width if place.set_width else 0,
+            set_height=height if place.set_height else 0,
+        )
     return readable_nearby(result, to_size, sections, measure, ink)
 
 

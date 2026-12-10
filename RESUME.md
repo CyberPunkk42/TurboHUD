@@ -115,6 +115,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Sizes set by hand kept** (`fix/kept-hand-size`): drag Car status's bottom edge to the height you want, save
+  preset 1, load preset 2 and 1 again, also in an event without fuel: the height stays. The same for a side edge and
+  for the Standings and Nearby cars with fewer cars; a corner drag lets the box follow its text again.
 - **Broadcasting Style 2** (`feature/broadcast-style-2`): Look > Global style > Broadcasting Style 2 (it starts
   with the clocks alone: place its sections), and per section on the Sections page. Over a bright and a dark
   track: the angular panels with the red rail; the leader banner (and RACE WINNER with the checkered flag), the

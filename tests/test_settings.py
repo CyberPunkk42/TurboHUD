@@ -708,7 +708,39 @@ class RoomTests(unittest.TestCase):
         _size, read = presets.load_file(path)
         self.assertEqual(read['players'].extra_height, 32)
 
+    def test_the_size_set_by_hand_is_kept_in_settings_presets_and_layout_files(self):
+        # Asked for by the user on 2026-12-10: a height or width set by hand kept as it is.
+        from turbohud.core import presets
+
+        path = self.folder / 'settings.json'
+        status = s.SectionPlace(0, 0, 520, 229, set_height=229, set_width=520)
+        s.save_settings(path, s.Settings(sections={'carstatus': status}, presets={1: {'carstatus': status}}))
+        loaded = s.load_settings(path)
+        self.assertEqual(
+            (loaded.sections['carstatus'].set_width, loaded.sections['carstatus'].set_height), (520, 229)
+        )
+        self.assertEqual(loaded.presets[1]['carstatus'].set_height, 229)
+        layout = self.folder / 'layout.json'
+        presets.save_file(layout, {'carstatus': status}, (1920, 1080), 16)
+        self.assertEqual(presets.load_file(layout)[1]['carstatus'].set_height, 229)
+        s.save_settings(path, s.Settings(sections={'carstatus': s.SectionPlace(0, 0, 520, 229)}))
+        data = json.loads(path.read_text(encoding='utf-8'))['sections']['carstatus']
+        self.assertNotIn('set_height', data)  # none is not written
+        self.assertNotIn('set_width', data)
+
+    def test_a_layout_for_another_screen_scales_the_size_set_by_hand(self):
+        from turbohud.core import presets
+
+        places = {
+            'radar': s.SectionPlace(100, 100, 200, 200, set_width=200, set_height=200),
+            'compass': s.SectionPlace(400, 100, 200, 200),
+        }
+        fitted = presets.fit_layout(places, (1920, 1080), (3840, 2160), {}, lambda t, z: 0, lambda t, z: None)
+        self.assertEqual((fitted['radar'].set_width, fitted['radar'].set_height), (400, 400))
+        self.assertEqual((fitted['compass'].set_width, fitted['compass'].set_height), (0, 0))
+
     def test_a_broken_room_is_none(self):
+
         path = self.folder / 'settings.json'
         s.save_settings(path, s.Settings(sections={'players': s.SectionPlace(0, 0, 500, 195)}))
         data = json.loads(path.read_text(encoding='utf-8'))
