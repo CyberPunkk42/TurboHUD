@@ -2220,7 +2220,7 @@ class BroadcastStyle2Tests(unittest.TestCase):
             'carstatus': 'broadcast2-status',
             'laptimes': 'broadcast2-list',
             'leader': 'broadcast2-leader',
-            'fastest': 'broadcast2-banner',
+            'fastest': 'broadcast2-fastest',
             'battle': 'broadcast2-banner',
             'watched': 'broadcast2-banner',
             'speed': 'broadcast2-bar',
@@ -2395,6 +2395,29 @@ class DrawnBroadcastStyle2Tests(unittest.TestCase):
         self.assertGreater(purple.red(), 150)
         self.assertLess(purple.green(), 160)
 
+    def test_the_leader_as_the_concept_its_title_on_a_raised_tab(self):
+        # The user's concept (2026-12-10): NEW RACE LEADER on a red tab above the slab, P1 on white below it.
+        _window, image = self.drawn('leader', size=(400, 50))
+        self.assertEqual(image.pixelColor(6, 2).alpha(), 0)  # above the P1 block: nothing
+        self.assertTrue(any(self.red(image.pixelColor(x, 3)) for x in range(40, 200)))  # the tab, up top
+        p1 = image.pixelColor(4, 40)
+        self.assertGreater(min(p1.red(), p1.green(), p1.blue()), 220)  # P1's white block
+
+    def test_the_fastest_lap_outlined_with_a_stopwatch(self):
+        from turbohud.core.hud import Row
+
+        laid = styles.laid_out_rows([Row('Fastest Lap  -  Ada', 'title')], styles.BROADCAST2_FASTEST)
+        self.assertTrue(laid[0].text.startswith(styles.ICON_ROOM + 'FASTEST LAP'))
+        self.assertEqual(styles.title_of(laid[0]), styles.ICON_ROOM + 'FASTEST LAP')
+        _window, image = self.drawn('fastest', size=(400, 40))
+        top = image.pixelColor(200, 1)
+        self.assertGreater(top.blue(), 180)  # the outline in the fastest lap's purple
+        self.assertGreater(top.red(), 150)
+        inside = image.pixelColor(200, 5)  # above the text
+        self.assertLess(inside.blue(), 120)  # a dark slab, not a purple one
+        room = [image.pixelColor(x, y) for x in range(6, 30) for y in range(8, 32)]
+        self.assertTrue(any(min(c.red(), c.green(), c.blue()) > 220 for c in room))  # the stopwatch, white
+
     def test_the_winner_keeps_the_checkered_flag(self):
         from types import SimpleNamespace
 
@@ -2453,7 +2476,7 @@ class DrawnBroadcastStyle2Tests(unittest.TestCase):
         # Reported by the user on 2026-12-10: WATCHING and FASTEST LAP ran past their block's right end.
         from turbohud.hud.painter import text_advance
 
-        for name, title in (('watched', 'WATCHING'), ('fastest', 'FASTEST LAP')):
+        for name, title in (('watched', 'WATCHING'), ('battle', 'BATTLE FOR P20')):
             window, image = self.drawn(name, size=(500, 40))
             foot = image.height() - 4
             block = image.pixelColor(2, foot)

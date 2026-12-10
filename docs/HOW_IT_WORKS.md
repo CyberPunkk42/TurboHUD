@@ -372,7 +372,8 @@ its slanted panels come from `Style.cut` and `Style.rail` (0 in the other styles
 family with `styles.ITALIC`, which `painter._hud_font` makes italic, so the caches keep it apart), its Standings' row
 strips and white badges from `_paint_strips`, its banners from `painter.slanted_path` (`_paint_leader2`, `_paint_banner2`,
 `styles.broadcast2_banner_rows`, which keeps a battle's middle row as a tail), its lower bar's modules from
-`painter.draw_bar(modules=True)`; its Car status, single gauges and Clock as TV telemetry (`TELEMETRY_LAYOUTS`,
+`painter.draw_bar(modules=True)`; its leader banner with a raised title tab (`_paint_leader2`), its fastest lap
+outlined with a stopwatch (`BROADCAST2_FASTEST`, `_paint_fastest2`); its Car status, single gauges and Clock as TV telemetry (`TELEMETRY_LAYOUTS`,
 `styles.tab_row`, `styles.clock_row`, `_paint_telemetry`: each item on a slanted strip, its name on a tab). Other looks are painted from the rows: the Broadcast list's row lines, own
 row and class strips (`Row.own`, `Row.class_color`, set by the race), and the Cockpit delta bar's three pills,
 which the app gives the Current lap's, My laps' and the lap's rows (`styles.card_rows`, `styles.pill_parts`). The

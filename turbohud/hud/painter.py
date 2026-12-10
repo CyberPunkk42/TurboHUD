@@ -1951,6 +1951,49 @@ def draw_leader_text(painter, box, rows, height, theme, right, badge_ink=None, t
     )
 
 
+def draw_leader2_text(painter, box, rows, theme, slab, tab, name_left, badge_ink, title_ink):
+    """Broadcast 2's leader banner texts, as the user's concept (2026-12-10): P1 in the middle of its block on the
+    slab (`slab`: (top, bottom)), the title in the middle of its raised tab (`tab`: QRectF), the driver's name in
+    capitals from `name_left`, in the middle of the slab's height. P1 no taller than the slab leaves room for."""
+    white = QColor(theme.text_color)
+    top, bottom = slab
+    middle = (top + bottom) / 2
+    badge = min(box.badge_size, max(6, round((bottom - top) * 0.82)))
+    _centred_text(
+        painter, LEADER_BADGE, badge, 0, box.block, middle + cap_height(badge) / 2, badge_ink, CLEAR
+    )
+    title, name = (rows[0].text, rows[1].text) if len(rows) > 1 else ('', rows[0].text if rows else '')
+    if title:
+        baseline = tab.center().y() + cap_height(box.title_size) / 2
+        _centred_text(
+            painter, title.upper(), box.title_size, tab.left(), tab.width(), baseline, title_ink, CLEAR
+        )
+    size = min(box.name_size, max(6, round((bottom - top) * 0.78)))
+    outlined_text(painter, name_left, middle + cap_height(size) / 2, name.upper(), size, white, CLEAR)
+
+
+def draw_stopwatch(painter, centre, diameter, colour):
+    """A stopwatch outline `diameter` across round `centre` (a QPointF) in `colour`: a ring, the crown on top, a
+    hand at one o'clock (Broadcast 2's fastest lap, from the user's concept of 2026-12-10)."""
+    pen = QPen(colour, max(1.2, diameter * 0.11))
+    pen.setCapStyle(Qt.RoundCap)
+    ring = diameter * 0.82
+    centre = QPointF(centre.x(), centre.y() + diameter * 0.08)
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setPen(pen)
+    painter.setBrush(Qt.NoBrush)
+    painter.drawEllipse(centre, ring / 2, ring / 2)
+    top = centre.y() - ring / 2
+    painter.drawLine(QPointF(centre.x(), top), QPointF(centre.x(), top - diameter * 0.1))
+    painter.drawLine(
+        QPointF(centre.x() - diameter * 0.12, top - diameter * 0.14),
+        QPointF(centre.x() + diameter * 0.12, top - diameter * 0.14),
+    )
+    painter.drawLine(centre, QPointF(centre.x() + ring * 0.2, centre.y() - ring * 0.28))
+    painter.restore()
+
+
 PENALTY_DARK = '#111111'  # the PENALTY label on Broadcast's orange block
 
 

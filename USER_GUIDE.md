@@ -910,10 +910,11 @@ the colour choices, which are only here.
     white slanted badge, every strip the same height, your own row on a lighter strip with its position on a badge
     in the **Highlight** colour (yellow at first) and a rail of it at the left, and in a race of several classes the
     class colour as a slanted strip at the left. The banners lean at their right end and have a thin line along their foot: the **Race leader** has P1
-    dark on a white block, then NEW RACE LEADER (or RACE WINNER) in white on a red tab over the driver's name in
-    capitals, and two red slashes at its right end (for the winner the checkered flag there instead); the
-    **Fastest lap** has FASTEST LAP on a purple block and two purple slashes, on a deep purple banner (purple, the
-    fastest lap's colour in every style), then the driver and the time; the **Battle** has BATTLE FOR P2 (the place
+    dark on a white block and a red slash after it, NEW RACE LEADER (or RACE WINNER) in white on a red tab standing
+    above the dark slab, the driver's name big in capitals, a thin red line along the slab's top and foot, and two
+    red slashes at its right end (for the winner the checkered flag there instead); the **Fastest lap** is a dark
+    slab outlined in purple (the fastest lap's colour in every style) with a stopwatch, FASTEST LAP, a slanted line,
+    then the driver and the time in purple; the **Battle** has BATTLE FOR P2 (the place
     being fought for) on a red block and two slashes, then both drivers, with POSSIBLE OVERTAKE after them in its
     colour when the car behind is closing in; the **Watched driver** has WATCHING on a red block, then the place
     and the name. **Car status** is TV telemetry: CAR on the red strip on top,

@@ -174,6 +174,7 @@ from turbohud.core.styles import (
     BROADCAST2,
     BROADCAST2_BANNER,
     BROADCAST2_BAR,
+    BROADCAST2_FASTEST,
     BROADCAST2_LEADER,
     BROADCAST2_LIST,
     BROADCAST2_STATUS,
@@ -184,6 +185,7 @@ from turbohud.core.styles import (
     COCKPIT_RING,
     COLOURED_STYLES,
     HEAD_MORE,
+    ICON_ROOM,
     MINIMAL_LIST,
     MINIMAL_SPEED,
     PALETTE_KEYS,
@@ -229,6 +231,7 @@ from turbohud.hud.painter import (
     draw_gauge,
     draw_hud,
     draw_laps,
+    draw_leader2_text,
     draw_leader_text,
     draw_level,
     draw_penalty,
@@ -237,6 +240,7 @@ from turbohud.hud.painter import (
     draw_sectors,
     draw_speed_row,
     draw_steer,
+    draw_stopwatch,
     draw_tiles,
     load_font_files,
     measures,
@@ -291,6 +295,7 @@ OWN_ROW2_LIGHT = 0.16  # the player's own strip in its Standings: its panel this
 BADGE2_FILL = (255, 255, 255, 240)
 FASTEST_SLAB = (46, 16, 82, 235)
 BANNER2_EDGE = 2.0
+LEADER2_TAB = 0.42  # Broadcast 2's leader: its raised title tab this share of the banner's height
 ITALIC_LEAN = 0.12  # how far an italic letter's top leans past its advance, in text sizes
 
 BADGE_PLAIN = (
@@ -1385,7 +1390,7 @@ class SectionWindow(QWidget):
                     left = self._paint_title_block(painter, rows, scale)  # its text from the slab's start
                 elif section.layout == COCKPIT_BANNER:
                     self._paint_cockpit_banner(painter, rows, scale)
-                elif section.layout == BROADCAST2_BANNER:
+                elif section.layout in (BROADCAST2_BANNER, BROADCAST2_FASTEST):
                     self._paint_banner2(painter, rows, scale)
                 else:
                     self._paint_shade(painter)
@@ -2301,7 +2306,12 @@ class SectionWindow(QWidget):
         time). Measured with its digits as zeros, so it stays put; never left of where it was."""
         row = rows[0] if len(rows) == 1 else None
         title = title_of(row) if row is not None else ''
-        if not title or self.laid.layout not in (COCKPIT_BANNER, BROADCAST_FASTEST, BROADCAST2_BANNER):
+        if not title or self.laid.layout not in (
+            COCKPIT_BANNER,
+            BROADCAST_FASTEST,
+            BROADCAST2_BANNER,
+            BROADCAST2_FASTEST,
+        ):
             return [(rows, left)]
         size = self._lines(rows, scale)[0].size
         head = title + TITLE_GAP
@@ -2367,50 +2377,69 @@ class SectionWindow(QWidget):
         painter.restore()
 
     def _paint_leader2(self, painter, rows, winner, inset):
-        """Broadcast 2's race leader banner (styles.BROADCAST2_LEADER) in Broadcast's box (hud.leader_box), as
-        the concept's "Apex Slash": a near-black slab leaning as a forward slash at its right end, P1 dark on a white
-        block leaning the same way, the title in white on a red tab over the driver's name in capitals, a thin red
-        line along its foot. At its right end, in the room kept for the winner's flag (Section.end), two red slashes;
-        for the winner the checkered flag there instead, inside the slab."""
+        """Broadcast 2's race leader banner (styles.BROADCAST2_LEADER) in Broadcast's box (hud.leader_box), as the
+        user's concept (2026-12-10): a near-black slab under a raised tab, leaning as a forward slash at its right
+        end; P1 dark on a white block at its left, a red slash after it; the title (NEW RACE LEADER, RACE WINNER) in
+        white on a red tab standing above the slab after the block, a thin red line along the slab's top from the
+        tab on and along its foot; the driver's name big in capitals from the left. At its right end, in the room
+        kept for the winner's flag (Section.end), two red slashes; for the winner the checkered flag there instead."""
         style = self.style
         height = self._piece_height()
         sample = leader_box(self.laid.samples[0], 1.0, text_width, self.laid.end)
         scale = height / sample.height if sample.height else 1.0
         box = leader_box(rows, scale, text_width)
         end = self.width()
-        slant = banner_slant(height, Sizes.for_scale(scale).margin)
+        full = banner_slant(height, Sizes.for_scale(scale).margin)
         room = 0.0 if winner else min(end_room(self.laid, height), height * 0.9)
         slab_end = end - room
-        slab = slanted_path(0, 0, slab_end, height, slant)
-        right = (
-            (end - inset) if winner else slab_end - slant
-        )  # the texts in the middle of the room up to here
-        red = QColor(shaded(style.accent))  # the thin line and the slashes: the accent as chosen, neon or not
-        tab = QColor(shaded(readable_fill(style.accent)))  # the title's tab: white reads on it
+        title = rows[0].text if len(rows) > 1 else ''
+        tab_bottom = height * LEADER2_TAB if title else 0.0
+        top = tab_bottom * 0.6  # the slab under the tab's lower part
+        slant = full * (height - top) / height  # every edge at the same angle
+        tab_slant = full * tab_bottom / height
+        red = QColor(shaded(style.accent))  # the lines and the slashes: the accent as chosen, neon or not
+        fill = QColor(shaded(readable_fill(style.accent)))  # the tab: white reads on it
+        thin = max(2.0, height * 0.06)
+        block = box.block + slant / 2
+        slab = slanted_path(0, top, slab_end, height, slant)
         painter.setPen(Qt.NoPen)
         painter.setRenderHint(QPainter.Antialiasing)
         painter.fillPath(slab, QColor(*style.panel[:3], 235))
+        painter.fillPath(slanted_path(0, top, block, height, slant), QColor(*BADGE2_FILL))
+        painter.fillPath(slanted_path(block - slant, top, block + thin, height, slant, slant), red)
+        tab = QRectF()
+        if title:
+            pad = box.title_size * 0.9
+            left = block + thin + pad * 0.3
+            wide = text_width(title.upper(), box.title_size) + 2 * pad
+            tab = QRectF(left, 0, wide, tab_bottom)
+            painter.fillPath(
+                slanted_path(left, 0, left + wide + tab_slant, tab_bottom, tab_slant, tab_slant), fill
+            )
+            line = left + wide + tab_slant - (tab_slant * (top / tab_bottom))  # the tab's right edge at `top`
+            painter.save()
+            painter.setClipPath(slab)
+            painter.fillRect(QRectF(line, top, slab_end, BANNER2_EDGE), red)
+            painter.restore()
         painter.save()
         painter.setClipPath(slab)
-        title = rows[0].text if len(rows) > 1 else ''
-        if title:  # the red tab behind the title, down to halfway to the name's capitals
-            down = (height - box.height) / 2
-            caps = down + box.name_baseline - cap_height(box.name_size)
-            bottom = (down + box.title_baseline + caps) / 2
-            wide = text_width(title.upper(), box.title_size) + 4 * slant
-            middle = box.block + (right - box.block) / 2
-            painter.fillPath(
-                slanted_path(middle - wide / 2, 0, middle + wide / 2, bottom, slant / 2, slant / 2), tab
-            )
-        painter.fillPath(slanted_path(0, 0, box.block + slant / 2, height, slant), QColor(*BADGE2_FILL))
         painter.fillRect(QRectF(0, height - BANNER2_EDGE, slab_end, BANNER2_EDGE), red)
         painter.restore()
         if winner:
             self._paint_checkers(painter, inset, slab)
         else:
-            self._paint_slashes(painter, slab_end + slant * 0.6, height, slant, red)
-        draw_leader_text(
-            painter, box, rows, height, self.theme, right, QColor(*BADGE_INK), QColor(self.theme.text_color)
+            self._paint_slashes(painter, slab_end + slant * 0.6, height, full, red)
+        name_left = block + thin + box.title_size * 0.6
+        draw_leader2_text(
+            painter,
+            box,
+            rows,
+            self.theme,
+            (top, height),
+            tab,
+            name_left,
+            QColor(*BADGE_INK),
+            QColor(self.theme.text_color),
         )
 
     @staticmethod
@@ -2438,6 +2467,9 @@ class SectionWindow(QWidget):
         slab = slanted_path(0, 0, end, height, slant)
         fastest = self.section.name == 'fastest'
         colour = QColor(shaded(FASTEST_ACCENT if fastest else style.accent))
+        if self.laid.layout == BROADCAST2_FASTEST:
+            self._paint_fastest2(painter, row, size, sizes, height, slant, colour)
+            return
         painter.save()
         painter.setRenderHint(QPainter.Antialiasing)
         painter.setPen(Qt.NoPen)
@@ -2454,6 +2486,37 @@ class SectionWindow(QWidget):
             self._paint_slashes(painter, right + gap * 0.1, height, slant, colour, max(2.0, gap * 0.08))
 
         painter.fillRect(QRectF(0, height - BANNER2_EDGE, end, BANNER2_EDGE), colour)
+        painter.restore()
+
+    def _paint_fastest2(self, painter, row, size, sizes, height, slant, colour):
+        """Broadcast 2's fastest lap banner (styles.BROADCAST2_FASTEST), as the user's concept (2026-12-10): a dark
+        slab with its corners cut, outlined in the fastest lap's colour; a stopwatch in the room before FASTEST LAP
+        (styles.ICON_ROOM), a slanted line after the title, then the driver and the time in that colour."""
+        end = self.width()
+        edge = max(1.5, height * 0.045)
+        cut = slant * 0.7
+        outline = angular_path(QRectF(edge / 2, edge / 2, end - edge, height - edge), cut)
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setPen(Qt.NoPen)
+        painter.fillPath(outline, QColor(*self.style.panel[:3], 235))
+        painter.setPen(QPen(colour, edge))
+        painter.setBrush(Qt.NoBrush)
+        painter.drawPath(outline)
+        title = title_of(row) if row is not None else ''
+        if title:
+            white = QColor(self.theme.text_color)
+            room = text_advance(ICON_ROOM, size)
+            middle = height / 2
+            draw_stopwatch(
+                painter, QPointF(sizes.margin + room * 0.4, middle), min(room * 0.8, height * 0.6), white
+            )
+            x = sizes.margin + text_advance(title, size) + text_advance(TITLE_GAP, size) * 0.55  # mid-gap
+            lean = height * 0.18
+            divider = QColor(white)
+            divider.setAlpha(150)
+            painter.setPen(QPen(divider, max(1.2, height * 0.035)))
+            painter.drawLine(QPointF(x + lean, height * 0.2), QPointF(x - lean, height * 0.8))
         painter.restore()
 
     def _paint_winner(self, painter, flag_width):
