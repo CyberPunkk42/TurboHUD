@@ -5,13 +5,14 @@ import dataclasses
 import os
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from turbohud.core import codes, race
+from turbohud.core import codes, hud, race
 
 
 class CandidatesTests(unittest.TestCase):
@@ -117,8 +118,49 @@ class StandingsCodesTests(unittest.TestCase):
         made = race.standings_section(base, codes=True)
         driver_rows = [row for row in made.samples[0] if '. ' in row.text]
         self.assertTrue(driver_rows)
-        self.assertTrue(all(row.text.endswith('. ' + race.CODE_ROOM) for row in driver_rows))
+        self.assertTrue(all(row.text.endswith('. ' + hud.CODE_ROOM) for row in driver_rows))
         self.assertEqual(made.samples[0][0], dataclasses.replace(race.standings_section(base).samples[0][0]))
+
+
+class NearbyCodesTests(unittest.TestCase):
+    """Nearby cars with the same codes (asked for by the user on 2026-12-10)."""
+
+    CODES = types.MappingProxyType({'Lea Sun': 'SUN', 'Anna Kovac': 'KOV'})
+
+    def test_racing_and_watching_each_by_their_code(self):
+        players = [driver('Lea Sun', local=True), driver('Anna Kovac')]
+        racing = race.players_rows(players, players, 70_000, codes=self.CODES)
+        self.assertEqual({row.text.split('. ', 1)[1] for row in racing if row.text}, {'SUN', 'KOV'})
+        others = [driver('Lea Sun'), driver('Anna Kovac')]
+        watching = race.players_rows(others, others, 70_000, watching=True, codes=self.CODES)
+        self.assertEqual([row.text.split('. ', 1)[1] for row in watching], ['SUN', 'KOV'])
+        plain = race.players_rows(players, players, 70_000)
+        self.assertIn('Lea Sun', {row.text.split('. ', 1)[1] for row in plain if row.text})
+
+    def test_race_sections_name_them_only_with_the_option(self):
+        state = race.LapState(
+            clock=70_000,
+            time_limit=0,
+            laps_completed=1,
+            laps_to_finish=5,
+            lap_starts=[0, 60_000],
+            players=(driver('Lea Sun', local=True), driver('Anna Kovac')),
+        )
+        snapshot = race.Snapshot(race.RACING, state, True, 100.0, moved_at=100.0)
+        coded = race.race_sections(snapshot, 100.0, nearby_codes=codes.DriverCodes())
+        self.assertEqual({row.text.split('. ', 1)[1] for row in coded['players'] if row.text}, {'SUN', 'KOV'})
+        self.assertIn('Lea Sun', coded['laptimes'][1].text)  # the Standings keep their own option
+
+    def test_the_box_has_room_for_a_code(self):
+        base = next(s for s in hud.RACE_SECTIONS if s.name == 'players')
+        for short in (False, True):
+            made = hud.players_section(base, short, codes=True)
+            self.assertTrue(all(row.text.endswith('. ' + hud.CODE_ROOM) for row in made.samples[0]))
+            self.assertTrue(
+                all(row.tail == hud.CODE_PIT_ROOM for row in made.samples[0])
+            )  # PIT with both timers
+            self.assertEqual(len(made.samples[0]), len(hud.players_section(base, short).samples[0]))
+        self.assertIs(hud.players_section(base, False), base)
 
 
 class SettingTests(unittest.TestCase):
@@ -126,10 +168,14 @@ class SettingTests(unittest.TestCase):
         from turbohud.core import settings
 
         self.assertFalse(settings.Settings().driver_codes)
+        self.assertFalse(settings.Settings().nearby_codes)
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'settings.json'
             settings.save_settings(path, dataclasses.replace(settings.Settings(), driver_codes=True))
             self.assertTrue(settings.load_settings(path).driver_codes)
+            self.assertFalse(settings.load_settings(path).nearby_codes)
+            settings.save_settings(path, dataclasses.replace(settings.Settings(), nearby_codes=True))
+            self.assertTrue(settings.load_settings(path).nearby_codes)
 
 
 if __name__ == '__main__':

@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Three-letter names in Nearby cars** (`feature/nearby-driver-codes`): tick it on the Nearby cars card: codes in
+  the preview and a race (also spectating), the box narrower, the same code as in the Standings; untick: wider again.
 - **Three-letter names** (`feature/standings-driver-codes`): settings, Standings, tick **Three-letter names in the
   Standings (F1 style)**: codes in move mode's preview and in a race (also watching), the box narrower; add a line
   `ABC  <a driver's name>` to TurboMetrics' driver_codes.txt during a race: that driver shows ABC.

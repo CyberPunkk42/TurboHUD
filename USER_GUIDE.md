@@ -77,6 +77,8 @@ behind the **^** arrow), and in the tray of your desktop's panel on Linux. Its m
   - **Nearby cars: only the leader and the cars next to you**: Nearby cars shows the leader,
     the car ahead, you and the car behind (4 rows). On by default; off, it shows the 3 cars
     ahead and the 3 behind.
+  - **Three-letter names in Nearby cars**: each driver by the same three-letter code as the Standings' option
+    gives (VER, HAM; see Standings below), its box narrower. Off by default.
   - **Other cars on the track map**: every other car as a faint grey dot.
 
   The colour choices (**Colour-blind friendly colours** and **TSU Legacy colours**) are only on the panel's
@@ -1001,6 +1003,8 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
 
 **Nearby cars**
 - **Nearby cars: only the leader and the cars next to you**.
+- **Three-letter names in Nearby cars**: the drivers by their codes, as **Three-letter names in the Standings (F1
+  style)** makes them (your own from TurboMetrics' list first); either can be on without the other.
 
 **My laps**
 - **Sector bars in My laps**.

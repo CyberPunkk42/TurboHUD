@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: Three-letter names in Nearby cars (`feature/nearby-driver-codes`, asked for by the user): an option of
+  its own (`Settings.nearby_codes`, off at first, on the Nearby cars card) naming its drivers by the same codes as
+  the Standings' option (`players_rows(codes=)`, racing and watching; `race_sections(nearby_codes=)`), its box with
+  room for a code only (`hud.players_section(codes=)`, `hud.with_code_room` moved from race) and fitted narrower or
+  wider when it is switched (`refit_nearby`). Checked: tests for the rows, the option apart from the Standings', the
+  room and the setting; the preview rendered; all tests pass. Not seen in a real race.
 - 2026-12-10: Three-letter names in the Standings (`feature/standings-driver-codes`, asked for by the user, as their
   report TurboMetrics names drivers): an option (`Settings.driver_codes`, off at first) naming each driver by an F1
   code. `turbohud/core/codes.py` ports TurboMetrics' `src/codes.rs` (the surname's first three letters, accents
