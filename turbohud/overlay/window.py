@@ -87,6 +87,7 @@ from turbohud.core.hud import (
     GAUGES_STACKED,
     LEADER_GREY,
     MARGIN,
+    OVERTAKE_COLOUR,
     PENALTY_LAYOUTS,
     SPACINGS,
     TIGHT_PAD,
@@ -189,6 +190,7 @@ from turbohud.core.styles import (
     COLOURED_STYLES,
     HEAD_MORE,
     ICON_ROOM,
+    LIVE_BATTLE_STYLES,
     MINIMAL_LIST,
     MINIMAL_SPEED,
     PALETTE_KEYS,
@@ -301,6 +303,10 @@ BADGE2_FILL = (255, 255, 255, 240)
 FASTEST_SLAB = (46, 16, 82, 235)
 BANNER2_EDGE = 2.0
 LEADER2_TAB = 0.42  # Broadcast 2's leader: its raised title tab this share of the banner's height
+BATTLE_PASSED = '#3ddc84'  # a live battle's gap box after the pass: the passer's lead
+BATTLE_CLOSE = '#ff4d5e'  # its gap box this close
+BATTLE_CLOSE_GAP = 0.3  # seconds
+BATTLE_INK = '#111111'  # the gap on its box
 ITALIC_LEAN = 0.12  # how far an italic letter's top leans past its advance, in text sizes
 
 BADGE_PLAIN = (
@@ -1496,7 +1502,9 @@ class SectionWindow(QWidget):
             # as zeros: the gear above the speed, and the speed in its slot, stay put (asked for by the
             # user on 2026-11-13).
             left, centre = 0, True
-        for part, at in self._banner_parts(rows, scale, left, inset):
+        parts = self._banner_parts(rows, scale, left, inset)
+        names = self._live_battle_names(parts)  # drawn below, with the gap in its box
+        for part, at in parts:
             draw_hud(
                 painter,
                 self._lines(part, scale),
@@ -1509,6 +1517,8 @@ class SectionWindow(QWidget):
                 snug=section.snug,
                 rules=section.layout != BROADCAST2_LIST,
             )
+        if names is not None:
+            self._paint_battle_names(painter, scale, inset, *names)
         for bar in (
             row_bars(self._lines(rows, scale), self.width() - inset, scale) if not section.background else ()
         ):
@@ -2292,7 +2302,8 @@ class SectionWindow(QWidget):
         """_paint_shade in a HUD style (turbohud.core.styles)."""
         box = QRectF(self.rect())
         # The fastest lap banner in the fastest lap's purple, as in F1's graphics; the others in the style's.
-        accent = FASTEST_ACCENT if self.section.name == 'fastest' else style.accent
+        passed = self._live_battle() is not None and self.banner.passed  # a live battle after the pass
+        accent = FASTEST_ACCENT if self.section.name == 'fastest' or passed else style.accent
         painter.setPen(Qt.NoPen)
         if style.name in ('broadcast', BROADCAST2):
             painter.setBrush(QColor(*style.panel))
@@ -2385,6 +2396,71 @@ class SectionWindow(QWidget):
             section.layout in (BROADCAST_PENALTY, BROADCAST2_PENALTY),
             angular=section.layout == BROADCAST2_PENALTY,
         )
+
+    def _live_battle(self):
+        """The Battle shown live with its gap (core.battle.Battles.live: Broadcast, Broadcast 2), or None."""
+        battle = self.banner if self.section.name == 'battle' and self.locked else None
+        if (
+            battle is None
+            or getattr(battle, 'gap', None) is None
+            or self.style.name not in LIVE_BATTLE_STYLES
+        ):
+            return None
+        return battle
+
+    def _live_battle_names(self, parts):
+        """For a live battle: the drivers' row taken out of `parts` (its text left empty, its place kept), and
+        (its rows, where it is drawn from, the row) for _paint_battle_names; else None. `parts` changed in place."""
+        if self._live_battle() is None or not parts:
+            return None
+        part, at = parts[-1]
+        row = part[-1]
+        if row.text.count('  ') < 2:
+            return None
+        parts[-1] = ([*part[:-1], replace(row, text='', tail='')], at)
+        return parts[-1][0], at, row
+
+    def _paint_battle_names(self, painter, scale, inset, rows, at, row):
+        """A live battle's drivers with the gap between them on a box (asked for by the user on 2026-12-10, from
+        the mockups): gold, red under BATTLE_CLOSE_GAP, green after the pass (the passer's lead); slanted in
+        Broadcast 2, rounded in Broadcast. From `at` (Broadcast 2, after its title) or in the middle (Broadcast)."""
+        battle = self._live_battle()
+        ahead, gap, behind = row.text.split('  ', 2)  # 'A  0.62  B' (race.battle_banner)
+        line = self._lines(rows, scale)[-1]
+        size = line.size
+        space = text_advance('  ', size)
+        pad = size * 0.3
+        box_width = text_advance(gap, size) + 2 * pad
+        tall = cap_height(size) + size * 0.5
+        lean = tall * 0.3 if self.style.name == BROADCAST2 else 0.0  # its box leans: room after it
+        total = text_advance(ahead, size) + space + box_width + lean + space + text_advance(behind, size)
+        x = at if self.style.name == BROADCAST2 else (self.width() - inset - total) / 2
+        white = QColor(self.theme.text_color)
+        outline = QColor(0, 0, 0, 0)
+        outlined_text(painter, x, line.baseline, ahead, size, white, outline)
+        x += text_advance(ahead, size) + space
+        colour = (
+            BATTLE_PASSED
+            if battle.passed
+            else BATTLE_CLOSE
+            if battle.gap < BATTLE_CLOSE_GAP
+            else OVERTAKE_COLOUR
+        )
+        top = line.baseline - cap_height(size) / 2 - tall / 2
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setPen(Qt.NoPen)
+        if lean:
+            painter.fillPath(
+                slanted_path(x, top, x + box_width + lean, top + tall, lean, lean), QColor(colour)
+            )
+        else:
+            painter.setBrush(QColor(colour))
+            painter.drawRoundedRect(QRectF(x, top, box_width, tall), 3, 3)
+        painter.restore()
+        outlined_text(painter, x + pad, line.baseline, gap, size, QColor(BATTLE_INK), outline)
+        x += box_width + lean + space
+        outlined_text(painter, x, line.baseline, behind, size, white, outline)
 
     def _banner_parts(self, rows, scale, left, inset):
         """[(rows, left)] to draw: the rows from `left` as ever, but a banner with its title in a box (the Cockpit
@@ -2553,7 +2629,8 @@ class SectionWindow(QWidget):
         slant = banner_slant(height, sizes.margin)
         slab = slanted_path(0, 0, end, height, slant)
         fastest = self.section.name == 'fastest'
-        colour = QColor(shaded(FASTEST_ACCENT if fastest else style.accent))
+        passed = self._live_battle() is not None and self.banner.passed  # OVERTAKE FOR P3: in purple too
+        colour = QColor(shaded(FASTEST_ACCENT if fastest or passed else style.accent))
         if self.laid.layout == BROADCAST2_FASTEST:
             self._paint_fastest2(painter, row, size, sizes, height, slant, colour)
             return
@@ -2568,7 +2645,9 @@ class SectionWindow(QWidget):
             # Its foot past the title's last letter, its italic lean too: the block leans away at its top (reported
             # by the user on 2026-12-10: WATCHING and FASTEST LAP ran over the block's right end).
             right = min(end, sizes.margin + text_advance(title, size) + size * ITALIC_LEAN + gap * 0.05)
-            block = colour if fastest else QColor(shaded(readable_fill(style.accent)))  # white reads on it
+            block = (
+                colour if fastest or passed else QColor(shaded(readable_fill(style.accent)))
+            )  # white reads on it
             painter.fillPath(slanted_path(0, 0, right + slant, height, slant), block)
             self._paint_slashes(painter, right + gap * 0.1, height, slant, colour, max(2.0, gap * 0.08))
 

@@ -31,6 +31,11 @@ FIGHT_GAP = 0.6
 GROUP_GAP = 1.0  # seconds: cars each this close behind the one ahead make a group
 GROUP_CARS = 3  # this many in a row or more
 TITLE = 'Battle for P{place}'
+PASSED_TITLE = 'Overtake for P{place}'
+# Live battles (asked for by the user on 2026-12-10, for Broadcast and Broadcast 2): the banner stays while the two
+# fight, with the gap between them; once the car behind passes it says so, and goes when the passer is this many
+# seconds ahead (or, with no pass, when the gap opens past BATTLE_GAP).
+PASS_CLEAR = 0.5
 GROUP = 'Group around {name}'
 
 
@@ -47,10 +52,12 @@ class Battle:
     opacity: float
     winner: bool = False
     group: tuple = ()
+    gap: float | None = None  # a live battle's gap, in seconds, the car ahead first (Battles.live)
+    passed: bool = False  # a live battle after the pass: `ahead` the car that passed, `gap` its lead
 
     @property
     def title(self):
-        return TITLE.format(place=self.place)
+        return (PASSED_TITLE if self.passed else TITLE).format(place=self.place)
 
 
 class Battles:
@@ -71,11 +78,16 @@ class Battles:
         group_gap=GROUP_GAP,
         group_cars=GROUP_CARS,
         fight_gap=FIGHT_GAP,
+        pass_clear=PASS_CLEAR,
     ):
         self.gap, self.close, self.closing, self.over = gap, close, closing, over
         self.hold, self.again, self.shown, self.fade = hold, again, shown, fade
         self.group_gap, self.group_cars = group_gap, group_cars
         self.fight_gap = fight_gap
+        self.pass_clear = pass_clear
+        # Live battles (the app sets it from the Battle section's HUD style: Broadcast and Broadcast 2): a pair's
+        # banner stays as long as its fight, with the gap; else each banner shows `shown` seconds, as ever.
+        self.live = False
         self.reset()
 
     def reset(self):
@@ -85,6 +97,9 @@ class Battles:
         self._since = {}  # key -> race clock since when it is a battle
         self._shown_at = {}  # key -> race clock when its banner last began
         self._banner = None  # (place, names, race clock when it began)
+        self._live = (
+            None  # a live battle shown (_live_update): its two drivers, when it began and ended, its gap
+        )
         self._clock = None
         self.order = ()  # the drivers' names in race order at the last update, those still racing (the auto director's)
         self._found = []  # the battles at the last update, as _battles gives them
@@ -105,6 +120,8 @@ class Battles:
         # Without the cars out of the race or finished: TSU's spectator camera leaves those out of its next and
         # previous car (the user's AI race, 2026-12-06: finished cars could not be reached).
         self.order = tuple(p.name for p in order if p.name not in out and not getattr(p, 'finished', False))
+        if self.live or self._live is not None:
+            return self._live_update(order, clock, out, battles)
         if self._banner is None or clock - self._banner[2] > self.shown:
             self._banner = None
             for place, key, names in battles:  # the highest place first
@@ -119,6 +136,72 @@ class Battles:
                             self._shown_at[('pair', *pair)] = clock
                     break
         return self._showing(clock)
+
+    def _live_update(self, order, clock, out, battles):
+        """update with live battles: a pair's banner from when it has lasted `hold` seconds for as long as the two
+        fight, with the gap between them; after a pass the passer first, until it is `pass_clear` seconds ahead; with
+        no pass, until the gap opens past `gap` (or one of them stops racing, or they are no longer neighbours).
+        It fades in and out over `fade`. A group is told as before, for `shown` seconds."""
+        if self._live is None and (self._banner is None or clock - self._banner[2] > self.shown):
+            self._banner = None
+            for place, key, names in battles:  # the highest place first
+                began = self._shown_at.get(key)
+                if (began is not None and clock - began < self.again) or clock - self._since[key] < self.hold:
+                    continue
+                self._shown_at[key] = clock
+                if key[0] == 'group':
+                    self._banner = (place, names, clock)
+                    for pair in itertools.pairwise(names):
+                        self._shown_at[('pair', *pair)] = clock
+                else:
+                    self._live = {
+                        'names': names,
+                        'front': names,
+                        'began': clock,
+                        'ended': None,
+                        'place': place,
+                        'gap': self.gaps.get(names),
+                        'passed': False,
+                    }
+                break
+        if self._live is None:
+            return self._showing(clock)
+        return self._live_state(order, clock, out)
+
+    def _live_state(self, order, clock, out):
+        live = self._live
+        first, second = live['names']
+        if live['ended'] is None:
+            index = {player.name: at for at, player in enumerate(order)}
+            i, j = index.get(first), index.get(second)
+            neighbours = (
+                i is not None
+                and j is not None
+                and abs(i - j) == 1
+                and self._racing(order[i], out)
+                and self._racing(order[j], out)
+            )
+            if not neighbours:
+                live['ended'] = clock
+            else:
+                front = (first, second) if i < j else (second, first)
+                live['front'], live['passed'], live['place'] = front, front[0] == second, min(i, j) + 1
+                gap = self.gaps.get(front)
+                if gap is not None:
+                    live['gap'] = gap
+                    cleared = gap >= self.pass_clear if live['passed'] else gap > self.gap
+                    if cleared:  # the passer clear ahead, or no pass and the gap opened
+                        live['ended'] = clock
+            if live['ended'] is not None:  # the same two not again for a while, whichever is ahead
+                self._shown_at[('pair', first, second)] = self._shown_at[('pair', second, first)] = clock
+        opacity = min(1.0, (clock - live['began']) / self.fade) if self.fade > 0 else 1.0
+        if live['ended'] is not None:
+            opacity = min(opacity, 1.0 - (clock - live['ended']) / self.fade) if self.fade > 0 else 0.0
+            if opacity <= 0:
+                self._live = None
+                return None
+        ahead, behind = live['front']
+        return Battle(live['place'], ahead, behind, max(0.0, opacity), gap=live['gap'], passed=live['passed'])
 
     def held(self):
         """[(place fought for, the drivers' names)] of every battle now that has lasted `hold` seconds, the

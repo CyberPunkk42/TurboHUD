@@ -69,6 +69,50 @@ def first_shown(seen):
     return next(((clock, b) for clock, b in seen if b is not None), (None, None))
 
 
+class LiveBattlesTest(unittest.TestCase):
+    """Live battles (asked for by the user on 2026-12-10, for Broadcast and Broadcast 2): the banner stays while
+    the two fight, with the gap; after a pass it says so and goes once the passer is PASS_CLEAR seconds ahead."""
+
+    def live(self):
+        battles = Battles()
+        battles.live = True
+        return battles
+
+    def test_it_stays_while_they_fight_with_the_gap(self):
+        battles = self.live()
+        seen = run(battles, [A, B], lambda clock: gaps(AB=0.3), 30.0)
+        shown = [b for _clock, b in seen if b is not None]
+        self.assertTrue(shown)
+        self.assertEqual(seen[-1][1].opacity, 1.0)  # 30 s on: still up, unlike the 6 s banner
+        self.assertEqual(
+            (seen[-1][1].gap, seen[-1][1].passed, seen[-1][1].title), (0.3, False, 'Battle for P1')
+        )
+
+    def test_it_goes_when_the_gap_opens_past_a_second(self):
+        battles = self.live()
+        seen = run(battles, [A, B], lambda clock: gaps(AB=0.3 if clock < 10 else 1.5), 15.0)
+        self.assertIsNotNone(dict(seen)[9.5])
+        self.assertIsNone(dict(seen)[15.0])  # faded out a second after it opened
+
+    def test_after_the_pass_the_passer_first_until_half_a_second_ahead(self):
+        battles = self.live()
+        run(battles, [A, B], lambda clock: gaps(AB=0.3), 10.0)
+        after = run(battles, [B, A], lambda clock: gaps(BA=0.2 if clock < 14 else 0.6), 18.0, start=10.5)
+        passed = dict(after)[12.0]
+        self.assertEqual((passed.ahead, passed.behind, passed.passed), ('Bravo', 'Alpha', True))
+        self.assertEqual(passed.title, 'Overtake for P1')
+        self.assertEqual(passed.gap, 0.2)
+        self.assertIsNone(dict(after)[18.0])  # Bravo 0.6 s clear: gone
+        self.assertIsNone(
+            run(battles, [B, A], lambda clock: gaps(BA=0.3), 30.0, start=18.5)[-1][1]
+        )  # not again soon
+
+    def test_off_the_old_banner_as_ever(self):
+        seen = run(Battles(), [A, B], lambda clock: gaps(AB=0.3), 30.0)
+        self.assertIsNone(seen[-1][1])  # 6 s and gone
+        self.assertTrue(all(b is None or b.gap is None for _clock, b in seen))
+
+
 class BattlesTest(unittest.TestCase):
     def test_its_order_for_the_auto_director_leaves_out_finished_and_retired_cars(self):
         # TSU's spectator camera skips finished cars (the user's AI race, 2026-12-06).
@@ -456,6 +500,57 @@ class BattleDrawingTest(unittest.TestCase):
                     if image.pixelColor(x, y).red() > 200 and image.pixelColor(x, y).blue() < 80
                 ]
                 self.assertFalse(gold)
+
+
+class LiveBattleDrawingTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        BattleDrawingTest.setUpClass()
+
+    def drawn(self, style, battle_now):
+        from turbohud.core.hud import BANNER_TEXT, RACE_SECTIONS, Row, text_box
+        from turbohud.core.race import battle_gap
+        from turbohud.core.settings import Theme
+        from turbohud.hud.painter import text_ink, text_width
+        from turbohud.overlay.window import SectionWindow
+
+        class Native:
+            def raise_window(self, window):
+                return 'test'
+
+        section = next(s for s in RACE_SECTIONS if s.name == 'battle')
+        window = SectionWindow(Native(), Theme(), section)
+        self.addCleanup(window.close)
+        window.hud_style = style
+        window.font = 20
+        box = text_box(window.laid, (0, 0, 10, 10), 20, text_width, text_ink)
+        window.resize(box[2], box[3])
+        window.set_locked(True)
+        between = 'vs' if battle_now.gap is None else battle_gap(battle_now)
+        rows = [
+            Row(battle_now.title, 'title', BANNER_TEXT, centred=True),
+            Row(f'{battle_now.ahead}  {between}  {battle_now.behind}', 'title', BANNER_TEXT, centred=True),
+        ]
+        window.show_content(rows, banner=battle_now)
+        return window.grab().toImage()
+
+    @staticmethod
+    def count(image, test):
+        return sum(
+            1 for x in range(image.width()) for y in range(image.height()) if test(image.pixelColor(x, y))
+        )
+
+    def test_the_gap_on_its_box_in_the_broadcast_styles_only(self):
+        from turbohud.core.battle import Battle
+
+        gold = lambda c: c.red() > 230 and 170 < c.green() < 215 and c.blue() < 60
+        green = lambda c: c.red() < 100 and c.green() > 190 and c.blue() < 150
+        fighting = Battle(3, 'Ada', 'Bea', 1.0, gap=0.62)
+        passed = Battle(3, 'Bea', 'Ada', 1.0, gap=0.21, passed=True)
+        for style in ('broadcast', 'broadcast2'):
+            self.assertGreater(self.count(self.drawn(style, fighting), gold), 30, style)
+            self.assertGreater(self.count(self.drawn(style, passed), green), 30, style)
+        self.assertEqual(self.count(self.drawn('classic', Battle(3, 'Ada', 'Bea', 1.0)), gold), 0)
 
 
 if __name__ == '__main__':

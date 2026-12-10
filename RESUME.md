@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Live battles** (`feature/battle-live`): watch a replay in Broadcast or Broadcast 2: the Battle banner with the
+  live gap, the overtake, and it fading once the passer is 0.5 s ahead.
 - **Class rows and the Lines % box** (`fix/class-rows-and-lines-box`): a multi-class race's Standings in Broadcast 2
   (each class's P1 whole, its line between the strips); the Lines % box at 225.
 - **Everything shown** (`fix/sections-show-everything`): Vehicle status (was Car status) at the size you set, with

@@ -868,6 +868,7 @@ def run(args, folder):
         COCKPIT_LIST,
         COCKPIT_RING,
         LIST_LAYOUTS,
+        LIVE_BATTLE_STYLES,
         MINIMAL_SPEED,
         STYLES,
         card_height,
@@ -1111,6 +1112,7 @@ def run(args, folder):
                 fastest_laps.reset()
             battle = windows.get('battle')
             watching_battles = battle is not None and battle.wanted
+            battles.live = battle is not None and battle.style.name in LIVE_BATTLE_STYLES
             if not watching_battles and not settings.auto_director:
                 battles.reset()
             watched = windows.get('watched')
