@@ -115,6 +115,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Cockpit's YELLOW FLAG box for one car** (`fix/cockpit-yellow-one-car`): in Cockpit, a yellow flag for a single
+  car: the YELLOW FLAG box shows at once with the name (before, only once a second car joined); hotlapping alone,
+  the Cockpit Standings' head bar shows too.
 - **My laps hidden before a race in Cockpit** (`fix/my-laps-before-race`): locked, TSU in a lobby or before the
   race: no My laps card; once a lap runs it shows.
 - **Starting presets per screen size** (`feature/starting-presets-per-size`): a first start (no settings) at

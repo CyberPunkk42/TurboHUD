@@ -6,6 +6,15 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: Cockpit's YELLOW FLAG box shows for a single car (`fix/cockpit-yellow-one-car`, reported by the
+  user: the names showed, the flag's box only some seconds later). The Cockpit bands (the head bar with its flag box,
+  the yellow band) were drawn with the Standings' badges, which wait for three rows; a yellow flag for one car is
+  two (its heading and the car), so the box came only once a second car was listed. Now drawn with any number of
+  rows; the badges and own row still from three. The same held back the Cockpit Standings' head bar with one
+  driver (hotlapping alone). Checked: a test drawing the Cockpit yellow flag for one car (it failed before the
+  fix); the tests this change reaches. Not yet seen in a race. Also test_painter's compass tests now give Qt the
+  Windows font folder as the others do: with the new test the runner's part 3 started with them, and without fonts
+  the next class's glyphs crashed the process.
 - 2026-12-10: The Mac tester's stutter off the backlog (`docs/drop-tester-stutter`, the user): item 0 and its
   mention in item 14 removed; what his logs showed stays in `experiments/README.md`, "The tester's stutter".
 - 2026-12-10: Tried by hand and seen working by the user (`docs/tried-by-hand`), so out of RESUME.md's To try

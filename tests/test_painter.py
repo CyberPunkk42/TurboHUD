@@ -1154,6 +1154,43 @@ class YellowFlagLookTests(unittest.TestCase):
         self.assertAlmostEqual((min(heading) + max(heading)) / 2, image.width() / 2, delta=6)
         self.assertLess(min(driver), image.width() / 6)  # the driver's line starts on the left
 
+    def test_cockpit_shows_its_yellow_flag_box_for_a_single_car(self):
+        # Reported by the user on 2026-12-10: in Cockpit the names showed without the YELLOW FLAG box until a
+        # second car joined (a heading and one car are two rows; the box was drawn only from three).
+        from turbohud.core import race, styles
+        from turbohud.core.hud import RACE_SECTIONS
+        from turbohud.core.settings import Theme
+        from turbohud.overlay.window import SectionWindow
+
+        class Native:
+            def raise_window(self, window):
+                return 'test'
+
+        section = next(s for s in RACE_SECTIONS if s.name == 'yellowflag')
+        window = SectionWindow(Native(), Theme(), section)
+        self.addCleanup(window.close)
+        window.hud_style = 'cockpit'
+        window.resize(*window.base)
+        window.set_locked(True)
+        box = styles.FLAG_BOXES['yellow'][1]
+        target = (int(box[1:3], 16), int(box[3:5], 16), int(box[5:7], 16))
+
+        def box_pixels(names):
+            window.show_content(
+                race.yellow_rows(tuple(race.Incident(n, 'stopped', 0) for n in names), self._state())
+            )
+            image = window.grab().toImage()
+            return sum(
+                1
+                for x in range(image.width())
+                for y in range(image.height())
+                if image.pixelColor(x, y).getRgb()[:3] == target
+            )
+
+        one, two = box_pixels(['Someone']), box_pixels(['Someone', 'Somebody else'])
+        self.assertGreater(one, 100)  # the YELLOW FLAG box with one car
+        self.assertGreater(one, two // 2)  # about as large as with two
+
     def _state(self):
         from turbohud.core import race
 
@@ -2969,6 +3006,12 @@ class CompassDrawingTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+        # Offscreen finds no fonts on Windows without this: a part of the tests starting here crashed in the
+        # glyphs of ComposedTextTests (2026-12-10).
+        if sys.platform == 'win32':
+            os.environ.setdefault(
+                'QT_QPA_FONTDIR', os.path.join(os.environ.get('WINDIR', r'C:\Windows'), 'Fonts')
+            )
         from PySide6.QtWidgets import QApplication
 
         cls.app = QApplication.instance() or QApplication([])
