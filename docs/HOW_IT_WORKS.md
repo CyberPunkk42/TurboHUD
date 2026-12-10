@@ -442,12 +442,17 @@ layouts per screen size are there too, as `<width>x<height> (TurboHUD default).j
 Windows and Linux downloads, and written again from the ones inside the app at each start where
 missing or older. A first start takes the one for the main screen; they never replace sections
 already placed, nor a layout file of the player's own. A first start also takes the starting presets
-(`assets/presets/starting/presets.json`: the user's five, with names and Load by itself choices),
-fitted to the screen (`app.with_starting_presets`), where the player has none. Both are made with
-`tools/make_layouts.py LAYOUT.json --settings SETTINGS.json --designed SIZE.json ...` from a layout
-the user exported, their settings and the layouts they designed for other sizes (shipped as they
-are); a size without one is fitted, keeping Nearby cars' text at least the Standings'
-(`presets.readable_nearby`).
+(`assets/presets/starting/<width>x<height>.json`, one for each shipped size: the user's five, with
+names, Load by itself choices, HUD styles and fonts) for the screen, else the nearest size's fitted to
+it and moved apart where fitting made sections overlap (`presets.spread_out`;
+`app.with_starting_presets`), where the player has none. Both are made with
+`tools/make_layouts.py LAYOUT.json --settings SETTINGS.json --designed SIZE.json ... [--pictures DIR]`
+from a layout the user exported, their settings and the layouts they designed for other sizes (shipped
+as they are); a size without one is fitted, keeping Nearby cars' text at least the Standings'
+(`presets.readable_nearby`). The starting presets for the other sizes are also checked in TurboHUD
+itself: the tool runs it in move mode on an off-screen screen of each size, as a new player has it,
+reads the boxes it gives the sections (in a HUD style, with the default options, they are not those a
+fit works out) and moves apart those that overlap, until none does.
 
 As an event begins, the preset for its kind (`race.event_mode`: race, hotlapping, recording, spectating,
 special) loads, once a kind changes (`race.EventModes`): the player's Load by itself choice, or the one they
@@ -769,7 +774,7 @@ turbohud/
     linux.py            Linux: Hyprland or XWayland; shortcuts on Hyprland only
     hyprland.py         asks Hyprland to float, place and pin TurboHUD's own windows, binds its keys
 assets/                 the icon; presets/ (the shipped layouts per screen size, and in
-                        starting/ the five starting presets); preview/ (move mode's made-up
+                        starting/ the five starting presets per size); preview/ (move mode's made-up
                         race); resources/ (the winner banner's picture); fonts/ (free fonts
                         for every player, OFL or Apache 2.0, with their licences and read-me)
 experiments/            the probes and measurements that settled the design

@@ -6,6 +6,15 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: Starting presets for every shipped screen size (`feature/starting-presets-per-size`, asked for by
+  the user for other players): the owner's current five presets, with their HUD styles and fonts now, in
+  `assets/presets/starting/<width>x<height>.json` for each size; a first start takes its size's, else the nearest's
+  fitted and moved apart (`presets.starting_for`, `presets.spread_out`). `tools/make_layouts.py --starting-only`
+  makes them, checking each in TurboHUD itself: move mode on an off-screen screen of that size as a new player has
+  it, the sections moved apart where the app's boxes overlap and did not in the preset as made (fitted alone,
+  10 to 14 overlaps a preset at 1920x1080). Checked: 16 of 25 come out with none, the other 9 with one pair whose
+  edges touch (Lap and Yellow flag, Battle and Car status or Watched); the pictures of all 25 looked at; tests for
+  spread_out, the files, the nearest size, the styles and fonts; all tests pass. Not tried as a real first start.
 - 2026-12-10: The Cockpit Standings' head bar on two lines where it is narrow (`fix/cockpit-head-text-size`,
   asked for by the user: its words were too small, and they wanted the Standings' width kept). The head no longer
   widens the Standings (`styles.head_room` gone); where its words do not fit beside the flag's box at the text size

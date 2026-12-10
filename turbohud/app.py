@@ -336,23 +336,26 @@ def start_layout(settings, screen, layout, measure, ink, folder, shipped=None):
 
 
 def with_starting_presets(settings, screen, layout, measure, ink, folder=None):
-    """The settings with TurboHUD's starting presets (presets.STARTING_FILE in `folder`,
-    assets/presets) fitted to `screen` (x, y, width, height), with their names and Load by itself
-    choices, where the player has no preset yet (asked for by the user on 2026-11-20). Each text
-    size is kept as the preset has it. Unchanged without the file."""
+    """The settings with TurboHUD's starting presets (presets.starting_for in `folder`, assets/presets)
+    for `screen` (x, y, width, height), with their names, Load by itself choices, HUD styles and fonts,
+    where the player has no preset yet (asked for by the user on 2026-11-20). Those made for the screen's
+    size as they are, else the nearest size's fitted to it and their sections moved apart where fitting
+    made them overlap (presets.spread_out). Unchanged without a file."""
     from turbohud.core import presets
 
     if settings.presets:
         return settings
-    found = presets.read_starting(Path(folder or asset_path('presets')) / presets.STARTING_FILE)
+    found = presets.starting_for(screen[2:], folder or asset_path('presets'))
     if found is None:
         return settings
-    size, kept, names, auto = found
+    size, kept, names, auto, styles, fonts = found
     sections = {section.name: section for section in layout}
     fitted = {}
     for number, places in kept.items():
         if tuple(size) != tuple(screen[2:]):
+            made = places
             places = presets.fit_layout(places, size, screen[2:], sections, measure, ink)
+            places = presets.spread_out(places, made, screen[2:])
         places = presets.absolute(presets.on_screen(places, screen[2:]), screen)
         fitted[number] = presets.kept_sections(places, sections)
     log.info('first start: presets %s, made for %dx%d', ', '.join(map(str, sorted(fitted))), *size)
@@ -361,6 +364,8 @@ def with_starting_presets(settings, screen, layout, measure, ink, folder=None):
         presets=fitted,
         preset_names={**names, **settings.preset_names},
         auto_presets=settings.auto_presets or auto,
+        preset_styles={**styles, **settings.preset_styles},
+        preset_fonts={**fonts, **settings.preset_fonts},
     )
 
 

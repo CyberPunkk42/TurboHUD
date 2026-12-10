@@ -773,9 +773,11 @@ like `2560x1440 (TurboHUD default).json`.
 
 - **First start.** When your main screen has one of those sizes, TurboHUD lays out the HUD as
   that layout has it; for another size it takes the nearest one, fitted to your screen. It also
-  fills the five presets with ready-made ones, fitted to your screen: **1 Recording**,
-  **2 Spectator/RD**, **3 Practice/Hotlapping**, **4 Race** and **5 Special Event**, each with
-  its own Standings columns, and chooses them under **Load by itself** for those kinds of event
+  fills the five presets with ready-made ones: **1 Recording**, **2 Spectator/RD**,
+  **3 Practice/Hotlapping**, **4 Race** and **5 Special Event**, each with its own Standings
+  columns, HUD style and font. They are made for each of the sizes above, with no sections on top of
+  each other; for another size the nearest are fitted to your screen, sections that would overlap
+  moved apart. TurboHUD chooses them under **Load by itself** for those kinds of event
   (Race also being the layout TurboHUD starts in). Save over any of them, rename them or set
   **Load by itself** to **Off**: presets and choices of your own are never replaced.
 - **Your own layout always wins.** Once you have placed sections, TurboHUD's layouts never

@@ -21,6 +21,7 @@ import shutil
 import sys
 from dataclasses import replace
 from pathlib import Path
+from typing import NamedTuple
 
 from turbohud.core.hud import FONT_SIZES, is_text_section, text_box
 from turbohud.core.settings import SectionPlace, _font, _sections, _spacing, font_family_value
@@ -219,6 +220,70 @@ def fit_layout(places, from_size, to_size, sections, measure, ink):
     return readable_nearby(result, to_size, sections, measure, ink)
 
 
+SPREAD_GAP = 8  # pixels kept between two sections spread_out moved apart
+SPREAD_TRIES = 200  # moves spread_out makes at most
+
+
+def spread_out(places, source, size, gap=SPREAD_GAP):
+    """`places` {name: SectionPlace} on a screen of `size` with the shown sections that overlap, where in `source`
+    (the same layout as made, {name: SectionPlace}, on any screen) they did not, moved apart (asked for by the user on
+    2026-12-10: their 5120x1440 presets fitted to 16:9 screens had ten sections or more on top of each other, as each
+    section's box is as large as its content needs once shown). For each such pair one of the two moves, `gap` clear
+    of the other and on the screen, in whichever of the four ways makes the fewest new overlaps, then keeps the order
+    they had in `source` (the one that was right of the other going right), then moves least; a group moves as one.
+    Sizes are kept; what cannot be parted stays."""
+    boxes = {n: (p.x, p.y, p.width, p.height) for n, p in places.items() if p.visible}
+    made = {n: (p.x, p.y, p.width, p.height) for n, p in source.items() if n in boxes}
+    allowed = _overlaps(made) | {
+        (a, b) for a in boxes for b in boxes if a < b and (a not in made or b not in made)
+    }
+    groups = {n: places[n].group for n in boxes}
+
+    def unit(name):
+        return [n for n in boxes if n == name or (groups[name] and groups[n] == groups[name])]
+
+    def after(a, b, axis):  # whether `b` lay wholly after `a` on `axis` (0: x, 1: y) in `source`
+        return made[b][axis] >= made[a][axis] + made[a][axis + 2]
+
+    def clashes(moved):
+        return _overlaps(moved) - allowed
+
+    for _try in range(SPREAD_TRIES):
+        now = clashes(boxes)
+        if not now:
+            break
+        a, b = min(now)
+        moves = []
+        for mover, other in ((a, b), (b, a)):
+            names = unit(mover)
+            for axis in (0, 1):
+                for way in (1, -1):
+                    if way > 0:  # past the other's far edge
+                        shift = boxes[other][axis] + boxes[other][axis + 2] + gap - boxes[mover][axis]
+                    else:  # before its near edge
+                        shift = boxes[other][axis] - gap - boxes[mover][axis] - boxes[mover][axis + 2]
+                    moved = dict(boxes)
+                    for n in names:
+                        box = list(boxes[n])
+                        box[axis] += shift
+                        moved[n] = tuple(box)
+                    if any(
+                        moved[n][axis] < 0 or moved[n][axis] + moved[n][axis + 2] > size[axis] for n in names
+                    ):
+                        continue
+                    if way > 0:
+                        kept = after(other, mover, axis)
+                    else:
+                        kept = after(mover, other, axis)
+                    moves.append((len(clashes(moved)), not kept, abs(shift), moved))
+        best = min(moves, key=lambda move: move[:3]) if moves else None
+        if best is None or best[0] >= len(now):
+            allowed.add((a, b))  # no move parts them without as many overlaps elsewhere: left as they are
+            continue
+        boxes = best[3]
+    return {n: replace(p, x=boxes[n][0], y=boxes[n][1]) if n in boxes else p for n, p in places.items()}
+
+
 def readable_nearby(places, size, sections, measure, ink):
     """`places` with Nearby cars' text at least as large as the Standings' (a player found it too
     small at 1920x1080 on 2026-11-15; kept for every fitted layout on 2026-11-20, as the user's own
@@ -265,31 +330,61 @@ def nearest(size, available):
 
 
 # The starting presets (asked for by the user on 2026-11-20): the user's presets 1 to 5, with their
-# names and Load by itself choices, made for one screen (tools/make_layouts.py); a first start fits
-# them to the player's screen (app.with_starting_presets). In a folder of their own, so `shipped`
-# does not take the file for a layout.
+# names, Load by itself choices, HUD styles and fonts, one file for each screen size TurboHUD ships
+# (asked for by the user on 2026-12-10: fitted and checked in the app for each, tools/make_layouts.py);
+# a first start takes the one for the player's screen, else the nearest fitted to it
+# (app.with_starting_presets). In a folder of their own, so `shipped` does not take them for layouts.
 STARTING_FOLDER = 'starting'
-STARTING_FILE = f'{STARTING_FOLDER}/presets.json'
 
 
-def starting_data(kept, size, font_size, names, auto_presets):
+class Starting(NamedTuple):
+    """A starting presets file as read_starting reads it."""
+
+    size: tuple  # the screen it was made for
+    kept: dict  # {number: {name: SectionPlace}}
+    names: dict  # {number: name}
+    auto: dict  # {event mode: number}
+    styles: dict  # {number: HUD style}
+    fonts: dict  # {number: font family}
+
+
+def starting_data(kept, size, font_size, names, auto_presets, styles=None, fonts=None):
     """The starting presets file's data: `kept` {number: {name: SectionPlace}} on a screen of
     `size` from its top left, each as a layout file has it (preset_data), with the presets' `names`
-    {number: name} and `auto_presets` {event mode: number}."""
+    {number: name}, `auto_presets` {event mode: number}, HUD `styles` and font families `fonts`
+    {number: ...}."""
     return {
         'format': FORMAT,
         'screen': list(size),
         'presets': {str(n): preset_data(kept[n], size, font_size)['sections'] for n in sorted(kept)},
         'names': {str(n): name for n, name in sorted(names.items()) if n in kept},
         'auto_presets': {mode: n for mode, n in auto_presets.items() if n in kept},
+        'styles': {str(n): style for n, style in sorted((styles or {}).items()) if n in kept},
+        'fonts': {str(n): family for n, family in sorted((fonts or {}).items()) if n in kept},
     }
 
 
+def starting_name(size):
+    """A starting presets file's name in STARTING_FOLDER: '1920x1080.json'."""
+    return f'{size[0]}x{size[1]}.json'
+
+
+def starting_for(size, folder):
+    """The starting presets (Starting) in `folder`'s STARTING_FOLDER to fit to a screen of `size`: the file
+    made for it, else the one made for the nearest size (nearest); None without any."""
+    found = {}
+    for path in sorted((Path(folder) / STARTING_FOLDER).glob('*.json')):
+        starting = read_starting(path)
+        if starting is not None:
+            found[tuple(starting.size)] = starting
+    source = nearest(size, list(found))
+    return found[source] if source is not None else None
+
+
 def read_starting(path):
-    """(screen size, {number: {name: SectionPlace}}, {number: name}, {mode: number}) from the starting
-    presets file at `path` (starting_data); None where it is missing or broken. The names and choices
-    are read as the settings file reads them."""
-    from turbohud.core.settings import _auto_presets, _preset_names
+    """The starting presets (Starting) from the file at `path` (starting_data); None where it is missing
+    or broken. The names, choices, styles and fonts are read as the settings file reads them."""
+    from turbohud.core.settings import _auto_presets, _preset_fonts, _preset_names, _preset_styles
 
     try:
         data = json.loads(Path(path).read_text(encoding='utf-8'))
@@ -310,7 +405,9 @@ def read_starting(path):
         return None
     auto = {mode: n for mode, n in _auto_presets(data.get('auto_presets')).items() if n in kept}
     names = {n: name for n, name in _preset_names(data.get('names')).items() if n in kept}
-    return size, kept, names, auto
+    styles = {n: style for n, style in _preset_styles(data.get('styles')).items() if n in kept}
+    fonts = {n: family for n, family in _preset_fonts(data.get('fonts')).items() if n in kept}
+    return Starting(tuple(size), kept, names, auto, styles, fonts)
 
 
 def shipped(folder):
@@ -611,4 +708,5 @@ __all__ = [
     'relative',
     'save_file',
     'shipped',
+    'spread_out',
 ]
