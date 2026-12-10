@@ -321,7 +321,7 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   kept. Checked with the real window on Windows: 660 px shown, moved and opened again.
 
 - 2026-12-08: Neon colour themes for the move-mode panel (`feature/menu-themes`, after `feature/one-window`, asked for
-  by the user from the mockup: neon, cyberpunk colours, the one picked remembered). A **Theme** page offers 12, each a
+  by the user from the mockup: neon, futuristic colours, the one picked remembered). A **Theme** page offers 12, each a
   main colour and an accent (`core/menu_themes.py`): Ice (the default), Deep blue, Synthwave, Violet gold, Neon city,
   Acid, Toxic, Circuit, Redline, Afterburner, Blaze, Hot pink. One style sheet from the theme's palette dresses the
   whole window over a near-black ground with a glowing edge: page list, buttons, Lock filled in the main colour,
