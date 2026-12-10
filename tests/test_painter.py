@@ -1233,6 +1233,25 @@ class MovePanelPresetTests(unittest.TestCase):
         self.addCleanup(panel.close)
         return panel
 
+    def test_the_lines_box_shows_its_numbers_whole(self):
+        # Reported by the user on 2026-12-10: 225 was cut off in the Lines % box.
+        from PySide6.QtWidgets import QStyle, QStyleOptionSpinBox
+
+        panel = self.panel()
+        panel.show()
+        box = panel.spacings['laptimes']
+        for value in (225, 300, 100):
+            box.setValue(value)
+            box.resize(box.sizeHint())
+            option = QStyleOptionSpinBox()
+            box.initStyleOption(option)
+            field = box.style().subControlRect(QStyle.CC_SpinBox, option, QStyle.SC_SpinBoxEditField, box)
+            metrics = box.fontMetrics()
+            # Room past the text for the panel's style sheet padding, which the style's field does not count: a
+            # box of the text's width plus 4 drew "22" and half a "5".
+            room = metrics.horizontalAdvance(str(value)) + max(6, metrics.averageCharWidth())
+            self.assertGreaterEqual(field.width(), room, value)
+
     def test_the_style_colours_on_the_look_page(self):
         # Asked for by the user on 2026-12-10: a palette or swatches for each HUD style's colours.
         panel = self.panel()

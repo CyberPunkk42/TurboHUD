@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Class rows and the Lines % box** (`fix/class-rows-and-lines-box`): a multi-class race's Standings in Broadcast 2
+  (each class's P1 whole, its line between the strips); the Lines % box at 225.
 - **Everything shown** (`fix/sections-show-everything`): Vehicle status (was Car status) at the size you set, with
   two and four items, its last bar there; Draft with two cars drafting; the Standings in a short box.
 - **Broadcast 2 banners** (`feature/broadcast2-banners`, on top of `fix/broadcast2-details`): the Race leader with

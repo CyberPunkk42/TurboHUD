@@ -224,6 +224,7 @@ from turbohud.hud.painter import (
     DRAFT_COLOR,
     GAUGE_LINE_COLOUR,
     LIFT_COLOR,
+    RULE_LABEL,
     angular_path,
     banner_slant,
     cap_height,
@@ -240,6 +241,7 @@ from turbohud.hud.painter import (
     draw_penalty,
     draw_position,
     draw_ring_speed,
+    draw_rule_at,
     draw_sectors,
     draw_speed_row,
     draw_steer,
@@ -1505,6 +1507,7 @@ class SectionWindow(QWidget):
                 centre,
                 reserve,
                 snug=section.snug,
+                rules=section.layout != BROADCAST2_LIST,
             )
         for bar in (
             row_bars(self._lines(rows, scale), self.width() - inset, scale) if not section.background else ()
@@ -2033,8 +2036,28 @@ class SectionWindow(QWidget):
             if index < heading:
                 continue
             middle = middles[index]
-            reach = min(half, middle - (top + down) - gap / 2) if row.rule else half  # clear of a class line
-            box = QRectF(0, middle - reach, width, max(1.0, reach + half))
+            box = QRectF(
+                0, middle - half, width, max(1.0, 2 * half)
+            )  # under a class line as tall as the others
+            if row.rule:
+                # The class line in the middle of the room between the strip above and this one, its label as
+                # large as that room allows (reported by the user on 2026-12-10: the first place of each class was
+                # cut off where its strip stopped short of the line).
+                above = middles[index - 1] + half if index > 0 else 0.0
+                room = box.top() - above
+                label = min(round(line.size * RULE_LABEL), round(room * 0.8))
+                colour = self.theme.accent_color if not row.rule_color else row.rule_color
+                draw_rule_at(
+                    painter,
+                    left,
+                    width - left,
+                    (above + box.top()) / 2,
+                    line,
+                    label,
+                    QColor(shaded(colour)),
+                    QColor(0, 0, 0, 0),
+                )
+                painter.setPen(Qt.NoPen)
             slant = min(box.height() * 0.3, left * 0.8)
             if row.own:
                 colour = QColor(*lighter(self.style.panel, OWN_ROW2_LIGHT))
@@ -3745,9 +3768,15 @@ def spin_box_width(box):
     the user on 2026-12-09: the tint strength and text size boxes were wider than their numbers need."""
     box.ensurePolished()
     metrics = box.fontMetrics()
-    texts = [f'{box.prefix()}{value}{box.suffix()}' for value in (box.minimum(), box.maximum())]
+    # Every digit as its widest one: a font's digits may differ in width ('225' was cut off in a box measured for
+    # '300', reported by the user on 2026-12-10), with room for the field's own margins.
+    widest = max('0123456789', key=metrics.horizontalAdvance)
+    texts = [
+        f'{box.prefix()}{"".join(widest if c.isdigit() else c for c in str(value))}{box.suffix()}'
+        for value in (box.minimum(), box.maximum())
+    ]
     texts.append(box.specialValueText())
-    need = max(metrics.horizontalAdvance(text) for text in texts) + 4  # the text box's own small margins
+    need = max(metrics.horizontalAdvance(text) for text in texts) + max(6, metrics.averageCharWidth())
     option = QStyleOptionSpinBox()
     box.initStyleOption(option)
     width = need
@@ -3787,6 +3816,12 @@ class FittedSpinBox(QSpinBox):
 
     def minimumSizeHint(self):
         return self.sizeHint()
+
+    def changeEvent(self, event):
+        # Measured again in the font and style it has once in the panel (its menu theme's style sheet).
+        if event.type() in (QEvent.FontChange, QEvent.StyleChange):
+            self.updateGeometry()
+        super().changeEvent(event)
 
 
 class TintStrength(QWidget):

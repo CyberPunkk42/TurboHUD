@@ -2765,3 +2765,52 @@ class EverythingShownTests(unittest.TestCase):
         natural = [b - a for a, b in runs[1:]]
         self.assertLessEqual(abs(grown[0] - grown[1]), 3)  # the room shared out evenly
         self.assertGreater(sum(grown), sum(natural) + 30)
+
+
+@unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
+class ClassLineStripTests(unittest.TestCase):
+    """Reported by the user on 2026-12-10: in Broadcast 2's multi-class Standings each class's first place was cut
+    off, its strip stopping short of the class line above it. Every strip as tall, the line between strips."""
+
+    setUpClass = classmethod(DrawnStyleTests.setUpClass.__func__)
+    window = DrawnStyleTests.window
+    image = staticmethod(DrawnStyleTests.image)
+
+    def test_a_class_s_first_row_as_tall_as_the_others(self):
+        from dataclasses import replace
+
+        from turbohud.core.hud import RACE_SECTIONS, Row
+
+        section = next(s for s in RACE_SECTIONS if s.name == 'laptimes')
+        drivers = [
+            r for r in section.samples[0] if r.text[:1].strip().isdigit() or r.text[:2].strip().isdigit()
+        ][:6]
+        rows = [Row('Driver', 'small', 'accent')] + [
+            replace(
+                r,
+                rule='GT3' if i == 0 else 'GT4' if i == 3 else '',
+                class_color='#3b82f6' if i < 3 else '#ef4444',
+            )
+            for i, r in enumerate(drivers)
+        ]
+        for spacing in (1.0, 2.25):
+            window = self.window('laptimes', hud='broadcast2', size=(560, 400))
+            window.section = replace(window.section, spacing=spacing, samples=(tuple(rows),))
+            window.set_locked(True)
+            window.show_content(rows)
+            image = self.image(window)
+            x = 300
+            runs, start = [], None
+            for y in range(image.height() + 1):
+                c = image.pixelColor(x, y) if y < image.height() else None
+                on = c is not None and c.alpha() > 150 and max(c.red(), c.green(), c.blue()) < 90
+                if on and start is None:
+                    start = y
+                elif not on and start is not None:
+                    if y - start > 4:
+                        runs.append(y - start)
+                    start = None
+            self.assertEqual(
+                len(runs), len(rows) - 1, (spacing, runs)
+            )  # one per driver (the headings on red)
+            self.assertLessEqual(max(runs) - min(runs), 2, (spacing, runs))  # a class's first one too
