@@ -498,6 +498,9 @@ BROADCAST2_GAUGE = 'broadcast2-gauge'
 # The Clock (the same request): LOCAL on the slanted tab, the time beside it, as a TV broadcast's local time.
 BROADCAST2_CLOCK = 'broadcast2-clock'
 CLOCK_LABEL = 'LOCAL'
+# The styles whose Battle banner is live (asked for by the user on 2026-12-10): it stays while the two fight, with
+# the gap between them in a box, then says who passed (core.battle.Battles.live, window._paint_battle_names).
+LIVE_BATTLE_STYLES = ('broadcast', BROADCAST2)
 TELEMETRY_LAYOUTS = (
     BROADCAST2_STATUS,
     BROADCAST2_GAUGE,

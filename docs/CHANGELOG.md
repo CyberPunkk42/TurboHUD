@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: Live battles in Broadcast and Broadcast 2 (`feature/battle-live`, asked for by the user from the
+  mockups): a pair's Battle banner stays while the two fight, the gap live on a box between the names (gold, red
+  under 0.3 s), then after the pass "Overtake for P3" in purple, the passer first with its lead on a green box,
+  until it is 0.5 s ahead (`battle.PASS_CLEAR`); with no pass until the gap opens past 1 s. `Battles.live`, set by
+  the app from the Battle section's style (`styles.LIVE_BATTLE_STYLES`); `race.battle_gap`;
+  `window._paint_battle_names`. The other styles, and groups, as before. Checked: tests (stays, ends on the gap,
+  the pass, the old banner off), renders.
 - 2026-12-10: Broadcast 2's class lines between the Standings' strips, and the Lines % box wide enough
   (`fix/class-rows-and-lines-box`, reported by the user with a screenshot). Each class's first place was cut off: its
   strip stopped short of the class line, which sits a fixed way above its row. Now every strip is as tall and the

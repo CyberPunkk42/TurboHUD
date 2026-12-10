@@ -501,6 +501,11 @@ for a minute. Nothing in the opening lap, while the cars are still close from th
 cars in the pits, finished or out of the race, nor in hotlapping or the arena modes. Where it
 starts depends on the layout for your screen; in move mode, place it like any section.
 
+In the **Broadcast** and **Broadcast 2** styles a battle of two cars is live: the banner stays for as long as
+they fight, with the gap between them on a box between the names (gold, red under 0.3 s). When the car behind
+passes, it says **Overtake for P3** (in purple), the passer first and its lead on a green box, and fades away once
+the passer is 0.5 s ahead. With no pass it fades away when the gap opens past 1 second. A group is told as above.
+
 **Watched driver**
 The Race Director mode's second part: only while you watch, in a replay or spectating an online
 race, never while you drive. Each time the camera turns to another driver, the Battle's grey-to-black banner names them in two rows:

@@ -3346,6 +3346,11 @@ def fastest_rows(name, time):
     ]
 
 
+def battle_gap(battle):
+    """A live battle's gap as its banner shows it between the names: '0.62', after the pass the passer's lead '+0.21'."""
+    return f'{"+" if battle.passed else ""}{battle.gap:.2f}'
+
+
 def battle_banner(state, order, clock, battles, retired=frozenset(), class_tags=()):
     """{'battle': its three rows, 'battlebanner': Battle} while the battle warning shows, else {}:
     only in a race on a track (none in hotlapping, nor in an arena event). The caller asks only
@@ -3377,7 +3382,10 @@ def battle_banner(state, order, clock, battles, retired=frozenset(), class_tags=
         names = '  ·  '.join(behind)
     else:  # no middle row: "Possible Overtake" said nothing the two names did not (the user, 2026-12-10)
         middle = ''
-        names = f'{shown_name(battle.ahead)}  vs  {shown_name(battle.behind)}'
+        between = (
+            'vs' if battle.gap is None else battle_gap(battle)
+        )  # a live battle's gap (window draws a box)
+        names = f'{shown_name(battle.ahead)}  {between}  {shown_name(battle.behind)}'
     return {
         'battle': [
             Row(battle.title, 'title', BANNER_TEXT, centred=True),
