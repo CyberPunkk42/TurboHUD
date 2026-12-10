@@ -2814,3 +2814,51 @@ class ClassLineStripTests(unittest.TestCase):
                 len(runs), len(rows) - 1, (spacing, runs)
             )  # one per driver (the headings on red)
             self.assertLessEqual(max(runs) - min(runs), 2, (spacing, runs))  # a class's first one too
+
+
+@unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
+class BadgeNumberTests(unittest.TestCase):
+    """Reported by the user on 2026-12-10: the Standings' numbers sat off their badges' middle."""
+
+    setUpClass = classmethod(DrawnStyleTests.setUpClass.__func__)
+
+    def test_each_number_in_its_badge_s_middle(self):
+        from PySide6.QtCore import Qt
+        from PySide6.QtGui import QColor, QImage, QPainter
+
+        from turbohud.hud import painter
+        from turbohud.hud.painter import cap_height
+        from turbohud.overlay.window import window_flags  # noqa: F401  (Qt is set up)
+
+        for style, slant in (('broadcast2', 6.0), ('cockpit', 0.0)):
+            for number in ('1', '7', '20'):
+                image = QImage(80, 60, QImage.Format_ARGB32_Premultiplied)
+                image.fill(Qt.transparent)
+                size, baseline = 24, 40
+                with painter.styled(styles.STYLES[style]):
+                    drawing = QPainter(image)
+                    painter.draw_position(
+                        drawing,
+                        10,
+                        50,
+                        baseline,
+                        size,
+                        number,
+                        QColor('#ffffff'),
+                        34,
+                        ink=QColor('#000000'),
+                        slant=slant,
+                    )
+                    drawing.end()
+                dark = [
+                    (x, y)
+                    for x in range(80)
+                    for y in range(60)
+                    if (c := image.pixelColor(x, y)).alpha() > 200 and max(c.red(), c.green(), c.blue()) < 80
+                ]
+                xs, ys = [x for x, _y in dark], [y for _x, y in dark]
+                middle_x, middle_y = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+                self.assertLessEqual(abs(middle_x - (10 + 25)), 1.5, (style, number, middle_x))
+                self.assertLessEqual(
+                    abs(middle_y - (baseline - cap_height(size) / 2)), 1.5, (style, number, middle_y)
+                )

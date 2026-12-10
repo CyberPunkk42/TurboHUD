@@ -414,6 +414,16 @@ def measures(family, plain=False):
     return width, ink
 
 
+def ink_centred(text, size, centre):
+    """(x, baseline) that put `text`'s ink, at `size` in the HUD font, with its middle at `centre` (a QPointF):
+    its letters' own outline, not their advance and the capitals' height, so a slanted or short glyph sits in the
+    middle of what holds it (a position badge)."""
+    ink = QFontMetricsF(hud_font(size)).tightBoundingRect(text)
+    if ink.isEmpty():
+        return centre.x() - text_advance(text, size) / 2, centre.y() + cap_height(size) / 2
+    return centre.x() - ink.center().x(), centre.y() - ink.center().y()
+
+
 def hud_font(size):
     return _hud_font(size, font_family())
 
@@ -1911,15 +1921,11 @@ def draw_position(
         if not number:  # the badge's back, for an overtake arrow
             return
         number_size = size if text_advance(number, size) <= wide * 0.86 else max(6, round(size * 0.82))
-        _centred_text(
-            painter,
-            number,
-            number_size,
-            square.x(),
-            wide,
-            middle + cap_height(number_size) / 2,
-            ink or white,
-            CLEAR if ink is not None else clear,
+        # Its ink in the badge's middle, both ways (reported by the user on 2026-12-10: the numbers sat off the
+        # middle, Broadcast 2's italic digits leaning right of their advance, and digits not as tall as capitals).
+        x, baseline = ink_centred(number, number_size, square.center())
+        outlined_text(
+            painter, x, baseline, number, number_size, ink or white, CLEAR if ink is not None else clear
         )
         return
     white.setAlpha(BADGE_FAINT)
