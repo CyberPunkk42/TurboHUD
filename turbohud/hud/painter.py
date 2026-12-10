@@ -1180,7 +1180,13 @@ def draw_hud(painter, lines, theme, scale=None, left=0, width=None, centre=False
         # stays put: only the number changes.
         slot = text_advance(steady_text(line.slot), line.size) if line.slot else None
         number_x = text_x + slot - text_advance(line.text, line.size) if line.slot else text_x
-        if columns_start is not None and not line.slot and not line.rule and not (centre or line.centred):
+        if (
+            columns_start is not None
+            and not line.slot
+            and not line.rule
+            and not line.across
+            and not (centre or line.centred)
+        ):
             # Never into the first column: a name of wide letters is cut there.
             gap = COLUMN_GAP * line.size
             line = replace(

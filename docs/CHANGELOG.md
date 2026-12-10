@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: The Standings' lap on top with three-letter names (`fix/standings-head-with-codes`, reported by the
+  user): the codes made the box narrow, so Cockpit's head bar words shrank to a speck (its sample was only room for
+  `LAP`) and Minimal's lap was cut to `LA…` where the columns started. The Cockpit head's sample is now as wide as
+  its words and the flag's box (`styles.head_room`), and the lap row runs across the columns (`Row.across`: never cut
+  there, measured by itself in `hud.lines_width`, adding no column room). Checked: tests for both; Cockpit and
+  Minimal rendered with few columns, the narrow view and spectating, Cockpit with every column still 566 px; all
+  tests pass.
 - 2026-12-10: Three-letter names in Nearby cars (`feature/nearby-driver-codes`, asked for by the user): an option of
   its own (`Settings.nearby_codes`, off at first, on the Nearby cars card) naming its drivers by the same codes as
   the Standings' option (`players_rows(codes=)`, racing and watching; `race_sections(nearby_codes=)`), its box with

@@ -484,6 +484,16 @@ def cockpit_head(row, kind, yellow=False, grid=False):
     )
 
 
+HEAD_GAP = '      '  # between the Cockpit head bar's words and its flag's box, with the box's own margins
+
+
+def head_room(head):
+    """The Cockpit head bar's sample (cockpit_head) as wide as what the window draws on it, its words and the flag's
+    box: the box is sized by it (with three-letter names the Standings got narrow, and the words shrank to a speck,
+    reported by the user on 2026-12-10). Only room, never drawn: its text in BAND_INK."""
+    return replace(head, text=f'{head.band_text}{HEAD_GAP}{head.band_label}', across=True)
+
+
 def yellow_rows(rows):
     """The yellow flag's rows in Cockpit (COCKPIT_YELLOW): its heading as a head bar ('YELLOW  -  Sector 2' ->
     SECTOR 2 at the left, YELLOW FLAG on the yellow box at the right; a heading without a place all on the box),
@@ -518,7 +528,13 @@ def _list_row(row, index, layout):
             lap, left = row.text, ''
         lap = lap.replace('  -  ', ' · ')  # 'Spectating  -  Lap 3/10'
         return replace(
-            row, text=lap.upper(), style='small', color='accent', right=left.upper(), right_color='text'
+            row,
+            text=lap.upper(),
+            style='small',
+            color='accent',
+            right=left.upper(),
+            right_color='text',
+            across=True,  # over the columns, never cut at them (Row.across)
         )
     if layout == MINIMAL_LIST:
         row = _capital_row(row)
@@ -642,7 +658,9 @@ def laid_out(section, layout):
         return replace(section, samples=samples, layout=layout, background='')
     if layout in LIST_LAYOUTS:
         head = (
-            cockpit_head(LIST_LAP_SAMPLE, 'HOTLAP', True)  # its widest: the longest kind, the yellow flag
+            head_room(
+                cockpit_head(LIST_LAP_SAMPLE, 'HOTLAP', True)
+            )  # its widest: the longest kind, the yellow flag
             if layout == COCKPIT_LIST
             else laid_out_rows([LIST_LAP_SAMPLE], layout)[0]
         )
