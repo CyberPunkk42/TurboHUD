@@ -115,6 +115,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Cockpit head bar on two lines** (`fix/cockpit-head-text-size`): Cockpit Standings with three-letter names and few
+  columns: RACE | LAP on the first line, the time left and the leader's lap on the second, large, the flag's box over
+  both, the Standings no wider than its columns; with every column, one line as before.
 - **The wheel changes no value** (`fix/no-wheel-on-values`): in move mode, turn the mouse wheel over a card's number
   boxes, lists and the Tint slider: the page scrolls, nothing changes; arrows and typing still do.
 - **The lap on top with three-letter names** (`fix/standings-head-with-codes`): Standings with the codes on and few

@@ -1916,6 +1916,45 @@ class DrawnCockpitIdeasTests(unittest.TestCase):
         foot = image.pixelColor(image.width() // 2, image.height() - 4)  # the yellow band
         self.assertGreater(foot.red(), 200)
 
+    def test_the_head_bar_splits_after_the_lap(self):
+        from turbohud.core.hud import Row
+
+        head = styles.cockpit_head(Row('Lap 10/15  -  7:14 left', 'title', tail=' · Leader 11'), 'RACE', True)
+        rows = styles.split_head([head, Row('Driver', 'small')])
+        self.assertEqual(rows[0].band_text, 'RACE  |  LAP 10/15')
+        self.assertEqual(rows[0].band_label, 'YELLOW FLAG')  # the box with the first line, drawn over both
+        self.assertEqual((rows[1].band, rows[1].band_text), (styles.HEAD_MORE, '7:14 LEFT · LEADER 11'))
+        self.assertEqual(rows[2].text, 'Driver')
+        self.assertEqual(styles.split_head(rows), rows)  # once only
+        alone = styles.cockpit_head(Row('Lap 10/15', 'title'), 'RACE')  # nothing after the lap
+        self.assertEqual(styles.split_head([alone]), [alone])
+        self.assertEqual(styles.split_head([Row('Driver', 'small')]), [Row('Driver', 'small')])
+
+    def test_the_head_bar_goes_on_two_lines_in_a_narrow_standings(self):
+        # Asked for by the user on 2026-12-10: large words, the Standings' width kept.
+        from turbohud.core.hud import Row, first_rows, text_box
+
+        head = styles.cockpit_head(Row('Lap 10/15  -  7:14 left', 'title', tail=' · Leader 11'), 'RACE', True)
+        window = self.window('laptimes', hud='cockpit', size=(900, 260))
+        self.assertTrue(window.head_fits(head))
+        window = self.window('laptimes', hud='cockpit', size=(300, 260))
+        self.assertFalse(window.head_fits(head))
+        drivers = [Row('Driver', 'small', 'accent', right='Last')]
+        drivers += [Row(f' {n}. Driver {n}', 'small', right='1:22.157') for n in range(1, 4)]
+        rows = styles.split_head([head, *drivers])
+        box = text_box(first_rows(window.laid, len(rows)), (0, 0, 300, 0), 16, window.measure, window.ink)
+        window.setGeometry(*box)
+        window.rows_fit = (len(rows), box[3], tuple(row.rule for row in rows))
+        window.show_content(rows)
+        image = self.image(window)
+        right = max(x for x in range(image.width()) if image.pixelColor(x, 8).alpha() > 0)
+        # The flag's box over both lines: yellow at its right edge high and low, the words' strip dark at the left.
+        for y in (3, 45):
+            colour = image.pixelColor(right - 4, y)
+            self.assertGreater(colour.red(), 200, y)
+            self.assertLess(colour.blue(), 120, y)
+        self.assertLess(image.pixelColor(2, 45).red(), 120)
+
     def test_nearby_cars_tires_are_rings_with_their_letter(self):
         # Asked for by the user on 2026-12-09: the Cockpit's tire dots gave way to rings in Nearby cars too.
         from turbohud.core.hud import Row, first_rows, text_box
