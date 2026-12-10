@@ -39,7 +39,11 @@ shows.
   taken Ctrl+Shift+L, or on the Mac when the CrossOver bottle is not set to D3DMetal).
 - **Where it works.** Offline races, hotlaps, Custom races, online races as a guest or a
   host, spectating online, and TSU's replays (in a replay and spectating, the HUD follows the
-  car the camera follows, as if you were driving it).
+  car the camera follows, as if you were driving it). TSU's log says nothing of replays, so while
+  TSU is in its menus TurboHUD looks for one now and then: at once when you open a recording (where
+  the system notes it), else 10 seconds after a race, then less and less often, up to once a minute.
+  On the Mac it looks more gently and more rarely (after 30 seconds, then up to every two minutes),
+  so a replay may take up to about two minutes to show there.
 
 
 ## 2. The TurboHUD icon and its menu

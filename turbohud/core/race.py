@@ -591,6 +591,7 @@ COCKPIT_MOST_DISTANCE = 4.0
 # (a search reads all of the game's data: on Windows about 8 s of a CPU core). A recording just
 # opened (its access time) brings the search on at once.
 REPLAY_SEARCH_MOST = 60.0
+RECORDING_OPENED = 'a recording was opened'  # why a replay search came at once, not on its timer
 QUANTIZED_ZERO, QUANTIZED_SCALE = 1 << 20, 1024  # TS.QuantizedVehicleState positions
 RECORDER_STALE = 10_000  # race clock (1 s) without a new recorder tick: it does not run
 PIT_STOPPED_SPEED = 0.5  # game units a second: slower than this in the pits, the car stands
@@ -678,16 +679,25 @@ class LapReader:
     # Whether the car's steering is read (the app sets it: on only with its option, off by default).
     read_steering = False
 
-    def __init__(self, il2cpp, clock=time.monotonic, event_running=None, recording_opened=None):
+    def __init__(
+        self,
+        il2cpp,
+        clock=time.monotonic,
+        event_running=None,
+        recording_opened=None,
+        replay_waits=(CLIENT_SEARCH_EVERY, REPLAY_SEARCH_MOST),
+    ):
         """`event_running`: a callable saying whether TSU has an event running (True,
         False, or None for not known), so the game's memory is only searched for an
         online race while there is one (turbohud.tsu.gamelog). `recording_opened`: a
         callable saying whether TSU opened one of its recordings since it was last asked
-        (gamelog.RecordingWatch), so a replay is looked for at once."""
+        (gamelog.RecordingWatch), so a replay is looked for at once. `replay_waits`: (first,
+        most) seconds of the timed replay searches (see _replay_may_play): longer in CrossOver."""
         self.il = il2cpp
+        self._replay_first, self._replay_most = replay_waits
         self._event_running = event_running
         self._recording_opened = recording_opened
-        self._replay_wait = CLIENT_SEARCH_EVERY  # see _replay_may_play
+        self._replay_wait = self._replay_first  # see _replay_may_play
         self._next_replay_search = None  # when to look for a replay while the log says no event runs
         self._replay_reason = ''  # why the coming search looks for a replay, for the log
         self._log_said = 'unasked'  # what TSU's log said last, logged when it changes
@@ -1095,12 +1105,25 @@ class LapReader:
                 raise error
             replays_only = True
         else:
-            self._replay_wait, self._next_replay_search = CLIENT_SEARCH_EVERY, None
+            self._replay_wait, self._next_replay_search = self._replay_first, None
         classes = self._race_classes()
         watchable = []  # (controller, event state, hit) of races without the player
         started, hits, result = self._clock(), 0, 'stopped by an error'
+        gave_way = []  # set once a timed replay search gave way to an event beginning
         if replays_only:
-            hits_found = ((hit, self._replay_class) for hit in find(self._replay_class))
+            timed = self._replay_reason != RECORDING_OPENED
+            if timed and memory.find_pointers_idle is not None:
+                # Nobody waits for it (CrossOver): gentler, and it stops as an event begins,
+                # so the race is searched for at once, not after the whole replay search.
+                def stop():
+                    if self._log_says() is True:
+                        gave_way.append(True)
+                    return bool(gave_way)
+
+                found = memory.find_pointers_idle(self._replay_class, stop)
+            else:
+                found = find(self._replay_class)
+            hits_found = ((hit, self._replay_class) for hit in found)
             log.info('searching for a replay (%s)', self._replay_reason)
         else:
             # The game tends to put a new race's objects where the last one's were, so the
@@ -1124,7 +1147,7 @@ class LapReader:
                     self._replay, self._replay_clock, self._replay_moved = candidate, None, self._clock()
                     self._last_replay = None
                     self._spectated = None
-                    self._replay_wait, self._next_replay_search = CLIENT_SEARCH_EVERY, None
+                    self._replay_wait, self._next_replay_search = self._replay_first, None
                     result = 'replay found'
                     state = self._replay_event_state()
                     if state is None:
@@ -1153,6 +1176,8 @@ class LapReader:
             result = (
                 'a race to watch, no local player'
                 if watchable
+                else "stopped: TSU's log says an event runs"
+                if gave_way
                 else 'no replay'
                 if replays_only
                 else 'no race'
@@ -1162,10 +1187,10 @@ class LapReader:
             # data takes longer than the wait, and would start again at once.
             wait = CLIENT_SPECTATE_EVERY if watchable else self._search_wait
             ended = self._clock()
-            self._next_search = ended + wait
+            self._next_search = ended if gave_way else ended + wait  # the race at once
             if replays_only and self._replay is None:
                 self._next_replay_search = ended + self._replay_wait
-                self._replay_wait = min(self._replay_wait * 2, REPLAY_SEARCH_MOST)
+                self._replay_wait = min(self._replay_wait * 2, self._replay_most)
             # An event may hold no race to read at all (a custom session), and in a bottle
             # a search takes over 20 s: over and over, it would never leave the game alone.
             # Not at first, though: a race joined in progress is set up a little later.
@@ -1223,8 +1248,8 @@ class LapReader:
             return False
         now = self._clock()
         if self._recording_opened is not None and self._recording_opened():
-            self._replay_reason = 'a recording was opened'
-            self._replay_wait = CLIENT_SEARCH_EVERY
+            self._replay_reason = RECORDING_OPENED
+            self._replay_wait = self._replay_first
             return True
         if self._next_replay_search is None:
             self._next_replay_search = now + self._replay_wait

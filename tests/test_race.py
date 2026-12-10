@@ -151,6 +151,7 @@ def build(
     sun=None,
     steering=None,
     joystick=None,
+    replay_waits=None,
 ):
     """A fake race; `car` is the car's (x, z) and `gates` the checkpoint lines, both
     optional like in a game without them."""
@@ -640,6 +641,7 @@ def build(
         clock=clock_fn or time.monotonic,
         event_running=event_running,
         recording_opened=recording_opened,
+        **({} if replay_waits is None else {'replay_waits': replay_waits}),
     )
     reader.game = g
     return reader
@@ -3892,7 +3894,7 @@ class ReplayAfterARaceTests(unittest.TestCase):
     2026-11-13): TSU's log then ends with "Event ended." and says nothing of the replay, so
     a log that says no event runs must not keep the replay from being looked for."""
 
-    def build(self, opened=None, exiting=False):
+    def build(self, opened=None, exiting=False, event_running=lambda: False, replay_waits=None):
         now = [100.0]
         reader = build(
             [10_000, 944_595],
@@ -3903,8 +3905,9 @@ class ReplayAfterARaceTests(unittest.TestCase):
             car=(5.0, 6.0),
             replay='playing',
             clock_fn=lambda: now[0],
-            event_running=lambda: False,
+            event_running=event_running,
             recording_opened=opened,
+            replay_waits=replay_waits,
         )
         if exiting:  # no replay plays: the one there is closing
             reader.game.put(reader.game.replay_player + 0x21, bytes([1]))
@@ -3948,6 +3951,72 @@ class ReplayAfterARaceTests(unittest.TestCase):
         gaps = [b - a for a, b in itertools.pairwise(searched)]
         self.assertEqual(searched[0], 100.0 + race.CLIENT_SEARCH_EVERY)
         self.assertEqual(gaps[:5], [10.0, 20.0, 40.0, 60.0, 60.0])
+
+    def test_the_waits_between_replay_searches_can_be_longer(self):
+        reader, now = self.build(exiting=True, replay_waits=(30.0, 120.0))  # as in CrossOver
+        searched = []
+        for _ in range(1200):
+            searches = getattr(reader.game, 'searches', 0)
+            with self.assertRaises((race.NotFound, OSError)):
+                reader.read()
+            if getattr(reader.game, 'searches', 0) != searches:
+                searched.append(now[0])
+            now[0] += 1.0
+        gaps = [b - a for a, b in itertools.pairwise(searched)]
+        self.assertEqual(searched[0], 130.0)
+        self.assertEqual(gaps[:5], [30.0, 60.0, 120.0, 120.0, 120.0])
+
+    def idle(self, reader, begin=None):
+        """A gentle search on the reader's memory, as in CrossOver; it records the values it
+        looked for. With `begin`, called first: then it asks whether to stop, and stops if told."""
+        looked_for = []
+        find = reader.il.memory.find_pointers
+
+        def idle(value, stop):
+            looked_for.append(value)
+            if begin is not None:
+                begin()
+                if stop():
+                    return
+            yield from find(value)
+
+        reader.il.memory.find_pointers_idle = idle
+        return looked_for
+
+    def test_a_timed_replay_search_is_the_gentle_one(self):
+        reader, now = self.build()
+        looked_for = self.idle(reader)
+        with self.assertRaises(race.NotFound):
+            reader.read()
+        now[0] += race.CLIENT_SEARCH_EVERY
+        self.assertTrue(reader.read().replay)
+        self.assertEqual(looked_for, [reader._replay_class])
+
+    def test_a_replay_search_for_a_recording_opened_is_not_the_gentle_one(self):
+        opened = [False]
+        reader, now = self.build(lambda: opened[0])
+        looked_for = self.idle(reader)
+        with self.assertRaises(race.NotFound):
+            reader.read()
+        opened[0] = True
+        now[0] += race.CLIENT_LOG_EVERY
+        self.assertTrue(reader.read().replay)
+        self.assertEqual(looked_for, [])
+
+    def test_a_timed_replay_search_gives_way_to_an_event_beginning(self):
+        said = [False]
+        reader, now = self.build(exiting=True, event_running=lambda: said[0])
+        self.idle(reader, begin=lambda: said.__setitem__(0, True))  # the event begins in the search
+        with self.assertRaises(race.NotFound):
+            reader.read()
+        now[0] += race.CLIENT_SEARCH_EVERY
+        with (
+            self.assertLogs('turbohud.core.race', 'INFO') as logs,
+            self.assertRaises((race.NotFound, OSError)),
+        ):
+            reader.read()
+        self.assertIn("search: stopped: TSU's log says an event runs", '\n'.join(logs.output))
+        self.assertEqual(reader._next_search, now[0])  # the race is searched for at the next read
 
     def test_only_replays_are_searched_for(self):
         reader, now = self.build()

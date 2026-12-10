@@ -520,6 +520,40 @@ class PipeTests(ReaderCase):
         self.assertEqual(process.reads, 1)  # the first piece only
         self.assertEqual(list(hits), [0x18000])
 
+    def test_an_idle_search_is_gentler_and_ends_when_told_to(self):
+        value = 0x1122334455667788
+        data = bytearray(64 * 1024)
+        data[0x8000:0x8008] = struct.pack('<Q', value)
+        process = FakeProcess(data=bytes(data))
+        pipe = self.reader(process)
+        pipe.receive()
+        handle = br.Service.handle
+        asked = []
+
+        def rust(service, request):  # the Rust reader since 2026-12-10: 'more' once 'most' is up
+            asked.append(request)
+            if request.get('op') == 'search_next' and 'most' in request:
+                return {'ok': True, 'hit': None, 'value': None, 'more': True}, b''
+            return handle(service, request)
+
+        stops = [False, True]
+        with mock.patch.object(br.Service, 'handle', rust):
+            self.assertEqual(list(pipe.find_pointers_idle(value, lambda: stops.pop(0))), [])
+        self.assertEqual(stops, [])  # asked after each 'more', and ended at the True
+        asked = [request for request in asked if request['op'] != 'maps']
+        self.assertEqual(asked[0]['op'], 'search')
+        self.assertEqual(asked[0]['share'], bt.IDLE_SEARCH_SHARE)
+        self.assertEqual(asked[1:], [{'op': 'search_next', 'most': bt.STOP_LOOK}] * 2)
+
+    def test_an_idle_search_with_an_older_reader_finds_as_before(self):
+        value = 0x1122334455667788
+        data = bytearray(64 * 1024)
+        data[0x8000:0x8008] = struct.pack('<Q', value)
+        process = FakeProcess(data=bytes(data))
+        pipe = self.reader(process)
+        pipe.receive()  # the Python reader: no 'more', so stop is never asked
+        self.assertEqual(list(pipe.find_pointers_idle(value, lambda: self.fail('asked'))), [0x18000])
+
     def test_a_search_from_the_last_race_begins_below_it(self):
         value = 0x1122334455667788
         data = bytearray(64 * 1024)

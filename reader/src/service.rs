@@ -10,9 +10,10 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use crate::json::{self, object, Value};
-use crate::memory::{metadata_base, read_pages, Process, Search, PAGE};
+use crate::memory::{metadata_base, read_pages, Found, Process, Search, PAGE};
 
 pub const READY: &str = "turbohud-bottle-reader"; // first message: the pipe reaches the reader
+const SHARE_LEAST: f64 = 0.05; // the gentlest pace a search may ask for
 pub const MAX_READ: u64 = 64 * 1024 * 1024;
 const MAX_HEADER: u32 = 16 * 1024 * 1024; // a request with every page allowed is about 1.5 MiB
 
@@ -212,20 +213,45 @@ impl<'a> Service<'a> {
                     None | Some(Value::Null) => None,
                     Some(_) => Some(address(request, "first")?),
                 };
-                self.search = Some(Search::new_any(&regions, &values, self.share, first).batched(self.batch));
+                // "share": a gentler pace for this search (2026-12-10: a replay looked for on a
+                // timer, on the Mac), never a faster one than the reader's own.
+                let share = match request.get("share").and_then(Value::as_float) {
+                    Some(share) if share > 0.0 => share.clamp(SHARE_LEAST, 1.0).min(self.share),
+                    _ => self.share,
+                };
+                self.search = Some(Search::new_any(&regions, &values, share, first).batched(self.batch));
                 Ok((Value::Object(vec![ok()]), Vec::new()))
             }
             "search_next" => {
+                // "most": seconds to search without a hit before answering "more" (no hit yet,
+                // the search kept), so the one asking may give it up between answers.
+                let most = request
+                    .get("most")
+                    .and_then(Value::as_float)
+                    .filter(|most| *most >= 0.0)
+                    .map(|most| Duration::from_secs_f64(most.min(3600.0)));
                 let process = self.process;
                 let found = match self.search.as_mut() {
-                    Some(search) => search.next_found_many(&|pieces| process.read_many(pieces), &mut *self.sleep),
-                    None => None,
+                    Some(search) => search.next_found_within(&|pieces| process.read_many(pieces), &mut *self.sleep, most),
+                    None => Found::Done,
                 };
-                let (hit, value) = match found {
-                    Some((hit, value)) => (Value::Int(hit as i128), Value::Int(value as i128)),
-                    None => (Value::Null, Value::Null),
-                };
-                Ok((Value::Object(vec![ok(), ("hit".into(), hit), ("value".into(), value)]), Vec::new()))
+                let mut answer = vec![ok()];
+                match found {
+                    Found::Hit(hit, value) => {
+                        answer.push(("hit".into(), Value::Int(hit as i128)));
+                        answer.push(("value".into(), Value::Int(value as i128)));
+                    }
+                    Found::Done => {
+                        answer.push(("hit".into(), Value::Null));
+                        answer.push(("value".into(), Value::Null));
+                    }
+                    Found::More => {
+                        answer.push(("hit".into(), Value::Null));
+                        answer.push(("value".into(), Value::Null));
+                        answer.push(("more".into(), Value::Bool(true)));
+                    }
+                }
+                Ok((Value::Object(answer), Vec::new()))
             }
             _ => {
                 let name = request.get("op").map_or("None".to_string(), |v| match v {
@@ -448,6 +474,46 @@ mod tests {
         assert_eq!(ask(&mut service, next).0.get("hit"), Some(&Value::Null));
         let empty = json::parse(br#"{"op": "search", "regions": [[65536, 131072]], "values": []}"#).unwrap();
         assert!(service.handle(&empty).is_err());
+    }
+
+    #[test]
+    fn a_search_may_ask_for_a_gentler_pace_never_a_faster_one() {
+        let process = FakeProcess::new(0x10000, vec![0; 16]);
+        let mut service = service(&process);
+        service.share = 0.5;
+        let cases = [
+            ("", 0.5),
+            (r#", "share": 0.25"#, 0.25),
+            (r#", "share": 0.9"#, 0.5),
+            (r#", "share": 0"#, 0.5),
+            (r#", "share": 0.001"#, SHARE_LEAST),
+            (r#", "share": 1"#, 0.5),
+        ];
+        for (asked, taken) in cases {
+            ask(&mut service, &format!(r#"{{"op": "search", "regions": [[65536, 65552]], "value": 1{asked}}}"#));
+            assert_eq!(service.search.as_ref().unwrap().share(), taken, "{asked}");
+        }
+    }
+
+    #[test]
+    fn a_search_next_with_most_says_more_and_goes_on_from_there() {
+        let value: u64 = 0x1122334455667788;
+        let chunk = crate::memory::CHUNK as usize;
+        let mut data = vec![0u8; 3 * chunk];
+        data[2 * chunk + 0x10..2 * chunk + 0x18].copy_from_slice(&value.to_le_bytes());
+        let process = FakeProcess::new(0x10000, data);
+        let mut service = service(&process);
+        let end = 0x10000 + 3 * chunk;
+        ask(&mut service, &format!(r#"{{"op": "search", "regions": [[65536, {end}]], "value": {value}}}"#));
+        let next = r#"{"op": "search_next", "most": 0}"#;
+        for read in 1..=2 {
+            let (header, _) = ask(&mut service, next);
+            assert_eq!(header.to_json(), r#"{"ok": true, "hit": null, "value": null, "more": true}"#);
+            assert_eq!(process.reads.get(), read); // one step each, then the answer
+        }
+        assert_eq!(ask(&mut service, next).0.get("hit"), Some(&Value::Int((0x10000 + 2 * chunk + 0x10) as i128)));
+        let (header, _) = ask(&mut service, next);
+        assert_eq!(header.to_json(), r#"{"ok": true, "hit": null, "value": null}"#); // all read: no "more"
     }
 
     #[test]
