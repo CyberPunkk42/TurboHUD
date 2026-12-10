@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: Position numbers in the middle of their badges (`fix/badge-numbers-centred`, reported by the user):
+  each number was placed by its advance width and the capitals' height, so Broadcast 2's italic digits sat right of
+  the middle and digits off it up or down; now by its own ink (`painter.ink_centred`), in every style's badges.
+  Checked: a test that fails without it (3 px off), renders.
 - 2026-12-10: Live battles in Broadcast and Broadcast 2 (`feature/battle-live`, asked for by the user from the
   mockups): a pair's Battle banner stays while the two fight, the gap live on a box between the names (gold, red
   under 0.3 s), then after the pass "Overtake for P3" in purple, the passer first with its lead on a green box,
