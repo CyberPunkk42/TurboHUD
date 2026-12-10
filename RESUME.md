@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Starting presets per screen size** (`feature/starting-presets-per-size`): a first start (no settings) at
+  1920x1080 or 2560x1440: the five presets load with their styles, no sections on top of each other.
 - **Cockpit head bar on two lines** (`fix/cockpit-head-text-size`): Cockpit Standings with three-letter names and few
   columns: RACE | LAP on the first line, the time left and the leader's lap on the second, large, the flag's box over
   both, the Standings no wider than its columns; with every column, one line as before.

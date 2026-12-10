@@ -84,15 +84,23 @@ class FileTests(unittest.TestCase):
             4: {'lap': place(5, 5, 300, 40, font=30)},
         }
         data = presets.starting_data(
-            kept, (5120, 1440), 18, {1: 'Recording', 4: 'Race', 3: 'Gone'}, {'race': 4, 'special': 5}
+            kept,
+            (5120, 1440),
+            18,
+            {1: 'Recording', 4: 'Race', 3: 'Gone'},
+            {'race': 4, 'special': 5},
+            {1: 'broadcast', 4: 'cockpit', 3: 'minimal'},
+            {4: 'Orbitron'},
         )
         path = Path(tempfile.mkdtemp()) / 'presets.json'
         path.write_text(json.dumps(data), encoding='utf-8')
-        size, read, names, auto = presets.read_starting(path)
+        size, read, names, auto, styles, fonts = presets.read_starting(path)
         self.assertEqual((tuple(size), sorted(read)), ((5120, 1440), [1, 4]))
         self.assertEqual(read[1]['laptimes'].columns, ('flag',))
         self.assertEqual(names, {1: 'Recording', 4: 'Race'})  # only for presets it has
         self.assertEqual(auto, {'race': 4})
+        self.assertEqual(styles, {1: 'broadcast', 4: 'cockpit'})
+        self.assertEqual(fonts, {4: 'Orbitron'})
         path.write_text('{"presets": 3}', encoding='utf-8')
         self.assertIsNone(presets.read_starting(path))
 
@@ -212,6 +220,54 @@ class FitTests(unittest.TestCase):
         for name in self.LAYOUT:
             self.assertLessEqual(abs(result[name].x - self.LAYOUT[name].x), 1, name)
             self.assertEqual(result[name].font, self.LAYOUT[name].font)
+
+
+class SpreadTests(unittest.TestCase):
+    """spread_out (asked for by the user on 2026-12-10): sections a fit made overlap moved apart."""
+
+    SIZE = (1000, 600)
+
+    def test_parted_on_the_axis_they_were_apart_on(self):
+        made = {'a': place(0, 0, 100, 50), 'b': place(200, 0, 100, 50), 'c': place(0, 100, 100, 50)}
+        fitted = {'a': place(10, 10, 150, 60), 'b': place(100, 10, 150, 60), 'c': place(10, 60, 150, 60)}
+        spread = presets.spread_out(fitted, made, self.SIZE)
+        self.assertEqual(presets._overlaps(boxes(spread)), set())
+        self.assertEqual(spread['b'].y, 10)  # b went right, not down: it was right of a
+        self.assertGreaterEqual(spread['b'].x, 10 + 150 + presets.SPREAD_GAP)
+        self.assertGreaterEqual(spread['c'].y, 10 + 60 + presets.SPREAD_GAP)  # c went down
+        self.assertEqual({n: (p.width, p.height) for n, p in spread.items()}, {n: (150, 60) for n in 'abc'})
+
+    def test_at_the_screens_edge_the_other_moves(self):
+        made = {'a': place(0, 0, 100, 50), 'b': place(200, 0, 100, 50)}
+        fitted = {'a': place(800, 0, 150, 50), 'b': place(850, 0, 150, 50)}  # b at the right edge
+        spread = presets.spread_out(fitted, made, self.SIZE)
+        self.assertEqual(spread['b'].x, 850)
+        self.assertEqual(spread['a'].x, 850 - 150 - presets.SPREAD_GAP)
+
+    def test_overlaps_as_made_and_hidden_sections_stay(self):
+        made = {'a': place(0, 0, 100, 50), 'b': place(50, 0, 100, 50), 'h': place(500, 0, 10, 10)}
+        fitted = {**made, 'h': place(0, 0, 100, 100, visible=False)}
+        self.assertEqual(presets.spread_out(fitted, made, self.SIZE), fitted)
+
+    def test_a_group_moves_as_one(self):
+        made = {
+            'a': place(0, 0, 100, 50),
+            'b': place(200, 0, 100, 50, group='B'),
+            'c': place(200, 60, 50, 20, group='B'),
+        }
+        fitted = {
+            'a': place(0, 0, 150, 50),
+            'b': place(100, 0, 100, 50, group='B'),
+            'c': place(100, 60, 50, 20, group='B'),
+        }
+        spread = presets.spread_out(fitted, made, self.SIZE)
+        self.assertEqual(spread['b'].x - fitted['b'].x, spread['c'].x - fitted['c'].x)
+        self.assertEqual(presets._overlaps(boxes(spread)), set())
+
+    def test_without_room_they_stay(self):
+        made = {'a': place(0, 0, 100, 50), 'b': place(200, 0, 100, 50)}
+        fitted = {'a': place(0, 0, 600, 600), 'b': place(500, 0, 500, 600)}
+        self.assertEqual(presets.spread_out(fitted, made, self.SIZE), fitted)
 
 
 class DefaultTests(unittest.TestCase):

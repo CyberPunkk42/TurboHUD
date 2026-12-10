@@ -430,15 +430,34 @@ class StartingPresetsTests(unittest.TestCase):
     def start(self, before, screen=(0, 0, 1920, 1080)):
         return app.with_starting_presets(before, screen, hud.RACE_SECTIONS, self.measure, self.ink)
 
-    def test_the_shipped_file_has_five_named_presets_and_their_choices(self):
-        size, kept, names, auto = presets.read_starting(SHIPPED / presets.STARTING_FILE)
-        self.assertEqual(tuple(size), (5120, 1440))
-        self.assertEqual(sorted(kept), [1, 2, 3, 4, 5])
-        self.assertEqual(sorted(names), [1, 2, 3, 4, 5])
-        self.assertEqual(auto.get('race'), 4)
+    def test_a_file_for_every_shipped_size_with_five_named_presets(self):
+        # Asked for by the user on 2026-12-10: each size fitted and checked in the app, not only fitted at a start.
         known = {s.name for s in hud.RACE_SECTIONS}
-        for places in kept.values():
-            self.assertTrue(set(places) <= known)
+        for size in presets.SCREENS:
+            with self.subTest(size=size):
+                found = presets.read_starting(SHIPPED / presets.STARTING_FOLDER / presets.starting_name(size))
+                self.assertEqual(tuple(found.size), tuple(size))
+                self.assertEqual(sorted(found.kept), [1, 2, 3, 4, 5])
+                self.assertEqual(sorted(found.names), [1, 2, 3, 4, 5])
+                self.assertEqual(found.auto.get('race'), 4)
+                self.assertEqual(sorted(found.styles), [1, 2, 3, 4, 5])  # each preset's HUD style with it
+                for places in found.kept.values():
+                    self.assertTrue(set(places) <= known)
+                    shown = {n: (p.x, p.y, p.width, p.height) for n, p in places.items() if p.visible}
+                    for x, y, width, height in shown.values():
+                        self.assertTrue(0 <= x and x + width <= size[0] and 0 <= y and y + height <= size[1])
+
+    def test_the_nearest_size_for_another_screen(self):
+        self.assertEqual(presets.starting_for((2560, 1080), SHIPPED).size, (1920, 1080))  # 21:9 nearest 16:9
+        self.assertEqual(presets.starting_for((3440, 1440), SHIPPED).size, (2560, 1440))
+        self.assertEqual(presets.starting_for((5120, 1440), SHIPPED).size, (5120, 1440))
+        self.assertIsNone(presets.starting_for((1920, 1080), Path(tempfile.mkdtemp())))
+
+    def test_their_styles_and_fonts_come_with_them(self):
+        started = self.start(settings.Settings())
+        found = presets.starting_for((1920, 1080), SHIPPED)
+        self.assertEqual(started.preset_styles, found.styles)
+        self.assertEqual(started.preset_fonts, found.fonts)
 
     def test_fitted_to_the_screen_on_it(self):
         for screen in ((0, 0, 1920, 1080), (1920, 0, 2560, 1440), (0, 0, 5120, 1440)):
@@ -453,7 +472,7 @@ class StartingPresetsTests(unittest.TestCase):
                         self.assertLessEqual(place.y + place.height, screen[1] + screen[3])
 
     def test_the_standings_columns_come_with_them(self):
-        _size, kept, _names, _auto = presets.read_starting(SHIPPED / presets.STARTING_FILE)
+        kept = presets.starting_for((1920, 1080), SHIPPED).kept
         started = self.start(settings.Settings())
         for number, places in kept.items():
             self.assertEqual(started.presets[number]['laptimes'].columns, places['laptimes'].columns)
