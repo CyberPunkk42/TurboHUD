@@ -6,6 +6,21 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: A fifth HUD style, Broadcasting Style 2 (`feature/broadcast-style-2`, asked for by the user from the
+  "Apex Slash" concept of the TSURA broadcast package; key `broadcast2`). Near-black panels (#090D16) with the top
+  right and bottom left corners cut and a red rail (#E10620) at the left, Barlow Condensed, red heading strips with a
+  slanted end; the leader, fastest lap, battle and watched driver banners as slabs leaning at their right end with
+  their title on a leaning block (the fastest lap's purple), a thin line along their foot, the winner's flag inside
+  the slab; the Standings with a faint red own row; the lower bar's parts on charcoal (#181D27) modules with a red
+  top line; the penalty box cut, its orange block slanted; the yellow flag still yellow, cut, with a dark rail. A
+  battle keeps POSSIBLE OVERTAKE (after the names); nothing a section shows changed. Its own layout names, so
+  Broadcast's drawing is untouched; where the data is arranged the same it shares Broadcast's boxes. In both Style
+  lists, kept in the settings, presets and layout files, with its own remembered layout; its red turns blue with
+  colour-blind colours, as Broadcast's. No TSURA logo (asked about first; backlog, Nice to have). Checked: tests
+  for its registration, layouts, rows, boxes, persistence, drawing (rail, cut corners, slanted banners, the
+  winner's flag, the yellow flag, the bar's modules, the penalty box) and that Broadcast takes none of its paths;
+  every section rendered in move mode and locked, also at scale factor 2. Not seen over TSU or at 1920x1080 and
+  2560x1440 by hand.
 - 2026-12-10: The HUD locks after the design screen (`fix/lock-after-design`, reported by the user: after saving a
   design the HUD could not be locked). Leaving the design screen took the saved layout state as five parts; it has
   seven since the HUD styles (the style and the preset styles), so leaving failed half-way every time: the frame

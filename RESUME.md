@@ -24,7 +24,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
   sizes per section, a grid, five named presets (Ctrl+Shift+1 to 5) and a preset per kind of event (one
   loaded by hand kept for the session), shipped layouts per screen size and five starting presets (all the
   user's own designs), Export and Import, the design screen, one's own fonts (a global one, and per section
-  and per preset), four HUD styles (Classic, Broadcast, Cockpit, Minimal; per section too), each global style
+  and per preset), five HUD styles (Classic, Broadcast, Cockpit, Minimal, Broadcasting Style 2; per section too), each global style
   with its own layout (2026-12-09), move mode's one window (pages Sections, Look, Theme, Colours, Section
   options, Race, Layouts; since 2026-12-08, in one of 12 neon colour themes, kept; since 2026-12-09 as the
   chosen mockup, Rajdhani and Orbitron, Show switches, Lock HUD; its size and place kept, foldable to its two
@@ -115,6 +115,13 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Broadcasting Style 2** (`feature/broadcast-style-2`): Look > Global style > Broadcasting Style 2 (it starts
+  with the clocks alone: place its sections), and per section on the Sections page. Over a bright and a dark
+  track: the angular panels with the red rail; the leader banner (and RACE WINNER with the checkered flag), the
+  fastest lap (purple block), a battle (POSSIBLE OVERTAKE after the names) and the watched driver while spectating;
+  long and short names; the Standings (own row faint red), Car status, the lower bar's modules, the penalty box,
+  the yellow flag; Tint strength and a section's Tint %; a preset saved and loaded, Export and Import, Undo; at
+  1920x1080 and 2560x1440, and Broadcast looking as before.
 - **Lock after designing** (`fix/lock-after-design`): Layouts page, pick another size and Design, then Save design… (and once
   Cancel, once Lock HUD straight from the design screen): your own layout comes back, and Lock HUD (or
   Ctrl+Shift+L) locks, the panel gone; the log says `layout: own layout back after designing`, then `locked`.

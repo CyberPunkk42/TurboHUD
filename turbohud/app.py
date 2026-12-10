@@ -861,6 +861,7 @@ def run(args, folder):
     )
     from turbohud.core.hud import players_section as nearby_section
     from turbohud.core.styles import (
+        BROADCAST2_BAR,
         BROADCAST_BAR,
         CARD_STYLES,
         COCKPIT_LAPS,
@@ -4034,7 +4035,12 @@ def run(args, folder):
             rows = current.get(name, [])
             if name == 'deltabar' and window.style.name in CARD_STYLES:
                 rows = card_rows(current)  # its card shows the running lap and the last and best lap
-            elif name == 'speed' and window.laid.layout in (MINIMAL_SPEED, BROADCAST_BAR, COCKPIT_RING):
+            elif name == 'speed' and window.laid.layout in (
+                MINIMAL_SPEED,
+                BROADCAST_BAR,
+                BROADCAST2_BAR,
+                COCKPIT_RING,
+            ):
                 # Side by side with the running lap (and the delta in the bar, the fuel in the card).
                 rows = speed_contents(current, window.laid.layout)
             elif name == 'times' and window.laid.layout == COCKPIT_LAPS:

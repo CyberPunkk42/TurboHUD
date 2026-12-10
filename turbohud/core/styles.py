@@ -10,6 +10,10 @@ how its bars, delta bar and banner look.
   bar as three pills, the speed as a gearbox card, My laps as a card with its sectors, the Standings under a head
   bar with the flag, the radar with a band for the car beside.
 - Minimal: no panels. Rajdhani with a soft shadow, thin line bars, rev lights as dots.
+- Broadcasting Style 2 (asked for by the user on 2026-12-10, the "Apex Slash" concept of the TSURA broadcast
+  package): near-black panels with small cut corners and a thin red rail at their left, red title blocks with
+  slanted ends, Barlow Condensed; the banners as slanted slabs, the lower bar in separate modules. Its own
+  layouts (BROADCAST2_*), so Broadcast is drawn as before.
 
 Settings.hud_style is the global style; a section's own (SectionPlace.style) wins over it. The
 fonts ship in assets/fonts. Drawing is in turbohud.overlay (painter.styled); this module holds no Qt.
@@ -20,8 +24,12 @@ import re
 from dataclasses import dataclass, replace
 
 from turbohud.core.hud import (
+    BANNER2_LAYOUT,
+    BAR2_LAYOUT,
     BAR_DELTA_SLOT,
     BAR_LAYOUT,
+    BAR_LAYOUTS,
+    BROADCAST2_PENALTY,
     BROADCAST_PENALTY,
     COCKPIT_BANNER,
     COCKPIT_PENALTY,
@@ -33,6 +41,7 @@ from turbohud.core.hud import (
     GAUGES_STACKED,
     LAP_SLOT,
     LAPS_LAYOUT,
+    LEADER2_LAYOUT,
     LEADER_LAYOUT,
     PENALTY_LAYOUTS,
     RING_LAYOUT,
@@ -50,6 +59,10 @@ from turbohud.core.hud import (
 BAR_DELTA_GREEN, BAR_DELTA_RED = '#5ee07a', '#ff6b6b'
 
 CLASSIC = 'classic'
+BROADCAST2 = 'broadcast2'
+# Broadcasting Style 2's second panel colour (#181D27, charcoal: the lower bar's modules) and its quiet text (#AEB8C6).
+CHARCOAL = (24, 29, 39, 235)
+QUIET_TEXT = '#aeb8c6'
 
 
 @dataclass(frozen=True)
@@ -67,6 +80,10 @@ class Style:
     bars: str = 'classic'  # level, pedal and sector bars: 'classic', 'segments', 'pill' or 'line'
     header: bool = False  # an accent strip behind a section's heading row (its first, a title)
     accent: str = ''  # '#rrggbb': the strip's and the banners' colour; '' none
+    # Broadcasting Style 2's angular look: each panel's top right and bottom left corners cut off this far (pixels;
+    # 0 the rounded corners of `radius`), and a rail of the accent this wide down its left edge (0 none).
+    cut: float = 0.0
+    rail: float = 0.0
 
 
 STYLES = {
@@ -95,6 +112,19 @@ STYLES = {
         accent='#3ba7ff',
     ),
     'minimal': Style('minimal', 'Minimal', family='Rajdhani', text='shadow', bars='line', accent='#ffd23f'),
+    BROADCAST2: Style(
+        BROADCAST2,
+        'Broadcasting Style 2',
+        family='Barlow Condensed',
+        panel=(9, 13, 22, 225),  # #090D16, the concept's near-black navy
+        radius=0.0,
+        text='plain',
+        bars='segments',
+        header=True,
+        accent='#e10620',  # TSURA's racing red
+        cut=6.0,
+        rail=3.0,
+    ),
 }
 STYLE_NAMES = tuple(STYLES)
 STYLE_TIPS = {  # what each looks like, for the lists' tooltips
@@ -102,6 +132,7 @@ STYLE_TIPS = {  # what each looks like, for the lists' tooltips
     'broadcast': 'Like a TV race graphic: dark slabs, condensed letters, segmented bars',
     'cockpit': "Like a car's dashboard: rounded dark cards, pill-shaped bars",
     'minimal': 'No boxes: clean letters with a soft shadow, thin line bars',
+    BROADCAST2: 'A motorsport TV package: angular dark panels, red title blocks, slanted banners',
 }
 SHADOW_OUTLINE = '#00000078'  # the Minimal style's text edge: TurboHUD's outline, faint
 
@@ -255,12 +286,19 @@ BROADCAST_LEADER = LEADER_LAYOUT  # the leader banner: P1 in a block, the title 
 MINIMAL_LEADER = 'minimal-leader'  # the leader banner: the title small in the accent over the name
 
 BROADCAST_STATUS = 'broadcast-status'  # Car status under a small CAR heading, as in the concept
+# Broadcasting Style 2's layouts (2026-12-10): its own names, so Broadcast's drawing is never taken by mistake. The rows
+# are arranged as Broadcast's where the data is the same (the Car status, the Standings, the leader, the bar).
+BROADCAST2_STATUS = 'broadcast2-status'  # Car status under CAR on the red strip
+BROADCAST2_LIST = 'broadcast2-list'  # the Standings: the lap on the red strip on top, the player's row in red
+BROADCAST2_LEADER = LEADER2_LAYOUT  # P1 on a slanted red block, the title small over the name
+BROADCAST2_BANNER = BANNER2_LAYOUT  # fastest lap, battle, watched driver: the title on a slanted block
+BROADCAST2_BAR = BAR2_LAYOUT  # the lower bar: lap, delta, gear and speed, pedals, each on its own module
 # The Standings as in the concepts: the lap and the time left on top (the app gives them, list_with_lap);
 # Cockpit's positions on square badges, Minimal's faint, its names and column headings in capitals.
 BROADCAST_LIST = 'broadcast-list'
 COCKPIT_LIST = 'cockpit-list'
 MINIMAL_LIST = 'minimal-list'
-LIST_LAYOUTS = (BROADCAST_LIST, COCKPIT_LIST, MINIMAL_LIST)
+LIST_LAYOUTS = (BROADCAST_LIST, COCKPIT_LIST, MINIMAL_LIST, BROADCAST2_LIST)
 # Nearby in Cockpit (the user, 2026-12-09: the other sections in the look of those made from their ideas): the
 # positions on the Standings' badges, white and the player's yellow; no head bar, no lap on top.
 COCKPIT_NEARBY = 'cockpit-nearby'
@@ -278,6 +316,7 @@ BADGE_ROOM = '    '  # the position's room before a name: three digits wid
 # 2026-12-06: smaller in the narrow view than in the full one).
 LIST_LAP_SAMPLE = Row('Lap 13/13  -  21:00 left', 'title', tail=' · Leader 13')
 CAR_HEADING = Row('CAR', 'small', '#9fb8d8')  # the concept's pale blue: no strip, a quiet label
+CAR2_HEADING = Row('CAR', 'small', 'accent')  # Broadcasting Style 2: on the red strip (styles.has_heading)
 
 LAYOUTS = {
     ('broadcast', 'carstatus'): BROADCAST_STATUS,
@@ -311,12 +350,21 @@ LAYOUTS = {
     ('cockpit', 'watched'): COCKPIT_BANNER,
     ('broadcast', 'shortcut'): BROADCAST_PENALTY,
     ('cockpit', 'shortcut'): COCKPIT_PENALTY,
+    (BROADCAST2, 'carstatus'): BROADCAST2_STATUS,
+    (BROADCAST2, 'laptimes'): BROADCAST2_LIST,
+    (BROADCAST2, 'leader'): BROADCAST2_LEADER,
+    (BROADCAST2, 'fastest'): BROADCAST2_BANNER,
+    (BROADCAST2, 'battle'): BROADCAST2_BANNER,
+    (BROADCAST2, 'watched'): BROADCAST2_BANNER,
+    (BROADCAST2, 'speed'): BROADCAST2_BAR,
+    (BROADCAST2, 'shortcut'): BROADCAST2_PENALTY,
 }
 
 
 CENTRED_AS_THEY_COME = (
     MINIMAL_STATUS,
     BROADCAST_STATUS,
+    BROADCAST2_STATUS,
 )  # with Mid text on, these keep their rows as they come
 
 
@@ -335,18 +383,22 @@ def laid_out_rows(rows, layout):
     """`rows` (a section's, as the race makes them) laid out in `layout`."""
     if layout == MINIMAL_STATUS:
         return [laid for row in rows for laid in _status_rows(row)]
-    if layout in (MINIMAL_SPEED, BROADCAST_BAR):
+    if layout in (MINIMAL_SPEED, *BAR_LAYOUTS):
         return _speed_rows(rows)
     if layout in GAUGE_LAYOUTS:
         return [_gauge_row(row) for row in rows]
-    if layout in (BROADCAST_LEADER, MINIMAL_LEADER):
+    if layout in (BROADCAST_LEADER, MINIMAL_LEADER, BROADCAST2_LEADER):
         return [laid for row in rows for laid in _leader_rows(row)]
     if layout == BROADCAST_FASTEST:
         return [_title_row(row) for row in rows]
     if layout == COCKPIT_BANNER:
         return banner_rows(rows)
+    if layout == BROADCAST2_BANNER:
+        return broadcast2_banner_rows(rows)
     if layout == BROADCAST_STATUS:
         return [CAR_HEADING, *(_split_status_row(row) for row in rows)] if rows else []
+    if layout == BROADCAST2_STATUS:
+        return [CAR2_HEADING, *(_split_status_row(row) for row in rows)] if rows else []
     if layout in LIST_LAYOUTS:
         return [_list_row(row, index, layout) for index, row in enumerate(rows)]
     if layout == COCKPIT_YELLOW:
@@ -623,6 +675,27 @@ def banner_rows(rows):
     ]
 
 
+def broadcast2_banner_rows(rows):
+    """A Broadcasting Style 2 banner's rows as one (BROADCAST2_BANNER), its title first for the slanted block (title_of
+    finds it), nothing left out: 'Fastest Lap  -  Name' with its time -> 'FASTEST LAP    Name' and the time; 'Watching',
+    'P20  Name' -> 'WATCHING    P20  Name'; 'Battle for P2', 'Possible Overtake', 'A  vs  B' -> 'BATTLE FOR P2    A  vs
+    B' with POSSIBLE OVERTAKE after it in its own colour (the Cockpit banners leave that middle row out)."""
+    if not rows:
+        return []
+    if len(rows) == 1:
+        title, dash, name = rows[0].text.partition('  -  ')
+        if not dash:
+            return list(rows)
+        return [replace(rows[0], text=f'{title.upper()}{TITLE_GAP}{name}', centred=False)]
+    first, middle, last = rows[0], rows[1:-1], rows[-1]
+    row = replace(last, text=f'{first.text.upper()}{TITLE_GAP}{last.text}', centred=False)
+    if middle and not last.tail:
+        row = replace(
+            row, tail='  ' + ' · '.join(part.text.upper() for part in middle), tail_color=middle[0].color
+        )
+    return [row]
+
+
 def _leader_rows(row):
     """The leader banner's row in two (BROADCAST_LEADER, MINIMAL_LEADER): 'New Race Leader  -  Name' ->
     the title small in capitals in the accent, then the name in capitals at the banner's size, both in the
@@ -679,7 +752,7 @@ def laid_out(section, layout):
         more = (HEAD_MORE_ROOM,) if layout == COCKPIT_LIST else ()
         samples = tuple((head, *more, *sample, *band) for sample in samples)
         return replace(section, samples=samples, layout=layout)
-    if layout == BROADCAST_BAR:
+    if layout in BAR_LAYOUTS:
         # Room for the running lap and the delta (speed_with_lap); the rev lights in the bar (the window
         # paints them beside the gear), not below the text.
         samples = tuple((*sample, LAP_SAMPLE, DELTA_SAMPLE) for sample in samples)
@@ -782,8 +855,9 @@ def speed_contents(contents, layout):
     running lap (and the bar with the delta: speed_with_lap); the Cockpit card with the running lap and the fuel
     for its strip (FUEL_SLOT), coloured as the Fuel section's bar is, and the fuel to finish at its right end
     (FINISH_SLOT, in its own colour: the user, 2026-12-09); else the speed's own rows."""
-    if layout in (MINIMAL_SPEED, BROADCAST_BAR):
-        return speed_with_lap(contents, delta=layout == BROADCAST_BAR)
+    if layout in (MINIMAL_SPEED, *BAR_LAYOUTS):
+        return speed_with_lap(contents, delta=layout in BAR_LAYOUTS)
+
     if layout != COCKPIT_RING:
         return list(contents.get('speed', []))
     rows = speed_with_lap(contents)
