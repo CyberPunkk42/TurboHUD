@@ -4,17 +4,6 @@ Open work, most valuable first, a few lines each. The numbers stay as they are (
 refers to them). What was done and found is in `docs/CHANGELOG.md`; the race measurements in
 `experiments/README.md`; what to try next in `RESUME.md`. A finished item leaves this file.
 
-## 0. The tester's stutter (macOS): waiting on him
-TurboHUD's side is clean in his latest log (build 2026.11.16): frames steady about 19 a second, drawing 8
-to 21% of the time, collections of at most 2 ms. Left: one read of 150 to 225 ms on an exact 30 s beat (at
-:04 and :34 past the minute), nearly all of it in TSU's memory through Wine; and on his bad evenings TSU's
-race data spread to about 3,090 MiB (normally 340 to 430). His Mac: M3 Pro, 18 GB, about 3 GB free with
-everything running; his disk was nearly full until 2026-11-15.
-Asked of him: whether that session stuttered and at what clock times (on :04 and :34 would point at the
-30 s read), and the same races with Race reads a second at 10 (his saved setting is 20).
-If it stutters only with TurboHUD: fewer reads a second and fewer pages first, then the long searches
-between races (13 to 38 s). His logs, one by one: `experiments/README.md`, "The tester's stutter".
-
 ## 1. Windows: Fullscreen Exclusive and whole races
 Built and used since 2026-11-11: live data through the Rust reader beside TSU (Python where it is
 missing), the overlay over TSU's Fullscreen without Exclusive (2026-11-16), shortcuts (Ctrl+Shift+F12
@@ -160,7 +149,7 @@ Each one's details are in its changelog entry.
 - **The Mac and Windows**: the radar on the closest car; TurboHUD's memory in a long race; the Race preset at
   start; the panel's pages (Mac); the place label following a drag and staying above the
   sections (Mac); a replay found in about 5 s (Mac, reader rebuilt); one tint per group (Windows, then on by
-  default there); the tester's stutter times and 10 reads a second (item 0).
+  default there).
 - **Linux**: the window count probe over TSU on Hyprland (item 1c); the log's slow-frame lines only for real
   hitches (150 ms and more).
 - **Not yet seen**: a Single Player event and Custom races on the Mac and Linux; a replay after a race in the
