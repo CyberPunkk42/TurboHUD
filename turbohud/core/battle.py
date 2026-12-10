@@ -32,7 +32,7 @@ GROUP_GAP = 1.0  # seconds: cars each this close behind the one ahead make a gro
 GROUP_CARS = 3  # this many in a row or more
 TITLE = 'Battle for P{place}'
 PASSED_TITLE = 'Overtake for P{place}'
-# Live battles (asked for by the user on 2026-12-10, for Broadcast and Broadcast 2): the banner stays while the two
+# Live battles (asked for by the user on 2026-12-10, for Broadcast and Broadcast Pro): the banner stays while the two
 # fight, with the gap between them; once the car behind passes it says so, and goes when the passer is this many
 # seconds ahead (or, with no pass, when the gap opens past BATTLE_GAP).
 PASS_CLEAR = 0.5
@@ -85,7 +85,7 @@ class Battles:
         self.group_gap, self.group_cars = group_gap, group_cars
         self.fight_gap = fight_gap
         self.pass_clear = pass_clear
-        # Live battles (the app sets it from the Battle section's HUD style: Broadcast and Broadcast 2): a pair's
+        # Live battles (the app sets it from the Battle section's HUD style: Broadcast and Broadcast Pro): a pair's
         # banner stays as long as its fight, with the gap; else each banner shows `shown` seconds, as ever.
         self.live = False
         self.reset()

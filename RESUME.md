@@ -24,7 +24,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
   sizes per section, a grid, five named presets (Ctrl+Shift+1 to 5) and a preset per kind of event (one
   loaded by hand kept for the session), shipped layouts per screen size and five starting presets (all the
   user's own designs), Export and Import, the design screen, one's own fonts (a global one, and per section
-  and per preset), five HUD styles (Classic, Broadcast, Cockpit, Minimal, Broadcast 2; per section too), each global style
+  and per preset), five HUD styles (Classic, Broadcast, Cockpit, Minimal, Broadcast Pro; per section too), each global style
   with its own layout (2026-12-09), move mode's one window (pages Sections, Look, Theme, Colours, Section
   options, Race, Layouts; since 2026-12-08, in one of 12 neon colour themes, kept; since 2026-12-09 as the
   chosen mockup, Rajdhani and Orbitron, Show switches, Lock HUD; its size and place kept, foldable to its two
@@ -115,26 +115,27 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
-- **Live battles** (`feature/battle-live`): watch a replay in Broadcast or Broadcast 2: the Battle banner with the
+- **Broadcast Pro** (`fix/broadcast-pro-clock-label`): the style renamed from Broadcast 2; widen the Clock by hand: LOCAL stays on its red tab at the left, the time at the right.
+- **Live battles** (`feature/battle-live`): watch a replay in Broadcast or Broadcast Pro: the Battle banner with the
   live gap, the overtake, and it fading once the passer is 0.5 s ahead.
-- **Class rows and the Lines % box** (`fix/class-rows-and-lines-box`): a multi-class race's Standings in Broadcast 2
+- **Class rows and the Lines % box** (`fix/class-rows-and-lines-box`): a multi-class race's Standings in Broadcast Pro
   (each class's P1 whole, its line between the strips); the Lines % box at 225.
 - **Everything shown** (`fix/sections-show-everything`): Vehicle status (was Car status) at the size you set, with
   two and four items, its last bar there; Draft with two cars drafting; the Standings in a short box.
-- **Broadcast 2 banners** (`feature/broadcast2-banners`, on top of `fix/broadcast2-details`): the Race leader with
+- **Broadcast Pro banners** (`feature/broadcast2-banners`, on top of `fix/broadcast2-details`): the Race leader with
   its raised red tab, the Fastest lap outlined with a stopwatch; in a race, and the winner's flag.
-- **Broadcast 2 details** (`fix/broadcast2-details`): the Standings' first and last place whole, the own row yellow,
+- **Broadcast Pro details** (`fix/broadcast2-details`): the Standings' first and last place whole, the own row yellow,
   the Yellow flag a rectangle, WATCHING and FASTEST LAP inside their blocks; in a race at your text size.
-- **Broadcast 2 telemetry** (`feature/broadcast2-telemetry`): the style now named Broadcast 2; Vehicle status, Health,
+- **Broadcast Pro telemetry** (`feature/broadcast2-telemetry`): the style now named Broadcast Pro; Vehicle status, Health,
   Fuel, Tires, Fuel to finish and Draft with their names on slanted tabs, the Clock with LOCAL; in a race (bars
   draining, Draft with drafting cars), in a palette, and with a size set by hand.
-- **Style colours** (`feature/style-palettes`): Look > STYLE COLOURS: pick palettes for Broadcast 2,
+- **Style colours** (`feature/style-palettes`): Look > STYLE COLOURS: pick palettes for Broadcast Pro,
   Broadcast and Cockpit (neon ones too: Neon city's blocks gold), mix Accent and Panel swatches, Reset; save a preset
   with colours, load another and back; export a layout and import it; restart: the colours kept.
 - **Sizes set by hand kept** (`fix/kept-hand-size`): drag Vehicle status's bottom edge to the height you want, save
   preset 1, load preset 2 and 1 again, also in an event without fuel: the height stays. The same for a side edge and
   for the Standings and Nearby cars with fewer cars; a corner drag lets the box follow its text again.
-- **Broadcast 2** (`feature/broadcast-style-2`): Look > Global style > Broadcast 2 (it starts
+- **Broadcast Pro** (`feature/broadcast-style-2`): Look > Global style > Broadcast Pro (it starts
   with the clocks alone: place its sections), and per section on the Sections page. Over a bright and a dark
   track: the angular panels with the red rail; the leader banner (and RACE WINNER with the checkered flag), the
   fastest lap (purple block), a battle (POSSIBLE OVERTAKE after the names) and the watched driver while spectating;

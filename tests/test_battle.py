@@ -70,7 +70,7 @@ def first_shown(seen):
 
 
 class LiveBattlesTest(unittest.TestCase):
-    """Live battles (asked for by the user on 2026-12-10, for Broadcast and Broadcast 2): the banner stays while
+    """Live battles (asked for by the user on 2026-12-10, for Broadcast and Broadcast Pro): the banner stays while
     the two fight, with the gap; after a pass it says so and goes once the passer is PASS_CLEAR seconds ahead."""
 
     def live(self):

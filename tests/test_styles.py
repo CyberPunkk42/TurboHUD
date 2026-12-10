@@ -1048,7 +1048,7 @@ class DrawnStyleTests(unittest.TestCase):
                     painter.draw_level(drawing, Bar(), revs)
                     drawing.end()
                 looks.add(bytes(image.constBits()))
-        # Rev lights differ only in the Minimal style (its dots); Broadcast 2's cells lean (2026-12-10).
+        # Rev lights differ only in the Minimal style (its dots); Broadcast Pro's cells lean (2026-12-10).
         self.assertEqual(len(looks), 6)
         self.assertEqual(painter.current_style().name, 'classic')  # outside `styled`
 
@@ -1691,7 +1691,7 @@ class StyleListTests(unittest.TestCase):
         box = panel.styles['laptimes']
         self.assertEqual(
             [box.itemText(i) for i in range(box.count())],
-            ['Global', 'Classic', 'Broadcast', 'Cockpit', 'Minimal', 'Broadcast 2'],
+            ['Global', 'Classic', 'Broadcast', 'Cockpit', 'Minimal', 'Broadcast Pro'],
         )
 
     def test_picking_a_style_says_so_and_showing_one_does_not(self):
@@ -2192,7 +2192,7 @@ class DrawnCockpitRestTests(unittest.TestCase):
 
 
 class BroadcastStyle2Tests(unittest.TestCase):
-    """Broadcast 2 (asked for by the user on 2026-12-10, the Apex Slash concept): a fifth style with its own
+    """Broadcast Pro (asked for by the user on 2026-12-10, the Apex Slash concept): a fifth style with its own
     layouts, Broadcast left as it was."""
 
     @staticmethod
@@ -2201,7 +2201,7 @@ class BroadcastStyle2Tests(unittest.TestCase):
 
     def test_it_is_registered_with_its_label_palette_and_angular_look(self):
         style = styles.STYLES['broadcast2']
-        self.assertEqual(style.label, 'Broadcast 2')
+        self.assertEqual(style.label, 'Broadcast Pro')
         self.assertEqual(style.accent, '#e10620')  # TSURA's racing red
         self.assertEqual(style.panel[:3], (9, 13, 22))  # #090D16
         self.assertEqual(styles.CHARCOAL[:3], (24, 29, 39))  # #181D27
@@ -2324,7 +2324,7 @@ class BroadcastStyle2Tests(unittest.TestCase):
 
 @unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
 class DrawnBroadcastStyle2Tests(unittest.TestCase):
-    """Broadcast 2 as drawn: its angular panels and banners, and Broadcast still on its own paths."""
+    """Broadcast Pro as drawn: its angular panels and banners, and Broadcast still on its own paths."""
 
     setUpClass = classmethod(DrawnStyleTests.setUpClass.__func__)
     window = DrawnStyleTests.window
@@ -2586,7 +2586,7 @@ class StyleColourTests(unittest.TestCase):
 
 
 class DrawnStyleColourTests(unittest.TestCase):
-    """The colours chosen drawn: Broadcast 2's rail and heading strip in the accent."""
+    """The colours chosen drawn: Broadcast Pro's rail and heading strip in the accent."""
 
     setUpClass = classmethod(DrawnStyleTests.setUpClass.__func__)
     window = DrawnStyleTests.window
@@ -2619,7 +2619,7 @@ class DrawnStyleColourTests(unittest.TestCase):
 
 
 class Broadcast2TelemetryTests(unittest.TestCase):
-    """Broadcast 2's car sections and clock as TV telemetry (asked for by the user on 2026-12-10): each item on a slanted
+    """Broadcast Pro's car sections and clock as TV telemetry (asked for by the user on 2026-12-10): each item on a slanted
     strip, its name on a slanted tab, the value at the right; the Clock with LOCAL on its tab."""
 
     def test_their_layouts_and_broadcasts_untouched(self):
@@ -2628,7 +2628,7 @@ class Broadcast2TelemetryTests(unittest.TestCase):
             self.assertEqual(styles.layout_of('broadcast', name), '', name)
         self.assertEqual(styles.layout_of('broadcast2', 'localtime'), styles.BROADCAST2_CLOCK)
         self.assertEqual(styles.layout_of('broadcast', 'localtime'), '')
-        self.assertEqual(styles.STYLES['broadcast2'].label, 'Broadcast 2')  # renamed, its key kept
+        self.assertEqual(styles.STYLES['broadcast2'].label, 'Broadcast Pro')  # renamed, its key kept
 
     def test_the_rows(self):
         from turbohud.core.hud import Row
@@ -2675,6 +2675,31 @@ class DrawnBroadcast2TelemetryTests(unittest.TestCase):
             self.assertTrue(any(self.red(image.pixelColor(x, middle)) for x in range(6, 40)), name)
             _plain, broadcast = self.drawn(name, 'broadcast')
             self.assertFalse(any(self.red(broadcast.pixelColor(x, middle)) for x in range(6, 40)), name)
+
+    def test_a_clock_widened_by_hand_keeps_local_on_its_tab(self):
+        # Reported by the user on 2026-12-10: widened by hand, LOCAL went to the middle, half off its red tab.
+        from turbohud.core.hud import Row
+
+        window = self.window('localtime', hud='broadcast2', size=(10, 10))
+        window.font = 32
+        window.setGeometry(0, 0, 520, 66)
+        window.extra_width = 194
+        window.set_locked(True)
+        window.show_content([Row('21:07', 'medium')])
+        image = self.image(window)
+        middle = image.height() // 2
+
+        def white(x):
+            colour = image.pixelColor(x, middle)
+            return colour.alpha() > 200 and min(colour.red(), colour.green(), colour.blue()) > 200
+
+        letters = [x for x in range(image.width() // 2) if white(x)]  # LOCAL, in the left half
+        self.assertTrue(letters)
+        tab = [x for x in range(image.width()) if self.red(image.pixelColor(x, middle))]
+        self.assertLess(tab[0], letters[0])
+        self.assertGreater(tab[-1], letters[-1])  # every letter of LOCAL on the red tab
+        time = range(image.width() * 3 // 4, image.width())  # the time at the right
+        self.assertTrue(any(white(x) for x in time))
 
     def test_the_bars_cells_lean(self):
         from PySide6.QtCore import QRectF, Qt
@@ -2769,7 +2794,7 @@ class EverythingShownTests(unittest.TestCase):
 
 @unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
 class ClassLineStripTests(unittest.TestCase):
-    """Reported by the user on 2026-12-10: in Broadcast 2's multi-class Standings each class's first place was cut
+    """Reported by the user on 2026-12-10: in Broadcast Pro's multi-class Standings each class's first place was cut
     off, its strip stopping short of the class line above it. Every strip as tall, the line between strips."""
 
     setUpClass = classmethod(DrawnStyleTests.setUpClass.__func__)
@@ -2866,7 +2891,7 @@ class BadgeNumberTests(unittest.TestCase):
 
 @unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
 class Broadcast2SpeedTests(unittest.TestCase):
-    """Asked for by the user on 2026-12-10: Broadcast 2's Speed and pedals a plain rectangle, no red line at its
+    """Asked for by the user on 2026-12-10: Broadcast Pro's Speed and pedals a plain rectangle, no red line at its
     left, its text upright."""
 
     setUpClass = classmethod(DrawnStyleTests.setUpClass.__func__)

@@ -10,7 +10,7 @@ how its bars, delta bar and banner look.
   bar as three pills, the speed as a gearbox card, My laps as a card with its sectors, the Standings under a head
   bar with the flag, the radar with a band for the car beside.
 - Minimal: no panels. Rajdhani with a soft shadow, thin line bars, rev lights as dots.
-- Broadcast 2 (asked for by the user on 2026-12-10, the "Apex Slash" concept of the TSURA broadcast
+- Broadcast Pro (asked for by the user on 2026-12-10, the "Apex Slash" concept of the TSURA broadcast
   package): near-black panels with small cut corners and a thin red rail at their left, red title blocks with
   slanted ends, Barlow Condensed; the banners as slanted slabs, the lower bar in separate modules. Its own
   layouts (BROADCAST2_*), so Broadcast is drawn as before.
@@ -61,7 +61,7 @@ BAR_DELTA_GREEN, BAR_DELTA_RED = '#5ee07a', '#ff6b6b'
 
 CLASSIC = 'classic'
 BROADCAST2 = 'broadcast2'
-# Broadcast 2's second panel colour (#181D27, charcoal: the lower bar's modules) and its quiet text (#AEB8C6).
+# Broadcast Pro's second panel colour (#181D27, charcoal: the lower bar's modules) and its quiet text (#AEB8C6).
 CHARCOAL = (24, 29, 39, 235)
 QUIET_TEXT = '#aeb8c6'
 
@@ -81,11 +81,11 @@ class Style:
     bars: str = 'classic'  # level, pedal and sector bars: 'classic', 'segments', 'pill' or 'line'
     header: bool = False  # an accent strip behind a section's heading row (its first, a title)
     accent: str = ''  # '#rrggbb': the strip's and the banners' colour; '' none
-    # Broadcast 2's angular look: each panel's top right and bottom left corners cut off this far (pixels;
+    # Broadcast Pro's angular look: each panel's top right and bottom left corners cut off this far (pixels;
     # 0 the rounded corners of `radius`), and a rail of the accent this wide down its left edge (0 none).
     cut: float = 0.0
     rail: float = 0.0
-    italic: bool = False  # its text slanted (Broadcast 2's bold italic, as the concept)
+    italic: bool = False  # its text slanted (Broadcast Pro's bold italic, as the concept)
 
 
 # A font family ending in this is drawn and measured in its italic (Style.italic, 2026-12-10): part of the family's
@@ -121,7 +121,7 @@ STYLES = {
     'minimal': Style('minimal', 'Minimal', family='Rajdhani', text='shadow', bars='line', accent='#ffd23f'),
     BROADCAST2: Style(
         BROADCAST2,
-        'Broadcast 2',
+        'Broadcast Pro',
         family='Barlow Condensed',
         panel=(9, 13, 22, 225),  # #090D16, the concept's near-black navy
         radius=0.0,
@@ -338,7 +338,7 @@ def readable_fill(colour):
 
 
 def second_panel(style):
-    """(r, g, b, a) of a style's second panel colour: Broadcast 2's charcoal (CHARCOAL) on its own panel,
+    """(r, g, b, a) of a style's second panel colour: Broadcast Pro's charcoal (CHARCOAL) on its own panel,
     else its panel's colour made a little lighter (lighter), for its lower bar's modules and the column headings."""
     if not style.panel or style.panel[:3] == STYLES[BROADCAST2].panel[:3]:
         return CHARCOAL
@@ -346,7 +346,7 @@ def second_panel(style):
 
 
 def lighter(rgba, share=0.065):
-    """(r, g, b, a) `share` of the way to white: a second panel colour from the first (Broadcast 2's
+    """(r, g, b, a) `share` of the way to white: a second panel colour from the first (Broadcast Pro's
     charcoal modules from its panel, as #181D27 from #090D16)."""
     r, g, b, *alpha = rgba
     return (*(round(v + (255 - v) * share) for v in (r, g, b)), *(alpha or (255,)))
@@ -408,7 +408,7 @@ def _at_strength(style, strength):
 
 @functools.lru_cache(maxsize=64)
 def plain_shaped(style):
-    """`style` with square corners, no rail and upright text: Broadcast 2's Speed and pedals bar (asked for by
+    """`style` with square corners, no rail and upright text: Broadcast Pro's Speed and pedals bar (asked for by
     the user on 2026-12-10: a plain rectangle, without the red line at its left, not in italic)."""
     return replace(style, cut=0.0, rail=0.0, italic=False)
 
@@ -494,7 +494,7 @@ BROADCAST_LEADER = LEADER_LAYOUT  # the leader banner: P1 in a block, the title 
 MINIMAL_LEADER = 'minimal-leader'  # the leader banner: the title small in the accent over the name
 
 BROADCAST_STATUS = 'broadcast-status'  # Vehicle status under a small VEHICLE heading, as in the concept
-# Broadcast 2's layouts (2026-12-10): its own names, so Broadcast's drawing is never taken by mistake. The rows
+# Broadcast Pro's layouts (2026-12-10): its own names, so Broadcast's drawing is never taken by mistake. The rows
 # are arranged as Broadcast's where the data is the same (the Vehicle status, the Standings, the leader, the bar).
 BROADCAST2_STATUS = (
     'broadcast2-status'  # Vehicle status under VEHICLE on the red strip, each name on a slanted tab
@@ -543,7 +543,7 @@ BADGE_ROOM = '    '  # the position's room before a name: three digits wid
 # 2026-12-06: smaller in the narrow view than in the full one).
 LIST_LAP_SAMPLE = Row('Lap 13/13  -  21:00 left', 'title', tail=' · Leader 13')
 CAR_HEADING = Row('VEHICLE', 'small', '#9fb8d8')  # the concept's pale blue: no strip, a quiet label
-CAR2_HEADING = Row('VEHICLE', 'small', 'accent')  # Broadcast 2: on the red strip (styles.has_heading)
+CAR2_HEADING = Row('VEHICLE', 'small', 'accent')  # Broadcast Pro: on the red strip (styles.has_heading)
 
 LAYOUTS = {
     ('broadcast', 'carstatus'): BROADCAST_STATUS,
@@ -866,7 +866,7 @@ def _split_status_row(row):
 
 
 def tab_row(row):
-    """A Broadcast 2 telemetry row (TELEMETRY_LAYOUTS): its name in capitals for its slanted tab at the left, the
+    """A Broadcast Pro telemetry row (TELEMETRY_LAYOUTS): its name in capitals for its slanted tab at the left, the
     value and what follows it at the right (_split_status_row). 'Fuel 62.0%' -> 'FUEL' ... '62.0%'. A row with no
     value after its name stays as it is."""
     split = _split_status_row(row)
@@ -874,7 +874,7 @@ def tab_row(row):
 
 
 def clock_row(row):
-    """The Clock in Broadcast 2 (BROADCAST2_CLOCK): LOCAL on its tab, the time (and anything after it) at the right
+    """The Clock in Broadcast Pro (BROADCAST2_CLOCK): LOCAL on its tab, the time (and anything after it) at the right
     in its colour. A row with no text stays empty."""
     if not row.text:
         return row
@@ -936,7 +936,7 @@ def banner_rows(rows):
 
 
 def broadcast2_banner_rows(rows):
-    """A Broadcast 2 banner's rows as one (BROADCAST2_BANNER), its title first for the slanted block (title_of
+    """A Broadcast Pro banner's rows as one (BROADCAST2_BANNER), its title first for the slanted block (title_of
     finds it), nothing left out: 'Fastest Lap  -  Name' with its time -> 'FASTEST LAP    Name' and the time; 'Watching',
     'P20  Name' -> 'WATCHING    P20  Name'; 'Battle for P2', 'Possible Overtake', 'A  vs  B' -> 'BATTLE FOR P2    A  vs
     B' with POSSIBLE OVERTAKE after it in its own colour (the Cockpit banners leave that middle row out)."""
