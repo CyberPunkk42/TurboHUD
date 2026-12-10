@@ -560,8 +560,13 @@ from its name while they show, and no name ever runs into the next column.
   which keep their own size, drawn in the middle of the taller box. In the same way every section
   can be made wider at its left or right edge, its content kept at its own width in the middle: also
   the standings, the banners, the cards and the gauges. The tint and a style's panel fill the whole
-  box. The height and width you add stay when a section fits itself again (a text size, a race's
-  rows in the standings, Nearby cars and Car status), and are saved with presets and layouts.
+  box. A height or width you set this way (or type in its card's **W** and **H**) is the box's size from
+  then on: when a section fits itself again (a race's rows in the standings, Nearby cars and Car
+  status, an event with fewer Car status rows, a column switched on) it keeps exactly that size, growing
+  only where its content needs more. It is saved with presets and layouts. Dragging a corner (the text
+  size) lets the box follow its text again. Presets saved before keep the old behaviour (the room
+  added over the rows): drag the edge once and save them again.
+
   A box made wider before this showed its content at the left; drag one of its side edges once and
   its content goes to the middle. Rest the pointer on a section to see its name and what it shows.
 - **Where it is**: while you move, size or nudge a section, and when you click it, a small

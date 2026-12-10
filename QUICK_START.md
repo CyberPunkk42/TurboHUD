@@ -52,7 +52,8 @@ again simply starts the installed TurboHUD (a newer download offers **Update**).
 1. Press **Ctrl+Shift+L** (or **Move mode** in the icon's menu). A grid helps line things up,
    and outside a race every section shows a made-up race at Laguna Seca, so you see it filled.
 2. Drag a section (it stays wholly on its screen), or click it and nudge it with the arrow keys (Shift: 10 px). A corner sizes
-   its text, an edge adds room, the content kept in the middle. While it moves, a label shows its X and Y on its screen and its size; its card's **X**, **Y**, **W** and **H** boxes
+   its text, an edge sets the box's height or width, kept as set, the content in the middle.
+ While it moves, a label shows its X and Y on its screen and its size; its card's **X**, **Y**, **W** and **H** boxes
    show them too, and you can type them.
 3. The panel is one window with pages in a list at its left (its colours: the **Theme** page, 12 neon
    themes, the one picked kept); drag it aside by its background or size it by its corner grip, and it

@@ -1324,6 +1324,8 @@ def run(args, folder):
         window.extra_height = saved.extra_height if saved else 0
         window.tint_level = saved.tint_strength if saved else None  # its own tint strength; None: global
         window.extra_width = saved.extra_width if saved else 0  # and width, its content in the middle
+        window.set_width = saved.set_width if saved else 0  # its size set by hand, kept by every fit
+        window.set_height = saved.set_height if saved else 0
         window.hud_style = settings.hud_style
         # Before its box is fitted: with Mid text a layout may keep its rows as they come (styles.layout_of).
         window.text_centred = saved.text_centred if saved else False
@@ -1403,6 +1405,8 @@ def run(args, folder):
             extra_height=getattr(window, 'extra_height', 0),
             tint_strength=window.tint_level,
             extra_width=getattr(window, 'extra_width', 0),
+            set_width=getattr(window, 'set_width', 0),
+            set_height=getattr(window, 'set_height', 0),
         )
 
     def all_tinted():
@@ -3094,11 +3098,13 @@ def run(args, folder):
         save()
         show_fonts()
         log.info(
-            'section %s resized by hand: text size %s, %d px added in height, %d in width',
+            'section %s resized by hand: text size %s, %d px added in height, %d in width, size set %s x %s',
             name,
             window.own_font or 'global',
             window.extra_height,
             window.extra_width,
+            window.set_width or 'none',
+            window.set_height or 'none',
         )
 
     def keep_text_boxes(found, now):
@@ -3272,6 +3278,8 @@ def run(args, folder):
             window.extra_height = place.extra_height  # added again by the next fit to the race's rows
             window.tint_level = place.tint_strength
             window.extra_width = place.extra_width
+            window.set_width = place.set_width  # its size set by hand: the next fit keeps it
+            window.set_height = place.set_height
             panel.set_style(name, place.style)
             if is_text_section(window.section):
                 window.own_font = place.font

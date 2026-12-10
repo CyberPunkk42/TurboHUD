@@ -596,6 +596,12 @@ class Section:
     # Pixels of width added by hand at its left or right edge (SectionPlace.extra_width): its box that much wider
     # than its content, which is drawn at its own width in the middle (asked for by the user on 2026-12-09).
     extra_width: int = 0
+    # The box's height and width set by hand (an edge drag, or W and H typed in its card; 0: none), kept as they
+    # are by every fit to what it shows (asked for by the user on 2026-12-10: Car status went back to its rows'
+    # height on loading a preset): never smaller than its content needs, which is centred in it. With one, the
+    # room added by hand (`extra`, `extra_width`) on that side is not counted.
+    set_width: int = 0
+    set_height: int = 0
     tip: str = ''  # what it shows, in a line: the tooltip on its name in the panel and on its box
     # A banner: the race leader's grey, the Battle and Watched ones shaded from grey to black, the whole box fading in and out (its
     # Banner's opacity), and the race's winner has a checkered flag at its right end.
@@ -2403,8 +2409,9 @@ def text_box(section, place, font, measure, ink, keep_width=True, keep_height=No
     scale = font_scale(font)
     x, y, width, height = place
     content = base_size(section, scale, measure)[0]
-    needed = content + section.extra_width
-    tall = tight_height(section, scale, ink) + section.extra
+    needed = max(content, section.set_width) if section.set_width else content + section.extra_width
+    tall = tight_height(section, scale, ink)
+    tall = max(tall, section.set_height) if section.set_height else tall + section.extra
     if section.layout in GRAPHIC_LAYOUTS:
         # A banner drawn as one graphic: the box exactly as large as it, around the same middle (asked for
         # by the user on 2026-12-06: a box left from the one-line Classic banner was far wider and taller).
@@ -2415,9 +2422,22 @@ def text_box(section, place, font, measure, ink, keep_width=True, keep_height=No
         # The Cockpit Car status (and My laps and the cards of tiles), one panel drawn from the top left: the box exactly as large as it, its
         # corner kept (reported by the user on 2026-12-06: the panel smaller than its box, as the banners were).
         return x, y, needed, tall
-    if section.extra_width:
-        keep_width = False  # its width is its content's and what was added by hand
+    if section.extra_width or section.set_width:
+        keep_width = False  # its width is its content's and what was added by hand, or the one set by hand
+    if section.set_height:
+        keep_height = False  # the height set by hand, or its content's where that is more
     return x, y, max(width, needed) if keep_width else needed, max(height, tall) if keep_height else tall
+
+
+def hand_room(section, width, height, font, measure, ink):
+    """(width, height) of room in a box `width` x `height` over what `section`'s content needs at text size `font`,
+    with no room added by hand: how far a box sized by hand (Section.set_width, set_height) is larger than its
+    content, which is drawn in its middle."""
+    scale = font_scale(font)
+    return (
+        max(0, width - base_size(section, scale, measure)[0]),
+        max(0, height - tight_height(section, scale, ink)),
+    )
 
 
 SPACINGS = (0.0, 3.0, 0.25)  # line spacing: least, most and step, as a share of the usual

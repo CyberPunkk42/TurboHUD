@@ -6,6 +6,15 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: A size set by hand is kept (`fix/kept-hand-size`, reported by the user: Car status went back to its
+  rows' height on loading a preset; the user: keep fitting by itself, but a height or width the player sets is used,
+  for every section). The preset held 229 px, Car status's height with its four sample rows and no room added; the
+  event showed two rows, so each load refitted it to 119 px. An edge drag (or W and H typed) now also keeps the box's
+  size itself (`SectionPlace.set_width`, `set_height`, `hud.Section`'s, saved in the settings, presets and layout
+  files, scaled with a layout for another screen): `hud.text_box`, which every fit goes through, gives a box at least
+  that size, the content centred (`hud.hand_room`); a corner drag (the text size) clears it. Old presets keep their
+  room added: save them again. Checked: tests (Car status set taller keeps its height with two rows, a width kept
+  by a narrower fit, never smaller than the content, a corner clears it, settings, presets, layout files, scaling).
 - 2026-12-10: Broadcasting Style 2 closer to its concept (same branch; the user: the first version looked the same as
   Broadcast): bold italic text (`Style.italic`, an italic font family, `styles.ITALIC`), every panel a parallelogram
   with its rail along the slanted edge (`painter.angular_path`, `rail_path`), the Standings' rows on slanted strips of
