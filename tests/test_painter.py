@@ -1182,6 +1182,8 @@ class MovePanelPresetTests(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def panel(self, **options):
+        from shiboken6 import delete
+
         from turbohud.core.hud import RACE_SECTIONS
         from turbohud.overlay.window import MovePanel
 
@@ -1190,6 +1192,7 @@ class MovePanelPresetTests(unittest.TestCase):
                 return 'test'
 
         panel = MovePanel(Native(), RACE_SECTIONS, True, **options)
+        self.addCleanup(delete, panel)  # not only closed: its wheel filter on the app slowed each later test
         self.addCleanup(panel.close)
         return panel
 
@@ -1716,6 +1719,8 @@ class MovePanelPresetTests(unittest.TestCase):
             self.assertGreaterEqual(button.width(), button.sizeHint().width(), button.text())
 
     def test_relearn_map_works_only_while_a_track_is_known(self):
+        from shiboken6 import delete
+
         from turbohud.core.hud import CLOCK_SECTIONS
         from turbohud.overlay.window import MovePanel
 
@@ -1730,6 +1735,7 @@ class MovePanelPresetTests(unittest.TestCase):
         clock = MovePanel(
             type('Native', (), {'raise_window': lambda self, w: 'test'})(), CLOCK_SECTIONS, True
         )
+        self.addCleanup(delete, clock)  # not only closed: its wheel filter on the app slowed each later test
         self.addCleanup(clock.close)
         self.assertIsNone(clock.relearn)  # no track map, no button
         clock.set_relearn_available(True)
@@ -2737,6 +2743,8 @@ class TextResizeTests(unittest.TestCase):
         self.assertEqual(window.geometry().getRect(), box)  # worked out only: the app puts it there
 
     def test_each_card_has_place_and_size_boxes(self):
+        from shiboken6 import delete
+
         from turbohud.core.hud import RACE_SECTIONS
         from turbohud.overlay.window import MovePanel
 
@@ -2745,6 +2753,7 @@ class TextResizeTests(unittest.TestCase):
                 return 'test'
 
         panel = MovePanel(Native(), RACE_SECTIONS, True)
+        self.addCleanup(delete, panel)  # not only closed: its wheel filter on the app slowed each later test
         self.addCleanup(panel.close)
         self.assertEqual(set(panel.places['fuel']), {'x', 'y', 'w', 'h'})
         self.assertIn('radar', panel.places)  # drawings too
@@ -2762,6 +2771,7 @@ class TextResizeTests(unittest.TestCase):
         from PySide6.QtCore import QPoint, QPointF, Qt
         from PySide6.QtGui import QWheelEvent
         from PySide6.QtWidgets import QApplication, QSpinBox
+        from shiboken6 import delete
 
         from turbohud.core.hud import RACE_SECTIONS
         from turbohud.overlay.window import MovePanel
@@ -2784,6 +2794,7 @@ class TextResizeTests(unittest.TestCase):
             QApplication.sendEvent(widget, event)
 
         panel = MovePanel(Native(), RACE_SECTIONS, True)
+        self.addCleanup(delete, panel)  # not only closed: its wheel filter on the app slowed each later test
         self.addCleanup(panel.close)
         size = panel.font_sizes['laptimes']
         size.setValue(20)
@@ -2807,6 +2818,8 @@ class TextResizeTests(unittest.TestCase):
         self.assertNotEqual(elsewhere.value(), 5)
 
     def test_lines_boxes_for_sections_of_several_rows(self):
+        from shiboken6 import delete
+
         from turbohud.core.hud import RACE_SECTIONS, is_text_section
         from turbohud.overlay.window import MovePanel
 
@@ -2815,6 +2828,7 @@ class TextResizeTests(unittest.TestCase):
                 return 'test'
 
         panel = MovePanel(Native(), RACE_SECTIONS, True)
+        self.addCleanup(delete, panel)  # not only closed: its wheel filter on the app slowed each later test
         self.addCleanup(panel.close)
         several = {s.name for s in RACE_SECTIONS if is_text_section(s) and len(s.samples[0]) > 1}
         self.assertEqual(set(panel.spacings), several)
@@ -2915,11 +2929,13 @@ class SectionTipTests(unittest.TestCase):
 
     def test_the_panel_shows_it_on_each_name(self):
         from PySide6.QtWidgets import QCheckBox
+        from shiboken6 import delete
 
         from turbohud.core.hud import RACE_SECTIONS
         from turbohud.overlay.window import MovePanel
 
         panel = MovePanel(self.Native(), RACE_SECTIONS, True)
+        self.addCleanup(delete, panel)  # not only closed: its wheel filter on the app slowed each later test
         self.addCleanup(panel.close)
         for section in RACE_SECTIONS:
             with self.subTest(section=section.name):

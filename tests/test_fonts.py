@@ -514,6 +514,8 @@ class PanelFontTests(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def panel(self):
+        from shiboken6 import delete
+
         from turbohud.core.hud import RACE_SECTIONS
         from turbohud.overlay.window import MovePanel
 
@@ -522,6 +524,7 @@ class PanelFontTests(unittest.TestCase):
                 return 'test'
 
         panel = MovePanel(Native(), RACE_SECTIONS, True)
+        self.addCleanup(delete, panel)  # not only closed: its wheel filter on the app slowed each later test
         self.addCleanup(panel.close)
         panel.set_fonts({'Alpha Sans': 'alpha.ttf'}, '')
         return panel

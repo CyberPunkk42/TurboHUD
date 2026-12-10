@@ -150,9 +150,12 @@ class UserGuideWindowTests(GuideTestCase):
         return sorted(found - {None})
 
     def test_every_move_panel_button_and_column(self):
+        from shiboken6 import delete
+
         from turbohud.overlay.window import THEME_NOTE, MovePanel
 
         panel = MovePanel(self.Native(), RACE_SECTIONS, True)
+        self.addCleanup(delete, panel)  # not only closed: its wheel filter on the app slowed each later test
         self.addCleanup(panel.layouts.close)
         # Left out: the help, each section's line on what it shows beside its options, the Theme page's note.
         names = self.names(
