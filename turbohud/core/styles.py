@@ -84,6 +84,12 @@ class Style:
     # 0 the rounded corners of `radius`), and a rail of the accent this wide down its left edge (0 none).
     cut: float = 0.0
     rail: float = 0.0
+    italic: bool = False  # its text slanted (Broadcasting Style 2's bold italic, as the concept)
+
+
+# A font family ending in this is drawn and measured in its italic (Style.italic, 2026-12-10): part of the family's
+# name everywhere (painter._hud_font), so the kept texts and sizes of the upright font stay apart.
+ITALIC = ' *italic'
 
 
 STYLES = {
@@ -123,6 +129,7 @@ STYLES = {
         header=True,
         accent='#e10620',  # TSURA's racing red
         cut=6.0,
+        italic=True,
         rail=3.0,
     ),
 }
@@ -211,9 +218,10 @@ def _at_strength(style, strength):
 def section_family(own_family, style):
     """The font a section is drawn in, for painter.using: its own (`own_family`, '' the system's),
     else its style's, else None for the global one."""
-    if own_family is not None:
-        return own_family
-    return style.family or None
+    family = own_family if own_family is not None else style.family or None
+    if style.italic and family is not None:
+        return family + ITALIC
+    return family
 
 
 def has_heading(rows):
@@ -306,6 +314,7 @@ COCKPIT_NEARBY = 'cockpit-nearby'
 # YELLOW FLAG on its box at the right, the reports under it in white; not the yellow box.
 COCKPIT_YELLOW = 'cockpit-yellow'
 BADGE_LAYOUTS = (
+    BROADCAST2_LIST,
     COCKPIT_LIST,
     MINIMAL_LIST,
     COCKPIT_NEARBY,

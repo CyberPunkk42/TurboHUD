@@ -3136,13 +3136,17 @@ class BroadcastStyle2DrawingTests(unittest.TestCase):
     def test_cut_corners_and_slanted_ends(self):
         from PySide6.QtCore import QPointF, QRectF
 
-        from turbohud.hud.painter import angular_path, banner_slant, slanted_path
+        from turbohud.hud.painter import angular_path, banner_slant, rail_path, slanted_path
 
-        cut = angular_path(QRectF(0, 0, 100, 40), 8)
-        self.assertFalse(cut.contains(QPointF(99, 1)))  # top right cut
-        self.assertFalse(cut.contains(QPointF(1, 39)))  # bottom left cut
-        self.assertTrue(cut.contains(QPointF(1, 1)))  # the others square
-        self.assertTrue(cut.contains(QPointF(99, 39)))
+        cut = angular_path(QRectF(0, 0, 100, 40), 8)  # a parallelogram leaning as a forward slash
+        self.assertFalse(cut.contains(QPointF(1, 1)))  # its top left cut
+        self.assertFalse(cut.contains(QPointF(99, 39)))  # its bottom right cut
+        self.assertTrue(cut.contains(QPointF(99, 1)))  # the others there
+        self.assertTrue(cut.contains(QPointF(1, 39)))
+        rail = rail_path(QRectF(0, 0, 100, 40), 8, 3)
+        self.assertTrue(rail.contains(QPointF(9, 1)))  # the rail leans with the left edge
+        self.assertTrue(rail.contains(QPointF(1, 38)))
+        self.assertFalse(rail.contains(QPointF(1, 1)))
         self.assertEqual(angular_path(QRectF(0, 0, 100, 6), 8).boundingRect().height(), 6)  # never past half
         slab = slanted_path(0, 0, 100, 40, 10)
         self.assertTrue(slab.contains(QPointF(98, 2)))  # its top right
@@ -3209,7 +3213,10 @@ class BroadcastStyle2DrawingTests(unittest.TestCase):
             painter.end()
             images[style] = (image, box)
         angular, box = images['broadcast2']
-        self.assertEqual(angular.pixelColor(angular.width() - 1, 0).alpha(), 0)  # its top right corner cut
+        self.assertEqual(
+            angular.pixelColor(angular.width() - 1, angular.height() - 1).alpha(), 0
+        )  # bottom right cut
+
         top = angular.pixelColor(round(box.lead + 1), 1)
         self.assertGreater(top.red(), 200)  # the orange block reaches past PENALTY at its top ...
         bottom = angular.pixelColor(round(box.lead + 1), round(box.height) - box.bar - 2)

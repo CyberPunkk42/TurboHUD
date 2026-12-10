@@ -898,24 +898,24 @@ the colour choices, which are only here.
     not want it twice); the pedal bars stay at its edges and the steering bar below, both thin.
     Its sections keep their **Tint** option.
   - **Broadcasting Style 2**: a motorsport TV package in the racing association's red, separate from
-    **Broadcast** (which stays as it is). Near-black boxes with square corners, the top right and bottom left
-    ones cut off, a thin red rail down the left edge, the condensed Barlow Condensed font, and a red strip with
-    a slanted end behind a heading row (the Standings' lap and time left, Car status's CAR). Bars of separate
-    blocks, as in Broadcast. The banners lean forward at their right end and have a thin line along their
-    foot: the **Race leader** has P1 on a red block whose end leans the same way, then NEW RACE LEADER (or RACE
-    WINNER) small over the driver's name in capitals, and the winner's checkered flag at its right end; the
-    **Fastest lap** has FASTEST LAP on a purple block (purple, the fastest lap's colour in every style), then
-    the driver and the time; the **Battle** has BATTLE FOR P2 (the place being fought for) on a red block, then
-    both drivers, with POSSIBLE OVERTAKE after them in its colour when the car behind is closing in; the
-    **Watched driver** has WATCHING on a red block, then the place and the name. In the **Standings** a faint
-    line between the rows, your own row lit in a faint red, and in a race of several classes each class's
-    colour as a strip at the left. **Car status** as in Broadcast, under CAR on the red strip. **Speed and
-    pedals** is the TV lower bar with the same parts as Broadcast's (CURRENT, VS BEST on a block in the delta's
-    colour, the gear and speed under the rev lights, THR and BRK), each part on a charcoal module of its own
-    with a thin red line along its top. **Penalties** is Broadcast's with the corners cut and the orange
-    PENALTY block's end slanted. The **Yellow flag** stays a yellow box, its corners cut and a dark rail at
-    its left. The other sections sit in the near-black box with the red rail, and the **Delta bar** is
-    Broadcast's in that box.
+    **Broadcast** (which stays as it is). Bold italic Barlow Condensed throughout, and every shape a parallelogram
+    leaning forward: near-black boxes with a thin red rail down their slanted left edge, and a red strip behind a
+    heading row (the Standings' lap and time left, Car status's CAR). Bars of separate blocks, as in Broadcast. In
+    the **Standings** each row is a slanted strip of its own with a thin gap between them, each position dark on a
+    white slanted badge, your own row red, and in a race of several classes the class colour as a slanted strip at
+    the left. The banners lean at their right end and have a thin line along their foot: the **Race leader** has P1
+    dark on a white block, then NEW RACE LEADER (or RACE WINNER) in white on a red tab over the driver's name in
+    capitals, and two red slashes at its right end (for the winner the checkered flag there instead); the
+    **Fastest lap** has FASTEST LAP on a purple block and two purple slashes, on a deep purple banner (purple, the
+    fastest lap's colour in every style), then the driver and the time; the **Battle** has BATTLE FOR P2 (the place
+    being fought for) on a red block and two slashes, then both drivers, with POSSIBLE OVERTAKE after them in its
+    colour when the car behind is closing in; the **Watched driver** has WATCHING on a red block, then the place
+    and the name. **Car status** as in Broadcast, under CAR on the red strip. **Speed and pedals** is the TV lower
+    bar with the same parts as Broadcast's (CURRENT, VS BEST on a block in the delta's colour, the gear and speed
+    under the rev lights, THR and BRK), each part on a charcoal module of its own with a thin red line along its
+    top. **Penalties** is Broadcast's, slanted, with the orange PENALTY block's end slanted. The **Yellow flag**
+    stays a yellow box, slanted, with a dark rail at its left. The other sections sit in the slanted near-black box
+    with the red rail, and the **Delta bar** is Broadcast's in that box.
 
   In a style with a panel (Broadcast, Cockpit, Broadcasting Style 2) the **Standings**' panel ends after its last
   column and under its last driver: room kept in the box for columns the race doesn't have

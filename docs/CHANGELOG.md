@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: Broadcasting Style 2 closer to its concept (same branch; the user: the first version looked the same as
+  Broadcast): bold italic text (`Style.italic`, an italic font family, `styles.ITALIC`), every panel a parallelogram
+  with its rail along the slanted edge (`painter.angular_path`, `rail_path`), the Standings' rows on slanted strips of
+  their own with the positions on white slanted badges and the player's row red (`_paint_strips`, the list now a
+  badge layout), the leader's P1 dark on white with its title on a red tab and two red slashes at its end, the other
+  banners with two slashes after their title block, the fastest lap on a deep purple banner. Checked: tests of the
+  italic family, the parallelogram and rail, the strips and badges, the white P1; rendered every section.
 - 2026-12-10: A fifth HUD style, Broadcasting Style 2 (`feature/broadcast-style-2`, asked for by the user from the
   "Apex Slash" concept of the TSURA broadcast package; key `broadcast2`). Near-black panels (#090D16) with the top
   right and bottom left corners cut and a red rail (#E10620) at the left, Barlow Condensed, red heading strips with a

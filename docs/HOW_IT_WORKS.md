@@ -363,8 +363,10 @@ change it as before). Broadcasting Style 2 has layouts of its own names (`BROADC
 `BANNER2_LAYOUT`, `BAR2_LAYOUT`, `BROADCAST2_PENALTY`) so none of Broadcast's drawing is taken by mistake; where its
 data is arranged as Broadcast's (Car status, the Standings, the leader, the bar, the penalty) it shares the row
 arrangement and the box (`hud.LEADER_LAYOUTS`, `BAR_LAYOUTS`, `PENALTY_LAYOUTS`), and the window draws it its own way:
-its angular panels come from `Style.cut` and `Style.rail` (0 in the other styles, so their panels are drawn as before:
-`panel_image`, `painter.angular_path`), its banners from `painter.slanted_path` (`_paint_leader2`, `_paint_banner2`,
+its slanted panels come from `Style.cut` and `Style.rail` (0 in the other styles, so their panels are drawn as before:
+`panel_image`, `painter.angular_path`, `rail_path`), its italic from `Style.italic` (`styles.section_family` gives the
+family with `styles.ITALIC`, which `painter._hud_font` makes italic, so the caches keep it apart), its Standings' row
+strips and white badges from `_paint_strips`, its banners from `painter.slanted_path` (`_paint_leader2`, `_paint_banner2`,
 `styles.broadcast2_banner_rows`, which keeps a battle's middle row as a tail), its lower bar's modules from
 `painter.draw_bar(modules=True)`. Other looks are painted from the rows: the Broadcast list's row lines, own
 row and class strips (`Row.own`, `Row.class_color`, set by the race), and the Cockpit delta bar's three pills,

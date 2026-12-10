@@ -2345,11 +2345,43 @@ class DrawnBroadcastStyle2Tests(unittest.TestCase):
     def test_a_panel_has_its_red_rail_and_cut_corners(self):
         _window, image = self.drawn('lap')
         middle = image.height() // 2
-        self.assertTrue(self.red(image.pixelColor(1, middle)))  # the rail
-        self.assertEqual(image.pixelColor(image.width() - 1, 0).alpha(), 0)  # its top right corner cut
-        self.assertGreater(image.pixelColor(image.width() - 2, middle).alpha(), 100)  # the panel there
+        self.assertTrue(self.red(image.pixelColor(4, middle)))  # the rail, leaning with the left edge
+        self.assertEqual(image.pixelColor(0, 0).alpha(), 0)  # a parallelogram: its top left corner cut
+        self.assertEqual(
+            image.pixelColor(image.width() - 1, image.height() - 1).alpha(), 0
+        )  # and its bottom right
+        self.assertGreater(image.pixelColor(image.width() - 2, 1).alpha(), 100)  # its top right there
         _window, plain = self.drawn('lap', hud='broadcast')
-        self.assertFalse(self.red(plain.pixelColor(1, middle)))  # Broadcast: no rail
+        self.assertFalse(self.red(plain.pixelColor(4, middle)))  # Broadcast: no rail
+
+    def test_text_in_italic(self):
+        from turbohud.core.styles import ITALIC, STYLES, section_family
+
+        window, _image = self.drawn('lap')
+        self.assertEqual(window.family, 'Barlow Condensed' + ITALIC)
+        self.assertEqual(
+            section_family('My Font', STYLES['broadcast2']), 'My Font' + ITALIC
+        )  # a section's own too
+        self.assertEqual(section_family(None, STYLES['broadcast']), 'Barlow Condensed')  # Broadcast upright
+
+    def test_the_standings_rows_on_strips_with_white_badges(self):
+        from turbohud.core.styles import BROADCAST2_LIST, laid_out_rows
+
+        window, image = self.drawn('laptimes', size=(500, 300))
+        rows = laid_out_rows(window.section.samples[0], BROADCAST2_LIST)
+        self.assertTrue(any(row.badge for row in rows))  # the positions apart from the names
+        whites = [
+            image.pixelColor(x, y)
+            for x in range(120)
+            for y in range(40, 120)
+            if min(
+                image.pixelColor(x, y).red(), image.pixelColor(x, y).green(), image.pixelColor(x, y).blue()
+            )
+            > 230
+        ]
+        self.assertGreater(len(whites), 50)  # white badges
+        plain, _image = self.drawn('laptimes', size=(500, 300), hud='broadcast')
+        self.assertFalse(any(row.badge for row in laid_out_rows(plain.section.samples[0], 'broadcast-list')))
 
     def test_the_banners_lean_with_their_title_on_a_block(self):
         _window, battle = self.drawn('battle', size=(500, 40))
@@ -2371,7 +2403,8 @@ class DrawnBroadcastStyle2Tests(unittest.TestCase):
         right = [image.pixelColor(x, y) for x in range(330, 390, 2) for y in range(4, 44, 2)]
         self.assertTrue(any(c.alpha() > 200 and min(c.red(), c.green(), c.blue()) > 200 for c in right))
         self.assertTrue(any(c.alpha() > 200 and max(c.red(), c.green(), c.blue()) < 60 for c in right))
-        self.assertTrue(self.red(image.pixelColor(4, 25)))  # P1's block
+        p1 = image.pixelColor(4, 25)  # P1's block: white, as the concept
+        self.assertGreater(min(p1.red(), p1.green(), p1.blue()), 220)
 
     def test_the_yellow_flag_stays_yellow_with_a_dark_rail(self):
         _window, image = self.drawn('yellowflag', size=(240, 80))

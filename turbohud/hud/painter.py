@@ -62,6 +62,7 @@ from turbohud.core.styles import (
     CARD_FULL_LEAST,
     CHARCOAL,
     CLASSIC,
+    ITALIC,
     PILL_TEXT,
     SEGMENTS,
     SHADOW_OUTLINE,
@@ -218,22 +219,24 @@ def current_style():
 
 
 def angular_path(rect, cut):
-    """Broadcasting Style 2's panel (Style.cut): `rect` (a QRectF) with its top right and bottom left corners cut off
-    `cut` pixels, the others square, as the concept's TV graphics; no larger than half the box's height."""
+    """Broadcasting Style 2's panel (Style.cut): `rect` (a QRectF) as a parallelogram leaning as a forward slash, as
+    the concept's "Apex Slash" graphics: its top `cut` pixels right of its bottom at both ends (the top left and
+    bottom right corners cut off), no more than half its height or width."""
     cut = max(0.0, min(cut, rect.height() / 2, rect.width() / 2))
     x, y, r, b = rect.left(), rect.top(), rect.right(), rect.bottom()
     path = QPainterPath()
+    path.addPolygon(QPolygonF([QPointF(x + cut, y), QPointF(r, y), QPointF(r - cut, b), QPointF(x, b)]))
+    path.closeSubpath()
+    return path
+
+
+def rail_path(rect, cut, width):
+    """The rail down the left edge of angular_path(rect, cut), `width` pixels wide, leaning with that edge."""
+    cut = max(0.0, min(cut, rect.height() / 2, rect.width() / 2))
+    x, y, b = rect.left(), rect.top(), rect.bottom()
+    path = QPainterPath()
     path.addPolygon(
-        QPolygonF(
-            [
-                QPointF(x, y),
-                QPointF(r - cut, y),
-                QPointF(r, y + cut),
-                QPointF(r, b),
-                QPointF(x + cut, b),
-                QPointF(x, b - cut),
-            ]
-        )
+        QPolygonF([QPointF(x + cut, y), QPointF(x + cut + width, y), QPointF(x + width, b), QPointF(x, b)])
     )
     path.closeSubpath()
     return path
@@ -405,7 +408,12 @@ def hud_font(size):
 
 @lru_cache(maxsize=256)
 def _hud_font(size, family):
+    italic = family.endswith(ITALIC)
+    if italic:
+        family = family[: -len(ITALIC)]
     font = QFont()
+    font.setItalic(italic)
+
     fallback = LINUX_FAMILIES if sys.platform.startswith('linux') else []
     if family:
         font.setFamilies([family, *fallback])  # letters the player's font lacks: the usual ones
@@ -1827,6 +1835,7 @@ def draw_position(
     arrow='',
     since=0.0,
     ink=None,
+    slant=0.0,
 ):
     """A list's position (Row.badge) in the `room` pixels from `left` its row keeps for it (styles.BADGE_ROOM),
     on the line at `baseline` in text `size`. With `fill` (a QColor), the Cockpit's: a square `side` wide in
@@ -1837,14 +1846,19 @@ def draw_position(
     With an overtake `arrow` begun at monotonic time `since` (core.arrows), the position turns over like a
     card to the arrow and back: on Cockpit the badge, its back in the arrow's colour with a white arrow; on
     Minimal the faint number to the arrow in its colour. `ink` (a QColor): the badge's number in it, not white (the
-    Cockpit's white and yellow badges, from the user's ideas of 2026-12-09)."""
+    Cockpit's white and yellow badges, from the user's ideas of 2026-12-09). `slant`: Broadcasting Style 2's, the
+    badge as wide as the room, `side` tall, leaning as a parallelogram that far (angular_path)."""
     turn = turn_at(time.monotonic() - since) if arrow else SETTLED
     if turn != SETTLED:
         with turned_position(painter, baseline, size, turn.height):
             if turn.face == 'number':
-                draw_position(painter, left, room, baseline, size, number, fill, side, outline, ink=ink)
+                draw_position(
+                    painter, left, room, baseline, size, number, fill, side, outline, ink=ink, slant=slant
+                )
             elif fill is not None:
-                draw_position(painter, left, room, baseline, size, '', arrow_colour(arrow), side, outline)
+                draw_position(
+                    painter, left, room, baseline, size, '', arrow_colour(arrow), side, outline, slant=slant
+                )
                 middle = baseline - cap_height(size) / 2
                 inner = side * 0.7  # the white arrow clear of the badge's edges
                 white = QColor(255, 255, 255)
@@ -1860,22 +1874,26 @@ def draw_position(
     clear = _rgba(outline) if outline is not None else CLEAR  # outline: '#rrggbbaa', or None for none
     if fill is not None:
         middle = baseline - cap_height(size) / 2
-        square = QRectF(left + (room - side) / 2, middle - side / 2, side, side)
+        wide = room if slant else side
+        square = QRectF(left + (room - wide) / 2, middle - side / 2, wide, side)
         painter.save()
         painter.setRenderHint(QPainter.Antialiasing)
         painter.setPen(Qt.NoPen)
         painter.setBrush(fill)
-        painter.drawRoundedRect(square, side * BADGE_RADIUS, side * BADGE_RADIUS)
+        if slant:
+            painter.drawPath(angular_path(square, slant))
+        else:
+            painter.drawRoundedRect(square, side * BADGE_RADIUS, side * BADGE_RADIUS)
         painter.restore()
         if not number:  # the badge's back, for an overtake arrow
             return
-        number_size = size if text_advance(number, size) <= side * 0.86 else max(6, round(size * 0.82))
+        number_size = size if text_advance(number, size) <= wide * 0.86 else max(6, round(size * 0.82))
         _centred_text(
             painter,
             number,
             number_size,
             square.x(),
-            side,
+            wide,
             middle + cap_height(number_size) / 2,
             ink or white,
             CLEAR if ink is not None else clear,
@@ -1889,15 +1907,18 @@ def draw_position(
 LEADER_TITLE = (159, 184, 216)  # the Broadcast leader banner's title: the concept's pale blue
 
 
-def draw_leader_text(painter, box, rows, height, theme, right):
+def draw_leader_text(painter, box, rows, height, theme, right, badge_ink=None, title_ink=None):
     """The Broadcast leader banner's texts (hud.LeaderBox `box`) in a box `height` tall: P1 in the middle of
     its block, then the title (rows[0]) small and the name (rows[1]) under it, in capitals, each in the
     middle of the room from the block to `right` (the box's end, or the winner's flag; asked for by the user
-    on 2026-12-06), the pair in the middle of the height."""
+    on 2026-12-06), the pair in the middle of the height. `badge_ink` and `title_ink` (QColors): P1 and the title in
+    those, not white and the pale blue (Broadcasting Style 2's dark P1 on white, its white title on red)."""
     down = (height - box.height) / 2
     white = QColor(theme.text_color)
     badge_baseline = height / 2 + cap_height(box.badge_size) / 2
-    _centred_text(painter, LEADER_BADGE, box.badge_size, 0, box.block, badge_baseline, white, CLEAR)
+    _centred_text(
+        painter, LEADER_BADGE, box.badge_size, 0, box.block, badge_baseline, badge_ink or white, CLEAR
+    )
     title, name = (rows[0].text, rows[1].text) if len(rows) > 1 else ('', rows[0].text if rows else '')
     room = max(0.0, right - box.block)
     if title:
@@ -1908,7 +1929,7 @@ def draw_leader_text(painter, box, rows, height, theme, right):
             box.block,
             room,
             down + box.title_baseline,
-            QColor(*LEADER_TITLE),
+            title_ink or QColor(*LEADER_TITLE),
             CLEAR,
         )
     _centred_text(
