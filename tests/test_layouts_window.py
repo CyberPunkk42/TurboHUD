@@ -293,3 +293,38 @@ class LayoutsWindowTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class DesignEndTests(unittest.TestCase):
+    """Leaving the design screen brings one's own layout back (reported by the user on 2026-12-10: after
+    designing, the HUD could not be locked; leaving took the layout state as five parts, it has seven)."""
+
+    @staticmethod
+    def state_size():
+        """How many parts the app's layout_state returns, read from its source."""
+        import ast
+
+        tree = ast.parse(
+            (Path(__file__).resolve().parents[1] / 'turbohud' / 'app.py').read_text(encoding='utf-8')
+        )
+        found = next(
+            node
+            for node in ast.walk(tree)
+            if isinstance(node, ast.FunctionDef) and node.name == 'layout_state'
+        )
+        returned = next(node for node in ast.walk(found) if isinstance(node, ast.Return))
+        return len(returned.value.elts)
+
+    def test_the_own_layout_comes_back_from_a_whole_layout_state(self):
+        from turbohud import app
+
+        size = self.state_size()
+        self.assertGreaterEqual(size, 7)  # the sections, presets, font size and family, fonts, style, styles
+        state = (
+            {'speed': 'its place'},
+            {'1': 'a preset'},
+            14,
+            'Rajdhani',
+            *(f'part {n}' for n in range(size - 4)),
+        )
+        self.assertEqual(app.own_layout_parts(state), ({'speed': 'its place'}, 14, 'Rajdhani'))

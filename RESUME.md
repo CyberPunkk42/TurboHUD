@@ -115,6 +115,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Lock after designing** (`fix/lock-after-design`): Layouts page, pick another size and Design, then Save design… (and once
+  Cancel, once Lock HUD straight from the design screen): your own layout comes back, and Lock HUD (or
+  Ctrl+Shift+L) locks, the panel gone; the log says `layout: own layout back after designing`, then `locked`.
 - **Cockpit's YELLOW FLAG box for one car** (`fix/cockpit-yellow-one-car`): in Cockpit, a yellow flag for a single
   car: the YELLOW FLAG box shows at once with the name (before, only once a second car joined); hotlapping alone,
   the Cockpit Standings' head bar shows too.

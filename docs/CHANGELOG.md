@@ -6,6 +6,15 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: The HUD locks after the design screen (`fix/lock-after-design`, reported by the user: after saving a
+  design the HUD could not be locked). Leaving the design screen took the saved layout state as five parts; it has
+  seven since the HUD styles (the style and the preset styles), so leaving failed half-way every time: the frame
+  went, but one's own layout did not come back and the panel stayed in its designing state. Locking from the design
+  screen leaves it first, so it stopped there too: the sections locked, but the panel stayed, nothing was saved and
+  no `locked` line was logged (the user's log at 12:12:26). The error went to the console, not the log. Now the
+  state's first parts are taken by `app.own_layout_parts`, whatever follows them. Checked: a test with a layout
+  state as long as the app's (read from its source; it failed before the fix); the tests this change reaches. Not
+  yet tried by hand.
 - 2026-12-10: Cockpit's YELLOW FLAG box shows for a single car (`fix/cockpit-yellow-one-car`, reported by the
   user: the names showed, the flag's box only some seconds later). The Cockpit bands (the head bar with its flag box,
   the yellow band) were drawn with the Standings' badges, which wait for three rows; a yellow flag for one car is
