@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: Preset 2's Speed section left out (`docs/drop-preset-2-speed`, the user): the report of 2026-12-07
+  (Ctrl+Shift+2 did not keep where the Speed section was) is no longer on the backlog or the list to try; not
+  looked into.
 - 2026-12-10: The tests run in seconds (`chore/faster-tests`, asked for by the user: 8 minutes or more for each
   change). `tools/run_tests.py` runs only the tests a branch's changes reach (the tests that import a changed file,
   directly, through other modules or inside functions, or that name it; for a guide or other document those naming

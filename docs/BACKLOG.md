@@ -65,7 +65,6 @@ spectating confirmed by the user on 2026-11-08). Left:
   user notes at each quit whether it froze and whether TurboHUD ran.
 
 ## 3. Layout: what is left to check
-- Preset 2 (Ctrl+Shift+2) does not keep where the Speed section is (the user, 2026-12-07): to look into.
 Checked by hand on the Mac (2026-11-05 and later). Still to try:
 - Linux: `--preset`, moving and resizing through Hyprland (followers sized when a resize ends), Undo; the
   move-mode panel's 13 px text over TSU.
