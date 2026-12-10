@@ -648,6 +648,23 @@ def start_message(lock_key=None, tray_name='tray'):
     return text + (f' {lock_key} switches move mode.' if lock_key else '')
 
 
+def qt_app():
+    """(the one QApplication, the platform chosen for it or None): made on the platform TurboHUD wants
+    (overlay.choose_platform), or the one made already, at this start, for the update question (ask_update):
+    Qt allows one a process."""
+    from PySide6.QtWidgets import QApplication
+
+    existing = QApplication.instance()
+    if existing is not None:
+        return existing, None
+    from turbohud.overlay import choose_platform
+
+    platform = choose_platform()
+    if platform is not None:
+        os.environ['QT_QPA_PLATFORM'] = platform
+    return QApplication([sys.argv[0]]), platform
+
+
 def install_places():
     """The install folder and launchers of this system (core.install), and the built app this runs
     from (None from the source folder)."""
@@ -899,7 +916,6 @@ def run(args, folder):
         HOTKEY_STANDINGS,
         LOCK_KEY,
         STANDINGS_KEY,
-        choose_platform,
         native_for,
     )
     from turbohud.overlay.dialogs import on_top, open_path, save_path, warn
@@ -915,10 +931,7 @@ def run(args, folder):
         window_flags,
     )
 
-    platform = choose_platform()
-    if platform is not None:
-        os.environ['QT_QPA_PLATFORM'] = platform
-    app = QApplication([sys.argv[0]])
+    app, platform = qt_app()
     if platform is not None:
         log.info('Wayland without Hyprland: running through XWayland, where staying on top works')
     app.setApplicationName('TurboHUD')
@@ -4205,7 +4218,7 @@ def command_of(args):
     return f'preset{args.preset}' if args.preset else None
 
 
-UNINSTALL_WAIT = 10  # seconds for a running TurboHUD to quit before --uninstall goes on
+UNINSTALL_WAIT = 10  # seconds for a running TurboHUD to quit before --uninstall (or an update) goes on
 
 
 def wait_until(done, seconds, sleep=time.sleep, clock=time.monotonic):
@@ -4218,10 +4231,61 @@ def wait_until(done, seconds, sleep=time.sleep, clock=time.monotonic):
     return True
 
 
-def tell_running(args, send=None):
+UPDATE_TITLE = 'Update TurboHUD'
+UPDATE_YES = 'Quit it and update'
+
+
+def update_question(installed, version=__version__):
+    """What a newer download asks when a TurboHUD is running (update_wanted)."""
+    running = f'TurboHUD {installed}' if installed else 'TurboHUD'
+    return (
+        f'{running} is running. This download is TurboHUD {version}.\n\n'
+        f'Quit the running one and update to {version}? No leaves it running as it is.'
+    )
+
+
+def update_wanted(bundle, where, ask, installed, version=__version__):
+    """Whether a start while a TurboHUD runs offers to update: this is the built app from elsewhere than the
+    install folder, which would offer to install (install.offer_wanted, `ask` the player's Ask to install), and
+    the installed one is older or none (asked for by the user on 2026-12-10: a newer download only switched the
+    running one to move mode, its install window never showing)."""
+    from turbohud.core import install
+
+    return install.offer_wanted(bundle, where, ask) and not install.runs_installed_instead(installed, version)
+
+
+def ask_update(args, box_class=None):
+    """For tell_running, at a plain start while a TurboHUD runs: 'update' (the player said to quit it and
+    update), 'no' (said not to) or None (nothing to offer: see update_wanted)."""
+    from turbohud.core import install
+
+    bundle = install.bundle_of()
+    if bundle is None:
+        return None  # the source folder: never installs
+    where = install.places()
+    ask = load_settings(settings_dir() / SETTINGS_FILE).ask_install
+    if not install.offer_wanted(bundle, where, ask):
+        return None
+    installed = install.installed_version(where)
+    if not update_wanted(bundle, where, ask, installed, __version__):
+        return None
+    from PySide6.QtWidgets import QMessageBox
+
+    qt_app()  # kept for the start that follows on 'update' (run)
+    box = (box_class or QMessageBox)(
+        QMessageBox.Question, UPDATE_TITLE, update_question(installed, __version__)
+    )
+    yes = box.addButton(UPDATE_YES, QMessageBox.AcceptRole)
+    box.addButton(QMessageBox.No)
+    box.exec()
+    return 'update' if box.clickedButton() is yes else 'no'
+
+
+def tell_running(args, send=None, update=ask_update):
     """Pass a command to a running TurboHUD (see turbohud.control). Returns an exit code
     when that is all there is to do, or None to start TurboHUD: no command and none
-    running, or --move with none running."""
+    running, or --move with none running, or a newer download asked to update the running
+    one (`update`, ask_update: then the running one has quit, and args.updating is set)."""
     from turbohud import control
 
     send = send or control.send
@@ -4245,6 +4309,16 @@ def tell_running(args, send=None):
                 file=sys.stderr,
             )
             return 1
+        offer = update(args) if update is not None and not args.move else None
+        if offer == 'no':
+            return 0
+        if offer == 'update':
+            send('quit')
+            if not wait_until(lambda: send('ping') != 'ok', UNINSTALL_WAIT):
+                print('TurboHUD is running and did not quit: quit it, then start this one.', file=sys.stderr)
+                return 1
+            args.updating = True  # main waits for the running one's lock to go
+            return None
         send('move')
         print('TurboHUD is already running: switched it to move mode (quit it with --quit).')
         return 0
@@ -4295,7 +4369,8 @@ def main(argv=None):
         return 2
     folder = settings_dir()
     lock = single_instance(folder)  # before the log: a second copy would empty the running one's
-    if lock is None and args.uninstall:  # the running one just quit (tell_running): its lock goes soon
+    if lock is None and (args.uninstall or getattr(args, 'updating', False)):
+        # The running one just quit (tell_running): its lock goes soon.
         locks = []
 
         def locked():

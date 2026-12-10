@@ -30,7 +30,8 @@ image) opens the install window. **Install** copies TurboHUD where programs go (
 Start menu (Windows) or your app menu (Linux), with **Start TSU with TurboHUD** starts the game with it (one
 click for both; TurboHUD quits when you close the game), can start it when you log in, and **Close** closes it (nothing starts
 by itself: start TurboHUD from the Start menu or app menu when you want); your settings stay. **Run from here** (or closing the window) skips it. Once installed, starting the download
-again simply starts the installed TurboHUD (a newer download offers **Update**). Later, the icon's menu has
+again simply starts the installed TurboHUD (a newer download offers **Update**, first asking to quit a
+running TurboHUD: **Quit it and update**). Later, the icon's menu has
 **Install TurboHUD…**, and an installed TurboHUD has **Uninstall TurboHUD…** there (also `TurboHUD
 --uninstall`, and Settings > Apps on Windows), which can remove your settings too.
 

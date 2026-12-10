@@ -98,8 +98,10 @@ behind the **^** arrow), and in the tray of your desktop's panel on Linux. Its m
   **Uninstall** at TurboHUD in Settings > Apps): see "Uninstalling" below.
 - **Quit TurboHUD**: quits it (the same as Ctrl+Shift+Q).
 
-Only one TurboHUD runs at a time. Starting it again says "TurboHUD is already running"; on
-the Mac and Linux it also switches the running one to move mode. At each start the icon shows a
+Only one TurboHUD runs at a time. Starting it again switches the running one to move mode. A newer
+download started while an older TurboHUD runs asks instead, in **Update TurboHUD**: **Quit it and
+update** quits the running one and opens the install window with **Update**; **No** leaves it running
+as it is. At each start the icon shows a
 short message, "TurboHUD is running", so you know it started (**Say when TurboHUD starts**).
 
 ### The install window
@@ -146,7 +148,8 @@ main screen (the largest, where the HUD first goes) and in front:
 
 Once TurboHUD is installed, starting the download again opens no window when the installed TurboHUD is
 the same version or newer: the installed one starts instead (unless you chose **Don't ask again**,
-which runs the download itself). An older installed TurboHUD gets the window with **Update**.
+which runs the download itself). An older installed TurboHUD gets the window with **Update**; if it is
+running, the download first asks to quit it (**Quit it and update**).
 
 The unpacked download is not removed: delete it yourself once TurboHUD is installed.
 
