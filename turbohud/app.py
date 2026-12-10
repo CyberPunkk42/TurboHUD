@@ -121,7 +121,7 @@ COMPASS_COLOURBLIND_LABEL = 'Compass in colour-blind colours'  # the option, in 
 COMPASS_SUN_LABEL = 'Compass north from the sun'  # the option, in the settings and the menu
 WATCHED_AT_ONCE_LABEL = 'Show the watched driver at once'  # the option, in the settings window
 WATCHED_STAYS_LABEL = 'Keep the watched driver shown'  # the option, in the settings window
-GAUGES_STACKED_LABEL = 'Car status gauges one under another'  # the option, in the settings window
+GAUGES_STACKED_LABEL = 'Vehicle status gauges one under another'  # the option, in the settings window
 QUIT_WITH_TSU_LABEL = 'Quit TurboHUD when TSU quits'  # the option, in the settings window's Race tab
 # The sections whose box is as tall as the rows a race gives them (fit_standings_rows), by name for the log.
 ROW_FITTED = {'laptimes': 'standings', 'players': 'nearby cars'}
@@ -300,7 +300,7 @@ def with_layout(settings, places, screen, sections, measure=None, ink=None):
 
 
 def in_fuels_place(places):
-    """{name: place} for each section off at first (hud.OFF_AT_FIRST: Car status) that `places`
+    """{name: place} for each section off at first (hud.OFF_AT_FIRST: Vehicle status) that `places`
     {name: place} has none for, at the Fuel section's place with its text size: where the sections
     it stands for usually are, for when it is turned on. Nothing without a Fuel place."""
     from turbohud.core.hud import OFF_AT_FIRST
@@ -1284,7 +1284,7 @@ def run(args, folder):
     if saved_places and new:
         # Sections added in a later version: below the ones the player already placed.
         defaults.update(below(new, saved_places, first, screens))
-        defaults.update(in_fuels_place(saved_places))  # Car status where Fuel is, off until turned on
+        defaults.update(in_fuels_place(saved_places))  # Vehicle status where Fuel is, off until turned on
     for section in layout:
         if section.bar or section.banner:
             # The blue flag, the radar and the track map: their own spots; the race leader banner too.
@@ -1310,7 +1310,7 @@ def run(args, folder):
         window.section = replace(made, spacing=window.section.spacing)
 
     def with_status_parts(window):
-        """Car status's window made for the parts it shows (Settings.car_status_parts): its samples, so its box
+        """Vehicle status's window made for the parts it shows (Settings.car_status_parts): its samples, so its box
         is as tall as those; made again for the race's rows at the next frame (fit_car_status)."""
         base = next(section for section in layout if section.name == 'carstatus')
         kinds = tuple(STATUS_WORDS[part] for part in settings.car_status_parts)
@@ -1698,7 +1698,7 @@ def run(args, folder):
                     LEGACY_LABEL,
                     settings.legacy_colours,
                     (
-                        "The bars of Car status, Fuel, Tire wear and Car health in the colours of TSU's own HUD:"
+                        "The bars of Vehicle status, Fuel, Tire wear and Health in the colours of TSU's own HUD:"
                         ' health red, tires teal, fuel olive yellow; colour-blind friendly colours win where chosen'
                     ),
                 )
@@ -1734,7 +1734,7 @@ def run(args, folder):
                     GAUGES_STACKED_LABEL,
                     settings.gauges_stacked,
                     (
-                        'Car status in the Cockpit style: Health, Tires and Fuel as ring gauges one under'
+                        'Vehicle status in the Cockpit style: Health, Tires and Fuel as ring gauges one under'
                         ' another in their panel; off: side by side'
                     ),
                 )
@@ -2052,7 +2052,7 @@ def run(args, folder):
                 resize_sections({'carstatus': fitted(window)})
             window.update()
         save()
-        log.info('car status gauges %s', 'one under another' if on else 'side by side')
+        log.info('vehicle status gauges %s', 'one under another' if on else 'side by side')
 
     def set_analogue_clock(on):
         """The Clock as a round face or as digits (its card in the move-mode panel; asked for by the user on
@@ -2157,7 +2157,7 @@ def run(args, folder):
         history.amend(change)
 
     def fit_car_status(rows):
-        """The Car status box as tall as the rows the race shows (hud.car_status_section): an event without
+        """The Vehicle status box as tall as the rows the race shows (hud.car_status_section): an event without
         fuel, tire wear or damage has fewer than its four, and the panel is drawn to its rows (reported by
         the user on 2026-12-06: the panel shorter than its box). Its width kept: room added by hand. Without
         rows (between races) the box stays as it was."""
@@ -2174,10 +2174,10 @@ def run(args, folder):
         if box != tuple(window.placement()):
             resize_sections({'carstatus': box})
             fitted_by_itself({'carstatus': box})
-            log.info('car status: its box made for %s', ', '.join(kinds))
+            log.info('vehicle status: its box made for %s', ', '.join(kinds))
 
     def set_status_parts(parts):
-        """What Car status shows, from its options in the move-mode panel (asked for by the user on 2026-12-09):
+        """What Vehicle status shows, from its options in the move-mode panel (asked for by the user on 2026-12-09):
         its box refitted to them at once."""
         nonlocal settings
         parts = tuple(part for part in STATUS_PARTS if part in parts) or settings.car_status_parts
@@ -2193,7 +2193,7 @@ def run(args, folder):
             fitted_by_itself({'carstatus': box})
             window.update()
         save()
-        log.info('car status shows: %s', ', '.join(parts))
+        log.info('vehicle status shows: %s', ', '.join(parts))
 
     def fit_standings_rows(window, rows):
         """The Standings' box as tall as the rows it shows (hud.first_rows): 10 drivers, not the 20 its

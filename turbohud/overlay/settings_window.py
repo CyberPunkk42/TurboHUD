@@ -91,7 +91,7 @@ OPTION_SECTIONS = {
     'players': 'Nearby cars',
     'times': 'My laps',
     'speed': 'Speed and pedals',
-    'carstatus': 'Car status',
+    'carstatus': 'Vehicle status',
     'trackmap': 'Track map',
     'compass': 'Compass',
     'watched': 'Watched driver',

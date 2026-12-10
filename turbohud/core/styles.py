@@ -436,7 +436,7 @@ def lit_count(fill, count=SEGMENTS):
 def segment_shares(fill, count=SEGMENTS):
     """How much of each of a segmented bar's `count` cells is lit at `fill` (0 to 1), each 0 to 1: the
     cells before the last lit one whole, that one in part, so the bar drains smoothly rather than a cell at
-    a time (asked for by the user on 2026-12-08 for Car status)."""
+    a time (asked for by the user on 2026-12-08 for Vehicle status)."""
     lit = min(max(fill, 0.0), 1.0) * count
     return [min(max(lit - index, 0.0), 1.0) for index in range(count)]
 
@@ -464,9 +464,11 @@ def line_band(y, height):
 # a style may lay a section's rows out its own way. A layout only rearranges the rows the race makes, in
 # their colours, with their bars and options, so the section shows and does what it does in Classic.
 # The section's samples are laid out the same way (laid_out), so its box is sized for the layout.
-MINIMAL_STATUS = 'minimal-status'  # Car status: the name and value on a line, its thin bar, the note below
+MINIMAL_STATUS = (
+    'minimal-status'  # Vehicle status: the name and value on a line, its thin bar, the note below
+)
 MINIMAL_SPEED = SPEED_ROW_LAYOUT  # the speed side by side: speed, the gear under its rev lights, the lap
-COCKPIT_GAUGES = GAUGES_LAYOUT  # Car status: a panel of ring gauges side by side (hud.gauges_size)
+COCKPIT_GAUGES = GAUGES_LAYOUT  # Vehicle status: a panel of ring gauges side by side (hud.gauges_size)
 COCKPIT_GAUGES_STACKED = GAUGES_STACKED  # ... one under another (the option, Settings.gauges_stacked)
 # The fastest lap banner in Broadcast (the concept's pill): its title in capitals in a block of the fastest
 # lap's purple at the left, the driver and the time after it (overlay.window paints the block).
@@ -484,11 +486,13 @@ COCKPIT_RING = RING_LAYOUT  # the speed as a dial: the gear in a ring of the rev
 BROADCAST_LEADER = LEADER_LAYOUT  # the leader banner: P1 in a block, the title small over the name
 MINIMAL_LEADER = 'minimal-leader'  # the leader banner: the title small in the accent over the name
 
-BROADCAST_STATUS = 'broadcast-status'  # Car status under a small CAR heading, as in the concept
+BROADCAST_STATUS = 'broadcast-status'  # Vehicle status under a small VEHICLE heading, as in the concept
 # Broadcast 2's layouts (2026-12-10): its own names, so Broadcast's drawing is never taken by mistake. The rows
-# are arranged as Broadcast's where the data is the same (the Car status, the Standings, the leader, the bar).
-BROADCAST2_STATUS = 'broadcast2-status'  # Car status under CAR on the red strip, each name on a slanted tab
-# Health, Fuel, Tires, Fuel to finish and Draft as Car status's items (asked for by the user on 2026-12-10: more of a
+# are arranged as Broadcast's where the data is the same (the Vehicle status, the Standings, the leader, the bar).
+BROADCAST2_STATUS = (
+    'broadcast2-status'  # Vehicle status under VEHICLE on the red strip, each name on a slanted tab
+)
+# Health, Fuel, Tires, Fuel to finish and Draft as Vehicle status's items (asked for by the user on 2026-12-10: more of a
 # TV look): the first row's name on a slanted tab, its value at the right, on a slanted strip of its own.
 BROADCAST2_GAUGE = 'broadcast2-gauge'
 # The Clock (the same request): LOCAL on the slanted tab, the time beside it, as a TV broadcast's local time.
@@ -528,8 +532,8 @@ BADGE_ROOM = '    '  # the position's room before a name: three digits wid
 # part the box was too narrow for it and the Standings' text shrank to fit (reported by the user on
 # 2026-12-06: smaller in the narrow view than in the full one).
 LIST_LAP_SAMPLE = Row('Lap 13/13  -  21:00 left', 'title', tail=' · Leader 13')
-CAR_HEADING = Row('CAR', 'small', '#9fb8d8')  # the concept's pale blue: no strip, a quiet label
-CAR2_HEADING = Row('CAR', 'small', 'accent')  # Broadcast 2: on the red strip (styles.has_heading)
+CAR_HEADING = Row('VEHICLE', 'small', '#9fb8d8')  # the concept's pale blue: no strip, a quiet label
+CAR2_HEADING = Row('VEHICLE', 'small', 'accent')  # Broadcast 2: on the red strip (styles.has_heading)
 
 LAYOUTS = {
     ('broadcast', 'carstatus'): BROADCAST_STATUS,
@@ -543,7 +547,7 @@ LAYOUTS = {
     ('minimal', 'carstatus'): MINIMAL_STATUS,
     ('minimal', 'speed'): MINIMAL_SPEED,
     ('cockpit', 'carstatus'): COCKPIT_GAUGES,
-    # Fuel, Fuel to finish, Tire wear and Car health each as one gauge, as in Car status, not a bar (asked
+    # Fuel, Fuel to finish, Tire wear and Health each as one gauge, as in Vehicle status, not a bar (asked
     # for by the user on 2026-12-09); the ring from the section's own bar (SectionWindow._with_gauge_level).
     ('cockpit', 'fuel'): COCKPIT_GAUGES,
     ('cockpit', 'fuelfinish'): COCKPIT_GAUGES,
@@ -591,7 +595,7 @@ CENTRED_AS_THEY_COME = (
 
 def layout_of(style_name, section_name, centred=False, stacked=False):
     """The layout a section is laid out in by a style: one of LAYOUTS, or '' as its rows come. With
-    `centred` (its Mid text), a layout whose rows span the box (the Minimal Car status, a name at the
+    `centred` (its Mid text), a layout whose rows span the box (the Minimal Vehicle status, a name at the
     left and its value at the right) keeps the rows as they come, so Mid text centres them as before.
     With `stacked` (Settings.gauges_stacked), the Cockpit gauges one under another."""
     layout = LAYOUTS.get((style_name, section_name), '')
@@ -838,7 +842,7 @@ def _list_row(row, index, layout):
 
 
 def _split_status_row(row):
-    """A Car status row in the Broadcast layout (BROADCAST_STATUS), as in the concept: its name at the left,
+    """A Vehicle status row in the Broadcast layout (BROADCAST_STATUS), as in the concept: its name at the left,
     the value and what follows it at the right in one colour (the value's, or the note's where the value
     is plain), its bar kept. 'Fuel 62.0%' + '  ~9.9 laps' -> 'Fuel' ... '62.0%  ~9.9 laps'."""
     name, _space, rest = row.text.partition(' ')
@@ -1012,7 +1016,7 @@ def laid_out(section, layout):
 
 
 def _status_rows(row):
-    """A Car status row in the Minimal layout: its name (upper case) at the left and its value at the
+    """A Vehicle status row in the Minimal layout: its name (upper case) at the left and its value at the
     right in the row's colour, its bar under them, then what follows the value (laps, the damage) at
     the right, smaller, in its own colour. 'Health 78%' + '  less downforce' -> 'HEALTH ... 78%' and
     'less downforce'."""
@@ -1034,7 +1038,7 @@ def _status_rows(row):
 
 
 def _gauge_row(row):
-    """A Car status row as a Cockpit gauge card: its name as the text, its value at the right in the
+    """A Vehicle status row as a Cockpit gauge card: its name as the text, its value at the right in the
     row's colour (inside the ring), what follows the value as the tail in its own colour (the note
     under the name), its bar kept (the ring). 'Health 78%' + '  less downforce' -> 'Health', '78%',
     'less downforce'."""

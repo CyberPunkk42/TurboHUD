@@ -76,7 +76,7 @@ class Row:
     )
     lead: str = ''  # a column lined up on the right just before `middle` (the gap to the leader)
     # (0 to 1, colour[, what it shows: 'health', 'tires', 'fuel']): a level bar right under this row, the next row below it
-    # (Car status, one bar a row); what it shows gives it TSU's colour with Legacy colours (hud.legacy_bar).
+    # (Vehicle status, one bar a row); what it shows gives it TSU's colour with Legacy colours (hud.legacy_bar).
     level: tuple = ()
     # The lead column's own colour; '' for the text's. The Standings' gap is never purple: the fastest
     # lap's purple is the name's and the lap's (asked for by the user on 2026-12-04).
@@ -597,7 +597,7 @@ class Section:
     # than its content, which is drawn at its own width in the middle (asked for by the user on 2026-12-09).
     extra_width: int = 0
     # The box's height and width set by hand (an edge drag, or W and H typed in its card; 0: none), kept as they
-    # are by every fit to what it shows (asked for by the user on 2026-12-10: Car status went back to its rows'
+    # are by every fit to what it shows (asked for by the user on 2026-12-10: Vehicle status went back to its rows'
     # height on loading a preset): never smaller than its content needs, which is centred in it. With one, the
     # room added by hand (`extra`, `extra_width`) on that side is not counted.
     set_width: int = 0
@@ -607,7 +607,7 @@ class Section:
     # Banner's opacity), and the race's winner has a checkered flag at its right end.
     banner: bool = False
     end: float = 0.0  # room at the right end of the box, after its text, as a share of its height
-    # Its tint ends just below the last row shown, where it shows fewer rows than its sample (Car status).
+    # Its tint ends just below the last row shown, where it shows fewer rows than its sample (Vehicle status).
     tint_to_rows: bool = False
     steer: bool = False  # a steering bar below the text and its level bar (the speed's option)
     # The HUD style's layout its rows are laid out in (turbohud.core.styles.laid_out); '' as they come.
@@ -718,14 +718,14 @@ EVERY_RACE_SECTION = (
     ),
     Section(
         'health',
-        'Car health',
+        'Health',
         ((Row('Health 100%', 'medium', tail='  less downforce'),),),
         level=True,
         tip="Your car's health, and when damage costs grip or speed; only in events with damage",
     ),
     Section(
         'carstatus',
-        'Car status',
+        'Vehicle status',
         (
             (
                 Row('Health 100%', 'medium', tail='  less downforce', level=(1.0, 'ahead', 'health')),
@@ -937,8 +937,8 @@ EVERY_RACE_SECTION = (
 COMPASS_AVAILABLE = False
 HIDDEN_SECTIONS = frozenset() if COMPASS_AVAILABLE else frozenset({'compass'})
 RACE_SECTIONS = tuple(section for section in EVERY_RACE_SECTION if section.name not in HIDDEN_SECTIONS)
-# Sections off where no layout says (asked for by the user on 2026-11-20): Car status shows what the
-# Fuel, Fuel to finish, Tire wear and Car health sections do, so it is one to turn on instead of them.
+# Sections off where no layout says (asked for by the user on 2026-11-20): Vehicle status shows what the
+# Fuel, Fuel to finish, Tire wear and Health sections do, so it is one to turn on instead of them.
 OFF_AT_FIRST = frozenset({'carstatus'})
 
 
@@ -954,7 +954,7 @@ def clocks_only(places):
 
 def off_where_left_out(places, current):
     """`places` {name: SectionPlace} a preset loads, with each OFF_AT_FIRST section it leaves out
-    hidden where it is now (`current`: the settings' places): a preset saved before Car status came
+    hidden where it is now (`current`: the settings' places): a preset saved before Vehicle status came
     shows the four sections it stands for, so it is not shown twice. An empty preset loads nothing."""
     if not places:
         return places
@@ -1102,7 +1102,7 @@ NEARBY_SHORT_ROWS = 4  # Nearby cars' short list: the leader, the car ahead, you
 
 
 def status_kinds(rows):
-    """The kinds of Car status rows in `rows`, in order: each row's first word ('Health', 'Tires', 'Fuel',
+    """The kinds of Vehicle status rows in `rows`, in order: each row's first word ('Health', 'Tires', 'Fuel',
     'Finish'). What its box is made for (car_status_section)."""
     return tuple(dict.fromkeys(row.text.split(' ', 1)[0] for row in rows if row.text))
 
@@ -1116,14 +1116,14 @@ STATUS_WORDS = {
 
 
 def status_parts_rows(rows, parts):
-    """Car status's `rows` of the `parts` it shows (Settings.car_status_parts: 'health', 'tires', 'fuel',
+    """Vehicle status's `rows` of the `parts` it shows (Settings.car_status_parts: 'health', 'tires', 'fuel',
     'fuelfinish'), the others left out (asked for by the user on 2026-12-09)."""
     words = {STATUS_WORDS[part] for part in parts if part in STATUS_WORDS}
     return [row for row in rows if row.text.split(' ', 1)[0] in words]
 
 
 def car_status_section(section, kinds):
-    """The Car status `section` with only the sample rows of `kinds` (status_kinds): its box as tall as
+    """The Vehicle status `section` with only the sample rows of `kinds` (status_kinds): its box as tall as
     the rows the race shows, so the panel drawn to its rows fills it (reported by the user on 2026-12-06:
     the panel shorter than its box in an event with fewer rows). Without kinds, or none of them among the
     samples, the section as it is."""
@@ -1276,9 +1276,9 @@ def base_size(section, scale, measure):
     return sizes[0][0] + extra + end_room(section, height), height
 
 
-# The Cockpit style's Car status (turbohud.core.styles, asked for by the user on 2026-12-06, from the
+# The Cockpit style's Vehicle status (turbohud.core.styles, asked for by the user on 2026-12-06, from the
 # concept): one panel holding a gauge for each row, side by side (GAUGES_LAYOUT) or, with the option
-# "Car status gauges one under another", one under another (GAUGES_STACKED). A gauge is a ring for the
+# "Vehicle status gauges one under another", one under another (GAUGES_STACKED). A gauge is a ring for the
 # row's bar with its value inside; side by side its name and note go below the ring, one under another at
 # its right. Its rows come laid out (styles.laid_out): the name as `text`, the value as `right`, the note
 # as `tail`, the bar as `level`. Sized here, so its box fits, drags and takes a text size as any section.
@@ -2067,7 +2067,7 @@ def level_bar(width, content_height, scale, fill, color):
 
 def row_bars(lines, width, scale):
     """[Bar, ...] for the lines that have their own level bar (Row.level), each right under
-    its text as level_bar puts a section's (Car status, asked for by the user on 2026-11-20), as
+    its text as level_bar puts a section's (Vehicle status, asked for by the user on 2026-11-20), as
     wide as the box between its margins."""
     margin = round(MARGIN * scale)
     tall = max(level_space(scale), 2)
@@ -2199,7 +2199,33 @@ def _text_ink_span(section, scale, ink):
         return top, content_height - sizes.margin // 2 + max(level_space(scale), 2)
     last = whole(lines[-1])
     hanging = 'g' if any(letter.isalpha() for letter in last) else ''
-    return top, lines[-1].baseline + ink(last + hanging, lines[-1].size)[1]
+    bottom = lines[-1].baseline + ink(last + hanging, lines[-1].size)[1]
+    if lines[
+        -1
+    ].level:  # the last row's own bar under it (Vehicle status's), as row_bars puts it: never cut off
+        bottom = max(bottom, lines[-1].baseline + sizes.under)
+    return top, bottom
+
+
+def kept_inside(section, rows, scale, down, height, ink):
+    """(scale, down) that keep the `rows` a text section shows now wholly inside its box `height` tall (asked for by
+    the user on 2026-12-10: no section may hide any of its content because its box is not tall enough): `down` (its
+    content_shift, worked out from its samples) moved where the rows would reach past the top or the foot, and the
+    text drawn smaller where they are taller than the box, as fitting_scale does for a text wider than it. More rows
+    than its samples (more cars drafting than the Draft section was made for) are shown whole that way too."""
+    if not rows:
+        return scale, down
+    shown = replace(section, samples=(tuple(rows),))
+    for _ in range(24):  # its letters and bars up to the box's very edges (TIGHT_PAD may go), never past them
+        top, bottom = ink_span(shown, scale, ink)
+        if bottom - top <= height or scale <= 0.3:
+            break
+        scale = max(0.3, scale * max(0.85, min(0.98, height / max(1.0, bottom - top))))
+        down = None  # a smaller text: in the middle of the box
+    top, bottom = ink_span(shown, scale, ink)
+    if down is None:
+        return scale, round((height - top - bottom) / 2)
+    return scale, round(max(min(down, height - bottom), -top))
 
 
 def tight_height(section, scale, ink):
@@ -2252,7 +2278,7 @@ def fitted_scale(section, height, scale, ink, width=None, rows=(), measure=None)
 
 def tint_height(section, rows, height, scale, ink, follow=False):
     """How far down from the top of a box `height` tall the tint goes behind `rows` drawn at `scale`:
-    for a section whose tint follows its rows (Section.tint_to_rows: Car status, asked for by the user
+    for a section whose tint follows its rows (Section.tint_to_rows: Vehicle status, asked for by the user
     on 2026-11-20), just below the last row where it shows fewer rows than its sample, so the empty
     room below is see-through; else the whole box. With `follow`, any section's (a HUD style's panel
     behind the standings with fewer drivers than its box holds, asked for by the user on 2026-12-06)."""
@@ -2423,7 +2449,7 @@ def text_box(section, place, font, measure, ink, keep_width=True, keep_height=No
             x, y = round(x + (width - needed) / 2), round(y + (height - tall) / 2)
         return x, y, needed, tall
     if section.layout in (*GAUGE_LAYOUTS, LAPS_LAYOUT, *TILES_LAYOUTS, ANALOGUE_CLOCK):
-        # The Cockpit Car status (and My laps and the cards of tiles), one panel drawn from the top left: the box exactly as large as it, its
+        # The Cockpit Vehicle status (and My laps and the cards of tiles), one panel drawn from the top left: the box exactly as large as it, its
         # corner kept (reported by the user on 2026-12-06: the panel smaller than its box, as the banners were).
         return x, y, needed, tall
     if section.extra_width or section.set_width:

@@ -1334,7 +1334,7 @@ class MovePanelPresetTests(unittest.TestCase):
         self.assertGreaterEqual(panel.list_frame.width(), PANEL_LIST_WIDTH)
 
     def test_car_status_has_a_tick_box_for_each_part_and_keeps_one(self):
-        # Asked for by the user on 2026-12-09: what Car status shows, among its options.
+        # Asked for by the user on 2026-12-09: what Vehicle status shows, among its options.
         panel = self.panel()
         got = []
         panel.status_parts_changed.connect(got.append)
@@ -2795,7 +2795,7 @@ class TextResizeTests(unittest.TestCase):
         self.assertEqual(window.geometry().getRect()[0] + window.width(), box[0] + box[2])
 
     def test_a_size_set_by_hand_is_kept_when_the_content_shrinks(self):
-        # Reported by the user on 2026-12-10: Car status went back to the height of its rows on loading a preset,
+        # Reported by the user on 2026-12-10: Vehicle status went back to the height of its rows on loading a preset,
         # not the one set; a height or width set by hand is kept by every fit, for every section.
         from dataclasses import replace
 

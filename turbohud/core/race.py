@@ -3859,7 +3859,7 @@ class SteeringValues:
 
 
 def car_status_rows(sections, levels):
-    """The Car status section's rows (asked for by the user on 2026-11-20): health, tires, fuel and
+    """The Vehicle status section's rows (asked for by the user on 2026-11-20): health, tires, fuel and
     fuel to finish, each with its level bar under it, of those the event has, with no gap for the
     others. `sections` and `levels`: what car_sections made for the separate sections."""
     return [

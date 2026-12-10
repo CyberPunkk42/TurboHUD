@@ -661,7 +661,7 @@ class StandingsColumnsTests(unittest.TestCase):
 
 class RoomTests(unittest.TestCase):
     """SectionPlace.extra_height: height added by hand over a box's rows (reported by the user on 2026-12-09: a preset
-    brought back the rows' height of Nearby cars and Car status, not theirs)."""
+    brought back the rows' height of Nearby cars and Vehicle status, not theirs)."""
 
     def setUp(self):
         self.folder = Path(tempfile.mkdtemp())
@@ -751,7 +751,7 @@ class RoomTests(unittest.TestCase):
 
 
 class CarStatusPartsTests(unittest.TestCase):
-    """What Car status shows (asked for by the user on 2026-12-09)."""
+    """What Vehicle status shows (asked for by the user on 2026-12-09)."""
 
     def setUp(self):
         self.folder = Path(tempfile.mkdtemp())
@@ -763,7 +763,9 @@ class CarStatusPartsTests(unittest.TestCase):
         s.save_settings(path, s.Settings(car_status_parts=('fuel', 'health')))
         data = json.loads(path.read_text(encoding='utf-8'))
         self.assertEqual(data['car_status_parts'], ['fuel', 'health'])
-        self.assertEqual(s.load_settings(path).car_status_parts, ('health', 'fuel'))  # in Car status's order
+        self.assertEqual(
+            s.load_settings(path).car_status_parts, ('health', 'fuel')
+        )  # in Vehicle status's order
 
     def test_an_unknown_or_empty_list_is_every_part(self):
         path = self.folder / 'settings.json'

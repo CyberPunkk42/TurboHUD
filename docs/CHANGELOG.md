@@ -6,6 +6,17 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: No section hides its content, and Car status renamed Vehicle status (`fix/sections-show-everything`,
+  reported by the user: content cut off where the height did not fit; Vehicle status to grow as Health, Fuel and
+  Tires do; its CAR heading off-centre). A row's own bar under the last row was not counted in a box's height
+  (`hud._text_ink_span`): Vehicle status's last item lost its bar, which the user made room for by hand. Every text
+  section now keeps the rows it shows inside its box (`hud.kept_inside`): moved where they would reach past an edge,
+  drawn smaller where they are taller than the box (more drafting cars than Draft's samples, a short Standings box),
+  as a text wider than its box already was. In Broadcast 2 room added to Vehicle status, Health, Fuel, Tires, Fuel to
+  finish and Draft goes to their items in equal strips, each item in the middle of its own (`window._spread_rows`,
+  `_telemetry_spans`); the heading stays at the top, its text in the middle of its strip. Car status is called
+  Vehicle status, its heading VEHICLE (both Broadcasts), Car health is Health; their keys (`carstatus`, `health`)
+  stay, so settings, presets and layouts are as they were. Checked: tests, renders at the user's sizes.
 - 2026-12-10: Broadcast 2's Race leader and Fastest lap as the user's concepts (`feature/broadcast2-banners`): the
   leader's title on a red tab raised above the slab, P1 on its white block with a red slash after it, the name big
   from the left (`window._paint_leader2`, `painter.draw_leader2_text`); the fastest lap its own layout

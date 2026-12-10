@@ -30,8 +30,8 @@ off. On Linux and Windows each section keeps its own window for now.
 | Fuel | fuel left, laps it lasts at your recent use, fuel saved or burnt this lap; a level bar |
 | Fuel to finish | laps of fuel to spare (green) or missing (red) for the finish |
 | Tire wear | tire life left and the laps it lasts; a level bar |
-| Car health | car health as the game counts it; yellow with less downforce, red when slowed; a level bar |
-| Car status | health, tires, fuel and fuel to finish in one box, a level bar under each of the first three (`Row.level`, `hud.row_bars`); only the rows the event has (`race.car_status_rows`), its tint ending below the last (`hud.tint_height`) and its box refitted to them (`app.fit_car_status`, `hud.car_status_section`: the samples of the kinds shown, the width kept); likewise the Standings' box is as tall as the rows shown (`app.fit_standings_rows`, `hud.first_rows`: the first that many sample rows, the width as it is; a corner drag in move mode sizes the text by them); off at first (`hud.OFF_AT_FIRST`), at Fuel's place |
+| Health | car health as the game counts it; yellow with less downforce, red when slowed; a level bar |
+| Vehicle status | health, tires, fuel and fuel to finish in one box, a level bar under each of the first three (`Row.level`, `hud.row_bars`); only the rows the event has (`race.car_status_rows`), its tint ending below the last (`hud.tint_height`) and its box refitted to them (`app.fit_car_status`, `hud.car_status_section`: the samples of the kinds shown, the width kept); likewise the Standings' box is as tall as the rows shown (`app.fit_standings_rows`, `hud.first_rows`: the first that many sample rows, the width as it is; a corner drag in move mode sizes the text by them); off at first (`hud.OFF_AT_FIRST`), at Fuel's place |
 | Slipstream | how strong the slipstream is (of the event's most), with a bar; the downforce it costs; the event's drafting at the start ("Up to -10% drag, -80% downforce, 30 m, 20°": the most it takes off the air resistance and the downforce, how far behind a car it reaches and how far off its line), then the last lap's time in a slipstream; who drafts you |
 | Speed and pedals | km/h or mph, yellow while coasting; brake and throttle bars beside it (brake left, throttle right); as options the gear and rev lights, and a steering bar below |
 | Nearby cars | the leader, then the car ahead of and the car behind you on the track (3 of each with its short list off): position, flag, name, PIT with its timers, clan tag (or class and place in it), tire, and the live gap to you (or +1 L for laps), DNF, DSQ or AFK in the gap's place |
@@ -351,8 +351,8 @@ Cockpit's edge), from `styles.PALETTES` or the player's mix; a block carrying wh
 `styles.readable_fill` of the accent, a second panel colour `styles.second_panel`. Presets keep them
 (`Settings.preset_colours`) and layout files (`style_colours`, `presets.file_colours`).
 
-Some sections have a layout of their own in a style (`styles.LAYOUTS`): the Minimal Car status
-and speed, and the Cockpit Car status as one panel of ring gauges, side by side or one under
+Some sections have a layout of their own in a style (`styles.LAYOUTS`): the Minimal Vehicle status
+and speed, and the Cockpit Vehicle status as one panel of ring gauges, side by side or one under
 another (`Settings.gauges_stacked`, the window's `gauges_stacked`, styles.layout_of), and the
 Minimal speed side by side with the running lap (`styles.speed_with_lap`), and the Broadcast speed
 as the bottom bar with the lap and the delta too: the layouts not made of rows, sized by
@@ -365,7 +365,7 @@ box is sized, fitted and dragged by the layout with no code of its own: the wind
 what it is sized and drawn by, while `section` stays the app's (gear, steering, columns, spacing
 change it as before). Broadcast 2 has layouts of its own names (`BROADCAST2_*`, `hud.LEADER2_LAYOUT`,
 `BANNER2_LAYOUT`, `BAR2_LAYOUT`, `BROADCAST2_PENALTY`) so none of Broadcast's drawing is taken by mistake; where its
-data is arranged as Broadcast's (Car status, the Standings, the leader, the bar, the penalty) it shares the row
+data is arranged as Broadcast's (Vehicle status, the Standings, the leader, the bar, the penalty) it shares the row
 arrangement and the box (`hud.LEADER_LAYOUTS`, `BAR_LAYOUTS`, `PENALTY_LAYOUTS`), and the window draws it its own way:
 its slanted panels come from `Style.cut` and `Style.rail` (0 in the other styles, so their panels are drawn as before:
 `panel_image`, `painter.angular_path`, `rail_path`), its italic from `Style.italic` (`styles.section_family` gives the
@@ -373,7 +373,7 @@ family with `styles.ITALIC`, which `painter._hud_font` makes italic, so the cach
 strips and white badges from `_paint_strips`, its banners from `painter.slanted_path` (`_paint_leader2`, `_paint_banner2`,
 `styles.broadcast2_banner_rows`, which keeps a battle's middle row as a tail), its lower bar's modules from
 `painter.draw_bar(modules=True)`; its leader banner with a raised title tab (`_paint_leader2`), its fastest lap
-outlined with a stopwatch (`BROADCAST2_FASTEST`, `_paint_fastest2`); its Car status, single gauges and Clock as TV telemetry (`TELEMETRY_LAYOUTS`,
+outlined with a stopwatch (`BROADCAST2_FASTEST`, `_paint_fastest2`); its Vehicle status, single gauges and Clock as TV telemetry (`TELEMETRY_LAYOUTS`,
 `styles.tab_row`, `styles.clock_row`, `_paint_telemetry`: each item on a slanted strip, its name on a tab). Other looks are painted from the rows: the Broadcast list's row lines, own
 row and class strips (`Row.own`, `Row.class_color`, set by the race), and the Cockpit delta bar's three pills,
 which the app gives the Current lap's, My laps' and the lap's rows (`styles.card_rows`, `styles.pill_parts`). The

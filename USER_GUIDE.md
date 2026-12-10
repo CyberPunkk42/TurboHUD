@@ -303,14 +303,14 @@ that count are in `settings.json` as `class_tags` (change it while TurboHUD is c
 
 ### Car
 
-**Car status**
-Car health, tire wear, fuel and fuel to finish in one box, one row each in that order, at one text
+**Vehicle status**
+Health, tire wear, fuel and fuel to finish in one box, one row each in that order, at one text
 size; health, tires and fuel each with its bar right under it. It shows only the rows the event has
 (no Tires row without tire wear, no Health row without damage), from the top of the box, with no gap
 for the others. Its box then shrinks to those rows (its top left corner and any width you added stay), so
 in move mode the frame fits what is drawn; a section below it does not move up. Between races it keeps
 its size; in move mode without a race the preview shows all four rows, and the box grows to them. Off at first: switch it on on the panel's Sections page and switch off the four separate sections it
-stands for. It starts where the Fuel section is. A preset saved before Car status came hides it.
+stands for. It starts where the Fuel section is. A preset saved before Vehicle status came hides it.
 
 **Fuel**
 The fuel left in percent, how many laps it lasts at your recent use (`~6.2 laps`; from 100 laps on in
@@ -326,7 +326,7 @@ the end of the race: red means you have to pit for fuel.
 Tire life left in percent and the laps it lasts, with a bar. Only in events with tire wear.
 The percent is TSU's own: it counts against how long the compound on your car lasts in this event.
 
-**Car health**
+**Health**
 Your car's health as the game counts it, with a bar. Yellow with "less downforce" when the
 damage costs grip, red with "slowed" when it makes the car slower. Only in events with
 damage.
@@ -561,9 +561,13 @@ from its name while they show, and no name ever runs into the next column.
   can be made wider at its left or right edge, its content kept at its own width in the middle: also
   the standings, the banners, the cards and the gauges. The tint and a style's panel fill the whole
   box. A height or width you set this way (or type in its card's **W** and **H**) is the box's size from
-  then on: when a section fits itself again (a race's rows in the standings, Nearby cars and Car
-  status, an event with fewer Car status rows, a column switched on) it keeps exactly that size, growing
-  only where its content needs more. It is saved with presets and layouts. Dragging a corner (the text
+  then on: when a section fits itself again (a race's rows in the standings, Nearby cars and Vehicle
+  status, an event with fewer Vehicle status rows, a column switched on) it keeps exactly that size, growing
+  only where its content needs more. No section ever hides any of its content: a row's bar always has its
+  room, and where a box is shorter than what it shows (more drafting cars than Draft was made for, a
+  short Standings box) its text is drawn smaller to fit. In Broadcast 2, Vehicle status shares the room
+  you add among its items, each on an equally taller strip with its text in the middle, as Health, Fuel,
+  Tires and Fuel to finish fill theirs; its VEHICLE heading stays as it is. It is saved with presets and layouts. Dragging a corner (the text
   size) lets the box follow its text again. Presets saved before keep the old behaviour (the room
   added over the rows): drag the edge once and save them again.
 
@@ -597,7 +601,7 @@ under them, in the theme's accent colour, the preset the layout is in now (see *
   list by clicking it, a slider by dragging it.
   - **Style**: this section's own HUD style, or **Global** (the default) to follow the **Global
     style** (the Look page). Mix them as you like: for example the Standings in **Broadcast**, the
-    delta bar in **Cockpit** and Car status and the speed in **Minimal**. The styles are described in
+    delta bar in **Cockpit** and Vehicle status and the speed in **Minimal**. The styles are described in
     section 6. A style with a font of its own draws the section in it, unless the section has its
     own **Font**, and its box is fitted to it at once.
   - **Group**: put sections in the same group (A to G) to move them together; resizing one
@@ -620,8 +624,8 @@ under them, in the theme's accent colour, the preset the layout is in now (see *
     Battle and Watched driver banners' text is always in the middle; the Race leader has
     **Winner** **🏁** instead, which shows the winner's banner in move mode (pressed again, a new
     leader's).
-  - **Shows** (Car status only): tick **Health**, **Tires**, **Fuel** and **Finish** (fuel to finish) to
-    choose what Car status shows, of what the race has; its box fits them at once. At least one stays
+  - **Shows** (Vehicle status only): tick **Health**, **Tires**, **Fuel** and **Finish** (fuel to finish) to
+    choose what Vehicle status shows, of what the race has; its box fits them at once. At least one stays
     ticked. One choice for all presets.
   - **Analogue** (Clock only): the clock as a round face with an hour and a minute hand instead of
     digits, in every style; its box becomes square at once (**Size px** or a corner drag sizes it).
@@ -723,7 +727,7 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
   - **Recording**: a recording (replay) TSU plays.
   - **Spectating**: an online event you only watch, with no car of your own (of any kind: a
     race, hotlapping or an arena event). Every section shows as if you drove the car TSU's
-    spectator camera follows: its speed, slipstream, laps, delta and car status. Joining it as a driver then loads the preset for its
+    spectator camera follows: its speed, slipstream, laps, delta and vehicle status. Joining it as a driver then loads the preset for its
     kind.
   - **Hotlapping**: a hotlapping event, which is how qualifying is run.
   - **Race**: laps of a circuit, or a race from A to B.
@@ -828,8 +832,8 @@ the colour choices, which are only here.
     checkered flag at its end). A box made larger for another style shrinks to it around its
     middle. In the
     **Standings** a faint line between the rows, your own row lit yellow, and in a race of
-    several classes each driver's class colour as a strip at the left. **Car status** has a small
-    CAR heading, each name at the left and its value with what follows it (laps, damage) at the
+    several classes each driver's class colour as a strip at the left. **Vehicle status** has a small
+    VEHICLE heading, each name at the left and its value with what follows it (laps, damage) at the
     right in its colour, its bar of blocks under them (with **Mid text** on, as in Classic).
     **Penalties** is a dark slab with an orange PENALTY block at its left, SHORTCUT (or JUMP START)
     in white, the seconds left big in orange at the right, and along its bottom an orange bar of
@@ -851,13 +855,13 @@ the colour choices, which are only here.
     (a green flag has only its box). Where the Standings are too narrow for the head bar's words on one line (with
     few columns, or three-letter names), the time left and the leader's lap go on a second line under the lap, the
     flag's box covering both: the words stay large and the Standings keep their width. Each position is on a square badge, white (yours
-    yellow), or in the driver's class colour in a race of several classes, every badge the same size, and your own row is lit yellow in a rounded band. **Car status** is one panel of ring gauges side by side, one for each of Health, Tires,
+    yellow), or in the driver's class colour in a race of several classes, every badge the same size, and your own row is lit yellow in a rounded band. **Vehicle status** is one panel of ring gauges side by side, one for each of Health, Tires,
     Fuel and fuel to finish that the event has: a ring that fills round as far as the bar would (in
     the bar's colour), the value inside it, the name and what follows the value (laps, damage, fuel
-    to spare) below; fuel to finish has no ring, its number big and "laps" below. With **Car status
-    gauges one under another** (Car status's card) they stack instead, each with its name and note
+    to spare) below; fuel to finish has no ring, its number big and "laps" below. With **Vehicle status
+    gauges one under another** (Vehicle status's card) they stack instead, each with its name and note
     at the right of its ring. Its box is exactly as large as the panel, so no empty room is left around it. **Fuel**,
-    **Fuel to finish**, **Tire wear** and **Car health** on their own are each one such gauge, not a bar. The **Delta bar** is three pills one under another:
+    **Fuel to finish**, **Tire wear** and **Health** on their own are each one such gauge, not a bar. The **Delta bar** is three pills one under another:
     your last lap on top (its number in yellow, its time in the colour **My laps** gives it and, when it was not
     your best, how far it was off your best in red; your running lap before you have done one), the bar in the
     middle, filling from its centre (green while you gain, red while you lose), and the delta big below. Set to
@@ -885,7 +889,7 @@ the colour choices, which are only here.
     driver**) are cards with their title on a coloured box at the left (blue NEW RACE LEADER, purple FASTEST LAP,
     red BATTLE FOR P2, orange WATCHING) and the driver after it (the Battle's two drivers, without Possible Overtake). **Nearby** has each position on a white badge as the
     Standings do, yours yellow with your row lit. The **Yellow flag** is a dark card under a head bar: the sector at
-    the left and YELLOW FLAG on a yellow box at the right, the drivers under it in white. Car status's names are in
+    the left and YELLOW FLAG on a yellow box at the right, the drivers under it in white. Vehicle status's names are in
     grey capitals.
   - **Minimal**: no boxes. The Rajdhani font with a soft shadow, thin line bars, the delta in its
     colour over a thin line, and a short yellow line under a banner's text. In the **Standings**
@@ -894,7 +898,7 @@ the colour choices, which are only here.
     capitals. Set to Minimal, the
     **Delta bar**'s box grows tall enough for your last and best lap: LAST and BEST with their
     times, in the colours **My laps** gives them, side by side under the delta (a box made
-    shorter again shows only the delta over its line). **Car status** has
+    shorter again shows only the delta over its line). **Vehicle status** has
     each name at the left and its value at the right in its colour, the thin bar under them and
     what follows the value (laps, damage, fuel to spare) below at the right. **Speed and pedals**
     is laid out side by side: the speed under its unit (KM/H or MPH) at the left, the gear in the
@@ -905,7 +909,7 @@ the colour choices, which are only here.
   - **Broadcast 2**: a motorsport TV package in the racing association's red, separate from
     **Broadcast** (which stays as it is). Bold italic Barlow Condensed throughout, and every shape a parallelogram
     leaning forward: near-black boxes with a thin red rail down their slanted left edge, and a red strip behind a
-    heading row (the Standings' lap and time left, Car status's CAR). Bars of separate blocks, as in Broadcast. In
+    heading row (the Standings' lap and time left, Vehicle status's VEHICLE). Bars of separate blocks, as in Broadcast. In
     the **Standings** each row is a slanted strip of its own with a thin gap between them, each position dark on a
     white slanted badge, every strip the same height, your own row on a lighter strip with its position on a badge
     in the **Highlight** colour (yellow at first) and a rail of it at the left, and in a race of several classes the
@@ -917,7 +921,7 @@ the colour choices, which are only here.
     then the driver and the time in purple; the **Battle** has BATTLE FOR P2 (the place
     being fought for) on a red block and two slashes, then both drivers, with POSSIBLE OVERTAKE after them in its
     colour when the car behind is closing in; the **Watched driver** has WATCHING on a red block, then the place
-    and the name. **Car status** is TV telemetry: CAR on the red strip on top,
+    and the name. **Vehicle status** is TV telemetry: VEHICLE on the red strip on top,
     then each item (HEALTH, TIRES, FUEL, FINISH) on a slanted strip of its own with a red rail at its left edge, its
     name in capitals on a slanted red tab, its value and what follows at the right, and its bar of slanted cells
     under them. **Health**, **Fuel**, **Tires**, **Fuel to finish** and **Draft** on their own look the same: the name
@@ -938,7 +942,7 @@ the colour choices, which are only here.
 
   A style only changes how a section looks: every section shows what it shows in Classic, with
   the same options, colours (lap colours, colour-blind friendly and Legacy colours), columns, text
-  sizes, line spacing, groups and presets. **Mid text** on Car status keeps its rows centred as in
+  sizes, line spacing, groups and presets. **Mid text** on Vehicle status keeps its rows centred as in
   Classic in the Minimal look, and centres the cards in Cockpit.
 
   A style draws its box always, in move mode too, so a section's **Tint** does nothing in
@@ -1021,7 +1025,7 @@ the colour choices, which are only here.
   but the two flags). The ticks are greyed out with **Off** or **All sections**, and kept for next time.
 
 **TSU Legacy colours**
-- **TSU Legacy colours**: the bars of **Car status**, **Fuel**, **Tire wear** and **Car health** in the
+- **TSU Legacy colours**: the bars of **Vehicle status**, **Fuel**, **Tire wear** and **Health** in the
   colours of TSU's own HUD, each value in its own colour whatever is left: **Health** red, **Tires** teal,
   **Fuel** olive yellow (shown below the tick). Off: TurboHUD's green, yellow and red. Where a section
   is also in colour-blind friendly colours, those win.
@@ -1086,8 +1090,8 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   as the camera follows that driver, instead of a few seconds each time, and fades out once the
   camera turns away. Handy with the Standings off, so viewers of a stream always see who is shown.
 
-**Car status**
-- **Car status gauges one under another:** off by default. In the **Cockpit** style, **Car status**
+**Vehicle status**
+- **Vehicle status gauges one under another:** off by default. In the **Cockpit** style, **Vehicle status**
   shows Health, Tires and Fuel as ring gauges in one panel side by side; on, one under another, its
   box refitted. It changes nothing in the other styles.
 
