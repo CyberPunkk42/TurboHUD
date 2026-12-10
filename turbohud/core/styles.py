@@ -732,10 +732,10 @@ def list_with_lap(contents, layout=''):
     if layout != COCKPIT_LIST:
         return [lap[0], *rows]
     kind = contents.get('eventkind', [])
-    yellow = bool(contents.get('yellowflag'))
+    flag = contents.get('yellowflag', [])
     grid = bool(contents.get('onthegrid'))
-    head = cockpit_head(lap[0], kind[0].text if kind else 'RACE', yellow, grid)
-    return [head, *rows, YELLOW_BAND] if yellow else [head, *rows]
+    head = cockpit_head(lap[0], kind[0].text if kind else 'RACE', bool(flag), grid)
+    return [head, *rows, yellow_band(flag)] if flag else [head, *rows]
 
 
 # The Cockpit Standings' flag box at the right of its head bar (asked for by the user on 2026-12-09, from their
@@ -757,6 +757,25 @@ YELLOW_BAND = Row(
     band_label=FLAG_BOXES['yellow'][0],
     band_ink=FLAG_BOXES['yellow'][2],
 )
+YELLOW_PLACE = re.compile(r'S(\d+)  ')  # a report's sector in the Yellow flag section (race.yellow_rows)
+
+
+def yellow_band(rows):
+    """The Cockpit Standings' yellow band from the Yellow flag section's `rows` (race.yellow_rows): YELLOW FLAG and
+    where, once (asked for by the user on 2026-12-10, instead of YELLOW FLAG over and over): the heading's sector
+    ('YELLOW  -  Sector 2' -> YELLOW FLAG  ·  SECTOR 2), or a hazard's own words with its car's sector from its
+    report ('S2  name  stopped'); YELLOW FLAG alone where no sector is known."""
+    if not rows:
+        return YELLOW_BAND
+    title, dash, place = rows[0].text.partition('  -  ')
+    title = title.strip().upper()
+    label = YELLOW_BAND.band_label if title == 'YELLOW' else title
+    if dash:
+        where = place.strip().upper()
+    else:
+        found = YELLOW_PLACE.match(rows[1].text) if len(rows) > 1 else None
+        where = f'SECTOR {found[1]}' if found else ''
+    return replace(YELLOW_BAND, band_label=f'{label}  ·  {where}' if where else label)
 
 
 def cockpit_head(row, kind, yellow=False, grid=False):

@@ -2279,13 +2279,14 @@ class SectionWindow(QWidget):
                     at = (start + end) / 2 + cap_height(size) / 2
                     outlined_text(painter, margin, at, words, size, QColor(self.theme.text_color), CLEAR)
                 outlined_text(painter, width - box + margin, baseline, row.band_label, line.size, ink, CLEAR)
-            else:  # the yellow band: the flag's name over and over across it
+            else:  # the yellow band: the flag and its sector once, in the middle (styles.yellow_band)
                 painter.fillRect(strip, QColor(row.band))
-                step = label + size * 3
-                x = margin
-                while x + label <= width - margin:
-                    outlined_text(painter, x, baseline, row.band_label, size, ink, CLEAR)
-                    x += step
+                room = width - 2 * margin
+                if label > room > 0:  # a narrow Standings: smaller, never cut
+                    size *= room / label
+                    label = text_advance(row.band_label, size)
+                    baseline = strip.center().y() + cap_height(size) / 2
+                outlined_text(painter, (width - label) / 2, baseline, row.band_label, size, ink, CLEAR)
         painter.restore()
 
     def _paint_shade(self, painter):
