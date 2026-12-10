@@ -113,6 +113,10 @@ class SectionPlace:
     # section: Vehicle status went back to its rows' height on loading a preset). hud.Section.set_width, set_height.
     set_width: int = 0
     set_height: int = 0
+    # Vehicle status's parts shown (STATUS_PARTS), kept with its place so each preset has its own, as the
+    # Standings' columns (asked for by the user on 2026-12-10: Fuel taken off in the Race preset went from the
+    # Spectating one too); None: not kept (other sections, older presets).
+    parts: tuple | None = None
 
 
 FAMILY_MOST = 100  # the most letters a font family's name has in the settings file
@@ -395,7 +399,8 @@ def preset_places(preset, names, screens):
     """{name: SectionPlace} to load from `preset`, for the sections in `names`: each on a
     screen (see fit_on_screens). A section the preset does not have stays out of it. The Standings
     of a preset saved before presets kept its columns gets TurboHUD's default ones (LAP_COLUMNS_AT_FIRST),
-    not the columns another preset left (reported by the user on 2026-11-20)."""
+    not the columns another preset left (reported by the user on 2026-11-20); Vehicle status of one saved before
+    presets kept its parts, every part (STATUS_PARTS)."""
     places = {}
     for name in names:
         place = preset.get(name)
@@ -405,6 +410,8 @@ def preset_places(preset, names, screens):
             places[name] = replace(place, x=x, y=y, width=width, height=height)
             if name == 'laptimes' and place.columns is None:
                 places[name] = replace(places[name], columns=LAP_COLUMNS_AT_FIRST)
+            if name == 'carstatus' and place.parts is None:
+                places[name] = replace(places[name], parts=STATUS_PARTS)  # every part: not another preset's
     return places
 
 
@@ -419,6 +426,8 @@ def _same_place(a, b):
         return False
     if b.columns is None:
         b = replace(b, columns=a.columns)  # a preset kept without its columns: any count
+    if b.parts is None:
+        b = replace(b, parts=a.parts)  # nor Vehicle status's parts
     return replace(a, x=b.x, y=b.y, width=b.width, height=b.height) == b
 
 
@@ -527,6 +536,7 @@ def _sections(data, tint=False):
             extra_width=_extra_height(entry.get('extra_width')),
             set_width=_extra_height(entry.get('set_width')),
             set_height=_extra_height(entry.get('set_height')),
+            parts=_place_parts(entry.get('parts')),
         )
     return places
 
@@ -569,6 +579,14 @@ def _status_parts(value):
     if not isinstance(value, list):
         return STATUS_PARTS
     return tuple(part for part in STATUS_PARTS if part in value) or STATUS_PARTS
+
+
+def _place_parts(value):
+    """Vehicle status's parts kept with its place (SectionPlace.parts), in STATUS_PARTS' order; None where there is
+    no list or none of them is known (it shows at least one)."""
+    if not isinstance(value, list):
+        return None
+    return tuple(part for part in STATUS_PARTS if part in value) or None
 
 
 def _spacing(value):
@@ -711,6 +729,7 @@ def _section_data(sections):
             **({'extra_width': place.extra_width} if place.extra_width else {}),
             **({'set_width': place.set_width} if place.set_width else {}),
             **({'set_height': place.set_height} if place.set_height else {}),
+            **({'parts': list(place.parts)} if place.parts is not None else {}),
         }
         for name, place in sections.items()
     }
