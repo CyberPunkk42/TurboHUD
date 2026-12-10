@@ -789,6 +789,8 @@ tools/get_rust.sh       Rust and llvm-mingw into .buildtools (pinned), then buil
 tools/get_mac_python.sh a pinned Python for the Mac build, for older macOS versions too
 tools/get_windows_python.sh  a pinned Windows Python, by hand, for the Python reader
 tools/privacy_check.py  the pre-push hook that keeps personal data out of commits
+tools/run_tests.py      runs the tests a change reaches (by what imports the changed files),
+                        many processes at once, the slowest files split
 tests/                  unit tests on any system
 ```
 

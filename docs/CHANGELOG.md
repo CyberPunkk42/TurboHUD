@@ -6,6 +6,17 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: The tests run in seconds (`chore/faster-tests`, asked for by the user: 8 minutes or more for each
+  change). `tools/run_tests.py` runs only the tests a branch's changes reach (the tests that import a changed file,
+  directly, through other modules or inside functions, or that name it; for a guide or other document those naming
+  it and test_guides; for anything else, such as an asset, every test), as many processes at once as there are
+  cores, the slowest files split in parts; `--all` runs every test. And the tests deleted each move-mode panel
+  they made: a panel only closed stayed alive with its wheel filter on the whole app, so each test after it ran
+  slower (test_painter 116 s alone, 2 to 13 s a test). Two tests that failed on the Mac fixed: test_front's
+  Windows-only mark had slipped onto the Mac's tests above it, and the banner test wanted the short name more than
+  40 pixels in, which the Mac's fonts give as 34 (now more than 20). Checked on the Mac: every test, 2205, in
+  9 to 14 s with the runner (218 s in one process before, 65 s now), five times, all passing; this branch's own
+  run 8 files in 8 s; tests for which tests a change reaches. Not tried on Windows or Linux.
 - 2026-12-10: Cockpit's My laps card no longer shows before a race (`fix/my-laps-before-race`, reported by the
   user): its rows (`styles.times_contents`) were always the four slots, a dash for each lap not there yet, so the
   card had something to show with no race; now none without any lap, as My laps in the other styles. Checked: a
