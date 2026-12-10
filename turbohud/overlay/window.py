@@ -18,7 +18,19 @@ from dataclasses import replace
 from pathlib import Path
 from typing import ClassVar
 
-from PySide6.QtCore import QEvent, QFile, QPointF, QRect, QRectF, QSize, Qt, QTemporaryDir, QTimer, Signal
+from PySide6.QtCore import (
+    QEvent,
+    QFile,
+    QObject,
+    QPointF,
+    QRect,
+    QRectF,
+    QSize,
+    Qt,
+    QTemporaryDir,
+    QTimer,
+    Signal,
+)
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -34,6 +46,9 @@ from PySide6.QtGui import (
     QPolygonF,
 )
 from PySide6.QtWidgets import (
+    QAbstractSlider,
+    QAbstractSpinBox,
+    QApplication,
     QButtonGroup,
     QCheckBox,
     QComboBox,
@@ -45,6 +60,7 @@ from PySide6.QtWidgets import (
     QLayout,
     QPushButton,
     QScrollArea,
+    QScrollBar,
     QSizeGrip,
     QSizePolicy,
     QSlider,
@@ -3310,6 +3326,38 @@ class TintStrength(QWidget):
         self.changed.emit(-1 if on else self.box.value())
 
 
+VALUE_WIDGETS = (QAbstractSpinBox, QComboBox, QAbstractSlider)  # what a turn of the wheel would change
+
+
+class WheelScrolls(QObject):
+    """In the window `panel`, the mouse wheel over a number box, a list or a slider scrolls the page it is on and
+    leaves its value alone (asked for by the user on 2026-12-10: scrolling down the options changed them); its arrows,
+    typing and dragging change it as ever. A list's open popup still scrolls its choices, a scroll bar scrolls."""
+
+    def __init__(self, panel):
+        super().__init__(panel)
+        self.panel = panel
+
+    def eventFilter(self, watched, event):
+        if (
+            event.type() != QEvent.Wheel
+            or not isinstance(watched, QWidget)
+            or watched.window() is not self.panel
+        ):
+            return False
+        value = watched
+        while value is not None and not isinstance(value, (*VALUE_WIDGETS, QScrollArea)):
+            value = value.parentWidget()  # the box's own text field, inside the number box
+        if not isinstance(value, VALUE_WIDGETS) or isinstance(value, QScrollBar):
+            return False
+        area = value.parentWidget()
+        while area is not None and not isinstance(area, QScrollArea):
+            area = area.parentWidget()
+        if area is not None:
+            QApplication.sendEvent(area.verticalScrollBar(), event)
+        return True
+
+
 class MovePanel(QWidget):
     """TurboHUD's one window, shown in move mode (asked for by the user on 2026-12-08: the move-mode panel,
     the settings window and the layouts window were three windows, a lot to take in): its pages in a list
@@ -3389,6 +3437,9 @@ class MovePanel(QWidget):
         super().__init__(None, window_flags())
         self.native = native
         self.setWindowTitle('TurboHUD - Move Mode')
+        # The mouse wheel scrolls the page, never a value under it (WheelScrolls).
+        self._wheel = WheelScrolls(self)
+        QApplication.instance().installEventFilter(self._wheel)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.theme = menu_palette(menu_theme)

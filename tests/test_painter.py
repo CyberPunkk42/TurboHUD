@@ -2757,6 +2757,55 @@ class TextResizeTests(unittest.TestCase):
         panel.places['fuel']['h'].setValue(40)
         self.assertEqual(got, [('fuel', 'x', 300), ('fuel', 'h', 40)])
 
+    def test_the_wheel_scrolls_and_changes_no_value(self):
+        # Asked for by the user on 2026-12-10: scrolling the options turned the values under the mouse.
+        from PySide6.QtCore import QPoint, QPointF, Qt
+        from PySide6.QtGui import QWheelEvent
+        from PySide6.QtWidgets import QApplication, QSpinBox
+
+        from turbohud.core.hud import RACE_SECTIONS
+        from turbohud.overlay.window import MovePanel
+
+        class Native:
+            def raise_window(self, window):
+                return 'test'
+
+        def turn(widget):
+            event = QWheelEvent(
+                QPointF(5, 5),
+                QPointF(5, 5),
+                QPoint(0, 0),
+                QPoint(0, -120),
+                Qt.NoButton,
+                Qt.NoModifier,
+                Qt.NoScrollPhase,
+                False,
+            )
+            QApplication.sendEvent(widget, event)
+
+        panel = MovePanel(Native(), RACE_SECTIONS, True)
+        self.addCleanup(panel.close)
+        size = panel.font_sizes['laptimes']
+        size.setValue(20)
+        spacing = panel.spacings['laptimes']
+        style = panel.styles['laptimes']
+        x = panel.places['laptimes']['x']
+        slider = panel.tint_strengths['laptimes'].slider
+        slider.setEnabled(True)
+        slider.setValue(40)
+        before = (size.value(), spacing.value(), style.currentIndex(), x.value(), slider.value())
+        for widget in (size, size.lineEdit(), spacing, style, x, slider):
+            turn(widget)
+        self.assertEqual(
+            (size.value(), spacing.value(), style.currentIndex(), x.value(), slider.value()), before
+        )
+        elsewhere = QSpinBox()  # not TurboHUD's window: as Qt has it
+        self.addCleanup(elsewhere.close)
+        elsewhere.setRange(0, 10)
+        elsewhere.setValue(5)
+        turn(elsewhere)
+        self.assertNotEqual(elsewhere.value(), 5)
+
     def test_lines_boxes_for_sections_of_several_rows(self):
         from turbohud.core.hud import RACE_SECTIONS, is_text_section
         from turbohud.overlay.window import MovePanel

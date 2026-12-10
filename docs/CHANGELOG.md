@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: The mouse wheel changes no value in move mode's window (`fix/no-wheel-on-values`, asked for by the
+  user): a filter (`WheelScrolls`, on the application, for the MovePanel's widgets only) takes the wheel over a
+  number box, a list or a slider and scrolls the page it is on instead; arrows, typing, clicking and dragging change
+  them as before, a scroll bar and an open list still scroll. Checked: a test turning the wheel over a card's text
+  size, Lines %, Style, X and Tint slider (all changed without the filter, none with it; a number box outside
+  TurboHUD's window still turns); all tests pass. Not tried by hand.
 - 2026-12-10: The Standings' lap on top with three-letter names (`fix/standings-head-with-codes`, reported by the
   user): the codes made the box narrow, so Cockpit's head bar words shrank to a speck (its sample was only room for
   `LAP`) and Minimal's lap was cut to `LA…` where the columns started. The Cockpit head's sample is now as wide as

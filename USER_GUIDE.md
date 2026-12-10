@@ -585,7 +585,9 @@ under them, in the theme's accent colour, the preset the layout is in now (see *
   the group's letter after its name. **All** and **None** show or hide every
   section at once.
 - **Click a section's name** to see its options beside the list (clicking a section on the screen
-  picks it there too). Each section has only the options it uses:
+  picks it there too). Each section has only the options it uses. The mouse wheel scrolls the page and
+  never changes a value under it (on any page of the window): a number changes with its arrows or by typing it, a
+  list by clicking it, a slider by dragging it.
   - **Style**: this section's own HUD style, or **Global** (the default) to follow the **Global
     style** (the Look page). Mix them as you like: for example the Standings in **Broadcast**, the
     delta bar in **Cockpit** and Car status and the speed in **Minimal**. The styles are described in
