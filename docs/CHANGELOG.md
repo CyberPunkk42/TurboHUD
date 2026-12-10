@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: Broadcast 2's class lines between the Standings' strips, and the Lines % box wide enough
+  (`fix/class-rows-and-lines-box`, reported by the user with a screenshot). Each class's first place was cut off: its
+  strip stopped short of the class line, which sits a fixed way above its row. Now every strip is as tall and the
+  class line and its label are drawn in the room between two strips (`window._paint_strips`,
+  `painter.draw_rule_at`; `draw_hud(rules=False)`). The Lines % box showed "22" and half a "5": number boxes now
+  measure their widest digits with room for the panel's padding and measure again when their font or style changes
+  (`spin_box_width`, `FittedSpinBox`). Checked: tests (fail without the fixes), renders at the user's spacing.
 - 2026-12-10: The Battle banner without its "Possible Overtake" row (`fix/battle-no-overtake-label`, asked for by the
   user): a pair's banner is its title and the two drivers, in every style; a group keeps its "Group around" row.
   Checked: tests, renders in the five styles.

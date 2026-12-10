@@ -1004,8 +1004,13 @@ RULE_LABEL = 0.62  # a class line's label, in font sizes of the row below it
 def draw_rule(painter, x, right, line, color, outline):
     """The line above a row that starts a class in the lap times: its label, then a thin
     line to `right` (the box's right margin), in the room left between the classes (hud.rule_height)."""
-    size = max(6, round(line.size * RULE_LABEL))
-    middle = rule_height(line)
+    draw_rule_at(painter, x, right, rule_height(line), line, round(line.size * RULE_LABEL), color, outline)
+
+
+def draw_rule_at(painter, x, right, middle, line, size, color, outline):
+    """draw_rule's class line with its middle at `middle` and its label `size` pixels (at least 6): Broadcast 2's
+    Standings put it in the room between two strips (window._paint_strips)."""
+    size = max(6, size)
     outlined_text(painter, x, middle + 0.36 * size, line.rule, size, color, outline)
     start = x + text_advance(line.rule, size) + 0.3 * line.size
     end = right if right is not None else start + 6 * line.size
@@ -1196,7 +1201,9 @@ def centred_x(line, width, margin):
     return max(round((width - steady) / 2), margin)
 
 
-def draw_hud(painter, lines, theme, scale=None, left=0, width=None, centre=False, reserve=(), snug=False):
+def draw_hud(
+    painter, lines, theme, scale=None, left=0, width=None, centre=False, reserve=(), snug=False, rules=True
+):
     """Draw the lines from turbohud.core.hud.hud_lines with the theme's colours, at
     `scale` (the theme's own by default). `centre`: each line in the middle of a box
     `width` wide, for lines without columns. `reserve`: lines (the section's usual content)
@@ -1239,7 +1246,9 @@ def draw_hud(painter, lines, theme, scale=None, left=0, width=None, centre=False
         columns_start = None
     for line in lines:
         text_x = centred_x(line, width, margin) if (centre or line.centred) and width is not None else x
-        if line.rule:
+        if (
+            line.rule and rules
+        ):  # rules False: drawn by the section (Broadcast 2's Standings, between its strips)
             right = left + width - margin if width is not None else None
             draw_rule(painter, x, right, line, _pick(colors, line.rule_color or 'accent'), outline)
         if line.flag:
