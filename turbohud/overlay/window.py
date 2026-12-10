@@ -577,6 +577,13 @@ RESIZE_CURSORS = {
 }
 
 
+# The Race leader's switch in move mode's panel: only what move mode shows; in a race, the banner turns from
+# New Race Leader to Race Winner, with the checkered flag, by itself as the leader finishes.
+WINNER_PREVIEW = 'Preview winner'
+WINNER_PREVIEW_TIP = (
+    'Move mode only: shows the Race Winner banner to place it (pressed again, New Race Leader). Not an option: '
+    'in a race the banner becomes Race Winner, with the checkered flag, by itself when the leader finishes'
+)
 # The user's picture for the race winner's banner (hud.WINNER_PICTURE), next to the code as move mode's preview
 # race is, also in the built app.
 WINNER_PATH = Path(__file__).resolve().parents[2] / 'assets' / 'resources' / WINNER_PICTURE
@@ -4618,15 +4625,16 @@ class MovePanel(QWidget):
             lines.append(('Mid text', 'Put the text in the middle of the box, not at its left', middle))
         elif section.banner and section.end:
             # Its text is always in the middle, so it has the switch between a new leader's banner and
-            # the winner's, to see both in move mode (asked for by the user on 2026-11-17).
+            # the winner's, to see both in move mode (asked for by the user on 2026-11-17). Only a preview: in a
+            # race the banner turns to the winner's by itself (worded so on 2026-12-10, read as an option).
             winner = QPushButton('🏁')
             winner.setProperty('menu_role', 'symbol')
             winner.setCheckable(True)
             winner.setFixedWidth(PANEL_SMALL_BUTTON)
-            winner.setToolTip("Show the race winner's banner here instead of a new leader's")
+            winner.setToolTip(WINNER_PREVIEW_TIP)
             winner.toggled.connect(self.winner_preview_changed)
             self.winner_preview = winner
-            lines.append(('Winner', "The race winner's banner instead of a new leader's", winner))
+            lines.append((WINNER_PREVIEW, WINNER_PREVIEW_TIP, winner))
         if section.name == 'carstatus':
             lines.append(self._status_parts_line())
         if section.name == 'localtime':
