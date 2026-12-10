@@ -25,7 +25,7 @@ from typing import NamedTuple
 
 from turbohud.core.hud import FONT_SIZES, is_text_section, text_box
 from turbohud.core.settings import SectionPlace, _font, _sections, _spacing, font_family_value
-from turbohud.core.styles import CLASSIC
+from turbohud.core.styles import CLASSIC, style_colours_data, style_colours_value
 
 FORMAT = 1  # the preset file's format, written into it
 # The shipped ones (assets/presets); 2294x1490, a Mac's, since 2026-11-15 (asked for by the user).
@@ -111,6 +111,18 @@ def load_file(path):
         return None
 
 
+def file_colours(path):
+    """The styles' colours a layout file was saved with ({style: (accent, panel)}), or None where it keeps none
+    (one saved before, or one that cannot be read): loading it leaves the colours as they are."""
+    try:
+        data = json.loads(Path(path).read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict) or not isinstance(data.get('style_colours'), dict):
+        return None
+    return style_colours_value(data['style_colours'])
+
+
 def with_style(places, hud_style):
     """`places` with the global HUD style `hud_style` given to each section without a style of its
     own, so a layout file looks as made wherever it is loaded (the file keeps each section's style).
@@ -120,11 +132,14 @@ def with_style(places, hud_style):
     return {name: place if place.style else replace(place, style=hud_style) for name, place in places.items()}
 
 
-def save_file(path, places, size, font_size, family=''):
-    """Write a preset file (preset_data), whole or not at all."""
+def save_file(path, places, size, font_size, family='', colours=None):
+    """Write a preset file (preset_data), whole or not at all; with `colours` ({style: (accent, panel)}, the
+    styles' colours, 2026-12-10) those too, so it looks as made wherever it is loaded."""
     path = Path(path)
     temporary = path.with_name(path.name + '.tmp')
     data = preset_data(places, size, font_size, family)
+    if colours is not None:
+        data['style_colours'] = style_colours_data(colours)
     temporary.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
     temporary.replace(path)
 

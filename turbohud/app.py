@@ -873,6 +873,7 @@ def run(args, folder):
         card_height,
         card_rows,
         list_with_lap,
+        set_style_colours,
         set_tint_strength,
         speed_contents,
         split_head,
@@ -930,6 +931,7 @@ def run(args, folder):
     path = folder / SETTINGS_FILE
     settings = load_settings(path)
     set_tint_strength(settings.tint_strength)  # every section's tint and panel drawn at it
+    set_style_colours(settings.style_colours)  # and each HUD style in the colours chosen for it
     set_tyre_wear(settings.tyre_wear)  # the compound rings showing the tires left
     log.info(
         'TurboHUD %s on %s, Python %s, PySide6 %s',
@@ -2692,6 +2694,33 @@ def run(args, folder):
         save()
         log.info('tint strength: %d', strength)
 
+    def use_style_colours(colours, why):
+        """The HUD styles drawn in `colours` ({style: (accent, panel)}) from now on: a palette or swatch picked, or a
+        preset or layout file loaded with its colours (asked for by the user on 2026-12-10)."""
+        nonlocal settings
+        colours = {name: pair for name, pair in colours.items() if any(pair)}
+        if colours == settings.style_colours:
+            return
+        settings = replace(settings, style_colours=colours)
+        set_style_colours(colours)
+        panel.set_style_colours(colours)
+        for window in windows.values():
+            window.update()
+        save()
+        log.info(
+            'style colours (%s): %s',
+            why,
+            ', '.join(
+                f'{name} {accent or "own"}/{tone or "own"}'
+                for name, (accent, tone) in sorted(colours.items())
+            )
+            or 'as made',
+        )
+
+    def set_style_colour(style, accent, tone):
+        """One HUD style's accent and panel colour, from the Look page ('' the style's own)."""
+        use_style_colours({**settings.style_colours, style: (accent, tone)}, 'chosen')
+
     def set_reads(reads):
         """How often a race is read, from the settings window."""
         nonlocal settings
@@ -3155,7 +3184,10 @@ def run(args, folder):
         }
         fonts = {**settings.preset_fonts, number: settings.font_family}  # its global font with it
         styles = {**settings.preset_styles, number: settings.hud_style}  # and its global HUD style
-        settings = replace(settings, presets=presets, preset_fonts=fonts, preset_styles=styles)
+        colours = {**settings.preset_colours, number: dict(settings.style_colours)}  # and the styles' colours
+        settings = replace(
+            settings, presets=presets, preset_fonts=fonts, preset_styles=styles, preset_colours=colours
+        )
         write_settings()
         panel.set_presets_saved(settings.presets)
         preset_status(f'Preset {preset_label(number, settings.preset_names)} saved')
@@ -3167,7 +3199,12 @@ def run(args, folder):
         presets = {kept: places for kept, places in settings.presets.items() if kept != number}
         fonts = {kept: family for kept, family in settings.preset_fonts.items() if kept != number}
         styles = {kept: style for kept, style in settings.preset_styles.items() if kept != number}
-        settings = replace(settings, presets=presets, preset_fonts=fonts, preset_styles=styles)
+        colours = {
+            kept: kept_colours for kept, kept_colours in settings.preset_colours.items() if kept != number
+        }
+        settings = replace(
+            settings, presets=presets, preset_fonts=fonts, preset_styles=styles, preset_colours=colours
+        )
         write_settings()
         panel.set_presets_saved(presets)
         preset_status(f'Preset {preset_label(number, settings.preset_names)} deleted')
@@ -3246,6 +3283,8 @@ def run(args, folder):
             keep_style_layout()
             use_hud_style(style)
             log.info('preset %d: HUD style %s', number, style)
+        if number in settings.preset_colours:  # none: a preset saved before presets kept the colours
+            use_style_colours(settings.preset_colours[number], f'preset {number}')
         apply_places(places)
         settings = replace(settings, sections={**settings.sections, **places})
         write_settings()
@@ -3378,7 +3417,9 @@ def run(args, folder):
             layout_presets.relative(layout_state()[0], target), settings.hud_style
         )
         try:
-            layout_presets.save_file(chosen, places, target[2:], settings.font_size, settings.font_family)
+            layout_presets.save_file(
+                chosen, places, target[2:], settings.font_size, settings.font_family, settings.style_colours
+            )
         except OSError as error:
             log.warning('the layout could not be exported: %s', error.strerror or error)
             warn(panel, native, f'The layout could not be saved there ({error.strerror}).')
@@ -3400,6 +3441,9 @@ def run(args, folder):
         if tuple(size) != tuple(target[2:]):
             known = {section.name: section for section in layout}
             places = layout_presets.fit_layout(places, size, target[2:], known, text_width, text_ink)
+        colours = layout_presets.file_colours(chosen)
+        if colours is not None:  # the styles' colours it was made in
+            use_style_colours(colours, 'imported layout')
         load_layout(layout_presets.absolute(places, target), f'imported, made for {size[0]}x{size[1]}')
 
     design = None  # while designing: (screen size, frame (x, y, w, h), scale, the own layout state)
@@ -3453,7 +3497,9 @@ def run(args, folder):
         if not chosen:
             return  # still designing
         try:
-            layout_presets.save_file(chosen, places, size, settings.font_size, settings.font_family)
+            layout_presets.save_file(
+                chosen, places, size, settings.font_size, settings.font_family, settings.style_colours
+            )
         except OSError as error:
             log.warning('the design could not be saved: %s', error.strerror or error)
             warn(panel, native, f'The design could not be saved there ({error.strerror}).')
@@ -3861,6 +3907,8 @@ def run(args, folder):
         panel.set_style(name, window.own_style)
     panel.style_changed.connect(set_section_style)
     panel.global_style_changed.connect(set_hud_style)
+    panel.set_style_colours(settings.style_colours)
+    panel.style_colour_changed.connect(set_style_colour)
     panel.all_global_style_requested.connect(all_global_style)
     panel.undo_requested.connect(undo)
     panel.redo_requested.connect(redo)
@@ -3909,6 +3957,8 @@ def run(args, folder):
         style = settings.preset_styles.get(starting)  # its global HUD style, where it keeps one
         if style is not None and style != settings.hud_style:
             use_hud_style(style)
+        if starting in settings.preset_colours:  # and the styles' colours
+            use_style_colours(settings.preset_colours[starting], f'preset {starting}')
         apply_places(places)
         settings = replace(settings, sections={**settings.sections, **places})
         # The preset in use (current_preset) from the start: changed by hand, the panel still names it and

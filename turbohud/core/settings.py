@@ -14,7 +14,16 @@ from pathlib import Path
 
 from turbohud.core.class_registry import CLASS_TAGS, MAX_CLASS_TAG, class_tag
 from turbohud.core.menu_themes import DEFAULT_MENU_THEME, menu_theme_key
-from turbohud.core.styles import CLASSIC, STYLE_NAMES, TINT_DEFAULT, own_tint_value, style_value, tint_value
+from turbohud.core.styles import (
+    CLASSIC,
+    STYLE_NAMES,
+    TINT_DEFAULT,
+    own_tint_value,
+    style_colours_data,
+    style_colours_value,
+    style_value,
+    tint_value,
+)
 
 COLOUR_BLIND_MODES = ('off', 'all', 'chosen')  # Settings.colour_blind (hud.COLOUR_BLIND_MODES)
 
@@ -289,6 +298,11 @@ class Settings:
     # Number -> the global HUD style (hud_style) the preset was saved with, loaded with it (asked for by
     # the user on 2026-12-08); none: a preset saved before, which leaves the style as it is.
     preset_styles: dict = field(default_factory=dict)
+    # The HUD styles' colours (asked for by the user on 2026-12-10): a style's name -> (accent, panel), each
+    # '#rrggbb' or '' for the style's own; a palette (styles.PALETTES) or the player's own mix. Kept in presets
+    # (preset_colours: number -> the same, loaded with it) and layout files.
+    style_colours: dict = field(default_factory=dict)
+    preset_colours: dict = field(default_factory=dict)
     # Each global HUD style's own layout (asked for by the user on 2026-12-09: Broadcast's places, sized for its
     # slabs, were Classic's too): a style's name -> a kept `sections`, as it was when the player last left that
     # style. The style in use has its layout in `sections`; none kept for a style: it starts with the clocks
@@ -595,6 +609,18 @@ def _preset_styles(data):
     return {number: style for number, style in styles.items() if style is not None}
 
 
+def _preset_colours(data):
+    """{number: {style: (accent, panel)}} from the file; an unknown number is left out. A preset with none kept
+    is left out too: loading it leaves the colours as they are (one saved before presets kept them)."""
+    if not isinstance(data, dict):
+        return {}
+    return {
+        number: style_colours_value(data[str(number)])
+        for number in PRESETS
+        if isinstance(data.get(str(number)), dict)
+    }
+
+
 PANEL_SIZE_MOST = 20000  # pixels: larger is no window's size
 
 
@@ -771,6 +797,8 @@ def load_settings(path):
         font_family=data.get('font_family') if isinstance(data.get('font_family'), str) else '',
         hud_style=style_value(data.get('hud_style')) or CLASSIC,
         tint_strength=tint_value(data.get('tint_strength')),
+        style_colours=style_colours_value(data.get('style_colours')),
+        preset_colours=_preset_colours(data.get('preset_colours')),
         menu_theme=menu_theme_key(data.get('menu_theme')),
         panel_size=_panel_size(data.get('panel_size')),
         panel_place=_panel_place(data.get('panel_place')),
@@ -838,6 +866,10 @@ def save_settings(path, settings):
         'font_family': settings.font_family,
         'hud_style': settings.hud_style,
         'tint_strength': settings.tint_strength,
+        'style_colours': style_colours_data(settings.style_colours),
+        'preset_colours': {
+            str(number): style_colours_data(colours) for number, colours in settings.preset_colours.items()
+        },
         'menu_theme': settings.menu_theme,
         'panel_size': list(settings.panel_size) if settings.panel_size else None,
         'panel_place': list(settings.panel_place) if settings.panel_place else None,

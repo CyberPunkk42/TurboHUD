@@ -60,7 +60,6 @@ from turbohud.core.hud import (
 from turbohud.core.styles import (
     BROADCAST2,
     CARD_FULL_LEAST,
-    CHARCOAL,
     CLASSIC,
     ITALIC,
     PILL_TEXT,
@@ -75,6 +74,7 @@ from turbohud.core.styles import (
     pill_parts,
     pills_layout,
     position_part,
+    second_panel,
     segment_boxes,
     segment_shares,
 )
@@ -1810,7 +1810,9 @@ def _bar_modules(painter, box, top, accent):
         left = column.left - (before / 2 - slit / 2 if index else inset)
         right = column.left + column.width + (after / 2 - slit / 2 if after else inset)
         rect = QRectF(left, upper, right - left, lower - upper)
-        painter.fillPath(angular_path(rect, min(inset, rect.height() / 4)), QColor(*CHARCOAL))
+        painter.fillPath(
+            angular_path(rect, min(inset, rect.height() / 4)), QColor(*second_panel(current_style()))
+        )
         painter.fillRect(QRectF(left, upper, rect.width() - inset, MODULE_EDGE), QColor(shaded(accent)))
     painter.restore()
 

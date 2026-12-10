@@ -345,7 +345,11 @@ square and road; the radar, the compass and the blue flag are the same in every 
 style's box is its own: such a section takes no Tint and no group tint. The tint strength (Settings >
 Look > Tint strength, `Settings.tint_strength`, since 2026-12-06) scales every tint's alpha (`styles.tinted`):
 Classic's `BACKDROP` and the group tints where they are painted, the styles' panels in `styles.style_of`
-(so every use of `Style.panel` follows); 50 is as made, 0 clear, 100 solid.
+(so every use of `Style.panel` follows); 50 is as made, 0 clear, 100 solid. Each style's colours (2026-12-10,
+`Settings.style_colours`, `styles.set_style_colours`) are applied there too (`styles.coloured`: accent and panel,
+Cockpit's edge), from `styles.PALETTES` or the player's mix; a block carrying white text uses
+`styles.readable_fill` of the accent, a second panel colour `styles.second_panel`. Presets keep them
+(`Settings.preset_colours`) and layout files (`style_colours`, `presets.file_colours`).
 
 Some sections have a layout of their own in a style (`styles.LAYOUTS`): the Minimal Car status
 and speed, and the Cockpit Car status as one panel of ring gauges, side by side or one under
