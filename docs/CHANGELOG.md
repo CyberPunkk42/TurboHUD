@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: Cockpit's My laps card no longer shows before a race (`fix/my-laps-before-race`, reported by the
+  user): its rows (`styles.times_contents`) were always the four slots, a dash for each lap not there yet, so the
+  card had something to show with no race; now none without any lap, as My laps in the other styles. Checked: a
+  test; all tests pass. Not tried in TSU.
 - 2026-12-10: Starting presets for every shipped screen size (`feature/starting-presets-per-size`, asked for by
   the user for other players): the owner's current five presets, with their HUD styles and fonts now, in
   `assets/presets/starting/<width>x<height>.json` for each size; a first start takes its size's, else the nearest's
