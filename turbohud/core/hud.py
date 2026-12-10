@@ -1742,6 +1742,9 @@ FASTEST_LAYOUT = 'broadcast-fastest'  # the fastest lap banner in Broadcast (sty
 LEADER2_LAYOUT = 'broadcast2-leader'
 LEADER_LAYOUTS = (LEADER_LAYOUT, LEADER2_LAYOUT)
 BANNER2_LAYOUT = 'broadcast2-banner'
+# Broadcast 2's fastest lap (the user's concept, 2026-12-10): an outlined slab, a stopwatch, FASTEST LAP | the driver,
+# the time in the fastest lap's colour.
+FASTEST2_LAYOUT = 'broadcast2-fastest'
 # The Penalties box in Broadcast and Cockpit (asked for by the user on 2026-12-08, from a player: the same orange
 # box in every style): drawn as one graphic (penalty_box), its box exactly as large.
 BROADCAST_PENALTY = 'broadcast-penalty'
@@ -1757,6 +1760,7 @@ GRAPHIC_LAYOUTS = (
     COCKPIT_BANNER,
     LEADER2_LAYOUT,
     BANNER2_LAYOUT,
+    FASTEST2_LAYOUT,
     *PENALTY_LAYOUTS,
 )  # banners whose box is exactly their graphic
 LEADER_BADGE = 'P1'

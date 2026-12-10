@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: Broadcast 2's Race leader and Fastest lap as the user's concepts (`feature/broadcast2-banners`): the
+  leader's title on a red tab raised above the slab, P1 on its white block with a red slash after it, the name big
+  from the left (`window._paint_leader2`, `painter.draw_leader2_text`); the fastest lap its own layout
+  (`BROADCAST2_FASTEST`): a dark slab outlined in purple, a stopwatch in the room before its title
+  (`styles.ICON_ROOM`, `painter.draw_stopwatch`), a slanted line after it, the time in purple
+  (`window._paint_fastest2`). Checked: tests (the raised tab, the outline, the stopwatch), renders.
 - 2026-12-10: Broadcast 2's details (`fix/broadcast2-details`, reported by the user): the Standings' first place's
   badge was taller than the others and the last place's strip cut off flat at the panel's foot (each strip took its
   row's whole band, which reaches further for the first and last rows): now every strip is as tall as the narrowest

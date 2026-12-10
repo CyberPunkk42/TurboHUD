@@ -33,6 +33,7 @@ from turbohud.core.hud import (
     BROADCAST_PENALTY,
     COCKPIT_BANNER,
     COCKPIT_PENALTY,
+    FASTEST2_LAYOUT,
     FASTEST_LAYOUT,
     FINISH_SLOT,
     FUEL_SLOT,
@@ -500,7 +501,9 @@ TELEMETRY_LAYOUTS = (
 )  # drawn as rows on slanted strips (window._paint_telemetry)
 BROADCAST2_LIST = 'broadcast2-list'  # the Standings: the lap on the red strip on top, the player's row in red
 BROADCAST2_LEADER = LEADER2_LAYOUT  # P1 on a slanted red block, the title small over the name
-BROADCAST2_BANNER = BANNER2_LAYOUT  # fastest lap, battle, watched driver: the title on a slanted block
+BROADCAST2_BANNER = BANNER2_LAYOUT  # battle, watched driver: the title on a slanted block
+BROADCAST2_FASTEST = FASTEST2_LAYOUT  # the fastest lap: a stopwatch in the room before its title (ICON_ROOM)
+ICON_ROOM = '\u2007\u2007'  # two figure spaces: the stopwatch's room before FASTEST LAP
 BROADCAST2_BAR = BAR2_LAYOUT  # the lower bar: lap, delta, gear and speed, pedals, each on its own module
 # The Standings as in the concepts: the lap and the time left on top (the app gives them, list_with_lap);
 # Cockpit's positions on square badges, Minimal's faint, its names and column headings in capitals.
@@ -563,7 +566,7 @@ LAYOUTS = {
     (BROADCAST2, 'carstatus'): BROADCAST2_STATUS,
     (BROADCAST2, 'laptimes'): BROADCAST2_LIST,
     (BROADCAST2, 'leader'): BROADCAST2_LEADER,
-    (BROADCAST2, 'fastest'): BROADCAST2_BANNER,
+    (BROADCAST2, 'fastest'): BROADCAST2_FASTEST,
     (BROADCAST2, 'battle'): BROADCAST2_BANNER,
     (BROADCAST2, 'watched'): BROADCAST2_BANNER,
     (BROADCAST2, 'speed'): BROADCAST2_BAR,
@@ -613,6 +616,9 @@ def laid_out_rows(rows, layout):
         return banner_rows(rows)
     if layout == BROADCAST2_BANNER:
         return broadcast2_banner_rows(rows)
+    if layout == BROADCAST2_FASTEST:
+        laid = broadcast2_banner_rows(rows)
+        return [replace(laid[0], text=ICON_ROOM + laid[0].text), *laid[1:]] if title_of_text(laid) else laid
     if layout == BROADCAST_STATUS:
         return [CAR_HEADING, *(_split_status_row(row) for row in rows)] if rows else []
     if layout == BROADCAST2_STATUS:
@@ -954,6 +960,11 @@ def position_part(text):
     where it starts with none: what the Cockpit Standings put on a badge in the class colour."""
     head, dot, _rest = text.partition('. ')
     return head + dot.strip() if dot and head.strip().isdigit() else ''
+
+
+def title_of_text(rows):
+    """Whether laid banner `rows` start with a title (title_of)."""
+    return bool(rows) and bool(title_of(rows[0]))
 
 
 def title_of(row):

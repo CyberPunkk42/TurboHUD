@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Broadcast 2 banners** (`feature/broadcast2-banners`, on top of `fix/broadcast2-details`): the Race leader with
+  its raised red tab, the Fastest lap outlined with a stopwatch; in a race, and the winner's flag.
 - **Broadcast 2 details** (`fix/broadcast2-details`): the Standings' first and last place whole, the own row yellow,
   the Yellow flag a rectangle, WATCHING and FASTEST LAP inside their blocks; in a race at your text size.
 - **Broadcast 2 telemetry** (`feature/broadcast2-telemetry`): the style now named Broadcast 2; Car status, Health,
