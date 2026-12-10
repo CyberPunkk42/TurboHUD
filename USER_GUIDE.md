@@ -470,14 +470,15 @@ shows how much of the shortcut penalty is left, draining as it runs out. Broadca
 Broadcast Pro draw it their own way (see **HUD style** in the settings).
 
 **Race leader**
+One section, two banners, never a choice between them: it turns from one to the other by itself.
 A grey banner, as on F1's TV graphics: **New Race Leader - name** when
 another driver takes the lead and keeps it for 5 seconds (so a lead that changes hands and
 back, or a moment's shuffle in the order, shows nothing; none when you take the lead yourself
 while driving), and **Race Winner - name**, your own win too, on a black
 banner with a waving checkered flag at its right end as soon as the winner crosses the line. The
 text is always in the middle of the banner (of the room before the flag on the winner's). In move
-mode, the **🏁** button in the Race leader's options on the panel's Sections page switches the banner shown between a new
-leader's and the winner's, to see both while placing it. Each fades in, stays and fades out, 6
+mode, **Preview winner** (the **🏁** button in the Race leader's options on the panel's Sections page) switches the banner
+shown between a new leader's and the winner's, to see both while placing it; it changes nothing in a race. Each fades in, stays and fades out, 6
 seconds in all, each fade taking two thirds of a second. Not at the start (the leader off the grid is no change), nor in hotlapping or
 the arena modes; spectating, it shows too. Between banners nothing of it is drawn. Switch it off
 on the panel's Sections page if you do not want it; switched on again, it starts from the leader at that moment.
@@ -635,8 +636,9 @@ under them, in the theme's accent colour, the preset the layout is in now (see *
     the global strength.
   - **Mid text**: puts the text in the middle of its box instead of at the left. The Race leader,
     Battle and Watched driver banners' text is always in the middle; the Race leader has
-    **Winner** **🏁** instead, which shows the winner's banner in move mode (pressed again, a new
-    leader's).
+    **Preview winner** **🏁** instead: in move mode only, it shows the Race Winner banner so you can
+    place it (pressed again, New Race Leader). It is not an option: in a race the banner always becomes
+    **Race Winner** with the checkered flag by itself when the leader finishes.
   - **Shows** (Vehicle status only): tick **Health**, **Tires**, **Fuel** and **Finish** (fuel to finish) to
     choose what Vehicle status shows, of what the race has; its box fits them at once. At least one stays
     ticked. Each preset keeps its own choice (save the preset after changing it); a preset saved before

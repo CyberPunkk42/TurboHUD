@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Preview winner** (`fix/winner-preview-wording`): the Race leader's 🏁 line in move mode's panel says it is only a
+  preview; its tooltip that the banner turns to Race Winner by itself.
 - **Checkered flags** (`feature/checkered-flags-finished`): at a race's end, each driver who crosses the line gets a checkered
   flag in place of their country's, in the Standings and Nearby cars (any style).
 - **Vehicle status per preset** (`fix/vehicle-status-items-per-preset`): set the Race preset's Vehicle status to Health

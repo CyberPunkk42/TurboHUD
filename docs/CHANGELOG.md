@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: The Race leader's 🏁 switch named for what it is (`fix/winner-preview-wording`, reported by the user: it
+  read as an option, the winner's banner "instead of" a new leader's). It was always only move mode's preview: in a
+  race the banner turns from New Race Leader to Race Winner, with the checkered flag, by itself as the leader
+  finishes. Its line is now **Preview winner**, its tooltip says so, and the User Guide too (`WINNER_PREVIEW`).
+  Nothing in a race changed. Checked: the tests, the guide check.
 - 2026-12-10: A checkered flag for each driver who has finished (`feature/checkered-flags-finished`, asked for by the user,
   always on): in the Standings, Nearby cars and the spectator's standings, in place of their country's flag, from
   the moment they cross the line (`flags.row_flag`, `painter.draw_checkered`: black and white squares, a country
