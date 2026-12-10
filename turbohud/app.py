@@ -538,6 +538,15 @@ def one_window_wanted(native, environ=os.environ):
     return bool(getattr(native, 'one_window', False)) and environ.get('TURBOHUD_ONE_WINDOW', '1') != '0'
 
 
+def own_layout_parts(state):
+    """(sections, font size, font family) of a layout state (the app's layout_state: also the presets, the
+    preset fonts, the HUD style and the preset styles): what leaving the design screen brings back. It took
+    the state as five parts after it had grown to seven, so leaving failed, and locking from the design screen
+    stopped half-way (reported by the user on 2026-12-10: the HUD could not be locked after designing)."""
+    sections, _presets, font_size, family, *_rest = state
+    return sections, font_size, family
+
+
 def taken_note(lock_keys, lock_key='Ctrl+Shift+L', taken_by='another program (AMD Software?)'):
     """What the tooltip and the log say where another program has Ctrl+Shift+L (AMD Software
     does; on Hyprland another bind) and the second key works instead; None where Ctrl+Shift+L
@@ -3455,7 +3464,7 @@ def run(args, folder):
         frame_seen.clear()
         for window in windows.values():
             window.design = None  # its place label on this screen again
-        sections, _kept, font_size, family, _fonts = own
+        sections, font_size, family = own_layout_parts(own)
         settings = replace(settings, font_size=font_size)
         if family != settings.font_family:
             use_global_family(family)
