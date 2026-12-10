@@ -126,6 +126,7 @@ from turbohud.core.hud import (
     leader_box,
     legacy_bar,
     level_bar,
+    level_space,
     panel_categories,
     pedal_bars,
     pedal_space,
@@ -175,6 +176,7 @@ from turbohud.core.styles import (
     BROADCAST2_BAR,
     BROADCAST2_LEADER,
     BROADCAST2_LIST,
+    BROADCAST2_STATUS,
     BROADCAST_FASTEST,
     BROADCAST_LEADER,
     CLASSIC,
@@ -190,6 +192,7 @@ from turbohud.core.styles import (
     SHADOW_OUTLINE,
     STYLE_TIPS,
     STYLES,
+    TELEMETRY_LAYOUTS,
     TINT_DEFAULT,
     TINT_STEP,
     TITLE_GAP,
@@ -278,7 +281,7 @@ def _arrow_ages(rows, now):
 BLUE_FRAME_EDGE = 3  # the blue frame's top and bottom on the yellow box, in pixels at scale 1
 BACKDROP = (0, 0, 0, 40)  # the light tint behind a section's text (option), RGBA
 OWN_ROW = (255, 210, 63, 42)  # the Broadcast list's own row: the accent's yellow, faint
-# Broadcasting Style 2 (2026-12-10), in the colours chosen for it (styles.set_style_colours): the player's own row lit
+# Broadcast 2 (2026-12-10), in the colours chosen for it (styles.set_style_colours): the player's own row lit
 # in its accent, restrained, and its own strip in the Standings in the accent (readable_fill), the concept's red row;
 # white position badges and P1 with dark text (BADGE_INK); the fastest lap's slab a deep purple, the purple time reads
 # on it; the thin line along a banner's foot, in pixels. The yellow flag's rail is the panel's colour.
@@ -575,7 +578,7 @@ def panel_image(width, height, radius, colour, edge, ratio=1.0, cut=0.0, rail=No
     """A HUD style's panel `width` x `height` (logical pixels, at `ratio` device pixels each): its colour,
     rounded corners of `radius` and its `edge` (None: none), half a pixel inside the box as drawn before.
     Made once per size and kept: a large antialiased panel drawn afresh each frame was a good part of the
-    Standings' drawing time (measured on 2026-12-08: 0.8 ms of 5.6 a frame). With `cut` (Broadcasting Style 2,
+    Standings' drawing time (measured on 2026-12-08: 0.8 ms of 5.6 a frame). With `cut` (Broadcast 2,
     Style.cut) its corners cut, not rounded, and with `rail` ((width, '#rrggbb')) a rail of that colour down its left."""
     made = QImage(
         max(1, math.ceil(width * ratio)),
@@ -1407,9 +1410,12 @@ class SectionWindow(QWidget):
                 section, rows, self._piece_height(), scale, text_ink, follow=section.snug
             )
             strips = section.layout == BROADCAST2_LIST  # each row on a slanted strip of its own, no panel
+            telemetry = section.layout in TELEMETRY_LAYOUTS  # each item on a slanted strip, its name on a tab
             with self._whole_box(painter):
                 if strips:
                     self._paint_strips(painter, rows, scale, down, panel_width)
+                elif telemetry:
+                    self._paint_telemetry(painter, rows, scale, down, panel_width, panel_height)
                 else:
                     self._paint_panel(painter, panel_height, panel_width)
                 if style.header and has_heading(rows):
@@ -1418,6 +1424,7 @@ class SectionWindow(QWidget):
                     style.name in ('broadcast', BROADCAST2)
                     and section.layout not in BAR_LAYOUTS
                     and not strips
+                    and not telemetry
                 ):
                     self._paint_row_marks(painter, rows, scale, down, panel_width)
             if style.header and has_heading(rows):
@@ -1566,7 +1573,7 @@ class SectionWindow(QWidget):
             if height is not None:
                 box.setHeight(min(height, box.height()))
             if color and self.style.cut:
-                # Broadcasting Style 2's yellow flag (and any solid box): its corners cut, a dark rail at its left.
+                # Broadcast 2's yellow flag (and any solid box): its corners cut, a dark rail at its left.
                 outline = angular_path(box, self._cut())
                 painter.drawPath(outline)
                 painter.save()
@@ -1630,7 +1637,7 @@ class SectionWindow(QWidget):
         # Device pixels per logical one as drawn: the screen's scaling (also where the window is drawn into
         # another device, as render() does), so the kept image is as sharp as the panel drawn directly.
         ratio = abs(painter.deviceTransform().m11()) or 1.0
-        if style.cut:  # Broadcasting Style 2: cut corners and the red rail
+        if style.cut:  # Broadcast 2: cut corners and the red rail
             image = panel_image(
                 box.width() + 1,
                 box.height() + 1,
@@ -1661,7 +1668,7 @@ class SectionWindow(QWidget):
         radius = min(style.radius, self.height() / 2)
         width = width or self.width()
         box = QRectF(0, 0, width, self.height()).adjusted(0.5, 0.5, -0.5, -0.5)
-        if style.cut:  # Broadcasting Style 2: within its cut corners, the strip's right end slanted
+        if style.cut:  # Broadcast 2: within its cut corners, the strip's right end slanted
             outline = angular_path(box, self._cut())
         else:
             outline.addRoundedRect(box, radius, radius)
@@ -1678,11 +1685,11 @@ class SectionWindow(QWidget):
         painter.restore()
 
     def _cut(self):
-        """Broadcasting Style 2's corner cut (Style.cut) at this section's scale, in pixels."""
+        """Broadcast 2's corner cut (Style.cut) at this section's scale, in pixels."""
         return max(2.0, self.style.cut * self.theme.scale)
 
     def _rail(self):
-        """Broadcasting Style 2's red rail (Style.rail) at this section's scale, in pixels."""
+        """Broadcast 2's red rail (Style.rail) at this section's scale, in pixels."""
         return max(1.5, self.style.rail * self.theme.scale)
 
     def _with_gauge_level(self, rows):
@@ -1907,7 +1914,7 @@ class SectionWindow(QWidget):
         painter.restore()
 
     def _paint_strips(self, painter, rows, scale, down, width=None):
-        """Broadcasting Style 2's Standings, as the concept's "Apex Slash" list: each row on a dark strip of its own
+        """Broadcast 2's Standings, as the concept's "Apex Slash" list: each row on a dark strip of its own
         leaning as a forward slash, a thin gap between them, the column headings' strip charcoal, the player's own
         row red, each driver's class colour as a slanted strip at its left, and each position (Row.badge, in the room
         its text keeps, styles.BADGE_ROOM) dark on a white slanted badge. The lap row on top is the red header strip
@@ -1959,6 +1966,57 @@ class SectionWindow(QWidget):
                     QColor(*BADGE_INK),
                     slant=slant * 0.7,
                 )
+        painter.restore()
+
+    def _paint_telemetry(self, painter, rows, scale, down, width=None, height=None):
+        """Broadcast 2's Car status and its single gauges (styles.TELEMETRY_LAYOUTS: Health, Fuel, Tires, Fuel to
+        finish, Draft; asked for by the user on 2026-12-10, a TV telemetry look): each item on a slanted strip of its
+        own with a rail of the accent down its left edge, a gap between them, its bar on the strip; an item's name
+        (styles.tab_row) on a slanted tab of the accent, deepened where white would not read on it (readable_fill).
+        Car status's CAR is the accent strip on top (_paint_header). `height`: the panel's (it may end above the box's)."""
+        if not rows:
+            return
+        style = self.style
+        lines = self._lines(rows, scale)
+        width = width or self.width()
+        height = min(height or self.height(), self.height())
+        heading = 1 if style.header and has_heading(rows) and len(rows) > 1 else 0
+        margin = round(MARGIN * scale)
+        gap = max(2.0, 2 * scale)
+        bar = max(level_space(scale), 2)
+        spans = []
+        for row, line in zip(rows, lines):
+            baseline = line.baseline + down
+            top = baseline - cap_height(line.size) - line.size * 0.3
+            bottom = baseline + line.size * 0.3
+            if row.level:  # its own bar under its text (hud.row_bars)
+                bottom = max(bottom, baseline + margin - margin // 2 + bar + line.size * 0.25)
+            spans.append([top, bottom])
+        if not heading:
+            spans[0][0] = 0.0  # from the panel's top
+        spans[-1][1] = height  # down to the panel's foot: a single gauge's bar under its text too
+        for index in range(1, len(spans)):  # no strip over the next one: they meet halfway
+            if spans[index][0] < spans[index - 1][1]:
+                spans[index][0] = spans[index - 1][1] = (spans[index][0] + spans[index - 1][1]) / 2
+        panel = QColor(*style.panel)
+        rail = QColor(shaded(style.accent))
+        tab = QColor(shaded(readable_fill(style.accent)))
+        tabbed = self.laid.layout == BROADCAST2_STATUS
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setPen(Qt.NoPen)
+        for index in range(heading, len(rows)):
+            row, line = rows[index], lines[index]
+            top, bottom = spans[index]
+            box = QRectF(0, top + gap / 2, width, max(1.0, bottom - top - gap))
+            slant = min(box.height() * 0.3, margin * 0.8)
+            painter.fillPath(angular_path(box, slant), panel)
+            if row.right and row.text and (tabbed or index == heading):
+                lower = min(box.bottom(), line.baseline + down + line.size * 0.3)
+                lean = slant * ((lower - box.top()) / box.height())  # the panel's left edge leans that far
+                right = margin + text_advance(row.text, line.size) + margin * 0.8
+                painter.fillPath(slanted_path(slant - lean, box.top(), right + lean, lower, lean, lean), tab)
+            painter.fillPath(rail_path(box, slant, self._rail()), rail)  # the neon edge over the tab too
         painter.restore()
 
     def _paint_badges(self, painter, rows, scale, down, width=None, height=None):
@@ -2293,7 +2351,7 @@ class SectionWindow(QWidget):
         painter.restore()
 
     def _paint_leader2(self, painter, rows, winner, inset):
-        """Broadcasting Style 2's race leader banner (styles.BROADCAST2_LEADER) in Broadcast's box (hud.leader_box), as
+        """Broadcast 2's race leader banner (styles.BROADCAST2_LEADER) in Broadcast's box (hud.leader_box), as
         the concept's "Apex Slash": a near-black slab leaning as a forward slash at its right end, P1 dark on a white
         block leaning the same way, the title in white on a red tab over the driver's name in capitals, a thin red
         line along its foot. At its right end, in the room kept for the winner's flag (Section.end), two red slashes;
@@ -2341,7 +2399,7 @@ class SectionWindow(QWidget):
 
     @staticmethod
     def _paint_slashes(painter, left, height, slant, colour, thin=None):
-        """Broadcasting Style 2's two slashes ("//", as the concept's banners) from `left` (the first one's bottom
+        """Broadcast 2's two slashes ("//", as the concept's banners) from `left` (the first one's bottom
         left), `height` tall, leaning `slant`; each `thin` wide (a share of the height by default)."""
         thin = thin or max(2.0, height * 0.12)
         for index in range(2):
@@ -2349,7 +2407,7 @@ class SectionWindow(QWidget):
             painter.fillPath(slanted_path(x, 0, x + thin + slant, height, slant, slant), colour)
 
     def _paint_banner2(self, painter, rows, scale):
-        """A Broadcasting Style 2 banner (styles.BROADCAST2_BANNER: the fastest lap, a battle, the watched driver), as
+        """A Broadcast 2 banner (styles.BROADCAST2_BANNER: the fastest lap, a battle, the watched driver), as
         the concept's "Apex Slash": a slab leaning as a forward slash at its right end, its title (styles.title_of) on
         a block leaning the same way, two slashes after it in the gap before the driver, and a thin line of the
         block's colour along its foot. The fastest lap's block is purple on a deep purple slab (the fastest lap's
@@ -2393,7 +2451,7 @@ class SectionWindow(QWidget):
     def _paint_checkers(self, painter, width, outline=None):
         """The race winner's checkered flag at the right end of the banner's box, `width` pixels
         wide: CHECKER_ROWS squares down, inside the box's rounded corners (or inside `outline`, a QPainterPath:
-        Broadcasting Style 2's slanted slab)."""
+        Broadcast 2's slanted slab)."""
         height = self._piece_height()
         if width <= 0 or height <= 0:
             return

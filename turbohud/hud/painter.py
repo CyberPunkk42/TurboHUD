@@ -219,7 +219,7 @@ def current_style():
 
 
 def angular_path(rect, cut):
-    """Broadcasting Style 2's panel (Style.cut): `rect` (a QRectF) as a parallelogram leaning as a forward slash, as
+    """Broadcast 2's panel (Style.cut): `rect` (a QRectF) as a parallelogram leaning as a forward slash, as
     the concept's "Apex Slash" graphics: its top `cut` pixels right of its bottom at both ends (the top left and
     bottom right corners cut off), no more than half its height or width."""
     cut = max(0.0, min(cut, rect.height() / 2, rect.width() / 2))
@@ -243,7 +243,7 @@ def rail_path(rect, cut, width):
 
 
 def slanted_path(left, top, right, bottom, slant, lean_left=0.0):
-    """A Broadcasting Style 2 slab or block: from `left` to `right`, its right end leaning as a forward slash (its top
+    """A Broadcast 2 slab or block: from `left` to `right`, its right end leaning as a forward slash (its top
     right at `right`, its bottom right `slant` further left), its left end straight, or leaning the same way by
     `lean_left` (its top left that far right of its bottom left)."""
     path = QPainterPath()
@@ -262,7 +262,7 @@ def slanted_path(left, top, right, bottom, slant, lean_left=0.0):
 
 
 def banner_slant(height, margin):
-    """How far a Broadcasting Style 2 banner's right end leans: a share of its height, never more than the margin
+    """How far a Broadcast 2 banner's right end leans: a share of its height, never more than the margin
     its text keeps from the end, so no letter is cut by the slant."""
     return max(2.0, min(height * 0.3, margin * 0.9))
 
@@ -297,10 +297,16 @@ def _styled_bar(painter, rect, fill, colour, across=True, steps=False):
                 QRectF(rect.x(), rect.bottom() - (y - rect.y()) - h, rect.width(), h)
                 for y, h in segment_boxes(rect.y(), rect.height(), count)
             ]
+        # Broadcast 2's cells lean as its panels do (Style.cut, asked for by the user on 2026-12-10: a TV look).
+        lean = style.cut and across
         for box, share in zip(boxes, shares):
+            cell = angular_path(box, min(box.height() * 0.7, box.width() * 0.35)) if lean else None
             if share < 1:
                 painter.setBrush(QColor(*SEGMENT_OFF))
-                painter.drawRoundedRect(box, 1, 1)
+                if cell is not None:
+                    painter.drawPath(cell)
+                else:
+                    painter.drawRoundedRect(box, 1, 1)
             if share > 0:
                 if across:
                     part = QRectF(box.x(), box.y(), box.width() * share, box.height())
@@ -309,7 +315,13 @@ def _styled_bar(painter, rect, fill, colour, across=True, steps=False):
                         box.x(), box.bottom() - box.height() * share, box.width(), box.height() * share
                     )
                 painter.setBrush(colour)
-                painter.drawRoundedRect(part, 1, 1)
+                if cell is not None:
+                    painter.save()
+                    painter.setClipRect(part)
+                    painter.drawPath(cell)
+                    painter.restore()
+                else:
+                    painter.drawRoundedRect(part, 1, 1)
     elif style.bars == 'pill':
         radius = (rect.height() if across else rect.width()) / 2
         painter.setBrush(QColor(*PILL_TRACK))
@@ -1388,7 +1400,7 @@ def _styled_delta_bar(painter, width, height, fill, trend, text, theme, rows=())
     painter.setPen(Qt.NoPen)
     if style.name in ('broadcast', BROADCAST2):
         painter.setBrush(QColor(*style.panel))
-        if style.cut:  # Broadcasting Style 2: its corners cut, the red rail at its left
+        if style.cut:  # Broadcast 2: its corners cut, the red rail at its left
             painter.drawPath(angular_path(QRectF(0, 0, width, height), style.cut))
         else:
             painter.drawRoundedRect(QRectF(0, 0, width, height), style.radius, style.radius)
@@ -1685,7 +1697,7 @@ def draw_bar(painter, box, parts, theme, accent, revs=None, pedals=(None, None),
     the speed and its unit beside it under the rev lights as segments (`revs`: hud.Sectors' colours), and
     THR and BRK as bars across (`pedals`: throttle, brake, 0 to 1 or None), a faint line between them.
     `parts`: hud.speed_parts of the rows shown; a column whose row is missing stays empty. With `modules`
-    (Broadcasting Style 2's lower bar), each column on a charcoal module of its own with a cut corner and a thin
+    (Broadcast 2's lower bar), each column on a charcoal module of its own with a cut corner and a thin
     line of `accent` along its top, in place of the lines between them."""
     colors = _theme_colours(theme)
     outline = _rgba(theme.outline_color)
@@ -1791,11 +1803,11 @@ def draw_bar(painter, box, parts, theme, accent, revs=None, pedals=(None, None),
     painter.restore()
 
 
-MODULE_EDGE = 2.0  # the accent line along the top of a Broadcasting Style 2 bar's module, in pixels
+MODULE_EDGE = 2.0  # the accent line along the top of a Broadcast 2 bar's module, in pixels
 
 
 def _bar_modules(painter, box, top, accent):
-    """Broadcasting Style 2's lower bar modules (draw_bar, `modules`): one per column, from halfway into the gap before
+    """Broadcast 2's lower bar modules (draw_bar, `modules`): one per column, from halfway into the gap before
     it to halfway into the gap after (less a slit between two), from above its label to below its number, each
     charcoal with its top right corner cut and a thin line of `accent` along its top."""
     columns = box.columns
@@ -1848,7 +1860,7 @@ def draw_position(
     With an overtake `arrow` begun at monotonic time `since` (core.arrows), the position turns over like a
     card to the arrow and back: on Cockpit the badge, its back in the arrow's colour with a white arrow; on
     Minimal the faint number to the arrow in its colour. `ink` (a QColor): the badge's number in it, not white (the
-    Cockpit's white and yellow badges, from the user's ideas of 2026-12-09). `slant`: Broadcasting Style 2's, the
+    Cockpit's white and yellow badges, from the user's ideas of 2026-12-09). `slant`: Broadcast 2's, the
     badge as wide as the room, `side` tall, leaning as a parallelogram that far (angular_path)."""
     turn = turn_at(time.monotonic() - since) if arrow else SETTLED
     if turn != SETTLED:
@@ -1914,7 +1926,7 @@ def draw_leader_text(painter, box, rows, height, theme, right, badge_ink=None, t
     its block, then the title (rows[0]) small and the name (rows[1]) under it, in capitals, each in the
     middle of the room from the block to `right` (the box's end, or the winner's flag; asked for by the user
     on 2026-12-06), the pair in the middle of the height. `badge_ink` and `title_ink` (QColors): P1 and the title in
-    those, not white and the pale blue (Broadcasting Style 2's dark P1 on white, its white title on red)."""
+    those, not white and the pale blue (Broadcast 2's dark P1 on white, its white title on red)."""
     down = (height - box.height) / 2
     white = QColor(theme.text_color)
     badge_baseline = height / 2 + cap_height(box.badge_size) / 2
@@ -1949,7 +1961,7 @@ def draw_penalty(painter, box, rows, width, height, theme, orange, broadcast, an
     white, the seconds left big at the right in orange, and along the bottom a bar of the penalty left, draining.
     Cockpit: a rounded panel with an orange edge, a countdown ring at the left with the seconds in it (its empty
     part growing clockwise, as the tire rings), PENALTY small in orange over the title. Without seconds (a jump
-    start, or not known) no bar and a whole ring. With `angular` (Broadcasting Style 2, in Broadcast's box) the slab's
+    start, or not known) no bar and a whole ring. With `angular` (Broadcast 2, in Broadcast's box) the slab's
     corners cut and the orange block's right end slanted."""
     style = current_style()
     title, seconds, share = penalty_parts(rows)

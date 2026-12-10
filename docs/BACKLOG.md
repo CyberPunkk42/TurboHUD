@@ -166,7 +166,7 @@ Each one's details are in its changelog entry.
 
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.
-- **The TSURA logo in Broadcasting Style 2** (2026-12-10): the style shipped with no logo (none of its sections
+- **The TSURA logo in Broadcast 2** (2026-12-10): the style shipped with no logo (none of its sections
   has a place for one). Adding the supplied picture as an asset needs the owner's word that it may go in the
   public repository and its downloads, and where it would show (a banner's block, a header).
 - **An opacity slider for each section** (the user, 2026-12-09: "add it as idea and resume later"): how see-through

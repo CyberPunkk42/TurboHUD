@@ -3182,7 +3182,7 @@ class CompassDrawingTests(unittest.TestCase):
 
 @unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
 class BroadcastStyle2DrawingTests(unittest.TestCase):
-    """Broadcasting Style 2's shapes (asked for by the user on 2026-12-10): cut corners, slanted ends, the lower bar's
+    """Broadcast 2's shapes (asked for by the user on 2026-12-10): cut corners, slanted ends, the lower bar's
     modules and its penalty box, as vector paths that scale with the box."""
 
     @classmethod

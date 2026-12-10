@@ -10,7 +10,7 @@ how its bars, delta bar and banner look.
   bar as three pills, the speed as a gearbox card, My laps as a card with its sectors, the Standings under a head
   bar with the flag, the radar with a band for the car beside.
 - Minimal: no panels. Rajdhani with a soft shadow, thin line bars, rev lights as dots.
-- Broadcasting Style 2 (asked for by the user on 2026-12-10, the "Apex Slash" concept of the TSURA broadcast
+- Broadcast 2 (asked for by the user on 2026-12-10, the "Apex Slash" concept of the TSURA broadcast
   package): near-black panels with small cut corners and a thin red rail at their left, red title blocks with
   slanted ends, Barlow Condensed; the banners as slanted slabs, the lower bar in separate modules. Its own
   layouts (BROADCAST2_*), so Broadcast is drawn as before.
@@ -60,7 +60,7 @@ BAR_DELTA_GREEN, BAR_DELTA_RED = '#5ee07a', '#ff6b6b'
 
 CLASSIC = 'classic'
 BROADCAST2 = 'broadcast2'
-# Broadcasting Style 2's second panel colour (#181D27, charcoal: the lower bar's modules) and its quiet text (#AEB8C6).
+# Broadcast 2's second panel colour (#181D27, charcoal: the lower bar's modules) and its quiet text (#AEB8C6).
 CHARCOAL = (24, 29, 39, 235)
 QUIET_TEXT = '#aeb8c6'
 
@@ -80,11 +80,11 @@ class Style:
     bars: str = 'classic'  # level, pedal and sector bars: 'classic', 'segments', 'pill' or 'line'
     header: bool = False  # an accent strip behind a section's heading row (its first, a title)
     accent: str = ''  # '#rrggbb': the strip's and the banners' colour; '' none
-    # Broadcasting Style 2's angular look: each panel's top right and bottom left corners cut off this far (pixels;
+    # Broadcast 2's angular look: each panel's top right and bottom left corners cut off this far (pixels;
     # 0 the rounded corners of `radius`), and a rail of the accent this wide down its left edge (0 none).
     cut: float = 0.0
     rail: float = 0.0
-    italic: bool = False  # its text slanted (Broadcasting Style 2's bold italic, as the concept)
+    italic: bool = False  # its text slanted (Broadcast 2's bold italic, as the concept)
 
 
 # A font family ending in this is drawn and measured in its italic (Style.italic, 2026-12-10): part of the family's
@@ -120,7 +120,7 @@ STYLES = {
     'minimal': Style('minimal', 'Minimal', family='Rajdhani', text='shadow', bars='line', accent='#ffd23f'),
     BROADCAST2: Style(
         BROADCAST2,
-        'Broadcasting Style 2',
+        'Broadcast 2',
         family='Barlow Condensed',
         panel=(9, 13, 22, 225),  # #090D16, the concept's near-black navy
         radius=0.0,
@@ -337,7 +337,7 @@ def readable_fill(colour):
 
 
 def second_panel(style):
-    """(r, g, b, a) of a style's second panel colour: Broadcasting Style 2's charcoal (CHARCOAL) on its own panel,
+    """(r, g, b, a) of a style's second panel colour: Broadcast 2's charcoal (CHARCOAL) on its own panel,
     else its panel's colour made a little lighter (lighter), for its lower bar's modules and the column headings."""
     if not style.panel or style.panel[:3] == STYLES[BROADCAST2].panel[:3]:
         return CHARCOAL
@@ -345,7 +345,7 @@ def second_panel(style):
 
 
 def lighter(rgba, share=0.065):
-    """(r, g, b, a) `share` of the way to white: a second panel colour from the first (Broadcasting Style 2's
+    """(r, g, b, a) `share` of the way to white: a second panel colour from the first (Broadcast 2's
     charcoal modules from its panel, as #181D27 from #090D16)."""
     r, g, b, *alpha = rgba
     return (*(round(v + (255 - v) * share) for v in (r, g, b)), *(alpha or (255,)))
@@ -484,9 +484,20 @@ BROADCAST_LEADER = LEADER_LAYOUT  # the leader banner: P1 in a block, the title 
 MINIMAL_LEADER = 'minimal-leader'  # the leader banner: the title small in the accent over the name
 
 BROADCAST_STATUS = 'broadcast-status'  # Car status under a small CAR heading, as in the concept
-# Broadcasting Style 2's layouts (2026-12-10): its own names, so Broadcast's drawing is never taken by mistake. The rows
+# Broadcast 2's layouts (2026-12-10): its own names, so Broadcast's drawing is never taken by mistake. The rows
 # are arranged as Broadcast's where the data is the same (the Car status, the Standings, the leader, the bar).
-BROADCAST2_STATUS = 'broadcast2-status'  # Car status under CAR on the red strip
+BROADCAST2_STATUS = 'broadcast2-status'  # Car status under CAR on the red strip, each name on a slanted tab
+# Health, Fuel, Tires, Fuel to finish and Draft as Car status's items (asked for by the user on 2026-12-10: more of a
+# TV look): the first row's name on a slanted tab, its value at the right, on a slanted strip of its own.
+BROADCAST2_GAUGE = 'broadcast2-gauge'
+# The Clock (the same request): LOCAL on the slanted tab, the time beside it, as a TV broadcast's local time.
+BROADCAST2_CLOCK = 'broadcast2-clock'
+CLOCK_LABEL = 'LOCAL'
+TELEMETRY_LAYOUTS = (
+    BROADCAST2_STATUS,
+    BROADCAST2_GAUGE,
+    BROADCAST2_CLOCK,
+)  # drawn as rows on slanted strips (window._paint_telemetry)
 BROADCAST2_LIST = 'broadcast2-list'  # the Standings: the lap on the red strip on top, the player's row in red
 BROADCAST2_LEADER = LEADER2_LAYOUT  # P1 on a slanted red block, the title small over the name
 BROADCAST2_BANNER = BANNER2_LAYOUT  # fastest lap, battle, watched driver: the title on a slanted block
@@ -515,7 +526,7 @@ BADGE_ROOM = '    '  # the position's room before a name: three digits wid
 # 2026-12-06: smaller in the narrow view than in the full one).
 LIST_LAP_SAMPLE = Row('Lap 13/13  -  21:00 left', 'title', tail=' · Leader 13')
 CAR_HEADING = Row('CAR', 'small', '#9fb8d8')  # the concept's pale blue: no strip, a quiet label
-CAR2_HEADING = Row('CAR', 'small', 'accent')  # Broadcasting Style 2: on the red strip (styles.has_heading)
+CAR2_HEADING = Row('CAR', 'small', 'accent')  # Broadcast 2: on the red strip (styles.has_heading)
 
 LAYOUTS = {
     ('broadcast', 'carstatus'): BROADCAST_STATUS,
@@ -557,6 +568,12 @@ LAYOUTS = {
     (BROADCAST2, 'watched'): BROADCAST2_BANNER,
     (BROADCAST2, 'speed'): BROADCAST2_BAR,
     (BROADCAST2, 'shortcut'): BROADCAST2_PENALTY,
+    (BROADCAST2, 'health'): BROADCAST2_GAUGE,
+    (BROADCAST2, 'fuel'): BROADCAST2_GAUGE,
+    (BROADCAST2, 'fuelfinish'): BROADCAST2_GAUGE,
+    (BROADCAST2, 'tires'): BROADCAST2_GAUGE,
+    (BROADCAST2, 'draft'): BROADCAST2_GAUGE,
+    (BROADCAST2, 'localtime'): BROADCAST2_CLOCK,
 }
 
 
@@ -564,6 +581,8 @@ CENTRED_AS_THEY_COME = (
     MINIMAL_STATUS,
     BROADCAST_STATUS,
     BROADCAST2_STATUS,
+    BROADCAST2_GAUGE,
+    BROADCAST2_CLOCK,
 )  # with Mid text on, these keep their rows as they come
 
 
@@ -597,7 +616,11 @@ def laid_out_rows(rows, layout):
     if layout == BROADCAST_STATUS:
         return [CAR_HEADING, *(_split_status_row(row) for row in rows)] if rows else []
     if layout == BROADCAST2_STATUS:
-        return [CAR2_HEADING, *(_split_status_row(row) for row in rows)] if rows else []
+        return [CAR2_HEADING, *(tab_row(row) for row in rows)] if rows else []
+    if layout == BROADCAST2_GAUGE:
+        return [tab_row(rows[0]), *rows[1:]] if rows else []
+    if layout == BROADCAST2_CLOCK:
+        return [clock_row(row) for row in rows]
     if layout in LIST_LAYOUTS:
         return [_list_row(row, index, layout) for index, row in enumerate(rows)]
     if layout == COCKPIT_YELLOW:
@@ -822,6 +845,24 @@ def _split_status_row(row):
     return replace(row, text=name, color='text', tail='', right=shown, right_color=colour)
 
 
+def tab_row(row):
+    """A Broadcast 2 telemetry row (TELEMETRY_LAYOUTS): its name in capitals for its slanted tab at the left, the
+    value and what follows it at the right (_split_status_row). 'Fuel 62.0%' -> 'FUEL' ... '62.0%'. A row with no
+    value after its name stays as it is."""
+    split = _split_status_row(row)
+    return replace(split, text=split.text.upper()) if split.right else row
+
+
+def clock_row(row):
+    """The Clock in Broadcast 2 (BROADCAST2_CLOCK): LOCAL on its tab, the time (and anything after it) at the right
+    in its colour. A row with no text stays empty."""
+    if not row.text:
+        return row
+    return replace(
+        row, text=CLOCK_LABEL, color='text', tail='', right=row.text + row.tail, right_color=row.color
+    )
+
+
 def _capital_row(row):
     """A Standings row in the Minimal layout (MINIMAL_LIST): a driver's name in capitals after the
     position (' 1. Ada Example' -> ' 1. ADA EXAMPLE'), a heading's column names in capitals; the
@@ -875,7 +916,7 @@ def banner_rows(rows):
 
 
 def broadcast2_banner_rows(rows):
-    """A Broadcasting Style 2 banner's rows as one (BROADCAST2_BANNER), its title first for the slanted block (title_of
+    """A Broadcast 2 banner's rows as one (BROADCAST2_BANNER), its title first for the slanted block (title_of
     finds it), nothing left out: 'Fastest Lap  -  Name' with its time -> 'FASTEST LAP    Name' and the time; 'Watching',
     'P20  Name' -> 'WATCHING    P20  Name'; 'Battle for P2', 'Possible Overtake', 'A  vs  B' -> 'BATTLE FOR P2    A  vs
     B' with POSSIBLE OVERTAKE after it in its own colour (the Cockpit banners leave that middle row out)."""
