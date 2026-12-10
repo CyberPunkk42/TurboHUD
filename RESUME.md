@@ -339,9 +339,10 @@ then tick boxes on Linux, Quit TurboHUD when TSU quits, the settings window's bu
 Linux with many cars, the customization folder in the built Mac app.
 
 ## Working notes
-- Tests: `.buildtools/venv/bin/python -B -m unittest discover -s tests` (macOS, Linux; Windows:
-  `.buildtools\venv\Scripts\python.exe -B -m unittest discover -s tests`; not `py -3`, which has no
-  PySide6), best while TurboHUD is closed. The Rust reader's:
+- Tests: `.buildtools/venv/bin/python -B tools/run_tests.py` (macOS, Linux; Windows:
+  `.buildtools\venv\Scripts\python.exe -B tools/run_tests.py`; not `py -3`, which has no PySide6), best
+  while TurboHUD is closed: the tests the branch's changes reach, many at once (`--all`: every test, about 10 s
+  on the Mac; `--list`: which would run). The Rust reader's:
   `eval "$(sh tools/get_rust.sh --env)"`, then `cargo test --offline` in `reader/` (Windows:
   `cargo +1.99.1 test --offline --target x86_64-pc-windows-gnullvm`).
 - Lint and format: `.buildtools/ruff-venv/bin/ruff check .` and `ruff format --check .`.

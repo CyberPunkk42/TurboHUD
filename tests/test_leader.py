@@ -388,6 +388,8 @@ class BannerDrawingTest(unittest.TestCase):
         self.assertGreater(max(self.flag_area(winner)), 180)  # the winner's: the flag
 
     def test_the_panel_has_the_switch_on_the_banners_row(self):
+        from shiboken6 import delete
+
         from turbohud.core.hud import RACE_SECTIONS
         from turbohud.overlay.window import MovePanel
 
@@ -396,6 +398,7 @@ class BannerDrawingTest(unittest.TestCase):
                 return 'test'
 
         panel = MovePanel(Native(), RACE_SECTIONS, True)
+        self.addCleanup(delete, panel)  # not only closed: its wheel filter on the app slowed each later test
         self.addCleanup(panel.close)
         self.addCleanup(panel.layouts.close)
         got = []

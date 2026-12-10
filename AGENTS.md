@@ -93,10 +93,13 @@ The owner approves every change by merging it locally. There are no pull request
   the same. `tests/test_guides.py` fails when a name the app shows is missing from a guide; it
   cannot tell a wrong explanation, so reread the changed part.
 - New or changed behavior gets tests in the same branch. Tests use temporary folders and never
-  real liveries. All tests must pass before committing.
+  real liveries. The tests a change reaches must pass before committing; every test before a
+  release tag.
 - Run the tests with the environment with PySide6 that `run_turbohud.sh` / `run_turbohud.cmd` sets
-  up: `.buildtools/venv/bin/python -B -m unittest discover -s tests` on macOS and Linux,
-  `.buildtools\venv\Scripts\python.exe` on Windows (a Python without PySide6 fails the Qt tests).
+  up: `.buildtools/venv/bin/python -B tools/run_tests.py` on macOS and Linux,
+  `.buildtools\venv\Scripts\python.exe -B tools/run_tests.py` on Windows (a Python without PySide6
+  fails the Qt tests). It runs only the tests the branch's changes reach (what it changed since
+  `main`, committed or not), many at once; `--all` runs every test, `--list` says which it would run.
 - Line endings: `.gitattributes` stores files byte for byte. Keep each file's endings when editing;
   a script that reads and writes text can silently convert a whole file (`git diff --stat` shows
   it).

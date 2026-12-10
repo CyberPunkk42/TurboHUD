@@ -50,9 +50,10 @@ to your copy; `sh run_turbohud.sh --launch-option` prints it).
 
 ### Tests and formatting
 Once the start script has set up `.buildtools/venv`:
-- tests: `.buildtools/venv/bin/python -B -m unittest discover -s tests` (Windows:
-  `.buildtools\venv\Scripts\python.exe -B -m unittest discover -s tests`); on Linux without a screen
-  add `QT_QPA_PLATFORM=offscreen` in front;
+- tests: `.buildtools/venv/bin/python -B tools/run_tests.py` (Windows:
+  `.buildtools\venv\Scripts\python.exe -B tools/run_tests.py`): the tests your changes since `main`
+  reach, many at once; `--all` for every test, `--list` to see which would run. One process, as before:
+  `-m unittest discover -s tests`. On Linux without a screen add `QT_QPA_PLATFORM=offscreen` in front;
 - Ruff, in its own environment: `.buildtools/ruff-venv/bin/ruff check .` and `ruff format --check .`
   (settings in `pyproject.toml`).
 

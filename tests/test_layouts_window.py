@@ -104,10 +104,13 @@ class LayoutsWindowTests(unittest.TestCase):
         self.assertGreater(window.status.minimumHeight(), 0)  # keeps its line while empty
 
     def test_the_panel_passes_a_status_on(self):
+        from shiboken6 import delete
+
         from turbohud.core.hud import RACE_SECTIONS
         from turbohud.overlay.window import MovePanel
 
         panel = MovePanel(FakeNative(), RACE_SECTIONS, True)
+        self.addCleanup(delete, panel)  # not only closed: its wheel filter on the app slowed each later test
         self.addCleanup(panel.close)
         panel.show_preset_status('Preset 2 Race saved')
         self.assertEqual(panel.layouts.status.text(), '\u2713 Preset 2 Race saved')
@@ -123,10 +126,13 @@ class LayoutsWindowTests(unittest.TestCase):
         light.setColor(QPalette.Base, QColor('#ffffff'))
         app.setPalette(light)
 
+        from shiboken6 import delete
+
         from turbohud.core.hud import RACE_SECTIONS
         from turbohud.overlay.window import MovePanel
 
         panel = MovePanel(FakeNative(), RACE_SECTIONS, True)
+        self.addCleanup(delete, panel)  # not only closed: its wheel filter on the app slowed each later test
         self.addCleanup(panel.close)
         boxes = panel.findChildren(QCheckBox)
         self.assertGreater(len(boxes), len(RACE_SECTIONS))  # Show in both tabs, Tint, Centre
@@ -135,10 +141,13 @@ class LayoutsWindowTests(unittest.TestCase):
 
     def test_it_shows_the_preset_in_use_as_the_panel_does(self):
         # Asked for by the user on 2026-11-21: the layouts window says which preset is in use too.
+        from shiboken6 import delete
+
         from turbohud.core.hud import RACE_SECTIONS
         from turbohud.overlay.window import MovePanel
 
         panel = MovePanel(FakeNative(), RACE_SECTIONS, True)
+        self.addCleanup(delete, panel)  # not only closed: its wheel filter on the app slowed each later test
         self.addCleanup(panel.close)
         self.assertEqual(panel.layouts.current.text(), 'Preset: none')
         panel.set_current_preset('Preset: 3 Race (changed)')
@@ -231,6 +240,8 @@ class LayoutsWindowTests(unittest.TestCase):
         self.assertIn('(this screen)', combo.currentText())
 
     def test_the_panel_opens_it_and_passes_its_signals_on(self):
+        from shiboken6 import delete
+
         from turbohud.core.hud import RACE_SECTIONS
         from turbohud.overlay.window import MovePanel
 
@@ -238,6 +249,7 @@ class LayoutsWindowTests(unittest.TestCase):
         panel = MovePanel(
             native, RACE_SECTIONS, True, preset_names={3: 'Quali'}, auto_presets={'hotlapping': 3}
         )
+        self.addCleanup(delete, panel)  # not only closed: its wheel filter on the app slowed each later test
         self.addCleanup(panel.close)
         self.addCleanup(panel.layouts.close)
         self.assertEqual(panel.layouts.name_boxes[3].text(), 'Quali')
@@ -263,11 +275,13 @@ class LayoutsWindowTests(unittest.TestCase):
         # The user, 2026-11-15: apart from the sections, so the panel is not crowded; since 2026-12-08 on
         # their own page of the panel, with no title, Close or frame of their own.
         from PySide6.QtWidgets import QPushButton
+        from shiboken6 import delete
 
         from turbohud.core.hud import RACE_SECTIONS
         from turbohud.overlay.window import MovePanel
 
         panel = MovePanel(FakeNative(), RACE_SECTIONS, True)
+        self.addCleanup(delete, panel)  # not only closed: its wheel filter on the app slowed each later test
         self.addCleanup(panel.close)
         self.assertEqual(panel.nav['layouts'].text(), 'Layouts')
         sections = {b.text() for b in panel.pages['sections'].findChildren(QPushButton)}
