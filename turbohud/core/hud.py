@@ -869,7 +869,6 @@ EVERY_RACE_SECTION = (
         (
             (
                 Row('Battle for P20', 'title', BANNER_TEXT, centred=True),
-                Row('Possible Overtake', 'title', OVERTAKE_COLOUR, centred=True),
                 Row('Playername1234567  vs  Playername1234567', 'title', BANNER_TEXT, centred=True),
             ),
         ),

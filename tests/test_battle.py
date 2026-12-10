@@ -274,14 +274,12 @@ class RaceBattleTest(unittest.TestCase):
             shown = race.race_sections(self.snapshot(tenth * units // 10, **state), 0.0, battles=battles)
         return shown
 
-    def test_spectating_it_shows_its_three_rows(self):
-        from turbohud.core.hud import OVERTAKE_COLOUR
-
+    def test_spectating_it_shows_its_two_rows(self):
+        # No "Possible Overtake" row (the user, 2026-12-10): the title, then the two drivers.
         shown = self.watch(spectating=True)
         self.assertEqual(shown['battlebanner'].place, 1)
-        title, overtake, names = shown['battle']
+        title, names = shown['battle']
         self.assertEqual(title.text, 'Battle for P1')
-        self.assertEqual((overtake.text, overtake.color), ('Possible Overtake', OVERTAKE_COLOUR))
         self.assertEqual(names.text, f'Speedy Driver  vs  {"A" * 17}…')  # cut as in the lists
         self.assertTrue(all(row.centred for row in shown['battle']))
 
@@ -376,7 +374,7 @@ class BattleSectionTest(unittest.TestCase):
         section = self.sections()['battle']
         self.assertTrue(section.banner)
         self.assertEqual(section.end, 0.0)
-        self.assertEqual(len(section.samples[0]), 3)
+        self.assertEqual(len(section.samples[0]), 2)  # the title and the two drivers
 
     def test_it_starts_below_the_race_leader_banner(self):
         from turbohud.core import hud
@@ -450,15 +448,14 @@ class BattleDrawingTest(unittest.TestCase):
             ]
             self.assertLessEqual(max(alphas), top)
             self.assertGreater(max(alphas), top - 20)
-            if opacity == 1.0:  # the gold letters of "Possible Overtake", in its middle row
-                middle = image.height() // 2
+            if opacity == 1.0:  # no gold "Possible Overtake" any more
                 gold = [
                     (x, y)
                     for x in range(image.width())
-                    for y in range(middle - 4, middle + 4)
+                    for y in range(image.height())
                     if image.pixelColor(x, y).red() > 200 and image.pixelColor(x, y).blue() < 80
                 ]
-                self.assertTrue(gold)
+                self.assertFalse(gold)
 
 
 if __name__ == '__main__':

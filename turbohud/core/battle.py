@@ -1,6 +1,6 @@
 """The battle warning, the first part of the Race Director mode (asked for by the user on 2026-11-16,
 started on 2026-11-18): while watching a race (a recording, or spectating), a banner in three rows,
-"Battle for P<n>", "Possible Overtake" and "<driver ahead>  vs  <driver behind>", when a car has
+"Battle for P<n>" and "<driver ahead>  vs  <driver behind>" (its "Possible Overtake" row dropped on 2026-12-10), when a car has
 come close behind the one ahead and is closing in, or sits right behind it; or, for GROUP_CARS cars
 or more in a row each within GROUP_GAP of the one ahead, "Battle for P<n>", "Group around <its
 first driver>" and the drivers behind it (asked for by the user on 2026-11-18). A group takes the
@@ -31,7 +31,6 @@ FIGHT_GAP = 0.6
 GROUP_GAP = 1.0  # seconds: cars each this close behind the one ahead make a group
 GROUP_CARS = 3  # this many in a row or more
 TITLE = 'Battle for P{place}'
-OVERTAKE = 'Possible Overtake'
 GROUP = 'Group around {name}'
 
 
