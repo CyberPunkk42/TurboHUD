@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-11: Several sections selected at once in move mode, to group or ungroup them together
+  (`feature/select-several-sections`, asked for by the user). Ctrl+click (Cmd+click on the Mac) on a section adds it
+  to the sections selected, or takes it out, without moving it; each has the highlight frame, and a plain click
+  selects one again. Below the Sections page's Ungroup row, **Selected: n** with **Group selected** (Ctrl+G) and
+  **Ungroup selected** (Ctrl+Shift+G), each one step for Undo. Grouping uses the group the first of them in one is
+  in (the others join it), else the first free letter (`hud.joined_group`); greyed out where it would change nothing
+  or no letter is free. Checked: tests for the letter chosen, the buttons' greying and a Ctrl+click that selects
+  without moving; the panel rendered offscreen. Not tried by hand: the clicks and keys in the real app, on any system.
 - 2026-12-10: The Race leader's 🏁 switch named for what it is (`fix/winner-preview-wording`, reported by the user: it
   read as an option, the winner's banner "instead of" a new leader's). It was always only move mode's preview: in a
   race the banner turns from New Race Leader to Race Winner, with the checkered flag, by itself as the leader

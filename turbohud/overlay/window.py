@@ -123,6 +123,7 @@ from turbohud.core.hud import (
     hud_lines,
     ink_span,
     is_text_section,
+    joined_group,
     kept_inside,
     kept_panel_place,
     label_spot,
@@ -365,6 +366,11 @@ REVS_SAMPLE = Sectors(rev_lights(0.75))  # the gear's rev lights in move mode
 # The Cockpit dial a little smaller, this many times at most, where rounding puts it over its box.
 DIAL_FIT_STEP, DIAL_FIT_STEPS = 0.98, 10
 PANEL_COMBO_WIDTH = 56  # the move-mode panel's group lists: wide enough for '-' and A to G
+GROUP_SELECTED = 'Group selected'
+UNGROUP_SELECTED = 'Ungroup selected'
+SELECTED_TIP = (
+    'Ctrl+click sections on the screen (Cmd+click on the Mac) to select several, then group or ungroup them'
+)
 PANEL_SMALL_BUTTON = 32  # its one-character buttons (centre, match a group, delete a preset)
 PANEL_FONT_WIDTH = 96  # its font lists: a font's name, cut where longer (the list opens wider)
 PANEL_FONT_OPEN = 220  # an open font list: wide enough for most fonts' names in full
@@ -673,6 +679,9 @@ class SectionWindow(QWidget):
     ] = {}  # section name -> seconds it spent drawing since taken (take_drawing_by), for the log
     text_resized = Signal(str)  # a text section's name, resized by hand: its text size or width changed
     clicked = Signal(str)  # the section's name, clicked in move mode: the arrow keys nudge it
+    # Ctrl+click (Cmd on the Mac) in move mode: the section added to the sections selected, or taken out of them, to
+    # group or ungroup them together (asked for by the user on 2026-12-11); it does not move.
+    toggled = Signal(str)
 
     def __init__(self, native, theme, section):
         super().__init__(None, window_flags())
@@ -739,7 +748,7 @@ class SectionWindow(QWidget):
         # name, or None for the global one, hud_style (the app sets both).
         self.own_style = None
         self.hud_style = CLASSIC
-        self.selected = False  # clicked last in move mode: the arrow keys nudge it
+        self.selected = False  # clicked last in move mode, or Ctrl+clicked with others: framed
         # Move mode: where it is and its size while moved, resized or nudged, and a moment after
         # (place_text; asked for by the user on 2026-11-16). '' when not shown.
         self.place_label = ''
@@ -1043,6 +1052,10 @@ class SectionWindow(QWidget):
     def mousePressEvent(self, event):
         if self.locked or event.button() != Qt.LeftButton:
             return
+        if event.modifiers() & Qt.ControlModifier:
+            self.toggled.emit(self.section.name)
+            self.activateWindow()
+            return
         self.clicked.emit(self.section.name)
         self.activateWindow()  # the keyboard to TurboHUD: the arrow keys nudge it
         edges = self._edges_at(event)
@@ -1192,7 +1205,7 @@ class SectionWindow(QWidget):
         if not self.locked and self.wanted and self.resizable:
             self._paint_corner(painter)
         if not self.locked and self.wanted and self.selected:
-            # The section the arrow keys nudge: a frame in the highlight colour.
+            # A section selected (the arrow keys nudge the one clicked last): a frame in the highlight colour.
             painter.setPen(QPen(QColor(LIFT_COLOR), 2))
             painter.setBrush(Qt.NoBrush)
             painter.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 8, 8)
@@ -4056,6 +4069,10 @@ class MovePanel(QWidget):
     auto_preset_changed = Signal(str, int)  # an event mode, the preset loaded as one begins (0: none)
     ungroup_requested = Signal(str)  # a group's sections out of it (asked for by the user on 2026-12-09)
     ungroup_all_requested = Signal()  # every section out of its group (asked for by the user on 2026-11-20)
+    # The sections selected on the screen (Ctrl+click) in one group, or out of theirs (asked for by the user on
+    # 2026-12-11).
+    group_selected_requested = Signal()
+    ungroup_selected_requested = Signal()
     undo_requested = Signal()
     redo_requested = Signal()  # forward again after Undo (asked for by the user on 2026-11-13)
     screen_default_requested = Signal()  # the shipped layout for this screen
@@ -4786,8 +4803,42 @@ class MovePanel(QWidget):
         self.ungroup_all.clicked.connect(self.ungroup_all_requested)
         row.addWidget(self.ungroup_all)
         row.addStretch()
+        # The sections selected on the screen with Ctrl+click (asked for by the user on 2026-12-11).
+        self.selected_names = []
+        chosen = QHBoxLayout()
+        chosen.setSpacing(4)
+        self.selected_count = QLabel()
+        self.selected_count.setToolTip(SELECTED_TIP)
+        chosen.addWidget(self.selected_count)
+        self.group_selected = QPushButton(GROUP_SELECTED)
+        self.group_selected.setToolTip(
+            'Put the sections selected in one group: the group one of them is in already, else a free letter'
+            ' (Ctrl+G; one step for Undo)'
+        )
+        self.group_selected.clicked.connect(self.group_selected_requested)
+        chosen.addWidget(self.group_selected)
+        self.ungroup_selected = QPushButton(UNGROUP_SELECTED)
+        self.ungroup_selected.setToolTip(
+            'Take the sections selected out of their groups (Ctrl+Shift+G; one step for Undo)'
+        )
+        self.ungroup_selected.clicked.connect(self.ungroup_selected_requested)
+        chosen.addWidget(self.ungroup_selected)
+        chosen.addStretch()
+        rows = QVBoxLayout()
+        rows.setSpacing(4)
+        rows.addLayout(row)
+        rows.addLayout(chosen)
         self._update_ungroups()
-        return row
+        return rows
+
+    def set_selected(self, names):
+        """The sections selected on the screen now (Ctrl+click adds one), in the order picked."""
+        self.selected_names = list(names)
+        self._update_ungroups()
+
+    def _group_of(self, name):
+        combo = self.groups.get(name)
+        return '' if combo is None or combo.currentText() == '-' else combo.currentText()
 
     # The Look page: what goes for every section; the settings window's Look tab joins it (adopt_settings).
 
@@ -5136,12 +5187,21 @@ class MovePanel(QWidget):
 
     def _update_ungroups(self):
         """A group's button works while a section is in it; Ungroup all while any is in one."""
-        if not hasattr(self, 'ungroups'):  # the options are made before the buttons below them
+        if not hasattr(self, 'group_selected'):  # the options are made before the buttons below them
             return
         used = {combo.currentText() for combo in self.groups.values()}
         for group, button in self.ungroups.items():
             button.setEnabled(group in used)
         self.ungroup_all.setEnabled(any(combo.currentText() != '-' for combo in self.groups.values()))
+        names = self.selected_names
+        self.selected_count.setText(f'Selected: {len(names)}')
+        groups = {name: self._group_of(name) for name in self.groups}
+        joined = joined_group(names, groups, GROUPS)
+        # Grouping changes something: two sections or more, a letter for them, and not all in it already.
+        self.group_selected.setEnabled(
+            len(names) > 1 and joined is not None and any(groups.get(name) != joined for name in names)
+        )
+        self.ungroup_selected.setEnabled(any(groups.get(name) for name in names))
 
     def set_tint(self, name, tint):
         box = self.tints.get(name)

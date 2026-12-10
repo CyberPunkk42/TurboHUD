@@ -33,6 +33,7 @@ from turbohud.core.hud import (
     font_of_box,
     font_scale,
     is_text_section,
+    joined_group,
     kept_box,
     more_lap_rows_place,
     players_section,
@@ -45,6 +46,7 @@ from turbohud.core.hud import (
 )
 from turbohud.core.native_hud import NativeHudHider
 from turbohud.core.settings import (
+    GROUPS,
     LAP_COLUMNS,
     LAYOUT_VERSION,
     LOG_FILE,
@@ -3551,16 +3553,59 @@ def run(args, folder):
         panel.set_designing(False)
 
     selected = None  # the section clicked last in move mode: the arrow keys nudge it
+    chosen = []  # the sections selected in move mode, in the order picked: a click one, Ctrl+click adds or takes out
+
+    def show_chosen():
+        for window in windows.values():
+            if window.selected != (window.section.name in chosen):
+                window.selected = window.section.name in chosen
+                window.update()
+        if panel is not None:
+            panel.set_selected(chosen)
 
     def select(name):
         nonlocal selected
-        for window in windows.values():
-            if window.selected != (window.section.name == name):
-                window.selected = window.section.name == name
-                window.update()
+        chosen[:] = [] if name is None else [name]
         selected = name
+        show_chosen()
         if name is not None:
             panel.show_section(name)  # its options on the panel's Sections page
+
+    def toggle(name):
+        """Ctrl+click on a section in move mode (asked for by the user on 2026-12-11): it joins the sections selected,
+        or leaves them, to group or ungroup them at once; the arrow keys nudge the one picked last."""
+        nonlocal selected
+        if name in chosen:
+            chosen.remove(name)
+        else:
+            chosen.append(name)
+        selected = chosen[-1] if chosen else None
+        show_chosen()
+        if selected is not None:
+            panel.show_section(selected)
+        log.info('move mode: selected %s', ', '.join(chosen) or 'none')
+
+    @undoable
+    def group_chosen():
+        """The sections selected in one group (joined_group): the group one of them is in, else a free letter."""
+        names = [name for name in chosen if name in windows]
+        letter = joined_group(names, {name: window.group for name, window in windows.items()}, GROUPS)
+        if len(names) < 2 or letter is None:
+            log.info('group selected: nothing to do (%s)', ', '.join(names) or 'none selected')
+            return
+        for name in names:
+            windows[name].group = letter
+            panel.set_group(name, letter)
+        mover.known.clear()  # start comparing afresh
+        save()
+        log.info('group %s: %s', letter, ', '.join(names))
+
+    @undoable
+    def ungroup_chosen():
+        """The sections selected out of their groups."""
+        names = [name for name in chosen if name in windows and windows[name].group]
+        take_out_of_groups(names)
+        log.info('ungrouped selected: %s', ', '.join(names) or 'none was in a group')
 
     frame_seen = {}  # section name -> its box at the last look, on the design screen
 
@@ -3639,6 +3684,16 @@ def run(args, folder):
             ):
                 save_preset_in_use()
                 return True
+            if (
+                event.key() == Qt.Key_G
+                and event.modifiers() & Qt.ControlModifier
+                and not event.modifiers() & (Qt.AltModifier | Qt.MetaModifier)
+                and QApplication.activeModalWidget() is None
+                and not event.isAutoRepeat()
+            ):
+                # Ctrl+G groups the sections selected, Ctrl+Shift+G ungroups them (2026-12-11).
+                (ungroup_chosen if event.modifiers() & Qt.ShiftModifier else group_chosen)()
+                return True
             if selected is None:
                 return False
             key = arrows.get(event.key())
@@ -3655,6 +3710,7 @@ def run(args, folder):
     app.installEventFilter(arrow_keys)
     for window in windows.values():
         window.clicked.connect(select)
+        window.toggled.connect(toggle)
 
     def undo():
         """Back one change. What the desktop reports may lag behind the move (see
@@ -3960,6 +4016,8 @@ def run(args, folder):
     panel.all_wanted.connect(set_all_wanted)
     panel.group_changed.connect(set_group)
     panel.ungroup_all_requested.connect(ungroup_all)
+    panel.group_selected_requested.connect(group_chosen)
+    panel.ungroup_selected_requested.connect(ungroup_chosen)
     panel.align_requested.connect(align)
     panel.place_typed.connect(type_place)
     show_fonts()

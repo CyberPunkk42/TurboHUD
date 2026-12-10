@@ -657,6 +657,18 @@ under them, in the theme's accent colour, the preset the layout is in now (see *
   a letter is greyed out while no section is in its group. **Ungroup all** at the end of the row
   takes every section out of its group at once (one step for **Undo**); it is greyed out while no
   section is in a group.
+- **Several sections at once:** **Ctrl+click** sections on the screen (Cmd+click on a Mac) to select
+  them: each has the highlight frame, and Ctrl+click again takes one out. A plain click selects only
+  that one again. The arrow keys nudge the one selected last. **Selected:** says how many there are (**Selected: 0**
+  with none), and:
+  - **Group selected** (also **Ctrl+G**) puts them in one group: the group one of them is in already
+    (the others join it, the first one picked that is in a group decides), or else the first letter no
+    section is in. It is greyed out with fewer than two selected, when they are all in that group already,
+    or when every letter A to G is taken and none of them is in a group.
+  - **Ungroup selected** (also **Ctrl+Shift+G**) takes them out of their groups; greyed out while none
+    of them is in one.
+  Each is one step for **Undo**. The keys work while a TurboHUD window has the keyboard in move mode
+  (in no other program).
 
 **Look** holds what goes for every section, then the colours, sizes and options of section 6's Look:
 - **Global style**: the HUD style of every section whose **Style** is global. **All global** beside
