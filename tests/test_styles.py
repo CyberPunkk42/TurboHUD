@@ -2414,6 +2414,52 @@ class DrawnBroadcastStyle2Tests(unittest.TestCase):
         self.assertLess(inside.blue(), 80)
         rail = image.pixelColor(1, 40)
         self.assertLess(max(rail.red(), rail.green(), rail.blue()), 40)
+        # A plain rectangle, not slanted (the user, 2026-12-10): its corners drawn too.
+        for x, y in ((238, 1), (1, 78), (238, 78)):
+            self.assertGreater(image.pixelColor(x, y).alpha(), 200, (x, y))
+
+    def test_standings_strips_even_and_inside_the_box_the_own_row_not_red(self):
+        # Reported by the user on 2026-12-10: the first place's badge and the last place's strip cut off; the own
+        # row's red looked as if the driver did something wrong: now the Highlight colour, on a lighter strip.
+        from dataclasses import replace
+
+        from turbohud.core.hud import RACE_SECTIONS
+
+        section = next(s for s in RACE_SECTIONS if s.name == 'laptimes')
+        rows = list(section.samples[0])
+        rows[-4] = replace(rows[-4], own=True)  # among the rows the box shows: its last ones
+        window, image = self.drawn('laptimes', rows=rows, size=(500, 300))
+        column = [image.pixelColor(30, y) for y in range(image.height())]
+        runs, start = [], None
+        for y, colour in enumerate([*column, None]):
+            on = colour is not None and colour.alpha() > 100
+            if on and start is None:
+                start = y
+            elif not on and start is not None:
+                runs.append(y - start)
+                start = None
+        strips = runs[1:]  # the column headings' strip first
+        self.assertGreaterEqual(len(strips), 4, runs)
+        self.assertLessEqual(max(strips) - min(strips), 2, strips)  # every strip as tall
+        self.assertLessEqual(max(strips), 2 * window.font)  # never taller than its row
+        own = [image.pixelColor(x, y) for x in range(60, 400, 7) for y in range(image.height())]
+        self.assertFalse(any(self.red(c) for c in own))
+        self.assertEqual(window.theme.accent_color, '#ffd65a')  # the Highlight colour, yellow at first
+        badges = [image.pixelColor(x, y) for x in range(20, 80) for y in range(image.height())]
+        yellow = [c for c in badges if c.red() > 230 and c.green() > 190 and c.blue() < 130]
+        self.assertGreater(len(yellow), 20)  # the own badge in it
+
+    def test_a_banners_title_inside_its_block(self):
+        # Reported by the user on 2026-12-10: WATCHING and FASTEST LAP ran past their block's right end.
+        from turbohud.hud.painter import text_advance
+
+        for name, title in (('watched', 'WATCHING'), ('fastest', 'FASTEST LAP')):
+            window, image = self.drawn(name, size=(500, 40))
+            foot = image.height() - 4
+            block = image.pixelColor(2, foot)
+            end = next(x for x in range(2, 400) if image.pixelColor(x, foot) != block)
+            # The block's foot past the title's last letter, by its italic lean at least.
+            self.assertGreater(end, 12 + text_advance(title, window.font) * 1.02, name)
 
     def test_broadcast_keeps_its_own_paths(self):
         from types import SimpleNamespace

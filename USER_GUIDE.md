@@ -907,8 +907,9 @@ the colour choices, which are only here.
     leaning forward: near-black boxes with a thin red rail down their slanted left edge, and a red strip behind a
     heading row (the Standings' lap and time left, Car status's CAR). Bars of separate blocks, as in Broadcast. In
     the **Standings** each row is a slanted strip of its own with a thin gap between them, each position dark on a
-    white slanted badge, your own row red, and in a race of several classes the class colour as a slanted strip at
-    the left. The banners lean at their right end and have a thin line along their foot: the **Race leader** has P1
+    white slanted badge, every strip the same height, your own row on a lighter strip with its position on a badge
+    in the **Highlight** colour (yellow at first) and a rail of it at the left, and in a race of several classes the
+    class colour as a slanted strip at the left. The banners lean at their right end and have a thin line along their foot: the **Race leader** has P1
     dark on a white block, then NEW RACE LEADER (or RACE WINNER) in white on a red tab over the driver's name in
     capitals, and two red slashes at its right end (for the winner the checkered flag there instead); the
     **Fastest lap** has FASTEST LAP on a purple block and two purple slashes, on a deep purple banner (purple, the
@@ -924,7 +925,7 @@ the colour choices, which are only here.
     bar with the same parts as Broadcast's (CURRENT, VS BEST on a block in the delta's colour, the gear and speed
     under the rev lights, THR and BRK), each part on a charcoal module of its own with a thin red line along its
     top. **Penalties** is Broadcast's, slanted, with the orange PENALTY block's end slanted. The **Yellow flag**
-    stays a yellow box, slanted, with a dark rail at its left. The other sections sit in the slanted near-black box
+    stays a plain yellow rectangle, with a dark rail at its left. The other sections sit in the slanted near-black box
     with the red rail, and the **Delta bar** is Broadcast's in that box.
 
   In a style with a panel (Broadcast, Cockpit, Broadcast 2) the **Standings**' panel ends after its last

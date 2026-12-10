@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: Broadcast 2's details (`fix/broadcast2-details`, reported by the user): the Standings' first place's
+  badge was taller than the others and the last place's strip cut off flat at the panel's foot (each strip took its
+  row's whole band, which reaches further for the first and last rows): now every strip is as tall as the narrowest
+  band and centred on its text (`window._paint_strips`). The own row no longer red (it looked as if the driver did
+  something wrong): a lighter strip, its badge and a rail in the Highlight colour; Broadcast's faint own row in the
+  Highlight colour too (it was a fixed yellow). The Yellow flag a plain rectangle. WATCHING and FASTEST LAP ran past
+  their block's right end: the block now covers the italic letters' lean. Checked: tests, renders.
 - 2026-12-10: Broadcasting Style 2 renamed Broadcast 2, and its car sections and clock as TV telemetry
   (`feature/broadcast2-telemetry`, asked for by the user: the name too long; Car status, Health, Fuel, Tires, Draft and
   the Clock to look more like a TV package). Only its label changed (its key `broadcast2` kept: settings, presets and

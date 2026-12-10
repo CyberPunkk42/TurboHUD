@@ -200,6 +200,7 @@ from turbohud.core.styles import (
     laid_out,
     laid_out_rows,
     layout_of,
+    lighter,
     palette_of,
     readable_fill,
     row_bands,
@@ -286,10 +287,11 @@ OWN_ROW = (255, 210, 63, 42)  # the Broadcast list's own row: the accent's yello
 # white position badges and P1 with dark text (BADGE_INK); the fastest lap's slab a deep purple, the purple time reads
 # on it; the thin line along a banner's foot, in pixels. The yellow flag's rail is the panel's colour.
 OWN_ROW2_ALPHA = 64
-OWN_ROW2_STRIP = 225
+OWN_ROW2_LIGHT = 0.16  # the player's own strip in its Standings: its panel this much lighter (lighter)
 BADGE2_FILL = (255, 255, 255, 240)
 FASTEST_SLAB = (46, 16, 82, 235)
 BANNER2_EDGE = 2.0
+ITALIC_LEAN = 0.12  # how far an italic letter's top leans past its advance, in text sizes
 
 BADGE_PLAIN = (
     240,
@@ -1573,13 +1575,12 @@ class SectionWindow(QWidget):
             if height is not None:
                 box.setHeight(min(height, box.height()))
             if color and self.style.cut:
-                # Broadcast 2's yellow flag (and any solid box): its corners cut, a dark rail at its left.
-                outline = angular_path(box, self._cut())
-                painter.drawPath(outline)
-                painter.save()
-                painter.setClipPath(outline)
-                painter.fillPath(rail_path(box, self._cut(), self._rail()), QColor(*self.style.panel[:3]))
-                painter.restore()
+                # Broadcast 2's yellow flag (and any solid box): a plain rectangle, not slanted (the user,
+                # 2026-12-10), a dark rail of its panel's colour at its left.
+                painter.drawRect(box)
+                painter.fillRect(
+                    QRectF(box.left(), box.top(), self._rail(), box.height()), QColor(*self.style.panel[:3])
+                )
             else:
                 painter.drawRoundedRect(box, 6, 6)
 
@@ -1897,10 +1898,12 @@ class SectionWindow(QWidget):
         bands = row_bands(lines, cap_height)
         strip = max(3.0, 4 * scale)
         width = width or self.width()
-        if self.style.name == BROADCAST2:
-            own_row = (*QColor(shaded(self.style.accent)).getRgb()[:3], OWN_ROW2_ALPHA)
-        else:
-            own_row = OWN_ROW
+        # The player's own row in the Highlight colour (Theme.accent_color, yellow at first), faint: never the red
+        # accent, which looked as if the driver did something wrong (the user, 2026-12-10).
+        own_row = (
+            *QColor(self.theme.accent_color).getRgb()[:3],
+            OWN_ROW2_ALPHA if self.style.name == BROADCAST2 else OWN_ROW[3],
+        )
         painter.save()
         painter.setPen(Qt.NoPen)
         for index, (row, (top, bottom)) in enumerate(zip(rows, bands)):
@@ -1915,10 +1918,14 @@ class SectionWindow(QWidget):
 
     def _paint_strips(self, painter, rows, scale, down, width=None):
         """Broadcast 2's Standings, as the concept's "Apex Slash" list: each row on a dark strip of its own
-        leaning as a forward slash, a thin gap between them, the column headings' strip charcoal, the player's own
-        row red, each driver's class colour as a slanted strip at its left, and each position (Row.badge, in the room
-        its text keeps, styles.BADGE_ROOM) dark on a white slanted badge. The lap row on top is the red header strip
-        (_paint_header). With fewer than three rows the section's panel, as elsewhere."""
+        leaning as a forward slash, a thin gap between them, the column headings' strip charcoal, each driver's class
+        colour as a slanted strip at its left, and each position (Row.badge, in the room its text keeps,
+        styles.BADGE_ROOM) dark on a white slanted badge. The player's own row in the Highlight colour (Theme.accent_color,
+        yellow at first; the user, 2026-12-10: red felt as if the driver did something wrong): a lighter strip, a rail
+        and the position's badge in it. Every strip as tall as the others, centred on its text, and inside the box,
+        whatever the line spacing (reported by the user on 2026-12-10: with a wide spacing the first and the last
+        place were cut off), the badge inside its strip. The lap row on top is the red header strip (_paint_header).
+        With fewer than three rows the section's panel, as elsewhere."""
         if len(rows) < 3:
             self._paint_panel(painter, width=width)
             return
@@ -1930,17 +1937,24 @@ class SectionWindow(QWidget):
         left = round(MARGIN * scale)
         strip = max(3.0, 4 * scale)
         panel = QColor(*self.style.panel)
+        highlight = QColor(self.theme.accent_color)
+        middles = [line.baseline + down - cap_height(line.size) / 2 for line in lines]
+        # Half a strip's height: the narrowest row's band (row_bands; the first and the last rows' reach further,
+        # and a row under a class line), so each strip stays inside its own band, the last one inside the box.
+        halves = [(bottom - top) / 2 for top, bottom in bands[heading:]]
+        half = min([*halves, *(line.size * 0.95 for line in lines[heading:])]) - gap / 2 if halves else 0.0
         painter.save()
         painter.setRenderHint(QPainter.Antialiasing)
         painter.setPen(Qt.NoPen)
         for index, (row, line, (top, bottom)) in enumerate(zip(rows, lines, bands)):
             if index < heading:
                 continue
-            box = QRectF(0, top + down + gap / 2, width, bottom - top - gap)
+            middle = middles[index]
+            reach = min(half, middle - (top + down) - gap / 2) if row.rule else half  # clear of a class line
+            box = QRectF(0, middle - reach, width, max(1.0, reach + half))
             slant = min(box.height() * 0.3, left * 0.8)
             if row.own:
-                colour = QColor(shaded(readable_fill(self.style.accent)))
-                colour.setAlpha(OWN_ROW2_STRIP)
+                colour = QColor(*lighter(self.style.panel, OWN_ROW2_LIGHT))
             elif not row.badge and index == heading and heading:
                 colour = QColor(*second_panel(self.style))  # the column headings under the lap row: charcoal
             else:
@@ -1948,6 +1962,8 @@ class SectionWindow(QWidget):
             painter.fillPath(angular_path(box, slant), colour)
             if row.class_color:
                 painter.fillPath(rail_path(box, slant, strip), QColor(shaded(row.class_color)))
+            elif row.own:
+                painter.fillPath(rail_path(box, slant, strip), highlight)
             if row.badge:
                 x = left + (FLAG_WIDTH * line.size if row.flag else 0)
                 room = text_advance(BADGE_ROOM[:-1], line.size)
@@ -1958,8 +1974,8 @@ class SectionWindow(QWidget):
                     line.baseline + down,
                     line.size,
                     row.badge,
-                    QColor(*BADGE2_FILL),
-                    box.height() - 2 * gap,
+                    highlight if row.own else QColor(*BADGE2_FILL),
+                    2 * min(middle - box.top(), box.bottom() - middle) - gap,
                     None,
                     row.arrow,
                     row.arrow_since,
@@ -2430,10 +2446,12 @@ class SectionWindow(QWidget):
         title = title_of(row) if row is not None else ''
         if title:
             gap = text_advance(TITLE_GAP, size)
-            right = min(end, sizes.margin + text_advance(title, size) + gap * 0.05)
+            # Its foot past the title's last letter, its italic lean too: the block leans away at its top (reported
+            # by the user on 2026-12-10: WATCHING and FASTEST LAP ran over the block's right end).
+            right = min(end, sizes.margin + text_advance(title, size) + size * ITALIC_LEAN + gap * 0.05)
             block = colour if fastest else QColor(shaded(readable_fill(style.accent)))  # white reads on it
-            painter.fillPath(slanted_path(0, 0, right + slant / 2, height, slant), block)
-            self._paint_slashes(painter, right + gap * 0.08, height, slant, colour, max(2.0, gap * 0.09))
+            painter.fillPath(slanted_path(0, 0, right + slant, height, slant), block)
+            self._paint_slashes(painter, right + gap * 0.1, height, slant, colour, max(2.0, gap * 0.08))
 
         painter.fillRect(QRectF(0, height - BANNER2_EDGE, end, BANNER2_EDGE), colour)
         painter.restore()
