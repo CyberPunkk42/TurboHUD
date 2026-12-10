@@ -229,6 +229,7 @@ def help_lines(shortcuts, commands=False, lock_key='Ctrl+Shift+L'):
     lines = [
         'Drag a section, or click it and nudge it with the arrow keys (Shift: 10 px).',
         'At a corner: sizes its text; at an edge: adds room. Size and Lines set them.',
+        'Ctrl+click selects several sections; Ctrl+G groups them.',
         'Ctrl+S saves the layout into the preset in use.',
         finish,
     ]
@@ -1076,6 +1077,18 @@ def speed_section(section, gear, steering=False):
     if gear:
         section = replace(section, samples=((Row('6', 'big'), *section.samples[0]),), level=True)
     return replace(section, steer=True) if steering else section
+
+
+def joined_group(chosen, groups, letters):
+    """The group the sections `chosen` (names, in the order picked) go in together, for the panel's Group selected
+    (asked for by the user on 2026-12-11): the group of the first one already in a group (the others join it),
+    else the first of `letters` no section is in; None when every letter is taken. `groups`: {name: its group,
+    '' for none} of every section."""
+    for name in chosen:
+        if groups.get(name):
+            return groups[name]
+    used = set(groups.values())
+    return next((letter for letter in letters if letter not in used), None)
 
 
 def group_tint_boxes(members):

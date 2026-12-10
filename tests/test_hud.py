@@ -274,6 +274,24 @@ class DesignFrameTests(unittest.TestCase):
         self.assertEqual(moves, {'speed': (100, 100, 100, 40)})
 
 
+class JoinedGroupTests(unittest.TestCase):
+    """Group selected (asked for by the user on 2026-12-11): which group the sections selected go in."""
+
+    LETTERS = ('A', 'B', 'C')
+
+    def test_a_free_letter_when_none_is_in_a_group(self):
+        groups = {'lap': 'A', 'fuel': '', 'speed': '', 'tires': ''}
+        self.assertEqual(hud.joined_group(['fuel', 'speed'], groups, self.LETTERS), 'B')
+
+    def test_the_others_join_the_group_of_the_first_in_one(self):
+        groups = {'lap': '', 'fuel': 'C', 'speed': 'B'}
+        self.assertEqual(hud.joined_group(['lap', 'speed', 'fuel'], groups, self.LETTERS), 'B')
+
+    def test_none_when_every_letter_is_taken(self):
+        groups = {'lap': 'A', 'fuel': 'B', 'speed': 'C', 'tires': '', 'clock': ''}
+        self.assertIsNone(hud.joined_group(['tires', 'clock'], groups, self.LETTERS))
+
+
 class GridScreenTests(unittest.TestCase):
     WIDE, ABOVE = (0, 0, 5120, 1440), (1280, -1440, 2560, 1440)
 

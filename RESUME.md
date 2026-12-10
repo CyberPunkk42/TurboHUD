@@ -115,6 +115,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Select several sections** (`feature/select-several-sections`): in move mode, Ctrl+click (Cmd+click on the Mac)
+  three sections, then Group selected or Ctrl+G; Ctrl+click one away and Ungroup selected or Ctrl+Shift+G; Undo each.
+  On Hyprland too: a Ctrl+click must not start a drag there.
 - **Preview winner** (`fix/winner-preview-wording`): the Race leader's 🏁 line in move mode's panel says it is only a
   preview; its tooltip that the banner turns to Race Winner by itself.
 - **Checkered flags** (`feature/checkered-flags-finished`): at a race's end, each driver who crosses the line gets a checkered

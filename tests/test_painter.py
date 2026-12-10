@@ -1290,6 +1290,46 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.set_group('fuel', '')  # as the app does for each section
         self.assertFalse(panel.ungroup_all.isEnabled())
 
+    def test_group_and_ungroup_selected_only_when_they_change_something(self):
+        # Asked for by the user on 2026-12-11: sections selected with Ctrl+click grouped or ungrouped at once.
+        from turbohud.overlay.window import GROUP_SELECTED, SELECTED_TIP, UNGROUP_SELECTED
+
+        panel = self.panel()
+        asked = []
+        panel.group_selected_requested.connect(lambda: asked.append('group'))
+        panel.ungroup_selected_requested.connect(lambda: asked.append('ungroup'))
+        self.assertEqual(
+            (panel.group_selected.text(), panel.ungroup_selected.text()), (GROUP_SELECTED, UNGROUP_SELECTED)
+        )
+        self.assertIn('Ctrl+click', SELECTED_TIP)
+        self.assertFalse(panel.group_selected.isEnabled())  # none selected
+        panel.set_selected(['fuel'])
+        self.assertEqual(panel.selected_count.text(), 'Selected: 1')
+        self.assertFalse(panel.group_selected.isEnabled())  # one alone is no group
+        self.assertFalse(panel.ungroup_selected.isEnabled())  # in none
+        panel.set_selected(['fuel', 'lap'])
+        self.assertTrue(panel.group_selected.isEnabled())
+        panel.group_selected.click()
+        for name in ('fuel', 'lap'):
+            panel.set_group(name, 'A')  # as the app does
+        self.assertFalse(panel.group_selected.isEnabled())  # in it already
+        self.assertTrue(panel.ungroup_selected.isEnabled())
+        panel.ungroup_selected.click()
+        self.assertEqual(asked, ['group', 'ungroup'])
+
+    def test_grouping_selected_greyed_out_when_every_letter_is_taken(self):
+        from turbohud.core.settings import GROUPS
+
+        panel = self.panel()
+        names = list(panel.groups)
+        for name, letter in zip(names, GROUPS, strict=False):
+            panel.set_group(name, letter)
+        free = names[len(GROUPS) :]
+        panel.set_selected(free[:2])
+        self.assertFalse(panel.group_selected.isEnabled())
+        panel.set_selected([names[0], free[0]])  # joins group A
+        self.assertTrue(panel.group_selected.isEnabled())
+
     def test_it_shows_the_preset_in_use(self):
         panel = self.panel()
         self.assertEqual(panel.current_preset.text(), 'Preset: none')
@@ -2788,6 +2828,24 @@ class TextResizeTests(unittest.TestCase):
         from turbohud.hud.painter import text_ink, text_width
 
         self.assertEqual(window.height(), text_box(window.section, box, window.font, text_width, text_ink)[3])
+
+    def test_ctrl_click_selects_it_without_moving_it(self):
+        # Asked for by the user on 2026-12-11: Ctrl+click adds a section to the ones selected.
+        from PySide6.QtCore import QPointF, Qt
+        from PySide6.QtGui import QMouseEvent
+
+        window, box = self.window()
+        window.set_locked(False)
+        got = []
+        window.toggled.connect(lambda name: got.append(('toggled', name)))
+        window.clicked.connect(lambda name: got.append(('clicked', name)))
+        point = QPointF(box[2] / 2, box[3] / 2)
+        press = QMouseEvent(
+            QMouseEvent.Type.MouseButtonPress, point, point, Qt.LeftButton, Qt.LeftButton, Qt.ControlModifier
+        )
+        window.mousePressEvent(press)
+        self.assertEqual(got, [('toggled', 'players')])
+        self.assertEqual(window.geometry().getRect(), box)
 
     def test_the_bottom_edge_adds_room_and_keeps_the_text_size(self):
         # Asked for by the user on 2026-11-13: longer pedal bars beside the speed, the same text.
