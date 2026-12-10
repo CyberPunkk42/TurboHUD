@@ -37,6 +37,16 @@ START_TIMEOUT = 30.0  # seconds for a reader to start: a sleeping bottle wakes u
 TIMEOUT = 5.0  # seconds before a silent reader counts as stuck
 PAGES_LOG_EVERY = 600  # questions for many pages between two `race pages` log lines (30 s at 20 reads)
 SEARCH_TIMEOUT = 300.0  # a paced search of all the game's data takes under a minute
+# A search nobody waits for (a replay looked for on a timer) reads this share of the time, half the
+# reader's own pace: on a tester's Mac TSU crashed or hung about 2 s after such a search began
+# (2026-12-10, not shown to be the cause). It asks every STOP_LOOK seconds whether to stop, so a race
+# beginning is not held up by it.
+IDLE_SEARCH_SHARE = 0.25
+STOP_LOOK = 1.0
+# The timed replay searches: the first this long after TSU's log says no event runs, the wait then
+# doubling up to the most (LapReader's replay_waits; elsewhere 10 s and 60 s). A recording just
+# opened still brings a search on at once.
+REPLAY_WAITS = (30.0, 120.0)
 RETRY_START = 10.0  # seconds before trying again after a reader failed to start: each try wakes Wine
 READER_LOG = 'bottle_reader.log'  # beside the settings: the reader's errors from the bottle
 RUST_READER = 'turbohud-reader.exe'
@@ -262,19 +272,35 @@ class Pipe:
     def event_running(self):
         return self.ask({'op': 'event_running'})[0]['running']
 
-    def search(self, regions, value, first=None):
+    def search(self, regions, value, first=None, share=None, stop=None):
         """Addresses holding the 64-bit `value`, lowest first, or with `first` from that
         address on and round to it. Asks for one hit at a time, so a lookup that stops at
-        its first good hit leaves the rest of the game unread."""
+        its first good hit leaves the rest of the game unread. `share`: a gentler pace than
+        the reader's own. `stop`: asked about every STOP_LOOK seconds of searching without
+        a hit; once it says True the search ends there (a reader from before 2026-12-10
+        answers only with hits, so it is not asked then)."""
         request = {'op': 'search', 'regions': [list(r[:2]) for r in regions], 'value': value}
         if first is not None:
             request['first'] = first
+        if share is not None:
+            request['share'] = share
         self.ask(request)
+        step = {'op': 'search_next'} if stop is None else {'op': 'search_next', 'most': STOP_LOOK}
         while True:
-            hit = self.ask({'op': 'search_next'}, SEARCH_TIMEOUT)[0]['hit']
-            if hit is None:
+            answer = self.ask(step, SEARCH_TIMEOUT)[0]
+            if answer.get('more'):
+                if stop():
+                    return
+                continue
+            if answer['hit'] is None:
                 return
-            yield hit
+            yield answer['hit']
+
+    def find_pointers_idle(self, value, stop):
+        """As find_pointers, at IDLE_SEARCH_SHARE, and ending once `stop()` says True: a
+        search nobody waits for (a replay looked for on a timer)."""
+        regions = [r for r in self.maps() if searchable(r)]
+        return self.search(regions, value, share=IDLE_SEARCH_SHARE, stop=stop)
 
     def find_pointers(self, value):
         return self.search([r for r in self.maps() if searchable(r)], value)
@@ -483,11 +509,13 @@ class Bottle:
                 find_pointers_from=pipe.find_pointers_from,
                 find_pointers_near=pipe.find_pointers_near,
                 find_pointers_any=pipe.find_pointers_any,
+                find_pointers_idle=pipe.find_pointers_idle,
             )
             reader = LapReader(
                 Il2Cpp(memory, metadata, base),
                 event_running=pipe.event_running,
                 recording_opened=RecordingWatch(self.tsu_data(), clock=self.clock).opened,
+                replay_waits=REPLAY_WAITS,
             )
             return CachedReader(reader, cache, lambda: pipe.in_game, lambda: pipe.game_reads), self
         except (NotFound, ReadError):

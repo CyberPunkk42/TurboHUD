@@ -6,6 +6,17 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: The replay search on the Mac lighter (`fix/replay-search-lighter-macos`, asked for by the user after a
+  tester's TSU in CrossOver crashed or hung about 2 s after the HUD was locked, while a replay search ran; the search
+  is not shown to be the cause). While TSU's log says no event runs, a replay is looked for on a timer, and each search
+  reads all of the game's data (13 s in the tester's log). In CrossOver that timed search now reads a quarter of the
+  time instead of half (`IDLE_SEARCH_SHARE`), comes 30 s after the log says so instead of 10 s, its wait doubling
+  up to 2 minutes instead of 1 (`REPLAY_WAITS`), and stops as soon as TSU's log says an event runs, so the race is
+  searched for at once. A recording just opened still brings a normal search at once; Windows and Linux as they were.
+  The Rust reader takes `share` on `search` (never faster than its own) and `most` on `search_next` (answers
+  `more` after that long without a hit); an older reader still works, without the early stop. Guides: when a
+  replay shows. Checked: Rust and Python tests (the reader's pace and `more`, the Pipe, the waits, the gentle
+  search only on the timer, the early stop). Not checked on a Mac; not known whether it stops the crash.
 - 2026-12-10: Broadcast 2 renamed Broadcast Pro, and its Clock's LOCAL on its tab in a box widened by hand
   (`fix/broadcast-pro-clock-label`, reported by the user: LOCAL half off its red background). Widened by hand, a
   section's content is drawn at its own width in the middle of the box, but the telemetry tab (and the strip) are drawn

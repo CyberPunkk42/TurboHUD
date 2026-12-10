@@ -115,6 +115,10 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Mac: TSU crashed after the HUD was locked** (a tester, 2026-12-10, CrossOver): the replay search made gentler
+  (`fix/replay-search-lighter-macos`, needs the reader rebuilt). Not shown to be the cause: get TSU's
+  `Player.log` / `Player-prev.log` (bottle, `AppData/LocalLow/Turbo Sliders/Unlimited`) from right after a crash,
+  the time, and whether locking alone does it (locking hands the focus back to CrossOver's TSU).
 - **Broadcast Pro** (`fix/broadcast-pro-clock-label`): the style renamed from Broadcast 2; widen the Clock by hand: LOCAL stays on its red tab at the left, the time at the right.
 - **Live battles** (`feature/battle-live`): watch a replay in Broadcast or Broadcast Pro: the Battle banner with the
   live gap, the overtake, and it fading once the passer is 0.5 s ahead.

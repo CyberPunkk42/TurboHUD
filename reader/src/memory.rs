@@ -186,6 +186,14 @@ pub struct Search {
 
 pub const ALIGN: u64 = 8;
 
+/// What a step of a search came to (Search::next_found_within).
+#[derive(Debug, PartialEq)]
+pub enum Found {
+    Hit(u64, u64), // (address, the value found there)
+    Done,          // all the regions read
+    More,          // its time was up: more to read
+}
+
 impl Search {
     /// A search for one value (the tests).
     #[cfg(test)]
@@ -204,6 +212,12 @@ impl Search {
             Some(address) => starting_at(regions, address),
         };
         Search { regions, index: 0, address: None, hits: VecDeque::new(), values: values.to_vec(), share, batch: 1 }
+    }
+
+    /// The share of the time it may read (the tests).
+    #[cfg(test)]
+    pub fn share(&self) -> f64 {
+        self.share
     }
 
     /// The same search, reading `batch` pieces in each step (with Process::read_many):
@@ -239,14 +253,35 @@ impl Search {
         read_many: &dyn Fn(&[(u64, usize)]) -> Vec<io::Result<Vec<u8>>>,
         sleep: &mut dyn FnMut(Duration),
     ) -> Option<(u64, u64)> {
+        match self.next_found_within(read_many, sleep, None) {
+            Found::Hit(address, value) => Some((address, value)),
+            Found::Done | Found::More => None,
+        }
+    }
+
+    /// As next_found_many, but with `most`, after that long without a hit (and at least one
+    /// step) it stops with Found::More, the search kept where it was: the one asking may
+    /// then give it up (a replay search on the Mac gives way to a race beginning).
+    pub fn next_found_within(
+        &mut self,
+        read_many: &dyn Fn(&[(u64, usize)]) -> Vec<io::Result<Vec<u8>>>,
+        sleep: &mut dyn FnMut(Duration),
+        most: Option<Duration>,
+    ) -> Found {
+        let started = Instant::now();
+        let mut stepped = false;
         loop {
-            if let Some(hit) = self.hits.pop_front() {
-                return Some(hit);
+            if let Some((address, value)) = self.hits.pop_front() {
+                return Found::Hit(address, value);
+            }
+            if stepped && most.is_some_and(|most| started.elapsed() >= most) {
+                return Found::More;
             }
             let pieces = self.next_pieces();
             if pieces.is_empty() {
-                return None;
+                return Found::Done;
             }
+            stepped = true;
             let began = Instant::now();
             let found = read_many(&pieces);
             for (&(address, _size), data) in pieces.iter().zip(found) {

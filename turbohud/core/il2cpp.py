@@ -75,6 +75,7 @@ class Memory:
         find_pointers_from=None,
         find_pointers_near=None,
         find_pointers_any=None,
+        find_pointers_idle=None,
     ):
         self.read = read
         self._regions = regions
@@ -95,6 +96,9 @@ class Memory:
         # (values, address or None) -> (address, value) for any of several values in one
         # pass, from about `address` on and round (Windows); None: one value a pass.
         self.find_pointers_any = find_pointers_any
+        # (value, stop) -> as find_pointers, at a gentler pace, and ending once stop() says
+        # True: a search nobody waits for (CrossOver); None: find_pointers.
+        self.find_pointers_idle = find_pointers_idle
 
     @property
     def regions(self):

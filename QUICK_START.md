@@ -41,7 +41,8 @@ again simply starts the installed TurboHUD (a newer download offers **Update**).
   tray (Linux). Once TSU runs, a small **Clock** shows. At each start the icon says "TurboHUD is
   running" (off with **Say when TurboHUD starts** in Settings > Race).
 - Start TSU, before or after TurboHUD. The race sections appear when the cars stand on the
-  grid; online and in replays, finding the race takes up to about 10 seconds.
+  grid; online, finding the race takes up to about 10 seconds; a replay started from TSU's menu up
+  to about a minute (on the Mac up to about two).
 - Nothing showing? Rest the pointer on the icon: it says what TurboHUD is waiting for.
 - The first start lays out the HUD for your screen and fills the five presets (Recording,
   Spectator/RD, Practice/Hotlapping, Race, Special Event), each loading by itself for its kind
