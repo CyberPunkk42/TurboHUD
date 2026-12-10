@@ -489,8 +489,8 @@ first place is in the middle, below the Battle banner. Switch it off on the pane
 
 **Battle**
 The first part of a Race Director mode: only while you watch, in a replay or spectating, never
-while you drive. On a banner shaded from grey to black, in three rows: **Battle for P3**, **Possible
-Overtake** in gold, and the two drivers, **name vs name**, the car ahead first. It shows when a car
+while you drive. On a banner shaded from grey to black, in two rows: **Battle for P3**, and the two
+drivers, **name vs name**, the car ahead first. It shows when a car
 is within 1 second of the car ahead and has gained at least 0.1 s on it over the last 3 seconds, or
 sits within 0.4 s of it, and stays so for 2 seconds (a gap that flickers for a moment shows nothing).
 Three cars or more in a row, each within 1 second of the car ahead, are a group instead: **Battle
@@ -887,7 +887,7 @@ the colour choices, which are only here.
     LEADER over your lap, the time left and the leader's lap; LAP TIME over your running lap; VS BEST over the delta
     in its colour; the clock alone, with no label. The banners (**Race leader**, **Fastest lap**, **Battle** and **Watched
     driver**) are cards with their title on a coloured box at the left (blue NEW RACE LEADER, purple FASTEST LAP,
-    red BATTLE FOR P2, orange WATCHING) and the driver after it (the Battle's two drivers, without Possible Overtake). **Nearby** has each position on a white badge as the
+    red BATTLE FOR P2, orange WATCHING) and the driver after it (the Battle's two drivers). **Nearby** has each position on a white badge as the
     Standings do, yours yellow with your row lit. The **Yellow flag** is a dark card under a head bar: the sector at
     the left and YELLOW FLAG on a yellow box at the right, the drivers under it in white. Vehicle status's names are in
     grey capitals.
@@ -919,8 +919,7 @@ the colour choices, which are only here.
     red slashes at its right end (for the winner the checkered flag there instead); the **Fastest lap** is a dark
     slab outlined in purple (the fastest lap's colour in every style) with a stopwatch, FASTEST LAP, a slanted line,
     then the driver and the time in purple; the **Battle** has BATTLE FOR P2 (the place
-    being fought for) on a red block and two slashes, then both drivers, with POSSIBLE OVERTAKE after them in its
-    colour when the car behind is closing in; the **Watched driver** has WATCHING on a red block, then the place
+    being fought for) on a red block and two slashes, then both drivers; the **Watched driver** has WATCHING on a red block, then the place
     and the name. **Vehicle status** is TV telemetry: VEHICLE on the red strip on top,
     then each item (HEALTH, TIRES, FUEL, FINISH) on a slanted strip of its own with a red rail at its left edge, its
     name in capitals on a slanted red tab, its value and what follows at the right, and its bar of slanted cells

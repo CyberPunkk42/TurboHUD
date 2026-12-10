@@ -32,7 +32,7 @@ import time
 import typing
 from dataclasses import dataclass
 
-from turbohud.core.battle import GROUP, OVERTAKE
+from turbohud.core.battle import GROUP
 from turbohud.core.class_registry import CLASS_TAGS, class_colors, class_tag, paler, shown_code
 from turbohud.core.fastest import TITLE as FASTEST_TITLE
 from turbohud.core.flags import flag_code, flag_text
@@ -3375,13 +3375,13 @@ def battle_banner(state, order, clock, battles, retired=frozenset(), class_tags=
             behind.append(f'+{more}')
         middle = GROUP.format(name=shown_name(battle.ahead))
         names = '  ·  '.join(behind)
-    else:
-        middle = OVERTAKE
+    else:  # no middle row: "Possible Overtake" said nothing the two names did not (the user, 2026-12-10)
+        middle = ''
         names = f'{shown_name(battle.ahead)}  vs  {shown_name(battle.behind)}'
     return {
         'battle': [
             Row(battle.title, 'title', BANNER_TEXT, centred=True),
-            Row(middle, 'title', OVERTAKE_COLOUR, centred=True),
+            *([Row(middle, 'title', OVERTAKE_COLOUR, centred=True)] if middle else []),
             Row(names, 'title', BANNER_TEXT, centred=True),
         ],
         'battlebanner': battle,

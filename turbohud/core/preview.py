@@ -16,7 +16,6 @@ import math
 from dataclasses import replace
 
 from turbohud.core import race
-from turbohud.core.battle import OVERTAKE
 from turbohud.core.codes import DriverCodes
 from turbohud.core.flags import FLAGS
 from turbohud.core.hud import BANNER_TEXT, OVERTAKE_COLOUR, Row
@@ -440,7 +439,6 @@ def preview_sections(
     if not sections.get('battle'):
         sections['battle'] = [
             Row('Battle for P2', 'title', BANNER_TEXT, centred=True),
-            Row(OVERTAKE, 'title', OVERTAKE_COLOUR, centred=True),
             Row(f'{NAMES[1]}  vs  {NAMES[2]}', 'title', BANNER_TEXT, centred=True),
         ]
     if not sections.get('watched'):
