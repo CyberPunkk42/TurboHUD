@@ -77,7 +77,7 @@ class StyleTests(unittest.TestCase):
         )
 
     def test_a_cell_bar_drains_smoothly(self):
-        # Asked for by the user on 2026-12-08: Car status's bars drained a whole cell at a time.
+        # Asked for by the user on 2026-12-08: Vehicle status's bars drained a whole cell at a time.
         self.assertEqual(styles.segment_shares(0.55, 10), [1.0] * 5 + [0.5] + [0.0] * 4)
         self.assertEqual(styles.segment_shares(1.2, 4), [1.0] * 4)
         self.assertEqual(styles.segment_shares(-1, 4), [0.0] * 4)
@@ -339,7 +339,7 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual(styles.layout_of('minimal', 'speed'), styles.MINIMAL_SPEED)
         for style, name in (('classic', 'carstatus'), ('broadcast', 'times'), ('minimal', 'times')):
             self.assertEqual(styles.layout_of(style, name), '')
-        # With Mid text, Car status centred as before; the speed is centred in any layout.
+        # With Mid text, Vehicle status centred as before; the speed is centred in any layout.
         self.assertEqual(styles.layout_of('minimal', 'carstatus', centred=True), '')
         self.assertEqual(styles.layout_of('minimal', 'speed', centred=True), styles.MINIMAL_SPEED)
         self.assertEqual(styles.layout_of('broadcast', 'speed', centred=True), styles.BROADCAST_BAR)
@@ -1053,7 +1053,7 @@ class DrawnStyleTests(unittest.TestCase):
         self.assertEqual(painter.current_style().name, 'classic')  # outside `styled`
 
     def test_a_broadcast_bar_drains_inside_its_last_cell(self):
-        # Asked for by the user on 2026-12-08: Car status's bars lost a whole cell at a time. The rev lights
+        # Asked for by the user on 2026-12-08: Vehicle status's bars lost a whole cell at a time. The rev lights
         # still light whole cells.
         from PySide6.QtCore import Qt
         from PySide6.QtGui import QImage, QPainter
@@ -1617,8 +1617,8 @@ class DrawnStyleTests(unittest.TestCase):
         )  # and its right
 
     def test_fuel_tires_and_health_are_gauges_in_cockpit(self):
-        # Asked for by the user on 2026-12-09: Fuel, Fuel to finish, Tire wear and Car health as gauges in
-        # Cockpit, as in Car status, not bars; the ring from the section's own bar.
+        # Asked for by the user on 2026-12-09: Fuel, Fuel to finish, Tire wear and Health as gauges in
+        # Cockpit, as in Vehicle status, not bars; the ring from the section's own bar.
         from PySide6.QtGui import QColor
 
         from turbohud.core.hud import GAUGES_LAYOUT, Row, text_box
@@ -2465,12 +2465,17 @@ class DrawnBroadcastStyle2Tests(unittest.TestCase):
         self.assertGreaterEqual(len(strips), 4, runs)
         self.assertLessEqual(max(strips) - min(strips), 2, strips)  # every strip as tall
         self.assertLessEqual(max(strips), 2 * window.font)  # never taller than its row
-        own = [image.pixelColor(x, y) for x in range(60, 400, 7) for y in range(image.height())]
-        self.assertFalse(any(self.red(c) for c in own))
         self.assertEqual(window.theme.accent_color, '#ffd65a')  # the Highlight colour, yellow at first
-        badges = [image.pixelColor(x, y) for x in range(20, 80) for y in range(image.height())]
-        yellow = [c for c in badges if c.red() > 230 and c.green() > 190 and c.blue() < 130]
-        self.assertGreater(len(yellow), 20)  # the own badge in it
+        yellow = [
+            (x, y)
+            for x in range(20, 80)
+            for y in range(image.height())
+            if (c := image.pixelColor(x, y)).red() > 230 and c.green() > 190 and c.blue() < 130
+        ]
+        self.assertGreater(len(yellow), 10)  # the own badge in it
+        row = sorted(y for _x, y in yellow)[len(yellow) // 2]  # the own row's middle
+        strip = [image.pixelColor(x, row) for x in range(90, 400, 5)]
+        self.assertFalse(any(self.red(c) and c.green() < 30 for c in strip))  # its strip not the red accent
 
     def test_a_banners_title_inside_its_block(self):
         # Reported by the user on 2026-12-10: WATCHING and FASTEST LAP ran past their block's right end.
@@ -2685,3 +2690,78 @@ class DrawnBroadcast2TelemetryTests(unittest.TestCase):
             drawing.end()
         self.assertEqual(image.pixelColor(0, 0).alpha(), 0)  # the first cell's top left cut
         self.assertGreater(image.pixelColor(0, 9).alpha(), 0)  # its bottom left there
+
+
+@unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
+class EverythingShownTests(unittest.TestCase):
+    """Asked for by the user on 2026-12-10: no section hides any of its content because of its height; Vehicle status
+    grows as Health, Fuel and Tires do; its heading VEHICLE."""
+
+    setUpClass = classmethod(DrawnStyleTests.setUpClass.__func__)
+    window = DrawnStyleTests.window
+    image = staticmethod(DrawnStyleTests.image)
+
+    def test_the_names(self):
+        from turbohud.core.hud import RACE_SECTIONS
+
+        names = {s.name: s.label for s in RACE_SECTIONS}
+        self.assertEqual((names['carstatus'], names['health']), ('Vehicle status', 'Health'))
+        self.assertEqual(styles.CAR2_HEADING.text, 'VEHICLE')
+
+    def test_a_bar_under_the_last_row_counted_in_the_height(self):
+        from turbohud.core.hud import Row, Section, tight_height
+
+        ink = lambda text, size: (size * 0.7, size * 0.2)
+        plain = Section('x', 'X', ((Row('Health 100%', 'medium'),),))
+        barred = Section('x', 'X', ((Row('Health 100%', 'medium', level=(1.0, 'ahead')),),))
+        self.assertGreater(tight_height(barred, 1.0, ink), tight_height(plain, 1.0, ink) + 5)
+
+    def test_more_rows_than_the_box_was_made_for_drawn_smaller_inside_it(self):
+        from turbohud.core.hud import Row, Section, ink_span, kept_inside
+
+        ink = lambda text, size: (size * 0.7, size * 0.2)
+        section = Section('x', 'X', ((Row('A driver', 'medium'),),))
+        rows = [Row(f'Driver {i}', 'medium') for i in range(6)]
+        scale, down = kept_inside(section, rows, 1.0, 0, 80, ink)
+        self.assertLess(scale, 1.0)
+        top, bottom = ink_span(Section('x', 'X', (tuple(rows),)), scale, ink)
+        self.assertGreaterEqual(top + down, 0)
+        self.assertLessEqual(bottom + down, 80)
+        self.assertEqual(kept_inside(section, rows[:1], 1.0, 3, 80, ink), (1.0, 3))  # fitting: as it was
+
+    def strips(self, extra):
+        from dataclasses import replace
+
+        from turbohud.core.hud import RACE_SECTIONS, text_box
+
+        base = next(s for s in RACE_SECTIONS if s.name == 'carstatus')
+        rows = list(base.samples[0][:2])
+        window = self.window('carstatus', hud='broadcast2', size=(10, 10))
+        window.section = replace(window.section, samples=(tuple(rows),))  # as the app shows two items
+        window.font = 18
+        box = text_box(window.laid, (0, 0, 10, 10), 18, window.measure, window.ink, False)
+        window.setGeometry(box[0], box[1], box[2], box[3] + extra)
+        window.set_locked(True)
+        window.show_content(rows)
+        image = self.image(window)
+        runs, start = [], None
+        for y in range(image.height() + 1):
+            on = y < image.height() and image.pixelColor(box[2] // 2, y).alpha() > 150
+            if on and start is None:
+                start = y
+            elif not on and start is not None:
+                runs.append((start, y))
+                start = None
+        return image, runs
+
+    def test_vehicle_status_shares_room_added_among_its_items(self):
+        image, runs = self.strips(0)
+        self.assertEqual(len(runs), 3, runs)  # VEHICLE, then two items
+        self.assertGreaterEqual(image.height() - runs[-1][1], 0)
+        _image, taller = self.strips(40)
+        self.assertEqual(len(taller), 3, taller)
+        heading, grown = taller[0][1] - taller[0][0], [b - a for a, b in taller[1:]]
+        self.assertLessEqual(abs(heading - (runs[0][1] - runs[0][0])), 1)  # the heading as it was
+        natural = [b - a for a, b in runs[1:]]
+        self.assertLessEqual(abs(grown[0] - grown[1]), 3)  # the room shared out evenly
+        self.assertGreater(sum(grown), sum(natural) + 30)

@@ -1629,7 +1629,7 @@ class FittedNameTests(unittest.TestCase):
 
 
 class CarStatusTests(unittest.TestCase):
-    """Car status: Health, Tires, Fuel and Fuel to finish in one box, a bar under each of the first
+    """Vehicle status: Health, Tires, Fuel and Fuel to finish in one box, a bar under each of the first
     three, only the rows the event has (asked for by the user on 2026-11-20)."""
 
     SECTION = next(s for s in hud.RACE_SECTIONS if s.name == 'carstatus')

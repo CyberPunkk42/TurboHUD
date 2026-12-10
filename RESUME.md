@@ -15,7 +15,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
   - Windows: the same Rust reader beside TSU (since 2026-11-11); a window per section; the overlay shows
     over TSU's Fullscreen without Exclusive (2026-11-16).
 - **Sections**: lap and time left, running lap, delta and delta bar, last and best lap with sector
-  bars, fuel, fuel to finish, tires, health, car status (those four in one box), slipstream, speed with
+  bars, fuel, fuel to finish, tires, health, vehicle status (those four in one box), slipstream, speed with
   pedals, Nearby cars, Standings, blue and yellow flags, penalties, the race leader banner, the battle
   warning (while watching), the watched driver (while watching), the fastest lap banner, radar, track map, clock (a compass is built, hidden for now: backlog
   item 13). In the lists DNF (retired), DSQ (disqualified), both TSU's own flags, and AFK (idle a minute);
@@ -32,7 +32,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
 - **Colours**: colour-blind friendly colours (Okabe-Ito) for every section or those chosen, never the flags;
   TSU's Legacy colours for the car sections' bars; the settings are pages of move mode's window (Look, Colours,
   Section options, Race).
-- **Latest (2026-11-20 and 21, Windows)**: Ungroup all; Car status; the car sections' text size kept with many
+- **Latest (2026-11-20 and 21, Windows)**: Ungroup all; Vehicle status; the car sections' text size kept with many
   laps; colour-blind friendly and Legacy colours; the settings window in tabs; the preset in use in the layouts
   window. All seen working in races by the user (2026-11-28).
 - **Latest (2026-11-24, Mac)**: Add font... and Fonts folder... in the move-mode panel's Text tab too; with
@@ -67,12 +67,12 @@ Kept short: the state now and what to do next. Every change, with how it was che
   running TSU alone; the Broadcast bar's gear white, red near the shift; Nearby cars' box as tall as its cars.
 - **Latest (2026-12-06)**: HUD styles: Classic (as before) or the modern Broadcast, Cockpit and Minimal, in Settings >
   Look > Style and per section on move mode's Sections page (Style), so they mix; four free fonts added for them. The
-  Broadcast Standings, Cockpit delta card and Minimal Car status and speed laid out as in the concepts, and the
-  Cockpit Car status as ring gauge cards, the Minimal speed side by side with the running lap, the Broadcast
+  Broadcast Standings, Cockpit delta card and Minimal Vehicle status and speed laid out as in the concepts, and the
+  Cockpit Vehicle status as ring gauge cards, the Minimal speed side by side with the running lap, the Broadcast
   speed as the TV bottom bar (lap, delta block, gear and speed under segment lights, THR and BRK), the Cockpit
   speed as a dial (the gear in a ring of the revs), the Minimal delta with LAST and BEST under it, the
-  Broadcast Car status under CAR (name left, value right), the Minimal Standings in capitals with faint positions, the lap and
-  time left on top of the styled Standings, Cockpit's square position badges (clear of the class lines), the Cockpit Car status box
+  Broadcast Vehicle status under CAR (name left, value right), the Minimal Standings in capitals with faint positions, the lap and
+  time left on top of the styled Standings, Cockpit's square position badges (clear of the class lines), the Cockpit Vehicle status box
   as large as its panel, the
   Cockpit Standings' class-colour position badges, the
   race leader banner as in the concepts in Broadcast (P1 block) and Minimal, and a Fastest lap
@@ -81,7 +81,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
   TSU's own key, once a race while TSU's HUD shows and TSU is in front. Seen working by the user (build 2026.12.06.91,
   a race driven and one spectated): hidden at each event's start, Space by hand left alone.
 - **Latest (2026-12-06)**: spectating, the car TSU's spectator camera follows is read as yours, as in a replay:
-  every section shows for it (speed, slipstream, laps, delta, car status). Seen working by the user (same build).
+  every section shows for it (speed, slipstream, laps, delta, vehicle status). Seen working by the user (same build).
 - **Latest (2026-12-06)**: Show the watched driver at once, an option in Settings > Sections (off by default): the Watched
   driver banner names the driver as soon as the camera turns to them, no fade in. Not yet seen in a replay.
 - **Latest (2026-12-06)**: the HUD hides while TSU is not in front (after Alt+Tab), an option in Settings > Race,
@@ -115,24 +115,26 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Everything shown** (`fix/sections-show-everything`): Vehicle status (was Car status) at the size you set, with
+  two and four items, its last bar there; Draft with two cars drafting; the Standings in a short box.
 - **Broadcast 2 banners** (`feature/broadcast2-banners`, on top of `fix/broadcast2-details`): the Race leader with
   its raised red tab, the Fastest lap outlined with a stopwatch; in a race, and the winner's flag.
 - **Broadcast 2 details** (`fix/broadcast2-details`): the Standings' first and last place whole, the own row yellow,
   the Yellow flag a rectangle, WATCHING and FASTEST LAP inside their blocks; in a race at your text size.
-- **Broadcast 2 telemetry** (`feature/broadcast2-telemetry`): the style now named Broadcast 2; Car status, Health,
+- **Broadcast 2 telemetry** (`feature/broadcast2-telemetry`): the style now named Broadcast 2; Vehicle status, Health,
   Fuel, Tires, Fuel to finish and Draft with their names on slanted tabs, the Clock with LOCAL; in a race (bars
   draining, Draft with drafting cars), in a palette, and with a size set by hand.
 - **Style colours** (`feature/style-palettes`): Look > STYLE COLOURS: pick palettes for Broadcast 2,
   Broadcast and Cockpit (neon ones too: Neon city's blocks gold), mix Accent and Panel swatches, Reset; save a preset
   with colours, load another and back; export a layout and import it; restart: the colours kept.
-- **Sizes set by hand kept** (`fix/kept-hand-size`): drag Car status's bottom edge to the height you want, save
+- **Sizes set by hand kept** (`fix/kept-hand-size`): drag Vehicle status's bottom edge to the height you want, save
   preset 1, load preset 2 and 1 again, also in an event without fuel: the height stays. The same for a side edge and
   for the Standings and Nearby cars with fewer cars; a corner drag lets the box follow its text again.
 - **Broadcast 2** (`feature/broadcast-style-2`): Look > Global style > Broadcast 2 (it starts
   with the clocks alone: place its sections), and per section on the Sections page. Over a bright and a dark
   track: the angular panels with the red rail; the leader banner (and RACE WINNER with the checkered flag), the
   fastest lap (purple block), a battle (POSSIBLE OVERTAKE after the names) and the watched driver while spectating;
-  long and short names; the Standings (own row faint red), Car status, the lower bar's modules, the penalty box,
+  long and short names; the Standings (own row faint red), Vehicle status, the lower bar's modules, the penalty box,
   the yellow flag; Tint strength and a section's Tint %; a preset saved and loaded, Export and Import, Undo; at
   1920x1080 and 2560x1440, and Broadcast looking as before.
 - **Lock after designing** (`fix/lock-after-design`): Layouts page, pick another size and Design, then Save design… (and once
@@ -155,23 +157,23 @@ Kept short: the state now and what to do next. Every change, with how it was che
   Standings and Nearby cars, a race: the tires in both as Broadcast's ring with the letter (Tire wear on: lit round as far as they last);
   on the grid no flag box in the head bar, GREEN FLAG at its right as the lights go out, no green band or frame.
 - **Wider sections** (`feature/wider-sections-centred`): drag the left or right edge of a banner, a Cockpit
-  card, Car status, the Standings and a plain text section: content in the middle; restart, load a preset.
+  card, Vehicle status, the Standings and a plain text section: content in the middle; restart, load a preset.
 - **Tint strength per section** (`feature/section-tint-strength`): Sections page, a section's card, the box
   beside Tint: 10 % and 90 % against global, in Classic (tint) and Broadcast/Cockpit (panel); save a preset.
 - **Sections stay on screen** (`fix/sections-stay-on-screen`): drag a section, and a group, partly past the
   bottom (and a side) of the monitor and let go: it slides back wholly onto it; no jump while still dragging.
 - **Analogue clock** (`feature/analogue-clock`): Sections page, Clock's card, tick Analogue: a round face,
   its box square at once; check it in each style, with Tint, resized, and after a restart.
-- **Car status: Shows** (`feature/car-status-parts`): in the Sections page, Car status's card, untick some of
-  Health, Tires, Fuel and Finish: Car status shows only the rest, its box fitted, in a race too; quit and start again.
-- **Cockpit gauges** (`feature/cockpit-single-gauges`): in Cockpit, show Fuel, Fuel to finish, Tire wear and Car
-  health: each a ring gauge as in Car status, filling as their bar did; also in move mode and one under another.
+- **Vehicle status: Shows** (`feature/car-status-parts`): in the Sections page, Vehicle status's card, untick some of
+  Health, Tires, Fuel and Finish: Vehicle status shows only the rest, its box fitted, in a race too; quit and start again.
+- **Cockpit gauges** (`feature/cockpit-single-gauges`): in Cockpit, show Fuel, Fuel to finish, Tire wear and Health
+  : each a ring gauge as in Vehicle status, filling as their bar did; also in move mode and one under another.
 - **Gear white to red** (`feature/gear-white-to-red`): drive with Gear and revs on (Classic, Broadcast, Cockpit):
   the gear stays white through the green and yellow rev lights and glides to red as the red ones light.
 - **Taller sections** (`feature/taller-sections`): in Cockpit and Broadcast, drag the bottom (and top) edge of a
-  banner, a card (Race progress, My laps), Car status and Nearby: each grows, its content in the middle; save a
+  banner, a card (Race progress, My laps), Vehicle status and Nearby: each grows, its content in the middle; save a
   preset, load another and back, restart: the height stays. A corner still sizes the text.
-- **Added height kept** (`fix/kept-room-on-preset`): make Nearby cars and Car status taller at their bottom edge,
+- **Added height kept** (`fix/kept-room-on-preset`): make Nearby cars and Vehicle status taller at their bottom edge,
   save presets 1 and 2, load 3, then 1 and 2 again: the height stays; also after a restart and in a race.
 - **Ungroup by letter, and Undo** (`feature/ungroup-by-letter`, on `fix/match-group-undo`): put sections in groups A
   and B; below the list, Ungroup B takes only B's out (A stays), Undo puts them back. In a race with the Standings,
@@ -206,7 +208,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
   through every page on each system (Hyprland: typing a preset name, focus); pick sections on the screen and in
   the list; tray Settings... opens move mode on Look; Fonts folder... ends move mode; a small laptop screen (the
   list scrolls, the bar stays).
-- **Broadcast bars drain smoothly** (`feature/draining-bars`): in Broadcast, Car status's fuel, tire and health bars
+- **Broadcast bars drain smoothly** (`feature/draining-bars`): in Broadcast, Vehicle status's fuel, tire and health bars
   (and the pedals) empty inside their last lit block as the value falls, not a block at a time; rev lights unchanged.
 - **Commands on Windows** (`feature/windows-commands`): with TurboHUD running from a build, `TurboHUD.exe --standings`
   (and `--director`, `--preset 1`, `--quit`) in a terminal or from AutoHotkey; a second start of TurboHUD switches the
@@ -303,7 +305,7 @@ backlog item 14.
    the `memory grew:` lines say where Python's slow rise is. Windows levels off (2026-11-28); the Mac in a long race.
 
 Seen working in races by the user (2026-11-28): font buttons, radar zoom, steady standings, the preset in use
-in the layouts window, the colours, Car status, Ungroup all, a preset kept for the session, Race Director mode
+in the layouts window, the colours, Vehicle status, Ungroup all, a preset kept for the session, Race Director mode
 (battle warning, watched driver), presets loading by themselves, a font per section and preset, banners, tire wear;
 then tick boxes on Linux, Quit TurboHUD when TSU quits, the settings window's buttons on Linux, race reads on
 Linux with many cars, the customization folder in the built Mac app.

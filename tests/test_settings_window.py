@@ -265,16 +265,16 @@ class SettingsWindowTests(unittest.TestCase):
         window.options['watched_at_once'].click()
         self.assertEqual(got, [('watched_at_once', True)])
 
-    # Asked for by the user on 2026-12-06: the Cockpit Car status's gauges one under another.
+    # Asked for by the user on 2026-12-06: the Cockpit Vehicle status's gauges one under another.
     def test_gauges_stacked_is_in_the_sections_tab(self):
         window = self.window(
-            options=(('gauges_stacked', 'Car status gauges one under another', False, 'tip'),)
+            options=(('gauges_stacked', 'Vehicle status gauges one under another', False, 'tip'),)
         )
         tabs = [window.tabs.tabText(index) for index in range(window.tabs.count())]
         self.assertTrue(
             window.tabs.widget(tabs.index('Sections')).isAncestorOf(window.options['gauges_stacked'])
         )
-        # In Car status's block, which move mode's panel puts on that section's card.
+        # In Vehicle status's block, which move mode's panel puts on that section's card.
         self.assertTrue(window.section_options['carstatus'][1].isAncestorOf(window.options['gauges_stacked']))
 
     def test_colour_blind_off_all_or_chosen_sections(self):

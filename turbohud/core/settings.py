@@ -98,7 +98,7 @@ class SectionPlace:
     # Its HUD style (turbohud.core.styles, asked for by the user on 2026-12-06): a style's name, None
     # for the global one (Settings.hud_style). Kept with its place, as its font.
     style: str | None = None
-    # Pixels of height added by hand to a box fitted to a race's rows (the Standings, Nearby cars, Car
+    # Pixels of height added by hand to a box fitted to a race's rows (the Standings, Nearby cars, Vehicle
     # status), over what its rows need: each fit to the rows keeps them (reported by the user on 2026-12-09:
     # a preset brought back the rows' height, not theirs).
     extra_height: int = 0
@@ -110,7 +110,7 @@ class SectionPlace:
     extra_width: int = 0
     # Its box's width and height set by hand (an edge drag, or W and H typed; 0: none): every fit of its box to
     # what it shows keeps them, never smaller than its content (asked for by the user on 2026-12-10, for every
-    # section: Car status went back to its rows' height on loading a preset). hud.Section.set_width, set_height.
+    # section: Vehicle status went back to its rows' height on loading a preset). hud.Section.set_width, set_height.
     set_width: int = 0
     set_height: int = 0
 
@@ -241,10 +241,10 @@ class Settings:
     # The Watched driver banner stays for as long as the camera follows that driver (asked for by the user on
     # 2026-12-06, for streams without the Standings); off: a few seconds, as the other banners.
     watched_stays: bool = True
-    # Car status in the Cockpit style: its gauges one under another in their panel (asked for by the user
+    # Vehicle status in the Cockpit style: its gauges one under another in their panel (asked for by the user
     # on 2026-12-06); off: side by side.
     gauges_stacked: bool = False
-    # What Car status shows, of STATUS_PARTS, in their order (asked for by the user on 2026-12-09): each one the
+    # What Vehicle status shows, of STATUS_PARTS, in their order (asked for by the user on 2026-12-09): each one the
     # race has; at least one.
     car_status_parts: tuple = ('health', 'tires', 'fuel', 'fuelfinish')
 
@@ -560,11 +560,11 @@ STATUS_PARTS = (
     'tires',
     'fuel',
     'fuelfinish',
-)  # Car status's rows, in its order (race.CAR_STATUS_ORDER)
+)  # Vehicle status's rows, in its order (race.CAR_STATUS_ORDER)
 
 
 def _status_parts(value):
-    """What Car status shows, from the file (Settings.car_status_parts): the known parts listed, in STATUS_PARTS'
+    """What Vehicle status shows, from the file (Settings.car_status_parts): the known parts listed, in STATUS_PARTS'
     order; every one where there is no list or none of them is known."""
     if not isinstance(value, list):
         return STATUS_PARTS

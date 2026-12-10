@@ -59,12 +59,12 @@ again simply starts the installed TurboHUD (a newer download offers **Update**).
    themes, the one picked kept); drag it aside by its background or size it by its corner grip, and it
    opens there and at that size next time. On **Sections**, switch a section on to
    show it, and click its name to see its options beside the list: its group (**Ungroup** **A** to
-   **G** and **Ungroup all** below), centring, tint, text in the middle, what Car status **Shows**, the Clock as **Analogue**, text size, line spacing and **Font** (its own, or
+   **G** and **Ungroup all** below), centring, tint, text in the middle, what Vehicle status **Shows**, the Clock as **Analogue**, text size, line spacing and **Font** (its own, or
    **global**: the **Global font** on the **Look** page changes every such section at once; **Add
    font...** and **Fonts folder...** beside it add your own fonts). Its **Style** gives a section
-   its own HUD style (Classic, Broadcast, Cockpit, Minimal or Broadcast 2), so you can mix them (in Cockpit, Car
-   status, Fuel, Tire wear and Car health are ring gauges; Car status's go one under another with **Car status gauges one under another** in
-   Car status's card; the delta bar is three pills, My laps a card with its sectors, the speed
+   its own HUD style (Classic, Broadcast, Cockpit, Minimal or Broadcast 2), so you can mix them (in Cockpit, Vehicle
+   status, Fuel, Tire wear and Health are ring gauges; Vehicle status's go one under another with **Vehicle status gauges one under another** in
+   Vehicle status's card; the delta bar is three pills, My laps a card with its sectors, the speed
    a gearbox card, the Standings and the yellow flag sit under a head bar with the flag, the banners have their
    title on a coloured box and the lap, delta and clock are cards with a label over each number); **Global style**
    sets every section on global at once, and each global style keeps its own layout (a style not
@@ -125,8 +125,8 @@ Hover over a section's name in the move-mode panel for a short explanation.
 
 **Car**
 - **Fuel** and **Fuel to finish**: fuel left, laps it lasts, and whether it reaches the end.
-- **Tire wear** and **Car health**: where the event has wear and damage.
-- **Car status** (off at first): those four in one box, a row each, only the rows the event has.
+- **Tire wear** and **Health**: where the event has wear and damage.
+- **Vehicle status** (off at first): those four in one box, a row each, only the rows the event has.
 - **Slipstream**: how much you are in someone's slipstream, who is in yours, and the event's
   drafting limits at the start.
 - **Speed and pedals**: speed, throttle and brake, and as options gear and rev lights, and a

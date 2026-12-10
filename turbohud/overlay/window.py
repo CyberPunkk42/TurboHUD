@@ -89,6 +89,7 @@ from turbohud.core.hud import (
     MARGIN,
     PENALTY_LAYOUTS,
     SPACINGS,
+    TIGHT_PAD,
     TILES_LAYOUTS,
     WINNER_BLACK_FROM,
     WINNER_FLAG_FROM,
@@ -119,7 +120,9 @@ from turbohud.core.hud import (
     has_tint,
     help_lines,
     hud_lines,
+    ink_span,
     is_text_section,
+    kept_inside,
     kept_panel_place,
     label_spot,
     laps_box,
@@ -338,7 +341,7 @@ LEVEL_SAMPLE = (0.7, 'ahead')  # a level bar in move mode, to place the section
 # The Theme page's help line.
 THEME_NOTE = "The colours of this window: a main neon colour and an accent. The HUD's own colours are on the Look page."
 PANEL_NAV_WIDTH = 190  # the page list at the window's left
-# Car status's parts and their names on its Shows line (Settings.car_status_parts).
+# Vehicle status's parts and their names on its Shows line (Settings.car_status_parts).
 STATUS_PART_LABELS = (('health', 'Health'), ('tires', 'Tires'), ('fuel', 'Fuel'), ('fuelfinish', 'Finish'))
 # Sections drawn as one gauge in Cockpit, their ring from their own bar (SectionWindow._with_gauge_level).
 GAUGE_LEVELS = ('fuel', 'tires', 'health')
@@ -678,7 +681,7 @@ class SectionWindow(QWidget):
         self.asked_size = None
         self.group = ''  # sections of the same group move together (move mode)
         self.text_centred = False  # its text in the middle of its box (an option)
-        # Car status in the Cockpit style: its gauges one under another (Settings.gauges_stacked)
+        # Vehicle status in the Cockpit style: its gauges one under another (Settings.gauges_stacked)
         self.gauges_stacked = False
         self.moving = False  # dragged by the desktop's own move now (mousePressEvent)
         # Its own tint strength, 0 to 100 (SectionPlace.tint_strength); None: the Look page's, for all.
@@ -1308,7 +1311,7 @@ class SectionWindow(QWidget):
             rows = rows or list(section.samples[0])  # something to place, also before a race
         # A piece drawn as one in a box made taller by hand: in its middle (_piece_height).
         painter.translate(0, (self.height() - self._piece_height()) / 2)
-        if self.legacy:  # TSU's colour for each value's bar (hud.LEGACY_BARS), in Car status
+        if self.legacy:  # TSU's colour for each value's bar (hud.LEGACY_BARS), in Vehicle status
             rows = [
                 replace(row, level=legacy_bar(row.level, row.level[2])) if len(row.level) > 2 else row
                 for row in rows
@@ -1316,7 +1319,7 @@ class SectionWindow(QWidget):
         if section.layout == ANALOGUE_CLOCK:
             self._paint_analogue(painter, rows)
             return
-        if section.layout in GAUGE_LAYOUTS:  # the Cockpit Car status: a panel of gauges
+        if section.layout in GAUGE_LAYOUTS:  # the Cockpit Vehicle status: a panel of gauges
             self._paint_gauges(painter, self._with_gauge_level(rows), section)
             return
         if section.layout in TILES_LAYOUTS and rows:  # a Cockpit card of tiles, a label over each value
@@ -1381,6 +1384,12 @@ class SectionWindow(QWidget):
             )
         left = 0
         down = content_shift(section, self._piece_height(), scale, text_ink)
+        self._spread = None
+        if rows and not drawn_as_one(section) and not section.pedals and section.layout not in BAR_LAYOUTS:
+            # Every row it shows inside its box, whatever its samples were (kept_inside).
+            scale, down = kept_inside(section, rows, scale, down, self._piece_height(), text_ink)
+            if section.layout in TELEMETRY_LAYOUTS:
+                down = self._spread_rows(section, rows, scale, down)
         style = self.style
         if section.background and rows:  # its own colour, also in move mode, to see it
             if section.banner and winner and style.name == CLASSIC and self._paint_winner(painter, inset):
@@ -1442,7 +1451,7 @@ class SectionWindow(QWidget):
         elif section.layout == MINIMAL_LIST and rows:  # no panel: its faint positions only
             self._paint_badges(painter, rows, scale, down)
         elif self.locked and self.backdrop and rows and own_tint:
-            # Car status: to just below its last row where the event has fewer (Section.tint_to_rows).
+            # Vehicle status: to just below its last row where the event has fewer (Section.tint_to_rows).
             self._paint_backdrop(
                 painter, height=tint_height(section, rows, self._piece_height(), scale, text_ink)
             )
@@ -1500,7 +1509,7 @@ class SectionWindow(QWidget):
         for bar in (
             row_bars(self._lines(rows, scale), self.width() - inset, scale) if not section.background else ()
         ):
-            draw_level(painter, bar)  # Car status: a bar under each of its rows
+            draw_level(painter, bar)  # Vehicle status: a bar under each of its rows
         if section.level and rows:
             sample = (
                 SECTORS_SAMPLE
@@ -1572,7 +1581,7 @@ class SectionWindow(QWidget):
         colour instead (Section.background): a box that followed the text changed its size
         with each incident (the yellow flag, reported by the user on 2026-11-11). Either way
         its size is the one given it in move mode, and the text keeps its size in it. height: only that
-        much of it from the top (hud.tint_height: Car status with fewer rows than it has room for)."""
+        much of it from the top (hud.tint_height: Vehicle status with fewer rows than it has room for)."""
         with self._whole_box(painter):
             painter.setPen(Qt.NoPen)
             painter.setBrush(QColor(color) if color else QColor(*tinted(BACKDROP, self.tint_level)))
@@ -1608,16 +1617,85 @@ class SectionWindow(QWidget):
         painter.fillRect(QRectF(0, top, self.width() * share, tall), QColor(level[1]))
         painter.restore()
 
+    def _telemetry_extents(self, rows, lines, scale, down):
+        """[[top, bottom], ...] of each telemetry row as laid out (`lines`, moved `down`): from above its capitals
+        to below its letters, or below its own bar (hud.row_bars)."""
+        margin = round(MARGIN * scale)
+        bar = max(level_space(scale), 2)
+        extents = []
+        for row, line in zip(rows, lines):
+            baseline = line.baseline + down
+            top = baseline - cap_height(line.size) - line.size * 0.3
+            bottom = baseline + line.size * 0.3
+            if row.level:
+                bottom = max(bottom, baseline + margin - margin // 2 + bar + line.size * 0.25)
+            extents.append([top, bottom])
+        return extents
+
+    def _items_start(self, rows, lines, down):
+        """(heading, top): how many heading rows the telemetry rows start with, and where their first item's strip
+        begins: right under the heading's strip (_paint_header: twice its capitals' middle), or at the top."""
+        if self.style.header and has_heading(rows) and len(rows) > 1:
+            return 1, 2 * (lines[0].baseline + down - cap_height(lines[0].size) / 2)
+        return 0, 0.0
+
+    def _telemetry_spans(self, rows, lines, scale, down, height):
+        """[[top, bottom], ...] of each telemetry row's strip: with room added by hand (_spread_rows) the room under
+        the heading in equal strips, else each from halfway to the one before to halfway to the next, the first
+        from the heading's strip (or the top), the last to the panel's foot."""
+        heading, start = self._items_start(rows, lines, down)
+        items = len(rows) - heading
+        if getattr(self, '_spread', None) and items > 0:
+            share = (height - start) / items
+            spans = [[0.0, start]] * heading
+            return spans + [[start + share * k, start + share * (k + 1)] for k in range(items)]
+        spans = self._telemetry_extents(rows, lines, scale, down)
+        spans[heading][0] = start
+        spans[-1][1] = height
+        for index in range(heading + 1, len(spans)):
+            spans[index][0] = spans[index - 1][1] = (spans[index][0] + spans[index - 1][1]) / 2
+        return spans
+
+    def _spread_rows(self, section, rows, scale, down):
+        """Broadcast 2's telemetry sections (styles.TELEMETRY_LAYOUTS) in a box taller than their rows (room added
+        by hand): the room shared out evenly among their items, each item's text and bar in the middle of its
+        taller strip, as a single gauge's one strip fills its box (asked for by the user on 2026-12-10: Vehicle status to
+        grow as Health, Fuel and Tires do, its heading kept as it is at the top). Sets self._spread, which _lines
+        uses; returns `down` for the rows from the top."""
+        shown = replace(section, samples=(tuple(rows),))
+        top, bottom = ink_span(shown, scale, text_ink)
+        pad = max(1, round(TIGHT_PAD * scale))
+        height = self._piece_height()
+        if height - (bottom - top + 2 * pad) <= 1:
+            return down
+        down = round(pad - top)  # its rows from the top, the heading where it always is
+        lines = hud_lines(rows, scale, section.spacing)
+        heading, start = self._items_start(rows, lines, down)
+        items = len(rows) - heading
+        if items <= 0:
+            return down
+        share = (height - start) / items
+        extents = self._telemetry_extents(rows, lines, scale, down)
+        # Each item's text and bar in the middle of its equal strip (_telemetry_spans).
+        moves = [0.0] * heading + [
+            start + share * (k + 0.5) - sum(extents[heading + k]) / 2 for k in range(items)
+        ]
+        self._spread = tuple(moves)
+        return down
+
     def _lines(self, rows, scale):
         """hud_lines of `rows` at `scale` in the section's line spacing, laid out once a frame: the panel, its
         marks, the text and the bars all ask for the same list of rows (asked for by the user on 2026-12-08: the
         Standings took most of the drawing time). Kept for that very list, so new rows are laid out anew."""
         spacing = self.section.spacing
+        spread = getattr(self, '_spread', None)
         kept = getattr(self, '_lines_kept', None)
-        if kept is not None and kept[0] is rows and kept[1:3] == (scale, spacing):
-            return kept[3]
+        if kept is not None and kept[0] is rows and kept[1:4] == (scale, spacing, spread):
+            return kept[4]
         lines = hud_lines(rows, scale, spacing)
-        self._lines_kept = (rows, scale, spacing, lines)
+        if spread and len(spread) == len(lines):  # each item to the middle of its strip (_spread_rows)
+            lines = [replace(line, baseline=round(line.baseline + move)) for line, move in zip(lines, spread)]
+        self._lines_kept = (rows, scale, spacing, spread, lines)
         return lines
 
     def _reserve(self, section, scale):
@@ -1699,8 +1777,8 @@ class SectionWindow(QWidget):
         return max(1.5, self.style.rail * self.theme.scale)
 
     def _with_gauge_level(self, rows):
-        """A single Cockpit gauge's rows (Fuel, Tire wear, Car health): its ring from the section's own bar (its
-        `level`, below the text in the other styles), full in move mode before a race. Car status's rows carry
+        """A single Cockpit gauge's rows (Fuel, Tire wear, Health): its ring from the section's own bar (its
+        `level`, below the text in the other styles), full in move mode before a race. Vehicle status's rows carry
         theirs; Fuel to finish has none (its number big)."""
         name = self.section.name
         if name not in GAUGE_LEVELS:
@@ -1763,7 +1841,7 @@ class SectionWindow(QWidget):
         painter.restore()
 
     def _paint_gauges(self, painter, rows, section):
-        """The Cockpit Car status (hud.gauges_size): one panel with a gauge for each row the event has,
+        """The Cockpit Vehicle status (hud.gauges_size): one panel with a gauge for each row the event has,
         side by side or one under another, from the top left or in the middle with Mid text; sized as the
         sample sizes them, smaller where the box is smaller, a thin line between two gauges."""
         if not rows:
@@ -1990,11 +2068,11 @@ class SectionWindow(QWidget):
         painter.restore()
 
     def _paint_telemetry(self, painter, rows, scale, down, width=None, height=None):
-        """Broadcast 2's Car status and its single gauges (styles.TELEMETRY_LAYOUTS: Health, Fuel, Tires, Fuel to
+        """Broadcast 2's Vehicle status and its single gauges (styles.TELEMETRY_LAYOUTS: Health, Fuel, Tires, Fuel to
         finish, Draft; asked for by the user on 2026-12-10, a TV telemetry look): each item on a slanted strip of its
         own with a rail of the accent down its left edge, a gap between them, its bar on the strip; an item's name
         (styles.tab_row) on a slanted tab of the accent, deepened where white would not read on it (readable_fill).
-        Car status's CAR is the accent strip on top (_paint_header). `height`: the panel's (it may end above the box's)."""
+        Vehicle status's VEHICLE is the accent strip on top (_paint_header). `height`: the panel's (it may end above the box's)."""
         if not rows:
             return
         style = self.style
@@ -2004,21 +2082,7 @@ class SectionWindow(QWidget):
         heading = 1 if style.header and has_heading(rows) and len(rows) > 1 else 0
         margin = round(MARGIN * scale)
         gap = max(2.0, 2 * scale)
-        bar = max(level_space(scale), 2)
-        spans = []
-        for row, line in zip(rows, lines):
-            baseline = line.baseline + down
-            top = baseline - cap_height(line.size) - line.size * 0.3
-            bottom = baseline + line.size * 0.3
-            if row.level:  # its own bar under its text (hud.row_bars)
-                bottom = max(bottom, baseline + margin - margin // 2 + bar + line.size * 0.25)
-            spans.append([top, bottom])
-        if not heading:
-            spans[0][0] = 0.0  # from the panel's top
-        spans[-1][1] = height  # down to the panel's foot: a single gauge's bar under its text too
-        for index in range(1, len(spans)):  # no strip over the next one: they meet halfway
-            if spans[index][0] < spans[index - 1][1]:
-                spans[index][0] = spans[index - 1][1] = (spans[index][0] + spans[index - 1][1]) / 2
+        spans = self._telemetry_spans(rows, lines, scale, down, height)
         panel = QColor(*style.panel)
         rail = QColor(shaded(style.accent))
         tab = QColor(shaded(readable_fill(style.accent)))
@@ -3871,7 +3935,7 @@ class MovePanel(QWidget):
     design_cancel_requested = Signal()
     relearn_requested = Signal()  # forget the current track's map and learn it again
     tint_changed = Signal(str, bool)  # section name, a tint behind its text
-    status_parts_changed = Signal(tuple)  # what Car status shows (Settings.car_status_parts)
+    status_parts_changed = Signal(tuple)  # what Vehicle status shows (Settings.car_status_parts)
 
     analogue_clock_changed = Signal(bool)  # the Clock as a round face (Settings.analogue_clock)
     text_centred_changed = Signal(str, bool)  # section name, its text in the middle of its box
@@ -3931,7 +3995,7 @@ class MovePanel(QWidget):
         self.groups = {}
         self.centres = {}
         self.winner_preview = None  # the race leader banner's 🏁 switch, once its options are made
-        self.status_parts = {}  # Car status's tick boxes: part -> its QCheckBox (_status_parts_line)
+        self.status_parts = {}  # Vehicle status's tick boxes: part -> its QCheckBox (_status_parts_line)
         self.tints = {}
         self.font_sizes = {}
         self.tint_strengths = {}  # section name -> its TintStrength (Global: the Look page's)
@@ -4279,27 +4343,27 @@ class MovePanel(QWidget):
         return page
 
     def _status_parts_line(self):
-        """Car status's Shows line: a tick box for each of its parts (asked for by the user on 2026-12-09), at
+        """Vehicle status's Shows line: a tick box for each of its parts (asked for by the user on 2026-12-09), at
         least one kept ticked."""
         row = QHBoxLayout()
         row.setSpacing(10)
         for part, label in STATUS_PART_LABELS:
             box = readable_tick(QCheckBox(label))
             box.setChecked(True)
-            box.setToolTip(f'Show {label.lower()} in Car status')
+            box.setToolTip(f'Show {label.lower()} in Vehicle status')
             box.toggled.connect(lambda _checked, kept=part: self._status_part_toggled(kept))
             row.addWidget(box)
             self.status_parts[part] = box
         row.addStretch()
         return (
             'Shows',
-            'What Car status shows: health, tires, fuel and fuel to finish, as the race has them',
+            'What Vehicle status shows: health, tires, fuel and fuel to finish, as the race has them',
             row,
         )
 
     def _status_part_toggled(self, part):
         chosen = tuple(name for name, box in self.status_parts.items() if box.isChecked())
-        if not chosen:  # the last one: Car status shows something
+        if not chosen:  # the last one: Vehicle status shows something
             box = self.status_parts[part]
             box.blockSignals(True)
             box.setChecked(True)
@@ -4308,7 +4372,7 @@ class MovePanel(QWidget):
         self.status_parts_changed.emit(chosen)
 
     def set_status_parts(self, parts):
-        """Tick what Car status shows, saying nothing back."""
+        """Tick what Vehicle status shows, saying nothing back."""
         for part, box in self.status_parts.items():
             box.blockSignals(True)
             box.setChecked(part in parts)
