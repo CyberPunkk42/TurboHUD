@@ -1841,10 +1841,11 @@ def _bar_modules(painter, box, top, accent):
         left = column.left - (before / 2 - slit / 2 if index else inset)
         right = column.left + column.width + (after / 2 - slit / 2 if after else inset)
         rect = QRectF(left, upper, right - left, lower - upper)
-        painter.fillPath(
-            angular_path(rect, min(inset, rect.height() / 4)), QColor(*second_panel(current_style()))
-        )
-        painter.fillRect(QRectF(left, upper, rect.width() - inset, MODULE_EDGE), QColor(shaded(accent)))
+        cut = (
+            min(inset, rect.height() / 4) if current_style().cut else 0.0
+        )  # plain where its bar is (plain_shaped)
+        painter.fillPath(angular_path(rect, cut), QColor(*second_panel(current_style())))
+        painter.fillRect(QRectF(left, upper, rect.width() - cut, MODULE_EDGE), QColor(shaded(accent)))
     painter.restore()
 
 

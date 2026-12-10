@@ -2862,3 +2862,27 @@ class BadgeNumberTests(unittest.TestCase):
                 self.assertLessEqual(
                     abs(middle_y - (baseline - cap_height(size) / 2)), 1.5, (style, number, middle_y)
                 )
+
+
+@unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
+class Broadcast2SpeedTests(unittest.TestCase):
+    """Asked for by the user on 2026-12-10: Broadcast 2's Speed and pedals a plain rectangle, no red line at its
+    left, its text upright."""
+
+    setUpClass = classmethod(DrawnStyleTests.setUpClass.__func__)
+    window = DrawnStyleTests.window
+    image = staticmethod(DrawnStyleTests.image)
+
+    def test_plain_and_upright(self):
+        from turbohud.core.hud import RACE_SECTIONS
+
+        window = self.window('speed', hud='broadcast2', size=(600, 90))
+        self.assertEqual((window.style.cut, window.style.rail, window.style.italic), (0.0, 0.0, False))
+        self.assertFalse(window.family.endswith(styles.ITALIC))
+        self.assertTrue(self.window('fuel', hud='broadcast2').style.italic)  # the others as they were
+        window.set_locked(True)
+        window.show_content(list(next(s for s in RACE_SECTIONS if s.name == 'speed').samples[0]))
+        image = self.image(window)
+        self.assertGreater(image.pixelColor(1, 1).alpha(), 100)  # its top left corner there: not cut
+        left = image.pixelColor(2, image.height() // 2)
+        self.assertFalse(left.red() > 180 and left.green() < 60)  # no red line down its left
