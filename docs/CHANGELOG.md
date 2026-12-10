@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: Tried by hand and seen working by the user (`docs/tried-by-hand`), so out of RESUME.md's To try
+  next: the Cockpit head bar on two lines, the wheel changing no value, three-letter names in the Standings and
+  Nearby cars, the X, Y, W, H boxes, options on the section cards, the Tint % slider, Ctrl+S saving the preset, the HUD
+  styles, installing (Windows and the Mac), a pit stop in the Gap, the Standings' narrow view, lap colours and the
+  auto director on the Mac. Docs only.
 - 2026-12-10: Preset 2's Speed section left out (`docs/drop-preset-2-speed`, the user): the report of 2026-12-07
   (Ctrl+Shift+2 did not keep where the Speed section was) is no longer on the backlog or the list to try; not
   looked into.
