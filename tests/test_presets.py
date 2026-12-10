@@ -55,6 +55,17 @@ class FileTests(unittest.TestCase):
         self.assertEqual(read['laptimes'].columns, ('lap', 'best'))
         self.assertIsNone(read['lap'].columns)
 
+    def test_a_preset_file_keeps_vehicle_status_parts(self):
+        places = {
+            'carstatus': place(10, 20, 300, 80, parts=('health', 'tires')),
+            'lap': place(10, 400, 300, 40),
+        }
+        path = Path(tempfile.mkdtemp()) / 'mine.json'
+        presets.save_file(path, places, (1920, 1080), 17)
+        _size, read = presets.load_file(path)
+        self.assertEqual(read['carstatus'].parts, ('health', 'tires'))
+        self.assertIsNone(read['lap'].parts)
+
     def test_nearby_cars_raised_to_the_standings_size_between_its_neighbours(self):
         sections = SECTIONS
         places = {

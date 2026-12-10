@@ -117,6 +117,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 ## To try next (most recent first)
 - **Checkered flags** (`feature/checkered-flags-finished`): at a race's end, each driver who crosses the line gets a checkered
   flag in place of their country's, in the Standings and Nearby cars (any style).
+- **Vehicle status per preset** (`fix/vehicle-status-items-per-preset`): set the Race preset's Vehicle status to Health
+  and Tires and save it; the Spectating preset (saved again with all four) keeps all four; loading each brings its own.
 - **Update while running** (`fix/update-while-running`): with the installed TurboHUD running, start a newer download's
   TurboHUD.exe: Update TurboHUD asks; Quit it and update quits it and shows the install window with Update; No changes
   nothing. The same version started again still switches the running one to move mode.

@@ -11,6 +11,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   the moment they cross the line (`flags.row_flag`, `painter.draw_checkered`: black and white squares, a country
   flag's size, its thin edge). The Flag column off hides it too. The race winner banner stays as it was (6 s).
   Checked: a test, renders in Classic, Cockpit and Broadcast. Not checked in a race.
+- 2026-12-10: Each preset keeps what Vehicle status shows (`fix/vehicle-status-items-per-preset`, reported by the user:
+  Fuel and Fuel to finish taken off for the Race preset went from the Spectating preset too). Its parts were one
+  setting for all; now they are kept with its place (`SectionPlace.parts`), as the Standings' columns, in presets,
+  the settings file and layout files, and a preset brings them back as it loads (`apply_places`). A preset saved
+  before shows every part until saved again. Checked: tests (kept and read back, older presets, the preset in use,
+  layout files). Not checked in the running app.
 - 2026-12-10: A newer download started while TurboHUD runs offers to update it (`fix/update-while-running`, reported
   by the user: the new build's TurboHUD.exe opened move mode instead of the install window). Any plain start while
   TurboHUD ran only switched the running one to move mode, before the install offer was reached. Now a built download

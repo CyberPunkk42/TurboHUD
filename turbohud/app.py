@@ -1424,6 +1424,7 @@ def run(args, folder):
             extra_width=getattr(window, 'extra_width', 0),
             set_width=getattr(window, 'set_width', 0),
             set_height=getattr(window, 'set_height', 0),
+            parts=settings.car_status_parts if window is windows.get('carstatus') else None,
         )
 
     def all_tinted():
@@ -3308,7 +3309,8 @@ def run(args, folder):
 
     def apply_places(places):
         """Put sections as `places` {name: SectionPlace} has them, moved by TurboHUD: their
-        groups stay where they are. The Standings' place brings its columns where it keeps them."""
+        groups stay where they are. The Standings' place brings its columns where it keeps them, Vehicle
+        status's its parts."""
         nonlocal settings
         until = time.monotonic() + 1.0
         for name, place in places.items():
@@ -3319,6 +3321,12 @@ def run(args, folder):
                 for column in LAP_COLUMNS:
                     show_option(f'column_{column}', column in place.columns)
                 log.info('standings columns: %s', ', '.join(place.columns) or 'none')
+            if name == 'carstatus' and place.parts is not None and place.parts != settings.car_status_parts:
+                settings = replace(settings, car_status_parts=place.parts)
+                if panel is not None:
+                    panel.set_status_parts(place.parts)
+                with_status_parts(window)  # its box from the place, below
+                log.info('vehicle status shows: %s', ', '.join(place.parts))
             box = (place.x, place.y, place.width, place.height)
             window.quiet_place(until)  # moved by TurboHUD, not dragged: no place label
             move_window(window, box, settle=True)

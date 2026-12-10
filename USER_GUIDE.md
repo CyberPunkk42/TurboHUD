@@ -639,7 +639,8 @@ under them, in the theme's accent colour, the preset the layout is in now (see *
     leader's).
   - **Shows** (Vehicle status only): tick **Health**, **Tires**, **Fuel** and **Finish** (fuel to finish) to
     choose what Vehicle status shows, of what the race has; its box fits them at once. At least one stays
-    ticked. One choice for all presets.
+    ticked. Each preset keeps its own choice (save the preset after changing it); a preset saved before
+    2026-12-10 shows all four until saved again.
   - **Analogue** (Clock only): the clock as a round face with an hour and a minute hand instead of
     digits, in every style; its box becomes square at once (**Size px** or a corner drag sizes it).
     With **Tint** on, a dark disc behind it.
@@ -729,7 +730,8 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
   during a race), **Delete** deletes it. A line in the accent colour below the presets confirms each for a few
   seconds, such as "✓ Preset 2 named Race" or "✓ Preset 2 Race saved". A preset holds where
   each section sits, its size, whether it shows and its group, which **Standings** columns
-  show (the Standings' card, **Columns**), so each preset can have its own standings, and the
+  show (the Standings' card, **Columns**), so each preset can have its own standings, what
+  **Vehicle status** shows (its **Shows** line), and the
   fonts: the global font and each section's own **Font**, and the styles: the **Global style**
   and each section's own **Style**, so each preset can have its own look (all Broadcast, say, or a
   mix); other colours and options stay as they are. A preset saved before 2026-11-20 keeps no

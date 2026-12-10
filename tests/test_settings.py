@@ -650,6 +650,58 @@ class StandingsColumnsTests(unittest.TestCase):
         every = {'laptimes': s.SectionPlace(10, 20, 400, 300, columns=s.LAP_COLUMNS_AT_FIRST)}
         self.assertEqual(s.current_preset(every, {1: older}, screens), (1, False))
 
+    def test_each_preset_keeps_its_vehicle_status_parts(self):
+        # Asked for by the user on 2026-12-10: Fuel and Fuel to finish taken off in the Race preset went from the
+        # Spectating one too, as the parts were one setting for all.
+        race = s.SectionPlace(10, 20, 300, 80, parts=('health', 'tires'))
+        spectating = s.SectionPlace(10, 20, 300, 80, parts=s.STATUS_PARTS)
+        settings = s.Settings(
+            sections={'carstatus': race},
+            presets={1: {'carstatus': race}, 2: {'carstatus': spectating}},
+        )
+        s.save_settings(self.path, settings)
+        loaded = s.load_settings(self.path)
+        self.assertEqual(loaded.presets[1]['carstatus'].parts, ('health', 'tires'))
+        self.assertEqual(loaded.presets[2]['carstatus'].parts, s.STATUS_PARTS)
+        self.assertEqual(loaded.sections['carstatus'].parts, ('health', 'tires'))
+
+    def test_vehicle_status_parts_from_the_file(self):
+        entry = {'x': 1, 'y': 2, 'width': 300, 'height': 80}
+        self.path.write_text(
+            json.dumps(
+                {
+                    'presets': {
+                        '1': {'carstatus': entry},
+                        '2': {'carstatus': {**entry, 'parts': ['fuel', 'x', 'health']}},
+                        '3': {'carstatus': {**entry, 'parts': ['x']}},
+                    }
+                }
+            )
+        )
+        loaded = s.load_settings(self.path)
+        self.assertIsNone(loaded.presets[1]['carstatus'].parts)  # an older preset
+        self.assertEqual(loaded.presets[2]['carstatus'].parts, ('health', 'fuel'))  # in STATUS_PARTS' order
+        self.assertIsNone(loaded.presets[3]['carstatus'].parts)  # none known: as an older one
+
+    def test_a_preset_kept_without_parts_loads_every_part(self):
+        screens = ((0, 0, 1920, 1080),)
+        older = {'carstatus': s.SectionPlace(10, 20, 300, 80), 'lap': s.SectionPlace(10, 400, 300, 40)}
+        places = s.preset_places(older, older, screens)
+        self.assertEqual(places['carstatus'].parts, s.STATUS_PARTS)  # not those another preset left
+        self.assertIsNone(places['lap'].parts)
+        kept = {'carstatus': s.SectionPlace(10, 20, 300, 80, parts=('tires',))}
+        self.assertEqual(s.preset_places(kept, kept, screens)['carstatus'].parts, ('tires',))
+
+    def test_the_preset_in_use_counts_its_parts(self):
+        screens = ((0, 0, 1920, 1080),)
+        now = {'carstatus': s.SectionPlace(10, 20, 300, 80, parts=('health', 'tires'))}
+        other = {'carstatus': s.SectionPlace(10, 20, 300, 80, parts=s.STATUS_PARTS)}
+        older = {'carstatus': s.SectionPlace(10, 20, 300, 80)}
+        self.assertEqual(s.current_preset(now, {1: now}, screens), (1, False))
+        self.assertIsNone(s.current_preset(now, {1: other}, screens))
+        self.assertIsNone(s.current_preset(now, {1: older}, screens))  # kept without parts: every part
+        self.assertEqual(s.current_preset(other, {1: older}, screens), (1, False))
+
     def test_a_preset_kept_without_columns_loads_every_column(self):
         older = {'laptimes': s.SectionPlace(10, 20, 400, 300), 'lap': s.SectionPlace(10, 400, 300, 40)}
         places = s.preset_places(older, older, ((0, 0, 1920, 1080),))
