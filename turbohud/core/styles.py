@@ -406,6 +406,13 @@ def _at_strength(style, strength):
     )
 
 
+@functools.lru_cache(maxsize=64)
+def plain_shaped(style):
+    """`style` with square corners, no rail and upright text: Broadcast 2's Speed and pedals bar (asked for by
+    the user on 2026-12-10: a plain rectangle, without the red line at its left, not in italic)."""
+    return replace(style, cut=0.0, rail=0.0, italic=False)
+
+
 def section_family(own_family, style):
     """The font a section is drawn in, for painter.using: its own (`own_family`, '' the system's),
     else its style's, else None for the global one."""

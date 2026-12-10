@@ -930,10 +930,10 @@ the colour choices, which are only here.
     name in capitals on a slanted red tab, its value and what follows at the right, and its bar of slanted cells
     under them. **Health**, **Fuel**, **Tires**, **Fuel to finish** and **Draft** on their own look the same: the name
     on its tab (Draft's first row; the drafting cars' lines under it on strips of their own). The **Clock** has LOCAL
-    on its red tab with the time beside it (the analogue face stays a face). Every bar's cells lean, as the panels. **Speed and pedals** is the TV lower
+    on its red tab with the time beside it (the analogue face stays a face). Every bar's cells lean, as the panels (not the rev lights). **Speed and pedals** is the TV lower
     bar with the same parts as Broadcast's (CURRENT, VS BEST on a block in the delta's colour, the gear and speed
     under the rev lights, THR and BRK), each part on a charcoal module of its own with a thin red line along its
-    top. **Penalties** is Broadcast's, slanted, with the orange PENALTY block's end slanted. The **Yellow flag**
+    top; it is a plain rectangle, without the red line at its left, its text upright. **Penalties** is Broadcast's, slanted, with the orange PENALTY block's end slanted. The **Yellow flag**
     stays a plain yellow rectangle, with a dark rail at its left. The other sections sit in the slanted near-black box
     with the red rail, and the **Delta bar** is Broadcast's in that box.
 

@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: Broadcast 2's Speed and pedals a plain rectangle (`fix/broadcast2-speed-plain`, asked for by the
+  user): no slanted ends, no red rail at its left, its text upright, its modules square (`styles.plain_shaped`, used
+  by the window's style for that section). Checked: a test, a render.
 - 2026-12-10: Position numbers in the middle of their badges (`fix/badge-numbers-centred`, reported by the user):
   each number was placed by its advance width and the capitals' height, so Broadcast 2's italic digits sat right of
   the middle and digits off it up or down; now by its own ink (`painter.ink_centred`), in every style's badges.

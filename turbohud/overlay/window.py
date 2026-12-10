@@ -209,6 +209,7 @@ from turbohud.core.styles import (
     layout_of,
     lighter,
     palette_of,
+    plain_shaped,
     readable_fill,
     row_bands,
     second_panel,
@@ -794,7 +795,10 @@ class SectionWindow(QWidget):
     @property
     def style(self):
         """The Style it is drawn in: its own, else the global one (turbohud.core.styles)."""
-        return style_of(self.own_style, self.hud_style, self.tint_level)
+        style = style_of(self.own_style, self.hud_style, self.tint_level)
+        if style.name == BROADCAST2 and self.section.name == 'speed':
+            return plain_shaped(style)  # its lower bar a plain rectangle, upright (styles.plain_shaped)
+        return style
 
     @property
     def laid(self):
