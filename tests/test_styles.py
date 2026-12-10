@@ -1836,6 +1836,25 @@ class CockpitIdeasTests(unittest.TestCase):
         self.assertLess(small.baselines[1], small.sectors[0])
         self.assertLessEqual(small.sectors[0] + small.sectors[1], small.height)
 
+    def test_the_yellow_band_says_where(self):
+        from turbohud.core.hud import Row
+
+        def band(*texts):
+            return styles.yellow_band([Row(text, 'small') for text in texts]).band_label
+
+        # Once, with its sector (asked for by the user on 2026-12-10: not YELLOW FLAG over and over).
+        self.assertEqual(band('YELLOW  -  Sector 2', 'S2  Ada  stopped'), 'YELLOW FLAG  ·  SECTOR 2')
+        self.assertEqual(band('CAR STOPPED AHEAD', 'S3  Ada  stopped'), 'CAR STOPPED AHEAD  ·  SECTOR 3')
+        self.assertEqual(band('YELLOW', 'Ada  stopped'), 'YELLOW FLAG')  # sectors not known
+        self.assertEqual(styles.yellow_band([]), styles.YELLOW_BAND)
+        contents = {
+            'lap': [Row('Lap 2/5', 'title')],
+            'laptimes': [Row(' 1. Ada', 'small')],
+            'yellowflag': [Row('YELLOW  -  Sector 1', 'title'), Row('S1  Ada  spun', 'small')],
+        }
+        foot = styles.list_with_lap(contents, styles.COCKPIT_LIST)[-1]
+        self.assertEqual((foot.band_label, foot.band), ('YELLOW FLAG  ·  SECTOR 1', styles.YELLOW_BAND.band))
+
     def test_the_standings_head_bar_and_yellow_band(self):
         from turbohud.core.hud import Row
 
@@ -1851,7 +1870,7 @@ class CockpitIdeasTests(unittest.TestCase):
             {**contents, 'yellowflag': [Row('YELLOW', 'title')]}, styles.COCKPIT_LIST
         )
         self.assertEqual(yellow[0].band_label, 'YELLOW FLAG')
-        self.assertEqual(yellow[-1], styles.YELLOW_BAND)  # the band at the foot
+        self.assertEqual(yellow[-1], styles.YELLOW_BAND)  # the band at the foot, no sector known
         over = styles.cockpit_head(Row('Finished - 15 laps', 'title'), 'RACE')
         self.assertEqual(over.band_label, 'FINISH')
         # On the grid no flag's box (the user, 2026-12-09: GREEN FLAG once the lights are out), no band at the foot.

@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: The Cockpit Standings' yellow band says the sector (`fix/standings-yellow-flag-sector`, asked for by the
+  user: it read YELLOW FLAG YELLOW FLAG). It now reads once, in the middle, YELLOW FLAG · SECTOR 2 from the Yellow flag
+  section's heading, or a hazard's words (CAR STOPPED AHEAD) with its car's sector; YELLOW FLAG alone where sectors are
+  not known (`styles.yellow_band`); smaller in a Standings too narrow for it. Checked: a test, renders of both.
 - 2026-12-10: The replay search on the Mac lighter (`fix/replay-search-lighter-macos`, asked for by the user after a
   tester's TSU in CrossOver crashed or hung about 2 s after the HUD was locked, while a replay search ran; the search
   is not shown to be the cause). While TSU's log says no event runs, a replay is looked for on a timer, and each search

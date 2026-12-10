@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **The yellow band says where** (`fix/standings-yellow-flag-sector`): Cockpit Standings under a yellow flag: the band at
+  the foot reads YELLOW FLAG · SECTOR n once (or CAR STOPPED AHEAD · SECTOR n).
 - **Mac: TSU crashed after the HUD was locked** (a tester, 2026-12-10, CrossOver): the replay search made gentler
   (`fix/replay-search-lighter-macos`, needs the reader rebuilt). Not shown to be the cause: get TSU's
   `Player.log` / `Player-prev.log` (bottle, `AppData/LocalLow/Turbo Sliders/Unlimited`) from right after a crash,
