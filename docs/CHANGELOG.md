@@ -6,6 +6,17 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: The HUD styles' colours (`feature/style-palettes`, asked for by the user: ready-made palettes, neon ones
+  like the window's themes but professional, one's own colours, kept with presets). Look page > STYLE COLOURS:
+  Colours of (Broadcast, Cockpit, Minimal, Broadcasting Style 2), Palette (As made, six motorsport, twelve neon: each
+  an accent and a near-black panel of its hue), Accent and Panel swatches, Reset. `Settings.style_colours`,
+  `styles.set_style_colours`, applied in `style_of` (`coloured`: accent, panel with its own alpha, Cockpit's edge);
+  white text on an accent block deepened where it would not read (`readable_fill`, contrast 3; neon yellow and lime
+  to chosen golds and lime, `BRIGHT_BLOCKS`), thin lines kept neon; Style 2's own row, modules, column headings and
+  flag rail from the chosen colours (`second_panel`). Saved in each preset (`preset_colours`, loaded with it, also at
+  the start), layout files and designs (`style_colours`, `presets.file_colours`). Not in Undo. Checked: tests (the
+  palettes, contrast on every block, the override, files, presets, layout files, the Look page), rendered four neon
+  palettes on Style 2. Not tried in the app by hand.
 - 2026-12-10: A size set by hand is kept (`fix/kept-hand-size`, reported by the user: Car status went back to its
   rows' height on loading a preset; the user: keep fitting by itself, but a height or width the player sets is used,
   for every section). The preset held 229 px, Car status's height with its four sample rows and no room added; the

@@ -1233,6 +1233,31 @@ class MovePanelPresetTests(unittest.TestCase):
         self.addCleanup(panel.close)
         return panel
 
+    def test_the_style_colours_on_the_look_page(self):
+        # Asked for by the user on 2026-12-10: a palette or swatches for each HUD style's colours.
+        panel = self.panel()
+        asked = []
+        panel.style_colour_changed.connect(lambda *args: asked.append(args))
+        panel.set_global_style('broadcast2')
+        self.assertEqual(panel.colours_of.currentData(), 'broadcast2')  # the global style's colours at first
+        self.assertEqual(panel.palette_choice.currentData(), 'as_made')
+        self.assertFalse(panel.reset_style_colours.isEnabled())
+        panel.palette_choice.setCurrentIndex(panel.palette_choice.findData('ice'))
+        self.assertEqual(asked[-1], ('broadcast2', '#00d8ff', '#05121a'))
+        self.assertTrue(panel.reset_style_colours.isEnabled())
+        _label, panels = panel.colour_swatches['panel']
+        panels[-1].click()  # black: one's own mix
+        self.assertEqual(asked[-1], ('broadcast2', '#00d8ff', '#000000'))
+        self.assertEqual(panel.palette_choice.currentData(), '')  # "Your own mix"
+        panel.reset_style_colours.click()
+        self.assertEqual(asked[-1], ('broadcast2', '', ''))
+        panel.colours_of.setCurrentIndex(panel.colours_of.findData('minimal'))
+        label, panels = panel.colour_swatches['panel']
+        self.assertFalse(label.isEnabled())  # Minimal has no panel
+        panel.set_style_colours({'minimal': ('#39ff6a', '')})
+        self.assertEqual(panel.palette_choice.currentData(), 'toxic')
+        self.assertEqual(len(asked), 3)  # shown, not said back
+
     def test_ungroup_all_only_with_a_group_and_it_asks_for_it(self):
         # Asked for by the user on 2026-11-20.
         panel = self.panel()

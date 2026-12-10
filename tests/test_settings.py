@@ -919,3 +919,34 @@ class SteeringSettingTests(unittest.TestCase):
         self.assertTrue(s.load_settings(path).steering)
         path.write_text('{}', encoding='utf-8')
         self.assertFalse(s.load_settings(path).steering)
+
+
+class StyleColoursSavedTests(unittest.TestCase):
+    """The HUD styles' colours (asked for by the user on 2026-12-10) kept in the settings, each preset and layout files."""
+
+    def setUp(self):
+        self.folder = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__('shutil').rmtree(self.folder, ignore_errors=True))
+
+    def test_in_the_settings_and_each_preset(self):
+        path = self.folder / 'settings.json'
+        colours = {'broadcast2': ('#00d8ff', '#05121a'), 'minimal': ('#39ff6a', '')}
+        s.save_settings(path, s.Settings(style_colours=colours, preset_colours={1: colours, 2: {}}))
+        loaded = s.load_settings(path)
+        self.assertEqual(loaded.style_colours, colours)
+        self.assertEqual(loaded.preset_colours, {1: colours, 2: {}})  # 2 kept as made, not left out
+        s.save_settings(path, s.Settings())
+        self.assertEqual(s.load_settings(path).style_colours, {})
+        self.assertEqual(s.load_settings(path).preset_colours, {})  # a preset with none leaves the colours
+
+    def test_in_a_layout_file(self):
+        from turbohud.core import presets
+
+        layout = self.folder / 'layout.json'
+        places = {'players': s.SectionPlace(0, 0, 500, 195)}
+        presets.save_file(layout, places, (1920, 1080), 16, '', {'cockpit': ('#ff3ea5', '#14070f')})
+        self.assertEqual(presets.file_colours(layout), {'cockpit': ('#ff3ea5', '#14070f')})
+        self.assertIsNotNone(presets.load_file(layout))  # still a layout
+        presets.save_file(layout, places, (1920, 1080), 16)
+        self.assertIsNone(presets.file_colours(layout))  # none kept: loading it leaves the colours
+        self.assertIsNone(presets.file_colours(self.folder / 'missing.json'))

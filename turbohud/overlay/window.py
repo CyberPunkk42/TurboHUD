@@ -168,6 +168,7 @@ from turbohud.core.race import (
 )
 from turbohud.core.settings import GROUPS
 from turbohud.core.styles import (
+    ACCENT_SWATCHES,
     BADGE_ROOM,
     BROADCAST2,
     BROADCAST2_BANNER,
@@ -176,13 +177,16 @@ from turbohud.core.styles import (
     BROADCAST2_LIST,
     BROADCAST_FASTEST,
     BROADCAST_LEADER,
-    CHARCOAL,
     CLASSIC,
     COCKPIT_LAPS,
     COCKPIT_RING,
+    COLOURED_STYLES,
     HEAD_MORE,
     MINIMAL_LIST,
     MINIMAL_SPEED,
+    PALETTE_KEYS,
+    PALETTES,
+    PANEL_SWATCHES,
     SHADOW_OUTLINE,
     STYLE_TIPS,
     STYLES,
@@ -193,7 +197,10 @@ from turbohud.core.styles import (
     laid_out,
     laid_out_rows,
     layout_of,
+    palette_of,
+    readable_fill,
     row_bands,
+    second_panel,
     section_family,
     style_of,
     tinted,
@@ -240,7 +247,7 @@ from turbohud.hud.painter import (
     using,
 )
 from turbohud.overlay.layouts_window import LayoutsWindow
-from turbohud.overlay.settings_window import readable_tick
+from turbohud.overlay.settings_window import Swatch, readable_tick
 
 TINT = (23, 56, 97, 153)  # move mode's background: red, green, blue, opacity (0-255)
 # Move mode's place label (SectionWindow.show_place): shown this long after the last move, this
@@ -271,20 +278,15 @@ def _arrow_ages(rows, now):
 BLUE_FRAME_EDGE = 3  # the blue frame's top and bottom on the yellow box, in pixels at scale 1
 BACKDROP = (0, 0, 0, 40)  # the light tint behind a section's text (option), RGBA
 OWN_ROW = (255, 210, 63, 42)  # the Broadcast list's own row: the accent's yellow, faint
-# Broadcasting Style 2 (2026-12-10): the Standings' own row in its red, restrained; the thin line along a banner's foot,
-# in pixels; the yellow flag's rail at its left, dark rather than red.
-OWN_ROW2 = (225, 6, 32, 64)
-OWN_ROW2_STRIP = (200, 6, 28, 225)  # the player's own strip in its Standings: the concept's red leader row
-BADGE2_FILL = (
-    255,
-    255,
-    255,
-    240,
-)  # its Standings' position badges and the leader's P1: white, dark text (BADGE_INK)
-FASTEST_SLAB = (46, 16, 82, 235)  # its fastest lap banner's slab: a deep purple, the purple time reads on it
-
+# Broadcasting Style 2 (2026-12-10), in the colours chosen for it (styles.set_style_colours): the player's own row lit
+# in its accent, restrained, and its own strip in the Standings in the accent (readable_fill), the concept's red row;
+# white position badges and P1 with dark text (BADGE_INK); the fastest lap's slab a deep purple, the purple time reads
+# on it; the thin line along a banner's foot, in pixels. The yellow flag's rail is the panel's colour.
+OWN_ROW2_ALPHA = 64
+OWN_ROW2_STRIP = 225
+BADGE2_FILL = (255, 255, 255, 240)
+FASTEST_SLAB = (46, 16, 82, 235)
 BANNER2_EDGE = 2.0
-FLAG_RAIL = '#090d16'
 
 BADGE_PLAIN = (
     240,
@@ -1569,7 +1571,7 @@ class SectionWindow(QWidget):
                 painter.drawPath(outline)
                 painter.save()
                 painter.setClipPath(outline)
-                painter.fillPath(rail_path(box, self._cut(), self._rail()), QColor(FLAG_RAIL))
+                painter.fillPath(rail_path(box, self._cut(), self._rail()), QColor(*self.style.panel[:3]))
                 painter.restore()
             else:
                 painter.drawRoundedRect(box, 6, 6)
@@ -1669,10 +1671,10 @@ class SectionWindow(QWidget):
         if style.cut:
             painter.fillPath(
                 slanted_path(0, 0, width, strip, min(strip * 0.6, self._cut() * 2)),
-                QColor(shaded(style.accent)),
+                QColor(shaded(readable_fill(style.accent))),
             )
         else:
-            painter.fillRect(QRectF(0, 0, width, strip), QColor(shaded(style.accent)))
+            painter.fillRect(QRectF(0, 0, width, strip), QColor(shaded(readable_fill(style.accent))))
         painter.restore()
 
     def _cut(self):
@@ -1888,7 +1890,10 @@ class SectionWindow(QWidget):
         bands = row_bands(lines, cap_height)
         strip = max(3.0, 4 * scale)
         width = width or self.width()
-        own_row = OWN_ROW2 if self.style.name == BROADCAST2 else OWN_ROW
+        if self.style.name == BROADCAST2:
+            own_row = (*QColor(shaded(self.style.accent)).getRgb()[:3], OWN_ROW2_ALPHA)
+        else:
+            own_row = OWN_ROW
         painter.save()
         painter.setPen(Qt.NoPen)
         for index, (row, (top, bottom)) in enumerate(zip(rows, bands)):
@@ -1927,9 +1932,10 @@ class SectionWindow(QWidget):
             box = QRectF(0, top + down + gap / 2, width, bottom - top - gap)
             slant = min(box.height() * 0.3, left * 0.8)
             if row.own:
-                colour = QColor(*OWN_ROW2_STRIP)
+                colour = QColor(shaded(readable_fill(self.style.accent)))
+                colour.setAlpha(OWN_ROW2_STRIP)
             elif not row.badge and index == heading and heading:
-                colour = QColor(*CHARCOAL)  # the column headings under the lap row
+                colour = QColor(*second_panel(self.style))  # the column headings under the lap row: charcoal
             else:
                 colour = panel
             painter.fillPath(angular_path(box, slant), colour)
@@ -2163,7 +2169,9 @@ class SectionWindow(QWidget):
         slab.addRoundedRect(QRectF(0, 0, end, self._piece_height()), style.radius, style.radius)
         painter.save()
         painter.setClipPath(slab)  # the block's left corners as round as the slab's, as in the concept
-        painter.fillRect(QRectF(0, 0, box.block, self._piece_height()), QColor(shaded(style.accent)))
+        painter.fillRect(
+            QRectF(0, 0, box.block, self._piece_height()), QColor(shaded(readable_fill(style.accent)))
+        )
         painter.restore()
         if winner:
             self._paint_checkers(painter, inset)
@@ -2280,7 +2288,8 @@ class SectionWindow(QWidget):
             )
             painter.setClipPath(card)
             colour = COCKPIT_BANNER_BOXES.get(self.section.name, style.accent)
-            painter.fillRect(QRectF(0, 0, right, self._piece_height()), QColor(shaded(colour)))
+            painter.fillRect(QRectF(0, 0, right, self._piece_height()), QColor(shaded(readable_fill(colour))))
+
         painter.restore()
 
     def _paint_leader2(self, painter, rows, winner, inset):
@@ -2302,7 +2311,8 @@ class SectionWindow(QWidget):
         right = (
             (end - inset) if winner else slab_end - slant
         )  # the texts in the middle of the room up to here
-        red = QColor(shaded(style.accent))
+        red = QColor(shaded(style.accent))  # the thin line and the slashes: the accent as chosen, neon or not
+        tab = QColor(shaded(readable_fill(style.accent)))  # the title's tab: white reads on it
         painter.setPen(Qt.NoPen)
         painter.setRenderHint(QPainter.Antialiasing)
         painter.fillPath(slab, QColor(*style.panel[:3], 235))
@@ -2316,7 +2326,7 @@ class SectionWindow(QWidget):
             wide = text_width(title.upper(), box.title_size) + 4 * slant
             middle = box.block + (right - box.block) / 2
             painter.fillPath(
-                slanted_path(middle - wide / 2, 0, middle + wide / 2, bottom, slant / 2, slant / 2), red
+                slanted_path(middle - wide / 2, 0, middle + wide / 2, bottom, slant / 2, slant / 2), tab
             )
         painter.fillPath(slanted_path(0, 0, box.block + slant / 2, height, slant), QColor(*BADGE2_FILL))
         painter.fillRect(QRectF(0, height - BANNER2_EDGE, slab_end, BANNER2_EDGE), red)
@@ -2363,7 +2373,8 @@ class SectionWindow(QWidget):
         if title:
             gap = text_advance(TITLE_GAP, size)
             right = min(end, sizes.margin + text_advance(title, size) + gap * 0.05)
-            painter.fillPath(slanted_path(0, 0, right + slant / 2, height, slant), colour)
+            block = colour if fastest else QColor(shaded(readable_fill(style.accent)))  # white reads on it
+            painter.fillPath(slanted_path(0, 0, right + slant / 2, height, slant), block)
             self._paint_slashes(painter, right + gap * 0.08, height, slant, colour, max(2.0, gap * 0.09))
 
         painter.fillRect(QRectF(0, height - BANNER2_EDGE, end, BANNER2_EDGE), colour)
@@ -3504,6 +3515,11 @@ def take_on_theme(root):
             widget.setProperty('menu_role', role)
 
 
+def _rgb_of(colour):
+    """(r, g, b) of '#rrggbb'."""
+    return tuple(int(colour[i : i + 2], 16) for i in (1, 3, 5))
+
+
 def theme_dots(main, accent, size=18):
     """A theme's two colours as overlapping dots, for its button."""
     pixmap = QPixmap(round(size * 1.7), size)
@@ -3737,6 +3753,9 @@ class MovePanel(QWidget):
     # the global one; and the global style.
     style_changed = Signal(str, object)
     global_style_changed = Signal(str)
+    # A HUD style's colours picked on the Look page (asked for by the user on 2026-12-10): the style's name, its
+    # accent and its panel colour ('#rrggbb', '' the style's own).
+    style_colour_changed = Signal(str, str, str)
     all_global_style_requested = Signal()  # every section in the global style
     menu_theme_changed = Signal(str)  # the window's colour theme (core.menu_themes), picked on its Theme page
     size_kept = Signal(int, int)  # the size its corner grip was dragged to, once the drag has settled
@@ -4462,6 +4481,7 @@ class MovePanel(QWidget):
         looks.addWidget(self.all_global_style)
         looks.addStretch()
         self.look_column.addLayout(looks)
+        self._style_colours_block()
         self.look_column.addWidget(self._heading('TEXT'))
         every = QHBoxLayout()
         every.addWidget(QLabel('Global text size (px):'))
@@ -4863,8 +4883,128 @@ class MovePanel(QWidget):
         _show_data(self.styles.get(name), style or '')
 
     def set_global_style(self, style):
-        """Show the global HUD style, saying nothing back."""
+        """Show the global HUD style, saying nothing back; the style colours show that style's where it has them."""
         _show_data(self.global_style, style)
+        if style in COLOURED_STYLES:
+            _show_data(self.colours_of, style)
+            self._show_style_colours()
+
+    # The HUD styles' colours (asked for by the user on 2026-12-10): for the style picked in "Colours of" (the global
+    # one at first), a ready-made palette or one's own mix of an accent and a panel colour from the swatches.
+
+    def _style_colours_block(self):
+        self.style_colours = {}  # style name -> (accent, panel), as the app has them (set_style_colours)
+        self.look_column.addWidget(self._heading('STYLE COLOURS'))
+        row = QHBoxLayout()
+        row.addWidget(QLabel('Colours of:'))
+        self.colours_of = QComboBox()
+        for name in COLOURED_STYLES:
+            self.colours_of.addItem(STYLES[name].label, name)
+        self.colours_of.setToolTip(
+            'The HUD style whose colours you choose here; every section in that style is drawn in them'
+        )
+        self.colours_of.currentIndexChanged.connect(lambda _index: self._show_style_colours())
+        row.addWidget(self.colours_of)
+        row.addWidget(QLabel('Palette:'))
+        self.palette_choice = QComboBox()
+        self.palette_choice.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+        self.palette_choice.setToolTip(
+            'Ready-made colours for this style: motorsport ones, then neon ones as the window\'s themes. The'
+            " fastest lap's purple, gaining green, losing red and the flags stay in every palette"
+        )
+        self.palette_choice.currentIndexChanged.connect(self._palette_picked)
+        row.addWidget(self.palette_choice)
+        self.reset_style_colours = QPushButton('Reset')
+        self.reset_style_colours.setToolTip("This style's own colours again (As made)")
+        self.reset_style_colours.clicked.connect(lambda: self._pick_style_colours('', ''))
+        row.addWidget(self.reset_style_colours)
+        row.addStretch()
+        self.look_column.addLayout(row)
+        self.colour_swatches = {}
+        for part, label, swatch_colours, tip in (
+            ('accent', 'Accent:', ACCENT_SWATCHES, "The style's strips, blocks, rails and lines"),
+            ('panel', 'Panel:', PANEL_SWATCHES, 'The dark panel behind the sections'),
+        ):
+            line = QHBoxLayout()
+            name = QLabel(label)
+            name.setToolTip(tip)
+            line.addWidget(name)
+            buttons = []
+            for colour in swatch_colours:
+                button = Swatch(colour)
+                button.clicked.connect(
+                    lambda _checked=False, part=part, colour=colour: self._swatch_picked(part, colour)
+                )
+                line.addWidget(button)
+                buttons.append(button)
+            line.addStretch()
+            self.look_column.addLayout(line)
+            self.colour_swatches[part] = (name, buttons)
+        self._show_style_colours()
+
+    def set_style_colours(self, colours):
+        """Show the styles' colours `colours` ({style: (accent, panel)}), saying nothing back."""
+        self.style_colours = dict(colours)
+        self._show_style_colours()
+
+    def _colours_style(self):
+        return self.colours_of.currentData() or COLOURED_STYLES[0]
+
+    def _show_style_colours(self):
+        """The palette list, the swatches' rings and the panel row as the style picked has them."""
+        style = self._colours_style()
+        own = STYLES[style]
+        accent, panel = self.style_colours.get(style, ('', ''))
+        chosen = palette_of(style, self.style_colours)
+        self.palette_choice.blockSignals(True)
+        self.palette_choice.clear()
+        parted = False
+        for palette in PALETTES:
+            if palette.neon and not parted:  # the neon ones after a line
+                self.palette_choice.insertSeparator(self.palette_choice.count())
+                parted = True
+            shown_accent = palette.accent or own.accent
+            shown_panel = palette.panel or (
+                '#{:02x}{:02x}{:02x}'.format(*own.panel[:3]) if own.panel else '#000000'
+            )
+            if style == 'minimal':
+                shown_panel = '#000000'
+            icon = theme_dots(_rgb_of(shown_panel), _rgb_of(shown_accent))
+            self.palette_choice.addItem(QIcon(icon), palette.label, palette.key)
+        if not chosen:
+            self.palette_choice.addItem('Your own mix', '')
+        self.palette_choice.setCurrentIndex(max(self.palette_choice.findData(chosen), 0))
+        self.palette_choice.blockSignals(False)
+        for part, (label, buttons) in self.colour_swatches.items():
+            current = accent if part == 'accent' else panel
+            usable = part == 'accent' or bool(own.panel)  # Minimal has no panel
+            label.setEnabled(usable)
+            for button in buttons:
+                button.setEnabled(usable)
+                button.chosen = usable and button.color == current
+                button.update()
+        self.reset_style_colours.setEnabled(bool(accent or panel))
+
+    def _palette_picked(self, index):
+        palette = PALETTE_KEYS.get(self.palette_choice.itemData(index))
+        if palette is not None:
+            self._pick_style_colours(palette.accent, palette.panel)
+
+    def _swatch_picked(self, part, colour):
+        accent, panel = self.style_colours.get(self._colours_style(), ('', ''))
+        if part == 'accent':
+            accent = colour
+        else:
+            panel = colour
+        self._pick_style_colours(accent, panel)
+
+    def _pick_style_colours(self, accent, panel):
+        style = self._colours_style()
+        if style == 'minimal':
+            panel = ''
+        self.style_colours = {**self.style_colours, style: (accent, panel)}
+        self._show_style_colours()
+        self.style_colour_changed.emit(style, accent, panel)
 
     def set_global_family(self, family):
         """Show the global font, saying nothing back."""

@@ -2442,3 +2442,102 @@ class DrawnBroadcastStyle2Tests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class StyleColourTests(unittest.TestCase):
+    """The HUD styles' colours (asked for by the user on 2026-12-10): an accent and a panel colour for each style, from
+    ready-made palettes (motorsport and neon ones) or one's own mix, kept in the settings, presets and layout files."""
+
+    def tearDown(self):
+        styles.set_style_colours({})
+
+    def test_the_palettes(self):
+        self.assertEqual(styles.PALETTES[0].key, styles.AS_MADE)
+        self.assertEqual((styles.PALETTES[0].accent, styles.PALETTES[0].panel), ('', ''))
+        self.assertEqual(len(styles.PALETTE_KEYS), len(styles.PALETTES))  # keys unique
+        self.assertGreaterEqual(
+            sum(palette.neon for palette in styles.PALETTES), 10
+        )  # the neon ones, as the themes
+        for palette in styles.PALETTES[1:]:
+            self.assertEqual(styles.hex_colour(palette.accent), palette.accent, palette.key)
+            self.assertEqual(styles.hex_colour(palette.panel), palette.panel, palette.key)
+            self.assertLess(styles._luminance(palette.panel), 0.02, palette.key)  # panels stay near-black
+
+    def test_white_text_reads_on_every_block(self):
+        for colour in (*styles.ACCENT_SWATCHES, '#ffffff', '#00ff00'):
+            block = styles.readable_fill(colour)
+            self.assertGreaterEqual(1.05 / (styles._luminance(block) + 0.05), styles.WHITE_CONTRAST, colour)
+        self.assertEqual(styles.readable_fill('#e10600'), '#e10600')  # a red as it is
+        self.assertEqual(styles.readable_fill('#fcee0a'), '#b88a00')  # neon yellow's block gold, not olive
+
+    def test_a_style_in_its_colours(self):
+        styles.set_style_colours({'broadcast2': ('#00d8ff', '#05121a'), 'minimal': ('#39ff6a', '')})
+        style = styles.style_of('broadcast2')
+        self.assertEqual(style.accent, '#00d8ff')
+        self.assertEqual(style.panel[:3], (5, 18, 26))
+        self.assertEqual(style.panel[3], styles.STYLES['broadcast2'].panel[3])  # its own alpha, for the tint
+        self.assertEqual(styles.style_of(None, 'minimal').accent, '#39ff6a')
+        self.assertEqual(styles.style_of('broadcast'), styles.style_of('broadcast'))  # untouched: as made
+        self.assertEqual(styles.style_of('broadcast').accent, '#e10600')
+        self.assertNotEqual(styles.second_panel(style), styles.CHARCOAL)  # the modules from the chosen panel
+        styles.set_style_colours({'cockpit': ('#ff3ea5', '')})
+        self.assertEqual(styles.style_of('cockpit').edge[:3], (255, 62, 165))  # Cockpit's edge glows in it
+        styles.set_style_colours({})
+        self.assertEqual(styles.style_of('broadcast2').accent, '#e10620')
+        self.assertEqual(styles.second_panel(styles.style_of('broadcast2')), styles.CHARCOAL)
+
+    def test_from_and_to_a_file(self):
+        data = {
+            'broadcast2': {'accent': '#00D8FF', 'panel': '#05121a'},
+            'minimal': {'accent': '#39ff6a', 'panel': '#05121a'},  # no panel to colour
+            'classic': {'accent': '#ff0000'},  # Classic's colours are Text, Highlight, Outline
+            'cockpit': {'accent': 'red', 'panel': 5},
+            'nonsense': {'accent': '#ff0000'},
+        }
+        colours = styles.style_colours_value(data)
+        self.assertEqual(colours, {'broadcast2': ('#00d8ff', '#05121a'), 'minimal': ('#39ff6a', '')})
+        self.assertEqual(styles.style_colours_value(styles.style_colours_data(colours)), colours)
+        self.assertEqual(styles.style_colours_value('broken'), {})
+
+    def test_which_palette(self):
+        self.assertEqual(styles.palette_of('broadcast', {}), styles.AS_MADE)
+        self.assertEqual(styles.palette_of('broadcast', {'broadcast': ('#00d8ff', '#05121a')}), 'ice')
+        self.assertEqual(
+            styles.palette_of('broadcast', {'broadcast': ('#00d8ff', '#000000')}), ''
+        )  # one's own mix
+        self.assertEqual(
+            styles.palette_of('minimal', {'minimal': ('#00d8ff', '')}), 'ice'
+        )  # its accent alone
+
+
+class DrawnStyleColourTests(unittest.TestCase):
+    """The colours chosen drawn: Broadcasting Style 2's rail and heading strip in the accent."""
+
+    setUpClass = classmethod(DrawnStyleTests.setUpClass.__func__)
+    window = DrawnStyleTests.window
+    image = staticmethod(DrawnStyleTests.image)
+
+    def tearDown(self):
+        styles.set_style_colours({})
+
+    def drawn(self, name):
+        from turbohud.core.hud import RACE_SECTIONS
+
+        window = self.window(name, hud='broadcast2', size=(300, 230))
+        window.set_locked(True)
+        section = next(s for s in RACE_SECTIONS if s.name == name)
+        window.show_content(list(section.samples[0]))
+        return self.image(window)
+
+    def test_the_rail_and_the_strip_in_the_accent(self):
+        styles.set_style_colours({'broadcast2': ('#00d8ff', '#05121a')})
+        image = self.drawn('carstatus')
+        middle = image.height() // 2
+        rail = image.pixelColor(4, middle)
+        self.assertEqual((rail.red(), rail.green(), rail.blue()), (0, 216, 255))  # the rail neon
+        strip = image.pixelColor(image.width() // 2, 3)
+        self.assertEqual(
+            (strip.red(), strip.green(), strip.blue()), (0, 155, 183)
+        )  # the strip deepened for white
+        panel = image.pixelColor(image.width() // 2, middle + 4)
+        self.assertLess(panel.red(), 20)

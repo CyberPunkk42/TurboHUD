@@ -155,10 +155,200 @@ def style_value(value):
 
 
 def style_of(own, hud_style=CLASSIC, strength=None):
-    """The Style a section is drawn in: its own (`own`, a name or None), else the global one; its panel at
-    the section's own tint strength (`strength`), else the one chosen for all (set_tint_strength)."""
+    """The Style a section is drawn in: its own (`own`, a name or None), else the global one, in the colours chosen
+    for it (set_style_colours); its panel at the section's own tint strength (`strength`), else the one chosen for
+    all (set_tint_strength)."""
     strength = _tint[0] if strength is None else tint_value(strength)
-    return _at_strength(STYLES.get(own) or STYLES.get(hud_style) or STYLES[CLASSIC], strength)
+    style = STYLES.get(own) or STYLES.get(hud_style) or STYLES[CLASSIC]
+    return _at_strength(coloured(style, *_colours[0].get(style.name, ('', ''))), strength)
+
+
+# The styles' colours (asked for by the user on 2026-12-10: more of a say in each style's colours, ready-made palettes
+# with neon colours like the window's themes, but looking professional): an accent and a panel colour for each style
+# with them, '' for the style's own. The meaning colours (the fastest lap's purple, gaining green, losing red, the
+# flags) stay in every palette.
+COLOURED_STYLES = (
+    'broadcast',
+    'cockpit',
+    'minimal',
+    BROADCAST2,
+)  # Classic's colours: Text, Highlight, Outline
+
+
+@dataclass(frozen=True)
+class Palette:
+    key: str
+    label: str
+    accent: str  # '#rrggbb', '' the style's own
+    panel: str  # '#rrggbb', '' the style's own
+    neon: bool = False  # in the neon part of the list
+
+
+AS_MADE = 'as_made'
+PALETTES = (
+    Palette(AS_MADE, 'As made', '', ''),
+    # Motorsport colours, deep and calm.
+    Palette('scarlet', 'Scarlet', '#e10620', '#0b0e16'),
+    Palette('racing_blue', 'Racing blue', '#1e6bff', '#080e1d'),
+    Palette('racing_green', 'Racing green', '#12a150', '#08130e'),
+    Palette('papaya', 'Papaya', '#ff7a1a', '#120d09'),
+    Palette('champagne', 'Champagne', '#d4af5a', '#100e0a'),
+    Palette('graphite', 'Graphite', '#9aa4b2', '#0c0e12'),
+    # Neon, as the window's themes (core.menu_themes): the neon colour on a near-black panel of its own hue, so it
+    # glows without looking loud; blocks that carry white text are deepened (readable_fill).
+    Palette('ice', 'Ice', '#00d8ff', '#05121a', True),
+    Palette('deep', 'Deep blue', '#3d8bff', '#060b1c', True),
+    Palette('ultraviolet', 'Ultraviolet', '#8b5cff', '#0a0718', True),
+    Palette('synth', 'Synthwave', '#c05cff', '#0d0818', True),
+    Palette('hotpink', 'Hot pink', '#ff3ea5', '#14070f', True),
+    Palette('redline', 'Redline', '#ff2a4a', '#14060a', True),
+    Palette('blaze', 'Blaze', '#ff8a1f', '#140b05', True),
+    Palette('afterburner', 'Afterburner', '#ffd21f', '#12100a', True),
+    Palette('neon_city', 'Neon city', '#fcee0a', '#0f0f06', True),
+    Palette('acid', 'Acid', '#c8f51f', '#0d1206', True),
+    Palette('toxic', 'Toxic', '#39ff6a', '#061209', True),
+    Palette('circuit', 'Circuit', '#00f0b4', '#04120f', True),
+)
+PALETTE_KEYS = {palette.key: palette for palette in PALETTES}
+# The swatches beside the palettes, to mix one's own: each palette's accent, and dark panels.
+ACCENT_SWATCHES = tuple(dict.fromkeys(palette.accent for palette in PALETTES if palette.accent))
+PANEL_SWATCHES = (
+    '#0b0e16',
+    '#080e1d',
+    '#0d0818',
+    '#08130e',
+    '#14060a',
+    '#140b05',
+    '#05121a',
+    '#0c0e12',
+    '#1a1d24',
+    '#000000',
+)
+_colours = [{}]  # style name -> (accent, panel), set_style_colours
+
+
+def hex_colour(value):
+    """A '#rrggbb' colour from a file, in lower case; '' where it is none."""
+    if not isinstance(value, str) or len(value) != 7 or value[0] != '#':
+        return ''
+    try:
+        int(value[1:], 16)
+    except ValueError:
+        return ''
+    return value.lower()
+
+
+def style_colours_value(data):
+    """{style: (accent, panel)} from a file's {style: {'accent': '#rrggbb', 'panel': '#rrggbb'}}: only the styles
+    with colours (COLOURED_STYLES), only good colours, none where both are the style's own."""
+    if not isinstance(data, dict):
+        return {}
+    colours = {}
+    for name, entry in data.items():
+        if name in COLOURED_STYLES and isinstance(entry, dict):
+            accent, panel = hex_colour(entry.get('accent')), hex_colour(entry.get('panel'))
+            if name == 'minimal':
+                panel = ''  # no panel to colour
+            if accent or panel:
+                colours[name] = (accent, panel)
+    return colours
+
+
+def style_colours_data(colours):
+    """The file's form of {style: (accent, panel)} (style_colours_value reads it)."""
+    return {
+        name: {**({'accent': accent} if accent else {}), **({'panel': panel} if panel else {})}
+        for name, (accent, panel) in sorted(colours.items())
+        if accent or panel
+    }
+
+
+def set_style_colours(colours):
+    """The styles' colours every section is drawn in from now on (Settings.style_colours)."""
+    _colours[0] = dict(colours or {})
+
+
+def style_colours():
+    return dict(_colours[0])
+
+
+def palette_of(style_name, colours):
+    """The key of the palette `colours` {style: (accent, panel)} has for `style_name`, or '' for one of the
+    player's own (a mix of swatches)."""
+    accent, panel = colours.get(style_name, ('', ''))
+    for palette in PALETTES:
+        if palette.accent == accent and (style_name == 'minimal' or palette.panel == panel):
+            return palette.key  # Minimal has no panel: its accent alone
+    return ''
+
+
+def _rgb(colour):
+    return tuple(int(colour[i : i + 2], 16) for i in (1, 3, 5))
+
+
+@functools.lru_cache(maxsize=64)
+def coloured(style, accent='', panel=''):
+    """`style` with its accent and its panel's colour (its own alpha kept) as chosen; '' keeps its own. Cockpit's
+    thin edge takes a faint glow of the chosen accent."""
+    changes = {}
+    if accent:
+        changes['accent'] = accent
+        if style.name == 'cockpit' and style.edge:
+            changes['edge'] = (*_rgb(accent), 70)
+    if panel and style.panel:
+        changes['panel'] = (*_rgb(panel), style.panel[3])
+    return replace(style, **changes) if changes else style
+
+
+def _luminance(colour):
+    def channel(value):
+        value /= 255
+        return value / 12.92 if value <= 0.03928 else ((value + 0.055) / 1.055) ** 2.4
+
+    r, g, b = (channel(v) for v in _rgb(colour))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+WHITE_CONTRAST = 3.0  # the least contrast of white text on a block of the accent (large bold text, WCAG)
+
+
+# Bright accents' blocks chosen by eye: darkened as they are, neon yellow and lime turn olive; a broadcast's gold and a
+# deep lime keep them looking made (readable_fill still checks white reads on them).
+BRIGHT_BLOCKS = {
+    '#fcee0a': '#b88a00',  # Neon city: amber gold
+    '#ffd21f': '#c27c00',  # Afterburner: deep gold
+    '#c8f51f': '#4f8a00',  # Acid: deep lime
+}
+
+
+@functools.lru_cache(maxsize=128)
+def readable_fill(colour):
+    """`colour` ('#rrggbb') for a block that carries white text: as it is where white reads on it, else deepened
+    (its hue kept) until it does, so a neon yellow or green block stays readable. Thin lines keep the neon."""
+    if not hex_colour(colour):
+        return colour
+    rgb = _rgb(BRIGHT_BLOCKS.get(colour.lower(), colour))
+    for _step in range(40):
+        hexed = '#{:02x}{:02x}{:02x}'.format(*(round(v) for v in rgb))
+        if 1.05 / (_luminance(hexed) + 0.05) >= WHITE_CONTRAST:
+            return hexed
+        rgb = tuple(v * 0.92 for v in rgb)
+    return hexed
+
+
+def second_panel(style):
+    """(r, g, b, a) of a style's second panel colour: Broadcasting Style 2's charcoal (CHARCOAL) on its own panel,
+    else its panel's colour made a little lighter (lighter), for its lower bar's modules and the column headings."""
+    if not style.panel or style.panel[:3] == STYLES[BROADCAST2].panel[:3]:
+        return CHARCOAL
+    return (*lighter(style.panel)[:3], CHARCOAL[3])
+
+
+def lighter(rgba, share=0.065):
+    """(r, g, b, a) `share` of the way to white: a second panel colour from the first (Broadcasting Style 2's
+    charcoal modules from its panel, as #181D27 from #090D16)."""
+    r, g, b, *alpha = rgba
+    return (*(round(v + (255 - v) * share) for v in (r, g, b)), *(alpha or (255,)))
 
 
 # The tint's strength (asked for by the user on 2026-12-06: the tint behind the sections adjustable), in

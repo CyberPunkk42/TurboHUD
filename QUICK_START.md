@@ -85,7 +85,9 @@ Icon menu, **Settings...** opens move mode on the panel's **Look** page; the set
 **Colours** and **Race** (each section's own options are on its card): colours, **Colour-blind friendly colours**
 (**Off**, **All sections** or **Chosen sections**; never the blue and yellow flags) and **TSU Legacy colours** for
 the car sections' bars, the HUD **Style** (Classic, TurboHUD's own look, or the modern Broadcast,
-Cockpit, Minimal or Broadcasting Style 2, a TV package with angular red and black graphics), all sections bigger or smaller, the **Font** of every section
+Cockpit, Minimal or Broadcasting Style 2, a TV package with angular red and black graphics), each style's colours
+(**Style colours**: a **Palette**, motorsport or neon, or your own **Accent** and **Panel**, kept with presets),
+all sections bigger or smaller, the **Font** of every section
 on global (one of the free fonts TurboHUD comes with, such as Bebas Neue or Orbitron, or your own:
 **Add font...** picks a `.ttf` or `.otf` file and uses it at once; **Fonts folder...** opens `customization/fonts`), km/h or mph, a tint behind
 the sections (how strong on the **Tint strength** slider, or for one section with its **Tint %** slider), which standings columns show, the radar (cockpit cameras or every camera, its

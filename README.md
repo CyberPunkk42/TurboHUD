@@ -8,7 +8,7 @@ click through, and shows what matters while you race. It works with TSU's Fullsc
 **What it shows:** lap times and the delta to your best lap, fuel, tires, car health, the
 slipstream, speed with pedal bars, the cars near you with their gaps, the standings, yellow and blue
 flags, a radar, a track map, and banners for a new race leader, the winner, a new fastest lap and, while watching, a
-battle, in five looks to mix as you like (Classic, Broadcast, Cockpit, Minimal and Broadcasting Style 2).
+battle, in five looks to mix as you like (Classic, Broadcast, Cockpit, Minimal and Broadcasting Style 2), each in ready-made motorsport or neon palettes or colours of your own.
  It works offline, in hotlaps and Custom races, online (as a guest, a host or a spectator)
 and in TSU's replays, on **Windows**, **macOS** (TSU in CrossOver, Apple silicon) and **Linux** (TSU's
 native version). It only reads the game: it never changes it, sends nothing to other players or

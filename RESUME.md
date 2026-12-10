@@ -115,6 +115,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Style colours** (`feature/style-palettes`): Look > STYLE COLOURS: pick palettes for Broadcasting Style 2,
+  Broadcast and Cockpit (neon ones too: Neon city's blocks gold), mix Accent and Panel swatches, Reset; save a preset
+  with colours, load another and back; export a layout and import it; restart: the colours kept.
 - **Sizes set by hand kept** (`fix/kept-hand-size`): drag Car status's bottom edge to the height you want, save
   preset 1, load preset 2 and 1 again, also in an event without fuel: the height stays. The same for a side edge and
   for the Standings and Nearby cars with fewer cars; a corner drag lets the box follow its text again.

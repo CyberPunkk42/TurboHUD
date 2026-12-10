@@ -940,6 +940,30 @@ the colour choices, which are only here.
   A layout file you export keeps each section's style (sections on global get the global one), and
   each preset keeps its sections' styles and the global one.
 
+**Style colours** (under **HUD STYLE** on the Look page)
+- **Colours of:** the HUD style whose colours you choose (Broadcast, Cockpit, Minimal or Broadcasting Style 2;
+  Classic's colours are **Text**, **Highlight** and **Outline** below). It shows the global style's at first.
+  Every section drawn in that style, global or its own, takes them.
+- **Palette:** ready-made colours for the style: **As made** (its own), the motorsport ones (**Scarlet**,
+  **Racing blue**, **Racing green**, **Papaya**, **Champagne**, **Graphite**), then after a line the neon ones,
+  as the window's themes (**Ice**, **Deep blue**, **Ultraviolet**, **Synthwave**, **Hot pink**, **Redline**,
+  **Blaze**, **Afterburner**, **Neon city**, **Acid**, **Toxic**, **Circuit**). Each is an accent and a near-black
+  panel of the accent's hue, so the neon glows without looking loud. The dots beside each name show its panel
+  and its accent.
+- **Accent:** and **Panel:** swatches mix your own: the accent colours the heading strips, the banners' blocks, the
+  rails, slashes and thin lines (Cockpit: the cards' thin edge and the clock's dot; Minimal: its lines), the panel
+  the dark boxes behind the sections (Broadcasting Style 2's lower bar modules and column headings a little
+  lighter). Minimal has no panel: its **Panel** swatches are greyed out. A mix that is no palette shows as **Your
+  own mix**. **Reset** puts the style's own colours back.
+- A block with white text on it (a heading strip, the P1 block, a banner's title) takes a deeper tone of a bright
+  accent, so the text always reads: neon yellow turns gold there, while the thin lines keep the neon. The colours
+  that mean something stay in every palette: the fastest lap's purple, green for gaining, red for losing, the
+  yellow and blue flags, and the penalty's orange. **Colour-blind friendly colours** change those as before; an
+  accent you choose stays as chosen.
+- Each preset keeps the styles' colours it was saved with and brings them back when loaded (a preset saved before
+  leaves the colours as they are), and so does a layout file you export or a design you save. Undo does not take
+  back a colour change: pick the palette again.
+
 **Text colours**
 - **Text**, **Highlight** and **Outline**: the colours of the text, of the highlighted
   parts (your own row, headings) and of the thin outline that keeps text readable over
