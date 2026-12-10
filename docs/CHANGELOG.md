@@ -6,6 +6,8 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: The Mac tester's stutter off the backlog (`docs/drop-tester-stutter`, the user): item 0 and its
+  mention in item 14 removed; what his logs showed stays in `experiments/README.md`, "The tester's stutter".
 - 2026-12-10: Tried by hand and seen working by the user (`docs/tried-by-hand`), so out of RESUME.md's To try
   next: the Cockpit head bar on two lines, the wheel changing no value, three-letter names in the Standings and
   Nearby cars, the X, Y, W, H boxes, options on the section cards, the Tint % slider, Ctrl+S saving the preset, the HUD
