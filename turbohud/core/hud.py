@@ -982,6 +982,7 @@ COLOUR_BLIND = {
     # strip behind a heading and on a banner to the palette's blue, which white text reads on, and
     # Minimal's yellow line to its yellow. Cockpit's blue stays.
     '#e10600': '#0072b2',
+    '#e10620': '#0072b2',  # Broadcasting Style 2's red (2026-12-10), as Broadcast's
     '#ffd23f': '#f0e442',
 }
 # The car classes' colours (class_registry, the Standings' class lines, names and strips): each category's
@@ -1247,11 +1248,11 @@ def base_size(section, scale, measure):
         return gauges_size(section.samples[0], scale, measure, section.layout == GAUGES_STACKED)
     if section.layout == SPEED_ROW_LAYOUT:
         return speed_row_size(section, scale, measure)
-    if section.layout == BAR_LAYOUT:
+    if section.layout in BAR_LAYOUTS:
         return bar_size(section, scale, measure)
     if section.layout == RING_LAYOUT:
         return ring_size(section, scale, measure)
-    if section.layout == LEADER_LAYOUT:
+    if section.layout in LEADER_LAYOUTS:
         return leader_size(section, scale, measure)
     if section.layout in PENALTY_LAYOUTS:
         return penalty_size(section, scale, measure)
@@ -1540,6 +1541,10 @@ def speed_row_size(section, scale, measure):
 # bars across; the steering bar below, with Steering on. The rows as for the Minimal speed (speed_parts),
 # with the delta row marked by its slot (BAR_DELTA_SLOT).
 BAR_LAYOUT = 'broadcast-bar'
+# Broadcasting Style 2's lower bar (asked for by the user on 2026-12-10, the Apex Slash concept): the same columns and
+# box as Broadcast's, each drawn on a module of its own (painter.draw_bar, `modules`).
+BAR2_LAYOUT = 'broadcast2-bar'
+BAR_LAYOUTS = (BAR_LAYOUT, BAR2_LAYOUT)
 BAR_DELTA_SLOT = '+00.00'  # the delta's row: as wide as its widest number
 BAR_LAP_LABEL = 'CURRENT'
 BAR_DELTA_LABEL = 'VS BEST'
@@ -1725,11 +1730,18 @@ def ring_size(section, scale, measure):
 # two (styles.LEADER_ROWS): the title, then the name.
 LEADER_LAYOUT = 'broadcast-leader'
 FASTEST_LAYOUT = 'broadcast-fastest'  # the fastest lap banner in Broadcast (styles.BROADCAST_FASTEST)
+# Broadcasting Style 2 (asked for by the user on 2026-12-10, the Apex Slash concept): the leader banner in the same box
+# as Broadcast's, drawn with slanted ends; the fastest lap, battle and watched driver banners as a slanted slab with
+# their title on a block (styles.broadcast2_banner_rows); its penalty box the size of Broadcast's.
+LEADER2_LAYOUT = 'broadcast2-leader'
+LEADER_LAYOUTS = (LEADER_LAYOUT, LEADER2_LAYOUT)
+BANNER2_LAYOUT = 'broadcast2-banner'
 # The Penalties box in Broadcast and Cockpit (asked for by the user on 2026-12-08, from a player: the same orange
 # box in every style): drawn as one graphic (penalty_box), its box exactly as large.
 BROADCAST_PENALTY = 'broadcast-penalty'
+BROADCAST2_PENALTY = 'broadcast2-penalty'
 COCKPIT_PENALTY = 'cockpit-penalty'
-PENALTY_LAYOUTS = (BROADCAST_PENALTY, COCKPIT_PENALTY)
+PENALTY_LAYOUTS = (BROADCAST_PENALTY, BROADCAST2_PENALTY, COCKPIT_PENALTY)
 # The Cockpit banners (the user, 2026-12-09: the other sections in the look of those made from their ideas): a card
 # with the title in a box of the banner's colour at its left, as the Standings' flag box, the rest after it.
 COCKPIT_BANNER = 'cockpit-banner'
@@ -1737,6 +1749,8 @@ GRAPHIC_LAYOUTS = (
     LEADER_LAYOUT,
     FASTEST_LAYOUT,
     COCKPIT_BANNER,
+    LEADER2_LAYOUT,
+    BANNER2_LAYOUT,
     *PENALTY_LAYOUTS,
 )  # banners whose box is exactly their graphic
 LEADER_BADGE = 'P1'
@@ -1830,7 +1844,7 @@ def penalty_box(rows, scale, measure, layout):
     pad = max(1, round(PENALTY_PAD * scale))
     title, seconds, _share = penalty_parts(rows)
     title_width = max(measure(text, big) for text in (*PENALTY_TITLES, title.upper()))
-    if layout == BROADCAST_PENALTY:
+    if layout in (BROADCAST_PENALTY, BROADCAST2_PENALTY):
         bar = max(2, round(PENALTY_BAR * scale))
         lead = measure(PENALTY_LABEL, small) + 2 * pad
         height = pad + big * CAP_SHARE + pad + bar
@@ -2186,11 +2200,11 @@ def tight_height(section, scale, ink):
         return gauges_height(section.samples[0], scale, section.layout == GAUGES_STACKED)
     if section.layout == SPEED_ROW_LAYOUT:
         return speed_row_size(section, scale, lambda text, size: 0)[1]  # its height needs no widths
-    if section.layout == BAR_LAYOUT:
+    if section.layout in BAR_LAYOUTS:
         return bar_size(section, scale, lambda text, size: 0)[1]
     if section.layout == RING_LAYOUT:
         return ring_size(section, scale, None)[1]
-    if section.layout == LEADER_LAYOUT:
+    if section.layout in LEADER_LAYOUTS:
         return leader_size(section, scale, None)[1]
     if section.layout in PENALTY_LAYOUTS:
         return penalty_size(section, scale, None)[1]

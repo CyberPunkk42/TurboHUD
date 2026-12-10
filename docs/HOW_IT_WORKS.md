@@ -323,10 +323,11 @@ hides the HUD. Other Linux desktops cannot tell, and the option is not offered t
 
 ## HUD styles
 
-A section is drawn in one of four styles (`core/styles.py`): **Classic**, TurboHUD's own look, or
+A section is drawn in one of five styles (`core/styles.py`): **Classic**, TurboHUD's own look, or
 the modern **Broadcast**, **Cockpit** and **Minimal**, from the concepts the user chose on
-2026-12-06. A style changes how a section is drawn, never what it shows or how the race is read, so
-every section has all four with no code of its own. A `Style` is data: its font (shipped in
+2026-12-06, and **Broadcasting Style 2** (`broadcast2`, 2026-12-10, the "Apex Slash" concept). A style
+changes how a section is drawn, never what it shows or how the race is read, so
+every section has all five with no code of its own. A `Style` is data: its font (shipped in
 `assets/fonts`), the panel behind the section (colour, corners, edge), how text stands out (the
 outline, none on a panel, or a faint one as a shadow), its bars (`classic`, `segments`, `pill`,
 `line`), Broadcast's heading strip and its accent. `Settings.hud_style` is the global one and
@@ -358,7 +359,16 @@ two and the sectors, `styles.times_contents`, the event's fastest lap from `race
 colours, bars and slots, and the section's samples are laid out the same way (`laid_out`), so its
 box is sized, fitted and dragged by the layout with no code of its own: the window's `laid` is
 what it is sized and drawn by, while `section` stays the app's (gear, steering, columns, spacing
-change it as before). Other looks are painted from the rows: the Broadcast list's row lines, own
+change it as before). Broadcasting Style 2 has layouts of its own names (`BROADCAST2_*`, `hud.LEADER2_LAYOUT`,
+`BANNER2_LAYOUT`, `BAR2_LAYOUT`, `BROADCAST2_PENALTY`) so none of Broadcast's drawing is taken by mistake; where its
+data is arranged as Broadcast's (Car status, the Standings, the leader, the bar, the penalty) it shares the row
+arrangement and the box (`hud.LEADER_LAYOUTS`, `BAR_LAYOUTS`, `PENALTY_LAYOUTS`), and the window draws it its own way:
+its slanted panels come from `Style.cut` and `Style.rail` (0 in the other styles, so their panels are drawn as before:
+`panel_image`, `painter.angular_path`, `rail_path`), its italic from `Style.italic` (`styles.section_family` gives the
+family with `styles.ITALIC`, which `painter._hud_font` makes italic, so the caches keep it apart), its Standings' row
+strips and white badges from `_paint_strips`, its banners from `painter.slanted_path` (`_paint_leader2`, `_paint_banner2`,
+`styles.broadcast2_banner_rows`, which keeps a battle's middle row as a tail), its lower bar's modules from
+`painter.draw_bar(modules=True)`. Other looks are painted from the rows: the Broadcast list's row lines, own
 row and class strips (`Row.own`, `Row.class_color`, set by the race), and the Cockpit delta bar's three pills,
 which the app gives the Current lap's, My laps' and the lap's rows (`styles.card_rows`, `styles.pill_parts`). The
 Cockpit Standings' head bar and yellow band (from the user's ideas, 2026-12-09) are rows too (`styles.cockpit_head`,
@@ -711,7 +721,8 @@ turbohud/
                         is (beside the app, or the settings folder; Applications on the Mac)
     fonts.py            the player's own fonts: the customization/fonts folder and its files,
                         after the shipped ones (assets/fonts)
-    styles.py           the HUD styles (Classic, Broadcast, Cockpit, Minimal): each a font, panel,
+    styles.py           the HUD styles (Classic, Broadcast, Cockpit, Minimal, Broadcasting Style 2): each a font, panel,
+
                         text edge and bar look, and the geometry of their bars
     il2cpp.py           finds the game's classes and fields by name
     menu_themes.py      the 12 colour themes of the move-mode panel (its Theme page), each a main

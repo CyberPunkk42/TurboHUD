@@ -3106,3 +3106,120 @@ class CompassDrawingTests(unittest.TestCase):
         self.assertTrue(
             any(sample.pixelColor(x, y).alpha() for x in range(0, 150, 5) for y in range(0, 176, 5))
         )
+
+
+@unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
+class BroadcastStyle2DrawingTests(unittest.TestCase):
+    """Broadcasting Style 2's shapes (asked for by the user on 2026-12-10): cut corners, slanted ends, the lower bar's
+    modules and its penalty box, as vector paths that scale with the box."""
+
+    @classmethod
+    def setUpClass(cls):
+        os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+        if sys.platform == 'win32':  # offscreen finds no fonts there without this
+            os.environ.setdefault(
+                'QT_QPA_FONTDIR', os.path.join(os.environ.get('WINDIR', r'C:\Windows'), 'Fonts')
+            )
+        from PySide6.QtWidgets import QApplication
+
+        cls.app = QApplication.instance() or QApplication([])
+
+    @staticmethod
+    def blank(width, height):
+        from PySide6.QtCore import Qt
+        from PySide6.QtGui import QImage
+
+        image = QImage(width, height, QImage.Format_ARGB32_Premultiplied)
+        image.fill(Qt.transparent)
+        return image
+
+    def test_cut_corners_and_slanted_ends(self):
+        from PySide6.QtCore import QPointF, QRectF
+
+        from turbohud.hud.painter import angular_path, banner_slant, rail_path, slanted_path
+
+        cut = angular_path(QRectF(0, 0, 100, 40), 8)  # a parallelogram leaning as a forward slash
+        self.assertFalse(cut.contains(QPointF(1, 1)))  # its top left cut
+        self.assertFalse(cut.contains(QPointF(99, 39)))  # its bottom right cut
+        self.assertTrue(cut.contains(QPointF(99, 1)))  # the others there
+        self.assertTrue(cut.contains(QPointF(1, 39)))
+        rail = rail_path(QRectF(0, 0, 100, 40), 8, 3)
+        self.assertTrue(rail.contains(QPointF(9, 1)))  # the rail leans with the left edge
+        self.assertTrue(rail.contains(QPointF(1, 38)))
+        self.assertFalse(rail.contains(QPointF(1, 1)))
+        self.assertEqual(angular_path(QRectF(0, 0, 100, 6), 8).boundingRect().height(), 6)  # never past half
+        slab = slanted_path(0, 0, 100, 40, 10)
+        self.assertTrue(slab.contains(QPointF(98, 2)))  # its top right
+        self.assertFalse(slab.contains(QPointF(98, 38)))  # its bottom right leans away
+        self.assertTrue(slab.contains(QPointF(1, 38)))  # its left end straight
+        self.assertLessEqual(banner_slant(40, 14), 14 * 0.9)  # within the text's margin
+        self.assertGreater(banner_slant(80, 28), banner_slant(40, 14))  # it scales with the box
+
+    def test_the_lower_bar_in_modules(self):
+        from PySide6.QtGui import QPainter
+
+        from turbohud.core.hud import Row, bar_box, speed_parts
+        from turbohud.core.settings import Theme
+        from turbohud.core.styles import CHARCOAL
+        from turbohud.hud.painter import draw_bar, text_width
+
+        rows = [
+            Row('123', 'big', tail=' km/h'),
+            Row('1:02.3', 'big', slot='0:00.000'),
+            Row('+0.42', 'big', slot='+00.00'),
+        ]
+        box = bar_box(rows, 1.0, text_width)
+        looks = {}
+        for modules in (False, True):
+            image = self.blank(round(box.width), round(box.height))
+            painter = QPainter(image)
+            draw_bar(painter, box, speed_parts(rows), Theme(), '#e10620', None, (0.5, 0.2), modules=modules)
+            painter.end()
+            looks[modules] = image
+        first = box.columns[0]
+        spot = looks[True].pixelColor(round(first.left + 1), round(box.label_baseline + 2))
+        self.assertEqual((spot.red(), spot.green(), spot.blue()), CHARCOAL[:3])  # behind its column
+        self.assertEqual(
+            looks[False].pixelColor(round(first.left + 1), round(box.label_baseline + 2)).alpha(), 0
+        )
+
+    def test_the_penalty_box_cut_and_its_block_slanted(self):
+        from PySide6.QtGui import QPainter
+
+        from turbohud.core.hud import BROADCAST2_PENALTY, BROADCAST_PENALTY, Row, penalty_box
+        from turbohud.core.settings import Theme
+        from turbohud.core.styles import STYLES
+        from turbohud.hud.painter import draw_penalty, styled, text_width
+
+        rows = [Row('SHORTCUT  2.3 s', 'title', level=(0.5, '#ff8c1a'))]
+        images = {}
+        for layout, style in ((BROADCAST_PENALTY, 'broadcast'), (BROADCAST2_PENALTY, 'broadcast2')):
+            box = penalty_box(rows, 1.0, text_width, layout)
+            width, height = round(box.width), round(box.height)
+            image = self.blank(width, height)
+            painter = QPainter(image)
+            with styled(STYLES[style]):
+                draw_penalty(
+                    painter,
+                    box,
+                    rows,
+                    width,
+                    height,
+                    Theme(),
+                    '#ff8c1a',
+                    True,
+                    angular=layout == BROADCAST2_PENALTY,
+                )
+            painter.end()
+            images[style] = (image, box)
+        angular, box = images['broadcast2']
+        self.assertEqual(
+            angular.pixelColor(angular.width() - 1, angular.height() - 1).alpha(), 0
+        )  # bottom right cut
+
+        top = angular.pixelColor(round(box.lead + 1), 1)
+        self.assertGreater(top.red(), 200)  # the orange block reaches past PENALTY at its top ...
+        bottom = angular.pixelColor(round(box.lead + 1), round(box.height) - box.bar - 2)
+        self.assertLess(bottom.red(), 100)  # ... but not at its foot: slanted
+        plain, _box = images['broadcast']
+        self.assertGreater(plain.pixelColor(round(box.lead + 1), round(box.height) - box.bar - 2).alpha(), 0)

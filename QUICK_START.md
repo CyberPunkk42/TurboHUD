@@ -61,7 +61,7 @@ again simply starts the installed TurboHUD (a newer download offers **Update**).
    **G** and **Ungroup all** below), centring, tint, text in the middle, what Car status **Shows**, the Clock as **Analogue**, text size, line spacing and **Font** (its own, or
    **global**: the **Global font** on the **Look** page changes every such section at once; **Add
    font...** and **Fonts folder...** beside it add your own fonts). Its **Style** gives a section
-   its own HUD style (Classic, Broadcast, Cockpit or Minimal), so you can mix them (in Cockpit, Car
+   its own HUD style (Classic, Broadcast, Cockpit, Minimal or Broadcasting Style 2), so you can mix them (in Cockpit, Car
    status, Fuel, Tire wear and Car health are ring gauges; Car status's go one under another with **Car status gauges one under another** in
    Car status's card; the delta bar is three pills, My laps a card with its sectors, the speed
    a gearbox card, the Standings and the yellow flag sit under a head bar with the flag, the banners have their
@@ -84,7 +84,7 @@ Icon menu, **Settings...** opens move mode on the panel's **Look** page; the set
 **Colours** and **Race** (each section's own options are on its card): colours, **Colour-blind friendly colours**
 (**Off**, **All sections** or **Chosen sections**; never the blue and yellow flags) and **TSU Legacy colours** for
 the car sections' bars, the HUD **Style** (Classic, TurboHUD's own look, or the modern Broadcast,
-Cockpit or Minimal), all sections bigger or smaller, the **Font** of every section
+Cockpit, Minimal or Broadcasting Style 2, a TV package with angular red and black graphics), all sections bigger or smaller, the **Font** of every section
 on global (one of the free fonts TurboHUD comes with, such as Bebas Neue or Orbitron, or your own:
 **Add font...** picks a `.ttf` or `.otf` file and uses it at once; **Fonts folder...** opens `customization/fonts`), km/h or mph, a tint behind
 the sections (how strong on the **Tint strength** slider, or for one section with its **Tint %** slider), which standings columns show, the radar (cockpit cameras or every camera, its
@@ -104,7 +104,7 @@ Hover over a section's name in the move-mode panel for a short explanation.
 
 **Timing**
 - **Race progress**: your lap, the time left in a timed race, the leader's lap (in the Broadcast,
-  Cockpit and Minimal styles on top of the Standings instead).
+  Cockpit, Minimal and Broadcasting Style 2 styles on top of the Standings instead).
 - **Current lap**: the time of the lap you are driving (white); for 6 s after the line, the lap
   just done: purple fastest, green your best, yellow slower.
 - **Delta to best** and **Delta bar**: ahead (green) or behind (red) your best lap, live.
@@ -138,7 +138,8 @@ Hover over a section's name in the move-mode panel for a short explanation.
 - **Blue flag**: a faster car about to lap you.
 - **Yellow flag**: an incident in your sector or the next, who and what.
 - **Penalties**: SHORTCUT with the seconds left and a bar draining as it runs out, or JUMP START
-  (Broadcast and Cockpit with a look of their own).
+  (Broadcast, Cockpit and Broadcasting Style 2 with a look of their own).
+
 - **Race leader**: a banner for 6 s, "New Race Leader - name" once another driver has kept the
   lead for 5 s (none for your own car), and "Race Winner - name" with a waving checkered flag as the winner finishes
   (the **🏁** in the Race leader's options in move mode shows the winner's).

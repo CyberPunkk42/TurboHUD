@@ -16,8 +16,8 @@ from turbohud.core.settings import SectionPlace, Settings, load_settings, save_s
 
 
 class StyleTests(unittest.TestCase):
-    def test_classic_first_then_the_three_modern_ones(self):
-        self.assertEqual(styles.STYLE_NAMES, ('classic', 'broadcast', 'cockpit', 'minimal'))
+    def test_classic_first_then_the_modern_ones(self):
+        self.assertEqual(styles.STYLE_NAMES, ('classic', 'broadcast', 'cockpit', 'minimal', 'broadcast2'))
         self.assertEqual(set(styles.STYLE_TIPS), set(styles.STYLES))
         for style in styles.STYLES.values():
             self.assertIn(style.bars, ('classic', 'segments', 'pill', 'line'))
@@ -27,7 +27,15 @@ class StyleTests(unittest.TestCase):
     def test_each_modern_style_has_its_own_shipped_font(self):
         self.assertEqual(styles.STYLES['classic'].family, '')  # the global font, as before
         fonts = {name: style.family for name, style in styles.STYLES.items() if name != 'classic'}
-        self.assertEqual(fonts, {'broadcast': 'Barlow Condensed', 'cockpit': 'Inter', 'minimal': 'Rajdhani'})
+        self.assertEqual(
+            fonts,
+            {
+                'broadcast': 'Barlow Condensed',
+                'cockpit': 'Inter',
+                'minimal': 'Rajdhani',
+                'broadcast2': 'Barlow Condensed',
+            },
+        )
         self.assertEqual(styles.STYLES['cockpit'].numbers, 'Orbitron')  # wide digits, as in the user's ideas
         read_me = (Path(__file__).resolve().parents[1] / 'assets' / 'fonts' / 'README.txt').read_text('utf-8')
         for family in ('Barlow Condensed', 'Inter', 'Orbitron', 'Rajdhani'):
@@ -1018,7 +1026,7 @@ class DrawnStyleTests(unittest.TestCase):
                 any(image.pixelColor(x, y).alpha() for x in range(0, 240, 4) for y in range(0, 50, 4)), name
             )
             drawn[name] = bytes(image.constBits())
-        self.assertEqual(len(set(drawn.values())), 4)
+        self.assertEqual(len(set(drawn.values())), len(styles.STYLE_NAMES))
 
     def test_each_style_draws_the_level_bars_and_rev_lights(self):
         from PySide6.QtCore import Qt
@@ -1682,7 +1690,7 @@ class StyleListTests(unittest.TestCase):
         box = panel.styles['laptimes']
         self.assertEqual(
             [box.itemText(i) for i in range(box.count())],
-            ['Global', 'Classic', 'Broadcast', 'Cockpit', 'Minimal'],
+            ['Global', 'Classic', 'Broadcast', 'Cockpit', 'Minimal', 'Broadcasting Style 2'],
         )
 
     def test_picking_a_style_says_so_and_showing_one_does_not(self):
@@ -2180,6 +2188,256 @@ class DrawnCockpitRestTests(unittest.TestCase):
         want = COCKPIT_BANNER_BOXES['fastest']
         self.assertLess(abs(box.red() - int(want[1:3], 16)), 40)
         self.assertGreater(box.blue(), box.green())
+
+
+class BroadcastStyle2Tests(unittest.TestCase):
+    """Broadcasting Style 2 (asked for by the user on 2026-12-10, the Apex Slash concept): a fifth style with its own
+    layouts, Broadcast left as it was."""
+
+    @staticmethod
+    def measure(text, size):
+        return len(text) * size * 0.5
+
+    def test_it_is_registered_with_its_label_palette_and_angular_look(self):
+        style = styles.STYLES['broadcast2']
+        self.assertEqual(style.label, 'Broadcasting Style 2')
+        self.assertEqual(style.accent, '#e10620')  # TSURA's racing red
+        self.assertEqual(style.panel[:3], (9, 13, 22))  # #090D16
+        self.assertEqual(styles.CHARCOAL[:3], (24, 29, 39))  # #181D27
+        self.assertEqual(style.family, 'Barlow Condensed')
+        self.assertGreater(style.cut, 0)
+        self.assertGreater(style.rail, 0)
+        self.assertEqual(styles.style_value('broadcast2'), 'broadcast2')
+        from turbohud.core.hud import COLOUR_BLIND
+
+        self.assertEqual(COLOUR_BLIND[style.accent], COLOUR_BLIND['#e10600'])  # blue, as Broadcast's red
+        for name in ('classic', 'broadcast', 'cockpit', 'minimal'):  # the others keep their rounded panels
+            self.assertEqual((styles.STYLES[name].cut, styles.STYLES[name].rail), (0.0, 0.0), name)
+
+    def test_its_own_layouts_and_broadcasts_unchanged(self):
+        own = {
+            'carstatus': 'broadcast2-status',
+            'laptimes': 'broadcast2-list',
+            'leader': 'broadcast2-leader',
+            'fastest': 'broadcast2-banner',
+            'battle': 'broadcast2-banner',
+            'watched': 'broadcast2-banner',
+            'speed': 'broadcast2-bar',
+            'shortcut': 'broadcast2-penalty',
+        }
+        broadcast = {
+            'carstatus': 'broadcast-status',
+            'laptimes': 'broadcast-list',
+            'leader': 'broadcast-leader',
+            'fastest': 'broadcast-fastest',
+            'battle': '',
+            'watched': '',
+            'speed': 'broadcast-bar',
+            'shortcut': 'broadcast-penalty',
+        }
+        for name, layout in own.items():
+            self.assertEqual(styles.layout_of('broadcast2', name), layout, name)
+            self.assertEqual(styles.layout_of('broadcast', name), broadcast[name], name)
+        self.assertEqual(styles.layout_of('broadcast2', 'players'), '')  # the generic panel
+        self.assertEqual(
+            styles.layout_of('broadcast2', 'carstatus', centred=True), ''
+        )  # Mid text, as Broadcast
+
+    def test_the_banners_keep_everything_they_show(self):
+        from turbohud.core.hud import Row
+
+        fastest = styles.laid_out_rows(
+            [Row('Fastest Lap  -  Ada Example', 'title', tail='  1:02.345', tail_color='#c77dff')],
+            styles.BROADCAST2_BANNER,
+        )
+        self.assertEqual([(r.text, r.tail) for r in fastest], [('FASTEST LAP    Ada Example', '  1:02.345')])
+        battle = styles.laid_out_rows(
+            [
+                Row('Battle for P2', 'title'),
+                Row('Possible Overtake', 'title', '#ffd23f'),
+                Row('A  vs  B', 'title'),
+            ],
+            styles.BROADCAST2_BANNER,
+        )
+        self.assertEqual(
+            [(r.text, r.tail, r.tail_color) for r in battle],
+            [('BATTLE FOR P2    A  vs  B', '  POSSIBLE OVERTAKE', '#ffd23f')],
+        )
+        self.assertEqual(styles.title_of(battle[0]), 'BATTLE FOR P2')
+        watched = styles.laid_out_rows(
+            [Row('Watching', 'title'), Row('P3  Ada', 'title')], styles.BROADCAST2_BANNER
+        )
+        self.assertEqual([r.text for r in watched], ['WATCHING    P3  Ada'])
+        self.assertEqual(styles.laid_out_rows([], styles.BROADCAST2_BANNER), [])
+
+    def test_its_boxes_are_broadcasts_where_the_data_is_arranged_the_same(self):
+        from turbohud.core.hud import RACE_SECTIONS, base_size
+
+        for name in ('leader', 'speed', 'shortcut', 'carstatus', 'laptimes'):
+            section = next(s for s in RACE_SECTIONS if s.name == name)
+            mine = styles.laid_out(section, styles.layout_of('broadcast2', name))
+            theirs = styles.laid_out(section, styles.layout_of('broadcast', name))
+            self.assertEqual(base_size(mine, 1.0, self.measure), base_size(theirs, 1.0, self.measure), name)
+
+    def test_the_lower_bar_gets_the_running_lap_and_the_delta(self):
+        from turbohud.core.hud import BAR_DELTA_SLOT, LAP_SLOT, Row
+
+        contents = {
+            'speed': [Row('123', 'big', tail=' km/h')],
+            'current': [Row('1:02.3', 'big')],
+            'delta': [Row('+0.42', 'big', 'behind', tail=' vs best')],
+        }
+        rows = styles.speed_contents(contents, styles.BROADCAST2_BAR)
+        self.assertEqual([r.slot for r in rows][1:], [LAP_SLOT, BAR_DELTA_SLOT])
+        self.assertEqual(rows, styles.speed_contents(contents, styles.BROADCAST_BAR))
+
+    def test_the_standings_get_the_lap_on_top(self):
+        from turbohud.core.hud import Row
+
+        contents = {'laptimes': [Row(' 1. Ada', 'medium')], 'lap': [Row('Lap 3/10  -  4:00 left', 'title')]}
+        rows = styles.list_with_lap(contents, styles.BROADCAST2_LIST)
+        laid = styles.laid_out_rows(rows, styles.BROADCAST2_LIST)
+        self.assertEqual((laid[0].text, laid[0].right), ('LAP 3/10', '4:00 LEFT'))
+        self.assertTrue(styles.has_heading(laid))  # on the red strip
+
+    def test_kept_in_the_settings_presets_and_its_own_layout(self):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__('shutil').rmtree(folder, ignore_errors=True))
+        path = folder / 'settings.json'
+        places = {
+            'laptimes': SectionPlace(0, 0, 200, 300, style='broadcast2'),
+            'speed': SectionPlace(0, 400, 200, 80),
+        }
+        kept = {'broadcast2': {'speed': SectionPlace(10, 20, 300, 90)}}
+        save_settings(path, replace(Settings(), hud_style='broadcast2', sections=places, style_layouts=kept))
+        loaded = load_settings(path)
+        self.assertEqual(loaded.hud_style, 'broadcast2')
+        self.assertEqual(loaded.sections['laptimes'].style, 'broadcast2')
+        self.assertEqual(loaded.style_layouts['broadcast2']['speed'], kept['broadcast2']['speed'])
+        made = presets.with_style(places, 'broadcast2')
+        layout = folder / 'layout.json'
+        presets.save_file(layout, made, (2560, 1440), 16)
+        _size, read = presets.load_file(layout)
+        self.assertEqual((read['laptimes'].style, read['speed'].style), ('broadcast2', 'broadcast2'))
+
+
+@unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
+class DrawnBroadcastStyle2Tests(unittest.TestCase):
+    """Broadcasting Style 2 as drawn: its angular panels and banners, and Broadcast still on its own paths."""
+
+    setUpClass = classmethod(DrawnStyleTests.setUpClass.__func__)
+    window = DrawnStyleTests.window
+    image = staticmethod(DrawnStyleTests.image)
+
+    def drawn(self, name, rows=None, size=(300, 60), hud='broadcast2', banner=None):
+        from turbohud.core.hud import RACE_SECTIONS
+
+        window = self.window(name, hud=hud, size=size)
+        window.set_locked(True)
+        section = next(s for s in RACE_SECTIONS if s.name == name)
+        window.show_content(list(section.samples[0]) if rows is None else rows, banner=banner)
+        return window, self.image(window)
+
+    @staticmethod
+    def red(colour):
+        return colour.alpha() > 200 and colour.red() > 180 and colour.green() < 60 and colour.blue() < 80
+
+    def test_a_panel_has_its_red_rail_and_cut_corners(self):
+        _window, image = self.drawn('lap')
+        middle = image.height() // 2
+        self.assertTrue(self.red(image.pixelColor(4, middle)))  # the rail, leaning with the left edge
+        self.assertEqual(image.pixelColor(0, 0).alpha(), 0)  # a parallelogram: its top left corner cut
+        self.assertEqual(
+            image.pixelColor(image.width() - 1, image.height() - 1).alpha(), 0
+        )  # and its bottom right
+        self.assertGreater(image.pixelColor(image.width() - 2, 1).alpha(), 100)  # its top right there
+        _window, plain = self.drawn('lap', hud='broadcast')
+        self.assertFalse(self.red(plain.pixelColor(4, middle)))  # Broadcast: no rail
+
+    def test_text_in_italic(self):
+        from turbohud.core.styles import ITALIC, STYLES, section_family
+
+        window, _image = self.drawn('lap')
+        self.assertEqual(window.family, 'Barlow Condensed' + ITALIC)
+        self.assertEqual(
+            section_family('My Font', STYLES['broadcast2']), 'My Font' + ITALIC
+        )  # a section's own too
+        self.assertEqual(section_family(None, STYLES['broadcast']), 'Barlow Condensed')  # Broadcast upright
+
+    def test_the_standings_rows_on_strips_with_white_badges(self):
+        from turbohud.core.styles import BROADCAST2_LIST, laid_out_rows
+
+        window, image = self.drawn('laptimes', size=(500, 300))
+        rows = laid_out_rows(window.section.samples[0], BROADCAST2_LIST)
+        self.assertTrue(any(row.badge for row in rows))  # the positions apart from the names
+        whites = [
+            image.pixelColor(x, y)
+            for x in range(120)
+            for y in range(40, 120)
+            if min(
+                image.pixelColor(x, y).red(), image.pixelColor(x, y).green(), image.pixelColor(x, y).blue()
+            )
+            > 230
+        ]
+        self.assertGreater(len(whites), 50)  # white badges
+        plain, _image = self.drawn('laptimes', size=(500, 300), hud='broadcast')
+        self.assertFalse(any(row.badge for row in laid_out_rows(plain.section.samples[0], 'broadcast-list')))
+
+    def test_the_banners_lean_with_their_title_on_a_block(self):
+        _window, battle = self.drawn('battle', size=(500, 40))
+        self.assertTrue(self.red(battle.pixelColor(4, 20)))  # BATTLE FOR P20 on red
+        self.assertGreater(battle.pixelColor(498, 1).alpha(), 100)  # the slab's top right
+        self.assertEqual(battle.pixelColor(498, 38).alpha(), 0)  # its bottom right leans away
+        _window, fastest = self.drawn('fastest', size=(400, 40))
+        purple = fastest.pixelColor(4, 20)
+        self.assertGreater(purple.blue(), 180)  # the fastest lap's purple, not the red
+        self.assertGreater(purple.red(), 150)
+        self.assertLess(purple.green(), 160)
+
+    def test_the_winner_keeps_the_checkered_flag(self):
+        from types import SimpleNamespace
+
+        _window, image = self.drawn(
+            'leader', size=(400, 50), banner=SimpleNamespace(winner=True, opacity=1.0)
+        )
+        right = [image.pixelColor(x, y) for x in range(330, 390, 2) for y in range(4, 44, 2)]
+        self.assertTrue(any(c.alpha() > 200 and min(c.red(), c.green(), c.blue()) > 200 for c in right))
+        self.assertTrue(any(c.alpha() > 200 and max(c.red(), c.green(), c.blue()) < 60 for c in right))
+        p1 = image.pixelColor(4, 25)  # P1's block: white, as the concept
+        self.assertGreater(min(p1.red(), p1.green(), p1.blue()), 220)
+
+    def test_the_yellow_flag_stays_yellow_with_a_dark_rail(self):
+        _window, image = self.drawn('yellowflag', size=(240, 80))
+        inside = image.pixelColor(120, 40)
+        self.assertGreater(min(inside.red(), inside.green()), 200)  # still the yellow box
+        self.assertLess(inside.blue(), 80)
+        rail = image.pixelColor(1, 40)
+        self.assertLess(max(rail.red(), rail.green(), rail.blue()), 40)
+
+    def test_broadcast_keeps_its_own_paths(self):
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from turbohud.overlay import window as module
+
+        for hud, expected in (('broadcast', False), ('broadcast2', True)):
+            with (
+                mock.patch.object(module.SectionWindow, '_paint_leader2') as leader2,
+                mock.patch.object(module.SectionWindow, '_paint_banner2') as banner2,
+                mock.patch.object(module.SectionWindow, '_paint_leader_banner') as leader,
+                mock.patch.object(module, 'draw_bar') as bar,
+            ):
+                self.drawn(
+                    'leader', size=(400, 50), hud=hud, banner=SimpleNamespace(winner=False, opacity=1.0)
+                )
+                self.drawn('battle', size=(500, 40), hud=hud)
+                speed = self.window('speed', hud=hud, size=(600, 80))
+                speed.set_locked(False)
+                self.image(speed)
+            self.assertEqual(
+                (leader2.called, banner2.called, leader.called), (expected, expected, not expected), hud
+            )
+            self.assertEqual(bar.call_args.kwargs.get('modules'), expected, hud)
 
 
 if __name__ == '__main__':
