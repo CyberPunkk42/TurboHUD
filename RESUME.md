@@ -256,8 +256,6 @@ Kept short: the state now and what to do next. Every change, with how it was che
   clicked away and TSU's HUD hidden (`TSU's replay controls: clicked to close them`); with the auto director on,
   Shift+5 pressed once, a battle kept until it is over, then the highest one, with none the top class first; the
   bar clicked away after clicking back into TSU; the fuel Finish label steady from + to -.
-- **Preset 2's Speed section** (the user, 2026-12-07: Ctrl+Shift+2 does not keep where the Speed section is): not
-  looked into yet.
 - **Build 2026.12.07.91**: in a race, in move mode, resize the Standings and Nearby
   cars: the size should stay (the log's `section ...: resized by hand to ...`); the gear gliding from white to yellow
   to red with the rev lights and back, in Broadcast and Classic.
