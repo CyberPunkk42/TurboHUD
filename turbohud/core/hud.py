@@ -987,7 +987,7 @@ COLOUR_BLIND = {
     # strip behind a heading and on a banner to the palette's blue, which white text reads on, and
     # Minimal's yellow line to its yellow. Cockpit's blue stays.
     '#e10600': '#0072b2',
-    '#e10620': '#0072b2',  # Broadcast 2's red (2026-12-10), as Broadcast's
+    '#e10620': '#0072b2',  # Broadcast Pro's red (2026-12-10), as Broadcast's
     '#ffd23f': '#f0e442',
 }
 # The car classes' colours (class_registry, the Standings' class lines, names and strips): each category's
@@ -1546,7 +1546,7 @@ def speed_row_size(section, scale, measure):
 # bars across; the steering bar below, with Steering on. The rows as for the Minimal speed (speed_parts),
 # with the delta row marked by its slot (BAR_DELTA_SLOT).
 BAR_LAYOUT = 'broadcast-bar'
-# Broadcast 2's lower bar (asked for by the user on 2026-12-10, the Apex Slash concept): the same columns and
+# Broadcast Pro's lower bar (asked for by the user on 2026-12-10, the Apex Slash concept): the same columns and
 # box as Broadcast's, each drawn on a module of its own (painter.draw_bar, `modules`).
 BAR2_LAYOUT = 'broadcast2-bar'
 BAR_LAYOUTS = (BAR_LAYOUT, BAR2_LAYOUT)
@@ -1735,13 +1735,13 @@ def ring_size(section, scale, measure):
 # two (styles.LEADER_ROWS): the title, then the name.
 LEADER_LAYOUT = 'broadcast-leader'
 FASTEST_LAYOUT = 'broadcast-fastest'  # the fastest lap banner in Broadcast (styles.BROADCAST_FASTEST)
-# Broadcast 2 (asked for by the user on 2026-12-10, the Apex Slash concept): the leader banner in the same box
+# Broadcast Pro (asked for by the user on 2026-12-10, the Apex Slash concept): the leader banner in the same box
 # as Broadcast's, drawn with slanted ends; the fastest lap, battle and watched driver banners as a slanted slab with
 # their title on a block (styles.broadcast2_banner_rows); its penalty box the size of Broadcast's.
 LEADER2_LAYOUT = 'broadcast2-leader'
 LEADER_LAYOUTS = (LEADER_LAYOUT, LEADER2_LAYOUT)
 BANNER2_LAYOUT = 'broadcast2-banner'
-# Broadcast 2's fastest lap (the user's concept, 2026-12-10): an outlined slab, a stopwatch, FASTEST LAP | the driver,
+# Broadcast Pro's fastest lap (the user's concept, 2026-12-10): an outlined slab, a stopwatch, FASTEST LAP | the driver,
 # the time in the fastest lap's colour.
 FASTEST2_LAYOUT = 'broadcast2-fastest'
 # The Penalties box in Broadcast and Cockpit (asked for by the user on 2026-12-08, from a player: the same orange

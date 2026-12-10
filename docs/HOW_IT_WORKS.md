@@ -40,7 +40,7 @@ off. On Linux and Windows each section keeps its own window for now.
 | Yellow flag | a car off the track, slow, stopped, spun, the wrong way or put back in your sector or the next, by sector and driver; CAR STOPPED AHEAD or WRONG WAY AHEAD for one up to 5 s ahead on the road |
 | Penalties | SHORTCUT with the seconds TSU slows you for a shortcut, and the share left as the row's level (`race.shortcut_rows`: the seconds against `RaceState.shortcut_seconds`), drawn as a bar along the orange box's bottom (`SectionWindow._paint_drain`); JUMP START for a false start. In Broadcast and Cockpit a graphic of its own (`hud.PENALTY_LAYOUTS`, sized by `hud.penalty_box`, drawn by `painter.draw_penalty`): Broadcast's slab with a PENALTY block and a draining bar, Cockpit's card with a countdown ring |
 | Race leader | a grey banner (`LEADER_GREY`) for 6 s, fading in and out over 0.67 s (`LEADER_FADE`): "New Race Leader - name" once a new driver has led for 5 s (not the player's own car while driving: `leader_banner`), "Race Winner - name" on a black banner with a waving checkered flag (the user's picture, `assets/resources/banner_winner.png`) as the winner finishes; from the standings' order, with no read of its own |
-| Battle | only while watching (a replay, or spectating): "Battle for P<n>" and "name vs name" on the same banner, when a car within 1 s of the one ahead has gained 0.1 s over 3 s or sits within 0.4 s, for 2 s, or "Group around name" and the drivers behind for 3 cars or more each within 1 s of the one ahead; not in the opening lap; one at a time, the highest place, 6 s (in Broadcast and Broadcast 2 a pair live while it fights, with its gap, then the overtake until the passer is 0.5 s ahead), the same two not again for a minute; from the standings' order and live gaps, with no read of its own |
+| Battle | only while watching (a replay, or spectating): "Battle for P<n>" and "name vs name" on the same banner, when a car within 1 s of the one ahead has gained 0.1 s over 3 s or sits within 0.4 s, for 2 s, or "Group around name" and the drivers behind for 3 cars or more each within 1 s of the one ahead; not in the opening lap; one at a time, the highest place, 6 s (in Broadcast and Broadcast Pro a pair live while it fights, with its gap, then the overtake until the passer is 0.5 s ahead), the same two not again for a minute; from the standings' order and live gaps, with no read of its own |
 | Watched driver | only while watching: "Watching" and "P<n>  name" on the same banner each time the camera turns to another driver and stays on them for 1 s, or at once with no fade in with **Show the watched driver at once**; with **Keep the watched driver shown** (on by default, `WatchedDriver.stays`) up for as long as the camera follows the driver, fading out once it turns away (in a replay the replay camera's driver, `_followed`; spectating the one the spectator camera follows, `spectated_driver`: the cockpit view's camera, `m_targetChooser.m_target`); 6 s, at once in place of one showing, the same driver not again until the camera turned away; no place in an arena event |
 | Compass (built, not offered yet: `hud.COMPASS_AVAILABLE`) | your car's heading (`compass_view`: its `forward`, else its velocity) in whole degrees clockwise from north: by default from the track's sun (`sun_north`: TSU's `LocationProperties.sunDirection`, read once an event with the track's name, is where the sun sets, so north is it + 90°), with a small sun by the readout; with **Compass north from the sun** off, up on the track map (+z; the map never turns a track): a dial that turns under a fixed red needle and line, and "047° NE"; the needle and N sky blue with the colour-blind option |
 | Radar | your car and the cars around you, when one is within 0.5 s behind, beside or ahead: red beside, yellow closing in, grey not counting, a class colour for another class, arrows for cars past its edge; the slipstream behind cars ahead and the car you draft outlined; cars at their real size, zoomed in on the closest car, to 3.5 car lengths at the closest (cars further behind arrows at its edge), out quickly and in gently; every car's position read in one request at the end of a read, so all are of the same moment; by default only in cockpit cameras |
@@ -325,7 +325,7 @@ hides the HUD. Other Linux desktops cannot tell, and the option is not offered t
 
 A section is drawn in one of five styles (`core/styles.py`): **Classic**, TurboHUD's own look, or
 the modern **Broadcast**, **Cockpit** and **Minimal**, from the concepts the user chose on
-2026-12-06, and **Broadcast 2** (`broadcast2`, 2026-12-10, the "Apex Slash" concept). A style
+2026-12-06, and **Broadcast Pro** (`broadcast2`, 2026-12-10, the "Apex Slash" concept). A style
 changes how a section is drawn, never what it shows or how the race is read, so
 every section has all five with no code of its own. A `Style` is data: its font (shipped in
 `assets/fonts`), the panel behind the section (colour, corners, edge), how text stands out (the
@@ -363,7 +363,7 @@ two and the sectors, `styles.times_contents`, the event's fastest lap from `race
 colours, bars and slots, and the section's samples are laid out the same way (`laid_out`), so its
 box is sized, fitted and dragged by the layout with no code of its own: the window's `laid` is
 what it is sized and drawn by, while `section` stays the app's (gear, steering, columns, spacing
-change it as before). Broadcast 2 has layouts of its own names (`BROADCAST2_*`, `hud.LEADER2_LAYOUT`,
+change it as before). Broadcast Pro has layouts of its own names (`BROADCAST2_*`, `hud.LEADER2_LAYOUT`,
 `BANNER2_LAYOUT`, `BAR2_LAYOUT`, `BROADCAST2_PENALTY`) so none of Broadcast's drawing is taken by mistake; where its
 data is arranged as Broadcast's (Vehicle status, the Standings, the leader, the bar, the penalty) it shares the row
 arrangement and the box (`hud.LEADER_LAYOUTS`, `BAR_LAYOUTS`, `PENALTY_LAYOUTS`), and the window draws it its own way:
@@ -727,7 +727,7 @@ turbohud/
                         is (beside the app, or the settings folder; Applications on the Mac)
     fonts.py            the player's own fonts: the customization/fonts folder and its files,
                         after the shipped ones (assets/fonts)
-    styles.py           the HUD styles (Classic, Broadcast, Cockpit, Minimal, Broadcast 2): each a font, panel,
+    styles.py           the HUD styles (Classic, Broadcast, Cockpit, Minimal, Broadcast Pro): each a font, panel,
 
                         text edge and bar look, and the geometry of their bars
     il2cpp.py           finds the game's classes and fields by name

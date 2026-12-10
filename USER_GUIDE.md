@@ -196,7 +196,7 @@ leader starts a new lap that you are not on yet, "Leader 4" fades in at its end,
 "Final lap" when the leader starts the last one. Before a race it may say what TurboHUD
 is waiting for. Spectating, it says "Spectating" with the lap of the car the camera follows (the
 leader's while TurboHUD cannot tell which car that is). In the Broadcast, Cockpit, Minimal
-and Broadcast 2 styles the **Standings** show this on their top line instead ("LAP 10/15" at the left,
+and Broadcast Pro styles the **Standings** show this on their top line instead ("LAP 10/15" at the left,
 "7:14 LEFT" at the right), and Race progress stays empty while the Standings are on.
 
 **Current lap**
@@ -459,7 +459,7 @@ An orange box: **SHORTCUT** with the seconds left while TSU slows you for taking
 shortcut (on tracks whose maker defined shortcuts), and **JUMP START** while TSU holds you
 for a false start (throttle on the red lights) and 1.5 s more. Along its bottom a thin dark bar
 shows how much of the shortcut penalty is left, draining as it runs out. Broadcast, Cockpit and
-Broadcast 2 draw it their own way (see **HUD style** in the settings).
+Broadcast Pro draw it their own way (see **HUD style** in the settings).
 
 **Race leader**
 A grey banner, as on F1's TV graphics: **New Race Leader - name** when
@@ -482,7 +482,7 @@ before TurboHUD was looking (started or switched on mid-race): only a lap that b
 shows. In a race or a hotlapping session, also while watching or spectating; not in the arena
 modes. In the **Broadcast** style it is the TV pill: **FASTEST LAP** in a purple block, then the
 driver and the time in the middle of the rest of the pill (as in every Cockpit banner after its title box), its box
-exactly as large as the pill; in **Broadcast 2** FASTEST LAP is on a slanted purple block; the
+exactly as large as the pill; in **Broadcast Pro** FASTEST LAP is on a slanted purple block; the
 other styles draw it as their other banners, with a purple accent. Its
 
 first place is in the middle, below the Battle banner. Switch it off on the panel's Sections page if you do not want it.
@@ -501,7 +501,7 @@ for a minute. Nothing in the opening lap, while the cars are still close from th
 cars in the pits, finished or out of the race, nor in hotlapping or the arena modes. Where it
 starts depends on the layout for your screen; in move mode, place it like any section.
 
-In the **Broadcast** and **Broadcast 2** styles a battle of two cars is live: the banner stays for as long as
+In the **Broadcast** and **Broadcast Pro** styles a battle of two cars is live: the banner stays for as long as
 they fight, with the gap between them on a box between the names (gold, red under 0.3 s). When the car behind
 passes, it says **Overtake for P3** (in purple), the passer first and its lead on a green box, and fades away once
 the passer is 0.5 s ahead. With no pass it fades away when the gap opens past 1 second. A group is told as above.
@@ -570,9 +570,9 @@ from its name while they show, and no name ever runs into the next column.
   status, an event with fewer Vehicle status rows, a column switched on) it keeps exactly that size, growing
   only where its content needs more. No section ever hides any of its content: a row's bar always has its
   room, and where a box is shorter than what it shows (more drafting cars than Draft was made for, a
-  short Standings box) its text is drawn smaller to fit. In Broadcast 2, Vehicle status shares the room
+  short Standings box) its text is drawn smaller to fit. In Broadcast Pro, Vehicle status shares the room
   you add among its items, each on an equally taller strip with its text in the middle, as Health, Fuel,
-  Tires and Fuel to finish fill theirs; its VEHICLE heading stays as it is. It is saved with presets and layouts. Dragging a corner (the text
+  Tires and Fuel to finish fill theirs; its VEHICLE heading stays as it is. Widened, these sections and the Clock fill the box: the name on its red tab at the left edge, the value at the right. It is saved with presets and layouts. Dragging a corner (the text
   size) lets the box follow its text again. Presets saved before keep the old behaviour (the room
   added over the rows): drag the edge once and save them again.
 
@@ -911,7 +911,7 @@ the colour choices, which are only here.
     under LAP at the right, as the **Current lap** section shows it (switch that section off if you do
     not want it twice); the pedal bars stay at its edges and the steering bar below, both thin.
     Its sections keep their **Tint** option.
-  - **Broadcast 2**: a motorsport TV package in the racing association's red, separate from
+  - **Broadcast Pro**: a motorsport TV package in the racing association's red, separate from
     **Broadcast** (which stays as it is). Bold italic Barlow Condensed throughout, and every shape a parallelogram
     leaning forward: near-black boxes with a thin red rail down their slanted left edge, and a red strip behind a
     heading row (the Standings' lap and time left, Vehicle status's VEHICLE). Bars of separate blocks, as in Broadcast. In
@@ -937,7 +937,7 @@ the colour choices, which are only here.
     stays a plain yellow rectangle, with a dark rail at its left. The other sections sit in the slanted near-black box
     with the red rail, and the **Delta bar** is Broadcast's in that box.
 
-  In a style with a panel (Broadcast, Cockpit, Broadcast 2) the **Standings**' panel ends after its last
+  In a style with a panel (Broadcast, Cockpit, Broadcast Pro) the **Standings**' panel ends after its last
   column and under its last driver: room kept in the box for columns the race doesn't have
   (classes, clan tags) stays see-through, as in Classic. In every style the **Standings**' box is as
   tall as the drivers in the race (10 drivers, not room for 20), so in move mode its frame and
@@ -950,13 +950,13 @@ the colour choices, which are only here.
   Classic in the Minimal look, and centres the cards in Cockpit.
 
   A style draws its box always, in move mode too, so a section's **Tint** does nothing in
-  Broadcast, Cockpit and Broadcast 2, and such a section is never under a group's tint. The compass and the blue
+  Broadcast, Cockpit and Broadcast Pro, and such a section is never under a group's tint. The compass and the blue
   flag look the same in every style, and the radar too except in Cockpit. A section's own **Font** wins over its style's.
   A layout file you export keeps each section's style (sections on global get the global one), and
   each preset keeps its sections' styles and the global one.
 
 **Style colours** (under **HUD STYLE** on the Look page)
-- **Colours of:** the HUD style whose colours you choose (Broadcast, Cockpit, Minimal or Broadcast 2;
+- **Colours of:** the HUD style whose colours you choose (Broadcast, Cockpit, Minimal or Broadcast Pro;
   Classic's colours are **Text**, **Highlight** and **Outline** below). It shows the global style's at first.
   Every section drawn in that style, global or its own, takes them.
 - **Palette:** ready-made colours for the style: **As made** (its own), the motorsport ones (**Scarlet**,
@@ -967,7 +967,7 @@ the colour choices, which are only here.
   and its accent.
 - **Accent:** and **Panel:** swatches mix your own: the accent colours the heading strips, the banners' blocks, the
   rails, slashes and thin lines (Cockpit: the cards' thin edge and the clock's dot; Minimal: its lines), the panel
-  the dark boxes behind the sections (Broadcast 2's lower bar modules and column headings a little
+  the dark boxes behind the sections (Broadcast Pro's lower bar modules and column headings a little
   lighter). Minimal has no panel: its **Panel** swatches are greyed out. A mix that is no palette shows as **Your
   own mix**. **Reset** puts the style's own colours back.
 - A block with white text on it (a heading strip, the P1 block, a banner's title) takes a deeper tone of a bright
@@ -1004,7 +1004,7 @@ the colour choices, which are only here.
 - **Light tint behind all sections**, **One tint for each group** (Mac and Windows; see section 2),
   **Move mode grid** and **Speed in mph**.
 - **Tint strength**: a slider for how strong the tint behind the sections is, and the panels of the
-  Broadcast, Cockpit and Broadcast 2 styles too (also the group tints). In the middle ("as made") everything looks
+  Broadcast, Cockpit and Broadcast Pro styles too (also the group tints). In the middle ("as made") everything looks
   as it was designed; to the left lighter, clear at the end; to the right darker, solid at the end. It
   goes in whole percent: drag it, or use the **−** and **+** buttons beside it or the arrow keys for
   1% at a time (hold a button to keep going); a click beside the handle, or Page Up and Page Down,
@@ -1022,7 +1022,7 @@ the colour choices, which are only here.
   colours in a multi-class race (the class lines such as GT3 and GT4 in the **Standings**, the class
   names and the class strips: each category gets a colour of the palette of its own, so the classes
   stay apart; on the **Radar** the other classes' cars too), and the HUD styles'
-  details: the red strips and banner blocks of **Broadcast** and **Broadcast 2** turn blue, the **Minimal** style's
+  details: the red strips and banner blocks of **Broadcast** and **Broadcast Pro** turn blue, the **Minimal** style's
   yellow line the palette's yellow. The **Blue flag** and the
   **Yellow flag** keep their colours whatever you choose.
 - With **Chosen sections**, tick the sections to draw in colour-blind friendly colours (a tick for each section

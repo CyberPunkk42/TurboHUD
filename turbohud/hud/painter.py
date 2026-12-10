@@ -219,7 +219,7 @@ def current_style():
 
 
 def angular_path(rect, cut):
-    """Broadcast 2's panel (Style.cut): `rect` (a QRectF) as a parallelogram leaning as a forward slash, as
+    """Broadcast Pro's panel (Style.cut): `rect` (a QRectF) as a parallelogram leaning as a forward slash, as
     the concept's "Apex Slash" graphics: its top `cut` pixels right of its bottom at both ends (the top left and
     bottom right corners cut off), no more than half its height or width."""
     cut = max(0.0, min(cut, rect.height() / 2, rect.width() / 2))
@@ -243,7 +243,7 @@ def rail_path(rect, cut, width):
 
 
 def slanted_path(left, top, right, bottom, slant, lean_left=0.0):
-    """A Broadcast 2 slab or block: from `left` to `right`, its right end leaning as a forward slash (its top
+    """A Broadcast Pro slab or block: from `left` to `right`, its right end leaning as a forward slash (its top
     right at `right`, its bottom right `slant` further left), its left end straight, or leaning the same way by
     `lean_left` (its top left that far right of its bottom left)."""
     path = QPainterPath()
@@ -262,7 +262,7 @@ def slanted_path(left, top, right, bottom, slant, lean_left=0.0):
 
 
 def banner_slant(height, margin):
-    """How far a Broadcast 2 banner's right end leans: a share of its height, never more than the margin
+    """How far a Broadcast Pro banner's right end leans: a share of its height, never more than the margin
     its text keeps from the end, so no letter is cut by the slant."""
     return max(2.0, min(height * 0.3, margin * 0.9))
 
@@ -297,7 +297,7 @@ def _styled_bar(painter, rect, fill, colour, across=True, steps=False):
                 QRectF(rect.x(), rect.bottom() - (y - rect.y()) - h, rect.width(), h)
                 for y, h in segment_boxes(rect.y(), rect.height(), count)
             ]
-        # Broadcast 2's cells lean as its panels do (Style.cut, asked for by the user on 2026-12-10: a TV look).
+        # Broadcast Pro's cells lean as its panels do (Style.cut, asked for by the user on 2026-12-10: a TV look).
         lean = style.cut and across
         for box, share in zip(boxes, shares):
             cell = angular_path(box, min(box.height() * 0.7, box.width() * 0.35)) if lean else None
@@ -1018,7 +1018,7 @@ def draw_rule(painter, x, right, line, color, outline):
 
 
 def draw_rule_at(painter, x, right, middle, line, size, color, outline):
-    """draw_rule's class line with its middle at `middle` and its label `size` pixels (at least 6): Broadcast 2's
+    """draw_rule's class line with its middle at `middle` and its label `size` pixels (at least 6): Broadcast Pro's
     Standings put it in the room between two strips (window._paint_strips)."""
     size = max(6, size)
     outlined_text(painter, x, middle + 0.36 * size, line.rule, size, color, outline)
@@ -1258,7 +1258,7 @@ def draw_hud(
         text_x = centred_x(line, width, margin) if (centre or line.centred) and width is not None else x
         if (
             line.rule and rules
-        ):  # rules False: drawn by the section (Broadcast 2's Standings, between its strips)
+        ):  # rules False: drawn by the section (Broadcast Pro's Standings, between its strips)
             right = left + width - margin if width is not None else None
             draw_rule(painter, x, right, line, _pick(colors, line.rule_color or 'accent'), outline)
         if line.flag:
@@ -1419,7 +1419,7 @@ def _styled_delta_bar(painter, width, height, fill, trend, text, theme, rows=())
     painter.setPen(Qt.NoPen)
     if style.name in ('broadcast', BROADCAST2):
         painter.setBrush(QColor(*style.panel))
-        if style.cut:  # Broadcast 2: its corners cut, the red rail at its left
+        if style.cut:  # Broadcast Pro: its corners cut, the red rail at its left
             painter.drawPath(angular_path(QRectF(0, 0, width, height), style.cut))
         else:
             painter.drawRoundedRect(QRectF(0, 0, width, height), style.radius, style.radius)
@@ -1716,7 +1716,7 @@ def draw_bar(painter, box, parts, theme, accent, revs=None, pedals=(None, None),
     the speed and its unit beside it under the rev lights as segments (`revs`: hud.Sectors' colours), and
     THR and BRK as bars across (`pedals`: throttle, brake, 0 to 1 or None), a faint line between them.
     `parts`: hud.speed_parts of the rows shown; a column whose row is missing stays empty. With `modules`
-    (Broadcast 2's lower bar), each column on a charcoal module of its own with a cut corner and a thin
+    (Broadcast Pro's lower bar), each column on a charcoal module of its own with a cut corner and a thin
     line of `accent` along its top, in place of the lines between them."""
     colors = _theme_colours(theme)
     outline = _rgba(theme.outline_color)
@@ -1822,11 +1822,11 @@ def draw_bar(painter, box, parts, theme, accent, revs=None, pedals=(None, None),
     painter.restore()
 
 
-MODULE_EDGE = 2.0  # the accent line along the top of a Broadcast 2 bar's module, in pixels
+MODULE_EDGE = 2.0  # the accent line along the top of a Broadcast Pro bar's module, in pixels
 
 
 def _bar_modules(painter, box, top, accent):
-    """Broadcast 2's lower bar modules (draw_bar, `modules`): one per column, from halfway into the gap before
+    """Broadcast Pro's lower bar modules (draw_bar, `modules`): one per column, from halfway into the gap before
     it to halfway into the gap after (less a slit between two), from above its label to below its number, each
     charcoal with its top right corner cut and a thin line of `accent` along its top."""
     columns = box.columns
@@ -1880,7 +1880,7 @@ def draw_position(
     With an overtake `arrow` begun at monotonic time `since` (core.arrows), the position turns over like a
     card to the arrow and back: on Cockpit the badge, its back in the arrow's colour with a white arrow; on
     Minimal the faint number to the arrow in its colour. `ink` (a QColor): the badge's number in it, not white (the
-    Cockpit's white and yellow badges, from the user's ideas of 2026-12-09). `slant`: Broadcast 2's, the
+    Cockpit's white and yellow badges, from the user's ideas of 2026-12-09). `slant`: Broadcast Pro's, the
     badge as wide as the room, `side` tall, leaning as a parallelogram that far (angular_path)."""
     turn = turn_at(time.monotonic() - since) if arrow else SETTLED
     if turn != SETTLED:
@@ -1923,7 +1923,7 @@ def draw_position(
             return
         number_size = size if text_advance(number, size) <= wide * 0.86 else max(6, round(size * 0.82))
         # Its ink in the badge's middle, both ways (reported by the user on 2026-12-10: the numbers sat off the
-        # middle, Broadcast 2's italic digits leaning right of their advance, and digits not as tall as capitals).
+        # middle, Broadcast Pro's italic digits leaning right of their advance, and digits not as tall as capitals).
         x, baseline = ink_centred(number, number_size, square.center())
         outlined_text(
             painter, x, baseline, number, number_size, ink or white, CLEAR if ink is not None else clear
@@ -1942,7 +1942,7 @@ def draw_leader_text(painter, box, rows, height, theme, right, badge_ink=None, t
     its block, then the title (rows[0]) small and the name (rows[1]) under it, in capitals, each in the
     middle of the room from the block to `right` (the box's end, or the winner's flag; asked for by the user
     on 2026-12-06), the pair in the middle of the height. `badge_ink` and `title_ink` (QColors): P1 and the title in
-    those, not white and the pale blue (Broadcast 2's dark P1 on white, its white title on red)."""
+    those, not white and the pale blue (Broadcast Pro's dark P1 on white, its white title on red)."""
     down = (height - box.height) / 2
     white = QColor(theme.text_color)
     badge_baseline = height / 2 + cap_height(box.badge_size) / 2
@@ -1968,7 +1968,7 @@ def draw_leader_text(painter, box, rows, height, theme, right, badge_ink=None, t
 
 
 def draw_leader2_text(painter, box, rows, theme, slab, tab, name_left, badge_ink, title_ink):
-    """Broadcast 2's leader banner texts, as the user's concept (2026-12-10): P1 in the middle of its block on the
+    """Broadcast Pro's leader banner texts, as the user's concept (2026-12-10): P1 in the middle of its block on the
     slab (`slab`: (top, bottom)), the title in the middle of its raised tab (`tab`: QRectF), the driver's name in
     capitals from `name_left`, in the middle of the slab's height. P1 no taller than the slab leaves room for."""
     white = QColor(theme.text_color)
@@ -1990,7 +1990,7 @@ def draw_leader2_text(painter, box, rows, theme, slab, tab, name_left, badge_ink
 
 def draw_stopwatch(painter, centre, diameter, colour):
     """A stopwatch outline `diameter` across round `centre` (a QPointF) in `colour`: a ring, the crown on top, a
-    hand at one o'clock (Broadcast 2's fastest lap, from the user's concept of 2026-12-10)."""
+    hand at one o'clock (Broadcast Pro's fastest lap, from the user's concept of 2026-12-10)."""
     pen = QPen(colour, max(1.2, diameter * 0.11))
     pen.setCapStyle(Qt.RoundCap)
     ring = diameter * 0.82
@@ -2020,7 +2020,7 @@ def draw_penalty(painter, box, rows, width, height, theme, orange, broadcast, an
     white, the seconds left big at the right in orange, and along the bottom a bar of the penalty left, draining.
     Cockpit: a rounded panel with an orange edge, a countdown ring at the left with the seconds in it (its empty
     part growing clockwise, as the tire rings), PENALTY small in orange over the title. Without seconds (a jump
-    start, or not known) no bar and a whole ring. With `angular` (Broadcast 2, in Broadcast's box) the slab's
+    start, or not known) no bar and a whole ring. With `angular` (Broadcast Pro, in Broadcast's box) the slab's
     corners cut and the orange block's right end slanted."""
     style = current_style()
     title, seconds, share = penalty_parts(rows)

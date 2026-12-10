@@ -294,7 +294,7 @@ def _arrow_ages(rows, now):
 BLUE_FRAME_EDGE = 3  # the blue frame's top and bottom on the yellow box, in pixels at scale 1
 BACKDROP = (0, 0, 0, 40)  # the light tint behind a section's text (option), RGBA
 OWN_ROW = (255, 210, 63, 42)  # the Broadcast list's own row: the accent's yellow, faint
-# Broadcast 2 (2026-12-10), in the colours chosen for it (styles.set_style_colours): the player's own row lit
+# Broadcast Pro (2026-12-10), in the colours chosen for it (styles.set_style_colours): the player's own row lit
 # in its accent, restrained, and its own strip in the Standings in the accent (readable_fill), the concept's red row;
 # white position badges and P1 with dark text (BADGE_INK); the fastest lap's slab a deep purple, the purple time reads
 # on it; the thin line along a banner's foot, in pixels. The yellow flag's rail is the panel's colour.
@@ -303,7 +303,7 @@ OWN_ROW2_LIGHT = 0.16  # the player's own strip in its Standings: its panel this
 BADGE2_FILL = (255, 255, 255, 240)
 FASTEST_SLAB = (46, 16, 82, 235)
 BANNER2_EDGE = 2.0
-LEADER2_TAB = 0.42  # Broadcast 2's leader: its raised title tab this share of the banner's height
+LEADER2_TAB = 0.42  # Broadcast Pro's leader: its raised title tab this share of the banner's height
 BATTLE_PASSED = '#3ddc84'  # a live battle's gap box after the pass: the passer's lead
 BATTLE_CLOSE = '#ff4d5e'  # its gap box this close
 BATTLE_CLOSE_GAP = 0.3  # seconds
@@ -597,7 +597,7 @@ def panel_image(width, height, radius, colour, edge, ratio=1.0, cut=0.0, rail=No
     """A HUD style's panel `width` x `height` (logical pixels, at `ratio` device pixels each): its colour,
     rounded corners of `radius` and its `edge` (None: none), half a pixel inside the box as drawn before.
     Made once per size and kept: a large antialiased panel drawn afresh each frame was a good part of the
-    Standings' drawing time (measured on 2026-12-08: 0.8 ms of 5.6 a frame). With `cut` (Broadcast 2,
+    Standings' drawing time (measured on 2026-12-08: 0.8 ms of 5.6 a frame). With `cut` (Broadcast Pro,
     Style.cut) its corners cut, not rounded, and with `rail` ((width, '#rrggbb')) a rail of that colour down its left."""
     made = QImage(
         max(1, math.ceil(width * ratio)),
@@ -1225,6 +1225,11 @@ class SectionWindow(QWidget):
             # Width added by hand: its content at its own width in the middle (width() and rect() say that
             # width meanwhile); the move-mode frame, the tint and a style's panel fill the box (_whole_box).
             spare = min(self._room()[0], super().width() - 1) if self.text else 0
+            if self.laid.layout in TELEMETRY_LAYOUTS:
+                # Broadcast Pro's telemetry fills its box: the name on its tab at the left edge, the value at the
+                # right (reported by the user on 2026-12-10: in a Clock widened by hand LOCAL sat in the middle,
+                # half off its red tab, which stays at the left).
+                spare = 0
             if spare > 0:
                 self._shift = spare / 2
                 self._content_width = super().width() - spare
@@ -1606,7 +1611,7 @@ class SectionWindow(QWidget):
             if height is not None:
                 box.setHeight(min(height, box.height()))
             if color and self.style.cut:
-                # Broadcast 2's yellow flag (and any solid box): a plain rectangle, not slanted (the user,
+                # Broadcast Pro's yellow flag (and any solid box): a plain rectangle, not slanted (the user,
                 # 2026-12-10), a dark rail of its panel's colour at its left.
                 painter.drawRect(box)
                 painter.fillRect(
@@ -1674,7 +1679,7 @@ class SectionWindow(QWidget):
         return spans
 
     def _spread_rows(self, section, rows, scale, down):
-        """Broadcast 2's telemetry sections (styles.TELEMETRY_LAYOUTS) in a box taller than their rows (room added
+        """Broadcast Pro's telemetry sections (styles.TELEMETRY_LAYOUTS) in a box taller than their rows (room added
         by hand): the room shared out evenly among their items, each item's text and bar in the middle of its
         taller strip, as a single gauge's one strip fills its box (asked for by the user on 2026-12-10: Vehicle status to
         grow as Health, Fuel and Tires do, its heading kept as it is at the top). Sets self._spread, which _lines
@@ -1738,7 +1743,7 @@ class SectionWindow(QWidget):
         # Device pixels per logical one as drawn: the screen's scaling (also where the window is drawn into
         # another device, as render() does), so the kept image is as sharp as the panel drawn directly.
         ratio = abs(painter.deviceTransform().m11()) or 1.0
-        if style.cut:  # Broadcast 2: cut corners and the red rail
+        if style.cut:  # Broadcast Pro: cut corners and the red rail
             image = panel_image(
                 box.width() + 1,
                 box.height() + 1,
@@ -1769,7 +1774,7 @@ class SectionWindow(QWidget):
         radius = min(style.radius, self.height() / 2)
         width = width or self.width()
         box = QRectF(0, 0, width, self.height()).adjusted(0.5, 0.5, -0.5, -0.5)
-        if style.cut:  # Broadcast 2: within its cut corners, the strip's right end slanted
+        if style.cut:  # Broadcast Pro: within its cut corners, the strip's right end slanted
             outline = angular_path(box, self._cut())
         else:
             outline.addRoundedRect(box, radius, radius)
@@ -1786,11 +1791,11 @@ class SectionWindow(QWidget):
         painter.restore()
 
     def _cut(self):
-        """Broadcast 2's corner cut (Style.cut) at this section's scale, in pixels."""
+        """Broadcast Pro's corner cut (Style.cut) at this section's scale, in pixels."""
         return max(2.0, self.style.cut * self.theme.scale)
 
     def _rail(self):
-        """Broadcast 2's red rail (Style.rail) at this section's scale, in pixels."""
+        """Broadcast Pro's red rail (Style.rail) at this section's scale, in pixels."""
         return max(1.5, self.style.rail * self.theme.scale)
 
     def _with_gauge_level(self, rows):
@@ -2017,7 +2022,7 @@ class SectionWindow(QWidget):
         painter.restore()
 
     def _paint_strips(self, painter, rows, scale, down, width=None):
-        """Broadcast 2's Standings, as the concept's "Apex Slash" list: each row on a dark strip of its own
+        """Broadcast Pro's Standings, as the concept's "Apex Slash" list: each row on a dark strip of its own
         leaning as a forward slash, a thin gap between them, the column headings' strip charcoal, each driver's class
         colour as a slanted strip at its left, and each position (Row.badge, in the room its text keeps,
         styles.BADGE_ROOM) dark on a white slanted badge. The player's own row in the Highlight colour (Theme.accent_color,
@@ -2105,7 +2110,7 @@ class SectionWindow(QWidget):
         painter.restore()
 
     def _paint_telemetry(self, painter, rows, scale, down, width=None, height=None):
-        """Broadcast 2's Vehicle status and its single gauges (styles.TELEMETRY_LAYOUTS: Health, Fuel, Tires, Fuel to
+        """Broadcast Pro's Vehicle status and its single gauges (styles.TELEMETRY_LAYOUTS: Health, Fuel, Tires, Fuel to
         finish, Draft; asked for by the user on 2026-12-10, a TV telemetry look): each item on a slanted strip of its
         own with a rail of the accent down its left edge, a gap between them, its bar on the strip; an item's name
         (styles.tab_row) on a slanted tab of the accent, deepened where white would not read on it (readable_fill).
@@ -2402,7 +2407,7 @@ class SectionWindow(QWidget):
         )
 
     def _live_battle(self):
-        """The Battle shown live with its gap (core.battle.Battles.live: Broadcast, Broadcast 2), or None."""
+        """The Battle shown live with its gap (core.battle.Battles.live: Broadcast, Broadcast Pro), or None."""
         battle = self.banner if self.section.name == 'battle' and self.locked else None
         if (
             battle is None
@@ -2427,7 +2432,7 @@ class SectionWindow(QWidget):
     def _paint_battle_names(self, painter, scale, inset, rows, at, row):
         """A live battle's drivers with the gap between them on a box (asked for by the user on 2026-12-10, from
         the mockups): gold, red under BATTLE_CLOSE_GAP, green after the pass (the passer's lead); slanted in
-        Broadcast 2, rounded in Broadcast. From `at` (Broadcast 2, after its title) or in the middle (Broadcast)."""
+        Broadcast Pro, rounded in Broadcast. From `at` (Broadcast Pro, after its title) or in the middle (Broadcast)."""
         battle = self._live_battle()
         ahead, gap, behind = row.text.split('  ', 2)  # 'A  0.62  B' (race.battle_banner)
         line = self._lines(rows, scale)[-1]
@@ -2544,7 +2549,7 @@ class SectionWindow(QWidget):
         painter.restore()
 
     def _paint_leader2(self, painter, rows, winner, inset):
-        """Broadcast 2's race leader banner (styles.BROADCAST2_LEADER) in Broadcast's box (hud.leader_box), as the
+        """Broadcast Pro's race leader banner (styles.BROADCAST2_LEADER) in Broadcast's box (hud.leader_box), as the
         user's concept (2026-12-10): a near-black slab under a raised tab, leaning as a forward slash at its right
         end; P1 dark on a white block at its left, a red slash after it; the title (NEW RACE LEADER, RACE WINNER) in
         white on a red tab standing above the slab after the block, a thin red line along the slab's top from the
@@ -2611,7 +2616,7 @@ class SectionWindow(QWidget):
 
     @staticmethod
     def _paint_slashes(painter, left, height, slant, colour, thin=None):
-        """Broadcast 2's two slashes ("//", as the concept's banners) from `left` (the first one's bottom
+        """Broadcast Pro's two slashes ("//", as the concept's banners) from `left` (the first one's bottom
         left), `height` tall, leaning `slant`; each `thin` wide (a share of the height by default)."""
         thin = thin or max(2.0, height * 0.12)
         for index in range(2):
@@ -2619,7 +2624,7 @@ class SectionWindow(QWidget):
             painter.fillPath(slanted_path(x, 0, x + thin + slant, height, slant, slant), colour)
 
     def _paint_banner2(self, painter, rows, scale):
-        """A Broadcast 2 banner (styles.BROADCAST2_BANNER: the fastest lap, a battle, the watched driver), as
+        """A Broadcast Pro banner (styles.BROADCAST2_BANNER: the fastest lap, a battle, the watched driver), as
         the concept's "Apex Slash": a slab leaning as a forward slash at its right end, its title (styles.title_of) on
         a block leaning the same way, two slashes after it in the gap before the driver, and a thin line of the
         block's colour along its foot. The fastest lap's block is purple on a deep purple slab (the fastest lap's
@@ -2659,7 +2664,7 @@ class SectionWindow(QWidget):
         painter.restore()
 
     def _paint_fastest2(self, painter, row, size, sizes, height, slant, colour):
-        """Broadcast 2's fastest lap banner (styles.BROADCAST2_FASTEST), as the user's concept (2026-12-10): a dark
+        """Broadcast Pro's fastest lap banner (styles.BROADCAST2_FASTEST), as the user's concept (2026-12-10): a dark
         slab with its corners cut, outlined in the fastest lap's colour; a stopwatch in the room before FASTEST LAP
         (styles.ICON_ROOM), a slanted line after the title, then the driver and the time in that colour."""
         end = self.width()
@@ -2702,7 +2707,7 @@ class SectionWindow(QWidget):
     def _paint_checkers(self, painter, width, outline=None):
         """The race winner's checkered flag at the right end of the banner's box, `width` pixels
         wide: CHECKER_ROWS squares down, inside the box's rounded corners (or inside `outline`, a QPainterPath:
-        Broadcast 2's slanted slab)."""
+        Broadcast Pro's slanted slab)."""
         height = self._piece_height()
         if width <= 0 or height <= 0:
             return

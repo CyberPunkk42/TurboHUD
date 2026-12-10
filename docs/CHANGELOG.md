@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: Broadcast 2 renamed Broadcast Pro, and its Clock's LOCAL on its tab in a box widened by hand
+  (`fix/broadcast-pro-clock-label`, reported by the user: LOCAL half off its red background). Widened by hand, a
+  section's content is drawn at its own width in the middle of the box, but the telemetry tab (and the strip) are drawn
+  over the whole box from its left edge. Broadcast Pro's telemetry sections (Clock, Vehicle status, Health, Fuel, Tires,
+  Fuel to finish, Draft) now fill the box instead: the name at the left on its tab, the value at the right
+  (`window.draw`). Only the shown name changed (key `broadcast2` kept: settings, presets, layout files as they are).
+  Checked: a test (fails without the fix), renders of the user's Clock (520 by 66, size 32) and a widened Fuel.
 - 2026-12-10: Broadcast 2's Speed and pedals a plain rectangle (`fix/broadcast2-speed-plain`, asked for by the
   user): no slanted ends, no red rail at its left, its text upright, its modules square (`styles.plain_shaped`, used
   by the window's style for that section). Checked: a test, a render.
