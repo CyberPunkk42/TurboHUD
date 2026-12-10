@@ -1783,13 +1783,24 @@ class SectionWindow(QWidget):
         """The Cockpit and Minimal Standings' marks, as in their concepts: Cockpit's own row lit in a rounded
         band, and each position (Row.badge) drawn in the room its text keeps (styles.BADGE_ROOM): on Cockpit
         a square badge in the driver's class colour (a faint one in a race of one class), every badge the
-        same size; on Minimal faint, without a badge (painter.draw_position)."""
-        if len(rows) < 3:
-            return
+        same size; on Minimal faint, without a badge (painter.draw_position). Cockpit's head bar and flag box
+        (Row.band) with any number of rows: the yellow flag for one car is two (reported by the user on 2026-12-10:
+        the names showed without the YELLOW FLAG box until a second car joined)."""
         cockpit = self.style.name == 'cockpit'
+        banded = cockpit and any(row.band for row in rows)
+        if len(rows) < 3 and not banded:
+            return
         lines = self._lines(rows, scale)
         bands = row_bands(lines, cap_height)
         width = width or self.width()
+        if banded:
+            painter.save()
+            painter.setRenderHint(QPainter.Antialiasing)
+            painter.setPen(Qt.NoPen)
+            self._paint_bands(painter, rows, lines, bands, down, width, height or self.height(), scale)
+            painter.restore()
+        if len(rows) < 3:
+            return  # the badges and the own row only in a list
         inset = max(2.0, 3 * scale)
         left = round(MARGIN * scale)
         outline = None if cockpit else SHADOW_OUTLINE
@@ -1797,8 +1808,6 @@ class SectionWindow(QWidget):
         painter.setRenderHint(QPainter.Antialiasing)
         painter.setPen(Qt.NoPen)
         side = None
-        if cockpit and any(row.band for row in rows):
-            self._paint_bands(painter, rows, lines, bands, down, width, height or self.height(), scale)
         for row, line, (top, bottom) in zip(rows, lines, bands):
             top, bottom = top + down, bottom + down
             tall = bottom - top
