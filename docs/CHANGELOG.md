@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: Broadcasting Style 2 renamed Broadcast 2, and its car sections and clock as TV telemetry
+  (`feature/broadcast2-telemetry`, asked for by the user: the name too long; Car status, Health, Fuel, Tires, Draft and
+  the Clock to look more like a TV package). Only its label changed (its key `broadcast2` kept: settings, presets and
+  layout files as they are). Car status (`BROADCAST2_STATUS`) and the single gauges (`BROADCAST2_GAUGE`: Health, Fuel,
+  Tires, Fuel to finish, Draft) draw each item on a slanted strip with an accent rail, its name in capitals on a
+  slanted accent tab (`styles.tab_row`, `window._paint_telemetry`); the Clock (`BROADCAST2_CLOCK`, `styles.clock_row`)
+  LOCAL on its tab, the time beside it; every bar's cells lean (`painter._styled_bar`). What each shows is the same.
+  Checked: tests (layouts, rows, the tabs drawn, Broadcast's untouched, leaning cells), rendered all six sections.
 - 2026-12-10: The HUD styles' colours (`feature/style-palettes`, asked for by the user: ready-made palettes, neon ones
   like the window's themes but professional, one's own colours, kept with presets). Look page > STYLE COLOURS:
   Colours of (Broadcast, Cockpit, Minimal, Broadcasting Style 2), Palette (As made, six motorsport, twelve neon: each

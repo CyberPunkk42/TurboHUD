@@ -1048,7 +1048,8 @@ class DrawnStyleTests(unittest.TestCase):
                     painter.draw_level(drawing, Bar(), revs)
                     drawing.end()
                 looks.add(bytes(image.constBits()))
-        self.assertEqual(len(looks), 5)  # rev lights differ only in the Minimal style: its dots
+        # Rev lights differ only in the Minimal style (its dots); Broadcast 2's cells lean (2026-12-10).
+        self.assertEqual(len(looks), 6)
         self.assertEqual(painter.current_style().name, 'classic')  # outside `styled`
 
     def test_a_broadcast_bar_drains_inside_its_last_cell(self):
@@ -1690,7 +1691,7 @@ class StyleListTests(unittest.TestCase):
         box = panel.styles['laptimes']
         self.assertEqual(
             [box.itemText(i) for i in range(box.count())],
-            ['Global', 'Classic', 'Broadcast', 'Cockpit', 'Minimal', 'Broadcasting Style 2'],
+            ['Global', 'Classic', 'Broadcast', 'Cockpit', 'Minimal', 'Broadcast 2'],
         )
 
     def test_picking_a_style_says_so_and_showing_one_does_not(self):
@@ -2191,7 +2192,7 @@ class DrawnCockpitRestTests(unittest.TestCase):
 
 
 class BroadcastStyle2Tests(unittest.TestCase):
-    """Broadcasting Style 2 (asked for by the user on 2026-12-10, the Apex Slash concept): a fifth style with its own
+    """Broadcast 2 (asked for by the user on 2026-12-10, the Apex Slash concept): a fifth style with its own
     layouts, Broadcast left as it was."""
 
     @staticmethod
@@ -2200,7 +2201,7 @@ class BroadcastStyle2Tests(unittest.TestCase):
 
     def test_it_is_registered_with_its_label_palette_and_angular_look(self):
         style = styles.STYLES['broadcast2']
-        self.assertEqual(style.label, 'Broadcasting Style 2')
+        self.assertEqual(style.label, 'Broadcast 2')
         self.assertEqual(style.accent, '#e10620')  # TSURA's racing red
         self.assertEqual(style.panel[:3], (9, 13, 22))  # #090D16
         self.assertEqual(styles.CHARCOAL[:3], (24, 29, 39))  # #181D27
@@ -2323,7 +2324,7 @@ class BroadcastStyle2Tests(unittest.TestCase):
 
 @unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
 class DrawnBroadcastStyle2Tests(unittest.TestCase):
-    """Broadcasting Style 2 as drawn: its angular panels and banners, and Broadcast still on its own paths."""
+    """Broadcast 2 as drawn: its angular panels and banners, and Broadcast still on its own paths."""
 
     setUpClass = classmethod(DrawnStyleTests.setUpClass.__func__)
     window = DrawnStyleTests.window
@@ -2511,7 +2512,7 @@ class StyleColourTests(unittest.TestCase):
 
 
 class DrawnStyleColourTests(unittest.TestCase):
-    """The colours chosen drawn: Broadcasting Style 2's rail and heading strip in the accent."""
+    """The colours chosen drawn: Broadcast 2's rail and heading strip in the accent."""
 
     setUpClass = classmethod(DrawnStyleTests.setUpClass.__func__)
     window = DrawnStyleTests.window
@@ -2533,11 +2534,85 @@ class DrawnStyleColourTests(unittest.TestCase):
         styles.set_style_colours({'broadcast2': ('#00d8ff', '#05121a')})
         image = self.drawn('carstatus')
         middle = image.height() // 2
-        rail = image.pixelColor(4, middle)
-        self.assertEqual((rail.red(), rail.green(), rail.blue()), (0, 216, 255))  # the rail neon
+        left = [image.pixelColor(x, middle) for x in range(12)]
+        self.assertIn((0, 216, 255), [(c.red(), c.green(), c.blue()) for c in left])  # an item's rail neon
         strip = image.pixelColor(image.width() // 2, 3)
         self.assertEqual(
             (strip.red(), strip.green(), strip.blue()), (0, 155, 183)
         )  # the strip deepened for white
         panel = image.pixelColor(image.width() // 2, middle + 4)
         self.assertLess(panel.red(), 20)
+
+
+class Broadcast2TelemetryTests(unittest.TestCase):
+    """Broadcast 2's car sections and clock as TV telemetry (asked for by the user on 2026-12-10): each item on a slanted
+    strip, its name on a slanted tab, the value at the right; the Clock with LOCAL on its tab."""
+
+    def test_their_layouts_and_broadcasts_untouched(self):
+        for name in ('health', 'fuel', 'fuelfinish', 'tires', 'draft'):
+            self.assertEqual(styles.layout_of('broadcast2', name), styles.BROADCAST2_GAUGE, name)
+            self.assertEqual(styles.layout_of('broadcast', name), '', name)
+        self.assertEqual(styles.layout_of('broadcast2', 'localtime'), styles.BROADCAST2_CLOCK)
+        self.assertEqual(styles.layout_of('broadcast', 'localtime'), '')
+        self.assertEqual(styles.STYLES['broadcast2'].label, 'Broadcast 2')  # renamed, its key kept
+
+    def test_the_rows(self):
+        from turbohud.core.hud import Row
+
+        fuel = Row('Fuel 62.0%', 'medium', tail='  ~9.9 laps', level=(0.6, 'ahead'))
+        tabbed = styles.tab_row(fuel)
+        self.assertEqual(
+            (tabbed.text, tabbed.right, tabbed.level), ('FUEL', '62.0%  ~9.9 laps', (0.6, 'ahead'))
+        )
+        lone = Row('Waiting', 'medium')
+        self.assertEqual(styles.tab_row(lone), lone)  # no value after it: as it is
+        draft = [Row('Draft 100%  -80% downforce', 'medium'), Row('A driver drafts you 100%', 'medium')]
+        laid = styles.laid_out_rows(draft, styles.BROADCAST2_GAUGE)
+        self.assertEqual([row.text for row in laid], ['DRAFT', 'A driver drafts you 100%'])  # only the first
+        clock = styles.laid_out_rows([Row('21:07', 'big', 'accent')], styles.BROADCAST2_CLOCK)[0]
+        self.assertEqual((clock.text, clock.right, clock.right_color), ('LOCAL', '21:07', 'accent'))
+        self.assertEqual(styles.laid_out_rows([Row('', 'big')], styles.BROADCAST2_CLOCK)[0].text, '')
+
+
+class DrawnBroadcast2TelemetryTests(unittest.TestCase):
+    setUpClass = classmethod(DrawnStyleTests.setUpClass.__func__)
+    window = DrawnStyleTests.window
+    image = staticmethod(DrawnStyleTests.image)
+
+    def drawn(self, name, hud='broadcast2'):
+        from turbohud.core.hud import RACE_SECTIONS, text_box
+
+        window = self.window(name, hud=hud, size=(10, 10))
+        window.font = 16
+        window.setGeometry(*text_box(window.laid, (0, 0, 10, 10), 16, window.measure, window.ink, False))
+        window.set_locked(True)
+        section = next(s for s in RACE_SECTIONS if s.name == name)
+        window.show_content(list(section.samples[0]))
+        return window, self.image(window)
+
+    @staticmethod
+    def red(colour):
+        return colour.alpha() > 200 and colour.red() > 180 and colour.green() < 60 and colour.blue() < 80
+
+    def test_a_name_on_its_red_tab_and_the_clock_too(self):
+        for name in ('fuel', 'localtime'):
+            _window, image = self.drawn(name)
+            middle = image.height() // 2
+            self.assertTrue(any(self.red(image.pixelColor(x, middle)) for x in range(6, 40)), name)
+            _plain, broadcast = self.drawn(name, 'broadcast')
+            self.assertFalse(any(self.red(broadcast.pixelColor(x, middle)) for x in range(6, 40)), name)
+
+    def test_the_bars_cells_lean(self):
+        from PySide6.QtCore import QRectF, Qt
+        from PySide6.QtGui import QColor, QImage, QPainter
+
+        from turbohud.hud import painter
+
+        image = QImage(100, 10, QImage.Format_ARGB32_Premultiplied)
+        image.fill(Qt.transparent)
+        with painter.styled(styles.STYLES['broadcast2']):
+            drawing = QPainter(image)
+            painter._styled_bar(drawing, QRectF(0, 0, 100, 10), 1.0, QColor('#00ff00'))
+            drawing.end()
+        self.assertEqual(image.pixelColor(0, 0).alpha(), 0)  # the first cell's top left cut
+        self.assertGreater(image.pixelColor(0, 9).alpha(), 0)  # its bottom left there
