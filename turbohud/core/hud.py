@@ -1147,12 +1147,31 @@ def kept_box(section, rows_fit, place, font, measure, ink):
     return text_box(fitted_rows(section, rows_fit), place, font, measure, ink)
 
 
-def players_section(section, short):
+def players_section(section, short, codes=False):
     """Nearby cars made for its short list (`short`: the leader, the car ahead, you and the car
-    behind, asked for by players on 2026-11-15), so its box is 4 rows tall, or as it is."""
-    if not short:
+    behind, asked for by players on 2026-11-15), so its box is 4 rows tall, or as it is; with `codes` (the drivers by
+    their three-letter codes) room for a code, not a whole name."""
+    if not short and not codes:
         return section
-    return replace(section, samples=(section.samples[0][:NEARBY_SHORT_ROWS],))
+    rows = section.samples[0][:NEARBY_SHORT_ROWS] if short else section.samples[0]
+    if codes:
+        rows = tuple(with_code_room(row) for row in rows)
+    return replace(section, samples=(tuple(rows),))
+
+
+CODE_ROOM = 'WWW'  # the widest three-letter code: a driver's room with the codes on (core.codes)
+# Nearby cars' PIT after a code, its widest with both its timers (race._pit_tail): a whole name was cut to make room
+# for it, a code is not, so its room is kept (a car in the pits lost its code to '…' without it).
+CODE_PIT_ROOM = '  PIT 00.0s (00.00s)'
+
+
+def with_code_room(row):
+    """A sample driver's row with CODE_ROOM for its name ('10. Playername12345678' -> '10. WWW') and, where it has
+    one, CODE_PIT_ROOM for what follows it; others as they are."""
+    number, dot, _name = row.text.partition('. ')
+    if not (dot and number.strip().isdigit()):
+        return row
+    return replace(row, text=f'{number}. {CODE_ROOM}', tail=CODE_PIT_ROOM if row.tail else row.tail)
 
 
 def panel_categories(sections):

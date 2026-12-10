@@ -48,6 +48,7 @@ from turbohud.core.hud import (
     gear_blend,
     level_color,
     local_time_rows,
+    with_code_room,
 )
 from turbohud.core.il2cpp import ARRAY_DATA, ARRAY_LENGTH, LIST_ITEMS, SIMPLE_TYPES, NotFound, ReadError
 from turbohud.core.settings import LAP_COLUMNS
@@ -3044,6 +3045,7 @@ def race_sections(
     fastest_laps=None,
     position_arrows=None,
     driver_codes=None,
+    nearby_codes=None,
 ):
     """{section name: rows} for a live-reader snapshot (see core.hud.RACE_SECTIONS); a
     section with nothing to show has no rows. Nothing before the grid: in the menus, the
@@ -3067,7 +3069,7 @@ def race_sections(
     `fastest_laps` (a core.fastest.FastestLaps) the fastest lap banner, under 'fastest' and its
     FastestBanner under 'fastestbanner'. `position_arrows` (a core.arrows.PositionArrows) the Standings'
     overtake arrows. `driver_codes` (a core.codes.DriverCodes): the Standings name each driver by their three-letter
-    code (F1's way), else by name."""
+    code (F1's way), else by name; `nearby_codes` (the same) Nearby cars."""
     if not on_grid(snapshot, now):
         return {}
     state = snapshot.state
@@ -3091,6 +3093,7 @@ def race_sections(
             fastest_laps,
             position_arrows,
             driver_codes,
+            nearby_codes,
         )
     if state.finished or state.laps_to_finish and state.laps_completed >= state.laps_to_finish:
         # Finished: the lap sections say so, and the rest stays (the player list above
@@ -3143,6 +3146,7 @@ def race_sections(
             wet=is_wet(state.track),
             retired=retired,
             short=nearby_short,
+            codes=_codes(state.players, nearby_codes),
         )
         cuts = shortcuts.left(state) if shortcuts is not None else None
         jumped = shortcuts.jump_starts(state) if shortcuts is not None else frozenset()
@@ -3231,6 +3235,7 @@ def _watching_sections(
     fastest_laps=None,
     position_arrows=None,
     driver_codes=None,
+    nearby_codes=None,
 ):
     """What a spectator sees: the race, with the leader's lap, the player list with the
     gaps to the leader, the lap times and the map; nothing about a car of their own. The watched
@@ -3244,7 +3249,14 @@ def _watching_sections(
             else ranked(state.players, state.hotlapping, state.gates)
         )
         sections['players'] = players_rows(
-            state.players, order, state.clock, state.gates, watching=True, retired=retired, short=nearby_short
+            state.players,
+            order,
+            state.clock,
+            state.gates,
+            watching=True,
+            retired=retired,
+            short=nearby_short,
+            codes=_codes(state.players, nearby_codes),
         )
         sections['standingsfacts'] = standings_facts(state.players, order, class_tags)
         sections['laptimes'] = lap_times_rows(
@@ -4315,6 +4327,7 @@ def players_rows(
     wet=False,
     retired=frozenset(),
     short=False,
+    codes=None,
 ):
     """The player list. Racing (asked for by the user on 2026-11-12): the race's leader on top (in a multi-class
     race the leader of the local car's class, class_leader: asked for by the user on 2026-12-09), with the race gap (empty where the leader is the local car or is shown below), then the
@@ -4324,11 +4337,12 @@ def players_rows(
     tag, with `clan_tags`), its tire compound and the gap on the track. `watching`: a
     spectator has no car, so the list is the race order with the gaps to the leader. A car in
     `retired` (Retirements) has DNF in its gap's place. `short` (asked for by players on
-    2026-11-15): only the leader, the car ahead, the local car and the car behind (4 rows)."""
+    2026-11-15): only the leader, the car ahead, the local car and the car behind (4 rows). `codes` {name: code}:
+    each driver by their three-letter code (core.codes; asked for by the user on 2026-12-10), as in the Standings."""
     order = list(ranked(players) if order is None else order)
     if watching or not any(p.local for p in players):
         most = NEARBY_SHORT_ROWS if short else MAX_PLAYER_ROWS
-        return _standings_rows(players, order, clock, gates, retired, most)
+        return _standings_rows(players, order, clock, gates, retired, most, codes)
     me = next(p for p in players if p.local)
     positions = {id(p): i for i, p in enumerate(order, start=1)}
     classes = car_classes(order, class_tags)
@@ -4348,7 +4362,7 @@ def players_rows(
     rows += [Row('', 'small')] * (near - len(ahead))  # the local car stays in its row
     for player, found in [*top, *ahead, (me, None), *behind]:
         tail = _pit_tail(player)
-        name = _short_name(player.name, tail)
+        name = _coded(player.name, codes) or _short_name(player.name, tail)
         race_gap = gap(player, me, clock, gates) if player is not me else None
         laps = race_gap[1] if race_gap is not None and race_gap[0] == 'laps' else 0
         group = classes.get(id(player))
@@ -4394,7 +4408,15 @@ def _short_name(name, tail):
     return name[: most - 1] + '…' if len(name) > most else name
 
 
-def _standings_rows(players, order, clock, gates, retired=frozenset(), max_rows=MAX_PLAYER_ROWS):
+def _coded(name, codes):
+    """A driver's three-letter code from `codes` {name: code} (core.codes), its name's first letters where not
+    there; None without codes."""
+    if codes is None:
+        return None
+    return codes.get(name) or (name or '?')[:3].upper()
+
+
+def _standings_rows(players, order, clock, gates, retired=frozenset(), max_rows=MAX_PLAYER_ROWS, codes=None):
     """The player list in race order (the leader and those around the local player), with
     the gaps to the leader: for a spectator."""
     me = order[0] if order else None
@@ -4405,7 +4427,7 @@ def _standings_rows(players, order, clock, gates, retired=frozenset(), max_rows=
         found = gap(player, me, clock, gates) if me is not None and player is not me else None
         rows.append(
             Row(
-                numbered(position, _short_name(player.name, tail), most),
+                numbered(position, _coded(player.name, codes) or _short_name(player.name, tail), most),
                 'small',
                 'accent' if player.local else 'text',
                 tail=tail,
@@ -4843,8 +4865,7 @@ def lap_times_rows(
     last_class = None
     for position, player in shown:
         name = player.name or '?'
-        if codes is not None:  # its three-letter code, F1's way (core.codes)
-            name = codes.get(player.name) or name[:3].upper()
+        name = _coded(player.name, codes) or name  # its three-letter code, F1's way (core.codes)
         if len(name) > LAP_NAME_SHOWN:
             name = name[: LAP_NAME_SHOWN - 1] + '…'
         group = classes.get(id(player))
@@ -5015,7 +5036,7 @@ def standings_section(section, columns=LAP_COLUMNS, clan_tags=True, classes=True
         for sample in section.samples
     )
     if codes:
-        samples = tuple(tuple(_with_code_room(row) for row in sample) for sample in samples)
+        samples = tuple(tuple(with_code_room(row) for row in sample) for sample in samples)
     if 'gap' not in columns and ('best' in columns) != ('current' in columns):
         # One lap column and no Gap: a pit stop's two times there (_pit_columns), its room kept.
         samples = tuple(_with_compact_pit(sample) for sample in samples)
@@ -5023,16 +5044,6 @@ def standings_section(section, columns=LAP_COLUMNS, clan_tags=True, classes=True
 
 
 COMPACT_PIT_SAMPLE = '00.0 (0.0)'  # the widest of a pit stop's two times in one column
-CODE_ROOM = 'WWW'  # the widest three-letter code: the name's room with the codes on
-
-
-def _with_code_room(row):
-    """A sample driver's row with CODE_ROOM for its name ('10. Playername12345678' -> '10. WWW'); others as they
-    are."""
-    number, dot, _name = row.text.partition('. ')
-    return (
-        dataclasses.replace(row, text=f'{number}. {CODE_ROOM}') if dot and number.strip().isdigit() else row
-    )
 
 
 def _with_compact_pit(sample):

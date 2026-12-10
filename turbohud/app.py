@@ -1123,6 +1123,7 @@ def run(args, folder):
                 fastest_laps=fastest_laps if timing_fastest else None,
                 position_arrows=position_arrows if settings.standings_arrows else None,
                 driver_codes=driver_codes if settings.driver_codes else None,
+                nearby_codes=driver_codes if settings.nearby_codes else None,
             )
             if not settings.yellow_flags:
                 yellow_flags.reset()  # turned on again, it starts afresh
@@ -1170,6 +1171,7 @@ def run(args, folder):
                 settings.nearby_short,
                 settings.steering,
                 settings.driver_codes,
+                settings.nearby_codes,
             )
         except Exception:
             log.exception('move mode: no preview race')
@@ -1285,7 +1287,8 @@ def run(args, folder):
         """Nearby cars' window made for its short list or its long one (hud.players_section),
         its line spacing kept."""
         base = next(section for section in layout if section.name == 'players')
-        window.section = replace(nearby_section(base, settings.nearby_short), spacing=window.section.spacing)
+        made = nearby_section(base, settings.nearby_short, settings.nearby_codes)
+        window.section = replace(made, spacing=window.section.spacing)
 
     def with_status_parts(window):
         """Car status's window made for the parts it shows (Settings.car_status_parts): its samples, so its box
@@ -1629,6 +1632,14 @@ def run(args, folder):
                     'Nearby cars: only the leader and the cars next to you',
                     settings.nearby_short,
                     'The leader, the car ahead, you and the car behind; off: the 3 cars ahead and the 3 behind',
+                )
+            )
+            listed.append(
+                (
+                    'nearby_codes',
+                    'Three-letter names in Nearby cars',
+                    settings.nearby_codes,
+                    'Each driver by the same three-letter code as in the Standings (VER, HAM), not the whole name',
                 )
             )
         if any(section.drawing == 'map' for section in layout):
@@ -2292,6 +2303,24 @@ def run(args, folder):
         settings = replace(settings, nearby_short=short)
         nearby_short_action.setChecked(short)
         show_option('nearby_short', short)
+        refit_nearby()
+        save()
+        log.info(
+            'nearby cars: %s', 'the leader and the cars next to you' if short else '3 ahead and 3 behind'
+        )
+
+    def set_nearby_codes(on):
+        """The option Three-letter names in Nearby cars: its box fitted to them."""
+        nonlocal settings
+        settings = replace(settings, nearby_codes=on)
+        show_option('nearby_codes', on)
+        refit_nearby(keep_width=False)
+        save()
+        log.info('three-letter names in nearby cars %s', 'on' if on else 'off')
+
+    def refit_nearby(keep_width=True):
+        """Nearby cars' box made again for its options (with_nearby) and fitted to it: as tall as its rows, as wide
+        as it was where `keep_width`, else as its content (the codes on or off: narrower or wider)."""
         window = windows.get('players')
         if window is not None:
             with_nearby(window)
@@ -2301,15 +2330,11 @@ def run(args, folder):
                 window.font,
                 window.measure,
                 window.ink,
-                True,
+                keep_width,
                 False,
             )
             resize_sections({'players': place})
             window.update()
-        save()
-        log.info(
-            'nearby cars: %s', 'the leader and the cars next to you' if short else '3 ahead and 3 behind'
-        )
 
     def show_colours():
         """Each section in the colours the settings choose for it (colour-blind, Legacy or TurboHUD's own,
@@ -2727,6 +2752,7 @@ def run(args, folder):
                 'legacy_colours': set_legacy_colours,
                 'compass_sun': set_compass_sun,
                 'nearby_short': set_nearby_short,
+                'nearby_codes': set_nearby_codes,
                 'sector_bars': set_sector_bars,
                 'watched_at_once': set_watched_at_once,
                 'watched_stays': set_watched_stays,

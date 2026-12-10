@@ -48,6 +48,7 @@ GROUPS = {
     'standings': ('classes', 'clan_tags', 'tyre_wear', 'standings_arrows', 'driver_codes'),
     'sections': (
         'nearby_short',
+        'nearby_codes',
         'sector_bars',
         'gear',
         'steering',
@@ -74,6 +75,7 @@ GROUPS = {
 # mode), and the headings of their blocks.
 OPTION_OF = {
     'nearby_short': 'players',
+    'nearby_codes': 'players',
     'sector_bars': 'times',
     'gear': 'speed',
     'steering': 'speed',
