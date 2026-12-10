@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-10: A checkered flag for each driver who has finished (`feature/checkered-flags-finished`, asked for by the user,
+  always on): in the Standings, Nearby cars and the spectator's standings, in place of their country's flag, from
+  the moment they cross the line (`flags.row_flag`, `painter.draw_checkered`: black and white squares, a country
+  flag's size, its thin edge). The Flag column off hides it too. The race winner banner stays as it was (6 s).
+  Checked: a test, renders in Classic, Cockpit and Broadcast. Not checked in a race.
 - 2026-12-10: A newer download started while TurboHUD runs offers to update it (`fix/update-while-running`, reported
   by the user: the new build's TurboHUD.exe opened move mode instead of the install window). Any plain start while
   TurboHUD ran only switched the running one to move mode, before the install offer was reached. Now a built download

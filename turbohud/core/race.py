@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from turbohud.core.battle import GROUP
 from turbohud.core.class_registry import CLASS_TAGS, class_colors, class_tag, paler, shown_code
 from turbohud.core.fastest import TITLE as FASTEST_TITLE
-from turbohud.core.flags import flag_code, flag_text
+from turbohud.core.flags import row_flag
 from turbohud.core.hud import (
     BANNER_TEXT,
     GEAR_STOPS,
@@ -4413,7 +4413,7 @@ def players_rows(
                 name_color,
                 tail=tail,
                 tail_color='lift',
-                flag=flag_code(player.flag) or flag_text(player.flag),
+                flag=row_flag(player.flag, player.finished),
                 middle=out_text(retired, player.name) or gap_text(found),
                 middle_color=SHORTCUT_COLOR if player.name in retired else gap_color,
                 **tag,
@@ -4465,7 +4465,7 @@ def _standings_rows(players, order, clock, gates, retired=frozenset(), max_rows=
                 'accent' if player.local else 'text',
                 tail=tail,
                 tail_color='lift',
-                flag=flag_code(player.flag) or flag_text(player.flag),
+                flag=row_flag(player.flag, player.finished),
                 right=out_text(retired, player.name) or gap_text(found),
                 right_color=SHORTCUT_COLOR if player.name in retired else 'text',
             )
@@ -4934,7 +4934,7 @@ def lap_times_rows(
                 'small',
                 name_color,
                 before=f'L{player_lap_number(player)}',
-                flag=flag_code(player.flag) or flag_text(player.flag),
+                flag=row_flag(player.flag, player.finished),
                 middle=format_time(best),
                 middle_color=SESSION_BEST_COLOR if holds_fastest else 'text',
                 right=cut_text or time_now,
