@@ -45,6 +45,7 @@ class Line:
     arrow: str = ''  # Row.arrow
     arrow_since: float = 0.0  # Row.arrow_since
     fuel_left: float | None = None  # Row.fuel_left
+    across: bool = False  # Row.across
 
 
 @dataclass(frozen=True)
@@ -106,6 +107,9 @@ class Row:
     band_text: str = ''
     band_label: str = ''  # the flag box's name (GREEN FLAG ...), in band_ink
     band_ink: str = ''
+    # Its text runs across the columns, never cut where they start as a name is (the lap on top of the Standings in a
+    # list layout: with three-letter names the columns start early, and it was cut to 'LA…', reported on 2026-12-10).
+    across: bool = False
 
 
 FLAG_WIDTH = 1.5  # a flag's room before the text, in font sizes
@@ -271,6 +275,7 @@ def _content(rows, sizes):
                 row.arrow,
                 row.arrow_since,
                 row.fuel_left,
+                row.across,
             )
         )
         if row.level:
@@ -313,7 +318,14 @@ def line_width(line, measure):
 
 def lines_width(lines, measure):
     """How wide `lines` are together. With a middle column, the columns line up: the
-    widest text, the widest middle and the widest right column side by side."""
+    widest text, the widest middle and the widest right column side by side. A line across the columns (Line.across)
+    only as wide as itself."""
+    across = [line for line in lines if line.across]
+    if across:
+        rest = [line for line in lines if not line.across]
+        return max(
+            max(line_width(line, measure) for line in across), lines_width(rest, measure) if rest else 0
+        )
     if not any(line.middle for line in lines):
         return max((line_width(line, measure) for line in lines), default=0)
     gap = max(COLUMN_GAP * line.size for line in lines)

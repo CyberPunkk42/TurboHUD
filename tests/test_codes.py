@@ -122,6 +122,53 @@ class StandingsCodesTests(unittest.TestCase):
         self.assertEqual(made.samples[0][0], dataclasses.replace(race.standings_section(base).samples[0][0]))
 
 
+class HeadWithCodesTests(unittest.TestCase):
+    """The Standings' lap on top with three-letter names (reported by the user on 2026-12-10): Cockpit's head bar
+    words shrank to a speck in the narrow box, Minimal's lap was cut to 'LA…'."""
+
+    def section(self, layout, columns):
+        from turbohud.core import styles
+
+        base = next(s for s in hud.RACE_SECTIONS if s.name == 'laptimes')
+        return styles.laid_out(race.standings_section(base, columns, codes=True), layout)
+
+    def test_the_lap_on_top_is_never_cut_at_the_columns(self):
+        from turbohud.core import styles
+        from turbohud.core.hud import Row
+
+        head = styles.laid_out_rows(
+            [Row('Lap 10/15  -  7:14 left', 'title', tail=' · Leader 11')], styles.MINIMAL_LIST
+        )
+        self.assertTrue(head[0].across)
+
+    def test_the_box_is_as_wide_as_the_lap_on_top_needs(self):
+        from turbohud.core import styles
+
+        def measure(text, size):
+            return len(text) * size * 0.6
+
+        for layout in (styles.COCKPIT_LIST, styles.MINIMAL_LIST):
+            section = self.section(layout, ('gap',))
+            sample = section.samples[0]
+            lines = hud._content(sample, hud.Sizes.for_scale(1.0))[0]
+            head = next(line for line in lines if line.across)
+            self.assertGreaterEqual(hud.lines_width(lines, measure), hud.line_width(head, measure), layout)
+        cockpit = self.section(styles.COCKPIT_LIST, ('gap',)).samples[0][0]
+        self.assertIn('YELLOW FLAG', cockpit.text)  # room for the words and the flag's box
+        self.assertEqual(cockpit.color, styles.BAND_INK)  # only room, never seen
+
+    def test_a_line_across_adds_no_column_room(self):
+        def measure(text, size):
+            return len(text) * 10.0
+
+        rows = [
+            hud.Line('NAME', 10, 'text', 10, middle='1:00', right='2:00'),
+            hud.Line('A' * 30, 10, 'text', 20, across=True),
+        ]
+        self.assertEqual(hud.lines_width(rows, measure), 300)  # the long line itself, not it and the columns
+        self.assertEqual(hud.lines_width(rows[:1], measure), hud.lines_width([rows[0]], measure))
+
+
 class NearbyCodesTests(unittest.TestCase):
     """Nearby cars with the same codes (asked for by the user on 2026-12-10)."""
 
