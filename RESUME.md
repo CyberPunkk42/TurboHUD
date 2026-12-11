@@ -116,6 +116,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Borders optional** (`feature/border-option`): the Look page's **Section borders** off: no line round the Cockpit
+  cards; a section's own **Border** (On, Off, Global) on its card beats it; a preset keeps each section's.
 - **Points in the Standings** (`feature/standings-points`): in a session of several events, the Standings' **Pts**
   column fills as each driver crosses the line: the new total and this event's points, `55 (+25)`.
 - **Size within the screen** (`fix/size-within-screen`): move mode, a section's card: type a W or H larger than the

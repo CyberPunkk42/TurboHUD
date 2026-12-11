@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: Section borders optional (`feature/border-option`, asked for by a player through the user: some
+  borders look ugly): **Section borders** on the Look page (`Settings.borders`, on) and each section's own **Border**
+  on its card (Global, On, Off; `SectionPlace.border`, kept in the settings, presets and layout files). Off, the
+  window draws its style without the line round its panel (`SectionWindow.style`: the style's `edge` dropped); only
+  Cockpit has one. Checked: tests (kept and loaded, the card's list, the style without its edge); not yet seen by hand.
 - 2026-12-12: The Standings' Points column (`feature/standings-points`, asked for by the user): in a session of
   several events, a **Pts** column after the names fills as each driver crosses the finish line, with their new
   session total and this event's points (`55 (+25)`, `core.session.finish_points`: their place in the whole race by

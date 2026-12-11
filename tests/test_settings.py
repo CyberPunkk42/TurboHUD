@@ -930,6 +930,46 @@ class SectionTintStrengthTests(unittest.TestCase):
         self.assertEqual(own_tint_value(100), 100)
 
 
+class BorderTests(unittest.TestCase):
+    """The line round each section's panel (asked for by the user on 2026-12-12): global, and each section's own."""
+
+    def setUp(self):
+        import tempfile
+
+        self.folder = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__('shutil').rmtree(self.folder, ignore_errors=True))
+
+    def test_on_at_first_and_kept(self):
+        path = self.folder / 'settings.json'
+        path.write_text(json.dumps({}))
+        self.assertTrue(s.load_settings(path).borders)
+        s.save_settings(path, s.Settings(borders=False))
+        self.assertFalse(s.load_settings(path).borders)
+
+    def test_a_sections_own_kept_in_the_settings_each_preset_and_a_layout_file(self):
+        from turbohud.core import presets
+
+        path = self.folder / 'settings.json'
+        off = s.SectionPlace(0, 0, 500, 195, border=False)
+        plain = s.SectionPlace(0, 300, 450, 203)
+        s.save_settings(
+            path, s.Settings(sections={'players': off, 'fuel': plain}, presets={1: {'players': off}})
+        )
+        data = json.loads(path.read_text(encoding='utf-8'))
+        self.assertIs(data['sections']['players']['border'], False)
+        self.assertNotIn('border', data['sections']['fuel'])  # global: not written
+        loaded = s.load_settings(path)
+        self.assertIs(loaded.sections['players'].border, False)
+        self.assertIsNone(loaded.sections['fuel'].border)
+        self.assertIs(loaded.presets[1]['players'].border, False)
+        layout = self.folder / 'layout.json'
+        presets.save_file(layout, {'players': off}, (1920, 1080), 16)
+        self.assertIs(json.loads(layout.read_text(encoding='utf-8'))['sections']['players']['border'], False)
+        data['sections']['players']['border'] = 'no'  # not true or false: global
+        path.write_text(json.dumps(data))
+        self.assertIsNone(s.load_settings(path).sections['players'].border)
+
+
 if __name__ == '__main__':
     unittest.main()
 

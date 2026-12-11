@@ -117,6 +117,9 @@ class SectionPlace:
     # Standings' columns (asked for by the user on 2026-12-10: Fuel taken off in the Race preset went from the
     # Spectating one too); None: not kept (other sections, older presets).
     parts: tuple | None = None
+    # Its border, the line round its panel (asked for by the user on 2026-12-12: some look ugly): True or False its
+    # own, None the Look page's (Settings.borders). Only a HUD style with a border draws one (Cockpit).
+    border: bool | None = None
 
 
 FAMILY_MOST = 100  # the most letters a font family's name has in the settings file
@@ -214,6 +217,7 @@ class Settings:
     sections: dict = field(default_factory=dict)  # section name -> SectionPlace
     speed_unit: str = 'kmh'  # 'kmh' or 'mph'
     backdrop: bool = False  # every section with a tint has it on (see SectionPlace.tint)
+    borders: bool = True  # the line round each section's panel, where its style has one (SectionPlace.border)
     # One tint behind each group's tinted sections, the room between them too, while locked: on the Mac's
     # one window (asked for by the user on 2026-11-15) and, since 2026-11-16, a window behind each group on
     # Windows. Its default by system: group_tint_default.
@@ -561,6 +565,7 @@ def _sections(data, tint=False):
             set_width=_extra_height(entry.get('set_width')),
             set_height=_extra_height(entry.get('set_height')),
             parts=_place_parts(entry.get('parts')),
+            border=entry.get('border') if isinstance(entry.get('border'), bool) else None,
         )
     return places
 
@@ -754,6 +759,7 @@ def _section_data(sections):
             **({'set_width': place.set_width} if place.set_width else {}),
             **({'set_height': place.set_height} if place.set_height else {}),
             **({'parts': list(place.parts)} if place.parts is not None else {}),
+            **({'border': place.border} if place.border is not None else {}),
         }
         for name, place in sections.items()
     }
@@ -783,6 +789,7 @@ def load_settings(path):
         sections=_sections(data.get('sections'), data.get('backdrop') is True),
         speed_unit=data.get('speed_unit') if data.get('speed_unit') in SPEED_UNITS else 'kmh',
         backdrop=data.get('backdrop') is True,
+        borders=data.get('borders') is not False,
         group_tint=data['group_tint'] if isinstance(data.get('group_tint'), bool) else group_tint_default(),
         grid=data.get('grid') is not False,
         map_others=data.get('map_others') is True,
@@ -865,6 +872,7 @@ def save_settings(path, settings):
         },
         'speed_unit': settings.speed_unit,
         'backdrop': settings.backdrop,
+        'borders': settings.borders,
         'group_tint': settings.group_tint,
         'grid': settings.grid,
         'map_others': settings.map_others,
