@@ -923,6 +923,7 @@ def run(args, folder):
     from turbohud.overlay.dialogs import on_top, open_path, save_path, warn
     from turbohud.overlay.settings_window import SettingsWindow
     from turbohud.overlay.window import (
+        DESIGN_LABEL_ROOM,
         CoverWindow,
         DesignFrame,
         GridWindow,
@@ -3516,8 +3517,10 @@ def run(args, folder):
         design = (size, frame, scale, layout_state())
         if design_frame_window is None:
             design_frame_window = DesignFrame(native)
-        design_frame_window.label = design_label(size, scale, source)
-        move_window(design_frame_window, frame, settle=True)
+        # Its label outside the frame where the screen has room, never over the sections (2026-12-11).
+        label_at, frame_box = layout_presets.design_label_place(frame, source_screen, DESIGN_LABEL_ROOM)
+        design_frame_window.set_label(design_label(size, scale, source), label_at)
+        move_window(design_frame_window, frame_box, settle=True)
         design_frame_window.show()
         native.raise_window(design_frame_window)
         for window in windows.values():
