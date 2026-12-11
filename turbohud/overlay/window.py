@@ -5336,13 +5336,14 @@ class MovePanel(QWidget):
             box.setChecked(tint)
             box.blockSignals(False)
 
-    def show_places(self, places):
+    def show_places(self, places, typed=False):
         """Show each section's place and size ({name: (x, y, width, height)} as place_numbers counts them) in its
-        X, Y, W and H boxes, saying nothing back; not in a box being typed in."""
+        X, Y, W and H boxes, saying nothing back; not in a box being typed in, but for `typed`: what a number just
+        typed made of it (a size kept within the screen, 2026-12-12), shown in the box it was typed in too."""
         for name, numbers in places.items():
             for key, value in zip('xywh', numbers):
                 box = self.places.get(name, {}).get(key)
-                if box is None or box.hasFocus() or box.value() == value:
+                if box is None or (box.hasFocus() and not typed) or box.value() == value:
                     continue
                 box.blockSignals(True)
                 box.setValue(value)

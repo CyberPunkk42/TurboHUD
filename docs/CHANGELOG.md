@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: A width or height typed on a section's card stops at the screen's edge (`fix/size-within-screen`,
+  asked for by the user): W and H are capped at the room from the section's top-left corner to its screen's right
+  or bottom edge (on the design screen, its frame's; `hud.typed_place`), and the box shows the number the section got,
+  even while it is still being typed in (`MovePanel.show_places(typed=True)`). Checked: tests (the cap on a screen,
+  on the design screen and with no screens known; the box shown while focused); not yet tried by hand.
 - 2026-12-11: Documents brought up to date (`docs/catch-up`): the Soccer probe's findings and the radar band replay
   in `experiments/README.md` (the backlog's item 18 now points there), Session points in `README.md`, the event mode
   from the logic's class and the Cockpit radar option in `docs/HOW_IT_WORKS.md`, `RESUME.md`'s date.

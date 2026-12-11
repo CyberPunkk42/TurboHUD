@@ -648,8 +648,10 @@ under them, in the theme's accent colour, the preset the layout is in now (see *
     while it moves: **X** and **Y** its top-left corner from the top-left of the screen it is on, **W** its width
     and **H** its height. Type a number (Enter, or click away) or use the arrows: X and Y move it (its group goes
     with it), W and H size it from its top-left corner as dragging its right or bottom edge does, so a text
-    section is never smaller than its text (its text size: a corner, or **Size px**). Undo takes each back. On
-    the design screen the numbers are on the screen size being designed for.
+    section is never smaller than its text (its text size: a corner, or **Size px**). A width or height that
+    would take it past the screen's right or bottom edge stops at that edge, and the box shows the number it got.
+    Undo takes each back. On the design screen the numbers are on the screen size being designed for (and stop
+    at its frame).
   - **Tint**: a light tint behind this section's text while locked; for the track map, its
     dark square.
   - **Tint %**: how strong this section's tint is, and its Broadcast or Cockpit panel. With **Global**

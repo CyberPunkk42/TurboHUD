@@ -2775,12 +2775,17 @@ def run(args, folder):
         it as a drag; W and H size it as a drag at its right or bottom edge does (type_size)."""
         window = windows[name]
         place = tuple(window.placement())
-        target = typed_place(place, screens, which, value, design[1:3] if design is not None else None)
+        frame = design[1:3] if design is not None else None
+        target = typed_place(place, screens, which, value, frame)
         if which in ('x', 'y'):
             move_window(window, target, settle=True)
             log.info('section %s: %s typed, to %s', name, which.upper(), target)
         else:
             type_size(name, place, target)
+            if panel is not None:  # a size past the screen's edge was kept within it: the box says so at once
+                panel.show_places(
+                    {name: place_numbers(tuple(window.placement()), screens, frame)}, typed=True
+                )
 
     @undoable
     def type_size(name, place, target):

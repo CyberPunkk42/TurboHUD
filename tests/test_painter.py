@@ -3130,6 +3130,14 @@ class TextResizeTests(unittest.TestCase):
         panel.places['fuel']['x'].setValue(300)
         panel.places['fuel']['h'].setValue(40)
         self.assertEqual(got, [('fuel', 'x', 300), ('fuel', 'h', 40)])
+        # A box being typed in keeps what is typed; a size kept within the screen is shown there at once (2026-12-12).
+        width = panel.places['fuel']['w']
+        width.hasFocus = lambda: True
+        panel.show_places({'fuel': (300, 140, 9000, 40)})
+        self.assertEqual(width.value(), 480)
+        panel.show_places({'fuel': (300, 140, 4820, 40)}, typed=True)
+        self.assertEqual(width.value(), 4820)
+        self.assertEqual(got, [('fuel', 'x', 300), ('fuel', 'h', 40)])  # still no request back
 
     def test_the_wheel_scrolls_and_changes_no_value(self):
         # Asked for by the user on 2026-12-10: scrolling the options turned the values under the mouse.
