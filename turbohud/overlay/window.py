@@ -3578,6 +3578,37 @@ class PlaceLabel(QWidget):
         painter.end()
 
 
+MOVE_BADGE = 'MOVE MODE'
+DESIGN_LABEL_PX = 18  # the design frame's label
+DESIGN_HINT = 'Arrange the sections in the yellow frame; Save design… keeps them.'
+
+
+def design_badge(size):
+    """The move panel's badge on the design screen: DESIGN MODE and the size designed for."""
+    return f'DESIGN MODE · {size[0]}x{size[1]}'
+
+
+def design_label(size, scale, source=''):
+    """The design frame's own label, at its top right; `source` the preset it started from ("preset 2 Recording"),
+    '' for the layout file for that size."""
+    start = f', from {source}' if source else ''
+    return f'Design mode: {size[0]} x {size[1]}, shown at {scale * 100:.0f}%{start}'
+
+
+def design_tip(size, scale, source=''):
+    """The badge's tooltip on the design screen."""
+    start = (
+        f' It started from {source}, fitted to that size.'
+        if source
+        else ' It started from your layout file for that size, else TurboHUD\'s.'
+    )
+    return (
+        f'Designing a layout for {size[0]}x{size[1]} (chosen in Design for, on the Layouts page), shown at'
+        f' {scale * 100:.0f}% inside the yellow frame.{start} Save design… keeps it for that size; Cancel brings'
+        ' your own layout back'
+    )
+
+
 class DesignFrame(QWidget):
     """The design screen's frame (move mode): the area that stands for another screen size, with
     its name above it. Clicks go through it to the sections, which are arranged inside it."""
@@ -3600,7 +3631,13 @@ class DesignFrame(QWidget):
         painter.setBrush(QColor(255, 225, 77, 18))
         painter.drawRect(QRectF(self.rect()).adjusted(1, 1, -1, -1))
         painter.setPen(QColor(LIFT_COLOR))
-        painter.drawText(QRectF(self.rect()).adjusted(8, 6, -8, -6), Qt.AlignTop | Qt.AlignRight, self.label)
+        font = QFont(painter.font())
+        font.setPixelSize(DESIGN_LABEL_PX)
+        font.setBold(True)
+        painter.setFont(font)  # big enough to see that this is the design screen, and for which size
+        painter.drawText(
+            QRectF(self.rect()).adjusted(10, 8, -10, -8), Qt.AlignTop | Qt.AlignRight, self.label
+        )
         painter.end()
 
 
@@ -3639,18 +3676,25 @@ class GridWindow(QWidget):
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.setWindowFlag(Qt.WindowTransparentForInput, True)
+        # On the design screen it covers only the frame, its lines in the pixels of the size designed for, drawn at
+        # the frame's scale (asked for by the user on 2026-12-11); 1 on the screen itself.
+        self.scale = 1.0
 
     def paintEvent(self, _event):
         painter = QPainter(self)
         width, height = self.width(), self.height()
+        scale = self.scale or 1.0
+        across, down = grid_lines(round(width / scale)), grid_lines(round(height / scale))
         for kind in ('minor', 'major', 'centre'):  # the stronger lines over the fainter ones
             painter.setPen(QPen(QColor(*GRID_COLORS[kind]), 1))
-            for at, line in grid_lines(width):
+            for at, line in across:
                 if line == kind:
-                    painter.drawLine(QPointF(at + 0.5, 0), QPointF(at + 0.5, height))
-            for at, line in grid_lines(height):
+                    x = round(at * scale) + 0.5
+                    painter.drawLine(QPointF(x, 0), QPointF(x, height))
+            for at, line in down:
                 if line == kind:
-                    painter.drawLine(QPointF(0, at + 0.5), QPointF(width, at + 0.5))
+                    y = round(at * scale) + 0.5
+                    painter.drawLine(QPointF(0, y), QPointF(width, y))
         painter.end()
 
 
@@ -4270,14 +4314,19 @@ class MovePanel(QWidget):
         self._space_letters(brand, 3)
         self._glow(brand, 12)
         row.addWidget(brand)
-        badge = QLabel('MOVE MODE')
+        badge = QLabel(MOVE_BADGE)
         badge.setProperty('menu_role', 'badge')
         self._space_letters(badge, 2)
         row.addWidget(badge, 0, Qt.AlignVCenter)
+        self.mode_badge = badge  # DESIGN MODE and the size while designing (set_designing)
         row.addStretch()
         note = QLabel(hint)
         note.setProperty('menu_role', 'hint')
         row.addWidget(note)
+        self.mode_hint = (
+            note,
+            hint,
+        )  # a shorter one while designing, beside the longer badge (set_designing)
         # Fold it to its two bars, to see and drag the sections under it (asked for by the user on 2026-12-09: on
         # one screen it can be in the way).
         self.fold = QPushButton(FOLD_SIGNS[False])
@@ -5429,8 +5478,20 @@ class MovePanel(QWidget):
     def set_redo_available(self, available):
         self.redo.setEnabled(available)
 
-    def set_designing(self, designing):
+    def set_designing(self, designing, size=None, scale=1.0, source=''):
+        """The design screen on or off; while on, the title bar's badge says so and names the size designed for
+        (`size` (width, height), chosen in Design for), its tooltip the scale it is shown at (asked for by the
+        user on 2026-12-11)."""
         self.layouts.set_designing(designing)
+        note, hint = self.mode_hint
+        if designing and size is not None:
+            self.mode_badge.setText(design_badge(size))
+            self.mode_badge.setToolTip(design_tip(size, scale, source))
+            note.setText(DESIGN_HINT)
+        else:
+            self.mode_badge.setText(MOVE_BADGE)
+            self.mode_badge.setToolTip('')
+            note.setText(hint)
 
     def set_own_screen(self, size):
         self.layouts.set_own_screen(size)

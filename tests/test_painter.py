@@ -975,6 +975,20 @@ class RedrawTests(unittest.TestCase):
         self.assertGreater(image.pixelColor(100, 37).alpha(), 0)  # a major line
         self.assertEqual(image.pixelColor(110, 37).alpha(), 0)  # between the lines
 
+    def test_on_the_design_screen_the_grid_is_in_the_sizes_pixels(self):
+        # Asked for by the user on 2026-12-11: only the design frame, its lines at the frame's scale.
+        from turbohud.overlay.window import GridWindow
+
+        grid = GridWindow(None)
+        self.addCleanup(grid.close)
+        grid.scale = 0.5
+        grid.resize(400, 300)  # stands for 800 x 600
+        image = grid.grab().toImage()
+        self.assertGreater(image.pixelColor(200, 37).alpha(), 0)  # the centre line, 400 of 800
+        self.assertGreater(image.pixelColor(50, 37).alpha(), 0)  # a major line: 100 of the size, 50 here
+        self.assertGreater(image.pixelColor(10, 37).alpha(), 0)  # a minor one every 10 here
+        self.assertEqual(image.pixelColor(52, 37).alpha(), 0)  # between the lines
+
     def test_each_line_is_centred_on_its_own(self):
         from turbohud.core.hud import Row
 
@@ -1619,7 +1633,14 @@ class MovePanelPresetTests(unittest.TestCase):
         self.assertFalse(layouts.design_save.isEnabled())  # only while designing
         layouts.design_size.setCurrentText('3840x2160')
         layouts.design.click()
-        panel.set_designing(True)
+        panel.set_designing(True, (3840, 2160), 0.5)
+        # The title bar says so, and for which size (asked for by the user on 2026-12-11).
+        self.assertEqual(panel.mode_badge.text(), 'DESIGN MODE · 3840x2160')
+        self.assertIn('3840x2160', panel.mode_badge.toolTip())
+        self.assertIn('50%', panel.mode_badge.toolTip())
+        self.assertIn('yellow frame', panel.mode_hint[0].text())
+        panel.set_designing(True, (1920, 1080), 1.0, 'preset 2 Recording')  # started from the preset in use
+        self.assertIn('started from preset 2 Recording', panel.mode_badge.toolTip())
         # Loading a full-size layout would cover the design: off while designing; Export saves it.
         self.assertFalse(layouts.layout_buttons['Load screen default'].isEnabled())
         self.assertFalse(layouts.layout_buttons['Import…'].isEnabled())
@@ -1628,6 +1649,8 @@ class MovePanelPresetTests(unittest.TestCase):
         layouts.design_cancel.click()
         panel.set_designing(False)
         self.assertTrue(layouts.layout_buttons['Import…'].isEnabled())
+        self.assertEqual((panel.mode_badge.text(), panel.mode_badge.toolTip()), ('MOVE MODE', ''))
+        self.assertEqual(panel.mode_hint[0].text(), panel.mode_hint[1])
         self.assertEqual(
             got, ['redo', 'screen_default', 'export', 'import', (3840, 2160), 'design_save', 'design_cancel']
         )

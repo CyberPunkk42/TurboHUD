@@ -930,6 +930,7 @@ def run(args, folder):
         HudCanvases,
         MovePanel,
         SectionWindow,
+        design_label,
         window_flags,
     )
 
@@ -1441,15 +1442,11 @@ def run(args, folder):
 
     last_preset = None  # the preset loaded or saved last (current_preset)
 
-    def show_current_preset():
-        """The preset in use, in move mode's panel; after every change, as each goes through the
-        settings."""
-        if panel is None:
-            return
+    def preset_in_use():
+        """(number, changed) of the preset the layout is in now (current_preset), or None."""
         names = [name for name in windows if name in settings.sections]
-        sections = {name: settings.sections[name] for name in names}
-        current = current_preset(
-            sections,
+        return current_preset(
+            {name: settings.sections[name] for name in names},
             settings.presets,
             screens,
             last_preset,
@@ -1458,7 +1455,13 @@ def run(args, folder):
             settings.preset_styles,
             settings.hud_style,
         )
-        panel.set_current_preset(preset_shown(current, settings.preset_names))
+
+    def show_current_preset():
+        """The preset in use, in move mode's panel; after every change, as each goes through the
+        settings."""
+        if panel is None:
+            return
+        panel.set_current_preset(preset_shown(preset_in_use(), settings.preset_names))
 
     def panel_spot():
         """Where the move-mode panel goes: where the player last dragged it (wholly on a screen), else on the
@@ -1477,6 +1480,7 @@ def run(args, folder):
         return panel_place(size, boxes, usable)
 
     grid_window = None  # move mode's grid, on the main screen only, made the first time
+    grid_frame = None  # on the design screen: (frame (x, y, w, h), scale), where the grid goes instead
 
     def show_grid(shown):
         """Move mode's grid on the main screen, beneath the sections; gone while locked, and
@@ -1486,14 +1490,22 @@ def run(args, folder):
             if grid_window is not None:
                 grid_window.hide()
             return
-        primary = QGuiApplication.primaryScreen()
-        sections = [tuple(w.placement()) for w in windows.values() if w.wanted]
-        place = grid_screen(screens, sections, primary.geometry().getRect() if primary else None)
+        scale = 1.0
+        if grid_frame is not None:
+            # Designing: only the frame that stands for the size designed for, never the whole screen (asked for
+            # by the user on 2026-12-11).
+            place, scale = grid_frame
+        else:
+            primary = QGuiApplication.primaryScreen()
+            sections = [tuple(w.placement()) for w in windows.values() if w.wanted]
+            place = grid_screen(screens, sections, primary.geometry().getRect() if primary else None)
         if place is None:
             return
         if grid_window is None:
             grid_window = GridWindow(native)
+        grid_window.scale = scale
         grid_window.setGeometry(*place)
+        grid_window.update()
         grid_window.show()
         log.info('grid on %s: %s', place, native.raise_window(grid_window))
         for window in windows.values():
@@ -3478,30 +3490,47 @@ def run(args, folder):
         """The design screen for a screen of width x height: a frame on the screen the sections
         are on, standing for it to scale, that size's layout shown in it (asked for by the user on
         2026-11-13: presets for screens one does not have)."""
-        nonlocal design, design_frame_window
+        nonlocal design, design_frame_window, grid_frame
         if design is not None:
             design_end()
         size = (width, height)
         known = {section.name: section for section in layout}
-        # One's own layout for that size first (customization/display_presets), else the shipped one.
-        laid = layout_presets.layout_for(size, own_folder, asset_path('presets'), known, text_width, text_ink)
+        source_screen = busiest_screen()
+        current = preset_in_use()
+        if current is not None:
+            # A preset in use (a Recording one, say): its sections, fitted to that size where it is not this
+            # screen's (asked for by the user on 2026-12-11).
+            source = f'preset {preset_label(current[0], settings.preset_names)}'
+            laid = layout_presets.design_places(
+                layout_state()[0], source_screen, size, known, text_width, text_ink
+            )
+        else:
+            # One's own layout for that size first (customization/display_presets), else the shipped one.
+            source = ''
+            laid = layout_presets.layout_for(
+                size, own_folder, asset_path('presets'), known, text_width, text_ink
+            )
         if not laid:
             return
-        frame, scale = layout_presets.design_frame(size, busiest_screen())
+        frame, scale = layout_presets.design_frame(size, source_screen)
         design = (size, frame, scale, layout_state())
         if design_frame_window is None:
             design_frame_window = DesignFrame(native)
-        design_frame_window.label = f'{width} x {height}, shown at {scale * 100:.0f}%'
+        design_frame_window.label = design_label(size, scale, source)
         move_window(design_frame_window, frame, settle=True)
         design_frame_window.show()
         native.raise_window(design_frame_window)
         for window in windows.values():
             window.design = (frame, scale)  # its place label on the size being designed for
+        grid_frame = (frame, scale)
+        show_grid(not locked)  # in the frame only
         load_layout(layout_presets.into_frame(laid, frame, scale), f'designing for {width}x{height}')
         for window in windows.values():
             window.show_on_top()  # above the frame
-        panel.set_designing(True)
-        log.info('design screen: %dx%d at %.0f%%', width, height, scale * 100)
+        panel.set_designing(True, size, scale, source)
+        log.info(
+            'design screen: %dx%d at %.0f%%, from %s', width, height, scale * 100, source or 'its layout file'
+        )
 
     def design_save():
         """The layout in the frame, at full size, to a file for that screen size; then the own
@@ -3534,7 +3563,7 @@ def run(args, folder):
 
     def design_end():
         """Leave the design screen: the frame goes, the own layout comes back."""
-        nonlocal design, settings
+        nonlocal design, settings, grid_frame
         if design is None:
             return
         _size, _frame, _scale, own = design
@@ -3544,6 +3573,8 @@ def run(args, folder):
         frame_seen.clear()
         for window in windows.values():
             window.design = None  # its place label on this screen again
+        grid_frame = None
+        show_grid(not locked)  # the whole screen again
         sections, font_size, family = own_layout_parts(own)
         settings = replace(settings, font_size=font_size)
         if family != settings.font_family:
@@ -3650,17 +3681,7 @@ def run(args, folder):
     def save_preset_in_use():
         """Ctrl+S in move mode (asked for by the user on 2026-12-09): the layout saved into the preset in use, the
         one the panel shows (current_preset); none in use: said, nothing saved."""
-        names = [name for name in windows if name in settings.sections]
-        current = current_preset(
-            {name: settings.sections[name] for name in names},
-            settings.presets,
-            screens,
-            last_preset,
-            settings.preset_fonts,
-            settings.font_family,
-            settings.preset_styles,
-            settings.hud_style,
-        )
+        current = preset_in_use()
         if current is None:
             preset_status('No preset in use: save into one with its Save button')
             log.info('Ctrl+S: no preset in use, nothing saved')

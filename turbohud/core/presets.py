@@ -490,6 +490,16 @@ def design_frame(size, screen):
     return (screen[0] + (screen[2] - width) // 2, screen[1] + (screen[3] - height) // 2, width, height), scale
 
 
+def design_places(places, screen, size, sections, measure, ink):
+    """`places` {name: SectionPlace} as they are on `screen` (x, y, width, height), for the design screen of `size`:
+    the preset in use designed for another size (asked for by the user on 2026-12-11). From the screen's top left,
+    fitted to `size` (fit_layout) where it differs from the screen's, else as they are; each wholly on it."""
+    places = relative(places, screen)
+    if tuple(size) != tuple(screen[2:]):
+        places = fit_layout(places, screen[2:], size, sections, measure, ink)
+    return on_screen(places, size)
+
+
 def into_frame(places, frame, scale):
     """`places` (from the designed screen's top left) shown in `frame` at `scale`: positions,
     sizes and text sizes scaled (text at least the smallest size)."""
@@ -718,6 +728,7 @@ __all__ = [
     'default_for',
     'default_name',
     'design_frame',
+    'design_places',
     'file_name',
     'fit_layout',
     'in_applications',
