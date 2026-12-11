@@ -175,7 +175,7 @@ Sections for team events and arena modes, in this order (after item 16). TSU has
 `EventSettings.teams` (`teamCount`, `teamPoints`, `teamPaintStrength`), each car's `EventPlayerInfo.m_team` (1, 2),
 `TS.TeamInfo` (`team`, `color`), `TS.SoccerLogic` (`m_balls`, `m_goalLines`, `m_goalTeams`) and per-mode stats in
 `EventStats` (`soccerStats`, `battleStats`, `tagStats`, `collectorStats`, `hillStats`). Probe one event of each
-kind first, as for item 16: so far only field names are known.
+kind first, as for item 16 (Soccer is done).
 1. **Team colours**: Standings, Nearby cars, radar and track map in TSU's own team colours, only in team events.
 2. **Team score**: a score bug, each team's name in its colour and its score ("RED 2 - 1 BLUE"), and the time left;
    in Soccer a scoreboard as on TV (the user, 2026-12-11): each goal's scorer and minute under their team (and the
@@ -188,27 +188,13 @@ kind first, as for item 16: so far only field names are known.
 - Later: a team roster (players under their team, with goals, hits or points), a goal banner ("GOAL! name", the
   new score), an arena map with the goals and the ball, a feed of knock-outs, a warning for a car heading at you
   fast (Sumo, Battle).
-- **Soccer, probed 2026-12-11** (spectating online; a scratch probe, numbers only): the live event is the
-  `TS.ClientEventController` whose `TS.SoccerLogic` has its ball (an old event's controller lingers). The score is in
-  the session's `m_eventStats.soccerStats` (`TS.SoccerStats`: `m_maxGoals`, `m_startTime`, `m_lastGoalTime`, regular
-  and extra time; `m_ranking.m_entries` per player: `m_team`, `m_goals`, `m_assists`, `m_points`; `m_teamRanking`:
-  `m_totalGoalsScored` and goals for and against per team). The rules in `SoccerSettings` (10 min, 5 extra, first to
-  5, 3 points a goal, 1 an assist, `ballCount`). The goals are `m_goalLines` (two `TS.Checkpoint` lines, 20 units at
-  z +82 and -82) with `m_goalTeams`. Each car's team: `EventPlayerInfo.m_team`. The ball (`TS.SoccerBall`): its
-  `m_lastPosition` stays 0 as a client; `m_biggestCollisionPosition` is where a car last hit it. **Its position**
-  (confirmed 2026-12-11, playing online): the recorder's `m_lastQuantizedObjectStates[0]`
-  (`TS.QuantizedDynamicObjectState`: `m_positionX/Y/Z` at 0x10, as cars' `(v - 2**20) / 1024`, and velocity),
-  following the ball all the time and matching its collision point within a few units at each touch; at the goal
-  (23:08:08) it stood at z 85.3, past the goal line at 82.3, as `m_lastGoalTime` changed and the goal count rose
-  (2 to 3). Car positions are read already (radar, map).
-- **The Soccer map** (the user asked for the goals on it, and the pitch as its walls bound it): the level's
-  `EventState.m_level.m_objects.m_playableAreas` holds a `TS.PlayableAreaProperties` with four corners (on the
-  stadium seen: x -55 to 55, z -95 to 95, the space within its walls); with the goal lines, the pitch is drawn
-  from TSU's own data. Its white lines are meshes placed as level objects (`m_objects.m_objects`, `TS.LevelObject`
-  with `m_prefabId`, 12 on that stadium): first draw the usual markings scaled to the pitch (halfway line, centre
-  circle, boxes); later perhaps each line object's place, rotation and size, for custom stadiums. The ball's height
-  is its Y (the recorder has it): drawn with a shadow on the ground under it and the ball a little larger the higher
-  it is (the user first thought smaller; to settle when built).
+- **Soccer, probed 2026-12-11** (`experiments/README.md`, "A Soccer event"): the score, goals and assists per
+  player, the goal lines, each car's team and the ball's position (also its height) are all read live.
+- **The Soccer map** (the user asked for the goals on it, and the pitch as its walls bound it): the pitch from the
+  level's playable area and the goal lines (`experiments/README.md`), with the usual markings scaled to it (halfway
+  line, centre circle, boxes); later perhaps TSU's own line objects, for custom stadiums. The ball by its height: a
+  shadow on the ground under it and the ball a little larger the higher it is (the user first thought smaller; to
+  settle when built).
 
 ## 19. Chat (the user, 2026-12-11)
 - **A section that shows TSU's chat**, reading only (nothing sent). TSU's metadata names `ChatController`,

@@ -531,7 +531,7 @@ but its last seconds (on 2026-11-11 a killed one left an empty file); `read_reco
   `hill`, `teams`. The logic keeps `m_battleStats` (`m_captureTime`, `m_capturePlayerIndex`,
   `m_captureTeamId`, `m_lastRoundWonTime`, `m_startedRoundsCount`, `m_ranking` with `m_aliveCount`),
   `m_collectorStats` (ranking, team ranking), `m_baseTeams` and `m_tagObjectProperties`.
-- Still to record: Sumo, King of the Hill, Soccer, Tag and a special event.
+- Still to record: Sumo, King of the Hill, Tag and a special event (Soccer: "A Soccer event", below).
 
 ### First look (2026-11-11, a race on the user's Mac with one other car, 6 s)
 - Each car's wheels: `TS.CarStateUpdater.wheels` is a `TS.WheelUpdater` with
@@ -922,3 +922,35 @@ between them, and with `--watch` (a line every 2 s) across a finish:
 - Ties: two at 68 shared 2nd (hosting), but 16, 12 and 22 had distinct ranks: TSU's tie rule is not known.
 - Still open: an aborted event (`m_pointsForAbortedEvent`), `m_lastPointsForgot`, team points, `eventScoring` (not
   a simple field, not printed yet).
+
+## A Soccer event (2026-12-11, Windows, spectating and then playing online; a scratch probe, numbers only)
+- **Which event**: the live event is the `TS.ClientEventController` whose `TS.SoccerLogic` has its ball; an old
+  event's controller lingers. `TS.SoccerLogic` has no `m_eventSettings` (so TurboHUD takes the mode from the logic's
+  class, `race.logic_mode`); it has `m_soccerSettings`, `m_balls` (`TS.SoccerBall`), `m_ballTransforms`,
+  `m_ballRigidbodies`, `m_goalLines` and `m_goalTeams`.
+- **The rules** (`SoccerSettings`): 10 min, 5 extra, first to 5, 3 points a goal, 1 an assist, `ballCount`.
+- **The score**: the session's `m_eventStats.soccerStats` (`TS.SoccerStats`: `m_maxGoals`, `m_startTime`,
+  `m_lastGoalTime`, regular and extra time; `m_ranking.m_entries` per player: `m_team`, `m_goals`, `m_assists`,
+  `m_points`; `m_teamRanking`: `m_totalGoalsScored` and goals for and against per team). Only totals and the last
+  goal's time: no list of goals.
+- **Teams**: `EventSettings.teams` (`teamCount`, `teamPoints`, `teamPaintStrength`), each car's
+  `EventPlayerInfo.m_team` (1 or 2), `TS.TeamInfo` (`team`, `color`).
+- **The goals**: `m_goalLines`, two `TS.Checkpoint` lines, x -10 to 10 at z +82.32 and -82.32 (y about 90.8).
+- **The pitch**: the level's `EventState.m_level.m_objects.m_playableAreas`, one `TS.PlayableAreaProperties` with
+  four corners, x -55 to 55 and z -95 to 95 on that stadium: the space within its walls. Its white lines are meshes
+  placed as level objects (`m_objects.m_objects`, 12 `TS.LevelObject` with `m_prefabId`).
+- **The ball**: `SoccerBall.m_lastPosition` stays 0 as a client; `m_biggestCollisionPosition` is where a car last
+  hit it. Its position is the recorder's `m_lastQuantizedObjectStates[0]` (`TS.QuantizedDynamicObjectState`:
+  `m_positionX/Y/Z` from 0x10, as cars' `(v - 2**20) / 1024`, then rotation and velocity): it followed the ball all
+  the time and matched the collision point within a few units at each touch. Y is its height.
+- **A goal** (23:08:08): `m_lastGoalTime` changed (to 131.8 s) and the goal count rose (2 to 3) together, the ball
+  at z 85.3, past the goal line at 82.3.
+
+## The Cockpit radar's bands replayed on a recording (2026-12-11, Windows, an online race of 7 cars)
+The user saw the band come and go as cars stood at an angle. The race's recording was copied, its positions taken
+with TurboMetrics (`turbometrics positions`, 8 a second), and fed through TurboHUD's own `race.Radar` with the
+user's car as the local one (a scratch script). With the band for any car the radar counted (0.5 s) more than 0.84
+to the side: 62 bands, 24 under a second, mostly for the car 3 to 5 lengths ahead in a corner (4 to 7 units to the
+side of where the car points, at 15 to 30 degrees) and for cars right behind about 1 to the side. With the rule
+built (`race.RadarBands`: start within 1.5 lengths and a car's width aside, keep within 2 lengths and 0.84, hold
+0.4 s): 6 bands, each a car alongside, none blinking.

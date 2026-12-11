@@ -6,7 +6,7 @@ click through, and shows what matters while you race. It works with TSU's Fullsc
 ![TurboHUD's Race layout on a 5120x1440 screen](docs/screenshots/presets/preset-4-race.png)
 
 **What it shows:** lap times and the delta to your best lap, fuel, tires, car health, the
-slipstream, speed with pedal bars, the cars near you with their gaps, the standings, yellow and blue
+slipstream, speed with pedal bars, the cars near you with their gaps, the standings, the points of a cup as they stand live, yellow and blue
 flags, a radar, a track map, and banners for a new race leader, the winner, a new fastest lap and, while watching, a
 battle, in five looks to mix as you like (Classic, Broadcast, Cockpit, Minimal and Broadcast Pro), each in ready-made motorsport or neon palettes or colours of your own.
  It works offline, in hotlaps and Custom races, online (as a guest, a host or a spectator)
