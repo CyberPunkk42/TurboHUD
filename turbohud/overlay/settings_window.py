@@ -158,10 +158,13 @@ TICK_BOX = '#0f1e37'  # inside a tick box: the windows' own navy, so the white t
 def readable_tick(box):
     """`box` (a QCheckBox) with a dark inside: its tick is drawn in its text's colour, white in TurboHUD's
     windows, and on a desktop with a light theme the box was light, the tick hard to see (reported by
-    the user on 2026-11-28, Linux with GTK's colours). Returns `box`."""
+    the user on 2026-11-28, Linux with GTK's colours). Laid out by its whole size: the Mac's style lays a tick
+    box out by a smaller rectangle of its own, so its word ran under what came next (reported by the user on
+    2026-12-11: Global under the Tint % slider, Health, Tires and Fuel touching the next tick box). Returns `box`."""
     palette = box.palette()
     palette.setColor(QPalette.Base, QColor(TICK_BOX))
     box.setPalette(palette)
+    box.setAttribute(Qt.WA_LayoutUsesWidgetRect)
     return box
 
 

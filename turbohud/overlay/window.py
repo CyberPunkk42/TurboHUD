@@ -4052,6 +4052,11 @@ class TintStrength(QWidget):
         self.box.setSuffix(' %')
         self.box.setKeyboardTracking(False)  # the number typed, not each digit on the way
         self.box.setToolTip(self.slider.toolTip())
+        for widget in (self.slider, self.box):
+            # Laid out by their whole size, as Global (readable_tick): the Mac's style lays them out by a smaller
+            # rectangle of its own, and the slider started 3 px inside Global's word (reported by the user on
+            # 2026-12-11).
+            widget.setAttribute(Qt.WA_LayoutUsesWidgetRect)
         row.addWidget(self.follows)
         row.addWidget(self.slider, 1)
         row.addWidget(self.box)

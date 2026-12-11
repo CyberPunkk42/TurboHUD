@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Tick boxes on the Mac** (`fix/tint-slider-overlap`): in move mode, Sections, Nearby cars: Tint % with Global and
+  the slider apart; Vehicle status: Shows' Health, Tires, Fuel and Finish with gaps between them.
 - **Delete a preset** (`fix/delete-preset-clears-all`): name preset 3, pick it under Load by itself for Race, Delete
   it: its name box empty, Race on Off; Undo: name and choice back, and its colours.
 - **Session points probe** (`feature/session-points-probe`, backlog item 16): in an offline session of 3+ events run

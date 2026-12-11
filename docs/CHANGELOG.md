@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-11: On the Mac a tick box's word no longer runs under what comes next in move mode's panel
+  (`fix/tint-slider-overlap`, reported by the user): the Tint % slider covered the last letter of Global, and Vehicle
+  status's Shows ticks (Health, Tires, Fuel) touched the next tick box, though 6 and 10 px apart were asked for. The
+  Mac's style lays widgets out by a smaller rectangle of its own; every tick box (`readable_tick`) and the Tint %
+  slider and box are now laid out by their whole size (Qt's WA_LayoutUsesWidgetRect; no change on Windows and Linux).
+  Checked: the card drawn on the Mac before and after (Global ended at 602 px, the slider began at 599; now at 608),
+  a scan of every panel page for widgets side by side that overlap (only the 1 px between each Show switch and its
+  section's name is left, not seen on screen), a test (fails without the fix), a 6 s start. Not tried by hand.
 - 2026-12-11: **Delete** deletes a preset whole (`fix/delete-preset-clears-all`, asked for by the user): its name too
   (it stayed in its box) and every **Load by itself** choice of it, set to Off (it stayed on, loading nothing, until a
   layout saved there later loaded by itself under the old name) (`settings.without_preset`). Undo brings it all back:
