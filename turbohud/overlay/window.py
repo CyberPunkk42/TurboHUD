@@ -3603,7 +3603,7 @@ def design_label(size, scale, source=''):
 def design_tip(size, scale, source=''):
     """The badge's tooltip on the design screen."""
     start = (
-        f' It started from {source}, fitted to that size.'
+        f' It started from {source}, fitted to that size where made for another.'
         if source
         else ' It started from your layout file for that size, else TurboHUD\'s.'
     )
@@ -4172,6 +4172,7 @@ class MovePanel(QWidget):
     import_requested = Signal()  # a layout from a file, fitted to this screen
     design_requested = Signal(int, int)  # the design screen for this size (width, height)
     design_save_requested = Signal()
+    design_load_requested = Signal()  # Load design... (2026-12-11)
     design_cancel_requested = Signal()
     relearn_requested = Signal()  # forget the current track's map and learn it again
     tint_changed = Signal(str, bool)  # section name, a tint behind its text
@@ -4330,6 +4331,7 @@ class MovePanel(QWidget):
             'import_requested',
             'design_requested',
             'design_save_requested',
+            'design_load_requested',
             'design_cancel_requested',
         ):
             getattr(self.layouts, name).connect(getattr(self, name))

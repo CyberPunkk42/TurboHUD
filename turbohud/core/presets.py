@@ -507,9 +507,15 @@ def design_places(places, screen, size, sections, measure, ink):
     """`places` {name: SectionPlace} as they are on `screen` (x, y, width, height), for the design screen of `size`:
     the preset in use designed for another size (asked for by the user on 2026-12-11). From the screen's top left,
     fitted to `size` (fit_layout) where it differs from the screen's, else as they are; each wholly on it."""
-    places = relative(places, screen)
-    if tuple(size) != tuple(screen[2:]):
-        places = fit_layout(places, screen[2:], size, sections, measure, ink)
+    return fitted_to(relative(places, screen), screen[2:], size, sections, measure, ink)
+
+
+def fitted_to(places, from_size, size, sections, measure, ink):
+    """`places` made for a screen of `from_size` (from its top left) for one of `size`: fitted (fit_layout) where the
+    sizes differ, else as they are; each wholly on it. A file imported on the design screen (asked for by the user
+    on 2026-12-11) and the preset in use (design_places)."""
+    if tuple(size) != tuple(from_size):
+        places = fit_layout(places, from_size, size, sections, measure, ink)
     return on_screen(places, size)
 
 
@@ -745,6 +751,7 @@ __all__ = [
     'design_places',
     'file_name',
     'fit_layout',
+    'fitted_to',
     'in_applications',
     'into_frame',
     'is_default_file',
