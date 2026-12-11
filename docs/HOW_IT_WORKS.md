@@ -381,7 +381,7 @@ which the app gives the Current lap's, My laps' and the lap's rows (`styles.card
 Cockpit Standings' head bar and yellow band (from the user's ideas, 2026-12-09) are rows too (`styles.cockpit_head`,
 `YELLOW_BAND`, with `Row.band`): their text is only a short room text in a clear colour, so they keep a line's height
 without widening the name column, and the window draws their words over the strip (`_paint_bands`). The Cockpit
-radar draws a band to the nearest car on each side (`race.radar_side_blips`). The Cockpit yellow flag uses the same
+radar draws a band to the nearest car beside you on each side, started, kept and held a moment by `race.RadarBands`. The Cockpit yellow flag uses the same
 head bar (`styles.yellow_rows`, `COCKPIT_YELLOW`, its yellow background dropped by `laid_out`); Nearby the Standings'
 badges (`COCKPIT_NEARBY`, the row in the accent lit as the player's); the banners a title box
 (`COCKPIT_BANNER`, `styles.banner_rows`, one row with the title first, as Broadcast's fastest lap). Race progress,

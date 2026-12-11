@@ -116,6 +116,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Radar band** (`fix/radar-band`): the Cockpit radar in a race: a band only for a car beside you (red alongside,
+  yellow half a length off), none for the car ahead in a corner or one right behind, and no blinking.
 - **Session points** (`feature/session-points`): in a session of several events, turn on Session points in move
   mode's Sections: the leader, the drivers around you with points so far and this event's in green, the gaps; the
   log's `session: event N of M, ... points (...)`; the green part gone once the event is over.

@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-11: The Cockpit radar's band only for a car beside you (`fix/radar-band`, backlog item 17, reported by the
+  user in an online race: a yellow stripe came and went as the cars stood at an angle). Replayed on that race's
+  recording (its positions, with TurboHUD's own radar, the user's car as the local one): 62 bands, 24 under a
+  second, mostly for the car 3 to 5 lengths ahead in a corner (4 to 7 units to the side of where the car points) and
+  for cars right behind about 1 to the side (over the old 0.84 line). A band now starts only for a car within 1.5
+  lengths ahead or behind and a car's width aside, keeps its car within 2 lengths and 0.84 aside, and stays 0.4 s
+  after (`race.RadarBands`, `BAND_*`): 6 bands on that race, none blinking. The move-mode sample shows only the car
+  alongside. Checked: tests (the corner and in-line cases, keeping and holding), the replay; not yet seen in a race.
 - 2026-12-11: Session points (`feature/session-points`, backlog item 16, a player's wish): a section, off at first
   and starting where Nearby cars is, showing where the drivers stand in a session of several events if the event
   running ended now: the leader, the driver above you, you and the driver below, each with their points so far

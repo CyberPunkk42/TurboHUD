@@ -159,11 +159,11 @@ from turbohud.core.menu_themes import DEFAULT_MENU_THEME, MENU_THEMES, menu_pale
 from turbohud.core.menu_themes import mix as mix_menu
 from turbohud.core.race import (
     CAR_LENGTH,
-    CAR_WIDTH,
     RADAR_FULL,
     Blip,
     CompassView,
     DeltaBarView,
+    RadarBands,
     RadarView,
     radar_arrow,
     radar_car_size,
@@ -702,6 +702,7 @@ class SectionWindow(QWidget):
         self.pedals = None  # (throttle, brake), 0 to 1, for a section with pedal bars
         self.opacity = None  # the blue flag's opacity, 0 to 1; None: not shown
         self.radar = None  # the radar's turbohud.core.race.RadarView; None: not shown
+        self.radar_bands = RadarBands()  # the Cockpit radar's bands, held from one view to the next
         self.trackmap = None  # the track map's turbohud.core.trackmap.TrackMapView; None: not shown
         self.level = None  # (0 to 1, colour) for a section with a level bar
         self.steering = None  # -1 full left to 1 full right, for a section with a steering bar
@@ -2901,7 +2902,7 @@ class SectionWindow(QWidget):
         painter.restore()
 
     def _paint_radar_band(self, painter, box, centre, per_unit, blip, length, colour):
-        """The Cockpit radar's band for the nearest car on one side (race.radar_side_blips): across from the radar's
+        """The Cockpit radar's band for the nearest car on one side (race.RadarBands): across from the radar's
         edge on that side to its middle line, at the car's height and as tall as a car, so it follows the car;
         full from the car inwards, fading out towards the edge (the user, 2026-12-09, from their ideas). Red with
         the car alongside, yellow while it is close ahead or behind."""
@@ -2956,7 +2957,12 @@ class SectionWindow(QWidget):
             # at the nose and at the tail of the local car, so a car beside shows against its length.
             self._paint_radar_face(painter, box)
             painter.setClipRect(box)
-            banded = radar_side_blips(view, CAR_WIDTH * 0.6)
+            # In a race held from frame to frame (RadarBands); the move-mode sample as it is.
+            banded = (
+                self.radar_bands.update(view, time.monotonic())
+                if view is self.radar
+                else radar_side_blips(view)
+            )
             for blip in banded:
                 band_colour = BEHIND_COLOR if abs(blip.ahead) < CAR_LENGTH else LIFT_COLOR
                 self._paint_radar_band(painter, box, centre, per_unit, blip, h, band_colour)

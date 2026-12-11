@@ -170,12 +170,6 @@ Each one's details are in its changelog entry.
   the event ends. The tie rule TSU uses is not known (TurboHUD keeps TSU's rank for equal points). Later perhaps a
   full list (every driver) as an option, and Broadcast and Cockpit looks of their own.
 
-## 17. Radar band (the user, 2026-12-11, in an online race)
-- **The Cockpit radar's yellow band comes and goes**: it showed a horizontal stripe and dropped it as the cars
-  stood at an angle. Likely `race.radar_side_blips`: any car over 0.84 units aside (along your heading) within
-  0.5 s gets a band, so a car slightly off behind or ahead does, and in corners it crosses that line or its gap
-  stops counting. To check with a clip; a fix would band only a car overlapping your length, held a moment.
-
 ## 18. Team and arena events (the user, 2026-12-11, in an online Soccer event)
 Sections for team events and arena modes, in this order (after item 16). TSU has (read live in a Soccer event):
 `EventSettings.teams` (`teamCount`, `teamPoints`, `teamPaintStrength`), each car's `EventPlayerInfo.m_team` (1, 2),

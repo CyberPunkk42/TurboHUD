@@ -2597,16 +2597,43 @@ class CockpitFactsTests(unittest.TestCase):
 
     def test_the_radar_band_goes_to_the_nearest_car_on_each_side(self):
         blips = (
-            race.Blip(-6.0, 2.5, 0.0, 0.3),  # right, behind
+            race.Blip(-5.0, 2.5, 0.0, 0.1),  # right, half a length behind
             race.Blip(-1.0, 2.8, 0.0, 0.0),  # right, alongside: the nearer
-            race.Blip(-3.0, -2.6, 0.0, 0.2),  # left
+            race.Blip(-3.0, -2.6, 0.0, 0.0),  # left
             race.Blip(-5.0, 0.2, 0.0, 0.25),  # right behind: on neither side
             race.Blip(2.0, -2.0, 0.0, None),  # left but not counting
         )
         view = race.RadarView(1.0, blips, view=20.0, within=0.5)
-        left, right = race.radar_side_blips(view, race.CAR_WIDTH * 0.6)
+        left, right = race.radar_side_blips(view)
         self.assertEqual((left.ahead, right.ahead), (-3.0, -1.0))
-        self.assertEqual(race.radar_side_blips(race.RadarView(1.0, blips[3:]), race.CAR_WIDTH * 0.6), [])
+        self.assertEqual(race.radar_side_blips(race.RadarView(1.0, blips[3:])), [])
+
+    def test_no_band_for_the_car_ahead_in_a_corner_or_one_in_line(self):
+        # The user, 2026-12-11: a band came and went as cars stood at an angle. Replayed on that race's recording:
+        # mostly the car 3 to 5 lengths ahead in a corner, 4 to 7 to the side of where you point, and cars right
+        # behind about 1 to the side (over the old 0.84 line). Neither is beside you.
+        corner = race.Blip(14.0, -5.0, math.radians(-20), 0.4)
+        in_line = race.Blip(-11.5, 1.0, 0.0, 0.3)
+        just_ahead = race.Blip(9.0, -2.0, 0.0, 0.2)  # over two lengths ahead: on the radar, no band
+        view = race.RadarView(1.0, (corner, in_line, just_ahead), view=24.0, within=0.5)
+        self.assertEqual(race.radar_side_blips(view), [])
+        self.assertEqual(race.RadarBands().update(view, 0.0), [])
+
+    def test_a_band_keeps_its_car_a_little_longer_and_holds_a_moment(self):
+        bands = race.RadarBands()
+        beside = race.RadarView(1.0, (race.Blip(-2.0, 2.0, 0.0, 0.0),))
+        self.assertEqual([b.ahead for b in bands.update(beside, 0.0)], [-2.0])
+        # Dropping back to 7 behind, 1.2 aside: too far to start a band, near enough to keep it.
+        back = race.RadarView(1.0, (race.Blip(-7.0, 1.2, 0.0, 0.1),))
+        self.assertEqual(race.radar_side_blips(back), [])
+        self.assertEqual([b.ahead for b in bands.update(back, 0.1)], [-7.0])
+        gone = race.RadarView(1.0, ())
+        self.assertEqual(
+            [b.ahead for b in bands.update(gone, 0.1 + race.BAND_HOLD)], [-7.0]
+        )  # held where it was
+        self.assertEqual(bands.update(gone, 0.2 + race.BAND_HOLD), [])
+        self.assertEqual(bands.update(back, 1.0), [])  # not near enough to start one again
+        self.assertEqual(bands.update(None, 1.1), [])
 
 
 class SectorTests(unittest.TestCase):
