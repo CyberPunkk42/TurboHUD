@@ -4,6 +4,7 @@ import json
 import sys
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from typing import ClassVar
 
@@ -383,6 +384,24 @@ class DesignScreenTests(unittest.TestCase):
         self.assertEqual((scale, frame), (1.0, (0, 180, 2560, 1080)))
         _frame, scale = presets.design_frame((2560, 1441), screen)  # a pixel too tall: shrunk
         self.assertAlmostEqual(scale, 1440 * presets.DESIGN_ROOM[1] / 1441)
+
+    def test_the_preset_in_use_fitted_to_the_size_designed_for(self):
+        # Asked for by the user on 2026-12-11: a Recording preset designed for 1920x1080 on a 5120x1440 screen.
+        screen = (1920, 0, 5120, 1440)  # right of another monitor
+        on_screen = {name: replace(p, x=p.x + screen[0]) for name, p in FitTests.LAYOUT.items()}
+        size = (1920, 1080)
+        laid = presets.design_places(on_screen, screen, size, SECTIONS, measure, ink)
+        self.assertEqual(
+            laid, presets.fit_layout(FitTests.LAYOUT, (5120, 1440), size, SECTIONS, measure, ink)
+        )
+        for name, (x, y, w, h) in boxes(laid).items():
+            self.assertTrue(0 <= x and x + w <= size[0] and 0 <= y and y + h <= size[1], name)
+
+    def test_the_preset_in_use_as_it_is_on_its_own_size(self):
+        screen = (1920, 0, 5120, 1440)
+        on_screen = {name: replace(p, x=p.x + screen[0]) for name, p in FitTests.LAYOUT.items()}
+        laid = presets.design_places(on_screen, screen, (5120, 1440), SECTIONS, measure, ink)
+        self.assertEqual(laid, presets.on_screen(FitTests.LAYOUT, (5120, 1440)))
 
     def test_into_the_frame_and_back(self):
         size = (3840, 2160)

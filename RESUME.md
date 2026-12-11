@@ -117,7 +117,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 ## To try next (most recent first)
 - **Design grid** (`fix/design-grid-in-frame`): on the Layouts page, Design for 1920x1080 on a bigger screen: the grid
   only inside the yellow frame, its middle line on the frame's middle; Cancel brings it back over the whole screen.
-  The panel's badge says DESIGN MODE · 1920x1080 meanwhile, and the frame's label is readable.
+  The panel's badge says DESIGN MODE · 1920x1080 meanwhile, and the frame's label is readable. Load the Recording
+  preset first: Design starts from its sections, fitted to the size, the label saying "from preset … Recording".
 - **Select several sections** (`feature/select-several-sections`): in move mode, Ctrl+click (Cmd+click on the Mac)
   three sections, then Group selected or Ctrl+G; Ctrl+click one away and Ungroup selected or Ctrl+Shift+G; Undo each.
   On Hyprland too: a Ctrl+click must not start a drag there.

@@ -792,15 +792,17 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
   (your own for that size first, see section 5). **Export…** saves the layout to a file, to
   share or keep. **Import…** loads one, fitted to this screen if it was made for another.
 - **Design**: **Design for:** picks a screen size, this screen's first, marked "(this
-  screen)". **Design** shows that size as a frame on your screen, to scale, with its layout
-  inside to arrange; **Save design…** saves it at full size as a file for that size, and
+  screen)". **Design** shows that size as a frame on your screen, to scale, with a layout
+  inside to arrange: with a preset in use (the one named below the page list, a Recording preset say), that
+  preset's sections, fitted to that size where it is not your screen's (as they are where it is); with none,
+  your own layout file for that size, else TurboHUD's. **Save design…** saves it at full size as a file for that size, and
   **Cancel** brings your own layout back. The sections stay in the frame: one dragged or sized
   out of it goes back in as soon as you let go (a group as a whole, keeping its shape), the
   arrow keys stop at its edge, and **Centre** centres in the frame. The move mode grid is only inside the frame
   then, in that size's pixels (every 20 and 100 of them, its middle in yellow). While designing, the panel's
   title bar says **DESIGN MODE · 1920x1080** (the size picked in **Design for**) instead of **MOVE MODE**, its
-  tooltip the scale it is shown at, and the frame's label at its top right **Design mode: 1920 x 1080, shown
-  at 75%**. The panel and TurboHUD's
+  tooltip the scale it is shown at and what it started from, and the frame's label at its top right **Design
+  mode: 1920 x 1080, shown at 75%** (with ", from preset 2 Recording" when it started from a preset). The panel and TurboHUD's
   other windows can go anywhere.
 
 

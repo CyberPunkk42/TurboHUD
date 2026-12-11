@@ -3588,17 +3588,24 @@ def design_badge(size):
     return f'DESIGN MODE · {size[0]}x{size[1]}'
 
 
-def design_label(size, scale):
-    """The design frame's own label, at its top right."""
-    return f'Design mode: {size[0]} x {size[1]}, shown at {scale * 100:.0f}%'
+def design_label(size, scale, source=''):
+    """The design frame's own label, at its top right; `source` the preset it started from ("preset 2 Recording"),
+    '' for the layout file for that size."""
+    start = f', from {source}' if source else ''
+    return f'Design mode: {size[0]} x {size[1]}, shown at {scale * 100:.0f}%{start}'
 
 
-def design_tip(size, scale):
+def design_tip(size, scale, source=''):
     """The badge's tooltip on the design screen."""
+    start = (
+        f' It started from {source}, fitted to that size.'
+        if source
+        else ' It started from your layout file for that size, else TurboHUD\'s.'
+    )
     return (
         f'Designing a layout for {size[0]}x{size[1]} (chosen in Design for, on the Layouts page), shown at'
-        f' {scale * 100:.0f}% inside the yellow frame. Save design… keeps it for that size; Cancel brings your'
-        ' own layout back'
+        f' {scale * 100:.0f}% inside the yellow frame.{start} Save design… keeps it for that size; Cancel brings'
+        ' your own layout back'
     )
 
 
@@ -5471,7 +5478,7 @@ class MovePanel(QWidget):
     def set_redo_available(self, available):
         self.redo.setEnabled(available)
 
-    def set_designing(self, designing, size=None, scale=1.0):
+    def set_designing(self, designing, size=None, scale=1.0, source=''):
         """The design screen on or off; while on, the title bar's badge says so and names the size designed for
         (`size` (width, height), chosen in Design for), its tooltip the scale it is shown at (asked for by the
         user on 2026-12-11)."""
@@ -5479,7 +5486,7 @@ class MovePanel(QWidget):
         note, hint = self.mode_hint
         if designing and size is not None:
             self.mode_badge.setText(design_badge(size))
-            self.mode_badge.setToolTip(design_tip(size, scale))
+            self.mode_badge.setToolTip(design_tip(size, scale, source))
             note.setText(DESIGN_HINT)
         else:
             self.mode_badge.setText(MOVE_BADGE)

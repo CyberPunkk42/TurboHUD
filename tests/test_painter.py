@@ -1639,6 +1639,8 @@ class MovePanelPresetTests(unittest.TestCase):
         self.assertIn('3840x2160', panel.mode_badge.toolTip())
         self.assertIn('50%', panel.mode_badge.toolTip())
         self.assertIn('yellow frame', panel.mode_hint[0].text())
+        panel.set_designing(True, (1920, 1080), 1.0, 'preset 2 Recording')  # started from the preset in use
+        self.assertIn('started from preset 2 Recording', panel.mode_badge.toolTip())
         # Loading a full-size layout would cover the design: off while designing; Export saves it.
         self.assertFalse(layouts.layout_buttons['Load screen default'].isEnabled())
         self.assertFalse(layouts.layout_buttons['Import…'].isEnabled())
