@@ -10,6 +10,7 @@ import ctypes.util
 import logging
 import os
 import subprocess
+import sys
 import time
 from ctypes import c_bool, c_char_p, c_double, c_int32, c_long, c_uint32, c_uint64, c_ulong, c_void_p
 
@@ -57,6 +58,8 @@ MOUSE_DOWN, MOUSE_UP, MOUSE_LEFT = 1, 2, 0  # kCGEventLeftMouseDown, kCGEventLef
 # CGWindowListCopyWindowInfo: the windows on screen, without the desktop's (kCGWindowListOptionOnScreenOnly,
 # kCGWindowListExcludeDesktopElements); a number read as a 32-bit integer (kCFNumberSInt32Type).
 WINDOWS_ON_SCREEN = 1 | 16
+# System Settings at Privacy & Security > Accessibility, where the player allows TurboHUD's keys (show_key_access).
+ACCESSIBILITY_PANE = 'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility'
 CF_NUMBER_INT32 = 3
 
 log = logging.getLogger(__name__)
@@ -86,6 +89,27 @@ def send(receiver, selector, *args, restype=c_void_p, argtypes=()):
 
 def cls(name):
     return objc.objc_getClass(name.encode())
+
+
+def app_bundle(executable):
+    """The .app TurboHUD runs from (the built app: its executable in TurboHUD.app/Contents/MacOS), or None from the
+    source, where macOS asks the permission of the program that started Python (a terminal, say)."""
+    parts = os.path.normpath(executable).split(os.sep)
+    for index in range(len(parts) - 1, 0, -1):
+        if parts[index].endswith('.app') and parts[index + 1 : index + 3] == ['Contents', 'MacOS']:
+            return os.sep.join(parts[: index + 1]) or None
+    return None
+
+
+def key_access_commands(executable):
+    """What Accessibility settings runs (asked for by the user on 2026-12-11): System Settings opened at
+    Accessibility, and Finder showing TurboHUD.app, ready to drag into the list. Only opens them: the player
+    allows TurboHUD there, or not (TurboHUD changes no setting)."""
+    commands = [['open', ACCESSIBILITY_PANE]]
+    bundle = app_bundle(executable)
+    if bundle is not None:
+        commands.append(['open', '-R', bundle])
+    return commands
 
 
 def command_line(pid):
@@ -338,6 +362,17 @@ class Native:
             return True
         request = getattr(quartz, 'CGRequestPostEventAccess', None)
         return bool(request()) if request is not None else False
+
+    def show_key_access(self, executable=None, run=None):
+        """System Settings at Accessibility and TurboHUD.app in Finder (key_access_commands); `open` returns at
+        once."""
+        run = run or (lambda command: subprocess.run(command, capture_output=True, timeout=5, check=False))
+        for command in key_access_commands(executable or sys.executable):
+            try:
+                run(command)
+            except (OSError, subprocess.SubprocessError) as error:
+                log.info('Accessibility settings: %s not opened (%s)', command[-1], error)
+        log.info('Accessibility settings opened')
 
     def _front_pid(self):
         workspace = send(cls('NSWorkspace'), 'sharedWorkspace')

@@ -118,6 +118,14 @@ NEEDS_TIP = 'Only in a race with classes: turn on Classes in the standings'
 UNUSABLE = '#5d7799'  # a greyed-out option's name: the move-mode panel's faint blue (PANEL_EMPTY)
 SYSTEM_FONT = 'System font'  # the font choice for the system's own font
 HEADING = '#9fb8d8'  # the headings, as in the move-mode panel
+# The Mac: the button to the Accessibility permission TurboHUD's keys need (Native.show_key_access), under the
+# options that press keys (asked for by the user on 2026-12-11).
+KEY_ACCESS_BUTTON = 'Accessibility settings'
+KEY_ACCESS_TIP = (
+    'Opens System Settings at Privacy & Security > Accessibility and shows TurboHUD in Finder: drag it into the'
+    ' list (an old TurboHUD there removed with – first), switch it on, then start TurboHUD again'
+)
+KEY_ACCESS_KEYS = ('hide_tsu_hud', 'auto_director')  # the options that need it
 SIZE_STEP = 1.1  # Bigger: 10 % larger; Smaller: the same back
 SECTIONS_PER_ROW = 3  # the Colours tab's section ticks in a row
 # Colour-blind friendly colours: (Settings.colour_blind, button, tooltip)
@@ -231,6 +239,7 @@ class SettingsWindow(QWidget):
     # Colour-blind friendly colours: 'off', 'all' or 'chosen' (hud.COLOUR_BLIND_MODES), and the sections chosen.
     colour_blind_changed = Signal(str, tuple)
     about_requested = Signal()  # About: the app's name and version
+    key_access_requested = Signal()  # the Mac's Accessibility settings (KEY_ACCESS_BUTTON)
     font_chosen = Signal(str)  # a font family from customization/fonts, '' for the system's
     style_chosen = Signal(str)  # the global HUD style's name (turbohud.core.styles)
     fonts_folder_requested = Signal()  # Fonts folder...: open customization/fonts
@@ -478,6 +487,8 @@ class SettingsWindow(QWidget):
             if app_keys:
                 race.addWidget(self._heading('TurboHUD'))
                 self._boxes(race, listed, app_keys)
+                if getattr(native, 'show_key_access', None) and any(k in app_keys for k in KEY_ACCESS_KEYS):
+                    race.addLayout(self._key_access_row(native))
             if rest:
                 race.addWidget(self._heading('More'))
                 self._boxes(race, listed, rest)
@@ -659,6 +670,18 @@ class SettingsWindow(QWidget):
         for key in keys:
             if key in listed and key not in self.options:
                 layout.addWidget(self._box(key, *listed[key]))
+
+    def _key_access_row(self, native):
+        """The Mac: Accessibility settings, and whether macOS lets TurboHUD press keys now."""
+        button = QPushButton(KEY_ACCESS_BUTTON)
+        button.setToolTip(KEY_ACCESS_TIP)
+        button.clicked.connect(self.key_access_requested)
+        self.key_access_button = button
+        given = native.key_access() if hasattr(native, 'key_access') else None
+        state = QLabel('Keys for TSU: allowed' if given else 'Keys for TSU: not allowed yet')
+        state.setStyleSheet(f'color: {HEADING};')
+        self.key_access_state = state
+        return self._row(button, state)
 
     def _camera_row(self, _label, cockpit_only, tip):
         """The radar's cameras as a choice of two: in the cockpit cameras only, or in every
