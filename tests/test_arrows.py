@@ -9,6 +9,7 @@ import sys
 import tempfile
 import time
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -98,6 +99,15 @@ class PositionArrowsTests(unittest.TestCase):
         arrows.update({'A': 2, 'B': 1, 'C': 3}, 11.0)
         self.assertEqual(arrows.update({'A': 2, 'B': 1}, 11.5), {})
 
+    def test_the_arrows_still_turning_without_an_update(self):
+        # For Nearby cars (asked for by the user on 2026-12-12): the Standings' arrows, read again.
+        arrows = PositionArrows()
+        arrows.update({'A': 1, 'B': 2}, 10.0)
+        arrows.update({'A': 2, 'B': 1}, 11.0)
+        self.assertEqual(arrows.current(11.5), {'A': (DOWN, 11.0), 'B': (UP, 11.0)})
+        self.assertEqual(arrows.current(11.0 + ARROW_SECONDS), {})
+        self.assertEqual(arrows.places, {'A': 2, 'B': 1})  # nothing changed by reading them
+
     def test_reset_forgets_the_places(self):
         arrows = PositionArrows()
         arrows.update({'A': 1, 'B': 2}, 10.0)
@@ -128,6 +138,23 @@ class StandingsRowsTests(unittest.TestCase):
             [driver('Ada Example', (1000,)), driver('Bo Sample', (1100, 2000))], clock=1
         )
         self.assertFalse(any(row.arrow for row in rows))
+
+    def test_nearby_cars_have_the_same_arrows(self):
+        # Asked for by the user on 2026-12-12: Nearby cars turns the Standings' arrows too, racing and spectating.
+        ahead, behind = (
+            driver('Ada Example', (1000, 2000, 3000)),
+            driver('Bo Sample', (1100, 2100, 2900, 3900)),
+        )
+        behind = replace(behind, local=True)
+        marks = {'Bo Sample': (UP, 11.0), 'Ada Example': (DOWN, 11.0)}
+        rows = race.players_rows([ahead, behind], [behind, ahead], 200_000, arrows=marks)
+        named = {row.text.split('. ')[-1]: row for row in rows if row.text}
+        self.assertEqual((named['Bo Sample'].arrow, named['Bo Sample'].arrow_since), (UP, 11.0))
+        self.assertEqual(named['Ada Example'].arrow, DOWN)
+        watched = race.players_rows([ahead, behind], [behind, ahead], 200_000, watching=True, arrows=marks)
+        self.assertEqual([row.arrow for row in watched], [UP, DOWN])
+        plain = race.players_rows([ahead, behind], [behind, ahead], 200_000)
+        self.assertFalse(any(row.arrow for row in plain))
 
     def test_race_sections_passes_the_tracker_on(self):
         import inspect

@@ -290,8 +290,8 @@ turns back to the new number. Only the number's own box turns: the flag, the nam
 columns stay where they are. A pass shows once it has held a moment (the order the Standings
 show), not while two cars are side by side; a driver joining or leaving gives no arrows. In the
 Cockpit style the badge turns over, its back green or red with a white arrow. With colour-blind
-friendly colours, sky blue up and orange down. On by default: **Overtake arrows in the
-Standings** (**Settings… > Sections**).
+friendly colours, sky blue up and orange down. **Nearby cars** turns the same arrows on the same drivers.
+On by default: **Overtake arrows in the Standings and Nearby cars** (**Settings… > Sections**).
 
 The **country flags** here and in **Nearby cars** are TSU's own pictures: at its start
 TurboHUD reads them from your copy of the game (only reading) and keeps them, made small,
@@ -1110,9 +1110,9 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
 **Standings**
 - **Classes in the standings**, **Clan tags in the standings** and **Tire wear on the compound
   rings**.
-- **Overtake arrows in the Standings:** on by default. When a driver's place changes, their
+- **Overtake arrows in the Standings and Nearby cars:** on by default. When a driver's place changes, their
   position number turns over to a green arrow up or a red arrow down for 3 seconds, then back to
-  the new number (section 3, Standings). Off, the number simply changes.
+  the new number (section 3, Standings), in the Standings and in Nearby cars alike. Off, the number simply changes.
 - **Three-letter names in the Standings (F1 style):** off by default. Each driver by a code of three
   capitals, as F1 shows them (VER, HAM): the first three letters of the surname (the last word of three
   letters or more) or of a one-word name, accents dropped and digits read as letters (R0cket: ROC); where two
