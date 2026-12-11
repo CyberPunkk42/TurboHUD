@@ -413,14 +413,15 @@ class Native:
         among them): move mode's grid. Raised to the level after the sections already showed, the
         grid lay in front of them, and raising them again did not bring them forward (reported by
         the user on 2026-11-17)."""
-        if not above:
-            return 'nothing to go below'
         # On TurboHUD's level first, above TSU's full screen: the auto director's black cover (CoverWindow) was
-        # never raised there, so it went below TSU, unseen.
+        # never raised there, so it went below TSU, unseen. Also with nothing to go below: locked, the sections are
+        # drawn in the canvas (one_window), their own windows hidden, so the cover had none and stayed below TSU
+        # (reported by the user on 2026-12-11: no black screen on the Mac); the back of the level is beneath the
+        # canvas all the same.
         self.raise_window(widget)
         window = send(c_void_p(int(widget.winId())), 'window')
         send(window, 'orderWindow:relativeTo:', NS_WINDOW_BELOW, 0, restype=None, argtypes=[c_long, c_long])
-        return "beneath TurboHUD's windows"
+        return "beneath TurboHUD's windows" if above else "at the back of TurboHUD's level"
 
     def take_focus(self):
         # Become the active app, so the game (which hides the pointer) is not.

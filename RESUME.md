@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Black cover on the Mac** (`fix/mac-director-cover`): a replay with the auto director: a move past two cars or more
+  goes black for a moment, the HUD staying above it.
 - **Accessibility settings** (`feature/open-accessibility-settings`, the Mac): Race page, the button: System Settings
   at Accessibility and TurboHUD selected in Finder; with the permission off, a click on the notice does the same.
 - **Show switch picks** (`fix/show-switch-selects-section`): in move mode's Sections page click Radar's switch: Radar's
