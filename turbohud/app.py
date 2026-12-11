@@ -1477,6 +1477,7 @@ def run(args, folder):
         return panel_place(size, boxes, usable)
 
     grid_window = None  # move mode's grid, on the main screen only, made the first time
+    grid_frame = None  # on the design screen: (frame (x, y, w, h), scale), where the grid goes instead
 
     def show_grid(shown):
         """Move mode's grid on the main screen, beneath the sections; gone while locked, and
@@ -1486,14 +1487,22 @@ def run(args, folder):
             if grid_window is not None:
                 grid_window.hide()
             return
-        primary = QGuiApplication.primaryScreen()
-        sections = [tuple(w.placement()) for w in windows.values() if w.wanted]
-        place = grid_screen(screens, sections, primary.geometry().getRect() if primary else None)
+        scale = 1.0
+        if grid_frame is not None:
+            # Designing: only the frame that stands for the size designed for, never the whole screen (asked for
+            # by the user on 2026-12-11).
+            place, scale = grid_frame
+        else:
+            primary = QGuiApplication.primaryScreen()
+            sections = [tuple(w.placement()) for w in windows.values() if w.wanted]
+            place = grid_screen(screens, sections, primary.geometry().getRect() if primary else None)
         if place is None:
             return
         if grid_window is None:
             grid_window = GridWindow(native)
+        grid_window.scale = scale
         grid_window.setGeometry(*place)
+        grid_window.update()
         grid_window.show()
         log.info('grid on %s: %s', place, native.raise_window(grid_window))
         for window in windows.values():
@@ -3478,7 +3487,7 @@ def run(args, folder):
         """The design screen for a screen of width x height: a frame on the screen the sections
         are on, standing for it to scale, that size's layout shown in it (asked for by the user on
         2026-11-13: presets for screens one does not have)."""
-        nonlocal design, design_frame_window
+        nonlocal design, design_frame_window, grid_frame
         if design is not None:
             design_end()
         size = (width, height)
@@ -3497,6 +3506,8 @@ def run(args, folder):
         native.raise_window(design_frame_window)
         for window in windows.values():
             window.design = (frame, scale)  # its place label on the size being designed for
+        grid_frame = (frame, scale)
+        show_grid(not locked)  # in the frame only
         load_layout(layout_presets.into_frame(laid, frame, scale), f'designing for {width}x{height}')
         for window in windows.values():
             window.show_on_top()  # above the frame
@@ -3534,7 +3545,7 @@ def run(args, folder):
 
     def design_end():
         """Leave the design screen: the frame goes, the own layout comes back."""
-        nonlocal design, settings
+        nonlocal design, settings, grid_frame
         if design is None:
             return
         _size, _frame, _scale, own = design
@@ -3544,6 +3555,8 @@ def run(args, folder):
         frame_seen.clear()
         for window in windows.values():
             window.design = None  # its place label on this screen again
+        grid_frame = None
+        show_grid(not locked)  # the whole screen again
         sections, font_size, family = own_layout_parts(own)
         settings = replace(settings, font_size=font_size)
         if family != settings.font_family:

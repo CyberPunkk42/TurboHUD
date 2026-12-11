@@ -975,6 +975,20 @@ class RedrawTests(unittest.TestCase):
         self.assertGreater(image.pixelColor(100, 37).alpha(), 0)  # a major line
         self.assertEqual(image.pixelColor(110, 37).alpha(), 0)  # between the lines
 
+    def test_on_the_design_screen_the_grid_is_in_the_sizes_pixels(self):
+        # Asked for by the user on 2026-12-11: only the design frame, its lines at the frame's scale.
+        from turbohud.overlay.window import GridWindow
+
+        grid = GridWindow(None)
+        self.addCleanup(grid.close)
+        grid.scale = 0.5
+        grid.resize(400, 300)  # stands for 800 x 600
+        image = grid.grab().toImage()
+        self.assertGreater(image.pixelColor(200, 37).alpha(), 0)  # the centre line, 400 of 800
+        self.assertGreater(image.pixelColor(50, 37).alpha(), 0)  # a major line: 100 of the size, 50 here
+        self.assertGreater(image.pixelColor(10, 37).alpha(), 0)  # a minor one every 10 here
+        self.assertEqual(image.pixelColor(52, 37).alpha(), 0)  # between the lines
+
     def test_each_line_is_centred_on_its_own(self):
         from turbohud.core.hud import Row
 

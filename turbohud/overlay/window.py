@@ -3639,18 +3639,25 @@ class GridWindow(QWidget):
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.setWindowFlag(Qt.WindowTransparentForInput, True)
+        # On the design screen it covers only the frame, its lines in the pixels of the size designed for, drawn at
+        # the frame's scale (asked for by the user on 2026-12-11); 1 on the screen itself.
+        self.scale = 1.0
 
     def paintEvent(self, _event):
         painter = QPainter(self)
         width, height = self.width(), self.height()
+        scale = self.scale or 1.0
+        across, down = grid_lines(round(width / scale)), grid_lines(round(height / scale))
         for kind in ('minor', 'major', 'centre'):  # the stronger lines over the fainter ones
             painter.setPen(QPen(QColor(*GRID_COLORS[kind]), 1))
-            for at, line in grid_lines(width):
+            for at, line in across:
                 if line == kind:
-                    painter.drawLine(QPointF(at + 0.5, 0), QPointF(at + 0.5, height))
-            for at, line in grid_lines(height):
+                    x = round(at * scale) + 0.5
+                    painter.drawLine(QPointF(x, 0), QPointF(x, height))
+            for at, line in down:
                 if line == kind:
-                    painter.drawLine(QPointF(0, at + 0.5), QPointF(width, at + 0.5))
+                    y = round(at * scale) + 0.5
+                    painter.drawLine(QPointF(0, y), QPointF(width, y))
         painter.end()
 
 

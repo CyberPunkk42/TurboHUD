@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-11: On the design screen the move mode grid covers only the frame of the size designed for
+  (`fix/design-grid-in-frame`, reported by the user: it covered the whole screen around a 1920x1080 frame). Its lines
+  are in that size's pixels at the frame's scale (every 20 and 100, the middle in yellow), so they match the place
+  labels; leaving the design screen puts it back over the screen. Checked: a test that a grid at half scale draws its
+  lines at 10, 50 and the middle; not tried by hand.
 - 2026-12-11: Several sections selected at once in move mode, to group or ungroup them together
   (`feature/select-several-sections`, asked for by the user). Ctrl+click (Cmd+click on the Mac) on a section adds it
   to the sections selected, or takes it out, without moving it; each has the highlight frame, and a plain click

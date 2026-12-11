@@ -548,6 +548,8 @@ Press **Ctrl+Shift+L** (Windows, Mac, Hyprland), choose **Move mode** in the ico
 on other Linux desktops run `TurboHUD --toggle`. Every section gets a blue tint, a faint **grid** on the
 screen most of them are on helps line them up (a line every 20 px, a stronger one every 100 px, the screen's
 middle in yellow; **Move mode grid** in the settings or the icon's Options turns it off), and the panel opens.
+On the design screen (section 4, **Design**) the grid covers only the frame of the size you design for, its
+lines counted in that size's pixels and drawn to the frame's scale, its yellow line through the frame's middle.
 
 Outside a race, every section shows a **preview**: one moment of a made-up race at Laguna
 Seca, 15 laps or 21 minutes, lap 10 with 20 drivers and you in 6th, just as the leader begins
@@ -794,7 +796,8 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
   inside to arrange; **Save design…** saves it at full size as a file for that size, and
   **Cancel** brings your own layout back. The sections stay in the frame: one dragged or sized
   out of it goes back in as soon as you let go (a group as a whole, keeping its shape), the
-  arrow keys stop at its edge, and **Centre** centres in the frame. The panel and TurboHUD's
+  arrow keys stop at its edge, and **Centre** centres in the frame. The move mode grid is only inside the frame
+  then, in that size's pixels (every 20 and 100 of them, its middle in yellow). The panel and TurboHUD's
   other windows can go anywhere.
 
 
