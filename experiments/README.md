@@ -884,12 +884,41 @@ offline from `global-metadata.dat`, its type and field names) names the places:
   `pointsForFastestLap`; `TS.HostSessionController` has `m_eventIndex`, `m_pointsForAbortedEvent` and
   `m_loadedSessionStats`, and TSU's session screen a button to load session stats (`standings.json`).
 
-The probe finds those objects by their class (a search of the game's memory, as for replays) and prints their
-numbers and class names, never a name. Run it in a session of 3 or more events, once during an event and once
+The probe prints their numbers and class names, never a name. Run it in a session of 3 or more events, once during an event and once
 between them, and with `--watch` (a line every 2 s) across a finish:
 
     .buildtools\venv\Scripts\python.exe -B experiments\tsu_session_points_probe.py > points.txt
     .buildtools\venv\Scripts\python.exe -B experiments\tsu_session_points_probe.py --watch > watch.txt
 
-To learn: whether a client online has the session stats filled in (or only the host), when `m_totalPoints`
-changes (each finish, or the event's end), what `m_eventStats` holds, and the points table's values. Not run yet.
+### Found while hosting (2026-12-11, Windows, an AI session of 6 events and 20 drivers)
+- **The way in**: `TS.Services.sm_instance.m_activeServer.m_listener` is the `TS.HostSessionController`; its
+  `m_sessionStats` is the session's `TS.SessionStats`, and `m_currentEventSettings.race.points` the points table.
+  A search by class finds mostly false hits (memory that holds the class's address and is no object: absurd
+  numbers), so the probe takes this path first.
+- **The points table is the host's own**: read as 50, 40, 32, 26, 22, 20, 18, 16, 14, 12, 10, 8, 6, 4, then 2 for
+  places 15 to 20, and `pointsForFastestLap` 2. Hosts set their own (top 3 only, top 10, other numbers): never
+  assume a table, read it.
+- **Totals change only at the event's end**, all twenty at once with `m_finishedEventsCount` (0 to 1 to 2), not as
+  each car finishes. Live "if it ended now" points must therefore be counted from the running order and the table.
+- **The fastest lap is in the total**: the 4th car had 28 after event 1 (26 + 2).
+- **`m_playerStats` is in standings order** (`m_rank` 1 to 20), re-sorted after each event; `m_previousRank` is the
+  rank before it. Equal totals mostly share a rank (two at 68 both 2nd), but three at 16 were 13th, 14th and 15th:
+  the tie rule is not known yet.
+- **Row to car**: `PlayerSessionStats.m_player` is the same `TS.PlayerProfile` object as the race's
+  `EventPlayer.m_playerInfo.m_profile` (all 20 matched); `m_statsPlayer` was null.
+
+### Found as a client (2026-12-11, Windows, joined an online session of 6 events, 7 to 9 drivers)
+- **The way in**: `Services.m_activeServer` is null. The session is a `TS.ClientSessionController` (the same
+  `m_sessionStats` and `m_currentEventSettings` fields), found by class and taken only where its `m_client` (a
+  `TS.Client`) has it as `m_listener`. No static field leads to it.
+- **Filled in as on the host**: totals, ranks and per-event points, updated all at once at each event's end; a
+  driver joining mid-session gets a new row; one who does not race an event keeps their total (their last
+  `m_eventStats` entry is then an earlier event's).
+- **The table changes from event to event**: this host alternated 3, 2, 1 (odd events) and 20, 16, 13, 10, 8, 6,
+  4, 3, 2, 1 (even), each with `pointsForFastestLap` 1, and each event was scored by its own table.
+- **The fastest-lap bonus only for a driver who scored**: given in both top-10 events seen (a winner's 21, a 5th
+  place's 9), never in the three 3-2-1 events (inferred: the fastest lap set outside the top 3).
+- **`m_lapRank` equalled `m_rank`** for every driver: not the fastest-lap rank.
+- Ties: two at 68 shared 2nd (hosting), but 16, 12 and 22 had distinct ranks: TSU's tie rule is not known.
+- Still open: an aborted event (`m_pointsForAbortedEvent`), `m_lastPointsForgot`, team points, `eventScoring` (not
+  a simple field, not printed yet).

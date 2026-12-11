@@ -6,6 +6,16 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-11: The session points probe reads a hosted session (`fix/points-probe-bad-refs`, backlog item 16). Run
+  while the user hosted an AI session of 6 events, its search by class found only false hits (absurd numbers) and
+  then failed on one; it now goes through `TS.Services.sm_instance.m_activeServer.m_listener` to the session's
+  stats and points table, skips rows it cannot read, and `--watch` follows the hosted session and prints the
+  table when it changes. As a client (no `m_activeServer`) it finds the `TS.ClientSessionController`, taken only
+  where its `TS.Client` has it as listener. What it found (totals only at each event's end, a table that can
+  change from event to event, the fastest-lap bonus only for a scorer, rows matched to cars) is in
+  `experiments/README.md`; backlog item 16 updated, and item 17 added for the radar band and the gear's place the
+  user saw in that race. Checked: tests; run against the user's hosted session (2 events) and a joined online one
+  (all 6).
 - 2026-12-11: On the Mac TurboHUD gives back the memory of the windows it hides (`fix/hidden-window-surfaces`, asked
   for by the user after a replay with about 760 MB in use). macOS keeps a hidden window's drawing surfaces (about
   44 MB for each full-screen surface on a Retina screen, three to a window): of 393 MB of surfaces in that replay,
