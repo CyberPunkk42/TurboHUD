@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Show switch picks** (`fix/show-switch-selects-section`): in move mode's Sections page click Radar's switch: Radar's
+  name lit and its options shown; None and All leave the section picked as it was.
 - **Tick boxes on the Mac** (`fix/tint-slider-overlap`): in move mode, Sections, Nearby cars: Tint % with Global and
   the slider apart; Vehicle status: Shows' Health, Tires, Fuel and Finish with gaps between them.
 - **Delete a preset** (`fix/delete-preset-clears-all`): name preset 3, pick it under Load by itself for Race, Delete

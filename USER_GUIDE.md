@@ -608,7 +608,8 @@ every car class a clan tag can name, in its colour, and **About** shows TurboHUD
 under them, in the theme's accent colour, the preset the layout is in now (see **The preset in use** below).
 
 **Sections** lists every section under the headings Timing, Car, Race, Other:
-- **Show**: the switch before a section's name shows it (lit: shown). A section in a group has
+- **Show**: the switch before a section's name shows it (lit: shown); clicking it also picks that
+  section, its options beside the list, as clicking its name does. A section in a group has
   the group's letter after its name. **All** and **None** show or hide every
   section at once.
 - **Click a section's name** to see its options beside the list (clicking a section on the screen
