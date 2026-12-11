@@ -1239,9 +1239,29 @@ def draw_arrow(painter, left, room, middle, size, arrow, outline=None, colour=No
 
 
 def centred_x(line, width, margin):
-    """Where a line starts in the middle of a box `width` wide, between its margins."""
+    """Where a line starts in the middle of a box `width` wide, between its margins. A line of one character
+    (the gear) by its own ink, not as a zero (glyph_left)."""
+    if len(line.text) == 1 and not line.tail and not line.slot:
+        return max(round(glyph_left(line.text, line.size, 0, width)), margin)
     steady = text_advance(steady_text((line.slot or line.text) + line.tail), line.size)
     return max(round((width - steady) / 2), margin)
+
+
+def glyph_left(text, size, left, width):
+    """Where one character starts so its ink sits in the middle of `width` from `left`: measured as a zero (steady_text)
+    a narrow 1 sat left of the middle and N or R right of it (the gear, reported by the user on 2026-12-11). Steady
+    widths keep a changing number still; one character has nothing beside it to shake."""
+    middle = _ink_middle(text, size, font_family())
+    if middle is None:
+        return left + (width - text_advance(text, size)) / 2
+    return left + width / 2 - middle
+
+
+@lru_cache(maxsize=512)
+def _ink_middle(text, size, family):
+    """The middle of `text`'s ink across, from where it starts; None for no ink (a space)."""
+    ink = _metrics(size, family).tightBoundingRect(text)
+    return None if ink.isEmpty() else ink.center().x()
 
 
 def draw_hud(
@@ -1436,7 +1456,10 @@ CLEAR = QColor(0, 0, 0, 0)  # no outline: text on a style's panel
 
 
 def _centred_text(painter, text, size, left, width, baseline, colour, outline):
-    x = left + (width - text_advance(steady_text(text), size)) / 2
+    if len(text) == 1:  # the gear, a one-digit place: by its ink (glyph_left)
+        x = glyph_left(text, size, left, width)
+    else:
+        x = left + (width - text_advance(steady_text(text), size)) / 2
     outlined_text(painter, x, baseline, text, size, colour, outline)
 
 
