@@ -399,6 +399,17 @@ TurboHUD cannot tell which car that is). In the layouts TurboHUD comes with, its
 standings' or a little smaller (never below 10 px); to make it larger in your own layout, set
 its **Size px** in move mode, or drag a corner of it.
 
+**Session points**
+Off at first: turn it on in move mode's **Sections** (it starts where Nearby cars is). In a session of
+several events with points (a cup, an event series the host set up), it shows where you stand if the event
+running ended now: the points leader, the driver just above you, you, and the driver just below. Each row has the
+place, the flag, the name, the points so far plus this event's in green (`+12`), the total, and the points between
+that driver and you (`+10`: they have 10 more). This event's points come from your place in the race and the
+host's own points table, which can give points to the top 3 only, the top 10, or any other way, and can change
+from one event to the next; the fastest lap's bonus counts only for a driver who scores. Once an event is over,
+TSU adds its points to the totals and the green part goes. Spectating, it shows the first four. It stays empty
+in a single race, a hotlap and a replay. TurboHUD only reads these standings while the section is on.
+
 **Track map**
 The track from above, with you as a white ring (always on top, ringed in yellow when you
 caused a yellow flag), the race leader in gold, the next car ahead in red and the next car

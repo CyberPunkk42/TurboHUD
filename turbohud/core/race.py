@@ -51,6 +51,7 @@ from turbohud.core.hud import (
     with_code_room,
 )
 from turbohud.core.il2cpp import ARRAY_DATA, ARRAY_LENGTH, LIST_ITEMS, SIMPLE_TYPES, NotFound, ReadError
+from turbohud.core.session import SessionDriver, SessionStandings, live_standings, worth_showing
 from turbohud.core.settings import LAP_COLUMNS
 from turbohud.core.trackmap import OFF_TRACK_LAYERS, off_the_track
 from turbohud.core.watched import WATCHING
@@ -117,6 +118,8 @@ class LapState:
     native_hud: bool | None = None
     # In a replay: whether TSU's replay control bar shows (replay_controls: pause, play, fast forward); None: not read.
     replay_controls: bool | None = None
+    # The standings of the session the event runs in (core.session.SessionStandings); None: none, or not read.
+    session: 'SessionStandings | None' = None
 
     @property
     def lap_times(self):
@@ -646,6 +649,7 @@ REPLAY_BACK_FOR = 60.0
 UNITY_CACHED_PTR = 0x10
 GAME_OBJECT_ACTIVE = 0x56
 FULL_READ_EVERY = 1.0
+SESSION_DRIVERS_MOST = 100  # rows of a session's standings read at most (TSU's m_maxPlayerCount was 100)
 CLIENT_LOG_EVERY = 2.0  # seconds between looks at TSU's log while it says no event runs
 # The race camera at the driver (LapReader.cockpit_camera): TS.CameraPositionMode AlignTarget (a camera
 # that turns with the car), at most this far from it (game units; a car is CAR_LENGTH long): a far
@@ -714,6 +718,8 @@ class PlayerState:
     # TSU's TS.DisabledFlags for the car (VehicleState.disabled): Retired after /retire, Disqualified ...
     # (race.Retirements tells DNF and DSQ by them). None: not read.
     disabled: int | None = None
+    # Its TS.PlayerProfile's address: the same object as its row in the session's standings (core.session); 0: not read.
+    profile: int = 0
 
     @functools.cached_property
     def passed(self):
@@ -744,6 +750,8 @@ class LapReader:
     read_gear = True
     # Whether the car's steering is read (the app sets it: on only with its option, off by default).
     read_steering = False
+    # Whether the session's points standings are read (the app sets it: only while Session points is shown).
+    read_session = False
 
     def __init__(
         self,
@@ -794,6 +802,10 @@ class LapReader:
         self._last_full = None  # when the last full read was planned
         self._full = True  # whether this read reads every car's slow state (FULL_READ_EVERY)
         self._kept_slow = {}  # a player (TS.EventPlayer) -> its slow state from the last full read
+        self._session = None  # the session's standings from the last full read (_session_standings)
+        self._session_base = (
+            None  # its events scored when this event was first read: more means it is counted
+        )
         self._controller = None  # the online race's event controller, once found
         self._spectated = None  # a controller whose race the player only watches
         self._found_at = None  # where the last race read or watched was: the next search begins there
@@ -1549,6 +1561,7 @@ class LapReader:
             self._kept_slow, self._full = {}, True
             self._lights = None  # whether the lights were still on at the last read (lights_out_seen)
             self.event_type = self._event_type()
+            self._session, self._session_base = None, None  # read afresh (_session_standings)
         if self._replay is not None:
             if self._player != self._followed:
                 # Another driver followed: the per-lap fuel, tires and draft were the last one's.
@@ -1618,6 +1631,7 @@ class LapReader:
             hotlapping=self._hotlapping_event(state_object),
             cockpit=self.cockpit_camera(),
             native_hud=self.native_hud(),
+            session=self._session_standings(),
         )
         self._fuel_rates.update(players)
         car = state.car
@@ -1641,6 +1655,82 @@ class LapReader:
             followed = next((p.name for p in players if p.local), None)
             state = dataclasses.replace(state, spectating=True, followed=followed)
         return state
+
+    def _session_controller(self):
+        """The session controller of the event (a TS.ClientSessionController or TS.HostSessionController), or None:
+        the race controller's m_gameGUI.m_controller (found joined online on 2026-12-11; no search needed), else
+        hosting Services.m_activeServer.m_listener (found hosting the same day)."""
+        il = self.il
+        try:
+            controller = il.ref(self._listener, 'm_gameGUI', 'm_controller')
+            if il.class_name(controller).endswith('SessionController'):
+                return controller
+        except (NotFound, OSError, ReadError, UnicodeDecodeError):
+            pass
+        try:
+            services = il.static_ref(self.services_class, 'sm_instance')
+            controller = il.ref(services, 'm_activeServer', 'm_listener')
+            return controller if il.class_name(controller).endswith('SessionController') else None
+        except (NotFound, OSError, ReadError, UnicodeDecodeError):
+            return None
+
+    def _session_standings(self):
+        """The session's points standings (core.session.SessionStandings), read on full reads (once a second) while
+        read_session is on, else the last ones; None where the event has no session (a hotlap, a replay) or it is
+        not read. TS.SessionStats (m_totalEventCount, m_finishedEventsCount, m_playerStats: each a
+        TS.PlayerSessionStats with m_totalPoints, m_rank, m_player) and the event's points table
+        (m_currentEventSettings.race.points, a TS.EventPoints: position1 to position20, pointsForFastestLap), as
+        experiments/README.md found them on 2026-12-11."""
+        if not self.read_session or self._replay is not None:
+            return None
+        if not self._full and self._session is not None:
+            return self._session
+        self._session = None
+        controller = self._session_controller()
+        if controller is None:
+            return None
+        il, memory = self.il, self.il.memory
+        try:
+            stats = self._ref('session', controller, 'm_sessionStats')
+            events = self._number('stats', stats, 'm_totalEventCount')
+            finished = self._number('stats', stats, 'm_finishedEventsCount')
+            drivers = []
+            for row in il.list_items(self._ref('stats', stats, 'm_playerStats'))[:SESSION_DRIVERS_MOST]:
+                if not row:
+                    continue
+                profile = memory.u64(row + self._offset('row', row, 'm_player'))
+                name, flag = '', 0
+                if profile:
+                    name = self._string(memory.u64(profile + self._offset('profile', profile, 'm_name')))
+                    flag = memory.i32(profile + self._offset('profile', profile, 'flag'))
+                drivers.append(
+                    SessionDriver(
+                        profile,
+                        self._number('row', row, 'm_totalPoints'),
+                        self._number('row', row, 'm_rank'),
+                        name,
+                        flag,
+                    )
+                )
+            table, fastest_lap = (), 0
+            try:
+                points = il.ref(controller, 'm_currentEventSettings', 'race', 'points')
+                table = tuple(self._number('points', points, f'position{place}') for place in range(1, 21))
+                fastest_lap = self._number('points', points, 'pointsForFastestLap')
+            except NotFound:
+                pass
+        except (NotFound, OSError, ReadError, UnicodeDecodeError) as error:
+            log.debug('session standings not read: %s', error)
+            return None
+        if self._session_base is None:
+            self._session_base = finished
+            log.info(
+                'session: event %s of %s, %s drivers, points %s', finished + 1, events, len(drivers), table
+            )
+        self._session = SessionStandings(
+            events, finished, tuple(drivers), table, fastest_lap, counted=finished > self._session_base
+        )
+        return self._session
 
     def _track_name(self, state):
         """The track's name: EventState.m_level (TS.Level) .m_properties (TS.LevelProperties)
@@ -1835,6 +1925,7 @@ class LapReader:
             hotlapping=self._hotlapping_event(state),
             followed=self.spectated_driver(state, players),
             native_hud=self.native_hud(),
+            session=self._session_standings(),
         )
 
     def spectated_driver(self, state, players):
@@ -2221,7 +2312,7 @@ class LapReader:
             local = player == self._followed  # in a replay "you" is the driver followed
         elif self._watched is not None:
             local = player == self._watched  # spectating: "you" is the car the camera follows
-        name, flag, tag = '', 0, ''
+        name, flag, tag, profile = '', 0, '', 0
         try:
             profile = il.ref(self._ref('player', player, 'm_playerInfo'), 'm_profile')
             name = self._string(memory.u64(profile + self._offset('profile', profile, 'm_name')))
@@ -2323,6 +2414,7 @@ class LapReader:
             disabled=disabled,
             tires_left=tires_left,
             fuel_left=fuel_left,
+            profile=profile,
         )
 
     def _read_compounds(self, updater):
@@ -3259,6 +3351,9 @@ def race_sections(
             short=nearby_short,
             codes=_codes(state.players, nearby_codes),
         )
+        points = session_rows(state.session, state.players, order, _codes(state.players, nearby_codes))
+        if points:
+            sections['points'] = points
         cuts = shortcuts.left(state) if shortcuts is not None else None
         jumped = shortcuts.jump_starts(state) if shortcuts is not None else frozenset()
         sections['standingsfacts'] = standings_facts(state.players, order, class_tags)
@@ -3369,6 +3464,9 @@ def _watching_sections(
             short=nearby_short,
             codes=_codes(state.players, nearby_codes),
         )
+        points = session_rows(state.session, state.players, order, _codes(state.players, nearby_codes))
+        if points:
+            sections['points'] = points
         sections['standingsfacts'] = standings_facts(state.players, order, class_tags)
         sections['laptimes'] = lap_times_rows(
             state.players,
@@ -4519,6 +4617,59 @@ def players_rows(
                 middle_color=SHORTCUT_COLOR if player.name in retired else gap_color,
                 **tag,
                 **_tyre_column(player, compounds, wet),
+            )
+        )
+    return rows
+
+
+SESSION_ROWS = 4  # Session points: the leader, the driver above you, you and the driver below
+
+
+def fastest_driver(players):
+    """The name of the driver with the event's fastest lap so far (player_lap_times), or None before any lap."""
+    best = None
+    for player in players:
+        times = player_lap_times(player)
+        if times and (best is None or min(times) < best[0]):
+            best = (min(times), player.name)
+    return best[1] if best else None
+
+
+def session_rows(session, players, order, codes=None):
+    """The Session points section (backlog item 16): where the drivers stand in the session's points if the event
+    ended now (core.session.live_standings), laid out as Nearby cars' short list: the leader, the driver just above
+    you, you and the driver just below, each with their place, name, points (and, in green, what this event gives
+    them) and the points between them and you. Spectating, with no car of your own, the first four. [] without a
+    session of several events."""
+    if not worth_showing(session):
+        return []
+    standings = live_standings(
+        session, order if order is not None else ranked(players), fastest_driver(players)
+    )
+    if not standings:
+        return []
+    mine = next((index for index, standing in enumerate(standings) if standing.local), None)
+    if mine is None:
+        shown = list(range(min(SESSION_ROWS, len(standings))))
+    else:
+        shown = sorted({0, max(mine - 1, 0), mine, min(mine + 1, len(standings) - 1)})
+    most = len(standings)
+    me = standings[mine] if mine is not None else None
+    rows = []
+    for index in shown:
+        standing = standings[index]
+        name = _coded(standing.name, codes) or _short_name(standing.name, '')
+        gap = '' if me is None or standing is me else f'{standing.points - me.points:+d}'
+        rows.append(
+            Row(
+                numbered(index + 1, name, most),
+                'small',
+                'accent' if standing.local else 'text',
+                tail=f'  +{standing.earned}' if standing.earned else '',
+                tail_color='ahead',
+                flag=row_flag(standing.flag),
+                middle=f'{standing.points} pts',
+                right=gap,
             )
         )
     return rows

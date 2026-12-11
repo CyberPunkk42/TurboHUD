@@ -635,6 +635,7 @@ OVERTAKE_COLOUR = '#ffc61a'  # the battle warning's "Possible Overtake": gold, a
 
 
 LAP_TIME_ROWS = 20  # how many drivers the lap times section is made for
+SESSION_SAMPLE_ROWS = 4  # Session points' rows (race.SESSION_ROWS)
 OLD_LAP_TIME_ROWS = 16  # before layout 3
 
 
@@ -780,6 +781,25 @@ EVERY_RACE_SECTION = (
         ),
         tip='The leader and the cars ahead of and behind you on the track, with live gaps; '
         'orange: let them by, blue: a lap down',
+    ),
+    Section(
+        'points',
+        'Session points',
+        (
+            tuple(
+                Row(
+                    f'{n}. Playername12345678',  # race.MAX_NAME_SHOWN letters
+                    'small',
+                    tail='  +50',  # what the event running gives them (a table's most seen: 50)
+                    flag='DE',
+                    middle='9999 pts',
+                    right='+9999',
+                )
+                for n in range(97, 97 + SESSION_SAMPLE_ROWS)
+            ),
+        ),
+        tip='Session standings if this event ended now: the leader, the drivers above and below you, '
+        'points between you',
     ),
     Section(
         'laptimes',
@@ -939,7 +959,9 @@ HIDDEN_SECTIONS = frozenset() if COMPASS_AVAILABLE else frozenset({'compass'})
 RACE_SECTIONS = tuple(section for section in EVERY_RACE_SECTION if section.name not in HIDDEN_SECTIONS)
 # Sections off where no layout says (asked for by the user on 2026-11-20): Vehicle status shows what the
 # Fuel, Fuel to finish, Tire wear and Health sections do, so it is one to turn on instead of them.
-OFF_AT_FIRST = frozenset({'carstatus'})
+# Session points too (2026-12-11): it shows only in sessions of several events, so it is one to turn on.
+OFF_AT_FIRST = frozenset({'carstatus', 'points'})
+OFF_AT_FIRST_AT = {'points': 'players'}  # where one starts, hidden (app.in_fuels_place): else at Fuel's place
 
 
 def clocks_only(places):
@@ -1053,6 +1075,7 @@ PANEL_CATEGORIES = (
         'Race',
         (
             'players',
+            'points',
             'trackmap',
             'radar',
             'compass',

@@ -1,0 +1,147 @@
+"""The session's live points standings (turbohud.core.session) and the Session points section (race.session_rows)."""
+
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from turbohud.core import race
+from turbohud.core.session import SessionDriver, SessionStandings, earned, live_standings, worth_showing
+
+TOP3 = (3, 2, 1) + (0,) * 17  # one host's table (seen 2026-12-11)
+TOP10 = (25, 18, 15, 12, 10, 8, 6, 4, 2, 1) + (0,) * 10
+
+
+def car(name, profile, local=False, laps=()):
+    """A car in race order with its profile; `laps` its lap starts (0.1 ms) for the fastest lap."""
+    checkpoints = tuple((start,) for start in laps) or ((0,),)
+    return race.PlayerState(
+        name=name,
+        flag=0,
+        laps_completed=max(len(laps) - 1, 0),
+        finished=False,
+        checkpoints=checkpoints,
+        local=local,
+        profile=profile,
+    )
+
+
+def session(drivers, table=TOP3, fastest_lap=0, events=4, finished=1, counted=False):
+    return SessionStandings(events, finished, tuple(drivers), table, fastest_lap, counted)
+
+
+class EarnedTests(unittest.TestCase):
+    def test_a_place_earns_by_the_table(self):
+        self.assertEqual([earned(TOP3, place) for place in (1, 2, 3, 4, 20, 21)], [3, 2, 1, 0, 0, 0])
+
+    def test_the_fastest_lap_only_where_the_place_scores(self):
+        # Seen 2026-12-11: the bonus went to a scorer; a driver outside the points with the fastest lap got none.
+        self.assertEqual(earned(TOP3, 2, 1, fastest=True), 3)
+        self.assertEqual(earned(TOP3, 4, 1, fastest=True), 0)
+        self.assertEqual(earned(TOP3, 2, 1, fastest=False), 2)
+
+
+class LiveStandingsTests(unittest.TestCase):
+    def test_totals_plus_this_events_points_reorder_the_drivers(self):
+        drivers = [SessionDriver(1, 10, 1), SessionDriver(2, 9, 2), SessionDriver(3, 2, 3)]
+        order = [car('Third', 3), car('Second', 2), car('First', 1)]  # the last in points leads the race
+        standings = live_standings(session(drivers), order)
+        self.assertEqual(
+            [(s.name, s.total, s.earned) for s in standings],
+            [('First', 10, 1), ('Second', 9, 2), ('Third', 2, 3)],
+        )
+        self.assertEqual(
+            [s.points for s in standings], [11, 11, 5]
+        )  # a tie: TSU's rank breaks it (First is 1st)
+
+    def test_ties_by_tsus_rank_then_the_race(self):
+        drivers = [SessionDriver(1, 5, 2), SessionDriver(2, 5, 1)]
+        standings = live_standings(session(drivers, table=(0,) * 20), [car('A', 1), car('B', 2)])
+        self.assertEqual([s.name for s in standings], ['B', 'A'])
+
+    def test_a_table_of_its_own_each_event(self):
+        # The host's table may change from event to event: always the one session.table gives.
+        drivers = [SessionDriver(1, 0, 0), SessionDriver(2, 0, 0)]
+        order = [car('A', 1), car('B', 2)]
+        self.assertEqual([s.earned for s in live_standings(session(drivers, TOP3), order)], [3, 2])
+        self.assertEqual([s.earned for s in live_standings(session(drivers, TOP10), order)], [25, 18])
+
+    def test_a_car_new_to_the_session_starts_from_nothing(self):
+        standings = live_standings(session([SessionDriver(1, 4, 1)]), [car('New', 9), car('Old', 1)])
+        self.assertEqual([(s.name, s.total, s.points) for s in standings], [('Old', 4, 6), ('New', 0, 3)])
+
+    def test_a_driver_not_in_this_event_keeps_their_points(self):
+        drivers = [SessionDriver(1, 1, 2), SessionDriver(7, 8, 1, name='Away', flag=75)]
+        standings = live_standings(session(drivers), [car('Here', 1)])
+        self.assertEqual([(s.name, s.points, s.earned) for s in standings], [('Away', 8, 0), ('Here', 4, 3)])
+
+    def test_the_fastest_lap_by_name(self):
+        drivers = [SessionDriver(1, 0, 0), SessionDriver(2, 0, 0)]
+        standings = live_standings(
+            session(drivers, fastest_lap=1), [car('A', 1), car('B', 2)], fastest_name='B'
+        )
+        self.assertEqual([(s.name, s.earned) for s in standings], [('A', 3), ('B', 3)])
+
+    def test_an_event_already_scored_adds_nothing(self):
+        drivers = [SessionDriver(1, 10, 1), SessionDriver(2, 9, 2)]
+        standings = live_standings(session(drivers, counted=True), [car('B', 2), car('A', 1)])
+        self.assertEqual([(s.name, s.points) for s in standings], [('A', 10), ('B', 9)])
+
+    def test_shown_only_in_sessions_of_several_events(self):
+        driver = SessionDriver(1, 0, 0)
+        self.assertTrue(worth_showing(session([driver], events=2)))
+        self.assertFalse(worth_showing(session([driver], events=1)))
+        self.assertFalse(worth_showing(session([], events=5)))
+        self.assertFalse(worth_showing(None))
+
+
+class SessionRowsTests(unittest.TestCase):
+    def standings(self, count, mine):
+        drivers = [SessionDriver(n + 1, 100 - 10 * n, n + 1) for n in range(count)]
+        order = [car('You' if n == mine else f'Driver {n + 1}', n + 1, local=n == mine) for n in range(count)]
+        return session(drivers, table=(0,) * 20), order
+
+    def test_the_leader_the_drivers_around_you_and_the_gaps(self):
+        stats, order = self.standings(8, mine=4)
+        rows = race.session_rows(stats, order, order)
+        self.assertEqual(
+            [row.text.split('. ')[1] for row in rows], ['Driver 1', 'Driver 4', 'You', 'Driver 6']
+        )
+        self.assertEqual([row.right for row in rows], ['+40', '+10', '', '-10'])
+        self.assertEqual([row.middle for row in rows], ['100 pts', '70 pts', '60 pts', '50 pts'])
+        self.assertEqual(rows[2].color, 'accent')
+        self.assertEqual(rows[0].text, '1. Driver 1')
+
+    def test_the_leader_is_not_shown_twice(self):
+        stats, order = self.standings(5, mine=0)
+        rows = race.session_rows(stats, order, order)
+        self.assertEqual([row.text.split('. ')[1] for row in rows], ['You', 'Driver 2'])
+
+    def test_what_this_event_gives_shows_after_the_name(self):
+        drivers = [SessionDriver(1, 0, 0), SessionDriver(2, 0, 0)]
+        order = [car('You', 1, local=True), car('B', 2)]
+        rows = race.session_rows(session(drivers), order, order)
+        self.assertEqual((rows[0].tail, rows[0].tail_color, rows[0].middle), ('  +3', 'ahead', '3 pts'))
+
+    def test_spectating_the_top_four(self):
+        stats, order = self.standings(6, mine=None)
+        rows = race.session_rows(stats, order, order)
+        self.assertEqual(len(rows), race.SESSION_ROWS)
+        self.assertTrue(all(row.right == '' for row in rows))
+
+    def test_nothing_without_a_session_of_several_events(self):
+        stats, order = self.standings(3, mine=0)
+        self.assertEqual(race.session_rows(None, order, order), [])
+        single = SessionStandings(1, 0, stats.drivers, stats.table)
+        self.assertEqual(race.session_rows(single, order, order), [])
+
+    def test_the_fastest_lap_holder(self):
+        fast = car('Fast', 1, laps=(0, 600_000))
+        slow = car('Slow', 2, laps=(0, 700_000))
+        self.assertEqual(race.fastest_driver([slow, fast]), 'Fast')
+        self.assertIsNone(race.fastest_driver([car('None', 3)]))
+
+
+if __name__ == '__main__':
+    unittest.main()
