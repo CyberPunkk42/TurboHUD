@@ -499,7 +499,10 @@ first place is in the middle, below the Battle banner. Switch it off on the pane
 **Battle**
 The first part of a Race Director mode: only while you watch, in a replay or spectating, never
 while you drive. On a banner shaded from grey to black, in two rows: **Battle for P3**, and the two
-drivers, **name vs name**, the car ahead first. It shows when a car
+drivers, **name vs name**, the car ahead first. In a race of several classes, where both cars (or the whole
+group) are in the same class, the title gives the place in that class and then the place overall, in turn: **Battle
+for P1 in GT3** for 4 seconds, **Battle for P9 overall** for 2, and so on (**in class** for drivers whose tag
+names no class); cars of two classes fighting keep the place overall. It shows when a car
 is within 1 second of the car ahead and has gained at least 0.1 s on it over the last 3 seconds, or
 sits within 0.4 s of it, and stays so for 2 seconds (a gap that flickers for a moment shows nothing).
 Three cars or more in a row, each within 1 second of the car ahead, are a group instead: **Battle

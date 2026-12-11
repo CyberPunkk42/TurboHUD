@@ -32,7 +32,7 @@ import time
 import typing
 from dataclasses import dataclass
 
-from turbohud.core.battle import GROUP
+from turbohud.core.battle import GROUP, class_title
 from turbohud.core.class_registry import CLASS_TAGS, class_colors, class_tag, paler, shown_code
 from turbohud.core.fastest import TITLE as FASTEST_TITLE
 from turbohud.core.flags import row_flag
@@ -3376,6 +3376,20 @@ def battle_gap(battle):
     return f'{"+" if battle.passed else ""}{battle.gap:.2f}'
 
 
+def battle_class_place(battle, order, classes):
+    """(the place fought for in its class, the class's name or None for OTHER_CLASS) in a multi-class race, where
+    every car of the battle is in the same class; (None, None) else: one class, or a fight between cars of two
+    classes, whose place overall is what they fight for. `order`: the race order Battles.update had."""
+    names = battle.group or (battle.ahead, battle.behind)
+    found = {classes.get(name) for name in names}
+    if not classes or len(found) != 1 or None in found:
+        return None, None
+    (name,) = found
+    ahead = order[: battle.place - 1]
+    place = 1 + sum(1 for player in ahead if classes.get(player.name) == name)
+    return place, (None if name == OTHER_CLASS else name)
+
+
 def battle_banner(state, order, clock, battles, retired=frozenset(), class_tags=()):
     """{'battle': its three rows, 'battlebanner': Battle} while the battle warning shows, else {}:
     only in a race on a track (none in hotlapping, nor in an arena event). The caller asks only
@@ -3397,6 +3411,7 @@ def battle_banner(state, order, clock, battles, retired=frozenset(), class_tags=
     battle = battles.update(order, clock / UNITS_PER_SECOND, gap_of, retired, classes)
     if battle is None:
         return {}
+    title = class_title(battle, *battle_class_place(battle, order, classes), clock / UNITS_PER_SECOND)
     if battle.group:
         # The group's first driver in the middle row, the ones behind it below, up to GROUP_LISTED.
         behind = [shown_name(name) for name in battle.group[1 : 1 + GROUP_LISTED]]
@@ -3413,7 +3428,7 @@ def battle_banner(state, order, clock, battles, retired=frozenset(), class_tags=
         names = f'{shown_name(battle.ahead)}  {between}  {shown_name(battle.behind)}'
     return {
         'battle': [
-            Row(battle.title, 'title', BANNER_TEXT, centred=True),
+            Row(title, 'title', BANNER_TEXT, centred=True),
             *([Row(middle, 'title', OVERTAKE_COLOUR, centred=True)] if middle else []),
             Row(names, 'title', BANNER_TEXT, centred=True),
         ],

@@ -37,6 +37,13 @@ PASSED_TITLE = 'Overtake for P{place}'
 # seconds ahead (or, with no pass, when the gap opens past BATTLE_GAP).
 PASS_CLEAR = 0.5
 GROUP = 'Group around {name}'
+# A multi-class race (asked for by the user on 2026-12-11: a battle for the lead of the second class said P9, its
+# place overall): the title says the place in the class, then the place overall, in turn (class_title).
+IN_CLASS = ' in {name}'  # after the title: 'Battle for P1 in GT3'
+IN_A_CLASS = ' in class'  # for the drivers whose tag names no class (race.OTHER_CLASS)
+OVERALL = ' overall'  # 'Battle for P9 overall'
+CLASS_TITLE_FOR = 4.0  # seconds the place in the class shows, first
+OVERALL_TITLE_FOR = 2.0  # then seconds the place overall shows, and so on
 
 
 @dataclass(frozen=True)
@@ -54,10 +61,25 @@ class Battle:
     group: tuple = ()
     gap: float | None = None  # a live battle's gap, in seconds, the car ahead first (Battles.live)
     passed: bool = False  # a live battle after the pass: `ahead` the car that passed, `gap` its lead
+    began: float = 0.0  # the race clock when its banner began (class_title's turns go from it)
 
     @property
     def title(self):
         return (PASSED_TITLE if self.passed else TITLE).format(place=self.place)
+
+
+def class_title(battle, class_place, class_name, clock):
+    """The battle's title in a multi-class race: its place in the class (`class_place`, the class `class_name`, None
+    for a driver in no named class) for CLASS_TITLE_FOR seconds from the banner's start, then overall for
+    OVERALL_TITLE_FOR, in turn; the plain title where there is no class place (one class, or cars of two classes).
+    `clock`: the race clock in seconds."""
+    if class_place is None:
+        return battle.title
+    turn = (clock - battle.began) % (CLASS_TITLE_FOR + OVERALL_TITLE_FOR)
+    if turn >= CLASS_TITLE_FOR:
+        return battle.title + OVERALL
+    head = (PASSED_TITLE if battle.passed else TITLE).format(place=class_place)
+    return head + (IN_CLASS.format(name=class_name) if class_name else IN_A_CLASS)
 
 
 class Battles:
@@ -201,7 +223,15 @@ class Battles:
                 self._live = None
                 return None
         ahead, behind = live['front']
-        return Battle(live['place'], ahead, behind, max(0.0, opacity), gap=live['gap'], passed=live['passed'])
+        return Battle(
+            live['place'],
+            ahead,
+            behind,
+            max(0.0, opacity),
+            gap=live['gap'],
+            passed=live['passed'],
+            began=live['began'],
+        )
 
     def held(self):
         """[(place fought for, the drivers' names)] of every battle now that has lasted `hold` seconds, the
@@ -304,4 +334,4 @@ class Battles:
         opacity = banner_opacity(clock - began, self.shown, self.fade)
         if opacity is None:
             return None
-        return Battle(place, names[0], names[1], opacity, group=names if len(names) > 2 else ())
+        return Battle(place, names[0], names[1], opacity, group=names if len(names) > 2 else (), began=began)

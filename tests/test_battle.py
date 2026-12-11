@@ -553,5 +553,57 @@ class LiveBattleDrawingTest(unittest.TestCase):
         self.assertEqual(self.count(self.drawn('classic', Battle(3, 'Ada', 'Bea', 1.0)), gold), 0)
 
 
+class ClassTitleTests(unittest.TestCase):
+    """A multi-class race: the battle's place in its class, then overall, in turn (asked for by the user on
+    2026-12-11: a battle for the lead of the second class said P9)."""
+
+    def test_the_place_in_the_class_first_then_overall_in_turn(self):
+        from turbohud.core.battle import CLASS_TITLE_FOR, OVERALL_TITLE_FOR, Battle, class_title
+
+        fight = Battle(9, 'Golf', 'Hotel', 1.0, began=100.0)
+        self.assertEqual(class_title(fight, 1, 'GT3', 100.0), 'Battle for P1 in GT3')
+        self.assertEqual(class_title(fight, 1, 'GT3', 100.0 + CLASS_TITLE_FOR), 'Battle for P9 overall')
+        again = 100.0 + CLASS_TITLE_FOR + OVERALL_TITLE_FOR
+        self.assertEqual(class_title(fight, 1, 'GT3', again), 'Battle for P1 in GT3')
+        self.assertEqual(class_title(fight, 2, None, 100.0), 'Battle for P2 in class')  # no named class
+        passed = Battle(9, 'Hotel', 'Golf', 1.0, gap=0.3, passed=True, began=100.0)
+        self.assertEqual(class_title(passed, 1, 'GT3', 101.0), 'Overtake for P1 in GT3')
+        self.assertEqual(class_title(fight, None, None, 100.0), 'Battle for P9')  # one class: as ever
+
+    def test_the_class_place_counts_only_the_class_ahead(self):
+        from turbohud.core.battle import Battle
+        from turbohud.core.race import OTHER_CLASS, battle_class_place
+
+        order = [Car(name) for name in ('Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot')]
+        classes = {
+            'Alpha': 'LMP',
+            'Bravo': 'LMP',
+            'Charlie': 'GT3',
+            'Delta': 'LMP',
+            'Echo': 'GT3',
+            'Foxtrot': 'GT3',
+        }
+        self.assertEqual(battle_class_place(Battle(5, 'Echo', 'Foxtrot', 1.0), order, classes), (2, 'GT3'))
+        self.assertEqual(battle_class_place(Battle(1, 'Alpha', 'Bravo', 1.0), order, classes), (1, 'LMP'))
+        # Two classes fighting, or one class only: the place overall.
+        self.assertEqual(battle_class_place(Battle(3, 'Charlie', 'Delta', 1.0), order, classes), (None, None))
+        self.assertEqual(battle_class_place(Battle(5, 'Echo', 'Foxtrot', 1.0), order, {}), (None, None))
+        group = Battle(4, 'Delta', 'Echo', 1.0, group=('Delta', 'Echo', 'Foxtrot'))
+        self.assertEqual(battle_class_place(group, order, classes), (None, None))  # a group of two classes
+        others = dict(classes, Echo=OTHER_CLASS, Foxtrot=OTHER_CLASS)
+        self.assertEqual(battle_class_place(Battle(5, 'Echo', 'Foxtrot', 1.0), order, others), (1, None))
+
+    def test_a_banner_says_when_it_began(self):
+        battles = Battles()
+        seen = run(battles, [A, B], lambda clock: gaps(AB=0.3), until=4.0)
+        shown = [b for _clock, b in seen if b is not None]
+        self.assertTrue(shown)
+        self.assertTrue(all(b.began == shown[0].began for b in shown))
+        battles = Battles()
+        battles.live = True
+        seen = run(battles, [A, B], lambda clock: gaps(AB=0.3), until=4.0)
+        self.assertTrue(any(b is not None and b.began > 0 for _clock, b in seen))
+
+
 if __name__ == '__main__':
     unittest.main()
