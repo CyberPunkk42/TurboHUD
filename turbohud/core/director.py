@@ -39,8 +39,9 @@ while they show (and there Right would fast-forward the replay, never pressed); 
 to the next and previous car as while spectating (the user's replay on build .101, 2026-12-06).
 
 A battle shot ends (the user, 2026-12-07, after a replay that stayed two minutes on the fight for P1) once the
-car is out of the fight (BATTLE_OVER, above), after BATTLE_MOST seconds whatever, or once a driver has established
-the position: the shot car's place changed and the new one held POSITION_HELD seconds. A battle whose shot ended is
+car is out of the fight (BATTLE_OVER, above), once the places have not swapped for NO_SWAP seconds (the user,
+2026-12-11: battles lasted long; until then at most 45 s whatever), or once a driver has established the position:
+the shot car's place changed and the new one held POSITION_HELD seconds. A battle whose shot ended is
 not chosen again for RECENT seconds, unless it gets hot. A hot battle (cars HOT_GAP seconds apart or closer, an
 overtake about to happen) elsewhere takes the camera from any other shot that lasted HOT_LEAST seconds, and is
 stayed with by the same rules.
@@ -52,7 +53,7 @@ the camera goes to another car only once it has taken the group's front and held
 A pace or safety car is never shown (the replay's PACECAR 1 was taken for P1).
 
 At the finish (the user, 2026-12-08; _finish), by the leader's seconds to the line (race.seconds_to_finish): from
-FINISH_WATCH the battle shown stays while its fight lasts (BATTLE_MOST and a pass no end then), else the battle of
+FINISH_WATCH the battle shown stays while its fight lasts (NO_SWAP and a pass no end then), else the battle of
 the highest place, else the leader; from FINISH_LEADER the leader, whatever else. Over the line, FINISH_HOLD seconds
 on them, then a battle, wherever it is; with none, the car nearest its own finish within FINISH_NEAR, until it is in
 (finished cars are out of TSU's next and previous, so the camera can only stay on one, not go to it).
@@ -74,7 +75,7 @@ log = logging.getLogger(__name__)
 
 SHOT_MIN = 12.0  # seconds a shot lasts at least
 SHOT_QUIET = 20.0  # seconds on each car in turn while there is no battle
-BATTLE_MOST = 45.0  # seconds a battle shot lasts at most (the user, 2026-12-07)
+NO_SWAP = 30.0  # seconds a battle shot lasts with no swap of places (the user, 2026-12-11)
 POSITION_HELD = 5.0  # seconds a changed place must hold before the position counts as established
 HOT_GAP = 0.1  # seconds apart or closer: an overtake about to happen, gone to from another shot
 HOT_LEAST = 4.0  # seconds the shot on screen lasts at least before a hot battle takes the camera
@@ -158,6 +159,7 @@ class AutoDirector:
         self._place = (
             None  # (the shot car's place as the battle shot began, when it last changed from it, or None)
         )
+        self._swap = None  # (the battle shot car's place, when it last changed, or the shot began)
         self._ended = {}  # name -> when its battle shot ended: not chosen again within RECENT unless hot
 
     @property
@@ -510,11 +512,15 @@ class AutoDirector:
         return found
 
     def _battle_end(self, lasted, now):
-        """Why the battle shot ends now apart from its fight (BATTLE_MOST, a position established), or None."""
-        if lasted >= BATTLE_MOST:
-            return f'shown {BATTLE_MOST:.0f} s, the longest'
+        """Why the battle shot ends now apart from its fight (NO_SWAP, a position established), or None."""
         name = self._target[0]
         place = self._order.index(name) if name in self._order else None
+        if self._swap is None:
+            self._swap = (place, now - lasted)
+        elif place is not None and place != self._swap[0]:
+            self._swap = (place, now)  # a swap of places, either way: NO_SWAP from it
+        if now - self._swap[1] >= NO_SWAP:
+            return f'no swap of places in {NO_SWAP:.0f} s'
         if self._place is None:
             self._place = (place, None)
             return None
@@ -531,7 +537,7 @@ class AutoDirector:
 
     def _still_fighting(self, held, battles, now):
         """Whether the battle shot's car is still in its fight, or out of it for less than BATTLE_OVER seconds: a
-        gap that opens for a moment is no end of the battle. Still in it: within Battles.fight_gap (0.6 s) of the car
+        gap that opens for a moment is no end of the battle. Still in it: within Battles.fight_gap (0.5 s) of the car
         ahead or behind (the user, 2026-12-07: the gap has opened past 0.6 s, not 1 s); without that, while a battle."""
         name = self._target[0]
         fighting = getattr(battles, 'fighting', None)
@@ -600,7 +606,7 @@ class AutoDirector:
     def _set(self, target, hot=False):
         self._target, self._shot_since, self._presses = target, None, 0
         self._heading, self._covered, self._calm_since = None, False, None
-        self._hot, self._place = hot, None
+        self._hot, self._place, self._swap = hot, None, None
         log.info('auto director: to %s (%s)', target[0], target[1])
 
     def _way(self, followed, target):

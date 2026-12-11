@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-11: The auto director's battle shots end sooner (`fix/director-battle-shots`, asked for by the user: battles
+  lasted a long time): a driver 0.5 s or more from the cars around it has got away (`battle.FIGHT_GAP`, 0.6 s before;
+  still for 5 s, BATTLE_OVER), and a shot ends once the places have not swapped for 30 s (`director.NO_SWAP`,
+  counted afresh at each swap either way), in place of 45 s at most whatever happened. A pass held 5 s still ends it,
+  and the finish is as before. Checked: tests (a shot kept on by swaps past 30 s, ended 30 s after the last). Not seen
+  in a race.
 - 2026-12-11: In a race of several classes the Battle banner says the place in the class (`fix/battle-class-place`,
   reported by the user): a battle for the lead of the second class said "Battle for P9", its place overall. Where
   both cars (or the whole group) are in one class, the title says "Battle for P1 in GT3" for 4 s, then "Battle for P9

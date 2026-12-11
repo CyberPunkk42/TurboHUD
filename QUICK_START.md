@@ -99,7 +99,7 @@ slipstream cones, how soon it shows), the yellow and blue flags, how often the r
 **Hide the HUD when TSU is not in front** (after Alt+Tab; on by default, but off on the Mac),
 **Hide TSU's own HUD** (Windows and the Mac, where macOS asks you to allow TurboHUD under Accessibility, a notice from the menu bar icon says when it is missing, and **Accessibility settings** on the Race page opens the place: TurboHUD presses Space once a race; Space brings it back; on by default),
 **Auto director: the camera follows the battles** (Windows and the Mac, where macOS asks you to allow TurboHUD under Accessibility; while spectating or in a replay: TurboHUD turns TSU's camera to the
-highest-placed battle and stays with it until the gap opens, a pass sticks or 45 s, and goes at once to cars 0.1 s apart, else through the field from the top class down;
+highest-placed battle and stays with it until a driver gets 0.5 s away, a pass sticks or 30 s pass with no swap, and goes at once to cars 0.1 s apart, else through the field from the top class down;
 at the finish a battle or the leader from 30 s out, the leader from 7 s, then a battle or the cars about to finish;
 starts with TSU's Shift+5 camera; off by default; also **Ctrl+Shift+D** and the icon's menu),
 **Quit TurboHUD when TSU quits** (off by default), and the on/off options also under **Options** in the icon's menu. **Car classes** lists the

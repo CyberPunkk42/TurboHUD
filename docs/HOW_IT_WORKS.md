@@ -625,8 +625,8 @@ or in a replay, the camera is turned to the battles with TSU's keys for the next
 (`Native.press_key`). The target: `Battles.held()` (every battle that has lasted `BATTLE_HOLD`, banner or not; the
 director keeps `Battles` updated while on, even with the Battle section off), the highest place's, wherever it is;
 with none, the round of the field from the top class down, 20 s each. A battle shot stays while its car fights
-(`Battles.fighting`: within `FIGHT_GAP`, 0.6 s, of the car ahead or behind) and ends once it has been out of the
-fight `BATTLE_OVER` seconds, after `BATTLE_MOST` (45 s) whatever, or once the shot car's new place has held
+(`Battles.fighting`: less than `FIGHT_GAP`, 0.5 s, from the car ahead or behind) and ends once it has been out of the
+fight `BATTLE_OVER` seconds, after `NO_SWAP` (30 s) with no swap of places, or once the shot car's new place has held
 `POSITION_HELD` seconds (`_battle_end`); a battle whose shot ended is not chosen again for `RECENT` seconds. A hot
 battle (`Battles.tightest` at most `HOT_GAP`, 0.1 s) takes the camera from any other shot that lasted `HOT_LEAST`
 (`_hot_battles`), not from another hot one (the user, 2026-12-07). At the finish (`_finish`, the user,

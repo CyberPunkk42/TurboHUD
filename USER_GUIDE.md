@@ -1203,8 +1203,8 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   the battle of the highest place, wherever it is on the track (shown from the car attacking; a group of three or
   more from the car at its front, and from a car that passes it once it has held that place a few seconds), and
   stays with that battle, whatever other battles there are, until it is clear the overtake will not come (its car
-  more than 0.6 seconds from the cars around it for 5 seconds), until a driver has made a pass stick (the new place
-  held for 5 seconds), or for 45 seconds at most. Then it goes to the next battle, wherever it is, and comes back to
+  0.5 seconds or more from the cars around it for 5 seconds: the driver got away), until a driver has made a pass
+  stick (the new place held for 5 seconds), or once the two have not swapped places for 30 seconds. Then it goes to the next battle, wherever it is, and comes back to
   that one only after a minute. If two cars elsewhere get within 0.1 seconds of each other (an overtake about to
   happen), it goes there at once (after at least 4 seconds on the shot shown) and stays by the same rules. With no battle
   it goes through the field from the top class down (with **Car classes**: the prototypes from their leader to
