@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: The Standings' Points column (`feature/standings-points`, asked for by the user): in a session of
+  several events, a **Pts** column after the names fills as each driver crosses the finish line, with their new
+  session total and this event's points (`55 (+25)`, `core.session.finish_points`: their place in the whole race by
+  the event's own table, the fastest lap's to a scorer; once TSU has counted the event, its total). It has room
+  only where the event is such a session (`StandingsRoom` 'session', `race._with_points`), so layouts are unchanged;
+  a column switch like the others (`LAP_COLUMNS`), on at first; the session is read while the column shows too.
+  Checked: tests (the points, the column, its room, its place after the name); not yet seen in a real cup.
 - 2026-12-11: Documents brought up to date (`docs/catch-up`): the Soccer probe's findings and the radar band replay
   in `experiments/README.md` (the backlog's item 18 now points there), Session points in `README.md`, the event mode
   from the logic's class and the Cockpit radar option in `docs/HOW_IT_WORKS.md`, `RESUME.md`'s date.

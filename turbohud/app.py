@@ -114,6 +114,11 @@ LAP_COLUMN_OPTIONS = (
         ),
     ),
     ('overall', 'Overall place', "In a race with classes, each driver's place in the whole race (P7)"),
+    (
+        'points',
+        'Points',
+        "In a session of several events, once a driver finishes: their session total and this event's points",
+    ),
 )
 log = logging.getLogger('turbohud')
 
@@ -1156,8 +1161,13 @@ def run(args, folder):
             speed = windows.get('speed')
             LapReader.read_gear = settings.gear and speed is not None and speed.wanted
             LapReader.read_steering = settings.steering and speed is not None and speed.wanted
-            points = windows.get('points')  # the session's standings cost reads only while shown
-            LapReader.read_session = points is not None and points.wanted
+            # The session's standings cost reads only while shown: Session points, or the Standings' Points column.
+            points, standings_window = windows.get('points'), windows.get('laptimes')
+            LapReader.read_session = (points is not None and points.wanted) or (
+                standings_window is not None
+                and standings_window.wanted
+                and 'points' in standings_columns(settings)
+            )
             snapshot = live.snapshot()
             began = race_starts.started(snapshot, time.monotonic())
             if began:

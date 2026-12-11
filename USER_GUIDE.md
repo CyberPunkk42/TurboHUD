@@ -309,6 +309,13 @@ turned off under **Settings…**; the class lines still divide the list. A drive
 (or with a team's tag) gets the class most tagged drivers in the same car have; drivers in a
 car no one tagged come last under **Other**. Classes need two different cars: when everyone
 drives the same car, the tags name no classes.
+
+**Points (sessions of several events).** In a session with points (a cup), the standings get a **Pts**
+column just after the names. As each driver crosses the finish line it shows their new session total and, in
+brackets, what this event gave them: `55 (+25)`. The event's points come from the driver's place in the whole race
+and the host's own points table for that event (a top 3, a top 10, or any other split); the fastest lap's bonus
+counts only for a driver who scores. Once the event is over, TSU's own totals take over, which already hold its
+points. The column only appears in such a session, and the **Points** column switch turns it off.
 **Settings… > Car classes** lists every class a tag can name, in its colour. The tags
 that count are in `settings.json` as `class_tags` (change it while TurboHUD is closed).
 
@@ -1124,7 +1131,7 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
 - **Columns:** **Flag**, **Lap** (the lap each driver is on), **Tire**, **Fuel** (each driver's fuel
   as a bar beside the tire; off at first), **Gap** (to the
   leader), **Best**, **Last** (the last lap), **Class code** and **Overall place** (in a race with
-  classes): which columns the standings show. The place and the name always show. Each
+  classes), **Points** (in a session of several events, from each driver's finish): which columns the standings show. The place and the name always show. Each
   column left out makes the box narrower. **Class code** and **Overall place** are greyed out
   while **Classes in the standings** is off, as they show only in a race grouped by class; they
   keep their tick for when it is on again. **Classes in the standings** is what groups the race

@@ -7,7 +7,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from turbohud.core import race
-from turbohud.core.session import SessionDriver, SessionStandings, earned, live_standings, worth_showing
+from turbohud.core.session import (
+    SessionDriver,
+    SessionStandings,
+    earned,
+    finish_points,
+    live_standings,
+    worth_showing,
+)
 
 TOP3 = (3, 2, 1) + (0,) * 17  # one host's table (seen 2026-12-11)
 TOP10 = (25, 18, 15, 12, 10, 8, 6, 4, 2, 1) + (0,) * 10
@@ -141,6 +148,60 @@ class SessionRowsTests(unittest.TestCase):
         slow = car('Slow', 2, laps=(0, 700_000))
         self.assertEqual(race.fastest_driver([slow, fast]), 'Fast')
         self.assertIsNone(race.fastest_driver([car('None', 3)]))
+
+
+def finished(name, profile, done=True):
+    return race.PlayerState(
+        name=name, flag=0, laps_completed=3, finished=done, checkpoints=((0,),), profile=profile
+    )
+
+
+class StandingsPointsTests(unittest.TestCase):
+    """The Standings' Points column (asked for by the user on 2026-12-12): as each driver crosses the line."""
+
+    def setUp(self):
+        drivers = [SessionDriver(1, 30, 1), SessionDriver(2, 40, 2), SessionDriver(3, 10, 3)]
+        self.session = session(drivers, table=TOP10, fastest_lap=1)
+        self.order = [finished('A', 1), finished('B', 2), finished('C', 3, done=False)]
+
+    def test_points_and_the_new_total_from_the_finish(self):
+        scored = finish_points(self.session, self.order, fastest_name='B')
+        self.assertEqual(scored[id(self.order[0])], (25, 55))
+        self.assertEqual(scored[id(self.order[1])], (19, 59))  # 18 and the fastest lap's 1
+        self.assertNotIn(id(self.order[2]), scored)  # still racing: nothing yet
+
+    def test_once_counted_the_total_is_tsus(self):
+        counted = SessionStandings(4, 2, self.session.drivers, TOP10, 1, counted=True)
+        self.assertEqual(finish_points(counted, self.order)[id(self.order[0])], (25, 30))
+
+    def test_nothing_outside_a_session(self):
+        self.assertEqual(finish_points(None, self.order), {})
+
+    def test_the_column_in_the_standings(self):
+        rows = race.lap_times_rows(self.order, self.order, session=self.session)
+        self.assertEqual([row.points for row in rows], ['Pts', '55 (+25)', '58 (+18)', ''])
+        off = race.lap_times_rows(self.order, self.order, session=self.session, columns=('best',))
+        self.assertEqual({row.points for row in off}, {''})
+        alone = race.lap_times_rows(self.order, self.order)  # a single race: no column
+        self.assertEqual({row.points for row in alone}, {''})
+
+    def test_room_only_in_a_session(self):
+        from turbohud.core.hud import RACE_SECTIONS
+
+        section = next(s for s in RACE_SECTIONS if s.name == 'laptimes')
+        room = race.StandingsRoom()
+        room.seen(race.standings_facts(self.order, self.order, session=self.session))
+        used = room.used(race.LAP_COLUMNS)
+        self.assertIn('points', used)
+        made = race.standings_section(section, race.LAP_COLUMNS, used=used)
+        self.assertEqual(made.samples[0][0].points, 'Pts')
+        self.assertEqual(made.samples[0][1].points, race.POINTS_SAMPLE)
+        plain = race.StandingsRoom()
+        plain.seen(race.standings_facts(self.order, self.order))
+        made = race.standings_section(section, race.LAP_COLUMNS, used=plain.used(race.LAP_COLUMNS))
+        self.assertEqual({row.points for sample in made.samples for row in sample}, {''})
+        made = race.standings_section(section, race.LAP_COLUMNS)  # a layout, no event known: no room
+        self.assertEqual({row.points for sample in made.samples for row in sample}, {''})
 
 
 if __name__ == '__main__':

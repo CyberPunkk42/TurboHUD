@@ -51,7 +51,13 @@ from turbohud.core.hud import (
     with_code_room,
 )
 from turbohud.core.il2cpp import ARRAY_DATA, ARRAY_LENGTH, LIST_ITEMS, SIMPLE_TYPES, NotFound, ReadError
-from turbohud.core.session import SessionDriver, SessionStandings, live_standings, worth_showing
+from turbohud.core.session import (
+    SessionDriver,
+    SessionStandings,
+    finish_points,
+    live_standings,
+    worth_showing,
+)
 from turbohud.core.settings import LAP_COLUMNS
 from turbohud.core.trackmap import OFF_TRACK_LAYERS, off_the_track
 from turbohud.core.watched import WATCHING
@@ -3060,10 +3066,12 @@ class StandingsRoom:
             used.add('tag')
         if 'fuel' in self.facts and 'fuel' in columns:
             used.add('fuel')
+        if 'session' in self.facts and 'points' in columns:
+            used.add('points')
         return frozenset(used)
 
 
-def standings_facts(players, order, class_tags=()):
+def standings_facts(players, order, class_tags=(), session=None):
     """What the Standings' optional columns need to know of the drivers shown (StandingsRoom):
     'classes' in a race with classes, 'classed' with a driver shown in a class, 'tagged' with a
     driver shown of no class who has a clan tag, 'fuel' with a driver shown whose fuel is read. Whatever the
@@ -3071,6 +3079,8 @@ def standings_facts(players, order, class_tags=()):
     order = list(ranked(players) if order is None else order)
     classes = car_classes(order, class_tags)
     facts = {'classes'} if classes else set()
+    if worth_showing(session):
+        facts.add('session')  # a session of several events: the Points column gets room
     if classes:
         order, _places = by_class(order, classes)
     for _position, player in shown_players(players, MAX_LAP_TIME_ROWS, order):
@@ -3356,7 +3366,7 @@ def race_sections(
             sections['points'] = points
         cuts = shortcuts.left(state) if shortcuts is not None else None
         jumped = shortcuts.jump_starts(state) if shortcuts is not None else frozenset()
-        sections['standingsfacts'] = standings_facts(state.players, order, class_tags)
+        sections['standingsfacts'] = standings_facts(state.players, order, class_tags, state.session)
         sections['laptimes'] = lap_times_rows(
             state.players,
             order,
@@ -3373,6 +3383,7 @@ def race_sections(
             arrows=position_arrows,
             now=now,
             codes=_codes(state.players, driver_codes),
+            session=state.session,
         )
         rows = shortcut_rows(state, cuts or {}, jumped)
         if rows:
@@ -3467,7 +3478,7 @@ def _watching_sections(
         points = session_rows(state.session, state.players, order, _codes(state.players, nearby_codes))
         if points:
             sections['points'] = points
-        sections['standingsfacts'] = standings_facts(state.players, order, class_tags)
+        sections['standingsfacts'] = standings_facts(state.players, order, class_tags, state.session)
         sections['laptimes'] = lap_times_rows(
             state.players,
             order,
@@ -3482,6 +3493,7 @@ def _watching_sections(
             arrows=position_arrows,
             now=now,
             codes=_codes(state.players, driver_codes),
+            session=state.session,
         )
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
         sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps))
@@ -5078,6 +5090,7 @@ def lap_times_rows(
     arrows=None,
     now=0.0,
     codes=None,
+    session=None,
 ):
     """The lap times list: a heading, then each driver in race order with flag and name,
     their best lap and their last lap (asked for by the user on 2026-11-12; before, the running one) at
@@ -5106,6 +5119,7 @@ def lap_times_rows(
     `arrows` (a core.arrows.PositionArrows): a driver whose place changed has an arrow in their
     number's place for a while (Row.arrow), from monotonic time `now`."""
     order = list(ranked(players) if order is None else order)
+    order_overall = list(order)  # the places points are given by, whatever the classes
     classes = car_classes(order, class_tags)
     places = None
     colors = {}
@@ -5129,6 +5143,10 @@ def lap_times_rows(
         if best is not None and (group not in fastest or best < fastest[group]):
             fastest[group] = best
     show_class, show_overall = 'class' in columns, 'overall' in columns
+    # The Points column (asked for by the user on 2026-12-12): in a session of several events, each driver's points
+    # for this event and their session total, from the moment they cross the line (core.session.finish_points).
+    scored = finish_points(session, order_overall, fastest_driver(players)) if 'points' in columns else {}
+    show_points = 'points' in columns and worth_showing(session)
     rows = [
         Row(
             'Driver',
@@ -5140,6 +5158,7 @@ def lap_times_rows(
             right_color='accent',
             overall='Ovr' if overall and show_overall else '',
             lead='Gap',
+            points='Pts' if show_points else '',
         )
     ]
     # The gap to the leader (asked for by a player, 2026-11-15): of the class in a multi-class
@@ -5203,6 +5222,7 @@ def lap_times_rows(
                 **_tag_column(player, group, colors, clan_tags, show_class),
                 **_tyre_column(player, compounds, wet),
                 fuel_left=_fuel_column(player),
+                points=_points_column(scored.get(id(player))),
             )
         )
         if pit:
@@ -5269,6 +5289,15 @@ def _tyre_column(player, compounds, wet=False):
     return {'tyre': mark[0], 'tyre_color': mark[1], 'tyre_left': left}
 
 
+def _points_column(scored):
+    """The Standings' Points column for a driver who has finished: their session total and, in brackets, this event's
+    points ('63 (+25)'); '' before they finish or outside a session."""
+    if scored is None:
+        return ''
+    gain, total = scored
+    return f'{total} (+{gain})'
+
+
 def _fuel_column(player):
     """How much fuel `player` has left for the Standings' Fuel column (Row.fuel_left), in the tire rings'
     steps; None without fuel in the event or not read."""
@@ -5287,6 +5316,8 @@ def _only_columns(row, columns):
         changes['tyre'] = ''
     if 'fuel' not in columns and row.fuel_left is not None:
         changes['fuel_left'] = None
+    if 'points' not in columns and row.points:
+        changes['points'] = ''
     if 'gap' not in columns:
         changes['lead'] = ''
     best, current = 'best' in columns, 'current' in columns
@@ -5313,9 +5344,15 @@ def standings_section(section, columns=LAP_COLUMNS, clan_tags=True, classes=True
         drop['tag'] = ''
     if used is not None and 'fuel' not in used:
         drop['fuel_left'] = None
+    # The Points column only where the event in view is a session of several events (StandingsRoom): its room is
+    # added then, never in a layout made without one.
+    with_points = 'points' in columns and used is not None and 'points' in used
     samples = tuple(
         tuple(
-            dataclasses.replace(_only_columns(_sample_fastest(row, columns), columns), **drop)
+            _with_points(
+                dataclasses.replace(_only_columns(_sample_fastest(row, columns), columns), **drop),
+                with_points,
+            )
             for row in sample
         )
         for sample in section.samples
@@ -5326,6 +5363,19 @@ def standings_section(section, columns=LAP_COLUMNS, clan_tags=True, classes=True
         # One lap column and no Gap: a pit stop's two times there (_pit_columns), its room kept.
         samples = tuple(_with_compact_pit(sample) for sample in samples)
     return dataclasses.replace(section, samples=samples)
+
+
+POINTS_SAMPLE = (
+    '999 (+50)'  # the Points column's widest: a total of three figures, a table's most seen for a win
+)
+
+
+def _with_points(row, shown):
+    """A Standings sample row with room for the Points column where it is `shown`: 'Pts' on the head row (its text
+    'Driver'), the widest points on a driver's."""
+    if not shown:
+        return row
+    return dataclasses.replace(row, points='Pts' if row.text == 'Driver' else POINTS_SAMPLE)
 
 
 COMPACT_PIT_SAMPLE = '00.0 (0.0)'  # the widest of a pit stop's two times in one column

@@ -116,6 +116,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Points in the Standings** (`feature/standings-points`): in a session of several events, the Standings' **Pts**
+  column fills as each driver crosses the line: the new total and this event's points, `55 (+25)`.
 - **Radar band** (`fix/radar-band`): the Cockpit radar in a race: a band only for a car beside you (red alongside,
   yellow half a length off), none for the car ahead in a corner or one right behind, and no blinking; with
   **Cockpit radar: bands and lines** off (the radar's card, or the icon's Options), the plain radar in Cockpit.
