@@ -115,6 +115,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Session points probe** (`feature/session-points-probe`, backlog item 16): in an offline session of 3+ events run
+  `experiments/tsu_session_points_probe.py` during an event and between events, and `--watch` across a finish; then
+  online as a client. Send the output (numbers only).
 - **Load design…** (`feature/import-into-design`): Design for 1920x1080, Save design…, Design again, Load design… the
   saved file: its sections in the frame, the label naming it; Undo takes it back.
 - **Square selection frame** (`fix/square-selection-frame`): click a section in move mode: its yellow frame has

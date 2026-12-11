@@ -164,8 +164,25 @@ Each one's details are in its changelog entry.
   Planned: the replay search's waits and the opened-recording check in the "not known" state too, the wait capped
   at about 20 s (else: only the cap; or a search-now shortcut).
 
+## 16. Session points standings (a player's wish, 2026-12-11)
+- **Where a driver stands in the session's points, live**: in a TSU session of several events (the Sunday cup), a
+  section laid out like Nearby cars (the leader, the drivers just above and below you in points, you), each with
+  their points and the gap to you, as if the event ended now (points so far plus what each place would earn);
+  Broadcast first. TSU keeps it all (its metadata, 2026-12-11): `TS.SessionStats` (`m_totalEventCount`,
+  `m_finishedEventsCount`, `m_playerStats`), `TS.PlayerSessionStats` (`m_totalPoints`, `m_rank`, `m_previousRank`,
+  points per event) and the points table `TS.EventPoints` (`position1` to `position20`, `pointsForFastestLap`).
+- Next: run `experiments/tsu_session_points_probe.py` in an offline session of 3 or more events (once during an
+  event, once between them, `--watch` across a finish), then online as a client: are they filled in there, and when
+  do the totals change? Fallback where they are not: count the points in TurboHUD from each event's finishing order
+  and the points table (only from the session's first event on).
+
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.
+- **Championship standings typed in, over several weeks** (a player, 2026-12-11, beside item 16): a file of each
+  driver's points so far and a points table, shown with item 16's section and added to live. Left for later (the
+  user): the drivers and kinds of event change week to week, names change, every league counts its own way, and
+  someone must keep the file. First see whether TSU's own saved session standings do it (`standings.json`,
+  `HostSessionController.m_loadedSessionStats`, its session screen's load button): then item 16 covers it.
 - **The TSURA logo in Broadcast Pro** (2026-12-10): the style shipped with no logo (none of its sections
   has a place for one). Adding the supplied picture as an asset needs the owner's word that it may go in the
   public repository and its downloads, and where it would show (a banner's block, a header).
