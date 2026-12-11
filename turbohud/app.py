@@ -1401,6 +1401,8 @@ def run(args, folder):
         saved = settings.sections.get(name)
         place = (saved.x, saved.y, saved.width, saved.height) if saved else defaults[name]
         window.own_style = saved.style if saved else None  # its HUD style (core.styles); None: global
+        window.own_border = saved.border if saved else None  # its border; None: Settings.borders
+        window.borders = settings.borders
         # Height added by hand over its rows (SectionPlace.extra_height). Not `room`: the Standings' window has
         # that for the columns its box was made for (fit_standings_room).
         window.extra_height = saved.extra_height if saved else 0
@@ -1488,6 +1490,7 @@ def run(args, folder):
             extra_height=getattr(window, 'extra_height', 0),
             tint_strength=window.tint_level,
             extra_width=getattr(window, 'extra_width', 0),
+            border=window.own_border,
             set_width=getattr(window, 'set_width', 0),
             set_height=getattr(window, 'set_height', 0),
             parts=settings.car_status_parts if window is windows.get('carstatus') else None,
@@ -1708,6 +1711,12 @@ def run(args, folder):
                 'Light tint behind all sections',
                 all_tinted(),
                 'A light tint behind every section; each has its own Tint in the move-mode panel',
+            ),
+            (
+                'borders',
+                'Section borders',
+                settings.borders,
+                "The line round each section's panel (the Cockpit style draws one); each section can have its own",
             ),
             (
                 'grid',
@@ -2914,6 +2923,7 @@ def run(args, folder):
             setters = {
                 'mph': set_mph,
                 'backdrop': set_backdrop,
+                'borders': set_borders,
                 'group_tint': set_group_tint,
                 'grid': set_grid,
                 'radar_cone': set_radar_cone,
@@ -3107,6 +3117,26 @@ def run(args, folder):
         card_room()
         window.update()
         log.info('section %s: style %s', name, style or 'global')
+
+    @undoable
+    def set_section_border(name, border):
+        """A section's own border from the move-mode panel: True, False, or None for the Look page's."""
+        window = windows[name]
+        window.own_border = border
+        window.update()
+        save()
+        log.info('section %s: border %s', name, 'global' if border is None else 'on' if border else 'off')
+
+    def set_borders(on):
+        """The border round every section's panel, from the Look page (each section's own choice kept)."""
+        nonlocal settings
+        settings = replace(settings, borders=on)
+        show_option('borders', on)
+        for window in windows.values():
+            window.borders = on
+            window.update()
+        save()
+        log.info('section borders %s', 'on' if on else 'off')
 
     def card_room():
         """The delta bar in the Cockpit style made tall enough for its whole card (styles.card_height):
@@ -3442,12 +3472,14 @@ def run(args, folder):
             window.text_centred = place.text_centred
             window.backdrop = place.tint
             window.own_style = place.style
+            window.own_border = place.border
             window.extra_height = place.extra_height  # added again by the next fit to the race's rows
             window.tint_level = place.tint_strength
             window.extra_width = place.extra_width
             window.set_width = place.set_width  # its size set by hand: the next fit keeps it
             window.set_height = place.set_height
             panel.set_style(name, place.style)
+            panel.set_border(name, place.border)
             if is_text_section(window.section):
                 window.own_font = place.font
                 window.font = place.font or settings.font_size
@@ -4151,7 +4183,9 @@ def run(args, folder):
     panel.set_global_style(settings.hud_style)
     for name, window in windows.items():
         panel.set_style(name, window.own_style)
+        panel.set_border(name, window.own_border)
     panel.style_changed.connect(set_section_style)
+    panel.border_changed.connect(set_section_border)
     panel.global_style_changed.connect(set_hud_style)
     panel.set_style_colours(settings.style_colours)
     panel.style_colour_changed.connect(set_style_colour)

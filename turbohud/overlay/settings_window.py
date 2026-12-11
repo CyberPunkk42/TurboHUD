@@ -43,7 +43,7 @@ COLOURS = (
 )
 # Where each option goes: under its heading, in this order. Options not named here show under More.
 GROUPS = {
-    'look': ('backdrop', 'group_tint', 'grid', 'mph'),
+    'look': ('backdrop', 'borders', 'group_tint', 'grid', 'mph'),
     'colours': ('legacy_colours',),
     'standings': ('classes', 'clan_tags', 'tyre_wear', 'standings_arrows', 'driver_codes'),
     'sections': (

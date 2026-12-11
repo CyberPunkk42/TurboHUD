@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: Section borders optional (`feature/border-option`, asked for by a player through the user: some
+  borders look ugly): **Section borders** on the Look page (`Settings.borders`, on) and each section's own **Border**
+  on its card (Global, On, Off; `SectionPlace.border`, kept in the settings, presets and layout files). Off, the
+  window draws its style without the line round its panel (`SectionWindow.style`: the style's `edge` dropped); only
+  Cockpit has one. Checked: tests (kept and loaded, the card's list, the style without its edge); not yet seen by hand.
 - 2026-12-11: Documents brought up to date (`docs/catch-up`): the Soccer probe's findings and the radar band replay
   in `experiments/README.md` (the backlog's item 18 now points there), Session points in `README.md`, the event mode
   from the logic's class and the Cockpit radar option in `docs/HOW_IT_WORKS.md`, `RESUME.md`'s date.

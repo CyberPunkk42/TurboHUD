@@ -116,6 +116,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Borders optional** (`feature/border-option`): the Look page's **Section borders** off: no line round the Cockpit
+  cards; a section's own **Border** (On, Off, Global) on its card beats it; a preset keeps each section's.
 - **Radar band** (`fix/radar-band`): the Cockpit radar in a race: a band only for a car beside you (red alongside,
   yellow half a length off), none for the car ahead in a corner or one right behind, and no blinking; with
   **Cockpit radar: bands and lines** off (the radar's card, or the icon's Options), the plain radar in Cockpit.

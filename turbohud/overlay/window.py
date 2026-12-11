@@ -476,6 +476,9 @@ RADAR_ME = '#f2f2f2'
 RADAR_OTHER = '#8c95a3'  # a car near but not counting (far to the side, or further away)
 RADAR_ARROW_OTHER = '#d3d9e2'  # such a car's arrow at the edge: lighter, to be seen (2026-11-12)
 # In move mode: one car beside, one closing in behind, one ahead.
+# A section's border (asked for by the user on 2026-12-12): the Look page's choice, or its own.
+BORDER_CHOICES = (('Global', None), ('On', True), ('Off', False))
+BORDER_TIP = "The line round this section's panel (Cockpit draws one): Global (the Look page's), on or off"
 RADAR_SAMPLE = (
     Blip(-1.0, 3.0, 0.0, 0.0),
     Blip(-9.5, -1.0, 0.1, 0.3),
@@ -729,6 +732,8 @@ class SectionWindow(QWidget):
         self.preview_winner = False  # move mode shows the race winner's banner (the panel's 🏁)
         self.radar_cone = True  # the radar's sample in move mode shows slipstream cones (an option)
         self.radar_lines = True  # Cockpit's radar face, lines and bands (Settings.radar_lines)
+        self.borders = True  # the line round its panel where its style has one (Settings.borders)
+        self.own_border = None  # its own choice (SectionPlace.border); None: `borders`
         self.compass_colourblind = (
             False  # the compass's needle and N in COMPASS_COLOURBLIND, not red (an option)
         )
@@ -824,6 +829,8 @@ class SectionWindow(QWidget):
     def style(self):
         """The Style it is drawn in: its own, else the global one (turbohud.core.styles)."""
         style = style_of(self.own_style, self.hud_style, self.tint_level)
+        if style.edge and not (self.borders if self.own_border is None else self.own_border):
+            style = replace(style, edge=())  # no border (asked for by the user on 2026-12-12)
         if style.name == BROADCAST2 and self.section.name == 'speed':
             return plain_shaped(style)  # its lower bar a plain rectangle, upright (styles.plain_shaped)
         return style
@@ -4220,6 +4227,7 @@ class MovePanel(QWidget):
     # A section's HUD style (asked for by the user on 2026-12-06): its name and the style's name, None
     # the global one; and the global style.
     style_changed = Signal(str, object)
+    border_changed = Signal(str, object)  # section name, its own border: True, False or None (global)
     global_style_changed = Signal(str)
     # A HUD style's colours picked on the Look page (asked for by the user on 2026-12-10): the style's name, its
     # accent and its panel colour ('#rrggbb', '' the style's own).
@@ -4268,6 +4276,7 @@ class MovePanel(QWidget):
         self.spacings = {}
         self.families = {}  # section name -> its font list
         self.styles = {}  # section name -> its style list
+        self.borders = {}  # section name -> its border list (Global, On, Off)
         self._fonts = ({}, '')  # the fonts offered and the global one (set_fonts)
         self.pages = {}  # a page's key -> its widget in the stack
         self.sized_by_hand = tuple(size) if size else None  # dragged by its corner grip (fit_height keeps it)
@@ -4688,6 +4697,16 @@ class MovePanel(QWidget):
         )
         self.styles[section.name] = style
         lines.append(('Style', 'Its HUD style, or the global one: mix them as you like', style))
+        border = QComboBox()
+        for text, value in BORDER_CHOICES:
+            border.addItem(text, value)
+        border.setToolTip(BORDER_TIP)
+        border.setFixedWidth(PANEL_COMBO_WIDTH)
+        border.currentIndexChanged.connect(
+            lambda index, name=section.name, box=border: self.border_changed.emit(name, box.itemData(index))
+        )
+        self.borders[section.name] = border
+        lines.append(('Border', BORDER_TIP, border))
         group = QComboBox()
         group.addItems(['-', *GROUPS])
         group.setToolTip('Sections in the same group move together')
@@ -5398,6 +5417,17 @@ class MovePanel(QWidget):
         box = self.families.get(name)
         if box is not None and family_of(box.currentData()) != family:
             fill_fonts(box, self._fonts[0], family, True)
+
+    def set_border(self, name, border):
+        """Show a section's own border (True, False; None: the global one), saying nothing back."""
+        box = self.borders.get(name)
+        if box is None:
+            return
+        index = next(i for i, (_text, value) in enumerate(BORDER_CHOICES) if value is border)
+        if box.currentIndex() != index:
+            box.blockSignals(True)
+            box.setCurrentIndex(index)
+            box.blockSignals(False)
 
     def set_style(self, name, style):
         """Show a section's own HUD style (None: the global one), saying nothing back."""

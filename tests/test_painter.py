@@ -1473,6 +1473,41 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.analogue_clock.setChecked(False)
         self.assertEqual(got, [False])
 
+    def test_each_section_has_a_border_choice_global_at_first(self):
+        # Asked for by the user on 2026-12-12: the border round each section optional, on its card too.
+        panel = self.panel()
+        got = []
+        panel.border_changed.connect(lambda name, value: got.append((name, value)))
+        border = panel.borders['players']
+        self.assertEqual(border.currentText(), 'Global')
+        panel.set_border('players', False)
+        self.assertEqual(border.currentText(), 'Off')
+        self.assertEqual(got, [])  # set by the app: nothing said back
+        border.setCurrentIndex(1)
+        panel.set_border('players', None)
+        self.assertEqual(got, [('players', True)])
+        self.assertEqual(border.currentText(), 'Global')
+
+    def test_a_section_without_its_border(self):
+        from turbohud.core.hud import RACE_SECTIONS
+        from turbohud.core.settings import Theme
+        from turbohud.overlay.window import SectionWindow
+
+        class Native:
+            def raise_window(self, window):
+                return 'test'
+
+        window = SectionWindow(Native(), Theme(), next(s for s in RACE_SECTIONS if s.name == 'fuel'))
+        self.addCleanup(window.close)
+        window.hud_style = 'cockpit'
+        self.assertTrue(window.style.edge)  # Cockpit draws one
+        window.borders = False
+        self.assertEqual(window.style.edge, ())
+        window.own_border = True  # its own beats the global one
+        self.assertTrue(window.style.edge)
+        window.borders, window.own_border = True, False
+        self.assertEqual(window.style.edge, ())
+
     def test_each_section_has_a_tint_strength_global_at_first(self):
         # Asked for by the user on 2026-12-09: the tint's strength for each section, on a slider or typed in a
         # box beside it; Global (the Look page's) at first.

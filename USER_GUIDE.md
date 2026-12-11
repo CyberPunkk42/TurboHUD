@@ -636,6 +636,8 @@ under them, in the theme's accent colour, the preset the layout is in now (see *
   picks it there too). Each section has only the options it uses. The mouse wheel scrolls the page and
   never changes a value under it (on any page of the window): a number changes with its arrows or by typing it, a
   list by clicking it, a slider by dragging it.
+  - **Border**: the thin line round this section's panel (the Cockpit style draws one): **Global** (the default:
+    **Section borders** on the Look page), **On** or **Off**, whatever the others do.
   - **Style**: this section's own HUD style, or **Global** (the default) to follow the **Global
     style** (the Look page). Mix them as you like: for example the Standings in **Broadcast**, the
     delta bar in **Cockpit** and Vehicle status and the speed in **Minimal**. The styles are described in
@@ -1068,6 +1070,9 @@ the colour choices, which are only here.
 **Sections**
 - **Light tint behind all sections**, **One tint for each group** (Mac and Windows; see section 2),
   **Move mode grid** and **Speed in mph**.
+- **Section borders**: the thin line round each section's panel, on by default. Only the Cockpit style draws one
+  (round its dark cards); turn it off for every section here, or for one section with its own **Border** in move
+  mode.
 - **Tint strength**: a slider for how strong the tint behind the sections is, and the panels of the
   Broadcast, Cockpit and Broadcast Pro styles too (also the group tints). In the middle ("as made") everything looks
   as it was designed; to the left lighter, clear at the end; to the right darker, solid at the end. It
