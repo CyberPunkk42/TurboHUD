@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-11: The Rust reader builds without a warning again (`chore/reader-unused-warning`): since the lighter replay
+  search on the Mac, `Search::next_found_many` was used only by the tests (the service calls `next_found_within`), so
+  it is now built only for them. Checked: the release build for Windows without warnings, and the reader's 43 tests.
 - 2026-12-11: A probe for live session (cup) standings (`feature/session-points-probe`, a player's wish): TSU's
   metadata, read offline, names where a session of several events keeps its points (`TS.SessionStats`,
   `TS.PlayerSessionStats.m_totalPoints`, the points table `TS.EventPoints`); `experiments/tsu_session_points_probe.py`
