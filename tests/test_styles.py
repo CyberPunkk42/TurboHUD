@@ -2498,15 +2498,24 @@ class DrawnBroadcastStyle2Tests(unittest.TestCase):
 
     def test_a_banners_title_inside_its_block(self):
         # Reported by the user on 2026-12-10: WATCHING and FASTEST LAP ran past their block's right end.
-        from turbohud.hud.painter import text_advance
-
-        for name, title in (('watched', 'WATCHING'), ('battle', 'BATTLE FOR P20')):
-            window, image = self.drawn(name, size=(500, 40))
+        # Measured on the pixels drawn, not with font metrics: those differ by system (the Mac's fonts are narrower).
+        for name in ('watched', 'battle'):
+            _window, image = self.drawn(name, size=(500, 40))
             foot = image.height() - 4
             block = image.pixelColor(2, foot)
             end = next(x for x in range(2, 400) if image.pixelColor(x, foot) != block)
-            # The block's foot past the title's last letter, by its italic lean at least.
-            self.assertGreater(end, 12 + text_advance(title, window.font) * 1.02, name)
+            # The title's white letters: in each row, those before the dark slab begins (the driver comes later).
+            title_right = 0
+            for y in range(1, foot):
+                for x in range(2, 400):
+                    c = image.pixelColor(x, y)
+                    if c.alpha() > 150 and max(c.red(), c.green(), c.blue()) < 90:
+                        break  # the dark slab: past the block
+                    if min(c.red(), c.green(), c.blue()) > 200:
+                        title_right = max(title_right, x)
+            self.assertGreater(title_right, 40, name)  # the title found
+            # The block's foot past the title's last letter, its italic lean too (the block leans away at its top).
+            self.assertGreater(end, title_right, name)
 
     def test_broadcast_keeps_its_own_paths(self):
         from types import SimpleNamespace
@@ -2843,11 +2852,17 @@ class ClassLineStripTests(unittest.TestCase):
             window.set_locked(True)
             window.show_content(rows)
             image = self.image(window)
-            x = 300
+
+            # A strip's row: dark somewhere across it (one column may run through text).
+            def dark(y, image=image):
+                return any(
+                    (c := image.pixelColor(x, y)).alpha() > 150 and max(c.red(), c.green(), c.blue()) < 90
+                    for x in range(200, 500, 4)
+                )
+
             runs, start = [], None
             for y in range(image.height() + 1):
-                c = image.pixelColor(x, y) if y < image.height() else None
-                on = c is not None and c.alpha() > 150 and max(c.red(), c.green(), c.blue()) < 90
+                on = y < image.height() and dark(y)
                 if on and start is None:
                     start = y
                 elif not on and start is not None:

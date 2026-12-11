@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-11: Two Broadcast Pro drawing tests pass on the Mac too (`fix/styles-tests-on-mac`): they failed there with
+  the drawing right, as they measured by the fonts of Windows. The banner title's test (WATCHING inside its block)
+  now finds the title's drawn letters instead of guessing its width from font metrics, and the class strips' test
+  looks for each strip across the row instead of in one column, which on the Mac ran through a strip's text and
+  counted each strip twice. Checked: both pass on the Mac; the banner test still fails with the block drawn too short
+  (shortened by 0.4 or 1 text size); Ruff. Not run on Windows.
 - 2026-12-11: The Rust reader builds without a warning again (`chore/reader-unused-warning`): since the lighter replay
   search on the Mac, `Search::next_found_many` was used only by the tests (the service calls `next_found_within`), so
   it is now built only for them. Checked: the release build for Windows without warnings, and the reader's 43 tests.
