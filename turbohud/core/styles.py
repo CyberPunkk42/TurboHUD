@@ -807,9 +807,9 @@ HEAD_SPLIT = '  ·  '  # where the head's words go on to its second line: after 
 def split_head(rows):
     """The Cockpit Standings' `rows` (list_with_lap) with their head bar on two lines: the kind of event and the lap on
     the first, beside the flag's box, the time left and the leader's lap on a row of their own under it (HEAD_MORE),
-    the box over both. For a Standings too narrow for its words on one line (the window decides, SectionWindow
-    head_fits): they stay large and the Standings keeps its width (asked for by the user on 2026-12-10; on one line
-    they shrank to a speck with three-letter names). Unchanged where there is nothing to split."""
+    the box over both. Always (asked for by the user on 2026-12-12; from 2026-12-10 only for a Standings too narrow
+    for its words on one line, where they shrank to a speck with three-letter names): the words stay large and the
+    Standings keeps its width. Unchanged where there is nothing to split."""
     head = rows[0] if rows else None
     if head is None or not head.band or head.band == HEAD_MORE or HEAD_SPLIT not in head.band_text:
         return rows

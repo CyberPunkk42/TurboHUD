@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: The Cockpit Standings' head bar always on two lines (`feature/cockpit-head-two-rows`, asked for by the
+  user): the event and the lap, then the time left and the leader's lap (`styles.split_head` always; before, only
+  where one line did not fit, `SectionWindow.head_fits`, now gone). The box already had room for both. Checked:
+  tests; not yet seen by hand.
 - 2026-12-12: Overtake arrows in Nearby cars (`feature/nearby-arrows`, asked for by the user): a driver whose place
   changes has the Standings' green or red arrow turning in Nearby cars too, the same arrows
   (`PositionArrows.current`, `players_rows(arrows=)`), spectating too; the option is now **Overtake arrows in the
