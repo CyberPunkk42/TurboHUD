@@ -381,7 +381,8 @@ which the app gives the Current lap's, My laps' and the lap's rows (`styles.card
 Cockpit Standings' head bar and yellow band (from the user's ideas, 2026-12-09) are rows too (`styles.cockpit_head`,
 `YELLOW_BAND`, with `Row.band`): their text is only a short room text in a clear colour, so they keep a line's height
 without widening the name column, and the window draws their words over the strip (`_paint_bands`). The Cockpit
-radar draws a band to the nearest car beside you on each side, started, kept and held a moment by `race.RadarBands`. The Cockpit yellow flag uses the same
+radar draws a band to the nearest car beside you on each side, started, kept and held a moment by `race.RadarBands`; with **Cockpit radar: bands and lines** off
+(`Settings.radar_lines`) the window draws the plain radar instead. The Cockpit yellow flag uses the same
 head bar (`styles.yellow_rows`, `COCKPIT_YELLOW`, its yellow background dropped by `laid_out`); Nearby the Standings'
 badges (`COCKPIT_NEARBY`, the row in the accent lit as the player's); the banners a title box
 (`COCKPIT_BANNER`, `styles.banner_rows`, one row with the title first, as Broadcast's fastest lap). Race progress,
@@ -472,7 +473,8 @@ reads the boxes it gives the sections (in a HUD style, with the default options,
 fit works out) and moves apart those that overlap, until none does.
 
 As an event begins, the preset for its kind (`race.event_mode`: race, hotlapping, recording, spectating,
-special) loads, once a kind changes (`race.EventModes`): the player's Load by itself choice, or the one they
+special; the mode from the logic's `m_eventSettings.m_eventMode`, or from the logic's class where it has none,
+as `TS.SoccerLogic`: `race.logic_mode`) loads, once a kind changes (`race.EventModes`): the player's Load by itself choice, or the one they
 loaded by hand during an event of that kind this session (`race.SessionPresets`). A recording or spectating
 (`race.WATCH_MODES`) with a Load by itself choice always takes it, one loaded by hand there being for that event
 only; without one, the one loaded by hand there this session, else the race's choice, else none. A session is
