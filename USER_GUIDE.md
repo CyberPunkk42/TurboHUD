@@ -328,7 +328,9 @@ green through yellow to red, and turns red when the fuel does not last to the fi
 
 **Fuel to finish**
 Laps of fuel to spare (`Finish +1.4 laps`, green) or missing (`Finish -0.8 laps`, red) for
-the end of the race: red means you have to pit for fuel.
+the end of the race: red means you have to pit for fuel. The use per lap counts only whole laps: while you watch a
+replay or spectate and the camera turns to another car, Fuel and Finish go by that car's own use over its last whole
+laps (TurboHUD follows every car's fuel all race), and show `Finish -` until it has done one.
 
 **Tire wear**
 Tire life left in percent and the laps it lasts, with a bar. Only in events with tire wear.

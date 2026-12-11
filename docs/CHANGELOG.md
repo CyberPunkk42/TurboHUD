@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-11: Fuel to finish makes sense again after the camera turns to another car (`fix/fuel-finish-on-camera-change`,
+  reported by the user in a replay). A car followed from the middle of a lap had its fuel then taken as the lap's
+  start, so at the line half a lap counted as a whole one: fuel per lap far too low, Finish far too high
+  (`race.lap_start_seen`: a lap's start only where seen at the line, also for tire wear and when TurboHUD starts
+  late). And as the per-lap use of the car followed restarts at each camera change, `race.FuelRates` keeps every
+  car's use over its last 3 whole laps from the fuel read once a second for the Standings (a refill or a rewind
+  starts it afresh); Fuel and Finish use it until the car has been watched through a whole lap. Checked: tests. Not
+  seen in a replay.
 - 2026-12-11: On the Mac the auto director's black cover shows again as it moves the camera past several cars
   (`fix/mac-director-cover`, reported by the user: no black screen). Locked, the Mac draws the sections in one canvas
   window and hides their own windows, so the cover had no section window to go below, and `place_below` returned

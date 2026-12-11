@@ -525,6 +525,61 @@ def tire_limits(endurances):
     )
 
 
+def lap_start_seen(starts, lap, checkpoint):
+    """Whether to note the fuel and tire wear now as lap `lap`'s start (`starts`: {lap: noted so far}): only where it
+    was seen, at the line (`checkpoint`, the last passed in the lap, 0 for the line itself) or straight on from the lap
+    before. A car followed from the middle of a lap (another driver in a replay or spectating, or TurboHUD started
+    late) counted its half lap as a whole one, and its Finish was far too high (reported by the user on 2026-12-11)."""
+    return lap >= 0 and lap not in starts and (checkpoint <= 0 or lap - 1 in starts)
+
+
+class FuelRates:
+    """Every car's fuel use per lap, from the fuel left read for the Standings' Fuel column (PlayerState.fuel_left,
+    the other cars' once a second): what the Fuel and Finish of a car the camera has just turned to go by, until
+    TurboHUD has watched that car through a whole lap itself (reported by the user on 2026-12-11: in a replay Finish
+    showed numbers that made no sense for the race after each change of camera). A car's lap counts only from a
+    lap whose start was seen (its first lap seen may be half done); a rise of its fuel (a refill) starts its average
+    afresh, and its laps going back (a replay rewound) forget it."""
+
+    def __init__(self, laps=PER_LAP_LAPS):
+        self.laps = laps
+        self._starts = {}  # name -> {lap index: fuel left (0 to 1) as it began, None for the lap first seen}
+
+    def update(self, players):
+        for player in players:
+            left = getattr(player, 'fuel_left', None)
+            if left is None:
+                continue
+            lap = player.laps_completed
+            starts = self._starts.get(player.name)
+            if starts is not None and starts and lap < max(starts):
+                starts = None  # back in the race: a replay rewound
+            if starts is None:
+                # Seen first at its lap's start (on the grid, say: no checkpoint of the lap passed), or from the
+                # middle of a lap, which does not count.
+                passed = player.checkpoints[lap] if lap < len(player.checkpoints) else ()
+                self._starts[player.name] = {lap: left if len(passed) <= 1 else None}
+            elif lap not in starts:
+                starts[lap] = left
+
+    def per_lap(self, name):
+        """The share of the tank `name` uses a lap, over its last `laps` whole laps since a refill, or None."""
+        starts = self._starts.get(name)
+        if not starts:
+            return None
+        recent = []  # fuel left at the start of each lap, the latest first, while the laps follow on
+        for lap in sorted(starts, reverse=True):
+            left = starts[lap]
+            if left is None or (recent and (lap != recent[-1][0] - 1 or left < recent[-1][1])):
+                break  # the lap first seen, a lap missed, or a refill between
+            recent.append((lap, left))
+            if len(recent) > self.laps:
+                break
+        if len(recent) < 2:
+            return None
+        return (recent[-1][1] - recent[0][1]) / (len(recent) - 1)
+
+
 def per_lap(history, laps=PER_LAP_LAPS):
     """Average use per lap from `history`, the used amounts at the start of each lap
     (oldest first), over the last `laps` laps; None before a whole lap. A drop (a pit
@@ -704,6 +759,7 @@ class LapReader:
         self.services_class = il2cpp.find_class('TS', 'Services')
         self._clock = clock
         self._reckoning = DeadReckoning()  # positions where the game keeps none (online client)
+        self._fuel_rates = FuelRates()  # every car's fuel use per lap (FuelRates)
         self._listener = None  # the race controller (TS.EventController) of the event state
         self._draft = None  # the event's drafting settings, once read (False: none)
         self.event_type = None  # the event's (mode, level type), once read
@@ -1466,6 +1522,7 @@ class LapReader:
             self._sector_lines = ()
             self._reckoning = DeadReckoning()
             self._pit_stops = PitStops()
+            self._fuel_rates = FuelRates()
             self._recorder_tick, self._recorder_moved = None, 0
             self._draft, self._draft_time, self._draft_clock = None, {}, None
             self._grips = {}
@@ -1544,6 +1601,16 @@ class LapReader:
             cockpit=self.cockpit_camera(),
             native_hud=self.native_hud(),
         )
+        self._fuel_rates.update(players)
+        car = state.car
+        if car is not None and car.fuel_per_lap is None:
+            # Not watched through a whole lap yet (the camera has just turned to it): its use from its fuel read
+            # each second for the Standings, so Finish has a number for the race.
+            name = next((p.name for p in players if p.local), None)
+            share = self._fuel_rates.per_lap(name) if name is not None else None
+            if share:
+                car = dataclasses.replace(car, fuel_per_lap=share * car.fuel_tank)
+                state = dataclasses.replace(state, car=car)
         live = state.live_fuel_trend(self._fuel_marks, self._fuel_history)
         if live is not None:
             state = dataclasses.replace(state, car=dataclasses.replace(car, fuel_trend=live))
@@ -1820,9 +1887,10 @@ class LapReader:
         health, downforce_from, slowed_from = self._health(state, updater)
         draft, downforce_loss = self._drafting(updater)
         trend = None
+        if lap_start_seen(self._fuel_history, lap, checkpoint):
+            self._fuel_history[lap] = fuel_used
+            self._wear_history[lap] = tire_wear
         if lap >= 0:
-            self._fuel_history.setdefault(lap, fuel_used)
-            self._wear_history.setdefault(lap, tire_wear)
             self._fuel_marks.setdefault(lap, {}).setdefault(checkpoint, fuel_used)
             trend = fuel_trend(self._fuel_marks, self._fuel_history, lap, checkpoint, fuel_used)
         compound, tire_change = self._compound_and_change(state)

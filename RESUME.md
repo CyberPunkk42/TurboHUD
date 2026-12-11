@@ -116,6 +116,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Fuel to finish in a replay** (`fix/fuel-finish-on-camera-change`): a replay with fuel, the auto director on: after
+  each camera change Finish fits the race (or shows `Finish -` for a car not yet a lap in), not jumps to large numbers.
 - **Black cover on the Mac** (`fix/mac-director-cover`): a replay with the auto director: a move past two cars or more
   goes black for a moment, the HUD staying above it.
 - **Shorter battle shots** (`fix/director-battle-shots`): a replay with the auto director: a battle shot ends once a
