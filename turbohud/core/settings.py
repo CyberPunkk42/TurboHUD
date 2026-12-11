@@ -41,8 +41,9 @@ MAX_SCALE = 3.0
 # dark square is its tint (on), where its saved tint meant nothing before; 5: the last and
 # best lap has sector bars below its text; 6: text sections have a text size (their own, or the
 # global one), and the box follows it; 7: the standings and nearby cars narrower (closer columns);
-# 8: nearby cars 4 rows tall where its short list is on (the default since 2026-11-15)
-LAYOUT_VERSION = 8
+# 8: nearby cars 4 rows tall where its short list is on (the default since 2026-11-15); 9: the radar's Cockpit
+# face is its tint (on), where its saved tint meant nothing before (asked for by the user on 2026-12-12)
+LAYOUT_VERSION = 9
 FONT_LIMITS = (6, 120)  # text sizes in pixels (core.hud.FONT_SIZES)
 DEFAULT_FONT = 13  # core.hud.DEFAULT_FONT
 _COLOR = re.compile(r'#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?')

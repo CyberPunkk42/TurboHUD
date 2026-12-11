@@ -59,6 +59,18 @@ class UpgradeLayoutTests(unittest.TestCase):
         self.assertEqual(upgraded.presets[2]['laptimes'], place)
         self.assertEqual(settings.load_settings(self.path).layout_version, settings.LAYOUT_VERSION)
 
+    def test_the_radar_keeps_its_cockpit_face_as_its_tint(self):
+        # Layout 9 (2026-12-12): the radar's face became its Tint; a saved radar had tint off, meaning nothing.
+        place = settings.SectionPlace(10, 20, 200, 200)
+        settings.save_settings(
+            self.path,
+            settings.Settings(sections={'radar': place}, presets={1: {'radar': place}}, layout_version=8),
+        )
+        upgraded = app.upgrade_layout(settings.load_settings(self.path), self.path, self.ink)
+        self.assertTrue(upgraded.sections['radar'].tint)
+        self.assertTrue(upgraded.presets[1]['radar'].tint)
+        self.assertEqual((upgraded.sections['radar'].width, upgraded.sections['radar'].height), (200, 200))
+
     def test_a_section_from_before_tight_boxes_goes_through_both_steps(self):
         old_normal = 14 + 13 + 16 * (13 + 8) + 14 + 14  # the 16 rows and the room for its name
         settings.save_settings(self.path, self.lap_times(1, old_normal * 2))

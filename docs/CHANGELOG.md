@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: The Cockpit radar has the tint options (`fix/radar-tint`, asked for by the user): its dark face is its
+  **Tint** (on at first, `hud.TINTED_DRAWINGS`) at its **Tint %** (`styles.tinted`); off, the dots and lines only.
+  Layout 9 turns a saved radar's tint on once, as its face was always there. Checked: tests (the face's strength from
+  none to solid, the card's Tint box, the upgrade); not yet seen by hand.
 - 2026-12-12: Overtake arrows in Nearby cars (`feature/nearby-arrows`, asked for by the user): a driver whose place
   changes has the Standings' green or red arrow turning in Nearby cars too, the same arrows
   (`PositionArrows.current`, `players_rows(arrows=)`), spectating too; the option is now **Overtake arrows in the

@@ -382,6 +382,37 @@ class RedrawTests(unittest.TestCase):
         window.radar_lines = False
         self.assertEqual(window.grab().toImage(), plain)
 
+    def test_the_cockpit_radar_face_is_its_tint_at_its_strength(self):
+        # Asked for by the user on 2026-12-12: the Cockpit radar with the tint options of every other section.
+        from turbohud.core.hud import RACE_SECTIONS
+        from turbohud.core.settings import Theme
+        from turbohud.overlay.window import SectionWindow
+
+        class Native:
+            def raise_window(self, window):
+                return 'test'
+
+        window = SectionWindow(Native(), Theme(), next(s for s in RACE_SECTIONS if s.name == 'radar'))
+        self.addCleanup(window.close)
+        window.resize(200, 200)
+        window.set_locked(False)
+        window.hud_style = 'cockpit'
+
+        def corner():  # inside the face, away from its dots and lines
+            return window.grab().toImage().pixelColor(14, 100).alpha()
+
+        window.backdrop = False
+        bare = corner()
+        window.backdrop = True
+        usual = corner()
+        window.tint_level = 100
+        solid = corner()
+        window.tint_level = 0
+        clear = corner()
+        self.assertLess(bare, usual)
+        self.assertLess(usual, solid)
+        self.assertEqual(clear, bare)
+
     def test_the_delta_bar_fills_from_the_middle_towards_the_right_side(self):
         from turbohud.core.hud import RACE_SECTIONS
         from turbohud.core.race import DeltaBarView
@@ -1973,8 +2004,8 @@ class MovePanelPresetTests(unittest.TestCase):
         }  # a background is its own
         offered = {s.name for s in RACE_SECTIONS}
         self.assertEqual(
-            set(panel.tints), tinted | ({'trackmap', 'compass'} & offered)
-        )  # the compass: its disc
+            set(panel.tints), tinted | ({'trackmap', 'compass', 'radar'} & offered)
+        )  # the compass: its disc; the radar: its Cockpit face (2026-12-12)
         panel.tints['trackmap'].setChecked(True)
         self.assertEqual(got.pop(), ('trackmap', True))
         panel.tints['fuel'].setChecked(True)

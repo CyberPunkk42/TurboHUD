@@ -233,7 +233,9 @@ class TintTests(unittest.TestCase):
         tinted = {section.name for section in hud.RACE_SECTIONS if hud.has_tint(section)}
         self.assertIn('trackmap', tinted)
         self.assertIn('fuel', tinted)
-        self.assertTrue({'radar', 'blueflag', 'deltabar'}.isdisjoint(tinted))
+        self.assertIn('radar', tinted)  # its Cockpit face, since 2026-12-12
+        self.assertTrue({'blueflag', 'deltabar'}.isdisjoint(tinted))
+        self.assertTrue(hud.default_tint(next(s for s in hud.RACE_SECTIONS if s.name == 'radar')))
 
     def test_the_map_starts_with_its_square_and_text_follows_the_option(self):
         sections = {section.name: section for section in hud.RACE_SECTIONS}
