@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-11: The frame round a selected section in move mode has square corners (`fix/square-selection-frame`, asked
+  for by the user: they were rounded). Checked: a test that its four corner pixels are in the highlight colour (it
+  failed with the rounded frame). Not tried by hand.
 - 2026-12-11: The design frame's label outside the frame (`fix/design-label-outside-frame`, reported by the user: the
   bigger label lay over the sections in it). It goes in a strip just above the dashed frame where the screen has
   room, else just below it (`presets.design_label_place`); where the frame fills the screen's height (one's own

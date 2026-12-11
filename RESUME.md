@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Square selection frame** (`fix/square-selection-frame`): click a section in move mode: its yellow frame has
+  square corners.
 - **Design label** (`fix/design-label-outside-frame`): Design for 3840x2160 on a smaller screen: the label above the
   yellow frame, not over the sections; Design for this screen's own size: inside for 5 seconds, then gone.
 - **Design grid** (`fix/design-grid-in-frame`): on the Layouts page, Design for 1920x1080 on a bigger screen: the grid
