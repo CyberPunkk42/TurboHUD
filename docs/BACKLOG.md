@@ -206,9 +206,12 @@ kind first, as for item 16: so far only field names are known.
   `m_totalGoalsScored` and goals for and against per team). The rules in `SoccerSettings` (10 min, 5 extra, first to
   5, 3 points a goal, 1 an assist, `ballCount`). The goals are `m_goalLines` (two `TS.Checkpoint` lines, 20 units at
   z +82 and -82) with `m_goalTeams`. Each car's team: `EventPlayerInfo.m_team`. The ball (`TS.SoccerBall`): its
-  `m_lastPosition` stays 0 as a client; `m_biggestCollisionPosition` moves along a plausible path each second; the
-  recorder's `m_lastQuantizedObjectStates` (`TS.QuantizedDynamicObjectState[]`) is the likely position, as cars'
-  are online: to confirm. Car positions are read already (radar, map).
+  `m_lastPosition` stays 0 as a client; `m_biggestCollisionPosition` is where a car last hit it. **Its position**
+  (confirmed 2026-12-11, playing online): the recorder's `m_lastQuantizedObjectStates[0]`
+  (`TS.QuantizedDynamicObjectState`: `m_positionX/Y/Z` at 0x10, as cars' `(v - 2**20) / 1024`, and velocity),
+  following the ball all the time and matching its collision point within a few units at each touch; at the goal
+  (23:08:08) it stood at z 85.3, past the goal line at 82.3, as `m_lastGoalTime` changed and the goal count rose
+  (2 to 3). Car positions are read already (radar, map).
 - **The Soccer map** (the user asked for the goals on it, and the pitch as its walls bound it): the level's
   `EventState.m_level.m_objects.m_playableAreas` holds a `TS.PlayableAreaProperties` with four corners (on the
   stadium seen: x -55 to 55, z -95 to 95, the space within its walls); with the goal lines, the pitch is drawn
