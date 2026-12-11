@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: A little more room under the Standings' and Nearby cars' last row (`fix/list-bottom-room`, reported by
+  the user: they looked cut off at the foot): 3 px at scale 1 over the usual room (`Section.room_below`,
+  `hud.LIST_ROOM_BELOW`), counted in their ink span, so the box, the centring and the tint all follow and the room is
+  under the text only. Checked: tests (the box that much taller at two scales, more room under than above; an old
+  layout's upgrade with the new height); not yet seen by hand.
 - 2026-12-12: Overtake arrows in Nearby cars (`feature/nearby-arrows`, asked for by the user): a driver whose place
   changes has the Standings' green or red arrow turning in Nearby cars too, the same arrows
   (`PositionArrows.current`, `players_rows(arrows=)`), spectating too; the option is now **Overtake arrows in the
