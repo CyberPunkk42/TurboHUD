@@ -199,6 +199,21 @@ kind first, as for item 16: so far only field names are known.
 - Later: a team roster (players under their team, with goals, hits or points), a goal banner ("GOAL! name", the
   new score), an arena map with the goals and the ball, a feed of knock-outs, a warning for a car heading at you
   fast (Sumo, Battle).
+- **Soccer, probed 2026-12-11** (spectating online; a scratch probe, numbers only): the live event is the
+  `TS.ClientEventController` whose `TS.SoccerLogic` has its ball (an old event's controller lingers). The score is in
+  the session's `m_eventStats.soccerStats` (`TS.SoccerStats`: `m_maxGoals`, `m_startTime`, `m_lastGoalTime`, regular
+  and extra time; `m_ranking.m_entries` per player: `m_team`, `m_goals`, `m_assists`, `m_points`; `m_teamRanking`:
+  `m_totalGoalsScored` and goals for and against per team). The rules in `SoccerSettings` (10 min, 5 extra, first to
+  5, 3 points a goal, 1 an assist, `ballCount`). The goals are `m_goalLines` (two `TS.Checkpoint` lines, 20 units at
+  z +82 and -82) with `m_goalTeams`. Each car's team: `EventPlayerInfo.m_team`. The ball (`TS.SoccerBall`): its
+  `m_lastPosition` stays 0 as a client; `m_biggestCollisionPosition` moves along a plausible path each second; the
+  recorder's `m_lastQuantizedObjectStates` (`TS.QuantizedDynamicObjectState[]`) is the likely position, as cars'
+  are online: to confirm. Car positions are read already (radar, map).
+
+## 19. Chat (the user, 2026-12-11)
+- **A section that shows TSU's chat**, reading only (nothing sent). TSU's metadata names `ChatController`,
+  `AddToChatOutput` and `TMP_ChatOutput`, so the messages are in its memory: find where with a probe while someone
+  writes. Names in chat are other players': shown on screen only, never logged or written to a file.
 
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.
