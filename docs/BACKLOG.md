@@ -179,13 +179,11 @@ Each one's details are in its changelog entry.
 - Next: build the section (Broadcast first), reading TSU's totals and ranks, plus the live points by the running
   order and the current table.
 
-## 17. Radar band and the gear's place (the user, 2026-12-11, in an online race)
+## 17. Radar band (the user, 2026-12-11, in an online race)
 - **The Cockpit radar's yellow band comes and goes**: it showed a horizontal stripe and dropped it as the cars
   stood at an angle. Likely `race.radar_side_blips`: any car over 0.84 units aside (along your heading) within
   0.5 s gets a band, so a car slightly off behind or ahead does, and in corners it crosses that line or its gap
   stops counting. To check with a clip; a fix would band only a car overlapping your length, held a moment.
-- **The gear looks off centre** (which style not yet known; a screenshot asked for).
-
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.
 - **Championship standings typed in, over several weeks** (a player, 2026-12-11, beside item 16): a file of each

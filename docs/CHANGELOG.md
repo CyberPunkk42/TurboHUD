@@ -11,6 +11,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   as on a track; the mode is now taken from the logic's class (`race.logic_mode`: `TS.SoccerLogic` ->
   `TS.SoccerEventMode`), an arena mode: no map, and the special event preset. Checked: tests; the logic's class and
   fields read in the user's Soccer event. Not yet seen with the fix in TSU.
+- 2026-12-11: Every gear in the middle (`fix/gear-centre`, reported by the user in a race: not all gears centred). A
+  text was centred as measured with its digits as zeros (`steady_text`, so a changing number keeps still), so a narrow
+  1 sat left of the middle and N or R, measured as they are, by their advance. One character is now centred by its
+  ink (`painter.glyph_left`, in `centred_x` and `_centred_text`): the gear in Classic and Minimal, the Broadcast bar,
+  the Cockpit ring, and one-digit places in their badges. Checked: tests (the 1 was 6 px off before, at most 2
+  now). Not yet seen in TSU.
 - 2026-12-11: The session points probe reads a hosted session (`fix/points-probe-bad-refs`, backlog item 16). Run
   while the user hosted an AI session of 6 events, its search by class found only false hits (absurd numbers) and
   then failed on one; it now goes through `TS.Services.sm_instance.m_activeServer.m_listener` to the session's

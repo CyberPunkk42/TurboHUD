@@ -558,6 +558,25 @@ class RedrawTests(unittest.TestCase):
         narrow, wide = (hud_lines([Row(text, 'medium')])[0] for text in ('11:11', '00:00'))
         self.assertEqual(centred_x(narrow, 400, 14), centred_x(wide, 400, 14))
 
+    def test_every_gear_sits_in_the_middle(self):
+        # Measured as a zero, a narrow 1 sat left of the middle and N or R right of it (the user, 2026-12-11).
+        from turbohud.core.hud import Row
+
+        for gear in ('1', '4', '7', 'N', 'R'):
+            (left, _top, right, _bottom), (width, _height) = self.text_box(
+                'localtime', [Row(gear, 'big')], centred=True, wider=4.0
+            )
+            self.assertLessEqual(abs(left - (width - 1 - right)), 2, gear)
+
+    def test_a_gear_by_its_ink_in_a_box(self):
+        from turbohud.hud.painter import glyph_left, text_advance
+
+        for gear in ('1', 'N', 'R'):
+            x = glyph_left(gear, 40, 100, 60)
+            self.assertLess(
+                abs(x - (100 + (60 - text_advance(gear, 40)) / 2)), 8, gear
+            )  # near the advance's middle
+
     def test_text_stays_inside_narrow_boxes_at_any_size(self):
         from PySide6.QtGui import QColor
 

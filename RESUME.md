@@ -118,6 +118,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 ## To try next (most recent first)
 - **No map in Soccer** (`fix/soccer-map`): a Soccer event (the maps with balls): no track map, the log's
   `event type: ... TS.SoccerEventMode from its logic TS.SoccerLogic`.
+- **Gears in the middle** (`fix/gear-centre`): with Gear and revs on, shift through 1 to 6, N and R in each style:
+  each gear in the middle of its place (the 1 sat left of it).
 - **Memory on the Mac** (`fix/hidden-window-surfaces`): a replay with the auto director, move mode once and back:
   TurboHUD's memory in the log (`memory: TurboHUD`) about 400 MB rather than 750; the black cover and move mode's
   grid and sections show as before each time.
