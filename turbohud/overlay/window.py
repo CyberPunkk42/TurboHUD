@@ -3580,6 +3580,8 @@ class PlaceLabel(QWidget):
 
 MOVE_BADGE = 'MOVE MODE'
 DESIGN_LABEL_PX = 18  # the design frame's label
+DESIGN_LABEL_ROOM = DESIGN_LABEL_PX + 12  # the strip above or below the frame the label takes
+DESIGN_LABEL_SECONDS = 5  # how long a label inside the frame shows (no room outside it), over the sections
 DESIGN_HINT = 'Arrange the sections in the yellow frame; Save design… keeps them.'
 
 
@@ -3619,25 +3621,68 @@ class DesignFrame(QWidget):
         super().__init__(None, window_flags())
         self.native = native
         self.label = ''
+        self.label_at = (
+            'inside'  # 'above' or 'below' the frame, in a strip of the window; 'inside' for a while
+        )
+        self.label_shown = True
+        self._label_timer = QTimer(self)
+        self._label_timer.setSingleShot(True)
+        self._label_timer.timeout.connect(self._label_gone)
         self.setWindowTitle('TurboHUD - Design Screen')
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.setWindowFlag(Qt.WindowTransparentForInput, True)
+
+    def set_label(self, label, at):
+        """`label` drawn `at` ('above', 'below' or 'inside', presets.design_label_place); inside the frame, over its
+        sections, it goes after DESIGN_LABEL_SECONDS (the panel's badge still says it)."""
+        self.label, self.label_at, self.label_shown = label, at, True
+        self._label_timer.stop()
+        if at == 'inside':
+            self._label_timer.start(DESIGN_LABEL_SECONDS * 1000)
+        self.update()
+
+    def _label_gone(self):
+        self.label_shown = False
+        self.update()
+
+    def frame_rect(self):
+        """The frame's own rectangle in the window: all of it but the label's strip."""
+        rect = QRectF(self.rect())
+        if self.label_at == 'above':
+            return rect.adjusted(0, DESIGN_LABEL_ROOM, 0, 0)
+        if self.label_at == 'below':
+            return rect.adjusted(0, 0, 0, -DESIGN_LABEL_ROOM)
+        return rect
 
     def paintEvent(self, _event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing)
         painter.setPen(QPen(QColor(LIFT_COLOR), 2, Qt.DashLine))
         painter.setBrush(QColor(255, 225, 77, 18))
-        painter.drawRect(QRectF(self.rect()).adjusted(1, 1, -1, -1))
-        painter.setPen(QColor(LIFT_COLOR))
-        font = QFont(painter.font())
-        font.setPixelSize(DESIGN_LABEL_PX)
-        font.setBold(True)
-        painter.setFont(font)  # big enough to see that this is the design screen, and for which size
-        painter.drawText(
-            QRectF(self.rect()).adjusted(10, 8, -10, -8), Qt.AlignTop | Qt.AlignRight, self.label
-        )
+        frame = self.frame_rect()
+        painter.drawRect(frame.adjusted(1, 1, -1, -1))
+        if self.label and self.label_shown:
+            painter.setPen(QColor(LIFT_COLOR))
+            font = QFont(painter.font())
+            font.setPixelSize(DESIGN_LABEL_PX)
+            font.setBold(True)
+            painter.setFont(font)  # big enough to see that this is the design screen, and for which size
+            rect = QRectF(self.rect())
+            if self.label_at == 'above':
+                strip, align = QRectF(rect.x(), 0, rect.width(), frame.top()), Qt.AlignBottom
+            elif self.label_at == 'below':
+                strip, align = (
+                    QRectF(rect.x(), frame.bottom(), rect.width(), rect.bottom() - frame.bottom()),
+                    Qt.AlignTop,
+                )
+            else:
+                strip, align = frame.adjusted(0, 8, 0, 0), Qt.AlignTop
+            painter.drawText(
+                strip.adjusted(10, 0, -10, -4 if align == Qt.AlignBottom else 0),
+                align | Qt.AlignRight,
+                self.label,
+            )
         painter.end()
 
 

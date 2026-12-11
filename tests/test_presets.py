@@ -385,6 +385,19 @@ class DesignScreenTests(unittest.TestCase):
         _frame, scale = presets.design_frame((2560, 1441), screen)  # a pixel too tall: shrunk
         self.assertAlmostEqual(scale, 1440 * presets.DESIGN_ROOM[1] / 1441)
 
+    def test_the_label_goes_above_the_frame_else_below_else_inside(self):
+        # Reported by the user on 2026-12-11: the label lay over the sections in the frame.
+        screen = (0, 0, 2560, 1440)
+        frame, _scale = presets.design_frame((3840, 2160), screen)  # shrunk: room above
+        self.assertEqual(
+            presets.design_label_place(frame, screen, 30),
+            ('above', (frame[0], frame[1] - 30, frame[2], frame[3] + 30)),
+        )
+        self.assertEqual(  # flush with the top, room below
+            presets.design_label_place((0, 0, 1920, 1080), screen, 30), ('below', (0, 0, 1920, 1110))
+        )
+        self.assertEqual(presets.design_label_place(screen, screen, 30), ('inside', screen))  # its own size
+
     def test_the_preset_in_use_fitted_to_the_size_designed_for(self):
         # Asked for by the user on 2026-12-11: a Recording preset designed for 1920x1080 on a 5120x1440 screen.
         screen = (1920, 0, 5120, 1440)  # right of another monitor

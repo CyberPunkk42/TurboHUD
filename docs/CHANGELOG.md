@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-11: The design frame's label outside the frame (`fix/design-label-outside-frame`, reported by the user: the
+  bigger label lay over the sections in it). It goes in a strip just above the dashed frame where the screen has
+  room, else just below it (`presets.design_label_place`); where the frame fills the screen's height (one's own
+  size) it stays inside at the top right for 5 seconds only, the panel's DESIGN MODE badge still saying it. Checked:
+  tests for the three places and that the label is drawn in the strip, not in the frame; both strips rendered
+  offscreen. Not tried by hand.
 - 2026-12-11: On the design screen the move mode grid covers only the frame of the size designed for
   (`fix/design-grid-in-frame`, reported by the user: it covered the whole screen around a 1920x1080 frame). Its lines
   are in that size's pixels at the frame's scale (every 20 and 100, the middle in yellow), so they match the place

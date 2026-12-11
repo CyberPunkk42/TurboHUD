@@ -1617,6 +1617,33 @@ class MovePanelPresetTests(unittest.TestCase):
         self.addCleanup(frame.close)
         self.assertFalse(frame.on_canvas)
 
+    def test_the_design_label_outside_the_frame_or_inside_for_a_while(self):
+        # Reported by the user on 2026-12-11: over the sections in the frame it was in the way.
+        from turbohud.overlay.window import DESIGN_LABEL_ROOM, DesignFrame
+
+        class Native:
+            def raise_window(self, window):
+                return 'test'
+
+        frame = DesignFrame(Native())
+        self.addCleanup(frame.close)
+        frame.resize(600, 300 + DESIGN_LABEL_ROOM)
+        frame.set_label('Design mode: 1920 x 1080, shown at 75%', 'above')
+        self.assertEqual(frame.frame_rect().top(), DESIGN_LABEL_ROOM)
+        self.assertFalse(frame._label_timer.isActive())  # outside: it stays
+        image = frame.grab().toImage()
+        text = [image.pixelColor(x, y).alpha() for x in range(300, 590) for y in range(DESIGN_LABEL_ROOM - 2)]
+        self.assertGreater(max(text), 150)  # the label in the strip above the dashed line
+        inside = [
+            image.pixelColor(x, y).alpha() for x in range(300, 590) for y in range(DESIGN_LABEL_ROOM + 4, 80)
+        ]
+        self.assertLess(max(inside), 60)  # only the frame's faint fill under it
+        frame.resize(600, 300)
+        frame.set_label('Design mode: 2560 x 1440, shown at 100%', 'inside')
+        self.assertTrue(frame._label_timer.isActive())  # no room outside: over the sections for a while only
+        frame._label_gone()
+        self.assertFalse(frame.label_shown)
+
     def test_the_layout_rows_redo_and_the_design_screen(self):
         # Asked for by the user on 2026-11-13: shipped layouts, files, Redo and a design screen.
         panel = self.panel()

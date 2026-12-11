@@ -801,8 +801,11 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
   arrow keys stop at its edge, and **Centre** centres in the frame. The move mode grid is only inside the frame
   then, in that size's pixels (every 20 and 100 of them, its middle in yellow). While designing, the panel's
   title bar says **DESIGN MODE · 1920x1080** (the size picked in **Design for**) instead of **MOVE MODE**, its
-  tooltip the scale it is shown at and what it started from, and the frame's label at its top right **Design
-  mode: 1920 x 1080, shown at 75%** (with ", from preset 2 Recording" when it started from a preset). The panel and TurboHUD's
+  tooltip the scale it is shown at and what it started from, and the frame's label **Design mode: 1920 x 1080,
+  shown at 75%** (with ", from preset 2 Recording" when it started from a preset). The label sits just above the
+  frame's top right corner, or below the frame where there is no room above, so it is never over the sections;
+  where the frame fills the screen's height (designing for your own screen size) it is inside the frame at the top
+  right for 5 seconds only, and the panel's badge keeps saying it. The panel and TurboHUD's
   other windows can go anywhere.
 
 

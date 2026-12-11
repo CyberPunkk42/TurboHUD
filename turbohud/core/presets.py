@@ -490,6 +490,19 @@ def design_frame(size, screen):
     return (screen[0] + (screen[2] - width) // 2, screen[1] + (screen[3] - height) // 2, width, height), scale
 
 
+def design_label_place(frame, screen, height):
+    """(where, box): where the design frame's label goes, so it never lies over the sections in the frame (reported
+    by the user on 2026-12-11), and the box (x, y, width, height) of the frame's window with it: 'above' the frame
+    where `screen` (x, y, width, height) has `height` pixels of room there, else 'below' it, else 'inside' (the frame
+    fills the screen's height; the label then shows only for a while)."""
+    x, y, width, frame_height = frame
+    if y - height >= screen[1]:
+        return 'above', (x, y - height, width, frame_height + height)
+    if y + frame_height + height <= screen[1] + screen[3]:
+        return 'below', (x, y, width, frame_height + height)
+    return 'inside', tuple(frame)
+
+
 def design_places(places, screen, size, sections, measure, ink):
     """`places` {name: SectionPlace} as they are on `screen` (x, y, width, height), for the design screen of `size`:
     the preset in use designed for another size (asked for by the user on 2026-12-11). From the screen's top left,
@@ -728,6 +741,7 @@ __all__ = [
     'default_for',
     'default_name',
     'design_frame',
+    'design_label_place',
     'design_places',
     'file_name',
     'fit_layout',
