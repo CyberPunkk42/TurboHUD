@@ -192,7 +192,11 @@ Sections for team events and arena modes, in this order (after item 16). TSU has
 `EventStats` (`soccerStats`, `battleStats`, `tagStats`, `collectorStats`, `hillStats`). Probe one event of each
 kind first, as for item 16: so far only field names are known.
 1. **Team colours**: Standings, Nearby cars, radar and track map in TSU's own team colours, only in team events.
-2. **Team score**: a score bug, each team's name in its colour and its score ("RED 2 - 1 BLUE"), and the time left.
+2. **Team score**: a score bug, each team's name in its colour and its score ("RED 2 - 1 BLUE"), and the time left;
+   in Soccer a scoreboard as on TV (the user, 2026-12-11): each goal's scorer and minute under their team (and the
+   assist). TSU keeps only totals per player and the last goal's time, so TurboHUD makes the list: when
+   `m_lastGoalTime` changes, the player whose `m_goals` rose scored (`m_assists`: the assist), at that time less
+   `m_startTime`. Goals before TurboHUD saw the match are in the score only.
 3. **Ball radar** (Soccer): where the ball is from you, an arrow at the edge when off it, and its distance.
 4. **Event status**, one section by mode: lives or hits left and who is still in (Battle, Sumo), who is "it" and
    your time as it (Tag), who holds the hill and for how long (King of the Hill), items collected (Collector).
@@ -217,7 +221,9 @@ kind first, as for item 16: so far only field names are known.
   stadium seen: x -55 to 55, z -95 to 95, the space within its walls); with the goal lines, the pitch is drawn
   from TSU's own data. Its white lines are meshes placed as level objects (`m_objects.m_objects`, `TS.LevelObject`
   with `m_prefabId`, 12 on that stadium): first draw the usual markings scaled to the pitch (halfway line, centre
-  circle, boxes); later perhaps each line object's place, rotation and size, for custom stadiums.
+  circle, boxes); later perhaps each line object's place, rotation and size, for custom stadiums. The ball's height
+  is its Y (the recorder has it): drawn with a shadow on the ground under it and the ball a little larger the higher
+  it is (the user first thought smaller; to settle when built).
 
 ## 19. Chat (the user, 2026-12-11)
 - **A section that shows TSU's chat**, reading only (nothing sent). TSU's metadata names `ChatController`,
