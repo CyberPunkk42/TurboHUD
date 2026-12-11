@@ -906,5 +906,19 @@ between them, and with `--watch` (a line every 2 s) across a finish:
   the tie rule is not known yet.
 - **Row to car**: `PlayerSessionStats.m_player` is the same `TS.PlayerProfile` object as the race's
   `EventPlayer.m_playerInfo.m_profile` (all 20 matched); `m_statsPlayer` was null.
-- Still open: a client online (is `m_sessionStats` filled in there, and the way in?), an aborted event
-  (`m_pointsForAbortedEvent`), `m_lastPointsForgot`, team points.
+
+### Found as a client (2026-12-11, Windows, joined an online session of 6 events, 7 to 9 drivers)
+- **The way in**: `Services.m_activeServer` is null. The session is a `TS.ClientSessionController` (the same
+  `m_sessionStats` and `m_currentEventSettings` fields), found by class and taken only where its `m_client` (a
+  `TS.Client`) has it as `m_listener`. No static field leads to it.
+- **Filled in as on the host**: totals, ranks and per-event points, updated all at once at each event's end; a
+  driver joining mid-session gets a new row; one who does not race an event keeps their total (their last
+  `m_eventStats` entry is then an earlier event's).
+- **The table changes from event to event**: this host alternated 3, 2, 1 (odd events) and 20, 16, 13, 10, 8, 6,
+  4, 3, 2, 1 (even), each with `pointsForFastestLap` 1, and each event was scored by its own table.
+- **The fastest-lap bonus only for a driver who scored**: given in both top-10 events seen (a winner's 21, a 5th
+  place's 9), never in the three 3-2-1 events (inferred: the fastest lap set outside the top 3).
+- **`m_lapRank` equalled `m_rank`** for every driver: not the fastest-lap rank.
+- Ties: two at 68 shared 2nd (hosting), but 16, 12 and 22 had distinct ranks: TSU's tie rule is not known.
+- Still open: an aborted event (`m_pointsForAbortedEvent`), `m_lastPointsForgot`, team points, `eventScoring` (not
+  a simple field, not printed yet).

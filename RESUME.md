@@ -138,8 +138,6 @@ Kept short: the state now and what to do next. Every change, with how it was che
   the slider apart; Vehicle status: Shows' Health, Tires, Fuel and Finish with gaps between them.
 - **Delete a preset** (`fix/delete-preset-clears-all`): name preset 3, pick it under Load by itself for Race, Delete
   it: its name box empty, Race on Off; Undo: name and choice back, and its colours.
-- **Session points probe as a client** (backlog item 16; hosting done 2026-12-11): join someone else's session of
-  several events and run `experiments/tsu_session_points_probe.py` between events and `--watch` across a finish.
 - **Load design…** (`feature/import-into-design`): Design for 1920x1080, Save design…, Design again, Load design… the
   saved file: its sections in the frame, the label naming it; Undo takes it back.
 - **Square selection frame** (`fix/square-selection-frame`): click a section in move mode: its yellow frame has

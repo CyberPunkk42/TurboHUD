@@ -154,6 +154,31 @@ def hosted(il):
         controller = il.ref(services, 'm_activeServer', 'm_listener')
     except (NotFound, OSError, ReadError):
         return 0, 0
+    return session_of(il, controller)
+
+
+def joined_controller(il):
+    """The TS.ClientSessionController of a session this game joined, or 0. No static field leads to it (as a
+    client Services.m_activeServer is null, 2026-12-11), so it is searched for by class and taken only where its
+    m_client is a TS.Client whose m_listener is the controller itself: false hits cannot pass that."""
+    try:
+        klass = il.find_class('TS', 'ClientSessionController')
+    except NotFound:
+        return 0
+    for hit in il.memory.find_pointers(klass):
+        try:
+            if il.class_name(hit) != 'TS.ClientSessionController':
+                continue
+            client = ref(il, hit, 'm_client')
+            if client >= STRAY_BELOW and ref(il, client, 'm_listener') == hit:
+                return hit
+        except (OSError, ReadError, UnicodeDecodeError):
+            continue
+    return 0
+
+
+def session_of(il, controller):
+    """(session stats, points table) of a session controller, host's or client's (the same fields)."""
     session = ref(il, controller, 'm_sessionStats')
     try:
         table = il.ref(controller, 'm_currentEventSettings', 'race', 'points')
@@ -182,8 +207,21 @@ def dump(il):
             print(f'\n== its points table, TS.{POINTS} at {table:#x}')
             print('  ' + shown(simple_fields(il, table)))
         return
+    controller = joined_controller(il)
+    if controller:
+        session, table = session_of(il, controller)
+        print(f'The session this game joined (TS.ClientSessionController at {controller:#x}):')
+        if session >= STRAY_BELOW:
+            show_session(il, session)
+        else:
+            print('  no m_sessionStats')
+        if table:
+            print(f'\n== its points table, TS.{POINTS} at {table:#x}')
+            print('  ' + shown(simple_fields(il, table)))
+        return
     print(
-        'No hosted session: searching by class (most hits are false: memory that only holds the class address)'
+        'No hosted or joined session: searching by class (most hits are false: memory that only holds the class '
+        'address)'
     )
     for session in instances(il, SESSION):
         show_session(il, session)
@@ -203,11 +241,17 @@ def watch(il, cache):
         flush=True,
     )
     last_table = None
+    joined = 0  # a client's session controller, kept between lines (finding it is a search)
     while True:
         cache.clear()  # fresh values each time, not the pages read before
         session, table = hosted(il)
         if not session:
-            print(f'{time.strftime("%H:%M:%S")}  no hosted session', flush=True)
+            if joined and il.class_name(joined) != 'TS.ClientSessionController':
+                joined = 0
+            joined = joined or joined_controller(il)
+            session, table = session_of(il, joined) if joined else (0, 0)
+        if session < STRAY_BELOW:
+            print(f'{time.strftime("%H:%M:%S")}  no session found', flush=True)
             time.sleep(WATCH_EVERY)
             continue
         table_line = shown(simple_fields(il, table)) if table else 'no points table'

@@ -171,13 +171,20 @@ Each one's details are in its changelog entry.
   Broadcast first. TSU keeps it all (its metadata, 2026-12-11): `TS.SessionStats` (`m_totalEventCount`,
   `m_finishedEventsCount`, `m_playerStats`), `TS.PlayerSessionStats` (`m_totalPoints`, `m_rank`, `m_previousRank`,
   points per event) and the points table `TS.EventPoints` (`position1` to `position20`, `pointsForFastestLap`).
-- Hosting it works (probed 2026-12-11, `experiments/README.md`): the way in, rows in standings order, each row's
-  driver matched to a car, totals that change only at each event's end (so the live points are counted from the
-  running order). The points table is the host's own and differs from session to session (top 3 only, top 10,
-  other numbers, a fastest-lap bonus or none): always read it, never assume one.
-- Next: the probe online as a client: is the session filled in there, and how is it reached? Fallback where it is
-  not: count the points in TurboHUD from each event's finishing order and the table (only from the session's first
-  event on).
+- Probed 2026-12-11 hosting and as a client (`experiments/README.md`): both have the session filled in, rows in
+  standings order, each row matched to a car, totals that change only at each event's end (so the live points are
+  counted from the running order). The points table is the host's own and can change from event to event (seen
+  3-2-1 and a top-10 table in turn): read the current event's table every time, never assume one. The fastest-lap
+  bonus went only to a driver who scored. Ranks of equal totals: TSU's own (its tie rule is not known).
+- Next: build the section (Broadcast first), reading TSU's totals and ranks, plus the live points by the running
+  order and the current table.
+
+## 17. Radar band and the gear's place (the user, 2026-12-11, in an online race)
+- **The Cockpit radar's yellow band comes and goes**: it showed a horizontal stripe and dropped it as the cars
+  stood at an angle. Likely `race.radar_side_blips`: any car over 0.84 units aside (along your heading) within
+  0.5 s gets a band, so a car slightly off behind or ahead does, and in corners it crosses that line or its gap
+  stops counting. To check with a clip; a fix would band only a car overlapping your length, held a moment.
+- **The gear looks off centre** (which style not yet known; a screenshot asked for).
 
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.
