@@ -8,10 +8,10 @@ likely places (read from its global-metadata.dat on 2026-12-11):
 - TS.PlayerEventStats: m_rank, m_lapRank, m_individualPoints, m_teamPoints (one per event)
 - TS.EventPoints: position1 to position20, pointsForFastestLap, eventScoring (the points table)
 
-This tool finds those objects in the running game by their class and prints their numbers, so we learn
-whether they are filled in on the player's side (also online, as a client), when the totals change (as
-each driver finishes, or only once the event is over), and how the points table reads. It prints numbers
-and class names only, never a driver's name. It only reads.
+This tool prints their numbers, so we learn whether they are filled in on the player's side (also online, as a
+client), when the totals change, and how the points table reads. A session this game hosts it reaches through
+TS.Services (found on 2026-12-11, experiments/README.md); without one it searches by class, where most hits
+are false. It prints numbers and class names only, never a driver's name. It only reads.
 
 Windows, TSU running, in a session of several events (an offline one set up with 3 or more events will
 do; online is worth a second try):
@@ -37,6 +37,7 @@ SESSION, PLAYER, EVENT, POINTS = 'SessionStats', 'PlayerSessionStats', 'PlayerEv
 HITS_MOST = 8  # objects of one class shown at most
 ITEMS_MOST = 40  # items of one list or array followed at most
 WATCH_EVERY = 2.0  # seconds between --watch lines
+STRAY_BELOW = 0x1000  # a "pointer" below this is no object (1 was seen in an unfilled SessionStats)
 
 
 def connect():
@@ -74,9 +75,17 @@ def shown(fields, names=None):
 
 
 def items(il, obj):
-    """The objects in a List<> or an array (by its class name), or [] for anything else."""
-    if not obj:
+    """The objects in a List<> or an array (by its class name), or [] for anything else or unreadable (a session
+    object not filled in yet can hold a stray small number where the list would be)."""
+    if obj < STRAY_BELOW:
         return []
+    try:
+        return _items(il, obj)
+    except (OSError, ReadError, UnicodeDecodeError):
+        return []
+
+
+def _items(il, obj):
     name = il.class_name(obj)
     if name.endswith('[]'):
         size = il.memory.i32(obj + ARRAY_LENGTH)
@@ -135,16 +144,49 @@ def player_line(il, stats):
     return f'{shown(simple_fields(il, stats))}  player: {who}'
 
 
+def hosted(il):
+    """(session stats, points table) of the session this game hosts, or (0, 0): found on the host's PC on
+    2026-12-11 at TS.Services.sm_instance.m_activeServer.m_listener (a TS.HostSessionController), its
+    m_sessionStats and m_currentEventSettings.race.points. A search by class finds mostly false hits (memory
+    that holds the class's address but is no object), so this path comes first."""
+    try:
+        services = il.static_ref(il.find_class('TS', 'Services'), 'sm_instance')
+        controller = il.ref(services, 'm_activeServer', 'm_listener')
+    except (NotFound, OSError, ReadError):
+        return 0, 0
+    session = ref(il, controller, 'm_sessionStats')
+    try:
+        table = il.ref(controller, 'm_currentEventSettings', 'race', 'points')
+    except (NotFound, OSError, ReadError):
+        table = 0
+    return session, table
+
+
+def show_session(il, session):
+    print(f'\n== TS.{SESSION} at {session:#x}')
+    print('  ' + shown(simple_fields(il, session)))
+    players = items(il, ref(il, session, 'm_playerStats'))
+    print(f'  m_playerStats: {len(players)}')
+    for number, stats in enumerate(players, 1):
+        print(f'  [{number}] {player_line(il, stats)}')
+        for event, per_event in enumerate(items(il, ref(il, stats, 'm_eventStats')), 1):
+            print(f'        event {event}: {shown(simple_fields(il, per_event))}')
+
+
 def dump(il):
+    session, table = hosted(il)
+    if session:
+        print('The session this game hosts (Services.m_activeServer.m_listener):')
+        show_session(il, session)
+        if table:
+            print(f'\n== its points table, TS.{POINTS} at {table:#x}')
+            print('  ' + shown(simple_fields(il, table)))
+        return
+    print(
+        'No hosted session: searching by class (most hits are false: memory that only holds the class address)'
+    )
     for session in instances(il, SESSION):
-        print(f'\n== TS.{SESSION} at {session:#x}')
-        print('  ' + shown(simple_fields(il, session)))
-        players = items(il, ref(il, session, 'm_playerStats'))
-        print(f'  m_playerStats: {len(players)}')
-        for number, stats in enumerate(players, 1):
-            print(f'  [{number}] {player_line(il, stats)}')
-            for event, per_event in enumerate(items(il, ref(il, stats, 'm_eventStats')), 1):
-                print(f'        event {event}: {shown(simple_fields(il, per_event))}')
+        show_session(il, session)
     for table in instances(il, POINTS):
         print(f'\n== TS.{POINTS} at {table:#x}')
         print('  ' + shown(simple_fields(il, table)))
@@ -155,15 +197,23 @@ def dump(il):
 
 def watch(il, cache):
     """A line every WATCH_EVERY seconds: the session's event count and each driver's total, rank and points of
-    the event, to see when they change."""
-    sessions = instances(il, SESSION)
-    if not sessions:
-        print('No TS.SessionStats yet: start a session and try again.')
-        return
-    session = sessions[0]
-    print(f'watching TS.{SESSION} at {session:#x}; per driver: total/rank (event points)', flush=True)
+    the event, to see when they change. Follows the hosted session, found again each time."""
+    print(
+        'per driver: total/rank (points of their last event); then the points table when it changes',
+        flush=True,
+    )
+    last_table = None
     while True:
         cache.clear()  # fresh values each time, not the pages read before
+        session, table = hosted(il)
+        if not session:
+            print(f'{time.strftime("%H:%M:%S")}  no hosted session', flush=True)
+            time.sleep(WATCH_EVERY)
+            continue
+        table_line = shown(simple_fields(il, table)) if table else 'no points table'
+        if table_line != last_table:
+            print(f'{time.strftime("%H:%M:%S")}  points: {table_line}', flush=True)
+            last_table = table_line
         head = shown(simple_fields(il, session), ('m_totalEventCount', 'm_finishedEventsCount'))
         parts = []
         for stats in items(il, ref(il, session, 'm_playerStats')):

@@ -171,10 +171,13 @@ Each one's details are in its changelog entry.
   Broadcast first. TSU keeps it all (its metadata, 2026-12-11): `TS.SessionStats` (`m_totalEventCount`,
   `m_finishedEventsCount`, `m_playerStats`), `TS.PlayerSessionStats` (`m_totalPoints`, `m_rank`, `m_previousRank`,
   points per event) and the points table `TS.EventPoints` (`position1` to `position20`, `pointsForFastestLap`).
-- Next: run `experiments/tsu_session_points_probe.py` in an offline session of 3 or more events (once during an
-  event, once between them, `--watch` across a finish), then online as a client: are they filled in there, and when
-  do the totals change? Fallback where they are not: count the points in TurboHUD from each event's finishing order
-  and the points table (only from the session's first event on).
+- Hosting it works (probed 2026-12-11, `experiments/README.md`): the way in, rows in standings order, each row's
+  driver matched to a car, totals that change only at each event's end (so the live points are counted from the
+  running order). The points table is the host's own and differs from session to session (top 3 only, top 10,
+  other numbers, a fastest-lap bonus or none): always read it, never assume one.
+- Next: the probe online as a client: is the session filled in there, and how is it reached? Fallback where it is
+  not: count the points in TurboHUD from each event's finishing order and the table (only from the session's first
+  event on).
 
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.

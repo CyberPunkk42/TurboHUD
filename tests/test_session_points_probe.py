@@ -109,6 +109,37 @@ class SessionPointsProbeTests(unittest.TestCase):
         self.assertEqual(probe.items(il, 0x4000), [0x5000, 0x5100])
         self.assertEqual(probe.items(il, 0), [])
 
+    def test_a_stray_or_unreadable_list_is_empty(self):
+        il = with_fields(Il({}))
+        self.assertEqual(probe.items(il, 1), [])  # a small number where a list would be (seen 2026-12-11)
+
+        def unreadable(_obj):
+            raise OSError('cannot read')
+
+        il.class_name = unreadable
+        self.assertEqual(probe.items(il, 0x2000), [])
+
+    def test_a_hosted_session_is_reached_through_services(self):
+        il = Il(
+            {
+                0x8000: ('TS.HostSessionController', {'m_sessionStats': (0x10, CLASS, 0x9000)}),
+                0x9000: ('TS.SessionStats', {}),
+            }
+        )
+        paths = {
+            ('m_activeServer', 'm_listener'): 0x8000,
+            ('m_currentEventSettings', 'race', 'points'): 0xA000,
+        }
+        il.static_ref = lambda klass, name: 0x7000 if name == 'sm_instance' else 0
+        il.ref = lambda obj, *names: paths[names]
+        self.assertEqual(probe.hosted(il), (0x9000, 0xA000))
+
+        def no_server(obj, *names):
+            raise probe.NotFound('m_activeServer is null')
+
+        il.ref = no_server
+        self.assertEqual(probe.hosted(il), (0, 0))  # not hosting: the search by class instead
+
     def test_only_objects_of_the_class_count(self):
         il = Il({0x6000: ('TS.SessionStats', {})}, hits=[0x6000, 0x7000])  # 0x7000: a stray pointer
         self.assertEqual(probe.instances(il, 'SessionStats'), [0x6000])
