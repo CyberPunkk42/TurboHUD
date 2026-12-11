@@ -116,6 +116,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Card scroll bar** (`fix/card-scroll`): move mode, Sections page: a short card (Radar) has no scroll bar; a long
+  one scrolls only to its last option, with a little room under it.
 - **Arrows in Nearby cars** (`feature/nearby-arrows`): a pass in a race: the green and red arrows turn in Nearby cars
   as in the Standings, for the same drivers; **Overtake arrows in the Standings and Nearby cars** off: neither.
 - **Borders optional** (`feature/border-option`): the Look page's **Section borders** off: no line round the Cockpit
