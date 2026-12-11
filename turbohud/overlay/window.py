@@ -4547,6 +4547,9 @@ class MovePanel(QWidget):
                 box.toggled.connect(
                     lambda checked, name=section.name: self.wanted_changed.emit(name, checked)
                 )
+                # Clicked, it picks its section too, as its name does (asked for by the user on 2026-12-11); only a
+                # click: All, None and the app setting it leave the section picked as it was.
+                box.clicked.connect(lambda _checked=False, n=section.name: self.show_section(n))
                 self.boxes[section.name] = box
                 name = QPushButton(section.label)
                 name.setCheckable(True)

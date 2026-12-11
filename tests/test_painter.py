@@ -1458,6 +1458,22 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.set_tint_strength('players', None)
         self.assertTrue(strength.follows.isChecked())
 
+    def test_a_show_switch_clicked_picks_its_section(self):
+        # Asked for by the user on 2026-12-11: as its name does; All and None leave the section picked as it was.
+        panel = self.panel()
+        panel.show_section('players')
+        got = []
+        panel.wanted_changed.connect(lambda name, shown: got.append((name, shown)))
+        switch = panel.boxes['radar']
+        switch.click()
+        self.assertEqual(panel.picked_section(), 'radar')
+        self.assertTrue(panel.names['radar'].isChecked())
+        self.assertEqual(got, [('radar', switch.isChecked())])  # shown or hidden as before
+        panel.show_section('players')
+        panel._set_all(False)
+        panel.boxes['fuel'].setChecked(True)  # set by the app, not clicked
+        self.assertEqual(panel.picked_section(), 'players')
+
     def test_a_tick_box_s_word_never_under_what_comes_next(self):
         # Reported by the user on 2026-12-11 (the Mac): the Tint % slider over Global's last letter, and Vehicle
         # status's Health, Tires and Fuel touching the next tick box; the Mac's style laid them out by a smaller

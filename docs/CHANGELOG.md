@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-11: Clicking a section's Show switch on move mode's Sections page also picks that section, its name lit and
+  its options beside the list, as clicking its name does (`fix/show-switch-selects-section`, asked for by the user).
+  Only a click: All, None and the app setting a switch leave the section picked as it was. User Guide's Show line.
+  Checked: a test (fails without the change), Ruff. The other tests and a start of the app not run (the installed
+  TurboHUD was running); not tried by hand.
 - 2026-12-11: On the Mac TurboHUD says when macOS refuses its keys (`fix/key-access-warning`, asked for by the user):
   watching a replay after an update, TSU's HUD stayed and the auto director did not turn the camera to Shift+5, and
   only the log said why (the new build's ad-hoc signature, so the old Accessibility entry no longer counted). The

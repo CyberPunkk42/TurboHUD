@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Show switch picks** (`fix/show-switch-selects-section`): in move mode's Sections page click Radar's switch: Radar's
+  name lit and its options shown; None and All leave the section picked as it was.
 - **No Accessibility notice** (`fix/key-access-warning`, the Mac): with TurboHUD switched off under Privacy &
   Security > Accessibility, watch a replay: a notice from the menu bar icon, "TurboHUD cannot press keys in TSU",
   once; its tooltip says the same.
