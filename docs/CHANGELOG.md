@@ -10,7 +10,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   (`fix/design-grid-in-frame`, reported by the user: it covered the whole screen around a 1920x1080 frame). Its lines
   are in that size's pixels at the frame's scale (every 20 and 100, the middle in yellow), so they match the place
   labels; leaving the design screen puts it back over the screen. Checked: a test that a grid at half scale draws its
-  lines at 10, 50 and the middle; not tried by hand.
+  lines at 10, 50 and the middle; not tried by hand. It also says so (asked for by the user): the panel's badge reads
+  **DESIGN MODE · 1920x1080** (the size from Design for) instead of MOVE MODE, its tooltip the scale and Save
+  design… / Cancel, the title bar's hint becomes "Arrange the sections in the yellow frame; Save design… keeps them."
+  (shorter, beside the longer badge), and the frame's own label is bigger and starts "Design mode:". Checked: the
+  badge, tooltip and hint in the panel test, both rendered offscreen.
 - 2026-12-11: Several sections selected at once in move mode, to group or ungroup them together
   (`feature/select-several-sections`, asked for by the user). Ctrl+click (Cmd+click on the Mac) on a section adds it
   to the sections selected, or takes it out, without moving it; each has the highlight frame, and a plain click

@@ -930,6 +930,7 @@ def run(args, folder):
         HudCanvases,
         MovePanel,
         SectionWindow,
+        design_label,
         window_flags,
     )
 
@@ -3500,7 +3501,7 @@ def run(args, folder):
         design = (size, frame, scale, layout_state())
         if design_frame_window is None:
             design_frame_window = DesignFrame(native)
-        design_frame_window.label = f'{width} x {height}, shown at {scale * 100:.0f}%'
+        design_frame_window.label = design_label(size, scale)
         move_window(design_frame_window, frame, settle=True)
         design_frame_window.show()
         native.raise_window(design_frame_window)
@@ -3511,7 +3512,7 @@ def run(args, folder):
         load_layout(layout_presets.into_frame(laid, frame, scale), f'designing for {width}x{height}')
         for window in windows.values():
             window.show_on_top()  # above the frame
-        panel.set_designing(True)
+        panel.set_designing(True, size, scale)
         log.info('design screen: %dx%d at %.0f%%', width, height, scale * 100)
 
     def design_save():
