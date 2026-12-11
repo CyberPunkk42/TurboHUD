@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-11: On the Mac the auto director's black cover shows again as it moves the camera past several cars
+  (`fix/mac-director-cover`, reported by the user: no black screen). Locked, the Mac draws the sections in one canvas
+  window and hides their own windows, so the cover had no section window to go below, and `place_below` returned
+  before raising it above TSU's full screen: it stayed behind TSU. It is now raised first in every case and put at
+  the back of TurboHUD's level, beneath the canvas. Checked: a test (fails without the fix). Not seen in a replay.
 - 2026-12-11: The auto director's battle shots end sooner (`fix/director-battle-shots`, asked for by the user: battles
   lasted a long time): a driver 0.5 s or more from the cars around it has got away (`battle.FIGHT_GAP`, 0.6 s before;
   still for 5 s, BATTLE_OVER), and a shot ends once the places have not swapped for 30 s (`director.NO_SWAP`,

@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Black cover on the Mac** (`fix/mac-director-cover`): a replay with the auto director: a move past two cars or more
+  goes black for a moment, the HUD staying above it.
 - **Shorter battle shots** (`fix/director-battle-shots`): a replay with the auto director: a battle shot ends once a
   driver is 0.5 s away (for 5 s) or after 30 s with no swap of places; the log says `no swap of places in 30 s`.
 - **Battle in class** (`fix/battle-class-place`): a multi-class replay, a battle in the second class: "Battle for P1
