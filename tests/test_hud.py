@@ -1319,6 +1319,24 @@ class SnugColumnsTests(unittest.TestCase):
         lines = [self.line('1. ' + 'x' * 60, middle='1:00.000', right='1:01.000')]
         self.assertEqual(hud.snug_width(lines, [], 50, 5, self.measure), 50)
 
+    def test_the_lists_have_a_little_room_under_their_last_row(self):
+        # Asked for by the user on 2026-12-12: the Standings and Nearby cars looked cut off at their foot.
+        def ink(text, size):
+            return (-0.7 * size, 0.2 * size)  # cap height up, descenders down
+
+        for name in ('laptimes', 'players'):
+            section = next(s for s in hud.RACE_SECTIONS if s.name == name)
+            self.assertEqual(section.room_below, hud.LIST_ROOM_BELOW)
+            plain = hud.replace(section, room_below=0)
+            for scale in (1.0, 2.0):
+                grown = hud.tight_height(section, scale, ink) - hud.tight_height(plain, scale, ink)
+                self.assertAlmostEqual(grown, hud.LIST_ROOM_BELOW * scale, delta=1)  # whole pixels
+                height = hud.tight_height(section, scale, ink)
+                top, bottom = hud.ink_span(plain, scale, ink)
+                down = hud.content_shift(section, height, scale, ink)
+                self.assertGreater(height - (down + bottom), down + top)  # more room under it than above
+        self.assertEqual(next(s for s in hud.RACE_SECTIONS if s.name == 'fuel').room_below, 0)
+
     def test_only_the_lap_times_are_snug(self):
         self.assertEqual([s.name for s in hud.RACE_SECTIONS if s.snug], ['laptimes'])
 
