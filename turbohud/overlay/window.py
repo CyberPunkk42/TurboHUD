@@ -5509,6 +5509,11 @@ class MovePanel(QWidget):
     def set_presets_saved(self, numbers):
         self.layouts.set_presets_saved(numbers)
 
+    def set_preset_choices(self, names, auto_presets):
+        """Show the presets' names and Load by itself's choices (set elsewhere: Delete, Undo), saying nothing back."""
+        self.layouts.set_preset_names(names)
+        self.layouts.set_auto_presets(auto_presets)
+
     def show_preset_status(self, text):
         """What was just done to a preset, below the presets on the Layouts page."""
         self.layouts.show_status(text)

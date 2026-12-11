@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Delete a preset** (`fix/delete-preset-clears-all`): name preset 3, pick it under Load by itself for Race, Delete
+  it: its name box empty, Race on Off; Undo: name and choice back, and its colours.
 - **Session points probe** (`feature/session-points-probe`, backlog item 16): in an offline session of 3+ events run
   `experiments/tsu_session_points_probe.py` during an event and between events, and `--watch` across a finish; then
   online as a client. Send the output (numbers only).

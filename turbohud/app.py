@@ -66,6 +66,7 @@ from turbohud.core.settings import (
     standings_columns,
     start_preset,
     style_switch,
+    without_preset,
 )
 
 FRAME_MS = 50  # redraw interval, also what checks a race for a late read (hud.FramePacer)
@@ -2486,6 +2487,10 @@ def run(args, folder):
             settings.preset_fonts,
             settings.hud_style,
             settings.preset_styles,
+            # Since 2026-12-11, so that Undo brings a deleted preset back whole (its colours were lost before).
+            settings.preset_colours,
+            settings.preset_names,
+            settings.auto_presets,
         )
 
     def undoable(action):
@@ -3226,20 +3231,18 @@ def run(args, folder):
 
     @undoable
     def delete_preset(number):
+        """All of it: its name and Load by itself's choices of it too (settings.without_preset)."""
         nonlocal settings
-        presets = {kept: places for kept, places in settings.presets.items() if kept != number}
-        fonts = {kept: family for kept, family in settings.preset_fonts.items() if kept != number}
-        styles = {kept: style for kept, style in settings.preset_styles.items() if kept != number}
-        colours = {
-            kept: kept_colours for kept, kept_colours in settings.preset_colours.items() if kept != number
-        }
-        settings = replace(
-            settings, presets=presets, preset_fonts=fonts, preset_styles=styles, preset_colours=colours
-        )
+        label = preset_label(number, settings.preset_names)
+        modes = sorted(mode for mode, chosen in settings.auto_presets.items() if chosen == number)
+        settings = without_preset(settings, number)
         write_settings()
-        panel.set_presets_saved(presets)
-        preset_status(f'Preset {preset_label(number, settings.preset_names)} deleted')
-        log.info('preset %d deleted', number)
+        panel.set_presets_saved(settings.presets)
+        panel.set_preset_choices(settings.preset_names, settings.auto_presets)
+        preset_status(f'Preset {label} deleted')
+        log.info(
+            'preset %d deleted%s', number, f'; Load by itself off for {", ".join(modes)}' if modes else ''
+        )
 
     def rename_preset(number, name):
         """A preset's name, as typed in the layouts window ('' for none)."""
@@ -3392,8 +3395,16 @@ def run(args, folder):
         state = history.redo(layout_state())
         if state is None:
             return
-        sections, kept, font_size, family, fonts, hud_style, styles = state
-        settings = replace(settings, font_size=font_size, preset_fonts=fonts, preset_styles=styles)
+        sections, kept, font_size, family, fonts, hud_style, styles, colours, names, auto = state
+        settings = replace(
+            settings,
+            font_size=font_size,
+            preset_fonts=fonts,
+            preset_styles=styles,
+            preset_colours=colours,
+            preset_names=names,
+            auto_presets=auto,
+        )
         if family != settings.font_family:
             use_global_family(family)
         if hud_style != settings.hud_style:
@@ -3403,6 +3414,7 @@ def run(args, folder):
         settings = replace(settings, sections={**settings.sections, **sections}, presets=kept)
         write_settings()
         panel.set_presets_saved(kept)
+        panel.set_preset_choices(names, auto)
         show_history(state)
         log.info('redone; %d more to go forward', len(history.future))
 
@@ -3772,8 +3784,16 @@ def run(args, folder):
         previous = history.undo(layout_state())
         if previous is None:
             return
-        sections, presets, font_size, family, fonts, hud_style, styles = previous
-        settings = replace(settings, font_size=font_size, preset_fonts=fonts, preset_styles=styles)
+        sections, presets, font_size, family, fonts, hud_style, styles, colours, names, auto = previous
+        settings = replace(
+            settings,
+            font_size=font_size,
+            preset_fonts=fonts,
+            preset_styles=styles,
+            preset_colours=colours,
+            preset_names=names,
+            auto_presets=auto,
+        )
         if family != settings.font_family:
             use_global_family(family)
         if hud_style != settings.hud_style:
@@ -3783,6 +3803,7 @@ def run(args, folder):
         settings = replace(settings, sections={**settings.sections, **sections}, presets=presets)
         write_settings()
         panel.set_presets_saved(presets)
+        panel.set_preset_choices(names, auto)
         show_history(previous)
         log.info('undone; %d more to go back', len(history.past))
 

@@ -308,6 +308,11 @@ class LayoutsWindow(QWidget):
         if button is not None:
             button.setChecked(True)  # a button group: the others go off
 
+    def set_auto_presets(self, chosen):
+        """Show every mode's choice (mode -> preset; a mode not in it: Off), saying nothing back."""
+        for mode in self.auto_buttons:
+            self.set_auto_preset(mode, chosen.get(mode, OFF))
+
     def set_designing(self, designing):
         """Save design and Cancel only while the design screen shows; meanwhile Load screen default
         and Import... are off (they would put a full-size layout over the design). Export... then

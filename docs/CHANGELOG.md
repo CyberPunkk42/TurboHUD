@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-11: **Delete** deletes a preset whole (`fix/delete-preset-clears-all`, asked for by the user): its name too
+  (it stayed in its box) and every **Load by itself** choice of it, set to Off (it stayed on, loading nothing, until a
+  layout saved there later loaded by itself under the old name) (`settings.without_preset`). Undo brings it all back:
+  a layout state now holds the preset colours (Undo of a Delete lost them before), names and Load by itself choices,
+  so Undo also covers renaming a preset and a Load by itself choice. Checked: tests for the deletion, the Layouts
+  page shown afresh without saying anything back, and Undo and Redo unpacking every part of the state; the User
+  Guide's Delete and Undo. Not tried by hand, and the app not started with it (the installed TurboHUD was running).
 - 2026-12-11: Two Broadcast Pro drawing tests pass on the Mac too (`fix/styles-tests-on-mac`): they failed there with
   the drawing right, as they measured by the fonts of Windows. The banner title's test (WATCHING inside its block)
   now finds the title's drawn letters instead of guessing its width from font metrics, and the class strips' test
