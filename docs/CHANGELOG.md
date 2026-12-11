@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-11: **Load design…** on the Layouts page's Design row (`feature/import-into-design`, asked for by the user):
+  while designing, a layout file into the frame, a design saved before, to go on with it; fitted to the size designed
+  for where made for another, else as it is (`presets.fitted_to`), one step for Undo, the frame's label and the
+  badge's tooltip naming the file. A button of its own beside Save design…, not Import… (the user worried a button
+  that does two things by mode would confuse): Import… stays for one's own screen, greyed out while designing.
+  Checked: tests for the button (greyed out outside the design screen, asks when clicked) and the fitting; the
+  Layouts page rendered with it. Not tried by hand.
 - 2026-12-11: The frame round a selected section in move mode has square corners (`fix/square-selection-frame`, asked
   for by the user: they were rounded). Checked: a test that its four corner pixels are in the highlight colour (it
   failed with the rounded frame). Not tried by hand.

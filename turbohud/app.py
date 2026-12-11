@@ -3484,6 +3484,35 @@ def run(args, folder):
             use_style_colours(colours, 'imported layout')
         load_layout(layout_presets.absolute(places, target), f'imported, made for {size[0]}x{size[1]}')
 
+    def design_load():
+        """Load design... on the design screen (asked for by the user on 2026-12-11: a design saved before, to go on
+        with it): a layout file's sections in the frame, fitted to the size designed for where made for another; one
+        step for Undo. The frame's label and the badge name the file."""
+        if design is None:
+            return
+        designed, frame, scale, _own = design
+        start = layout_presets.ready_folder(own_folder) or Path.home()
+        chosen = open_path(panel, native, 'Load design', start, 'TurboHUD layouts (*.json)')
+        if not chosen:
+            return
+        found = layout_presets.load_file(chosen)
+        if found is None:
+            warn(panel, native, 'That file is not a TurboHUD layout.')
+            return
+        size, places = found
+        known = {section.name: section for section in layout}
+        laid = layout_presets.fitted_to(places, size, designed, known, text_width, text_ink)
+        colours = layout_presets.file_colours(chosen)
+        if colours is not None:  # the styles' colours it was made in
+            use_style_colours(colours, 'loaded design')
+        source = Path(chosen).name
+        load_layout(
+            layout_presets.into_frame(laid, frame, scale),
+            f'design for {designed[0]}x{designed[1]} loaded from a file made for {size[0]}x{size[1]}',
+        )
+        design_frame_window.set_label(design_label(designed, scale, source), design_frame_window.label_at)
+        panel.set_designing(True, designed, scale, source)
+
     design = None  # while designing: (screen size, frame (x, y, w, h), scale, the own layout state)
     design_frame_window = None
 
@@ -4020,6 +4049,7 @@ def run(args, folder):
     panel.import_requested.connect(import_layout)
     panel.design_requested.connect(design_start)
     panel.design_save_requested.connect(design_save)
+    panel.design_load_requested.connect(design_load)
     panel.design_cancel_requested.connect(design_end)
     panel.relearn_requested.connect(relearn_track)
     menu.aboutToShow.connect(relearn_available)

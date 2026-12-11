@@ -795,14 +795,18 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
   screen)". **Design** shows that size as a frame on your screen, to scale, with a layout
   inside to arrange: with a preset in use (the one named below the page list, a Recording preset say), that
   preset's sections, fitted to that size where it is not your screen's (as they are where it is); with none,
-  your own layout file for that size, else TurboHUD's. **Save design…** saves it at full size as a file for that size, and
+  your own layout file for that size, else TurboHUD's. **Load design…** (only while designing) loads a layout
+  file into the frame instead, a design you saved before say, to go on with it: fitted to the size you design
+  for where the file was made for another, as it is where it was made for that size; one step for **Undo**.
+  (**Import…** stays for your own screen and is greyed out meanwhile.) **Save design…** saves it at full size as a file for that size, and
   **Cancel** brings your own layout back. The sections stay in the frame: one dragged or sized
   out of it goes back in as soon as you let go (a group as a whole, keeping its shape), the
   arrow keys stop at its edge, and **Centre** centres in the frame. The move mode grid is only inside the frame
   then, in that size's pixels (every 20 and 100 of them, its middle in yellow). While designing, the panel's
   title bar says **DESIGN MODE · 1920x1080** (the size picked in **Design for**) instead of **MOVE MODE**, its
   tooltip the scale it is shown at and what it started from, and the frame's label **Design mode: 1920 x 1080,
-  shown at 75%** (with ", from preset 2 Recording" when it started from a preset). The label sits just above the
+  shown at 75%** (with ", from preset 2 Recording" when it started from a preset, or the file's name after
+  **Load design…**). The label sits just above the
   frame's top right corner, or below the frame where there is no room above, so it is never over the sections;
   where the frame fills the screen's height (designing for your own screen size) it is inside the frame at the top
   right for 5 seconds only, and the panel's badge keeps saying it. The panel and TurboHUD's

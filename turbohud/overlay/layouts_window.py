@@ -47,6 +47,9 @@ MODE_TIPS = {
 }
 
 
+DESIGN_LOAD = 'Load design…'
+
+
 class LayoutsWindow(QWidget):
     """Presets 1 to 5 with a name, Save, Load and Delete each; per event mode the preset that
     loads as such an event begins (or Off); Load screen default, Export and Import; the design
@@ -62,6 +65,7 @@ class LayoutsWindow(QWidget):
     import_requested = Signal()
     design_requested = Signal(int, int)  # width, height
     design_save_requested = Signal()
+    design_load_requested = Signal()  # a layout file into the frame (asked for by the user on 2026-12-11)
     design_cancel_requested = Signal()
 
     focusable = True  # it takes clicks and typed names
@@ -205,10 +209,18 @@ class LayoutsWindow(QWidget):
             'Save the layout in the frame, at full size, as a file for that screen size'
         )
         self.design_save.clicked.connect(self.design_save_requested)
+        # A design saved before, to go on with it: only here, never Import (which is for one's own screen), so each
+        # button keeps one meaning.
+        self.design_load = QPushButton(DESIGN_LOAD)
+        self.design_load.setToolTip(
+            'Load a layout file into the frame, fitted to that screen size if made for another, to go on with it;'
+            ' one step for Undo'
+        )
+        self.design_load.clicked.connect(self.design_load_requested)
         self.design_cancel = QPushButton('Cancel')
         self.design_cancel.setToolTip('Leave the design screen; your own layout comes back')
         self.design_cancel.clicked.connect(self.design_cancel_requested)
-        for button in (self.design, self.design_save, self.design_cancel):
+        for button in (self.design, self.design_load, self.design_save, self.design_cancel):
             button.setMinimumWidth(WORD_BUTTON)
             designing.addWidget(button)
         designing.addStretch()
@@ -301,6 +313,7 @@ class LayoutsWindow(QWidget):
         and Import... are off (they would put a full-size layout over the design). Export... then
         saves the design (the app does it)."""
         self.design_save.setEnabled(designing)
+        self.design_load.setEnabled(designing)
         self.design_cancel.setEnabled(designing)
         for text in ('Load screen default', 'Import…'):
             self.layout_buttons[text].setEnabled(not designing)

@@ -77,7 +77,8 @@ running TurboHUD: **Quit it and update**). Later, the icon's menu has
    spectating, hotlapping, race or special event begins (and starts in the Race one; one you load
    yourself during an event then stays for that kind of event for the session), and has
    **Load screen default**, **Export…**, **Import…** and **Design for** for layout files per screen
-   size (in `customization/display_presets`; TurboHUD's own never replace yours).
+   size (in `customization/display_presets`; TurboHUD's own never replace yours; while designing, **Load design…**
+   brings a saved design back into the frame).
 4. Press **Ctrl+Shift+L** again (or **Lock HUD**) to finish (the **▲** in the panel's title bar folds it out of
    the way while you place sections); a race starting also locks it. Your
    layout is saved.

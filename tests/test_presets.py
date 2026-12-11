@@ -410,6 +410,16 @@ class DesignScreenTests(unittest.TestCase):
         for name, (x, y, w, h) in boxes(laid).items():
             self.assertTrue(0 <= x and x + w <= size[0] and 0 <= y and y + h <= size[1], name)
 
+    def test_a_design_file_loaded_into_the_frame(self):
+        # Load design... (asked for by the user on 2026-12-11): fitted where made for another size, else as it is.
+        size = (1920, 1080)
+        self.assertEqual(
+            presets.fitted_to(FitTests.LAYOUT, (5120, 1440), size, SECTIONS, measure, ink),
+            presets.fit_layout(FitTests.LAYOUT, (5120, 1440), size, SECTIONS, measure, ink),
+        )
+        same = {'speed': place(100, 900, 300, 120, font=20)}
+        self.assertEqual(presets.fitted_to(same, size, size, SECTIONS, measure, ink), same)
+
     def test_the_preset_in_use_as_it_is_on_its_own_size(self):
         screen = (1920, 0, 5120, 1440)
         on_screen = {name: replace(p, x=p.x + screen[0]) for name, p in FitTests.LAYOUT.items()}

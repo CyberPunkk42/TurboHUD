@@ -1648,7 +1648,15 @@ class MovePanelPresetTests(unittest.TestCase):
         # Asked for by the user on 2026-11-13: shipped layouts, files, Redo and a design screen.
         panel = self.panel()
         got = []
-        for name in ('redo', 'screen_default', 'export', 'import', 'design_save', 'design_cancel'):
+        for name in (
+            'redo',
+            'screen_default',
+            'export',
+            'import',
+            'design_save',
+            'design_load',
+            'design_cancel',
+        ):
             getattr(panel, f'{name}_requested').connect(lambda *_a, n=name: got.append(n))
         panel.design_requested.connect(lambda w, h: got.append((w, h)))
         self.assertFalse(panel.redo.isEnabled())
@@ -1658,6 +1666,7 @@ class MovePanelPresetTests(unittest.TestCase):
         for text in ('Load screen default', 'Export…', 'Import…'):
             next(b for b in layouts.findChildren(type(panel.undo)) if b.text() == text).click()
         self.assertFalse(layouts.design_save.isEnabled())  # only while designing
+        self.assertFalse(layouts.design_load.isEnabled())
         layouts.design_size.setCurrentText('3840x2160')
         layouts.design.click()
         panel.set_designing(True, (3840, 2160), 0.5)
@@ -1672,6 +1681,9 @@ class MovePanelPresetTests(unittest.TestCase):
         self.assertFalse(layouts.layout_buttons['Load screen default'].isEnabled())
         self.assertFalse(layouts.layout_buttons['Import…'].isEnabled())
         self.assertTrue(layouts.layout_buttons['Export…'].isEnabled())
+        # A design saved before, into the frame: its own button, Import keeps one meaning (2026-12-11).
+        self.assertTrue(layouts.design_load.isEnabled())
+        layouts.design_load.click()
         layouts.design_save.click()
         layouts.design_cancel.click()
         panel.set_designing(False)
@@ -1679,7 +1691,17 @@ class MovePanelPresetTests(unittest.TestCase):
         self.assertEqual((panel.mode_badge.text(), panel.mode_badge.toolTip()), ('MOVE MODE', ''))
         self.assertEqual(panel.mode_hint[0].text(), panel.mode_hint[1])
         self.assertEqual(
-            got, ['redo', 'screen_default', 'export', 'import', (3840, 2160), 'design_save', 'design_cancel']
+            got,
+            [
+                'redo',
+                'screen_default',
+                'export',
+                'import',
+                (3840, 2160),
+                'design_load',
+                'design_save',
+                'design_cancel',
+            ],
         )
         panel.fit_height(800)  # as the app does for the screen it opens on
         panel.show()
