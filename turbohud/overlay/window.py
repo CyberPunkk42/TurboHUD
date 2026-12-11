@@ -728,6 +728,7 @@ class SectionWindow(QWidget):
         self.banner = None  # the race leader banner's core.leader.Banner while it shows
         self.preview_winner = False  # move mode shows the race winner's banner (the panel's 🏁)
         self.radar_cone = True  # the radar's sample in move mode shows slipstream cones (an option)
+        self.radar_lines = True  # Cockpit's radar face, lines and bands (Settings.radar_lines)
         self.compass_colourblind = (
             False  # the compass's needle and N in COMPASS_COLOURBLIND, not red (an option)
         )
@@ -2951,7 +2952,7 @@ class SectionWindow(QWidget):
         centre = QPointF(box.center().x(), box.top() + box.height() * RADAR_CAR_AT)
         per_unit = box.height() * (1 - RADAR_CAR_AT) / view.view
         w, h = radar_car_size(per_unit, box.width())
-        cockpit = self.style.name == 'cockpit'
+        cockpit = self.style.name == 'cockpit' and self.radar_lines  # off: the plain radar
         if cockpit:
             # As in the user's ideas (2026-12-09): the bands under the lines, a line down the middle and one across
             # at the nose and at the tail of the local car, so a car beside shows against its length.

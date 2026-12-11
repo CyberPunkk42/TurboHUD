@@ -361,6 +361,27 @@ class RedrawTests(unittest.TestCase):
         window.radar_cone = True
         self.assertEqual(window.grab().toImage(), with_cone)
 
+    def test_the_cockpit_radar_without_its_bands_and_lines_is_the_plain_one(self):
+        # The user, 2026-12-11: a choice between Cockpit's radar and the plain one of before.
+        from turbohud.core.hud import RACE_SECTIONS
+        from turbohud.core.settings import Theme
+        from turbohud.overlay.window import SectionWindow
+
+        class Native:
+            def raise_window(self, window):
+                return 'test'
+
+        window = SectionWindow(Native(), Theme(), next(s for s in RACE_SECTIONS if s.name == 'radar'))
+        self.addCleanup(window.close)
+        window.resize(200, 200)
+        window.set_locked(False)
+        plain = window.grab().toImage()
+        window.hud_style = 'cockpit'
+        with_lines = window.grab().toImage()
+        self.assertNotEqual(with_lines, plain)
+        window.radar_lines = False
+        self.assertEqual(window.grab().toImage(), plain)
+
     def test_the_delta_bar_fills_from_the_middle_towards_the_right_side(self):
         from turbohud.core.hud import RACE_SECTIONS
         from turbohud.core.race import DeltaBarView
@@ -2354,6 +2375,7 @@ class MovePanelPresetTests(unittest.TestCase):
             'watched_stays': 'watched',
             'gauges_stacked': 'carstatus',
             'radar_cone': 'radar',
+            'radar_lines': 'radar',
             'yellow_flags': 'yellowflag',
             'clan_tags': 'laptimes',
             'compass_sun': 'compass',

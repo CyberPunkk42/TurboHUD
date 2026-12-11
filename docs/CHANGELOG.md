@@ -13,7 +13,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   for cars right behind about 1 to the side (over the old 0.84 line). A band now starts only for a car within 1.5
   lengths ahead or behind and a car's width aside, keeps its car within 2 lengths and 0.84 aside, and stays 0.4 s
   after (`race.RadarBands`, `BAND_*`): 6 bands on that race, none blinking. The move-mode sample shows only the car
-  alongside. Checked: tests (the corner and in-line cases, keeping and holding), the replay; not yet seen in a race.
+  alongside. A new option, **Cockpit radar: bands and lines** (`Settings.radar_lines`, on; on the radar's card and
+  in the icon's Options), asked for by the user: off, the Cockpit style draws the plain radar of the other styles
+  (no face, lines across or bands). Checked: tests (the corner and in-line cases, keeping and holding, the option
+  saved, Cockpit's radar without it drawn as the plain one), the replay; not yet seen in a race.
 - 2026-12-11: Session points (`feature/session-points`, backlog item 16, a player's wish): a section, off at first
   and starting where Nearby cars is, showing where the drivers stand in a session of several events if the event
   running ended now: the leader, the driver above you, you and the driver below, each with their points so far

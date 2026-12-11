@@ -59,7 +59,7 @@ GROUPS = {
         'watched_stays',
         'gauges_stacked',
     ),
-    'radar': ('radar_cone',),
+    'radar': ('radar_cone', 'radar_lines'),
     'flags': ('yellow_flags',),
     'app': (
         'hide_behind',
