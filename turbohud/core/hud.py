@@ -3211,22 +3211,26 @@ def place_numbers(place, screens, design=None):
 def typed_place(place, screens, which, value, design=None):
     """The box (x, y, width, height) on the desktop a section's `place` becomes when its card's box `which` ('x',
     'y', 'w' or 'h') is set to `value`, counted as place_numbers counts (asked for by the user on 2026-12-09): X and Y
-    move it on its screen, its size kept; W and H size it from its top-left corner, never under a pixel."""
+    move it on its screen, its size kept; W and H size it from its top-left corner, never under a pixel and never past
+    its screen's right or bottom edge (the user, 2026-12-12; on the design screen, its frame's)."""
     x, y, width, height = (round(v) for v in place)
+    screen = screen_of((x, y, width, height), screens)
     if design is not None:
         frame, scale = design
         at = {'x': (frame[0], scale), 'y': (frame[1], scale), 'w': (0, scale), 'h': (0, scale)}[which]
         value = round(at[0] + value * at[1])
+        screen = frame
     elif which in ('x', 'y'):
-        screen = screen_of((x, y, width, height), screens)
         value += (screen[0] if which == 'x' else screen[1]) if screen else 0
     if which == 'x':
         return value, y, width, height
     if which == 'y':
         return x, value, width, height
     if which == 'w':
-        return x, y, max(value, 1), height
-    return x, y, width, max(value, 1)
+        room = screen[0] + screen[2] - x if screen else value
+        return x, y, max(min(value, room), 1), height
+    room = screen[1] + screen[3] - y if screen else value
+    return x, y, width, max(min(value, room), 1)
 
 
 PLACE_LABEL_GAP = 4  # pixels between a section and its place label, above or below it

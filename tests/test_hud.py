@@ -1135,6 +1135,23 @@ class CentreTests(unittest.TestCase):
         self.assertEqual(hud.typed_place(box, self.SCREENS, 'x', 400, (frame, scale)), (1200, 300, 200, 51))
         self.assertEqual(hud.typed_place(box, self.SCREENS, 'w', 800, (frame, scale)), (1100, 300, 400, 51))
 
+    def test_a_typed_size_stops_at_the_screens_edge(self):
+        # The user, 2026-12-12: a width or height typed never takes the section past its screen's edge.
+        flag = (
+            1500,
+            -1300,
+            480,
+            24,
+        )  # on the upper monitor (1280, -1440, 2560, 1440): 2340 to its right edge
+        self.assertEqual(hud.typed_place(flag, self.SCREENS, 'w', 9000), (1500, -1300, 2340, 24))
+        self.assertEqual(hud.typed_place(flag, self.SCREENS, 'h', 9000), (1500, -1300, 480, 1300))
+        self.assertEqual(hud.typed_place(flag, self.SCREENS, 'w', 2340), (1500, -1300, 2340, 24))  # just fits
+        self.assertEqual(hud.typed_place(flag, [], 'w', 9000), (1500, -1300, 9000, 24))  # no screens known
+        frame, scale = (1000, 200, 960, 540), 0.5  # the design screen: within its frame
+        box = (1100, 300, 200, 51)
+        self.assertEqual(hud.typed_place(box, self.SCREENS, 'w', 5000, (frame, scale)), (1100, 300, 860, 51))
+        self.assertEqual(hud.typed_place(box, self.SCREENS, 'h', 5000, (frame, scale)), (1100, 300, 200, 440))
+
     def test_the_place_label_sits_above_the_section(self):
         # Asked for by the user on 2026-11-20: not over the section, whose content it hid.
         gap = hud.PLACE_LABEL_GAP
