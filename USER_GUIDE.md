@@ -1182,8 +1182,10 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   presses once more, then leaves that event alone and tries again in the next. Nothing of TSU's settings is changed. On the Mac, macOS lets
   TurboHUD press a key or click only with the Accessibility permission: with this option or the **Auto
   director** on, TurboHUD asks for it as it starts (macOS shows its own window). Allow TurboHUD in System Settings > Privacy & Security >
-  Accessibility, then quit TurboHUD and start it again. Without it TSU's HUD stays, and the log says
-  `Space not pressed: TurboHUD has no Accessibility permission`. After an update macOS may ask again, and an
+  Accessibility, then quit TurboHUD and start it again. Without it TSU's HUD stays, the auto director
+  cannot turn the camera, and the first time a key is refused TurboHUD says so in a notice from its menu bar
+  icon (**TurboHUD cannot press keys in TSU**, once a session; its tooltip keeps saying it), and in the log
+  (`Space not pressed: TurboHUD has no Accessibility permission`). After an update macOS may ask again, and an
   entry already there may no longer count for the new TurboHUD: remove **TurboHUD** from the list with **–**,
   add it again with **+** (from Applications), switch it on, then start TurboHUD again.
 - **Auto director: the camera follows the battles:** off by default, on Windows and the Mac (on the Mac with the

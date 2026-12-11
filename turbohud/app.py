@@ -643,6 +643,41 @@ def listen_for_commands(app, on_command, path=None):
     return True
 
 
+KEY_ACCESS_TITLE = 'TurboHUD cannot press keys in TSU'
+KEY_ACCESS_NOTE = (
+    'No Accessibility permission: TSU\'s own HUD stays and the auto director cannot turn the camera. Allow'
+    ' TurboHUD in System Settings > Privacy & Security > Accessibility, then start TurboHUD again (after an'
+    ' update, remove TurboHUD there with – and add it again).'
+)
+
+
+class KeyAccessWarning:
+    """The Mac: says once a session, in the menu bar and the log, that macOS refuses TurboHUD's key presses and
+    clicks for TSU (asked for by the user on 2026-12-11: after an update the permission no longer counted, and
+    only the log said why TSU's HUD stayed and the camera did not turn). `allowed()`: whether the system lets
+    TurboHUD press keys (None where it has no such check); `warn()`: tells the player."""
+
+    def __init__(self, allowed, warn):
+        self.allowed = allowed
+        self.warn = warn
+        self.warned = False
+
+    def wrap(self, action):
+        """`action` (a press or a click, True if it went out) that warns when it does not go out for lack of the
+        permission; None stays None (the system cannot press), and so does an action where nothing is checked."""
+        if action is None or self.allowed is None:
+            return action
+
+        def wrapped(*args):
+            done = action(*args)
+            if not done and not self.warned and self.allowed() is False:
+                self.warned = True
+                self.warn()
+            return done
+
+        return wrapped
+
+
 def start_message(lock_key=None, tray_name='tray'):
     """What the tray icon says at a start (asked for by the user on 2026-12-05: TurboHUD opens no
     window, so a start looked like nothing happened)."""
@@ -1003,11 +1038,21 @@ def run(args, folder):
     from turbohud.core.race import WATCH_MODES, SessionPresets, StandingsRoom
 
     session_presets = SessionPresets()  # the preset each kind of event loads this session
+    key_note = None  # the tooltip's warning once macOS refused TurboHUD's keys (KeyAccessWarning)
+
+    def warn_key_access():
+        nonlocal key_note
+        key_note = KEY_ACCESS_NOTE
+        log.warning('%s: %s', KEY_ACCESS_TITLE, KEY_ACCESS_NOTE)
+        if tray.isVisible() and tray.supportsMessages():
+            tray.showMessage(KEY_ACCESS_TITLE, KEY_ACCESS_NOTE, icon, 15000)
+
+    key_access = KeyAccessWarning(getattr(native, 'key_access', None), warn_key_access)
     # Presses Space once an event to hide TSU's own HUD (core.native_hud); only where the system can.
     native_hud = NativeHudHider(
-        getattr(native, 'press_space', None),
+        key_access.wrap(getattr(native, 'press_space', None)),
         getattr(native, 'tsu_in_front', None),
-        getattr(native, 'click', None),
+        key_access.wrap(getattr(native, 'click', None)),
     )
 
     def ask_key_access():
@@ -1022,9 +1067,9 @@ def run(args, folder):
     ask_key_access()
     # While spectating or in a replay, turns TSU's camera to the battles with its own keys (core.director); where the system can.
     director = AutoDirector(
-        getattr(native, 'press_key', None),
+        key_access.wrap(getattr(native, 'press_key', None)),
         getattr(native, 'tsu_in_front', None),
-        click=getattr(native, 'click', None),
+        click=key_access.wrap(getattr(native, 'click', None)),
     )
     cover_window = (
         None  # the director's black cover over TSU (overlay.window.CoverWindow), made when first needed
@@ -4234,7 +4279,7 @@ def run(args, folder):
         fit_car_status(current.get('carstatus'))
         together = flags_combined(current)
         if live is not None:
-            text = tray_text(status_text(live.snapshot()), live.warning() or shortcut_note)
+            text = tray_text(status_text(live.snapshot()), live.warning() or key_note or shortcut_note)
             if text != shown_status:
                 tray.setToolTip(text)
                 shown_status = text

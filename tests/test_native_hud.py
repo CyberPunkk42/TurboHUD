@@ -167,5 +167,56 @@ class WindowsTest(unittest.TestCase):
         )
 
 
+class KeyAccessWarningTest(unittest.TestCase):
+    """The Mac: a press or click macOS refuses for lack of the Accessibility permission says so once a session
+    (turbohud.app.KeyAccessWarning, asked for by the user on 2026-12-11)."""
+
+    def setUp(self):
+        from turbohud import app
+
+        self.app = app
+        self.warnings = []
+
+    def warning(self, allowed):
+        return self.app.KeyAccessWarning(allowed, lambda: self.warnings.append(1))
+
+    def test_refused_presses_and_clicks_warn_once(self):
+        keys = self.warning(lambda: False)
+        space = keys.wrap(lambda: False)
+        key = keys.wrap(lambda name: False)
+        self.assertFalse(space())
+        self.assertFalse(key('shift+5'))
+        self.assertFalse(space())
+        self.assertEqual(self.warnings, [1])
+
+    def test_a_press_that_goes_out_says_nothing(self):
+        keys = self.warning(lambda: False)  # say the check is wrong: the press went out all the same
+        self.assertTrue(keys.wrap(lambda: True)())
+        self.assertEqual(self.warnings, [])
+
+    def test_a_press_missed_with_the_permission_given_says_nothing(self):
+        keys = self.warning(lambda: True)  # no key event, say: not the permission
+        self.assertFalse(keys.wrap(lambda: False)())
+        self.assertEqual(self.warnings, [])
+
+    def test_no_check_or_no_press_leaves_the_action_as_it_is(self):
+        def press():
+            return False
+
+        self.assertIs(self.warning(None).wrap(press), press)  # Windows: no permission to check
+        self.assertIsNone(
+            self.warning(lambda: False).wrap(None)
+        )  # nothing to press: the hider stays unavailable
+
+    def test_the_hider_and_the_director_get_the_wrapped_presses(self):
+        source = Path(self.app.__file__).read_text(encoding='utf-8')
+        for name in ('press_space', 'press_key', 'click'):
+            self.assertIn(f"key_access.wrap(getattr(native, '{name}', None))", source)
+        self.assertIn('live.warning() or key_note or shortcut_note', source)
+
+    def test_the_note_names_where_to_allow_it(self):
+        self.assertIn('Privacy & Security > Accessibility', self.app.KEY_ACCESS_NOTE)
+
+
 if __name__ == '__main__':
     unittest.main()
