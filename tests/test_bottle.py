@@ -577,6 +577,30 @@ class PipeTests(ReaderCase):
         with mock.patch.object(bt, 'near', lambda regions, address: [(address - 0x1000, address + 0x1000)]):
             self.assertEqual(list(pipe.find_pointers_near(value, 0x18000)), [0x18000])  # not 0x10010
 
+    def test_closing_waits_for_the_pump_before_the_answers_pipe_goes(self):
+        # 2026-12-12: the answers' pipe closed while the pump still read it gave its number to the next pipe, whose
+        # greeting the old pump took (test_a_reader_that_ended_is_a_connection_error timed out now and then).
+        to_reader, from_mac = os.pipe()
+        to_mac, from_reader = os.pipe()
+        sink = os.fdopen(from_mac, 'wb', 0)
+        seen = []
+
+        def reader():  # ends when its questions' pipe closes, as the real one does
+            with os.fdopen(to_reader, 'rb') as questions:
+                questions.read()
+            os.close(from_reader)
+
+        threading.Thread(target=reader, daemon=True).start()
+
+        def finish():
+            seen.append(pipe.pump.is_alive())
+            os.close(to_mac)
+
+        pipe = bt.Pipe(sink, to_mac, finish, threaded=True)
+        pipe.close()
+        self.assertEqual(seen, [False])  # the pump had read the end
+        self.assertEqual(pipe.chunks.get_nowait(), b'')
+
     def test_a_reader_that_ended_is_a_connection_error(self):
         pipe = self.reader(FakeProcess(alive=False))
         pipe.receive()

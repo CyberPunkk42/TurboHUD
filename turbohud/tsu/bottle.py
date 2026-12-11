@@ -35,6 +35,7 @@ from turbohud.tsu.winmemory import PAGE, CachedReader, PageCache, near, search_s
 
 START_TIMEOUT = 30.0  # seconds for a reader to start: a sleeping bottle wakes up slowly
 TIMEOUT = 5.0  # seconds before a silent reader counts as stuck
+PUMP_END = 2.0  # seconds a closing Pipe waits for its pump to read the reader's end
 PAGES_LOG_EVERY = 600  # questions for many pages between two `race pages` log lines (30 s at 20 reads)
 SEARCH_TIMEOUT = 300.0  # a paced search of all the game's data takes under a minute
 # A search nobody waits for (a replay looked for on a timer) reads this share of the time, half the
@@ -173,11 +174,13 @@ class Pipe:
         self.on_close = on_close
         # Windows cannot wait on a pipe with select: there a thread reads the answers.
         self.chunks = None
+        self.pump = None
         if threaded is None:
             threaded = sys.platform == 'win32'
         if threaded:
             self.chunks = queue.Queue()
-            threading.Thread(target=self._pump, name='reader answers', daemon=True).start()
+            self.pump = threading.Thread(target=self._pump, name='reader answers', daemon=True)
+            self.pump.start()
         self.metadata = None  # (base, bytes), kept while this reader lasts
         self.in_game = 0.0  # seconds its reads have spent on the game's memory, for the log
         self.game_reads = 0  # reads of the game's memory it asked for, for the log
@@ -349,9 +352,19 @@ class Pipe:
         return self.metadata
 
     def close(self):
-        if self.on_close is not None:
-            self.on_close()
-            self.on_close = None
+        """End the reader. Threaded, its questions' pipe is closed first, so the reader ends and the pump reads
+        its end, before on_close closes the answers' pipe: closed while the pump still read it, its number could
+        be the next reader's, whose first answer the old pump then took (the next reader not answering)."""
+        if self.on_close is None:
+            return
+        if self.pump is not None:
+            try:
+                self.sink.close()
+            except OSError:
+                pass
+            self.pump.join(PUMP_END)
+        self.on_close()
+        self.on_close = None
 
 
 def spawn_reader(command, env):
