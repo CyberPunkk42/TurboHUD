@@ -404,6 +404,9 @@ class FirstStartLayoutTests(unittest.TestCase):
         self.assertEqual(app.in_fuels_place({'fuel': (1, 2, 3, 4)}), {'carstatus': (1, 2, 3, 4)})
         self.assertEqual(app.in_fuels_place({'fuel': (1, 2, 3, 4), 'carstatus': (5, 6, 7, 8)}), {})
         self.assertEqual(app.in_fuels_place({}), {})
+        # Session points (2026-12-11): off at first, where Nearby cars is.
+        self.assertEqual(app.in_fuels_place({'players': (9, 8, 7, 6)}), {'points': (9, 8, 7, 6)})
+        self.assertFalse(sections['points'].visible)
 
     def test_the_common_text_size_is_the_global_one(self):
         result = self.layout((0, 0, 5120, 1440))

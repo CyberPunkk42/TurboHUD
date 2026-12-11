@@ -438,6 +438,7 @@ def build(
         g.q(info + 0x10, profile)
         g.q(local + 0x40, info)
         g.q(remote + 0x40, 0)
+        g.profile = profile
     if car is not None:
         vehicle = g.alloc_obj(
             g.klass(
@@ -4608,3 +4609,95 @@ class CompassTests(unittest.TestCase):
         settings.save_settings(path, settings.Settings(compass_colourblind=True))
         self.assertTrue(settings.load_settings(path).compass_colourblind)
         self.assertFalse(settings.Settings().compass_colourblind)  # red by default
+
+
+class SessionStandingsTests(unittest.TestCase):
+    """The session's points standings (backlog item 16), as found joined online and hosting on 2026-12-11."""
+
+    def setUp(self):
+        race.LapReader.read_session = True
+        self.addCleanup(setattr, race.LapReader, 'read_session', False)
+
+    def build(self, events=5, finished=2, others=((30, 1),), mine=(20, 2), table=(10, 6, 4), fastest=1):
+        """A race whose controller's m_gameGUI.m_controller is a TS.ClientSessionController with that session."""
+        reader = build([10_000, 944_595], laps_completed=1, clock=1_000_000, limit=0, name='You')
+        reader.read()  # finds the race controller
+        g = reader.game
+        row_class = g.klass(
+            'TS',
+            'PlayerSessionStats',
+            [('m_totalPoints', 0x10, False, 0x08), ('m_rank', 0x14, False, 0x08), ('m_player', 0x18, False)],
+        )
+        rows = []
+        for profile, (total, rank) in [(0, other) for other in others] + [(g.profile, mine)]:
+            row = g.alloc_obj(row_class)
+            g.put(row + 0x10, struct.pack('<ii', total, rank))
+            g.q(row + 0x18, profile)
+            rows.append(row)
+        stats = g.alloc_obj(
+            g.klass(
+                'TS',
+                'SessionStats',
+                [
+                    ('m_totalEventCount', 0x10, False, 0x08),
+                    ('m_finishedEventsCount', 0x14, False, 0x08),
+                    ('m_playerStats', 0x18, False),
+                ],
+            )
+        )
+        g.put(stats + 0x10, struct.pack('<ii', events, finished))
+        g.q(stats + 0x18, g.list_of(rows))
+        points_fields = [(f'position{n}', 0x10 + 4 * (n - 1), False, 0x08) for n in range(1, 21)] + [
+            ('pointsForFastestLap', 0x60, False, 0x08)
+        ]
+        points = g.alloc_obj(g.klass('TS', 'EventPoints', points_fields))
+        g.put(points + 0x10, struct.pack('<20i', *(table + (0,) * (20 - len(table)))))
+        g.put(points + 0x60, struct.pack('<i', fastest))
+        race_settings = g.alloc_obj(g.klass('TS', 'RaceSettings', [('points', 0x10, False)]))
+        g.q(race_settings + 0x10, points)
+        settings = g.alloc_obj(g.klass('TS', 'EventSettings', [('race', 0x10, False)]))
+        g.q(settings + 0x10, race_settings)
+        session = g.alloc_obj(
+            g.klass(
+                'TS',
+                'ClientSessionController',
+                [('m_sessionStats', 0x10, False), ('m_currentEventSettings', 0x18, False)],
+            )
+        )
+        g.q(session + 0x10, stats)
+        g.q(session + 0x18, settings)
+        gui = g.alloc_obj(g.klass('TS', 'GameGUI', [('m_controller', 0x10, False)]))
+        g.q(gui + 0x10, session)
+        g.q(reader._listener + 0x18, gui)
+        g.stats = stats
+        return reader
+
+    def test_the_session_its_table_and_the_drivers_points_are_read(self):
+        reader = self.build()
+        with self.assertLogs(race.log, 'INFO') as logged:
+            session = reader.read().session
+        self.assertEqual((session.events, session.finished, session.table[:4]), (5, 2, (10, 6, 4, 0)))
+        self.assertEqual(session.fastest_lap, 1)
+        self.assertEqual([(d.total, d.rank) for d in session.drivers], [(30, 1), (20, 2)])
+        mine = session.drivers[-1]
+        self.assertEqual((mine.name, mine.flag), ('You', 75))
+        local = next(p for p in reader.read().players if p.local)
+        self.assertEqual(local.profile, mine.profile)  # how a row finds its car
+        self.assertFalse(session.counted)
+        self.assertIn('session: event 3 of 5, 2 drivers', ' '.join(logged.output))
+
+    def test_once_the_event_is_scored_nothing_is_added_live(self):
+        # TSU adds the event's points to the totals as it ends: counting them again would give them twice.
+        reader = self.build()
+        reader.read()
+        reader.game.put(reader.game.stats + 0x14, struct.pack('<i', 3))
+        self.assertTrue(reader.read().session.counted)
+
+    def test_not_read_while_the_section_is_off(self):
+        reader = self.build()
+        race.LapReader.read_session = False
+        self.assertIsNone(reader.read().session)
+
+    def test_a_race_without_a_session_has_none(self):
+        reader = build([10_000, 944_595], laps_completed=1, clock=1_000_000, limit=0, name='You')
+        self.assertIsNone(reader.read().session)

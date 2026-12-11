@@ -140,6 +140,8 @@ Hover over a section's name in the move-mode panel for a short explanation.
 - **Nearby cars**: the leader (your class's in a multi-class race), then the car ahead and the car behind you on the track (3 of
   each with **Nearby cars: only the leader and the cars next to you** off), with the gap to each; orange a lap or more ahead (let them by), blue a lap or more behind.
   **Three-letter names in Nearby cars** names them by codes such as SUN, as the Standings' option does.
+- **Session points** (off at first): in a session of several events, where you stand in its points if this
+  event ended now, by the host's own points table: the leader, the drivers just above and below you, the points between you.
 - **Track map**: the track learnt from where the cars drive, with you and the cars near you.
 - **Radar**: cars close to you, seen from above: red beside you, yellow closing in.
 - **Blue flag**: a faster car about to lap you.

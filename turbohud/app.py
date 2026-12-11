@@ -303,15 +303,17 @@ def with_layout(settings, places, screen, sections, measure=None, ink=None):
 
 
 def in_fuels_place(places):
-    """{name: place} for each section off at first (hud.OFF_AT_FIRST: Vehicle status) that `places`
-    {name: place} has none for, at the Fuel section's place with its text size: where the sections
-    it stands for usually are, for when it is turned on. Nothing without a Fuel place."""
-    from turbohud.core.hud import OFF_AT_FIRST
+    """{name: place} for each section off at first (hud.OFF_AT_FIRST: Vehicle status, Session points) that `places`
+    {name: place} has none for, at the Fuel section's place with its text size (or the one hud.OFF_AT_FIRST_AT names:
+    Session points at Nearby cars'), for when it is turned on. Nothing where that place is missing."""
+    from turbohud.core.hud import OFF_AT_FIRST, OFF_AT_FIRST_AT
 
-    fuel = places.get('fuel')
-    if fuel is None:
-        return {}
-    return {name: fuel for name in OFF_AT_FIRST if name not in places}
+    found = {}
+    for name in OFF_AT_FIRST:
+        where = places.get(OFF_AT_FIRST_AT.get(name, 'fuel'))
+        if name not in places and where is not None:
+            found[name] = where
+    return found
 
 
 def start_layout(settings, screen, layout, measure, ink, folder, shipped=None):
@@ -1154,6 +1156,8 @@ def run(args, folder):
             speed = windows.get('speed')
             LapReader.read_gear = settings.gear and speed is not None and speed.wanted
             LapReader.read_steering = settings.steering and speed is not None and speed.wanted
+            points = windows.get('points')  # the session's standings cost reads only while shown
+            LapReader.read_session = points is not None and points.wanted
             snapshot = live.snapshot()
             began = race_starts.started(snapshot, time.monotonic())
             if began:

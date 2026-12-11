@@ -16,7 +16,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
     over TSU's Fullscreen without Exclusive (2026-11-16).
 - **Sections**: lap and time left, running lap, delta and delta bar, last and best lap with sector
   bars, fuel, fuel to finish, tires, health, vehicle status (those four in one box), slipstream, speed with
-  pedals, Nearby cars, Standings, blue and yellow flags, penalties, the race leader banner, the battle
+  pedals, Nearby cars, Session points (off at first), Standings, blue and yellow flags, penalties, the race leader banner, the battle
   warning (while watching), the watched driver (while watching), the fastest lap banner, radar, track map, clock (a compass is built, hidden for now: backlog
   item 13). In the lists DNF (retired), DSQ (disqualified), both TSU's own flags, and AFK (idle a minute);
   the time left counts from lights out.
@@ -116,6 +116,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Session points** (`feature/session-points`): in a session of several events, turn on Session points in move
+  mode's Sections: the leader, the drivers around you with points so far and this event's in green, the gaps; the
+  log's `session: event N of M, ... points (...)`; the green part gone once the event is over.
 - **No map in Soccer** (`fix/soccer-map`): a Soccer event (the maps with balls): no track map, the log's
   `event type: ... TS.SoccerEventMode from its logic TS.SoccerLogic`.
 - **Gears in the middle** (`fix/gear-centre`): with Gear and revs on, shift through 1 to 6, N and R in each style:

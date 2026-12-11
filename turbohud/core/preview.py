@@ -19,6 +19,7 @@ from turbohud.core import race
 from turbohud.core.codes import DriverCodes
 from turbohud.core.flags import FLAGS
 from turbohud.core.hud import BANNER_TEXT, OVERTAKE_COLOUR, Row
+from turbohud.core.session import SessionDriver, SessionStandings
 from turbohud.core.trackmap import TrackMap, outline_from_path
 from turbohud.core.watched import WATCHING
 
@@ -446,6 +447,25 @@ def preview_sections(
             Row(WATCHING, 'title', OVERTAKE_COLOUR, centred=True),
             Row(f'P{LOCAL + 1}  {NAMES[LOCAL]}', 'title', BANNER_TEXT, centred=True),
         ]
+    if not sections.get('points'):
+        sections['points'] = preview_points(state)
     sections.setdefault('blue', 1.0)
     sections['radar'] = preview_radar(classes, radar_cone)
     return sections
+
+
+# The preview's session: the third of five events, scored 25, 18, 15, 12, 10, 8, 6, 4, 2, 1 (a top-10 table)
+# and 1 for the fastest lap. Each made-up driver has these points so far, by their place in the player list.
+PREVIEW_TABLE = (25, 18, 15, 12, 10, 8, 6, 4, 2, 1) + (0,) * 10
+PREVIEW_TOTALS = (38, 43, 30, 26, 33, 20, 18, 22, 12, 9, 8, 6, 4, 4, 2, 1, 0, 0, 0, 0)
+
+
+def preview_points(state):
+    """The Session points section's rows for the preview (race.session_rows), from a made-up session."""
+    players = [replace(player, profile=index + 1) for index, player in enumerate(state.players)]
+    drivers = tuple(
+        SessionDriver(index + 1, PREVIEW_TOTALS[index % len(PREVIEW_TOTALS)], 0)
+        for index in range(len(players))
+    )
+    session = SessionStandings(5, 2, drivers, PREVIEW_TABLE, 1)
+    return race.session_rows(session, players, race.ranked(players))

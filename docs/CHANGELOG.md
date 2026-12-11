@@ -6,6 +6,17 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-11: Session points (`feature/session-points`, backlog item 16, a player's wish): a section, off at first
+  and starting where Nearby cars is, showing where the drivers stand in a session of several events if the event
+  running ended now: the leader, the driver above you, you and the driver below, each with their points so far
+  plus this event's in green, the total and the points between them and you; spectating, the first four. Read
+  from TSU's own session (`TS.SessionStats` through the race controller's `m_gameGUI.m_controller` joined, or
+  `Services.m_activeServer.m_listener` hosting) once a second and only while the section is on
+  (`LapReader.read_session`); the event's points come from the host's own table of that event
+  (`m_currentEventSettings.race.points`), the fastest lap's only to a driver who scores, and none once TSU has
+  added the event to the totals (`SessionStandings.counted`). The sums in `core/session.py`. Checked: tests (the
+  sums, ties, tables, absent and new drivers, the rows, the reader in a fake game, the preview); not yet seen in a
+  real cup.
 - 2026-12-11: No track map in Soccer events (`fix/soccer-map`, reported by the user in an online Soccer event: the
   map drew). TSU's `TS.SoccerLogic` has no `m_eventSettings`, so the event's mode was not read and the event counted
   as on a track; the mode is now taken from the logic's class (`race.logic_mode`: `TS.SoccerLogic` ->

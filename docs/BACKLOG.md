@@ -164,20 +164,11 @@ Each one's details are in its changelog entry.
   Planned: the replay search's waits and the opened-recording check in the "not known" state too, the wait capped
   at about 20 s (else: only the cap; or a search-now shortcut).
 
-## 16. Session points standings (a player's wish, 2026-12-11)
-- **Where a driver stands in the session's points, live**: in a TSU session of several events (the Sunday cup), a
-  section laid out like Nearby cars (the leader, the drivers just above and below you in points, you), each with
-  their points and the gap to you, as if the event ended now (points so far plus what each place would earn);
-  Broadcast first. TSU keeps it all (its metadata, 2026-12-11): `TS.SessionStats` (`m_totalEventCount`,
-  `m_finishedEventsCount`, `m_playerStats`), `TS.PlayerSessionStats` (`m_totalPoints`, `m_rank`, `m_previousRank`,
-  points per event) and the points table `TS.EventPoints` (`position1` to `position20`, `pointsForFastestLap`).
-- Probed 2026-12-11 hosting and as a client (`experiments/README.md`): both have the session filled in, rows in
-  standings order, each row matched to a car, totals that change only at each event's end (so the live points are
-  counted from the running order). The points table is the host's own and can change from event to event (seen
-  3-2-1 and a top-10 table in turn): read the current event's table every time, never assume one. The fastest-lap
-  bonus went only to a driver who scored. Ranks of equal totals: TSU's own (its tie rule is not known).
-- Next: build the section (Broadcast first), reading TSU's totals and ranks, plus the live points by the running
-  order and the current table.
+## 16. Session points standings: to see in a real cup
+- Built (`feature/session-points`, 2026-12-11): the Session points section. Still to see in a session of several
+  events, online and hosting: the rows, the green points of the event running, and that the green part goes as
+  the event ends. The tie rule TSU uses is not known (TurboHUD keeps TSU's rank for equal points). Later perhaps a
+  full list (every driver) as an option, and Broadcast and Cockpit looks of their own.
 
 ## 17. Radar band (the user, 2026-12-11, in an online race)
 - **The Cockpit radar's yellow band comes and goes**: it showed a horizontal stripe and dropped it as the cars

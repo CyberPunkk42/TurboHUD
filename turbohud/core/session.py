@@ -1,0 +1,101 @@
+"""A session's points standings, live (backlog item 16, asked for by a player on 2026-12-11: the Sunday cup).
+
+TSU keeps a session of several events' standings (TS.SessionStats, read by race.LapReader._session_standings):
+each driver's points so far and rank, and the points table of the event running. Its totals change only once
+an event is over, all at once, so where the drivers stand "if the event ended now" is worked out here: each
+driver's points so far plus what their place in the running order earns by the current event's table.
+
+What was learnt live (experiments/README.md, 2026-12-11, hosting and joined online):
+- the table is the host's own and may change from event to event (3, 2, 1 for the top 3 in one event, a top-10
+  table in the next): always the current event's, never a table of our own;
+- the fastest-lap bonus went only to a driver who scored (a 5th place got it, a driver outside the top 3 of a
+  3-2-1 event did not);
+- equal totals: TSU's own rank breaks the tie (its rule is not known).
+"""
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class SessionDriver:
+    """One driver's row in TSU's session standings."""
+
+    profile: int  # their TS.PlayerProfile's address: the same object as their car's (PlayerState.profile)
+    total: int  # points so far (PlayerSessionStats.m_totalPoints)
+    rank: int  # TSU's rank (m_rank, from 1; 0 before the first event is scored)
+    name: str = ''  # from the profile, for a driver not in the event running
+    flag: int = 0
+
+
+@dataclass(frozen=True)
+class SessionStandings:
+    """TSU's standings of the session the event runs in."""
+
+    events: int  # events in the session (SessionStats.m_totalEventCount)
+    finished: int  # events scored so far (m_finishedEventsCount)
+    drivers: tuple  # SessionDriver, in TSU's standings order
+    table: tuple  # points for 1st, 2nd ... 20th in the current event (TS.EventPoints.position1 to 20)
+    fastest_lap: int = 0  # points for the event's fastest lap (pointsForFastestLap), to a driver who scores
+    counted: bool = False  # this event's points are already in the totals (it is over): none added live
+
+
+@dataclass(frozen=True)
+class LiveStanding:
+    """A driver in the live standings."""
+
+    name: str
+    flag: int
+    total: int  # points so far
+    earned: int  # what the current event gives them if it ended now
+    rank: int  # TSU's rank, for ties
+    local: bool = False
+
+    @property
+    def points(self):
+        return self.total + self.earned
+
+
+SHOWN_FROM = 2  # a session of at least this many events: one event alone has no standings worth a section
+
+
+def worth_showing(session):
+    """Whether `session` (SessionStandings or None) is a session of several events with drivers in it."""
+    return session is not None and session.events >= SHOWN_FROM and bool(session.drivers)
+
+
+def earned(table, place, fastest_lap=0, fastest=False):
+    """The points `place` (from 1) earns by `table`, with `fastest_lap` more for the event's fastest lap only where
+    the place scores (seen live on 2026-12-11)."""
+    points = table[place - 1] if 0 < place <= len(table) else 0
+    return points + fastest_lap if fastest and points > 0 else points
+
+
+def live_standings(session, order, fastest_name=None):
+    """[LiveStanding] by points if the event ended now: TSU's total of each driver plus what their place in `order`
+    (PlayerState, race order) earns by the event's table, the fastest lap's points to `fastest_name` where they
+    score. A driver of the session not in the race keeps their total; a car with no row in the standings (it
+    joined since) starts from 0. Ties by TSU's rank (unranked last), then by the race order (those not racing
+    after)."""
+    totals = {driver.profile: driver for driver in session.drivers}
+    unranked = len(session.drivers) + 1
+    found = []  # (sort key, LiveStanding)
+    racing = set()
+    for place, player in enumerate(order, start=1):
+        driver = totals.get(player.profile) if player.profile else None
+        if driver is not None:
+            racing.add(driver.profile)
+        fastest = fastest_name is not None and player.name == fastest_name
+        gain = 0 if session.counted else earned(session.table, place, session.fastest_lap, fastest)
+        total, rank = (driver.total, driver.rank) if driver is not None else (0, 0)
+        found.append(
+            (
+                (-(total + gain), rank or unranked, place),
+                LiveStanding(player.name, player.flag, total, gain, rank, player.local),
+            )
+        )
+    later = len(order) + 1
+    for driver in session.drivers:
+        if driver.profile not in racing:
+            standing = LiveStanding(driver.name, driver.flag, driver.total, 0, driver.rank)
+            found.append(((-driver.total, driver.rank or unranked, later), standing))
+    return [standing for _key, standing in sorted(found, key=lambda pair: pair[0])]
