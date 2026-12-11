@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-11: The Layouts page's word-button test passes on the Mac (`fix/design-button-test-on-mac`): it failed there
+  with Design 68 px wide for its 80, though the button is whole in the app (the user looked). Qt sizes a window to at
+  most 2/3 of the screen, the tests' offscreen screen is 800x600, and with the Mac's wider fallback font the Layouts
+  window needed 580 px for its 533; the test now gives the window the size it asks for first. Checked: it still fails
+  with the buttons fixed narrower than their words; every test on the Mac passes (2301).
 - 2026-12-11: On the Mac a tick box's word no longer runs under what comes next in move mode's panel
   (`fix/tint-slider-overlap`, reported by the user): the Tint % slider covered the last letter of Global, and Vehicle
   status's Shows ticks (Health, Tires, Fuel) touched the next tick box, though 6 and 10 px apart were asked for. The
