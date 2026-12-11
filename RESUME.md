@@ -115,6 +115,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **No Accessibility notice** (`fix/key-access-warning`, the Mac): with TurboHUD switched off under Privacy &
+  Security > Accessibility, watch a replay: a notice from the menu bar icon, "TurboHUD cannot press keys in TSU",
+  once; its tooltip says the same.
 - **Tick boxes on the Mac** (`fix/tint-slider-overlap`): in move mode, Sections, Nearby cars: Tint % with Global and
   the slider apart; Vehicle status: Shows' Health, Tires, Fuel and Finish with gaps between them.
 - **Delete a preset** (`fix/delete-preset-clears-all`): name preset 3, pick it under Load by itself for Race, Delete

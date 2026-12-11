@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-11: On the Mac TurboHUD says when macOS refuses its keys (`fix/key-access-warning`, asked for by the user):
+  watching a replay after an update, TSU's HUD stayed and the auto director did not turn the camera to Shift+5, and
+  only the log said why (the new build's ad-hoc signature, so the old Accessibility entry no longer counted). The
+  first press or click refused for lack of the permission now brings a notice from the menu bar icon, **TurboHUD
+  cannot press keys in TSU**, with where to allow it (once a session), and the icon's tooltip and the log keep saying
+  it (`app.KeyAccessWarning`, around the presses of Hide TSU's own HUD and of the auto director). Checked: tests; the
+  QUICK_START and User Guide notes. Not seen on screen yet.
 - 2026-12-11: The Layouts page's word-button test passes on the Mac (`fix/design-button-test-on-mac`): it failed there
   with Design 68 px wide for its 80, though the button is whole in the app (the user looked). Qt sizes a window to at
   most 2/3 of the screen, the tests' offscreen screen is 800x600, and with the Mac's wider fallback font the Layouts
