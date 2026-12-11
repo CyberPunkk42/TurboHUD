@@ -1291,6 +1291,57 @@ class CarTests(unittest.TestCase):
         self.assertAlmostEqual(car.speed, 50.0)
         self.assertIsNone(car.fuel_per_lap)  # one lap start seen so far
 
+    def test_every_cars_fuel_per_lap_from_its_whole_laps(self):
+        # The user's replay (2026-12-11): Finish made no sense after each change of camera.
+        from types import SimpleNamespace
+
+        def car(name, lap, left, passed=3):
+            checkpoints = tuple((0,) * 5 for _ in range(lap)) + ((0,) * passed,)
+            return SimpleNamespace(name=name, laps_completed=lap, fuel_left=left, checkpoints=checkpoints)
+
+        rates = race.FuelRates()
+        rates.update(
+            [car('Alpha', 2, 0.80), car('Bravo', 0, 1.0, passed=1)]
+        )  # Alpha from mid-lap, Bravo at its start
+        rates.update([car('Alpha', 3, 0.75), car('Bravo', 1, 0.94)])
+        self.assertIsNone(rates.per_lap('Alpha'))  # its first lap was half seen
+        self.assertAlmostEqual(rates.per_lap('Bravo'), 0.06)
+        rates.update([car('Alpha', 4, 0.70), car('Bravo', 2, 0.88)])
+        self.assertAlmostEqual(rates.per_lap('Alpha'), 0.05)
+        rates.update([car('Alpha', 5, 0.95), car('Bravo', 3, 0.82)])  # Alpha refilled
+        self.assertIsNone(rates.per_lap('Alpha'))
+        rates.update([car('Alpha', 6, 0.90)])
+        self.assertAlmostEqual(rates.per_lap('Alpha'), 0.05)
+        rates.update([car('Bravo', 1, 0.94)])  # a replay rewound: Bravo afresh
+        self.assertIsNone(rates.per_lap('Bravo'))
+        self.assertIsNone(rates.per_lap('Charlie'))
+        rates.update([car('Charlie', 3, None)])  # no fuel in the event
+        self.assertIsNone(rates.per_lap('Charlie'))
+
+    def test_a_lap_start_only_where_it_was_seen(self):
+        self.assertTrue(race.lap_start_seen({}, 0, 0))  # at the line
+        self.assertFalse(race.lap_start_seen({}, 3, 4))  # followed from the middle of lap 3: not its start
+        self.assertTrue(race.lap_start_seen({}, 4, 0))
+        self.assertTrue(
+            race.lap_start_seen({4: 100}, 5, 1)
+        )  # straight on from lap 4 (a read late at the line)
+        self.assertFalse(race.lap_start_seen({4: 100}, 4, 0))  # noted already
+        self.assertFalse(race.lap_start_seen({}, -1, -1))  # on the grid, no lap begun
+
+    def test_the_last_laps_only(self):
+        from types import SimpleNamespace
+
+        rates = race.FuelRates(laps=2)
+        for lap, left in enumerate((1.0, 0.9, 0.8, 0.75, 0.70)):
+            rates.update(
+                [
+                    SimpleNamespace(
+                        name='A', laps_completed=lap, fuel_left=left, checkpoints=((0,),) * (lap + 1)
+                    )
+                ]
+            )
+        self.assertAlmostEqual(rates.per_lap('A'), 0.05)  # laps 3 and 4
+
     def test_speed_is_yellow_while_lifting(self):
         def colour(throttle, brake, kmh=150):
             car = self.car(speed=kmh / 3.6, throttle=throttle, brake=brake)
