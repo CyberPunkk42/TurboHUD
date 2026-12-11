@@ -45,8 +45,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   Open folder and Close (it closed itself before, players missed where it went; nothing starts by itself after an
   install, as starting TurboHUD and TSU at once felt forced); on Windows a note explains
   the "Windows protected your PC" warning (not signed). Installing seen working by the user on Windows and the Mac (2026-12-10).
-- **Latest (2026-12-07)**: battle shots end at 45 s, once the gap is over 0.6 s for 5 s or a pass has held 5 s; cars
-  0.1 s apart take the camera; Shift+5 held on the Mac. Build 2026.12.07.6, not yet seen in TSU.
+- **Latest (2026-12-11)**: battle shots end once a driver is 0.5 s or more away for 5 s, after 30 s with no swap of
+  places, or once a pass has held 5 s (45 s at most and 0.6 s until 2026-12-11); cars 0.1 s apart take the camera;
+  Shift+5 held on the Mac. The new limits not yet seen in TSU.
 - **Latest (2026-12-07)**: the auto director on the Mac too (Quartz keys and click, the Accessibility permission),
   and Down/Up as its only keys everywhere (no Right tried first). Seen working by the user (2026-12-10).
 - **Latest (2026-12-07)**: overtake arrows in the Standings (option, on by default): a driver whose place changes has
