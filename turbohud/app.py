@@ -137,7 +137,8 @@ START_TSU_LABEL = 'Start TSU with TurboHUD'  # the option, in the settings windo
 START_MESSAGE_LABEL = 'Say when TurboHUD starts'  # the option, in the settings window's Race tab
 HIDE_BEHIND_LABEL = 'Hide the HUD when TSU is not in front'  # the option, in the settings window's Race tab
 TYRE_WEAR_LABEL = 'Tire wear on the compound rings'
-STANDINGS_ARROWS_LABEL = 'Overtake arrows in the Standings'  # the option, in the settings window
+# The option, in the settings window; Nearby cars too since 2026-12-12 (asked for by the user).
+STANDINGS_ARROWS_LABEL = 'Overtake arrows in the Standings and Nearby cars'
 DRIVER_CODES_LABEL = 'Three-letter names in the Standings (F1 style)'  # the option, in the settings window
 AUTO_DIRECTOR_LABEL = 'Auto director: the camera follows the battles'  # the option, in the Race tab
 HIDE_TSU_HUD_LABEL = "Hide TSU's own HUD"  # the option, in the settings window's Race tab
@@ -1960,7 +1961,8 @@ def run(args, folder):
                     settings.standings_arrows,
                     (
                         "When a driver's place changes, their position number turns over to a green arrow up or"
-                        ' a red arrow down for 3 seconds, then back to the new number'
+                        ' a red arrow down for 3 seconds, then back to the new number, in the Standings and'
+                        ' Nearby cars'
                     ),
                 )
             )
@@ -2397,7 +2399,7 @@ def run(args, folder):
         log.info('tire wear on the compound rings %s', 'on' if shown else 'off')
 
     def set_standings_arrows(on):
-        """The option Overtake arrows in the Standings, from the settings window."""
+        """The option Overtake arrows in the Standings and Nearby cars, from the settings window."""
         nonlocal settings
         settings = replace(settings, standings_arrows=on)
         show_option('standings_arrows', on)

@@ -3360,6 +3360,7 @@ def race_sections(
             retired=retired,
             short=nearby_short,
             codes=_codes(state.players, nearby_codes),
+            arrows=position_arrows.current(now) if position_arrows is not None else None,
         )
         points = session_rows(state.session, state.players, order, _codes(state.players, nearby_codes))
         if points:
@@ -3474,6 +3475,7 @@ def _watching_sections(
             retired=retired,
             short=nearby_short,
             codes=_codes(state.players, nearby_codes),
+            arrows=position_arrows.current(now) if position_arrows is not None else None,
         )
         points = session_rows(state.session, state.players, order, _codes(state.players, nearby_codes))
         if points:
@@ -4572,6 +4574,7 @@ def players_rows(
     retired=frozenset(),
     short=False,
     codes=None,
+    arrows=None,
 ):
     """The player list. Racing (asked for by the user on 2026-11-12): the race's leader on top (in a multi-class
     race the leader of the local car's class, class_leader: asked for by the user on 2026-12-09), with the race gap (empty where the leader is the local car or is shown below), then the
@@ -4582,11 +4585,13 @@ def players_rows(
     spectator has no car, so the list is the race order with the gaps to the leader. A car in
     `retired` (Retirements) has DNF in its gap's place. `short` (asked for by players on
     2026-11-15): only the leader, the car ahead, the local car and the car behind (4 rows). `codes` {name: code}:
-    each driver by their three-letter code (core.codes; asked for by the user on 2026-12-10), as in the Standings."""
+    each driver by their three-letter code (core.codes; asked for by the user on 2026-12-10), as in the Standings.
+    `arrows` {name: (UP or DOWN, began)}: the Standings' overtake arrows (core.arrows), on the same drivers here
+    (asked for by the user on 2026-12-12)."""
     order = list(ranked(players) if order is None else order)
     if watching or not any(p.local for p in players):
         most = NEARBY_SHORT_ROWS if short else MAX_PLAYER_ROWS
-        return _standings_rows(players, order, clock, gates, retired, most, codes)
+        return _standings_rows(players, order, clock, gates, retired, most, codes, arrows)
     me = next(p for p in players if p.local)
     positions = {id(p): i for i, p in enumerate(order, start=1)}
     classes = car_classes(order, class_tags)
@@ -4629,6 +4634,7 @@ def players_rows(
                 middle_color=SHORTCUT_COLOR if player.name in retired else gap_color,
                 **tag,
                 **_tyre_column(player, compounds, wet),
+                **_arrow(arrows, player.name),
             )
         )
     return rows
@@ -4713,7 +4719,15 @@ def _coded(name, codes):
     return codes.get(name) or (name or '?')[:3].upper()
 
 
-def _standings_rows(players, order, clock, gates, retired=frozenset(), max_rows=MAX_PLAYER_ROWS, codes=None):
+def _arrow(arrows, name):
+    """A row's overtake arrow fields (Row.arrow, arrow_since) for the driver `name` from `arrows`; {} for none."""
+    found = (arrows or {}).get(name)
+    return {'arrow': found[0], 'arrow_since': found[1]} if found else {}
+
+
+def _standings_rows(
+    players, order, clock, gates, retired=frozenset(), max_rows=MAX_PLAYER_ROWS, codes=None, arrows=None
+):
     """The player list in race order (the leader and those around the local player), with
     the gaps to the leader: for a spectator."""
     me = order[0] if order else None
@@ -4732,6 +4746,7 @@ def _standings_rows(players, order, clock, gates, retired=frozenset(), max_rows=
                 flag=row_flag(player.flag, player.finished),
                 right=out_text(retired, player.name) or gap_text(found),
                 right_color=SHORTCUT_COLOR if player.name in retired else 'text',
+                **_arrow(arrows, player.name),
             )
         )
     return rows

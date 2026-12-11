@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: Overtake arrows in Nearby cars (`feature/nearby-arrows`, asked for by the user): a driver whose place
+  changes has the Standings' green or red arrow turning in Nearby cars too, the same arrows
+  (`PositionArrows.current`, `players_rows(arrows=)`), spectating too; the option is now **Overtake arrows in the
+  Standings and Nearby cars**. Checked: tests (the rows with arrows, racing and spectating; the arrows still turning);
+  not yet seen in a race.
 - 2026-12-12: Section borders optional (`feature/border-option`, asked for by a player through the user: some
   borders look ugly): **Section borders** on the Look page (`Settings.borders`, on) and each section's own **Border**
   on its card (Global, On, Off; `SectionPlace.border`, kept in the settings, presets and layout files). Off, the

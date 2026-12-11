@@ -76,3 +76,8 @@ class PositionArrows:
             if name in places and now - arrow[1] < ARROW_SECONDS
         }
         return dict(self.arrows)
+
+    def current(self, now):
+        """{name: (UP or DOWN, began)} of the arrows still turning at monotonic time `now`, as the last update left
+        them: for Nearby cars (asked for by the user on 2026-12-12), the same arrows as the Standings'."""
+        return {name: arrow for name, arrow in self.arrows.items() if now - arrow[1] < ARROW_SECONDS}
