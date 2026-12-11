@@ -247,7 +247,9 @@ impl Search {
         self.next_found_many(read_many, sleep).map(|(address, _value)| address)
     }
 
-    /// The next hit and the value found there, or None once all the regions are read.
+    /// The next hit and the value found there, or None once all the regions are read
+    /// (the tests; the service uses next_found_within).
+    #[cfg(test)]
     pub fn next_found_many(
         &mut self,
         read_many: &dyn Fn(&[(u64, usize)]) -> Vec<io::Result<Vec<u8>>>,
