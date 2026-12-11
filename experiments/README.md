@@ -870,3 +870,26 @@ Asked for by the user: the car sections' bars in the colours of TSU's own HUD. N
   ends `#367677` and `#427b7a`), Fuel `#807927` (olive yellow). The headers are see-through over the track, so
   these are the colours as seen over a brown and green track, darker than the headers' own. The `%` signs are
   a beige `#aca25b` in all three. TurboHUD's `hud.LEGACY_BARS` uses the three header colours.
+
+## Session points, for live cup standings (`tsu_session_points_probe.py`, 2026-12-11, Windows and Linux)
+
+A player asked for the standings of a session of several events (the Sunday cup), live. TSU's metadata (read
+offline from `global-metadata.dat`, its type and field names) names the places:
+- `TS.SessionController.m_sessionStats` is a `TS.SessionStats`: `m_totalEventCount`, `m_finishedEventsCount`,
+  `m_rememberedEventsCount`, `m_maxPlayerCount`, `m_playerStats`, `m_teamStats`.
+- Each `TS.PlayerSessionStats`: `m_player`, `m_statsPlayer`, `m_eventStats`, `m_totalPoints`, `m_rank`,
+  `m_previousRank`, `m_lastPointsForgot` (points dropped, a "worst results forgotten" rule?).
+- Each event's `TS.PlayerEventStats`: `m_rank`, `m_lapRank`, `m_individualPoints`, `m_team`, `m_teamPoints`.
+- The points table `TS.EventPoints` (`RaceSettings.points`): `eventScoring`, `position1` to `position20`,
+  `pointsForFastestLap`; `TS.HostSessionController` has `m_eventIndex`, `m_pointsForAbortedEvent` and
+  `m_loadedSessionStats`, and TSU's session screen a button to load session stats (`standings.json`).
+
+The probe finds those objects by their class (a search of the game's memory, as for replays) and prints their
+numbers and class names, never a name. Run it in a session of 3 or more events, once during an event and once
+between them, and with `--watch` (a line every 2 s) across a finish:
+
+    .buildtools\venv\Scripts\python.exe -B experiments\tsu_session_points_probe.py > points.txt
+    .buildtools\venv\Scripts\python.exe -B experiments\tsu_session_points_probe.py --watch > watch.txt
+
+To learn: whether a client online has the session stats filled in (or only the host), when `m_totalPoints`
+changes (each finish, or the event's end), what `m_eventStats` holds, and the points table's values. Not run yet.

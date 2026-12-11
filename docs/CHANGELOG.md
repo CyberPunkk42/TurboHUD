@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-11: A probe for live session (cup) standings (`feature/session-points-probe`, a player's wish): TSU's
+  metadata, read offline, names where a session of several events keeps its points (`TS.SessionStats`,
+  `TS.PlayerSessionStats.m_totalPoints`, the points table `TS.EventPoints`); `experiments/tsu_session_points_probe.py`
+  finds them in the running game and prints their numbers (never a name), `--watch` a line every 2 s. Backlog item 16
+  (the section, laid out like Nearby cars) and, under Nice to have, standings typed in over several weeks. Checked:
+  tests on a made-up memory (no strings printed, lists and arrays followed, only objects of the class counted); with
+  no TSU running it says so. Not run in TSU yet.
 - 2026-12-11: **Load design…** on the Layouts page's Design row (`feature/import-into-design`, asked for by the user):
   while designing, a layout file into the frame, a design saved before, to go on with it; fitted to the size designed
   for where made for another, else as it is (`presets.fitted_to`), one step for Undo, the frame's label and the
