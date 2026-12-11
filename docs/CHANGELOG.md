@@ -6,6 +6,16 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-11: On the Mac TurboHUD gives back the memory of the windows it hides (`fix/hidden-window-surfaces`, asked
+  for by the user after a replay with about 760 MB in use). macOS keeps a hidden window's drawing surfaces (about
+  44 MB for each full-screen surface on a Retina screen, three to a window): of 393 MB of surfaces in that replay,
+  the HUD canvas needs 126 MB; the rest was windows shown once and hidden since. Now, where the Native says
+  `frees_hidden` (the Mac), the section windows the canvas stands in for, move mode's grid and the director's black
+  cover give back their native window as they hide (`window.free_hidden`), and Qt makes it anew when they show.
+  Measured from the source in the user's replay: after move mode and back, 145 MB in 28 surfaces instead of 226 MB
+  in 73, 385 MB in all instead of 455; the HUD drawn as before. The panel and the place labels are left (about
+  19 MB). Checked: tests (fail without the fix), all tests, a 6 s start. The cover is not yet measured in a replay
+  (it needs a camera move past several cars).
 - 2026-12-11: Fuel to finish makes sense again after the camera turns to another car (`fix/fuel-finish-on-camera-change`,
   reported by the user in a replay). A car followed from the middle of a lap had its fuel then taken as the lap's
   start, so at the line half a lap counted as a whole one: fuel per lap far too low, Finish far too high

@@ -256,6 +256,7 @@ class Native:
     name = 'macOS'
     hides_windows = True  # a hidden section leaves the screen; showing it again stays in place
     one_window = True  # locked, every section drawn in one window per screen (HudCanvas)
+    frees_hidden = True  # a hidden window gives back its drawing surfaces (overlay.window.free_hidden)
     # File and message windows open on TurboHUD's level, above its windows (turbohud.overlay.dialogs):
     # the system's own opened behind them (reported by the user on 2026-11-15).
     dialogs_on_top = True
