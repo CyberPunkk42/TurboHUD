@@ -235,6 +235,10 @@ class LayoutsWindowTests(unittest.TestCase):
 
         window = self.window(saved=(1,))
         window.show()
+        # At the size it asks for: Qt sizes a window to at most 2/3 of the screen, and the tests' offscreen screen is
+        # 800x600, so on the Mac, whose fallback font is wider, the window was 533 px for 580 and squeezed Design
+        # (in the app the Layouts page is inside the wider panel, where it was never cut; 2026-12-11).
+        window.resize(window.sizeHint())
         words = ('Save', 'Load', 'Delete', 'Off', 'Load screen default', 'Export…', 'Import…', 'Design')
         buttons = [b for b in window.findChildren(QPushButton) if b.text() in words]
         self.assertEqual({b.text() for b in buttons}, set(words))
