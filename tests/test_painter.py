@@ -1,4 +1,5 @@
 import importlib.util
+import itertools
 import os
 import sys
 import unittest
@@ -1456,6 +1457,32 @@ class MovePanelPresetTests(unittest.TestCase):
         self.assertEqual(got[-1], ('players', 65))
         panel.set_tint_strength('players', None)
         self.assertTrue(strength.follows.isChecked())
+
+    def test_a_tick_box_s_word_never_under_what_comes_next(self):
+        # Reported by the user on 2026-12-11 (the Mac): the Tint % slider over Global's last letter, and Vehicle
+        # status's Health, Tires and Fuel touching the next tick box; the Mac's style laid them out by a smaller
+        # rectangle than their own.
+        from PySide6.QtCore import Qt
+        from PySide6.QtWidgets import QApplication
+
+        panel = self.panel()
+        panel.show_page('sections')
+        panel.show_section('carstatus')
+        panel.show()
+        QApplication.processEvents()
+        strength = panel.tint_strengths['carstatus']
+        rows = [
+            [strength.follows, strength.slider, strength.box],
+            [panel.status_parts[part] for part in ('health', 'tires', 'fuel', 'fuelfinish')],
+        ]
+        for row in rows:
+            for (
+                widget
+            ) in row:  # the fix: the tests' style (offscreen) has no such rectangle to show the overlap
+                self.assertTrue(widget.testAttribute(Qt.WA_LayoutUsesWidgetRect), widget)
+            for left, right in itertools.pairwise(row):
+                with self.subTest(left=left.text() if hasattr(left, 'text') else left):
+                    self.assertGreaterEqual(right.geometry().left(), left.geometry().right() + 4)
 
     def test_the_tint_and_size_boxes_are_as_wide_as_their_widest_text_needs(self):
         # Asked for by the user on 2026-12-09: narrower, but "100 %" (Size px: "global") whole, not under the arrows.
