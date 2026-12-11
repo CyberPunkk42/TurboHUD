@@ -154,7 +154,8 @@ Hover over a section's name in the move-mode panel for a short explanation.
   beats the race's fastest lap so far (not the first laps).
 - **Battle**: only while watching a replay or spectating, a banner "Battle for P3 / Possible
   Overtake / name vs name" when a car closes in on the one ahead or sits right behind it, or
-  "Group around name" for three cars or more within a second of each other; not in the opening lap.
+  "Group around name" for three cars or more within a second of each other; not in the opening lap. In a race of
+  several classes "Battle for P1 in GT3" and "Battle for P9 overall" in turn.
 - **Watched driver**: in a replay and spectating, a banner "Watching / P3 name" each time the camera turns
   to another driver (after a second on them, or at once with **Show the watched driver at once** in
   the Watched driver's card); it stays while the camera follows them (**Keep the watched driver shown**, on

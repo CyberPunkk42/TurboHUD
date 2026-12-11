@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-11: In a race of several classes the Battle banner says the place in the class (`fix/battle-class-place`,
+  reported by the user): a battle for the lead of the second class said "Battle for P9", its place overall. Where
+  both cars (or the whole group) are in one class, the title says "Battle for P1 in GT3" for 4 s, then "Battle for P9
+  overall" for 2 s, in turn from the banner's start ("in class" for drivers whose tag names no class); cars of two
+  classes keep the place overall, and a race of one class is as before (`battle.class_title`,
+  `race.battle_class_place`). The title swaps at once: fading only the title would need the drawing reworked (text
+  is drawn as outlined images, and Cockpit and Broadcast Pro join the title and the names in one line). Checked:
+  tests. Not seen in a race.
 - 2026-12-11: On the Mac, **Accessibility settings** on the Race page (`feature/open-accessibility-settings`, asked for
   by the user): under Hide TSU's own HUD and the auto director, it opens System Settings at Privacy & Security >
   Accessibility (`x-apple.systempreferences:` link) and shows TurboHUD.app in Finder (`open -R`), to drag into the
