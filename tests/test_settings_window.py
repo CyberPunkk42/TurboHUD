@@ -234,6 +234,44 @@ class SettingsWindowTests(unittest.TestCase):
         window.options['quit_with_tsu'].click()
         self.assertEqual(got, [('quit_with_tsu', True)])
 
+    # Asked for by the user on 2026-12-11: on the Mac, a way to the Accessibility permission the keys need.
+    def test_the_mac_has_accessibility_settings_under_the_options_that_press_keys(self):
+        from turbohud.overlay.settings_window import KEY_ACCESS_BUTTON, SettingsWindow
+        from turbohud.overlay.window import window_flags
+
+        class MacNative(FakeNative):
+            def __init__(self, given):
+                self.given = given
+
+            def key_access(self):
+                return self.given
+
+            def show_key_access(self):
+                pass
+
+        options = (('hide_tsu_hud', "Hide TSU's own HUD", True, 'tip'),)
+        window = SettingsWindow(MacNative(False), window_flags(), Theme(), options=options)
+        self.assertEqual(window.key_access_button.text(), KEY_ACCESS_BUTTON)
+        self.assertEqual(window.key_access_state.text(), 'Keys for TSU: not allowed yet')
+        tabs = [window.tabs.tabText(index) for index in range(window.tabs.count())]
+        race = window.tabs.widget(tabs.index('Race'))
+        self.assertTrue(race.isAncestorOf(window.key_access_button))
+        asked = []
+        window.key_access_requested.connect(lambda: asked.append(1))
+        window.key_access_button.click()
+        self.assertEqual(asked, [1])
+        given = SettingsWindow(MacNative(True), window_flags(), Theme(), options=options)
+        self.assertEqual(given.key_access_state.text(), 'Keys for TSU: allowed')
+        # Not without an option that presses keys, nor on a system that cannot open the settings.
+        quit_only = (('quit_with_tsu', 'Quit TurboHUD when TSU quits', False, 'tip'),)
+        self.assertFalse(
+            hasattr(
+                SettingsWindow(MacNative(False), window_flags(), Theme(), options=quit_only),
+                'key_access_button',
+            )
+        )
+        self.assertFalse(hasattr(self.window(options=options), 'key_access_button'))
+
     # Asked for by the user on 2026-12-06: the HUD hidden after Alt+Tab, first of TurboHUD's own options.
     def test_hide_behind_is_first_under_turbohud_in_the_race_tab(self):
         options = (

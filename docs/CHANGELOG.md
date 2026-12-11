@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-11: On the Mac, **Accessibility settings** on the Race page (`feature/open-accessibility-settings`, asked for
+  by the user): under Hide TSU's own HUD and the auto director, it opens System Settings at Privacy & Security >
+  Accessibility (`x-apple.systempreferences:` link) and shows TurboHUD.app in Finder (`open -R`), to drag into the
+  list; beside it, whether the keys are allowed as TurboHUD started. A click on the notice of the missing
+  permission opens the same. It only opens them: no `tccutil` (that would change macOS's privacy records). Checked:
+  tests (the button where it belongs, the commands for the built app and from the source, a failed `open` only
+  logged). Not tried by hand; whether macOS passes the notice's click on to Qt is not seen.
 - 2026-12-11: Clicking a section's Show switch on move mode's Sections page also picks that section, its name lit and
   its options beside the list, as clicking its name does (`fix/show-switch-selects-section`, asked for by the user).
   Only a click: All, None and the app setting a switch leave the section picked as it was. User Guide's Show line.

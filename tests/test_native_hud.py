@@ -214,8 +214,51 @@ class KeyAccessWarningTest(unittest.TestCase):
             self.assertIn(f"key_access.wrap(getattr(native, '{name}', None))", source)
         self.assertIn('live.warning() or key_note or shortcut_note', source)
 
+    def test_the_button_and_a_click_on_the_notice_open_accessibility(self):
+        source = Path(self.app.__file__).read_text(encoding='utf-8')
+        self.assertIn('settings_window.key_access_requested.connect(show_key_access)', source)
+        self.assertIn("show_key_access() if message_shown[0] == 'key access'", source)
+        self.assertIn("message_shown[0] = 'key access'", source)
+
     def test_the_note_names_where_to_allow_it(self):
         self.assertIn('Privacy & Security > Accessibility', self.app.KEY_ACCESS_NOTE)
+
+
+@unittest.skipUnless(sys.platform == 'darwin', 'the Mac')
+class AccessibilitySettingsTest(unittest.TestCase):
+    """The Mac's Accessibility settings: System Settings at Accessibility and TurboHUD in Finder (asked for by the
+    user on 2026-12-11), only opened."""
+
+    def test_the_built_app_opens_the_pane_and_shows_itself_in_finder(self):
+        from turbohud.overlay.macos import ACCESSIBILITY_PANE, app_bundle, key_access_commands
+
+        executable = '/Applications/TurboHUD.app/Contents/MacOS/TurboHUD'
+        self.assertEqual(app_bundle(executable), '/Applications/TurboHUD.app')
+        self.assertEqual(
+            key_access_commands(executable),
+            [['open', ACCESSIBILITY_PANE], ['open', '-R', '/Applications/TurboHUD.app']],
+        )
+        self.assertIn('Privacy_Accessibility', ACCESSIBILITY_PANE)
+
+    def test_from_the_source_only_the_pane(self):
+        from turbohud.overlay.macos import app_bundle, key_access_commands
+
+        python = '/Users/<user>/TurboHUD/.buildtools/venv/bin/python'
+        self.assertIsNone(app_bundle(python))
+        self.assertEqual(len(key_access_commands(python)), 1)
+        self.assertIsNone(app_bundle('/Applications/Other.app/Contents/Resources/x'))
+
+    def test_show_key_access_runs_them_and_a_failure_is_only_logged(self):
+        from turbohud.overlay.macos import Native
+
+        ran = []
+
+        def run(command):
+            ran.append(command)
+            raise OSError('no open')
+
+        Native.show_key_access(None, '/Applications/TurboHUD.app/Contents/MacOS/TurboHUD', run)
+        self.assertEqual(len(ran), 2)
 
 
 if __name__ == '__main__':

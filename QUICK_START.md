@@ -97,7 +97,7 @@ on global (one of the free fonts TurboHUD comes with, such as Bebas Neue or Orbi
 the sections (how strong on the **Tint strength** slider, or for one section with its **Tint %** slider), which standings columns show, the radar (cockpit cameras or every camera, its
 slipstream cones, how soon it shows), the yellow and blue flags, how often the race is read,
 **Hide the HUD when TSU is not in front** (after Alt+Tab; on by default, but off on the Mac),
-**Hide TSU's own HUD** (Windows and the Mac, where macOS asks you to allow TurboHUD under Accessibility, and a notice from the menu bar icon says when it is missing: TurboHUD presses Space once a race; Space brings it back; on by default),
+**Hide TSU's own HUD** (Windows and the Mac, where macOS asks you to allow TurboHUD under Accessibility, a notice from the menu bar icon says when it is missing, and **Accessibility settings** on the Race page opens the place: TurboHUD presses Space once a race; Space brings it back; on by default),
 **Auto director: the camera follows the battles** (Windows and the Mac, where macOS asks you to allow TurboHUD under Accessibility; while spectating or in a replay: TurboHUD turns TSU's camera to the
 highest-placed battle and stays with it until the gap opens, a pass sticks or 45 s, and goes at once to cars 0.1 s apart, else through the field from the top class down;
 at the finish a battle or the leader from 30 s out, the leader from 7 s, then a battle or the cars about to finish;

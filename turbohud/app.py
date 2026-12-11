@@ -649,6 +649,7 @@ KEY_ACCESS_NOTE = (
     ' TurboHUD in System Settings > Privacy & Security > Accessibility, then start TurboHUD again (after an'
     ' update, remove TurboHUD there with – and add it again).'
 )
+KEY_ACCESS_CLICK = ' Click here to open it.'  # after KEY_ACCESS_NOTE in the notice
 
 
 class KeyAccessWarning:
@@ -1039,13 +1040,22 @@ def run(args, folder):
 
     session_presets = SessionPresets()  # the preset each kind of event loads this session
     key_note = None  # the tooltip's warning once macOS refused TurboHUD's keys (KeyAccessWarning)
+    message_shown = [None]  # the tray's last notice: 'key access' or None (start_message)
 
     def warn_key_access():
         nonlocal key_note
         key_note = KEY_ACCESS_NOTE
         log.warning('%s: %s', KEY_ACCESS_TITLE, KEY_ACCESS_NOTE)
         if tray.isVisible() and tray.supportsMessages():
-            tray.showMessage(KEY_ACCESS_TITLE, KEY_ACCESS_NOTE, icon, 15000)
+            tray.showMessage(KEY_ACCESS_TITLE, KEY_ACCESS_NOTE + KEY_ACCESS_CLICK, icon, 15000)
+            message_shown[0] = 'key access'  # a click on it opens Accessibility (show_key_access)
+
+    def show_key_access():
+        """The Mac: System Settings at Accessibility and TurboHUD in Finder (Native.show_key_access), from the Race
+        page's button or a click on the notice."""
+        opener = getattr(native, 'show_key_access', None)
+        if opener is not None:
+            opener()
 
     key_access = KeyAccessWarning(getattr(native, 'key_access', None), warn_key_access)
     # Presses Space once an event to hide TSU's own HUD (core.native_hud); only where the system can.
@@ -2918,6 +2928,7 @@ def run(args, folder):
             )
             settings_window.resize_requested.connect(resize_all)
             settings_window.about_requested.connect(lambda: show_about(panel))
+            settings_window.key_access_requested.connect(show_key_access)
             settings_window.font_chosen.connect(set_font_family)
             settings_window.style_chosen.connect(set_hud_style)
             settings_window.fonts_folder_requested.connect(open_fonts_folder)
@@ -4036,6 +4047,8 @@ def run(args, folder):
         lock_key = (lock_keys[0] if lock_keys else LOCK_KEY) if shortcuts else None
         tray_name = 'menu bar' if sys.platform == 'darwin' else 'tray'
         tray.showMessage('TurboHUD is running', start_message(lock_key, tray_name), icon, 6000)
+    # A click on the notice of the missing Accessibility permission opens it (asked for by the user on 2026-12-11).
+    tray.messageClicked.connect(lambda: show_key_access() if message_shown[0] == 'key access' else None)
 
     def on_command(command):
         """A command from the command line (turbohud.control): 'ok' or an error text."""
