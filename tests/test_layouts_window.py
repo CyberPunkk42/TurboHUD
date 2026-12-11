@@ -201,6 +201,23 @@ class LayoutsWindowTests(unittest.TestCase):
         self.assertTrue(window.auto_buttons['race'][2].isChecked())
         self.assertEqual(len(got), 2)
 
+    def test_names_and_choices_shown_afresh_say_nothing_back(self):
+        # Delete and Undo (2026-12-11): the name boxes and Load by itself as the settings have them now.
+        window = self.window(names={2: 'Race'}, auto={'race': 2, 'recording': 2, 'special': 4})
+        got = []
+        window.auto_preset_changed.connect(lambda mode, number: got.append((mode, number)))
+        window.set_preset_names({})
+        window.set_auto_presets({'special': 4})
+        self.assertEqual(window.name_boxes[2].text(), '')
+        self.assertTrue(window.auto_buttons['race'][0].isChecked())  # Off
+        self.assertTrue(window.auto_buttons['recording'][0].isChecked())
+        self.assertTrue(window.auto_buttons['special'][4].isChecked())  # not the deleted one's: kept
+        window.set_preset_names({2: 'Race'})  # Undo
+        window.set_auto_presets({'race': 2, 'recording': 2, 'special': 4})
+        self.assertEqual(window.name_boxes[2].text(), 'Race')
+        self.assertTrue(window.auto_buttons['race'][2].isChecked())
+        self.assertEqual(got, [])
+
     def test_spectating_has_its_own_row_after_recording(self):
         window = self.window(auto={'recording': 1, 'spectating': 5})
         self.assertEqual(list(window.auto_buttons)[:2], ['recording', 'spectating'])
@@ -314,6 +331,28 @@ class DesignEndTests(unittest.TestCase):
         )
         returned = next(node for node in ast.walk(found) if isinstance(node, ast.Return))
         return len(returned.value.elts)
+
+    def test_undo_and_redo_take_every_part_of_a_layout_state(self):
+        # Their unpacking and layout_state must agree, else Undo fails (the state grew to ten parts on 2026-12-11:
+        # the preset colours, names and Load by itself choices, so that Undo brings a deleted preset back whole).
+        import ast
+
+        tree = ast.parse(
+            (Path(__file__).resolve().parents[1] / 'turbohud' / 'app.py').read_text(encoding='utf-8')
+        )
+        size = self.state_size()
+        self.assertEqual(size, 10)
+        for name, taken in (('undo', 'previous'), ('redo', 'state')):
+            function = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == name)
+            unpacked = next(
+                n
+                for n in ast.walk(function)
+                if isinstance(n, ast.Assign)
+                and isinstance(n.targets[0], ast.Tuple)
+                and isinstance(n.value, ast.Name)
+                and n.value.id == taken
+            )
+            self.assertEqual(len(unpacked.targets[0].elts), size, name)
 
     def test_the_own_layout_comes_back_from_a_whole_layout_state(self):
         from turbohud import app

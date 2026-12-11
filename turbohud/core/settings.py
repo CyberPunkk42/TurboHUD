@@ -462,6 +462,26 @@ def preset_shown(current, names):
     return f'{text} (changed)' if changed else text
 
 
+def without_preset(settings, number):
+    """The settings with preset `number` deleted, all of it (asked for by the user on 2026-12-11): its layout, font,
+    HUD style and colours, its name, and every Load by itself choice of it, set to off. Kept before, the name
+    stayed in its box and the choice stayed on, loading nothing, until a layout saved there later loaded by itself
+    under the old name."""
+
+    def other(kept):
+        return {key: value for key, value in kept.items() if key != number}
+
+    return replace(
+        settings,
+        presets=other(settings.presets),
+        preset_fonts=other(settings.preset_fonts),
+        preset_styles=other(settings.preset_styles),
+        preset_colours=other(settings.preset_colours),
+        preset_names=other(settings.preset_names),
+        auto_presets={mode: chosen for mode, chosen in settings.auto_presets.items() if chosen != number},
+    )
+
+
 START_MODE = 'race'  # the kind of event whose preset is also the layout TurboHUD starts with
 
 

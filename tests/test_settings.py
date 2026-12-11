@@ -440,6 +440,27 @@ class PresetTests(unittest.TestCase):
         path.write_text(json.dumps({'auto_presets': {'recording': 1, 'spectating': 5}}))
         self.assertEqual(s.load_settings(path).auto_presets, {'recording': 1, 'spectating': 5})
 
+    def test_a_deleted_preset_goes_whole_its_name_and_load_by_itself_choices_too(self):
+        # Asked for by the user on 2026-12-11: the name stayed in its box, Load by itself kept choosing it.
+        kept = s.Settings(
+            presets={2: {'lap': self.PLACE}, 3: {'lap': self.PLACE}},
+            preset_names={2: 'Race', 3: 'Replay'},
+            preset_fonts={2: 'Rajdhani', 3: 'Orbitron'},
+            preset_styles={2: 'broadcast', 3: 'classic'},
+            preset_colours={2: {'broadcast': ('#ff0000', '')}, 3: {}},
+            auto_presets={'race': 2, 'practice': 2, 'recording': 3},
+        )
+        gone = s.without_preset(kept, 2)
+        self.assertEqual(gone.presets, {3: {'lap': self.PLACE}})
+        self.assertEqual(gone.preset_names, {3: 'Replay'})
+        self.assertEqual(gone.preset_fonts, {3: 'Orbitron'})
+        self.assertEqual(gone.preset_styles, {3: 'classic'})
+        self.assertEqual(gone.preset_colours, {3: {}})
+        self.assertEqual(gone.auto_presets, {'recording': 3})  # race and practice: off
+        self.assertIsNone(s.start_preset(gone))  # nothing loads at start for a race either
+        self.assertEqual(kept.preset_names[2], 'Race')  # the settings given stay as they were (for Undo)
+        self.assertEqual(s.without_preset(kept, 5), kept)  # an empty preset: nothing to delete
+
     def test_a_preset_is_named_by_its_number_and_name(self):
         self.assertEqual(s.preset_label(3, {3: 'Race'}), '3 Race')
         self.assertEqual(s.preset_label(2, {3: 'Race'}), '2')

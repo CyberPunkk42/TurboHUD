@@ -718,8 +718,9 @@ keep the change). **Preset: none**: the layout is in none of them.
 
 **The bar at the bottom**
 - **Undo** goes back one change to the layout at a time (moving, sizing, showing, groups,
-  centring, fonts, styles, presets); a drag or a run of nudges is one change. **Redo** goes
-  forward again. Colours and options are not in it, and it starts afresh at each start.
+  centring, fonts, styles, presets, their names and **Load by itself**'s choices); a drag or a run of
+  nudges is one change. **Redo** goes forward again. Colours and options are not in it, and it starts
+  afresh at each start.
 - **Relearn map**: the same as **Relearn this track's map** in the icon's menu.
 - **Quit TurboHUD** quits. **Lock HUD** ends move mode.
 - The grip in its bottom-right corner sizes the panel (see below).
@@ -743,7 +744,8 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
   while a TurboHUD window has the keyboard in move mode (in no other program). Loading another preset
   puts back what was last saved in it, so save the changes you want to keep first;
   **Load** puts the sections back as it has them (also Ctrl+Shift+1 to 5, at any time, also
-  during a race), **Delete** deletes it. A line in the accent colour below the presets confirms each for a few
+  during a race), **Delete** deletes it, all of it: its layout, fonts, styles and colours, its name, and
+  any **Load by itself** choice of it, which goes back to **Off** (**Undo** brings it all back). A line in the accent colour below the presets confirms each for a few
   seconds, such as "✓ Preset 2 named Race" or "✓ Preset 2 Race saved". A preset holds where
   each section sits, its size, whether it shows and its group, which **Standings** columns
   show (the Standings' card, **Columns**), so each preset can have its own standings, what
