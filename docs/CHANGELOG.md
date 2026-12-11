@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-11: No track map in Soccer events (`fix/soccer-map`, reported by the user in an online Soccer event: the
+  map drew). TSU's `TS.SoccerLogic` has no `m_eventSettings`, so the event's mode was not read and the event counted
+  as on a track; the mode is now taken from the logic's class (`race.logic_mode`: `TS.SoccerLogic` ->
+  `TS.SoccerEventMode`), an arena mode: no map, and the special event preset. Checked: tests; the logic's class and
+  fields read in the user's Soccer event. Not yet seen with the fix in TSU.
 - 2026-12-11: The session points probe reads a hosted session (`fix/points-probe-bad-refs`, backlog item 16). Run
   while the user hosted an AI session of 6 events, its search by class found only false hits (absurd numbers) and
   then failed on one; it now goes through `TS.Services.sm_instance.m_activeServer.m_listener` to the session's

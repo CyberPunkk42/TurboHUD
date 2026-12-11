@@ -602,6 +602,17 @@ LEVEL_TYPE_FIELD = 'm_initializedLevelType'
 # The event modes driven on a track; TSU's others: Battle, Collector, Hill, Soccer, Sumo, Tag.
 TRACK_MODES = ('TS.RaceEventMode',)
 REFERENCE_TYPES = (0x12, 0x15, 0x1C)  # class, generic instance, object: a field holding an address
+
+
+def logic_mode(logic_class):
+    """The event mode an event logic's class names ('TS.SoccerLogic' -> 'TS.SoccerEventMode', 'TS.RaceLogic' ->
+    'TS.RaceEventMode'), for a logic without m_eventSettings; None for a class not named so."""
+    namespace, dot, name = logic_class.rpartition('.')
+    if not name.endswith('Logic') or name == 'Logic':
+        return None
+    return f'{namespace}{dot}{name[: -len("Logic")]}EventMode'
+
+
 # The four wheels' surfaces in a car's TS.WheelUpdater (CarStateUpdater.wheels), each a TS.TSMaterialProperties.
 WHEEL_SURFACES = (
     'm_surfaceMaterialFront1',
@@ -1002,11 +1013,18 @@ class LapReader:
         il = self.il
         try:
             logic = il.ref(self._listener, 'm_eventLogic')
-            objects = [('settings', il.ref(logic, 'm_eventSettings')), ('logic', logic)]
             logic_class = il.class_name(logic)
         except (NotFound, OSError) as error:
             log.info('event type: no event settings (%s)', error)
             return None
+        try:
+            objects = [('settings', il.ref(logic, 'm_eventSettings')), ('logic', logic)]
+        except (NotFound, OSError) as error:
+            # A Soccer event's TS.SoccerLogic has no m_eventSettings (seen 2026-12-11, online; its map was drawn):
+            # its class names the mode instead.
+            mode = logic_mode(logic_class)
+            log.info('event type: no event settings (%s); %s from its logic %s', error, mode, logic_class)
+            return (mode, None) if mode else None
         listed = []
         for role, obj in objects:
             try:
