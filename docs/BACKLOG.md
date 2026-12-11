@@ -186,6 +186,21 @@ Each one's details are in its changelog entry.
   stops counting. To check with a clip; a fix would band only a car overlapping your length, held a moment.
 - **The gear looks off centre** (which style not yet known; a screenshot asked for).
 
+## 18. Team and arena events (the user, 2026-12-11, in an online Soccer event)
+Sections for team events and arena modes, in this order (after item 16). TSU has (read live in a Soccer event):
+`EventSettings.teams` (`teamCount`, `teamPoints`, `teamPaintStrength`), each car's `EventPlayerInfo.m_team` (1, 2),
+`TS.TeamInfo` (`team`, `color`), `TS.SoccerLogic` (`m_balls`, `m_goalLines`, `m_goalTeams`) and per-mode stats in
+`EventStats` (`soccerStats`, `battleStats`, `tagStats`, `collectorStats`, `hillStats`). Probe one event of each
+kind first, as for item 16: so far only field names are known.
+1. **Team colours**: Standings, Nearby cars, radar and track map in TSU's own team colours, only in team events.
+2. **Team score**: a score bug, each team's name in its colour and its score ("RED 2 - 1 BLUE"), and the time left.
+3. **Ball radar** (Soccer): where the ball is from you, an arrow at the edge when off it, and its distance.
+4. **Event status**, one section by mode: lives or hits left and who is still in (Battle, Sumo), who is "it" and
+   your time as it (Tag), who holds the hill and for how long (King of the Hill), items collected (Collector).
+- Later: a team roster (players under their team, with goals, hits or points), a goal banner ("GOAL! name", the
+  new score), an arena map with the goals and the ball, a feed of knock-outs, a warning for a car heading at you
+  fast (Sumo, Battle).
+
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.
 - **Championship standings typed in, over several weeks** (a player, 2026-12-11, beside item 16): a file of each
