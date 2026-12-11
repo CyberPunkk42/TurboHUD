@@ -134,7 +134,7 @@ class BattlesTest(unittest.TestCase):
         # The user's AI race on build .99 (2026-12-06): battle shots ended after their 12 s as the gap stopped
         # shrinking; the director stays while the cars are close (Battles.fighting).
         battles = Battles()
-        run(battles, [A, B, C], lambda clock: gaps(AB=0.6, BC=1.5), 10.0)
+        run(battles, [A, B, C], lambda clock: gaps(AB=0.45, BC=1.5), 10.0)
         self.assertEqual(battles.held(), [])
         self.assertTrue(battles.fighting('Alpha'))
         self.assertTrue(battles.fighting('Bravo'))
@@ -269,16 +269,16 @@ class BattlesTest(unittest.TestCase):
 
 
 class FightGapTest(unittest.TestCase):
-    """The auto director's fight and gaps (the user, 2026-12-07: the gap has opened past 0.6 s)."""
+    """The auto director's fight and gaps (the user, 2026-12-11: a driver 0.5 s away has got away)."""
 
-    def test_fighting_within_0_6_s(self):
+    def test_fighting_under_0_5_s(self):
         from turbohud.core.battle import FIGHT_GAP, Battles
 
-        self.assertEqual(FIGHT_GAP, 0.6)
+        self.assertEqual(FIGHT_GAP, 0.5)
         battles = Battles()
-        battles.update([A, B, C, D], 10.0, gaps(AB=0.5, BC=0.8, CD=3.0))
+        battles.update([A, B, C, D], 10.0, gaps(AB=0.45, BC=0.5, CD=3.0))
         self.assertTrue(battles.fighting('Alpha') and battles.fighting('Bravo'))
-        self.assertFalse(battles.fighting('Charlie'))  # 0.8 s behind Bravo: the gap has opened
+        self.assertFalse(battles.fighting('Charlie'))  # 0.5 s behind Bravo: got away
         self.assertFalse(battles.fighting('Delta'))
 
     def test_the_tightest_gap_of_a_battle(self):

@@ -321,16 +321,17 @@ class DirectorTest(unittest.TestCase):
         self.run_for(4.0, battles, start=23.0 + d.BATTLE_OVER)
         self.assertEqual(self.tsu.on, 'Bravo')
 
-    def test_a_battle_shot_lasts_at_most_its_longest(self):
-        # The user's Mac replay (2026-12-07): two minutes on the fight for P1; at most 45 s.
+    def test_a_battle_shot_ends_after_its_time_without_a_swap(self):
+        # The user's Mac replay (2026-12-07): two minutes on the fight for P1; at most 45 s, and from 2026-12-11 30 s
+        # with no swap of places.
         battles = FakeBattles(held=[(3, ('Charlie', 'Delta'))], near={'Charlie', 'Delta'})
         self.run_for(2.0, battles)
         self.assertEqual(self.tsu.on, 'Delta')
         battles._held.append((1, ('Alpha', 'Bravo')))
         with self.assertLogs('turbohud.core.director', 'INFO') as said:
-            self.run_for(d.BATTLE_MOST + 3, battles, start=2.1)
+            self.run_for(d.NO_SWAP + 3, battles, start=2.1)
         self.assertEqual(self.tsu.on, 'Bravo')
-        self.assertIn('the longest', ' '.join(said.output))
+        self.assertIn('no swap of places in 30 s', ' '.join(said.output))
         # Not back to it at once though it still fights: the other battle over, the field instead of Delta.
         battles._held = [(3, ('Charlie', 'Delta'))]
         battles.near = {'Charlie', 'Delta'}
@@ -357,6 +358,26 @@ class DirectorTest(unittest.TestCase):
         self.tsu.order = battles.order = list(CARS)  # Charlie back ahead
         self.run_for(d.POSITION_HELD + 2, battles, start=17.5)
         self.assertEqual(self.tsu.on, 'Delta')
+
+    def test_places_swapping_keep_the_battle_shot_on(self):
+        # The user (2026-12-11): the camera moves on once the places have not swapped for 30 s.
+        battles = FakeBattles(held=[(3, ('Charlie', 'Delta'))], near={'Charlie', 'Delta'})
+        swapped = ['Alpha', 'Bravo', 'Delta', 'Charlie', 'Echo']
+        self.run_for(20.0, battles)
+        self.tsu.order = battles.order = swapped  # Delta by, and back before the place is established
+        self.run_for(2.0, battles, start=20.1)
+        self.tsu.order = battles.order = list(CARS)
+        self.run_for(20.0, battles, start=22.2)
+        self.tsu.order = battles.order = swapped
+        self.run_for(2.0, battles, start=42.3)
+        self.tsu.order = battles.order = list(CARS)
+        self.run_for(25.0, battles, start=44.4)  # 30 s from the start long past, not from the last swap
+        self.assertEqual(self.tsu.on, 'Delta')
+        battles._held.append((1, ('Alpha', 'Bravo')))
+        with self.assertLogs('turbohud.core.director', 'INFO') as said:
+            self.run_for(8.0, battles, start=69.5)  # 30 s with no swap since 44.4
+        self.assertIn('no swap of places', ' '.join(said.output))
+        self.assertEqual(self.tsu.on, 'Bravo')
 
     def test_a_hot_battle_elsewhere_takes_the_camera(self):
         # The user (2026-12-07): a battle about to happen, 0.1 s apart, is gone to and stayed with.
@@ -469,8 +490,8 @@ class DirectorTest(unittest.TestCase):
         )
         self.run_for(5.0, battles)
         self.assertEqual(self.tsu.on, 'Bravo')  # the highest place, though in the lower class
-        self.run_for(30.0, battles, start=5.1)
-        self.assertEqual(self.tsu.on, 'Bravo')  # and kept while it fights
+        self.run_for(20.0, battles, start=5.1)
+        self.assertEqual(self.tsu.on, 'Bravo')  # and kept while it fights (within NO_SWAP)
 
     def test_its_camera_key_once_as_it_begins(self):
         # The user (2026-12-07): the director starts with TSU's Shift+5 camera.

@@ -115,6 +115,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Shorter battle shots** (`fix/director-battle-shots`): a replay with the auto director: a battle shot ends once a
+  driver is 0.5 s away (for 5 s) or after 30 s with no swap of places; the log says `no swap of places in 30 s`.
 - **Accessibility settings** (`feature/open-accessibility-settings`, the Mac): Race page, the button: System Settings
   at Accessibility and TurboHUD selected in Finder; with the permission off, a click on the notice does the same.
 - **Show switch picks** (`fix/show-switch-selects-section`): in move mode's Sections page click Radar's switch: Radar's
