@@ -613,6 +613,66 @@ class CoverWindowTest(unittest.TestCase):
         self.assertFalse(cover.isVisible())
         cover.close()
 
+    def test_on_the_mac_faded_out_it_gives_back_its_surfaces_and_shows_again(self):
+        # Measured on the Mac on 2026-12-11: a hidden window kept its drawing surfaces (about 130 MB full screen).
+        from PySide6.QtCore import Qt
+
+        from turbohud.overlay.window import CoverWindow
+
+        placed = []
+        native = SimpleNamespace(frees_hidden=True, place_below=lambda window, below: placed.append(window))
+        cover = CoverWindow(native, 0.25)
+        self.addCleanup(cover.close)
+        place = (0, 0, 640, 360)
+        cover.step(True, place, [], 0.0)
+        cover.step(False, place, [], 0.5)
+        self.assertFalse(cover.isVisible())
+        self.assertFalse(cover.testAttribute(Qt.WA_WState_Created))  # its native window given back
+        cover.step(True, place, [], 1.0)
+        self.assertTrue(cover.isVisible())
+        self.assertEqual(cover.geometry().getRect(), place)
+        self.assertEqual(len(placed), 2)  # above TSU and below the HUD again, each time it shows
+        kept = CoverWindow(SimpleNamespace(), 0.25)  # elsewhere: kept as before
+        self.addCleanup(kept.close)
+        kept.step(True, place, [], 0.0)
+        kept.step(False, place, [], 0.5)
+        self.assertTrue(kept.testAttribute(Qt.WA_WState_Created))
+
+    def test_on_the_mac_a_section_the_canvas_draws_gives_back_its_window_and_shows_in_move_mode(self):
+        from PySide6.QtCore import Qt
+
+        from turbohud.core.hud import RACE_SECTIONS
+        from turbohud.core.settings import Theme
+        from turbohud.overlay.window import SectionWindow
+
+        drawn = []
+        native = SimpleNamespace(frees_hidden=True, raise_window=lambda window: 'test')
+        window = SectionWindow(native, Theme(), next(s for s in RACE_SECTIONS if s.name == 'fuel'))
+        self.addCleanup(window.close)
+        window.setGeometry(100, 100, 200, 40)
+        window.canvas = SimpleNamespace(redraw=drawn.append)
+        window.show_on_top()  # locked: the canvas draws it
+        self.assertFalse(window.isVisible())
+        self.assertFalse(window.testAttribute(Qt.WA_WState_Created))
+        window.update()
+        self.assertEqual(drawn, [window])  # still drawn, on the canvas
+        window.locked = False  # move mode: its own window again, where it was
+        window.show_on_top()
+        self.assertTrue(window.isVisible())
+        self.assertEqual(window.geometry().getRect(), (100, 100, 200, 40))
+
+    def test_a_shown_window_is_never_freed(self):
+        from PySide6.QtCore import Qt
+        from PySide6.QtWidgets import QWidget
+
+        from turbohud.overlay.window import free_hidden
+
+        window = QWidget()
+        self.addCleanup(window.close)
+        window.show()
+        free_hidden(window, SimpleNamespace(frees_hidden=True))
+        self.assertTrue(window.isVisible() and window.testAttribute(Qt.WA_WState_Created))
+
 
 class OptionTest(unittest.TestCase):
     def test_off_by_default_and_saved(self):

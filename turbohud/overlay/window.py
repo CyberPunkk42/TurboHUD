@@ -545,6 +545,16 @@ def _sample_map():
 log = logging.getLogger(__name__)
 
 
+def free_hidden(widget, native):
+    """Where the system's Native says `frees_hidden` (the Mac): a hidden window's native part given back, with the
+    drawing surfaces macOS keeps for it while hidden (measured on 2026-12-11: about 44 MB for each full-screen surface
+    on a Retina screen, three to a window; move mode's windows kept 100 MB after locking, and TurboHUD in a replay
+    used about 760 MB where its canvas alone needs 400). Shown again, Qt makes it anew, and what shows it sets its
+    level and place again (raise_window, place_below). Nothing while it shows."""
+    if getattr(native, 'frees_hidden', False) and not widget.isVisible():
+        widget.destroy()
+
+
 def window_flags():
     flags = Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
     if sys.platform != 'darwin':
@@ -922,6 +932,7 @@ class SectionWindow(QWidget):
     def show_on_top(self):
         if self.on_canvas:
             self.hide()  # the canvas draws it
+            free_hidden(self, self.native)
             return
         self.show()
         log.info('%s: %s', self.section.name, self.native.raise_window(self))
@@ -3449,6 +3460,7 @@ class CoverWindow(QWidget):
             self.setWindowOpacity(level)
             if level == 0.0 and not wanted:  # faded out
                 self.hide()
+                free_hidden(self, self.native)
                 self._at = None
 
     def paintEvent(self, _event):

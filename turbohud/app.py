@@ -969,6 +969,7 @@ def run(args, folder):
         MovePanel,
         SectionWindow,
         design_label,
+        free_hidden,
         window_flags,
     )
 
@@ -1546,6 +1547,7 @@ def run(args, folder):
         if not shown or not settings.grid:
             if grid_window is not None:
                 grid_window.hide()
+                free_hidden(grid_window, native)  # the Mac: its full-screen surfaces back while locked
             return
         scale = 1.0
         if grid_frame is not None:
