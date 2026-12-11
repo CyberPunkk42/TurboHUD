@@ -65,6 +65,9 @@ behind the **^** arrow), and in the tray of your desktop's panel on Linux. Its m
   - **Move mode grid**: the faint grid on the main screen in move mode. On by default; off,
     move mode shows no grid.
   - **Slipstream cones on the radar**: the slipstream behind each car ahead.
+  - **Cockpit radar: bands and lines**: in the Cockpit style, the radar's dark face, the lines across at your car's
+    nose and tail and the bands to cars beside you. On by default; off, Cockpit draws the plain radar of the other
+    styles (one line down and one across through your car, no bands).
   - **Radar in every camera**: the radar also shows in the views from behind and outside
     the car (third person). Off by default: then it shows only while TSU's camera sits at
     the driver (first person, "CAM 5").
@@ -454,7 +457,8 @@ What you see on it:
 | **Cyan outline** round a car ahead | The car whose slipstream you are in now |
 | **Arrow** at the top or bottom edge | A car that already counts but is further away than the radar shows, ahead or behind: coloured as a car would be, fainter the further off it is |
 
-The cones can be turned off with **Slipstream cones on the radar**. By default the radar
+The cones can be turned off with **Slipstream cones on the radar**, and Cockpit's face, lines and bands with
+**Cockpit radar: bands and lines**. By default the radar
 shows only in the cockpit cameras; **Every camera** in the settings (or **Radar in
 every camera** in the icon's menu) shows it in the views from outside the car too. In move
 mode the preview shows each of these at once.
@@ -941,8 +945,11 @@ the colour choices, which are only here.
     or short of it (red), as **Fuel to finish** shows them; the pedal bars at its sides and the steering bar below. The card grows
     and shrinks with its box. Without **Gear and revs** the speed shows as in Classic. The **Radar** has a dark
     face with a grid of dots, a line down the middle and two across, level with your car's nose and tail. The
-    nearest car on each side gets a band across from that edge to the middle line, at the car's height, so it
-    follows the car (the car white in it): yellow while it is close ahead or behind, red while it is alongside you.
+    nearest car beside you on each side (alongside, or within about half a car length of it, and at least a car's
+    width to the side) gets a band across from that edge to the middle line, at the car's height, so it follows the
+    car (the car white in it): yellow while it is close ahead or behind, red while it is alongside you. A car further
+    ahead or behind, or one in line with you, shows on the radar without a band; a band stays a moment after its car
+    drops back, so it does not blink. **Cockpit radar: bands and lines** off draws the plain radar instead.
     **Penalties** is a rounded card with an orange edge: a countdown ring at its left with the
     seconds left in it, emptying clockwise as the penalty runs out (whole for a jump start), and
     PENALTY small in orange over SHORTCUT (or JUMP START). **Race progress**, **Current lap**, **Delta to best**
@@ -1162,6 +1169,7 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   first person or "CAM 5") or **Every camera** (also the views from behind and outside the
   car, third person).
 - **Slipstream cones on the radar**.
+- **Cockpit radar: bands and lines** (on; off: the plain radar in Cockpit too).
 - **Shows a car within:** 0.2 to 3 seconds (0.5 by default); a longer time zooms the radar
   out.
 

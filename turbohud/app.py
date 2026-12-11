@@ -1438,6 +1438,7 @@ def run(args, folder):
         window.setGeometry(*place)
         window.backdrop = saved.tint if saved else default_tint(window.section, settings.backdrop)
         window.radar_cone = settings.radar_cone
+        window.radar_lines = settings.radar_lines
         window.compass_colourblind = settings.compass_colourblind
         chosen = (settings.colour_blind, settings.colour_blind_sections)
         window.colour_blind = colour_blind_for(name, *chosen)
@@ -1731,6 +1732,17 @@ def run(args, folder):
                     'Slipstream cones on the radar',
                     settings.radar_cone,
                     'The slipstream behind each car ahead on the radar',
+                )
+            )
+            listed.append(
+                (
+                    'radar_lines',
+                    'Cockpit radar: bands and lines',
+                    settings.radar_lines,
+                    (
+                        'In the Cockpit style: the lines across at your car and the bands to cars beside you; '
+                        'off, the plain radar'
+                    ),
                 )
             )
             listed.append(
@@ -2046,6 +2058,18 @@ def run(args, folder):
                 window.update()
         save()
         log.info('slipstream cones on the radar %s', 'on' if cone else 'off')
+
+    def set_radar_lines(lines):
+        nonlocal settings
+        settings = replace(settings, radar_lines=lines)
+        radar_lines_action.setChecked(lines)
+        show_option('radar_lines', lines)
+        for window in windows.values():
+            window.radar_lines = lines
+            if window.section.drawing == 'radar':
+                window.update()
+        save()
+        log.info('Cockpit radar bands and lines %s', 'on' if lines else 'off')
 
     def set_radar_cockpit_only(only):
         nonlocal settings
@@ -2893,6 +2917,7 @@ def run(args, folder):
                 'group_tint': set_group_tint,
                 'grid': set_grid,
                 'radar_cone': set_radar_cone,
+                'radar_lines': set_radar_lines,
                 'radar_cockpit_only': set_radar_cockpit_only,
                 'map_others': set_map_others,
                 'compass_colourblind': set_compass_colourblind,
@@ -3914,12 +3939,16 @@ def run(args, folder):
     radar_cone_action = QAction('Slipstream cones on the radar', menu, checkable=True)
     radar_cone_action.setChecked(settings.radar_cone)
     radar_cone_action.triggered.connect(lambda checked: set_radar_cone(checked))
+    radar_lines_action = QAction('Cockpit radar: bands and lines', menu, checkable=True)
+    radar_lines_action.setChecked(settings.radar_lines)
+    radar_lines_action.triggered.connect(lambda checked: set_radar_lines(checked))
     # Ticked: the radar also in the views from outside the car (third person), not only the cockpit's.
     radar_cockpit_action = QAction('Radar in every camera', menu, checkable=True)
     radar_cockpit_action.setChecked(not settings.radar_cockpit_only)
     radar_cockpit_action.triggered.connect(lambda checked: set_radar_cockpit_only(not checked))
     if any(section.drawing == 'radar' for section in layout):
         options_menu.addAction(radar_cone_action)
+        options_menu.addAction(radar_lines_action)
         options_menu.addAction(radar_cockpit_action)
     sector_bars_action = QAction('Sector bars in My laps', menu, checkable=True)
     sector_bars_action.setChecked(settings.sector_bars)

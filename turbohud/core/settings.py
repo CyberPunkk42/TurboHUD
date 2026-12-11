@@ -237,6 +237,9 @@ class Settings:
     # on 2026-11-15, on by default); off: the 3 cars ahead and the 3 behind.
     nearby_short: bool = True
     radar_cone: bool = True  # the proximity radar shows the slipstream behind cars ahead
+    # The Cockpit radar's face: dark, lines across at the car's nose and tail, bands to cars beside (the user,
+    # 2026-12-11: off, the plain radar of the other styles).
+    radar_lines: bool = True
     radar_cockpit_only: bool = True  # the proximity radar only while the camera sits at the driver
     sector_bars: bool = True  # the sector bars below the last and best lap
     # The Watched driver banner names a driver as soon as the camera follows it, with no fade in (asked
@@ -790,6 +793,7 @@ def load_settings(path):
         nearby_short=data.get('nearby_short') is not False,
         car_status_parts=_status_parts(data.get('car_status_parts')),
         radar_cone=data.get('radar_cone') is not False,
+        radar_lines=data.get('radar_lines') is not False,
         radar_cockpit_only=data.get('radar_cockpit_only') is not False,
         sector_bars=data.get('sector_bars') is not False,
         watched_at_once=data.get('watched_at_once') is True,
@@ -871,6 +875,7 @@ def save_settings(path, settings):
         'nearby_short': settings.nearby_short,
         'car_status_parts': list(settings.car_status_parts),
         'radar_cone': settings.radar_cone,
+        'radar_lines': settings.radar_lines,
         'radar_cockpit_only': settings.radar_cockpit_only,
         'sector_bars': settings.sector_bars,
         'watched_at_once': settings.watched_at_once,

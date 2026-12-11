@@ -5878,23 +5878,69 @@ class RadarView:
     within: float = RADAR_FROM  # seconds: a car this close counts
 
 
-def radar_side_blips(view, apart):
-    """The nearest car on each side of the local one that counts on the radar (a time gap within `view.within`, in
-    its reach): more than `apart` to the left or right (a car right behind or ahead is on neither side). For the
-    Cockpit radar's bands (asked for by the user on 2026-12-09, from their ideas): at most one a side."""
-    sides = {}
+# The Cockpit radar's bands: only a car beside you, or about to be (the user, 2026-12-11: a band came and went as cars
+# stood at an angle). Replayed on that race's recording, a band for any car within the radar's half second gave 62
+# bands, 24 of them under a second: mostly the car 3 to 5 lengths ahead in a corner, 4 to 7 units to the side of
+# where you point, and cars right behind just over the old 0.84 line. A band now starts for a car within BAND_REACH
+# ahead or behind and at least BAND_SIDE to the side, keeps going while it is within the looser BAND_KEEP_*, and
+# stays BAND_HOLD seconds after (RadarBands): 6 bands on that race, each a car alongside.
+BAND_REACH = 1.5 * CAR_LENGTH  # centre to centre: overlapping, or half a length from it
+BAND_SIDE = CAR_WIDTH  # a car's width to the side: not one in line behind or ahead
+BAND_KEEP_REACH = 2 * CAR_LENGTH
+BAND_KEEP_SIDE = CAR_WIDTH * 0.6
+BAND_HOLD = 0.4
+
+
+def _nearest_aside(view, right, reach, apart):
+    """The nearest car on one side (`right`) that counts on the radar, within `reach` ahead or behind and more than
+    `apart` (but no more than RADAR_SIDE) to that side; None."""
+    found = None
     for blip in view.blips:
         if (
             blip.seconds is None
             or blip.seconds > view.within
-            or abs(blip.ahead) > view.view
-            or abs(blip.side) <= apart
+            or (blip.side > 0) != right
+            or abs(blip.ahead) >= reach
+            or not apart <= abs(blip.side) <= RADAR_SIDE
         ):
             continue
-        side = blip.side > 0
-        if side not in sides or abs(blip.ahead) < abs(sides[side].ahead):
-            sides[side] = blip
-    return [sides[side] for side in (False, True) if side in sides]
+        if found is None or abs(blip.ahead) < abs(found.ahead):
+            found = blip
+    return found
+
+
+def radar_side_blips(view):
+    """The car on each side of the local one a Cockpit radar band starts for (asked for by the user on 2026-12-09,
+    from their ideas; at most one a side): the nearest beside it or about to be (BAND_REACH, BAND_SIDE)."""
+    found = (_nearest_aside(view, right, BAND_REACH, BAND_SIDE) for right in (False, True))
+    return [blip for blip in found if blip is not None]
+
+
+class RadarBands:
+    """The Cockpit radar's bands from one radar view to the next: a band starts as radar_side_blips says, keeps
+    following its car while that is within the looser BAND_KEEP_REACH and BAND_KEEP_SIDE, and stays where it was for
+    BAND_HOLD seconds once it is not, so a car on the edge does not make it blink."""
+
+    def __init__(self):
+        self.kept = {}  # right (bool) -> (Blip, time it was last found)
+
+    def update(self, view, now):
+        """[Blip] the bands are drawn for, left first; [] without a radar view."""
+        if view is None:
+            self.kept.clear()
+            return []
+        shown = []
+        for right in (False, True):
+            found = _nearest_aside(view, right, BAND_REACH, BAND_SIDE)
+            if found is None and right in self.kept:
+                found = _nearest_aside(view, right, BAND_KEEP_REACH, BAND_KEEP_SIDE)
+            if found is not None:
+                self.kept[right] = (found, now)
+            elif right in self.kept and now - self.kept[right][1] > BAND_HOLD:
+                del self.kept[right]
+            if right in self.kept:
+                shown.append(self.kept[right][0])
+        return shown
 
 
 def radar_reach(speed, within=RADAR_FROM):

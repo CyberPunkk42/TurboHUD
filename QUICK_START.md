@@ -95,7 +95,7 @@ all sections bigger or smaller, the **Font** of every section
 on global (one of the free fonts TurboHUD comes with, such as Bebas Neue or Orbitron, or your own:
 **Add font...** picks a `.ttf` or `.otf` file and uses it at once; **Fonts folder...** opens `customization/fonts`), km/h or mph, a tint behind
 the sections (how strong on the **Tint strength** slider, or for one section with its **Tint %** slider), which standings columns show, the radar (cockpit cameras or every camera, its
-slipstream cones, how soon it shows), the yellow and blue flags, how often the race is read,
+slipstream cones, Cockpit's bands and lines or the plain radar, how soon it shows), the yellow and blue flags, how often the race is read,
 **Hide the HUD when TSU is not in front** (after Alt+Tab; on by default, but off on the Mac),
 **Hide TSU's own HUD** (Windows and the Mac, where macOS asks you to allow TurboHUD under Accessibility, a notice from the menu bar icon says when it is missing, and **Accessibility settings** on the Race page opens the place: TurboHUD presses Space once a race; Space brings it back; on by default),
 **Auto director: the camera follows the battles** (Windows and the Mac, where macOS asks you to allow TurboHUD under Accessibility; while spectating or in a replay: TurboHUD turns TSU's camera to the
