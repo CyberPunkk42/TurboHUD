@@ -209,6 +209,12 @@ kind first, as for item 16: so far only field names are known.
   `m_lastPosition` stays 0 as a client; `m_biggestCollisionPosition` moves along a plausible path each second; the
   recorder's `m_lastQuantizedObjectStates` (`TS.QuantizedDynamicObjectState[]`) is the likely position, as cars'
   are online: to confirm. Car positions are read already (radar, map).
+- **The Soccer map** (the user asked for the goals on it, and the pitch as its walls bound it): the level's
+  `EventState.m_level.m_objects.m_playableAreas` holds a `TS.PlayableAreaProperties` with four corners (on the
+  stadium seen: x -55 to 55, z -95 to 95, the space within its walls); with the goal lines, the pitch is drawn
+  from TSU's own data. Its white lines are meshes placed as level objects (`m_objects.m_objects`, `TS.LevelObject`
+  with `m_prefabId`, 12 on that stadium): first draw the usual markings scaled to the pitch (halfway line, centre
+  circle, boxes); later perhaps each line object's place, rotation and size, for custom stadiums.
 
 ## 19. Chat (the user, 2026-12-11)
 - **A section that shows TSU's chat**, reading only (nothing sent). TSU's metadata names `ChatController`,
