@@ -136,6 +136,7 @@ def build(
     draft=False,
     tire_ticks=0,
     event_type=None,
+    logic_only=None,  # an event logic's class name with no m_eventSettings (TS.SoccerLogic, seen 2026-12-11)
     gate_types=None,
     surfaces=None,
     compounds=None,
@@ -304,6 +305,8 @@ def build(
         g.q(level_properties + 0x18, text)
         g.q(level + 0x10, level_properties)
         g.q(state + 0x80, level)
+    if logic_only is not None:
+        g.q(controller + 0x70, g.alloc_obj(g.klass('TS', logic_only, [('m_soccerSettings', 0x10, False)])))
     if draft or event_type is not None:
         logic = g.alloc_obj(g.klass('TS', 'RaceLogic', [('m_eventSettings', 0x10, False)]))
         settings_fields = [('drafting', 0x10, False)]
@@ -919,6 +922,21 @@ class EventTypeTests(unittest.TestCase):
         ):
             self.assertFalse(self.on_a_track(mode), mode)
         self.assertFalse(self.on_a_track('BattleEventMode', spectating=True))
+
+    def test_a_logic_without_event_settings_names_the_mode(self):
+        # A Soccer event online (2026-12-11): TS.SoccerLogic has no m_eventSettings, and its map was drawn.
+        reader = build([10_000], laps_completed=0, clock=20_000, limit=0, logic_only='SoccerLogic')
+        with self.assertLogs('turbohud.core.race', 'INFO') as logs:
+            self.assertFalse(reader.read().on_a_track)
+        self.assertEqual(reader.event_type, ('TS.SoccerEventMode', None))
+        self.assertTrue(any('TS.SoccerEventMode from its logic TS.SoccerLogic' in m for m in logs.output))
+        self.assertEqual(race.event_mode(reader.read()), 'special')
+
+    def test_the_mode_a_logic_class_names(self):
+        self.assertEqual(race.logic_mode('TS.RaceLogic'), 'TS.RaceEventMode')
+        self.assertEqual(race.logic_mode('TS.SoccerLogic'), 'TS.SoccerEventMode')
+        self.assertIsNone(race.logic_mode('TS.Logic'))
+        self.assertIsNone(race.logic_mode('TS.Something'))
 
     def test_an_unknown_mode_keeps_the_map(self):
         reader = build([10_000], laps_completed=0, clock=20_000, limit=0)  # no event settings
