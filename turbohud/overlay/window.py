@@ -1206,9 +1206,12 @@ class SectionWindow(QWidget):
             self._paint_corner(painter)
         if not self.locked and self.wanted and self.selected:
             # A section selected (the arrow keys nudge the one clicked last): a frame in the highlight colour.
-            painter.setPen(QPen(QColor(LIFT_COLOR), 2))
+            # Square corners (asked for by the user on 2026-12-11: rounded ones before), drawn sharp.
+            pen = QPen(QColor(LIFT_COLOR), 2)
+            pen.setJoinStyle(Qt.MiterJoin)
+            painter.setPen(pen)
             painter.setBrush(Qt.NoBrush)
-            painter.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 8, 8)
+            painter.drawRect(QRectF(self.rect()).adjusted(1, 1, -1, -1))
         painter.end()
         SectionWindow.drawing_time += time.perf_counter() - began
 

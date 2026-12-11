@@ -2879,6 +2879,29 @@ class TextResizeTests(unittest.TestCase):
 
         self.assertEqual(window.height(), text_box(window.section, box, window.font, text_width, text_ink)[3])
 
+    def test_the_selection_frame_has_square_corners(self):
+        # Asked for by the user on 2026-12-11: its corners were rounded.
+        from PySide6.QtGui import QColor
+
+        from turbohud.overlay.window import LIFT_COLOR
+
+        window, _box = self.window()
+        window.set_locked(False)
+        window.wanted = True
+        window.selected = True
+        image = window.grab().toImage()
+        lift = QColor(LIFT_COLOR)
+        for x, y in (
+            (1, 1),
+            (window.width() - 2, 1),
+            (1, window.height() - 2),
+            (window.width() - 2, window.height() - 2),
+        ):
+            colour = image.pixelColor(x, y)
+            self.assertEqual(
+                (colour.red(), colour.green(), colour.blue()), (lift.red(), lift.green(), lift.blue()), (x, y)
+            )
+
     def test_ctrl_click_selects_it_without_moving_it(self):
         # Asked for by the user on 2026-12-11: Ctrl+click adds a section to the ones selected.
         from PySide6.QtCore import QPointF, Qt
