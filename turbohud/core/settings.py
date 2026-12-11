@@ -147,7 +147,8 @@ OLD_CLASS_TAGS = (
 # those it knew of (`lap_columns_known`), so a column added later shows until it is turned off.
 # Since 2026-12-08 also each car's fuel, a bar beside its tire ring (asked for by the user), which starts off
 # (OFF_AT_FIRST): the columns shown at first are LAP_COLUMNS_AT_FIRST.
-LAP_COLUMNS = ('flag', 'lap', 'tyre', 'fuel', 'gap', 'best', 'current', 'class', 'overall')
+# Since 2026-12-12 the points of a session (asked for by the user): shown only in a session of several events.
+LAP_COLUMNS = ('flag', 'lap', 'tyre', 'fuel', 'gap', 'best', 'current', 'class', 'overall', 'points')
 OFF_AT_FIRST = ('fuel',)
 LAP_COLUMNS_AT_FIRST = tuple(column for column in LAP_COLUMNS if column not in OFF_AT_FIRST)
 FIRST_LAP_COLUMNS = ('flag', 'lap', 'tyre', 'best', 'current')  # a file without `lap_columns_known`

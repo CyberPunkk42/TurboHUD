@@ -48,6 +48,7 @@ from turbohud.core.hud import (
     middle_right,
     overall_right,
     penalty_parts,
+    points_right,
     rule_height,
     shade,
     snug_width,
@@ -1284,7 +1285,7 @@ def draw_hud(
     outline = _rgba(theme.outline_color)
     margin = round(MARGIN * (theme.scale if scale is None else scale))
     x = left + margin
-    middle_end = before_end = tag_start = tyre_end = overall_end = lead_end = ring_end = None
+    middle_end = before_end = tag_start = tyre_end = overall_end = lead_end = ring_end = points_end = None
     if width is not None:
         # With digits as zeros, so that the columns stay put as a timer runs.
         def steady_advance(text, size):
@@ -1301,8 +1302,11 @@ def draw_hud(
         before_end = before_right(placed, middle_end, steady_advance, tyre_end)
         tag_start = tag_left(placed, before_end, steady_advance)
         overall_end = overall_right(placed, middle_end, tyre_end, before_end, tag_start, steady_advance)
+        points_end = points_right(
+            placed, overall_end, steady_advance, middle_end, tyre_end, before_end, tag_start
+        )
         columns_start = first_column(
-            placed, steady_advance, middle_end, tyre_end, before_end, tag_start, overall_end
+            placed, steady_advance, middle_end, tyre_end, before_end, tag_start, overall_end, points_end
         )
         ring_end = tyre_end - fuel_room(placed) if tyre_end is not None else None  # the fuel bars after it
     else:
@@ -1375,6 +1379,16 @@ def draw_hud(
         if line.tag and tag_start is not None:
             tag_color = _pick(colors, line.tag_color or line.color)
             outlined_text(painter, tag_start, line.baseline, line.tag, line.size, tag_color, outline)
+        if line.points and points_end is not None:  # the Standings' Points, in the row's colour
+            outlined_text(
+                painter,
+                points_end - text_advance(line.points, line.size),
+                line.baseline,
+                line.points,
+                line.size,
+                _pick(colors, line.color),
+                outline,
+            )
         if line.overall and overall_end is not None:
             outlined_text(
                 painter,

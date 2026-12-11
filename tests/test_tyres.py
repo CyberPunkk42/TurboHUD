@@ -162,7 +162,9 @@ class SettingsTests(unittest.TestCase):
             self.assertEqual(s.load_settings(path).lap_columns, ())  # all off stays off
             path.write_text(json.dumps({'lap_columns': ['best', 'nonsense', 'flag', 7]}))
             # In order, known only; a file from before the gap, class and overall columns shows those.
-            self.assertEqual(s.load_settings(path).lap_columns, ('flag', 'gap', 'best', 'class', 'overall'))
+            self.assertEqual(
+                s.load_settings(path).lap_columns, ('flag', 'gap', 'best', 'class', 'overall', 'points')
+            )
 
     def test_a_column_added_later_shows_one_turned_off_stays_off(self):
         with tempfile.TemporaryDirectory() as folder:

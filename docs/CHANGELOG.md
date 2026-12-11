@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: The Standings' Points column (`feature/standings-points`, asked for by the user): in a session of
+  several events, a **Pts** column after the names fills as each driver crosses the finish line, with their new
+  session total and this event's points (`55 (+25)`, `core.session.finish_points`: their place in the whole race by
+  the event's own table, the fastest lap's to a scorer; once TSU has counted the event, its total). It has room
+  only where the event is such a session (`StandingsRoom` 'session', `race._with_points`), so layouts are unchanged;
+  a column switch like the others (`LAP_COLUMNS`), on at first; the session is read while the column shows too.
+  Checked: tests (the points, the column, its room, its place after the name); not yet seen in a real cup.
 - 2026-12-12: A width or height typed on a section's card stops at the screen's edge (`fix/size-within-screen`,
   asked for by the user): W and H are capped at the room from the section's top-left corner to its screen's right
   or bottom edge (on the design screen, its frame's; `hud.typed_place`), and the box shows the number the section got,

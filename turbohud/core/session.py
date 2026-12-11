@@ -70,6 +70,26 @@ def earned(table, place, fastest_lap=0, fastest=False):
     return points + fastest_lap if fastest and points > 0 else points
 
 
+def finish_points(session, order, fastest_name=None):
+    """{id(player): (points this event, session total)} for each driver of `order` (race order) who has finished: the
+    points their place earns by the event's table (the fastest lap's to `fastest_name` where they score), and their
+    total with them; once TSU has counted the event (session.counted) the total is TSU's own. For the Standings'
+    Points column (asked for by the user on 2026-12-12: the points as each driver crosses the line). {} outside a
+    session of several events."""
+    if not worth_showing(session):
+        return {}
+    totals = {driver.profile: driver.total for driver in session.drivers}
+    found = {}
+    for place, player in enumerate(order, start=1):
+        if not player.finished:
+            continue
+        fastest = fastest_name is not None and player.name == fastest_name
+        gain = earned(session.table, place, session.fastest_lap, fastest)
+        total = totals.get(player.profile, 0) if player.profile else 0
+        found[id(player)] = (gain, total if session.counted else total + gain)
+    return found
+
+
 def live_standings(session, order, fastest_name=None):
     """[LiveStanding] by points if the event ended now: TSU's total of each driver plus what their place in `order`
     (PlayerState, race order) earns by the event's table, the fastest lap's points to `fastest_name` where they

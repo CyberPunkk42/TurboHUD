@@ -46,6 +46,7 @@ class Line:
     arrow_since: float = 0.0  # Row.arrow_since
     fuel_left: float | None = None  # Row.fuel_left
     across: bool = False  # Row.across
+    points: str = ''  # Row.points
 
 
 @dataclass(frozen=True)
@@ -110,6 +111,9 @@ class Row:
     # Its text runs across the columns, never cut where they start as a name is (the lap on top of the Standings in a
     # list layout: with three-letter names the columns start early, and it was cut to 'LA…', reported on 2026-12-10).
     across: bool = False
+    # The Standings' Points column (asked for by the user on 2026-12-12): a finished driver's session total and this
+    # event's points ('63 (+25)'), lined up on the right just after the name; '' none.
+    points: str = ''
 
 
 FLAG_WIDTH = 1.5  # a flag's room before the text, in font sizes
@@ -277,6 +281,7 @@ def _content(rows, sizes):
                 row.arrow_since,
                 row.fuel_left,
                 row.across,
+                row.points,
             )
         )
         if row.level:
@@ -300,6 +305,8 @@ def _left_width(line, measure):
 def line_width(line, measure):
     """How wide a line is with its flag and its columns."""
     width = _left_width(line, measure)
+    if line.points:
+        width += COLUMN_GAP * line.size + measure(line.points, line.size)
     if line.overall:
         width += COLUMN_GAP * line.size + measure(line.overall, line.size)
     if line.tag:
@@ -333,11 +340,13 @@ def lines_width(lines, measure):
     before = max((measure(line.before, line.size) for line in lines if line.before), default=None)
     tag = max((measure(line.tag, line.size) for line in lines if line.tag), default=None)
     overall = max((measure(line.overall, line.size) for line in lines if line.overall), default=None)
+    points = max((measure(line.points, line.size) for line in lines if line.points), default=None)
     tyre = tyre_width(lines)
     lead = max((measure(line.lead, line.size) for line in lines if line.lead), default=None)
     return (
         max(_left_width(line, measure) for line in lines)
         + (overall + gap if overall is not None else 0)
+        + (points + gap if points is not None else 0)
         + (tag + gap if tag is not None else 0)
         + (before + gap if before is not None else 0)
         + (tyre + gap if tyre is not None else 0)
@@ -448,7 +457,9 @@ def unused_dropped(lines, reserve):
     or no tags, so their room goes to the box's right edge rather than between the names and
     the laps (asked for by the user on 2026-11-15). The other columns keep their room for their
     widest text (L99, PIT, CUT, JUMP, DNF), so a pit stop or a penalty moves nothing."""
-    drop = tuple(name for name in ('overall', 'tag') if not any(getattr(line, name) for line in lines))
+    drop = tuple(
+        name for name in ('overall', 'tag', 'points') if not any(getattr(line, name) for line in lines)
+    )
     if not drop:
         return list(reserve)
     kept = _dropped_kept[0]
@@ -464,7 +475,7 @@ _dropped_kept = [
 ]  # (reserve, the columns dropped, the reserve without them): unused_dropped's last answer
 
 
-def first_column(lines, measure, middle_end, tyre_end, before_end, tag_start, overall_end):
+def first_column(lines, measure, middle_end, tyre_end, before_end, tag_start, overall_end, points_end=None):
     """Where the leftmost column starts (x), for a name to end before; None without columns."""
 
     def widest(name):
@@ -473,6 +484,7 @@ def first_column(lines, measure, middle_end, tyre_end, before_end, tag_start, ov
         )
 
     starts = [
+        points_end - widest('points') if points_end is not None and widest('points') else None,
         overall_end - widest('overall') if overall_end is not None and widest('overall') else None,
         tag_start,
         before_end - widest('before') if before_end is not None and widest('before') else None,
@@ -498,10 +510,11 @@ def fitted_name(text, tail, room, size, measure):
     return base.rstrip() + '…'
 
 
-def overall_right(lines, middle_end, tyre_end, before_end, tag_start, measure):
+def overall_right(lines, middle_end, tyre_end, before_end, tag_start, measure, name='overall'):
     """Where the `overall` column ends (it is right-aligned there): a gap before the leftmost
-    of the other columns (the tag, `before`, the tire, the middle one); None without it."""
-    if not any(line.overall for line in lines):
+    of the other columns (the tag, `before`, the tire, the middle one); None without it. `name` another column
+    there (points_right)."""
+    if not any(getattr(line, name) for line in lines):
         return None
 
     def widest(name):
@@ -518,6 +531,18 @@ def overall_right(lines, middle_end, tyre_end, before_end, tag_start, measure):
     else:
         start = middle_end - (widest('middle') or 0)
     return start - max(COLUMN_GAP * line.size for line in lines)
+
+
+def points_right(lines, overall_end, measure, *others):
+    """Where the `points` column (the Standings' Points) ends, right-aligned: just after the name, a gap before the
+    overall place where there is one (which ends at `overall_end`), else where the overall place would end
+    (overall_right with `others`: middle_end, tyre_end, before_end, tag_start); None without it."""
+    if not any(line.points for line in lines):
+        return None
+    overall = max((measure(line.overall, line.size) for line in lines if line.overall), default=None)
+    if overall is None or overall_end is None:
+        return overall_right(lines, *others, measure, name='points')
+    return overall_end - overall - max(COLUMN_GAP * line.size for line in lines)
 
 
 def content_size(rows, scale, measure, spacing=1.0):
@@ -550,6 +575,7 @@ def steady_rows(rows):
             middle=steady_text(row.middle),
             before=steady_text(row.before),
             overall=steady_text(row.overall),
+            points=steady_text(row.points),
             lead=steady_text(row.lead),
             tag=steady_text(row.tag),
             right=steady_text(row.right),

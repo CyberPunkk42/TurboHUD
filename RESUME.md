@@ -116,6 +116,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Points in the Standings** (`feature/standings-points`): in a session of several events, the Standings' **Pts**
+  column fills as each driver crosses the line: the new total and this event's points, `55 (+25)`.
 - **Size within the screen** (`fix/size-within-screen`): move mode, a section's card: type a W or H larger than the
   room to the screen's edge: the section stops at the edge and the box shows the number it got.
 - **Radar band** (`fix/radar-band`): the Cockpit radar in a race: a band only for a car beside you (red alongside,

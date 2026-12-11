@@ -120,7 +120,8 @@ Hover over a section's name in the move-mode panel for a short explanation.
   show how much tire each car has left: **Tire wear on the compound rings**; the **Fuel** column, off
   at first, adds a bar of each car's fuel beside it), best and
   last lap, PIT, CUT (shortcut penalty), JUMP (false start), DNF (retired), DSQ (disqualified),
-  AFK (under 10 km/h for over a minute, in the pits too); grouped by class in a
+  AFK (under 10 km/h for over a minute, in the pits too); in a session of several events, each driver's points
+  as they finish (**Points** column: the total and this event's, `55 (+25)`); grouped by class in a
   multi-class race. The last lap is purple (fastest), green (the driver's best) or yellow
   (slower). Every column but place and name can be turned off; watching without Best, the
   fastest lap's holder has a purple name. When a driver's place changes, their number turns

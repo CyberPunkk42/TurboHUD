@@ -1339,6 +1339,26 @@ class OverallColumnTests(unittest.TestCase):
         )
         self.assertIsNone(hud.overall_right([hud.replace(line, overall='')], 100, 100, 90, 80, self.measure))
 
+    def test_the_points_column_comes_before_the_overall_place(self):
+        # The Standings' Points (asked for by the user on 2026-12-12): right after the name, then Ovr.
+        line = hud.Line(
+            '1. Name', 1, 'text', 10, overall='P12', points='55 (+25)', tag='GT3', middle='1:00.0'
+        )
+        overall_end = hud.overall_right([line], 100, 100, 90, 80, self.measure)
+        points_end = hud.points_right([line], overall_end, self.measure, 100, 100, 90, 80)
+        self.assertEqual(points_end, overall_end - len('P12') - hud.COLUMN_GAP)
+        alone = hud.replace(line, overall='')  # no classes: where the overall place would end
+        self.assertEqual(hud.points_right([alone], None, self.measure, 100, 100, 90, 80), 80 - hud.COLUMN_GAP)
+        self.assertIsNone(
+            hud.points_right([hud.replace(line, points='')], overall_end, self.measure, 100, 100, 90, 80)
+        )
+        start = hud.first_column([line], self.measure, 100, 100, 90, 80, overall_end, points_end)
+        self.assertEqual(start, points_end - len('55 (+25)'))  # a name ends before it
+        self.assertAlmostEqual(  # it counts in the width: its text and a gap
+            hud.line_width(line, self.measure),
+            hud.line_width(hud.replace(line, points=''), self.measure) + len('55 (+25)') + hud.COLUMN_GAP,
+        )
+
     def test_it_counts_in_the_width(self):
         line = hud.Line('1. Name', 1, 'text', 10, overall='P12', middle='1:00.0')
         without = hud.replace(line, overall='')
