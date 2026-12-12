@@ -389,7 +389,12 @@ MAX_TIRE_WEAR = MAX_TIRE_ENDURANCE * STANDARD_TIRE_WEAR_PER_SECOND  # 5,760,000
 # tire change's ticks above them: a change of 600 ticks (12 s) counted to 2400 with compound 0.
 COMPOUND_BITS = 2
 COMPOUND_MASK = (1 << COMPOUND_BITS) - 1
-TIRE_CHANGE_END = 2400 >> COMPOUND_BITS  # ticks: where a tire change ends (seen in the stops of 2026-11-05)
+TIRE_CHANGE_END = 2400 >> COMPOUND_BITS  # ticks: a 12 s tire change's end (seen in the stops of 2026-11-05)
+# The event's own tire change length (TS.TireWearSettings, names from the game's metadata, 2026-12-12): in ticks, else
+# in seconds; TIRE_CHANGE_END where neither is read. A player's 2 s changes showed no progress against 12 s
+# (reported by the user on 2026-12-12; recordings: 2 s and 12 s changes, the ticks counting 1 a tick to it).
+TIRE_CHANGE_FIELDS = (('tireChangeTicks', 1), ('tireChangeTime', TICKS_PER_SECOND))
+MAX_CHANGE_TICKS = 3600 * TICKS_PER_SECOND  # more than this is no change length (a field misread)
 MAX_COMPOUNDS = 3  # TS.TireWearSettings.MaxTireCompoundCount: an event has 1 to 3 compounds
 KMH_PER_MPH = 1.609344
 SPEED_TO_KMH = 3.6  # m_forwardSpeed is taken as metres per second (not yet compared in game)
@@ -423,6 +428,11 @@ def fuel_trend(marks, starts, lap, checkpoint, used, laps=PER_LAP_LAPS):
     return (used - starts[lap]) - sum(references) / len(references)
 
 
+def change_share(ticks, length):
+    """How far a tire change has come, 0 to 1: `ticks` of its `length` (both in ticks); 0 with none under way."""
+    return ticks / length if length > 0 and 0 < ticks <= length else 0.0
+
+
 @dataclass(frozen=True)
 class CarState:
     """The local car: what it has used up and how fast it goes."""
@@ -445,6 +455,7 @@ class CarState:
     draft_downforce_loss: float = 0.0  # 0 to 1: downforce lost to the slipstream now
     draft_last_lap: float | None = None  # 0 to 1: share of the last lap spent in a slipstream
     tire_change: float = 0.0  # 0 to 1: how far a tire change in the pits has come
+    tire_change_seconds: float = 0.0  # a tire change's whole length, seconds (the event's); 0 not known
     tire_max: int = MAX_TIRE_WEAR  # the wear at which this compound is worn out (tire_limits)
     # The engine sound's gear (1 the lowest) and pitch, which rises with the revs: TSU's cars have no
     # gearbox of their own, the sound has one (TS.EngineAudio). None where not read.
@@ -504,6 +515,14 @@ class CarState:
         if self.fuel_left is None or not self.fuel_per_lap:
             return None
         return (self.fuel_tank - self.fuel_used) / self.fuel_per_lap
+
+    @property
+    def change_left(self):
+        """Seconds left of a tire change under way, or None (asked for by the user on 2026-12-12: shown as the
+        shortcut penalty's seconds are)."""
+        if not self.tire_change or not self.tire_change_seconds:
+            return None
+        return max(0.0, (1 - self.tire_change) * self.tire_change_seconds)
 
     @property
     def tire_laps(self):
@@ -831,6 +850,7 @@ class LapReader:
         self._shortcut_for, self._shortcut_length = None, 0.0  # see _shortcut_seconds
         self._compounds_for, self._compounds = None, None  # see _read_compounds
         self._tire_limits = tire_limits((None,) * MAX_COMPOUNDS)  # see _read_compounds
+        self._change_ticks = TIRE_CHANGE_END  # the event's tire change length in ticks: see _read_compounds
         self._steering_lock_for, self._steering_lock = None, 1.0  # see _full_lock
         self._steering_from = None  # where the steering was last read from, for the log
         self._track_for, self._track = None, ''  # see _track_name
@@ -2030,6 +2050,7 @@ class LapReader:
             draft=draft,
             draft_downforce_loss=downforce_loss,
             tire_change=tire_change,
+            tire_change_seconds=self._change_ticks / TICKS_PER_SECOND,
             tire_max=self._tire_limits[compound if compound is not None else 0],
             **(self._gear(vehicle) if self.read_gear else {}),
             reversing=self.read_gear and self._reversing(state),
@@ -2121,13 +2142,13 @@ class LapReader:
     def _compound_and_change(self, state):
         """(the car's tire compound's index or None, how far a tire change has come 0 to 1),
         both from tireCompoundAndChangeTicks: the compound in its lowest bits, the change's
-        ticks above them, against TIRE_CHANGE_END."""
+        ticks above them, against the event's change length (_tire_change_ticks)."""
         try:
             value = self._number('vstate', state, 'tireCompoundAndChangeTicks')
         except (NotFound, ReadError):
             return None, 0.0
         ticks = value >> COMPOUND_BITS
-        return value & COMPOUND_MASK, ticks / TIRE_CHANGE_END if 0 < ticks <= TIRE_CHANGE_END else 0.0
+        return value & COMPOUND_MASK, change_share(ticks, self._change_ticks)
 
     def _drafting(self, updater):
         """(draft 0 to 1, downforce lost 0 to 1) of the local car, or (None, 0.0) without
@@ -2435,6 +2456,7 @@ class LapReader:
                 return
             self._compounds_for, self._compounds = settings, None
             self._tire_limits = tire_limits((None,) * MAX_COMPOUNDS)
+            self._change_ticks = TIRE_CHANGE_END
             tires = self._ref('event settings', settings, 'tireWear')
             count = self._number('tire settings', tires, 'tireCompoundCount')
         except (NotFound, ReadError):
@@ -2447,12 +2469,27 @@ class LapReader:
             except (NotFound, ReadError):
                 endurances.append(None)
         self._tire_limits = tire_limits(endurances)
+        self._change_ticks = self._tire_change_ticks(tires)
         log.info(
             'tires: %s compounds, endurance %s s, worn out at %s',
             count,
             ', '.join('?' if e is None else str(e) for e in endurances[: self._compounds or MAX_COMPOUNDS]),
             ', '.join(f'{w:,}' for w in self._tire_limits[: self._compounds or MAX_COMPOUNDS]),
         )
+        log.info('tires: a change takes %.1f s', self._change_ticks / TICKS_PER_SECOND)
+
+    def _tire_change_ticks(self, tires):
+        """The event's tire change length in ticks, from its TireWearSettings `tires` (TIRE_CHANGE_FIELDS);
+        TIRE_CHANGE_END where not read."""
+        for name, ticks_each in TIRE_CHANGE_FIELDS:
+            try:
+                value = self._number('tire settings', tires, name)
+            except (NotFound, ReadError):
+                continue
+            ticks = round(value * ticks_each)
+            if 0 < ticks <= MAX_CHANGE_TICKS:
+                return ticks
+        return TIRE_CHANGE_END
 
     def _slow_state(self, vehicle, updater):
         """(in the pit area, wrecked, tire compound, respawns, jump start, wheel grips, wheel
@@ -2520,7 +2557,7 @@ class LapReader:
         ):
             return None
         wear = self.il.memory.i32(state + self._offset('vstate', state, 'tireWear'))
-        change = ticks / TIRE_CHANGE_END if 0 < ticks <= TIRE_CHANGE_END else 0.0
+        change = change_share(ticks, self._change_ticks)
         most = self._tire_limits[compound if compound < len(self._tire_limits) else 0]
         return min(max(1 - wear * (1 - change) / most, 0.0), 1.0) if most else None
 
@@ -4174,7 +4211,20 @@ def car_sections(car, laps_to_go=None, speed_unit='kmh'):
             'behind' if margin is not None and margin < 0 else _level_color(car.fuel_left),
         )
     if car.tires_left is not None:
-        sections['tires'] = [Row(f'Tires {car.tires_left * 100:.0f}%{_laps_text(car.tire_laps)}', 'medium')]
+        left = car.change_left
+        if left is not None:  # a tire change under way: its seconds left in place of the laps
+            sections['tires'] = [
+                Row(
+                    f'Tires {car.tires_left * 100:.0f}%',
+                    'medium',
+                    tail=f'  change {left:.1f}s',
+                    tail_color='lift',
+                )
+            ]
+        else:
+            sections['tires'] = [
+                Row(f'Tires {car.tires_left * 100:.0f}%{_laps_text(car.tire_laps)}', 'medium')
+            ]
         levels['tires'] = (car.tires_left, _level_color(car.tires_left))
     if car.health is not None:
         effect = car.damage_effect

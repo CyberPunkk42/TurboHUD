@@ -116,6 +116,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Tire change in the pits** (`fix/tire-change-time`): a stop with a tire change, in events with short (2 s) and
+  long (12 s) changes: Tires fills up over the change and `change N.Ns` counts down; the log line `tires: a change
+  takes N s` matches the event.
 - **Pedals in the Cockpit dial** (`feature/cockpit-pedal-arcs`): Cockpit, Speed and pedals with Gear and revs: the
   brake (red, left) and throttle (green, right) as arcs inside the gear's ring, BRAKE and THROTTLE readable.
 - **Brighter Cockpit radar** (`fix/radar-brighter`): in a race, Cockpit: no dark face at first (its Tint brings it

@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: A tire change follows the event's own change time (`fix/tire-change-time`, reported by the user: the
+  gauges did not refill in the pits): TurboHUD took every change as 12 s (`TIRE_CHANGE_END`), so a 2 s change showed
+  hardly any progress; now the change's length comes from the event's TireWearSettings (`tireChangeTicks`, else
+  `tireChangeTime` in seconds, names from TSU's metadata; 12 s where neither is read) and Tires shows the seconds left
+  (`change 4.5s`, `CarState.change_left`). Two recordings showed TSU itself: the change ticks counting 1 a tick to the
+  event's length (2 s, 12 s), the wear held until the end, and the fuel falling 1/1000 of a tank a tick while
+  refuelling. Checked: tests (the fake game's settings, the row); not yet seen live (the field names are untried).
 - 2026-12-12: The Cockpit dial's BRAKE and THROTTLE in one size (`fix/pedal-words-size`, reported by the user): each
   was fitted to its run on its own, so the longer THROTTLE came out smaller; now both take the size that fits THROTTLE
   (`painter.pedal_word_size`). Checked: a test (one size drawn), pictures at two sizes.

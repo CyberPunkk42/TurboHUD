@@ -141,6 +141,7 @@ def build(
     surfaces=None,
     compounds=None,
     endurances=None,
+    change_ticks=None,  # the event's tire change length in ticks (TireWearSettings.tireChangeTicks)
     track=None,
     replay=None,
     recording_opened=None,
@@ -528,12 +529,17 @@ def build(
                 (name, 0x12 + 2 * i, False, 0x07)
                 for i, name in enumerate(race.ENDURANCE_FIELDS[: len(endurances or ())])
             ]
+            change_field = [('tireChangeTicks', 0x20, False, 0x08)] if change_ticks is not None else []
             tire_settings = g.alloc_obj(
                 g.klass(
-                    'TS', 'TireWearSettings', [('tireCompoundCount', 0x10, False, 0x05), *endurance_fields]
+                    'TS',
+                    'TireWearSettings',
+                    [('tireCompoundCount', 0x10, False, 0x05), *endurance_fields, *change_field],
                 )
             )
             g.put(tire_settings + 0x10, bytes([compounds]))
+            if change_ticks is not None:
+                g.put(tire_settings + 0x20, struct.pack('<i', change_ticks))
             for i, endurance in enumerate(endurances or ()):
                 g.put(tire_settings + 0x12 + 2 * i, struct.pack('<H', endurance))
             g.q(event_settings + 0x10, tire_settings)
@@ -1221,6 +1227,15 @@ class CarTests(unittest.TestCase):
         self.assertAlmostEqual(car.fuel_laps, 12.0)
         self.assertAlmostEqual(car.tire_laps, 36.0)
         self.assertAlmostEqual(car.kmh, 180.0)
+
+    def test_a_tire_changes_seconds_left_in_the_tires_row(self):
+        # Asked for by the user on 2026-12-12, as the shortcut penalty's seconds show.
+        car = self.car(tire_change=0.25, tire_change_seconds=12.0)
+        self.assertAlmostEqual(car.change_left, 9.0)
+        row = race.car_sections(car)['tires'][0]
+        self.assertEqual((row.text, row.tail, row.tail_color), ('Tires 92%', '  change 9.0s', 'lift'))
+        self.assertIsNone(self.car().change_left)
+        self.assertEqual(race.car_sections(self.car())['tires'][0].tail, '')
 
     def test_a_tire_change_shows_as_gradual_though_the_game_holds_the_wear(self):
         self.assertAlmostEqual(self.car(tire_change=0.0).tires_left, 0.9)
@@ -2213,6 +2228,30 @@ class CarTests(unittest.TestCase):
         self.assertEqual(change(601), 0.25)
         self.assertEqual(change(2401), 1.0)
         self.assertEqual(change(2404), 0.0)  # past the end: not a measure of progress
+
+    def test_reader_follows_the_events_own_tire_change_length(self):
+        # Reported by the user on 2026-12-12: a 2 s change (100 ticks) showed no progress against 12 s.
+        def read(ticks, change_ticks):
+            reader = build(
+                [10_000],
+                laps_completed=0,
+                clock=20_000,
+                limit=0,
+                name='A',
+                car=(1.0, 2.0),
+                tire_ticks=ticks << race.COMPOUND_BITS,
+                compounds=1,
+                change_ticks=change_ticks,
+            )
+            return reader.read().car
+
+        car = read(50, 100)
+        self.assertEqual(car.tire_change, 0.5)
+        self.assertEqual(car.tire_change_seconds, 2.0)
+        self.assertAlmostEqual(car.change_left, 1.0)
+        self.assertEqual(read(100, 100).tire_change, 1.0)
+        self.assertEqual(read(300, 100).tire_change, 0.0)  # past its end: no measure
+        self.assertEqual(read(300, None).tire_change, 0.5)  # not read: 12 s as before
 
     def test_reader_wears_the_tires_out_at_the_cars_compounds_endurance(self):
         def tire_max(ticks, compounds=None, endurances=None):
