@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: Section borders off for those who still had them (`fix/borders-off-once`, reported by the user twice: the
+  line round Cockpit's sections, Nearby cars among them, still there in 2026.12.12.2). The drawing was right; the
+  setting was not: builds of that day saved `"borders": true`, then their default (so did this PC's settings), and a
+  saved choice outlives a new default. Layout 10 turns it off once (`upgrade_layout`); a choice after that is kept.
+  The Cockpit Penalty box's orange outline now goes with it (`Style.framed`); the styles with no border keep theirs.
+  Every Cockpit section drawn with borders off and its outer 2 px read: no light line left but the banners' own
+  colour blocks and the yellow flag's box. Checked: tests (the upgrade, the outline).
 - 2026-12-12: A section card's Border box shows its words whole (`fix/border-box-width`, reported by the user with a
   screenshot: "Glo" for Global). It had the Group box's fixed width (56 px; its words need 77); it now fits its
   longest word, as the Style box does. Checked: a test of its width (fails on the old box).

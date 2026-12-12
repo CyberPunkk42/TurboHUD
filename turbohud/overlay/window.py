@@ -841,7 +841,7 @@ class SectionWindow(QWidget):
         """The Style it is drawn in: its own, else the global one (turbohud.core.styles)."""
         style = style_of(self.own_style, self.hud_style, self.tint_level)
         if style.edge and not (self.borders if self.own_border is None else self.own_border):
-            style = replace(style, edge=())  # no border (asked for by the user on 2026-12-12)
+            style = replace(style, edge=(), framed=False)  # no border (asked for by the user on 2026-12-12)
         if style.name == BROADCAST2 and self.section.name == 'speed':
             return plain_shaped(style)  # its lower bar a plain rectangle, upright (styles.plain_shaped)
         return style

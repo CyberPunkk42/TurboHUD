@@ -1608,6 +1608,9 @@ class MovePanelPresetTests(unittest.TestCase):
         self.assertTrue(window.style.edge)
         window.borders, window.own_border = True, False
         self.assertEqual(window.style.edge, ())
+        self.assertFalse(window.style.framed)  # the Penalty box's outline goes with it
+        window.hud_style = 'classic'  # a style with no border keeps its Penalty outline
+        self.assertTrue(window.style.framed)
 
     def test_each_section_has_a_tint_strength_global_at_first(self):
         # Asked for by the user on 2026-12-09: the tint's strength for each section, on a slider or typed in a

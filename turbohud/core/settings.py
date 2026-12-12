@@ -42,8 +42,10 @@ MAX_SCALE = 3.0
 # best lap has sector bars below its text; 6: text sections have a text size (their own, or the
 # global one), and the box follows it; 7: the standings and nearby cars narrower (closer columns);
 # 8: nearby cars 4 rows tall where its short list is on (the default since 2026-11-15); 9: the radar's Cockpit
-# face became its tint (2026-12-12), off at first as a saved radar's tint already was: nothing to convert
-LAYOUT_VERSION = 9
+# face became its tint (2026-12-12), off at first as a saved radar's tint already was: nothing to convert; 10: Section
+# borders off once (2026-12-12): builds of that day saved them on, their default then, so the line stayed for players
+# after the default became off (reported by the user twice); a choice made after this is kept
+LAYOUT_VERSION = 10
 FONT_LIMITS = (6, 120)  # text sizes in pixels (core.hud.FONT_SIZES)
 DEFAULT_FONT = 13  # core.hud.DEFAULT_FONT
 _COLOR = re.compile(r'#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?')
