@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: A section card's Border box shows its words whole (`fix/border-box-width`, reported by the user with a
+  screenshot: "Glo" for Global). It had the Group box's fixed width (56 px; its words need 77); it now fits its
+  longest word, as the Style box does. Checked: a test of its width (fails on the old box).
 - 2026-12-12: The release build passes again (`fix/release-build`): the build of tag v2026.12.12 failed on two of
   three systems, so no release was made. On Windows `tools/get_rust.sh` stopped with exit 127, most likely because
   GitHub's build machine has no `unzip`, which Git for Windows does not ship (the log needs a login; the step's other

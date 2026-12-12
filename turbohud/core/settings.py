@@ -218,7 +218,9 @@ class Settings:
     sections: dict = field(default_factory=dict)  # section name -> SectionPlace
     speed_unit: str = 'kmh'  # 'kmh' or 'mph'
     backdrop: bool = False  # every section with a tint has it on (see SectionPlace.tint)
-    borders: bool = False  # the line round each section's panel, where its style has one (SectionPlace.border);
+    borders: bool = (
+        False  # the line round each section's panel, where its style has one (SectionPlace.border);
+    )
     # off at first: players found it unneeded (reported by the user on 2026-12-12)
     # One tint behind each group's tinted sections, the room between them too, while locked: on the Mac's
     # one window (asked for by the user on 2026-11-15) and, since 2026-11-16, a window behind each group on
