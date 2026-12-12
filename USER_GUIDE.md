@@ -352,6 +352,8 @@ laps (TurboHUD follows every car's fuel all race), and show `Finish -` until it 
 **Tire wear**
 Tire life left in percent and the laps it lasts, with a bar. Only in events with tire wear.
 The percent is TSU's own: it counts against how long the compound on your car lasts in this event.
+During a tire change in the pits the percent and the bar fill up as the change goes, over the change time
+the event is set to, and `change 4.5s` in place of the laps counts down the seconds left.
 
 **Health**
 Your car's health as the game counts it, with a bar. Yellow with "less downforce" when the
