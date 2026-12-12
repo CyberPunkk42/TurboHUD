@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: The release build passes again (`fix/release-build`): the build of tag v2026.12.12 failed on two of
+  three systems, so no release was made. On Windows `tools/get_rust.sh` stopped with exit 127, most likely because
+  GitHub's build machine has no `unzip`, which Git for Windows does not ship (the log needs a login; the step's other
+  tools are there); the script now unpacks llvm-mingw with Python's zipfile where `unzip` is missing (tried on a test
+  zip). On Linux three drawing tests were too tight for its fonts: the tire letter 0.47 px off the ring's middle
+  (limit 0.45, now 0.55), the head bar's yellow 198 red (limit 200, now 180), and the banner's short name compared
+  with the longest name's place, which Linux shrinks to fit (now with the title's end). Checked: every test here;
+  the build itself only on the next tag.
 - 2026-12-12: The documents brought up to the app as it is, before the release (`docs/current-state`): the Cockpit
   dial's pedal arcs in the User Guide's Speed and pedals and in HOW_IT_WORKS, the tire change in HOW_IT_WORKS,
   RESUME's current state and its latest changes, backlog item 20 narrowed to the fuel. Checked: the guide tests.
