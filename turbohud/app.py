@@ -139,6 +139,7 @@ HIDE_BEHIND_LABEL = 'Hide the HUD when TSU is not in front'  # the option, in th
 TYRE_WEAR_LABEL = 'Tire wear on the compound rings'
 # The option, in the settings window; Nearby cars too since 2026-12-12 (asked for by the user).
 STANDINGS_ARROWS_LABEL = 'Overtake arrows in the Standings and Nearby cars'
+TEAM_TAGS_LABEL = 'Team colours from clan tags'  # the option, in the settings window (2026-12-12)
 DRIVER_CODES_LABEL = 'Three-letter names in the Standings (F1 style)'  # the option, in the settings window
 AUTO_DIRECTOR_LABEL = 'Auto director: the camera follows the battles'  # the option, in the Race tab
 HIDE_TSU_HUD_LABEL = "Hide TSU's own HUD"  # the option, in the settings window's Race tab
@@ -1240,6 +1241,7 @@ def run(args, folder):
                 points_changes=points_changes,
                 driver_codes=driver_codes if settings.driver_codes else None,
                 nearby_codes=driver_codes if settings.nearby_codes else None,
+                team_tags=settings.team_tags,
             )
             if not settings.yellow_flags:
                 yellow_flags.reset()  # turned on again, it starts afresh
@@ -1940,6 +1942,17 @@ def run(args, folder):
             )
             listed.append(
                 (
+                    'team_tags',
+                    TEAM_TAGS_LABEL,
+                    settings.team_tags,
+                    (
+                        'In a race of one class, drivers who share a clan tag in a colour of their own: their tag,'
+                        ' and in the Broadcast and Cockpit styles a strip or their position badge'
+                    ),
+                )
+            )
+            listed.append(
+                (
                     'tyre_wear',
                     TYRE_WEAR_LABEL,
                     settings.tyre_wear,
@@ -2431,6 +2444,14 @@ def run(args, folder):
         refit_standings()
         save()
         log.info('clan tags in the lap times %s', 'on' if shown else 'off')
+
+    def set_team_tags(on):
+        """The option Team colours from clan tags, from the settings window."""
+        nonlocal settings
+        settings = replace(settings, team_tags=on)
+        show_option('team_tags', on)
+        save()
+        log.info('team colours from clan tags %s', 'on' if on else 'off')
 
     def set_lap_column(column, shown):
         """A lap times column (LAP_COLUMNS) on or off, from the settings window."""
@@ -2974,6 +2995,7 @@ def run(args, folder):
                 'steering': set_steering,
                 'classes': set_classes,
                 'clan_tags': set_clan_tags,
+                'team_tags': set_team_tags,
                 'tyre_wear': set_tyre_wear_shown,
                 'standings_arrows': set_standings_arrows,
                 'driver_codes': set_driver_codes,

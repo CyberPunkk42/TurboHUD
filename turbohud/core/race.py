@@ -30,10 +30,11 @@ import struct
 import sys
 import time
 import typing
+import zlib
 from dataclasses import dataclass
 
 from turbohud.core.battle import GROUP, class_title
-from turbohud.core.class_registry import CLASS_TAGS, class_colors, class_tag, paler, shown_code
+from turbohud.core.class_registry import CATEGORIES, CLASS_TAGS, class_colors, class_tag, paler, shown_code
 from turbohud.core.fastest import TITLE as FASTEST_TITLE
 from turbohud.core.flags import row_flag
 from turbohud.core.hud import (
@@ -3260,6 +3261,7 @@ def race_sections(
     driver_codes=None,
     nearby_codes=None,
     points_changes=None,
+    team_tags=False,
 ):
     """{section name: rows} for a live-reader snapshot (see core.hud.RACE_SECTIONS); a
     section with nothing to show has no rows. Nothing before the grid: in the menus, the
@@ -3284,7 +3286,8 @@ def race_sections(
     FastestBanner under 'fastestbanner'. `position_arrows` (a core.arrows.PositionArrows) the Standings'
     overtake arrows. `driver_codes` (a core.codes.DriverCodes): the Standings name each driver by their three-letter
     code (F1's way), else by name; `nearby_codes` (the same) Nearby cars. `points_changes` (a core.arrows.PointsChanges):
-    when each driver's Standings points came, for their transition."""
+    when each driver's Standings points came, for their transition. `team_tags`: drivers sharing a clan tag in their
+    team's colour in a race of one class (team_colors)."""
     if not on_grid(snapshot, now):
         return {}
     state = snapshot.state
@@ -3310,6 +3313,7 @@ def race_sections(
             driver_codes,
             nearby_codes,
             points_changes,
+            team_tags,
         )
     if state.finished or state.laps_to_finish and state.laps_completed >= state.laps_to_finish:
         # Finished: the lap sections say so, and the rest stays (the player list above
@@ -3364,6 +3368,7 @@ def race_sections(
             short=nearby_short,
             codes=_codes(state.players, nearby_codes),
             arrows=position_arrows.current(now) if position_arrows is not None else None,
+            team_tags=team_tags,
         )
         points = session_rows(state.session, state.players, order, _codes(state.players, nearby_codes))
         if points:
@@ -3389,6 +3394,7 @@ def race_sections(
             codes=_codes(state.players, driver_codes),
             session=state.session,
             points_changes=points_changes,
+            team_tags=team_tags,
         )
         rows = shortcut_rows(state, cuts or {}, jumped)
         if rows:
@@ -3459,6 +3465,7 @@ def _watching_sections(
     driver_codes=None,
     nearby_codes=None,
     points_changes=None,
+    team_tags=False,
 ):
     """What a spectator sees: the race, with the leader's lap, the player list with the
     gaps to the leader, the lap times and the map; nothing about a car of their own. The watched
@@ -3502,6 +3509,7 @@ def _watching_sections(
             codes=_codes(state.players, driver_codes),
             session=state.session,
             points_changes=points_changes,
+            team_tags=team_tags,
         )
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
         sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps))
@@ -4581,6 +4589,7 @@ def players_rows(
     short=False,
     codes=None,
     arrows=None,
+    team_tags=False,
 ):
     """The player list. Racing (asked for by the user on 2026-11-12): the race's leader on top (in a multi-class
     race the leader of the local car's class, class_leader: asked for by the user on 2026-12-09), with the race gap (empty where the leader is the local car or is shown below), then the
@@ -4605,6 +4614,7 @@ def players_rows(
     if classes:
         places = by_class(order, classes)[1]
         colors = class_colors(set(classes.values()) - {OTHER_CLASS})
+    teams = team_colors(order, classes) if team_tags else {}  # as in the Standings (lap_times_rows)
     near = 1 if short else RELATIVE_AHEAD
     ahead, behind = relative_players(players, me, order, clock, gates, near, 1 if short else RELATIVE_BEHIND)
     most = len(order)
@@ -4621,7 +4631,7 @@ def players_rows(
         race_gap = gap(player, me, clock, gates) if player is not me else None
         laps = race_gap[1] if race_gap is not None and race_gap[0] == 'laps' else 0
         group = classes.get(id(player))
-        tag = _tag_column(player, group, colors, clan_tags)
+        tag = _tag_column(player, group, colors, clan_tags, team=teams.get(id(player), ''))
         if group is not None and group != OTHER_CLASS and tag.get('tag'):
             tag['tag'] = f"{tag['tag']} P{places[id(player)]}"
         name_color = (
@@ -5113,6 +5123,7 @@ def lap_times_rows(
     codes=None,
     session=None,
     points_changes=None,
+    team_tags=False,
 ):
     """The lap times list: a heading, then each driver in race order with flag and name,
     their best lap and their last lap (asked for by the user on 2026-11-12; before, the running one) at
@@ -5151,6 +5162,9 @@ def lap_times_rows(
     if classes:
         order, places = by_class(order, classes)
         colors = class_colors(set(classes.values()) - {OTHER_CLASS})
+    teams = (
+        team_colors(order, classes) if team_tags else {}
+    )  # one class: drivers sharing a tag, in their colour
     shown = shown_players(players, MAX_LAP_TIME_ROWS, order)
     max_place = max((places or {}).values(), default=len(order)) if places else len(order)
     marks, came = {}, {}  # came: name -> the index of their row with points (points_changes)
@@ -5238,10 +5252,10 @@ def lap_times_rows(
                 lead=_leader_gap(player, leaders[group], retired),
                 lead_color='accent' if player.local else 'text',  # never the name's purple
                 own=player.local,
-                class_color=colors.get(group, '') if group is not None else '',
+                class_color=colors.get(group, '') if group is not None else teams.get(id(player), ''),
                 arrow=marks[player.name][0] if player.name in marks else '',
                 arrow_since=marks[player.name][1] if player.name in marks else 0.0,
-                **_tag_column(player, group, colors, clan_tags, show_class),
+                **_tag_column(player, group, colors, clan_tags, show_class, teams.get(id(player), '')),
                 **_tyre_column(player, compounds, wet),
                 fuel_left=_fuel_column(player),
                 points=_points_column(scored.get(id(player))),
@@ -5439,13 +5453,43 @@ def _leader_gap(player, leader, retired=frozenset()):
     return gap_text(gap(player, leader))
 
 
-def _tag_column(player, group, colors, clan_tags, show_class=True):
+TEAM_COLOURS = tuple(
+    category.color for category in CATEGORIES
+)  # the class colours: no classes in such a race
+
+
+def team_colors(players, classes=None):
+    """{id(player): '#rrggbb'} for the drivers who share a clan tag with another (asked for by the user on 2026-12-12:
+    team colours in a race of one class). TSU's tag is letters and digits (the brackets are its own), compared in any
+    case. A tag keeps its colour from race to race (from the tag itself; the next free one where two teams would
+    share it); a driver whose tag nobody else has, none. {} in a multi-class race (`classes`): the classes' colours."""
+    if classes:
+        return {}
+    teams = {}
+    for player in players:
+        tag = (player.tag or '').strip().casefold()
+        if tag:
+            teams.setdefault(tag, []).append(player)
+    colors, taken = {}, set()
+    for tag in sorted(tag for tag, members in teams.items() if len(members) > 1):
+        start = zlib.crc32(tag.encode()) % len(TEAM_COLOURS)
+        free = [TEAM_COLOURS[(start + step) % len(TEAM_COLOURS)] for step in range(len(TEAM_COLOURS))]
+        color = next((color for color in free if color not in taken), TEAM_COLOURS[start])
+        taken.add(color)
+        colors.update({id(player): color for player in teams[tag]})
+    return colors
+
+
+def _tag_column(player, group, colors, clan_tags, show_class=True, team=''):
     """The tag column's text and colour for `player` of class `group` (None outside a
     multi-class race): see lap_times_rows. Without `show_class` (its column turned off, asked
-    for by the user on 2026-11-15) no class there; the class lines still divide the list."""
+    for by the user on 2026-11-15) no class there; the class lines still divide the list. `team`: the colour of its
+    team (team_colors) outside a multi-class race, for its tag."""
     own = (player.tag or '').strip()
     if group is None or group == OTHER_CLASS:
-        return {'tag': own[:MAX_TAG_SHOWN] if clan_tags else ''}
+        if not clan_tags:
+            return {'tag': ''}
+        return {'tag': own[:MAX_TAG_SHOWN], 'tag_color': team} if team else {'tag': own[:MAX_TAG_SHOWN]}
     if not show_class:
         return {'tag': ''}
     if class_tag(own) == group:

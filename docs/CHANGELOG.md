@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: Team colours from clan tags (`feature/team-tags`, asked for by the user): in a race of one class,
+  drivers sharing a clan tag (compared in any case; TSU adds the brackets) get a colour (`race.team_colors`, from
+  the class palette, chosen from the tag so it keeps it from race to race, the next free one where two teams would
+  share it): their tag in the Standings and Nearby cars, and the class strip and badge (`Row.class_color`) in the
+  Broadcast and Cockpit styles. Option **Team colours from clan tags** (`Settings.team_tags`, on). With classes, the
+  classes' colours as before. Checked: tests; not yet seen in a race.
 - 2026-12-12: The Standings' points come in with a transition (`feature/points-animation`, asked for by the user):
   as a driver's Pts appear or change, the total counts up from the old one over `POINTS_COUNT` (1 s, fast then
   slowing) and this event's (+N) glows green, fading to the row's colour by `POINTS_SECONDS` (3 s)
