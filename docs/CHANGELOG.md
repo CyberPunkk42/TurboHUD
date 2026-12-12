@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: The documents brought up to the app as it is, before the release (`docs/current-state`): the Cockpit
+  dial's pedal arcs in the User Guide's Speed and pedals and in HOW_IT_WORKS, the tire change in HOW_IT_WORKS,
+  RESUME's current state and its latest changes, backlog item 20 narrowed to the fuel. Checked: the guide tests.
 - 2026-12-12: Section borders are off by default (`fix/borders-off`, reported by the user: a player found the line
   round the sections unneeded). Only the Cockpit style draws one; **Section borders** on the Look page (and each
   section's own **Border**) brings it back. Not yet released, so nothing saved to convert. Checked: tests.
