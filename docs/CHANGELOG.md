@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: The Cockpit dial's pedals inside its ring (`feature/cockpit-pedal-arcs`, asked for by the user, as F1's
+  graphics had them): the brake an arc up the ring's left half in red, the throttle up its right half in green,
+  inside the rev ring, each named along its inside (`painter.draw_pedal_arcs`); the gear a little smaller and
+  higher to leave them room; no pedal bars at the card's sides, so its box is narrower (`ring_box(pedals=False)`).
+  Checked: tests (the colours on each side, the box without side room), pictures drawn offscreen at two sizes; at
+  the usual text size the names are about 6 px. Not yet seen in a race.
 - 2026-12-12: The Cockpit radar brighter, its face optional (`fix/radar-brighter`, a player's feedback through the
   user: no outer border, easier to see): its face, the radar's Tint, is off at first like a text section's (the
   global Tint turns it on; layout 9 now converts nothing); its lines (alpha 200, was 120) and dots (80, was 40)

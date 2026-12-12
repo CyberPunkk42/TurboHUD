@@ -2029,26 +2029,25 @@ class SectionWindow(QWidget):
         for by a player: a larger box was empty room, a smaller one shrank the dial while the pedal bars kept
         to the box's edges): the ring, its text, the pedal bars and the steering bar at one scale, round, in the
         middle of the box."""
-        box = ring_box(scale, section.pedals, section.steer)
+        box = ring_box(scale, False, section.steer)  # its pedals as arcs in the ring: no room at its sides
         if box.width > 0 and box.height > 0 and self.width() > 0 and self.height() > 0:
             scale *= min(self.width() / box.width, self.height() / box.height)
-            box = ring_box(scale, section.pedals, section.steer)
+            box = ring_box(scale, False, section.steer)
             for _ in range(DIAL_FIT_STEPS):  # sizes round to whole pixels: a little smaller where it is over
                 if box.width <= self.width() and box.height <= self.height():
                     break
                 scale *= DIAL_FIT_STEP
-                box = ring_box(scale, section.pedals, section.steer)
+                box = ring_box(scale, False, section.steer)
         level, revs, theme = self._speed_look()
         across = max(0.0, (self.width() - box.width) / 2)
         down = max(0.0, (self.height() - box.height) / 2)
         painter.save()
         painter.translate(across, down)
-        if section.pedals:
-            throttle, brake = self.pedals or (None, None)
-            draw_bars(painter, pedal_bars(box.width, box.height, scale, throttle, brake))
-        draw_ring_speed(painter, box, speed_parts(rows), theme, revs, getattr(level, 'share', None))
+        # The pedals as arcs inside the ring (asked for by the user on 2026-12-12), no bars at the box's edges.
+        pedals = (self.pedals or ((None, None) if self.locked else PEDALS_SAMPLE)) if section.pedals else None
+        draw_ring_speed(painter, box, speed_parts(rows), theme, revs, getattr(level, 'share', None), pedals)
         if section.steer:
-            inner = pedal_space(scale) // 2 if section.pedals else 0
+            inner = 0
             steering = self.steering if self.locked or self.steering is not None else STEER_SAMPLE
             painter.translate(inner, 0)
             draw_steer(painter, steer_bar(box.width - 2 * inner, box.steer_top, scale, steering))
