@@ -246,6 +246,7 @@ def upgrade_layout(settings, path, ink, measure=None):
         presets=presets,
         style_layouts=style_layouts,
         font_size=font_size,
+        borders=settings.borders if version >= 10 else False,
         layout_version=LAYOUT_VERSION,
     )
     if settings.sections or settings.presets:

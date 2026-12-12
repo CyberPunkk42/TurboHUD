@@ -1095,8 +1095,9 @@ the colour choices, which are only here.
 - **Light tint behind all sections**, **One tint for each group** (Mac and Windows; see section 2),
   **Move mode grid** and **Speed in mph**.
 - **Section borders**: the thin line round each section's panel, off by default. Only the Cockpit style draws one
-  (round its dark cards); turn it off for every section here, or for one section with its own **Border** in move
-  mode.
+  (round its dark cards, and the orange outline of its **Penalty** box); turn it off for every section here, or for
+  one section with its own **Border** in move mode. Updating from a build of 12 December 2026 turns it off once, as
+  those builds saved it on; turned on again after that, it stays on.
 - **Tint strength**: a slider for how strong the tint behind the sections is, and the panels of the
   Broadcast, Cockpit and Broadcast Pro styles too (also the group tints). In the middle ("as made") everything looks
   as it was designed; to the left lighter, clear at the end; to the right darker, solid at the end. It

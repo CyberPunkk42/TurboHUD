@@ -75,6 +75,9 @@ class Style:
     panel: tuple = ()  # (r, g, b, a) of the box behind the whole section, always shown; () none
     radius: float = 6.0  # the panel's corners, in pixels
     edge: tuple = ()  # (r, g, b, a) of a 1 px line round the panel; () none
+    # The Penalty box's accent outline, a border too: off with the section's border where the style draws one
+    # (reported by the user on 2026-12-12: borders still there in Cockpit with Section borders off).
+    framed: bool = True
     # How text stands out: 'outline' (TurboHUD's dark edge), 'plain' (on its panel, no edge needed) or
     # 'shadow' (a faint dark edge, softer than the outline).
     text: str = 'outline'

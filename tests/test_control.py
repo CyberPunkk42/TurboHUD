@@ -73,6 +73,20 @@ class UpgradeLayoutTests(unittest.TestCase):
         self.assertFalse(upgraded.presets[1]['radar'].tint)
         self.assertEqual((upgraded.sections['radar'].width, upgraded.sections['radar'].height), (200, 200))
 
+    def test_section_borders_go_off_once(self):
+        # Layout 10 (2026-12-12): builds of that day saved Section borders on, their default then; the line stayed for
+        # players after the default became off (reported by the user twice). Off once; a choice after that is kept.
+        place = settings.SectionPlace(10, 20, 200, 200)
+        settings.save_settings(
+            self.path, settings.Settings(sections={'players': place}, borders=True, layout_version=9)
+        )
+        upgraded = app.upgrade_layout(settings.load_settings(self.path), self.path, self.ink)
+        self.assertFalse(upgraded.borders)
+        self.assertFalse(settings.load_settings(self.path).borders)  # written back
+        self.assertEqual(upgraded.layout_version, settings.LAYOUT_VERSION)
+        chosen = replace(upgraded, borders=True)  # turned on again on the Look page
+        self.assertTrue(app.upgrade_layout(chosen, self.path, self.ink).borders)
+
     def test_a_section_from_before_tight_boxes_goes_through_both_steps(self):
         old_normal = 14 + 13 + 16 * (13 + 8) + 14 + 14  # the 16 rows and the room for its name
         settings.save_settings(self.path, self.lap_times(1, old_normal * 2))

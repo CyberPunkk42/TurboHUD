@@ -2120,7 +2120,9 @@ def draw_penalty(painter, box, rows, width, height, theme, orange, broadcast, an
             right = width - box.pad - text_advance(seconds, box.title_size)
             outlined_text(painter, right, down + box.title_baseline, seconds, box.title_size, accent, CLEAR)
     else:
-        painter.setPen(QPen(accent, 1.5))
+        painter.setPen(
+            QPen(accent, 1.5) if style.framed else Qt.NoPen
+        )  # its outline, a border (Style.framed)
         painter.setBrush(QColor(*style.panel))
         painter.drawPath(slab)
         ring = box.lead - box.pad / 2

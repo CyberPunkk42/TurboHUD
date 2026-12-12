@@ -122,6 +122,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Section borders really off** (`fix/borders-off-once`): after updating, no line round the Cockpit sections (Nearby
+  cars, the Standings) and no orange outline round the Cockpit Penalty box; ticking **Section borders** brings both
+  back and stays.
 - **Section borders off by default** (`fix/borders-off`): a fresh start shows Cockpit's cards with no line round
   them; **Section borders** on the Look page brings it back.
 - **Tire change in the pits** (`fix/tire-change-time`): a stop with a tire change, in events with short (2 s) and
