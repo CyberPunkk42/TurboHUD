@@ -116,6 +116,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Cockpit head bar on two lines** (`feature/cockpit-head-two-rows`): the Cockpit Standings, wide or narrow: the
+  event and lap on top, the time left and the leader's lap under them, always.
 - **Radar tint** (`fix/radar-tint`): the Cockpit radar's card in move mode: **Tint** off, no dark face (dots and lines
   only); **Tint %** makes the face lighter or darker; an older settings file keeps the face on.
 - **Room under the lists** (`fix/list-bottom-room`): the Standings and Nearby cars, in a panel style: a little more

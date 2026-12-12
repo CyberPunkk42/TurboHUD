@@ -1964,15 +1964,13 @@ class DrawnCockpitIdeasTests(unittest.TestCase):
         self.assertEqual(styles.split_head([alone]), [alone])
         self.assertEqual(styles.split_head([Row('Driver', 'small')]), [Row('Driver', 'small')])
 
-    def test_the_head_bar_goes_on_two_lines_in_a_narrow_standings(self):
-        # Asked for by the user on 2026-12-10: large words, the Standings' width kept.
+    def test_the_head_bar_goes_on_two_lines(self):
+        # Asked for by the user on 2026-12-10 for a narrow Standings, on 2026-12-12 for every one: large words, the
+        # Standings' width kept.
         from turbohud.core.hud import Row, first_rows, text_box
 
         head = styles.cockpit_head(Row('Lap 10/15  -  7:14 left', 'title', tail=' · Leader 11'), 'RACE', True)
-        window = self.window('laptimes', hud='cockpit', size=(900, 260))
-        self.assertTrue(window.head_fits(head))
         window = self.window('laptimes', hud='cockpit', size=(300, 260))
-        self.assertFalse(window.head_fits(head))
         drivers = [Row('Driver', 'small', 'accent', right='Last')]
         drivers += [Row(f' {n}. Driver {n}', 'small', right='1:22.157') for n in range(1, 4)]
         rows = styles.split_head([head, *drivers])

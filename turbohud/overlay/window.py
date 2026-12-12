@@ -2258,16 +2258,6 @@ class SectionWindow(QWidget):
             )
         painter.restore()
 
-    def head_fits(self, head):
-        """Whether the Cockpit Standings' head bar `head` (styles.cockpit_head) has its words on one line beside its
-        flag's box at the section's text size in this box's width; else the app puts them on two (styles.split_head).
-        Asked for by the user on 2026-12-10: large words, the Standings' width kept."""
-        scale = font_scale(self.font) if self.font is not None else self.theme.scale
-        size = getattr(Sizes.for_scale(scale), head.style)
-        margin = round(MARGIN * scale)
-        box = text_advance(head.band_label, size) + 2 * margin if head.band_label else 0.0
-        return text_advance(head.band_text, size) <= self.width() - box - 2 * margin
-
     def _paint_bands(self, painter, rows, lines, bands, down, width, height, scale):
         """The Cockpit Standings' head bar and yellow band (Row.band, styles.list_with_lap; from the user's ideas of
         2026-12-09): the head row on a darker strip across the top with the flag's box in its colour behind its text

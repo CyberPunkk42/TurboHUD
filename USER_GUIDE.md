@@ -930,9 +930,9 @@ the colour choices, which are only here.
     and qualifying, LIVE while spectating, REPLAY, EVENT), your lap, the time left and the leader's lap at the left,
     and at the right a box with the flag: GREEN FLAG (green, once the lights are out; on the grid no box), YELLOW
     FLAG (yellow) or FINISH; under a yellow flag a yellow band along the foot of the list says YELLOW FLAG and the sector (or the hazard, such as CAR STOPPED AHEAD, and its sector)
-    (a green flag has only its box). Where the Standings are too narrow for the head bar's words on one line (with
-    few columns, or three-letter names), the time left and the leader's lap go on a second line under the lap, the
-    flag's box covering both: the words stay large and the Standings keep their width. Each position is on a square badge, white (yours
+    (a green flag has only its box). The head bar has two lines: the kind of event and the lap on the first, the
+    time left and the leader's lap on a second line under it, the flag's box covering both, so the words stay large
+    however narrow the Standings are. Each position is on a square badge, white (yours
     yellow), or in the driver's class colour in a race of several classes, every badge the same size, and your own row is lit yellow in a rounded band. **Vehicle status** is one panel of ring gauges side by side, one for each of Health, Tires,
     Fuel and fuel to finish that the event has: a ring that fills round as far as the bar would (in
     the bar's colour), the value inside it, the name and what follows the value (laps, damage, fuel
