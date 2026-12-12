@@ -201,6 +201,19 @@ kind first, as for item 16 (Soccer is done).
   `AddToChatOutput` and `TMP_ChatOutput`, so the messages are in its memory: find where with a probe while someone
   writes. Names in chat are other players': shown on screen only, never logged or written to a file.
 
+## 20. Fuel and tires refilling in the pits (the user, 2026-12-12)
+Standing in the pits, TurboHUD's fuel and tire gauges and bars do not refill: fuel jumps to 100% at the end, while
+TSU's own HUD fills it up as it goes. Wanted: the fuel filling up as TSU's does, and the tire change's time left
+shown counting down (as the shortcut penalty's seconds are).
+- TSU's metadata (read 2026-12-12) names `fuelPerEvenPitTick` and `fuelPerOddPitTick` (a refuel tick by tick), the
+  event's refuel and tire change times (`MinRefuelTime` to `MaxRefuelTime`, `MinTireChangeTime` to
+  `MaxTireChangeTime`, `MaxTireChangeTicks`, `GetRelativeTireChangeTime`), and `PossiblyReportFuelChange` /
+  `ReportFuelLeft` (the fuel perhaps sent to the cars only now and then). TurboHUD takes a tire change as 12 s
+  (`TIRE_CHANGE_END`), so a longer one shows no progress.
+- First: one pit stop through `experiments/tsu_vehicle_dump.py --pit` (offline, and online as a client), to see
+  whether `fuelConsumption` falls tick by tick or jumps, how the change ticks run and what the settings hold. Then
+  TurboHUD fills the gauges itself at the event's rate where the game's value jumps.
+
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.
 - **Championship standings typed in, over several weeks** (a player, 2026-12-11, beside item 16): a file of each
