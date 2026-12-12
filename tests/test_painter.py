@@ -413,6 +413,40 @@ class RedrawTests(unittest.TestCase):
         self.assertLess(usual, solid)
         self.assertEqual(clear, bare)
 
+    def test_my_laps_sector_bars_stretch_across_a_box_widened_by_hand(self):
+        # Asked for by a player through the user on 2026-12-12: the text stays as it is, the bars stretch.
+        from turbohud.core.hud import RACE_SECTIONS, Row
+        from turbohud.core.settings import Theme
+        from turbohud.overlay.window import SectionWindow
+
+        class Native:
+            def raise_window(self, window):
+                return 'test'
+
+        window = SectionWindow(Native(), Theme(), next(s for s in RACE_SECTIONS if s.name == 'times'))
+        self.addCleanup(window.close)
+        window.set_locked(False)  # the move-mode sample: purple, green, a sector to come
+        window.show_content([Row('Last 1:21.058', 'medium'), Row('Best 1:20.877', 'medium')])
+
+        def lit_columns():
+            image = window.grab().toImage()
+            return [
+                x
+                for x in range(image.width())
+                if any(
+                    image.pixelColor(x, y).green() > 180 and image.pixelColor(x, y).red() < 140
+                    for y in range(image.height())
+                )
+            ]  # the green sector bar's columns
+
+        window.resize(300, 90)
+        plain = lit_columns()
+        window.extra_width = 200
+        window.resize(500, 90)
+        wide = lit_columns()
+        self.assertTrue(plain and wide)
+        self.assertGreater(len(wide), len(plain) * 1.4)  # the bar about a third of a wider box
+
     def test_the_delta_bar_fills_from_the_middle_towards_the_right_side(self):
         from turbohud.core.hud import RACE_SECTIONS
         from turbohud.core.race import DeltaBarView

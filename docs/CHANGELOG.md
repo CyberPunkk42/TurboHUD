@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: My laps' sector bars stretch across a box widened by hand (`fix/sector-bars-stretch`, asked for by a
+  player through the user): the text stays its size in the middle, as before, but the bars are drawn in the whole box
+  (`SectionWindow._whole_box`, as the tint and panels are). Checked: a test (the bar about as much wider as the box;
+  fails without the fix); not yet seen by hand.
 - 2026-12-12: A section card scrolls only as far as its own options (`fix/card-scroll`, reported by the user): the
   cards' stack was as tall as the tallest card, so a short card had a scroll bar and every card scrolled on into empty
   room. `CardStack` is as wide as the widest card but as tall as the one shown, with `CARD_FOOT` (12 px) under it.

@@ -231,7 +231,8 @@ Your last and your best lap time. The best is purple when it is the fastest lap 
 in the race, green when it is your own best but someone has gone faster, and white for a
 slower last lap. Below them, small **sector bars**, one per stretch of the track between
 TSU's sector lines, are coloured the same way for each sector of your last lap (purple,
-green, or dark yellow when slower than your best). After you set such a lap, the track
+green, or dark yellow when slower than your best). Make the box wider by dragging its edge
+and the bars stretch across it while the text keeps its size. After you set such a lap, the track
 map's road shows purple or green for 6 seconds.
 
 **Standings**

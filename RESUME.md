@@ -116,6 +116,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Sector bars stretch** (`fix/sector-bars-stretch`): Classic style, move mode: drag My laps' right edge out: the
+  sector bars reach across the wider box, the text stays its size in the middle.
 - **Card scroll bar** (`fix/card-scroll`): move mode, Sections page: a short card (Radar) has no scroll bar; a long
   one scrolls only to its last option, with a little room under it.
 - **Cockpit head bar on two lines** (`feature/cockpit-head-two-rows`): the Cockpit Standings, wide or narrow: the
