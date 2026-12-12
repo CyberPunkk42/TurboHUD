@@ -116,6 +116,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Card scroll bar** (`fix/card-scroll`): move mode, Sections page: a short card (Radar) has no scroll bar; a long
+  one scrolls only to its last option, with a little room under it.
 - **Cockpit head bar on two lines** (`feature/cockpit-head-two-rows`): the Cockpit Standings, wide or narrow: the
   event and lap on top, the time left and the leader's lap under them, always.
 - **Radar tint** (`fix/radar-tint`): the Cockpit radar's card in move mode: **Tint** off, no dark face (dots and lines

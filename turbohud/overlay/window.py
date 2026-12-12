@@ -4021,6 +4021,41 @@ PLACE_RANGE = (-9999, 9999)
 SIZE_RANGE = (1, 9999)
 
 
+CARD_FOOT = 12  # room under a section card's last option, so scrolled to its end it is not cut off
+
+
+class CardStack(QStackedWidget):
+    """The section cards, one shown at a time: as wide as the widest (the panel keeps its width from card to card),
+    but as tall as the card shown, with CARD_FOOT under it (asked for by the user on 2026-12-12: a short card had a
+    scroll bar, the stack being as tall as the tallest card, and scrolled on into empty room)."""
+
+    def __init__(self):
+        super().__init__()
+        self.currentChanged.connect(lambda _index: self.updateGeometry())
+
+    def sizeHint(self):
+        whole, current = super().sizeHint(), self.currentWidget()
+        if current is None:
+            return whole
+        return QSize(whole.width(), current.sizeHint().height() + CARD_FOOT)
+
+    def minimumSizeHint(self):
+        whole, current = super().minimumSizeHint(), self.currentWidget()
+        if current is None:
+            return whole
+        return QSize(whole.width(), current.minimumSizeHint().height() + CARD_FOOT)
+
+    def hasHeightForWidth(self):
+        current = self.currentWidget()
+        return current is not None and current.hasHeightForWidth()
+
+    def heightForWidth(self, width):
+        current = self.currentWidget()
+        if current is None or not current.hasHeightForWidth():
+            return -1
+        return current.heightForWidth(width) + CARD_FOOT
+
+
 class FittedSpinBox(QSpinBox):
     """A number box as wide as its widest text needs (spin_box_width), in its font and style sheet as they are
     when it is measured: the same whether or not it has been shown yet, so a card not yet seen measures as it
@@ -4551,7 +4586,7 @@ class MovePanel(QWidget):
         grid.setHorizontalSpacing(8)
         grid.setVerticalSpacing(2)
         self.picks = QButtonGroup(self)
-        self.details_stack = QStackedWidget()
+        self.details_stack = CardStack()
         row = 0
         for heading, listed in panel_categories(sections):
             if heading:

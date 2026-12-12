@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: A section card scrolls only as far as its own options (`fix/card-scroll`, reported by the user): the
+  cards' stack was as tall as the tallest card, so a short card had a scroll bar and every card scrolled on into empty
+  room. `CardStack` is as wide as the widest card but as tall as the one shown, with `CARD_FOOT` (12 px) under it.
+  Checked: a test (no bar on a card that fits, the bar's end at the card's end), the numbers before and after; not
+  yet seen by hand.
 - 2026-12-12: The Cockpit Standings' head bar always on two lines (`feature/cockpit-head-two-rows`, asked for by the
   user): the event and the lap, then the time left and the leader's lap (`styles.split_head` always; before, only
   where one line did not fit, `SectionWindow.head_fits`, now gone). The box already had room for both. Checked:

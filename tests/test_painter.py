@@ -1993,6 +1993,33 @@ class MovePanelPresetTests(unittest.TestCase):
                 )
                 self.assertEqual(hud.Sizes.for_scale(before).small, hud.Sizes.for_scale(now).small)
 
+    def test_a_card_scrolls_only_as_far_as_its_own_options(self):
+        # Asked for by the user on 2026-12-12: a short card had a scroll bar (the cards' stack as tall as the tallest)
+        # and every card scrolled on into empty room.
+        from PySide6.QtWidgets import QApplication
+
+        from turbohud.overlay.window import CARD_FOOT
+
+        panel = self.panel()
+        panel.show_page('sections')
+        panel.resize(1000, 900)
+        panel.show()
+        area = panel.details_area
+        area.setMinimumHeight(500)
+        QApplication.processEvents()
+        heights = {}
+        for name in ('radar', 'laptimes', 'localtime'):
+            panel.show_section(name)
+            QApplication.processEvents()
+            card = panel.details[name].heightForWidth(area.viewport().width())
+            heights[name] = card
+            bar = area.verticalScrollBar()
+            if card + CARD_FOOT <= area.viewport().height():
+                self.assertFalse(bar.isVisible(), name)
+            else:
+                self.assertEqual(bar.maximum(), card + CARD_FOOT - area.viewport().height(), name)
+        self.assertLess(heights['radar'] + CARD_FOOT, area.viewport().height())  # one card that fits, checked
+
     def test_text_sections_and_the_map_have_a_tint_tick_box_and_other_drawings_none(self):
         from turbohud.core.hud import RACE_SECTIONS
 
