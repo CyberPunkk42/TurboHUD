@@ -669,7 +669,8 @@ under them, in the theme's accent colour, the preset the layout is in now (see *
     Undo takes each back. On the design screen the numbers are on the screen size being designed for (and stop
     at its frame).
   - **Tint**: a light tint behind this section's text while locked; for the track map, its
-    dark square; for the radar, its dark face in the Cockpit style (on; off, only its dots and lines).
+    dark square; for the radar, a dark face behind it in the Cockpit style (off at first: only its dots and
+    lines over the road).
   - **Tint %**: how strong this section's tint is, and its Broadcast or Cockpit panel. With **Global**
     ticked (the default) it follows the **Tint strength** slider on the **Look** page; untick it and
     drag its own slider, or type a number in the box beside it (0 clear, 50 as made, 100 solid): each
@@ -968,7 +969,9 @@ the colour choices, which are only here.
     car (the car white in it): yellow while it is close ahead or behind, red while it is alongside you. A car further
     ahead or behind, or one in line with you, shows on the radar without a band; a band stays a moment after its car
     drops back, so it does not blink. **Cockpit radar: bands and lines** off draws the plain radar instead. The
-    face is the radar's **Tint**, as strong as its **Tint %** says: off, the road shows through between the dots.
+    face is the radar's **Tint** (off at first), as strong as its **Tint %** says: off, the road shows through between
+    the dots, with no box round the radar. Its lines and cars are bright, the cars with a firm dark outline, so they
+    show on any road.
     **Penalties** is a rounded card with an orange edge: a countdown ring at its left with the
     seconds left in it, emptying clockwise as the penalty runs out (whole for a jump start), and
     PENALTY small in orange over SHORTCUT (or JUMP START). **Race progress**, **Current lap**, **Delta to best**

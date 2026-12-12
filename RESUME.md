@@ -116,6 +116,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Brighter Cockpit radar** (`fix/radar-brighter`): in a race, Cockpit: no dark face at first (its Tint brings it
+  back), the lines, dots and cars brighter, the cars outlined firmly; on light and dark roads.
 - **Team colours from clan tags** (`feature/team-tags`): a race of one class with two or more drivers sharing a tag:
   their tag in a colour (Standings, Nearby cars), the strip (Broadcast) or badge (Cockpit); the option off: none.
 - **Points coming in** (`feature/points-animation`): a session of several events, the Standings' Pts column as drivers

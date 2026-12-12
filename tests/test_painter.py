@@ -447,6 +447,30 @@ class RedrawTests(unittest.TestCase):
         self.assertTrue(plain and wide)
         self.assertGreater(len(wide), len(plain) * 1.4)  # the bar about a third of a wider box
 
+    def test_the_cockpit_radar_is_brighter_than_the_plain_one(self):
+        # A player, 2026-12-12: the Cockpit radar easier to see; its lines brighter than the plain radar's.
+        from turbohud.core.hud import RACE_SECTIONS
+        from turbohud.core.settings import Theme
+        from turbohud.overlay.window import SectionWindow
+
+        class Native:
+            def raise_window(self, window):
+                return 'test'
+
+        window = SectionWindow(Native(), Theme(), next(s for s in RACE_SECTIONS if s.name == 'radar'))
+        self.addCleanup(window.close)
+        window.resize(200, 200)
+        window.set_locked(False)
+
+        def brightest_line():  # the line down the middle, above the local car
+            image = window.grab().toImage()
+            return max(image.pixelColor(100, y).alpha() for y in range(15, 40))
+
+        plain = brightest_line()
+        window.hud_style = 'cockpit'
+        self.assertFalse(window.backdrop)  # no face unless its Tint is on
+        self.assertGreater(brightest_line(), plain)
+
     def test_the_delta_bar_fills_from_the_middle_towards_the_right_side(self):
         from turbohud.core.hud import RACE_SECTIONS
         from turbohud.core.race import DeltaBarView

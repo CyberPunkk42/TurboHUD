@@ -42,7 +42,7 @@ MAX_SCALE = 3.0
 # best lap has sector bars below its text; 6: text sections have a text size (their own, or the
 # global one), and the box follows it; 7: the standings and nearby cars narrower (closer columns);
 # 8: nearby cars 4 rows tall where its short list is on (the default since 2026-11-15); 9: the radar's Cockpit
-# face is its tint (on), where its saved tint meant nothing before (asked for by the user on 2026-12-12)
+# face became its tint (2026-12-12), off at first as a saved radar's tint already was: nothing to convert
 LAYOUT_VERSION = 9
 FONT_LIMITS = (6, 120)  # text sizes in pixels (core.hud.FONT_SIZES)
 DEFAULT_FONT = 13  # core.hud.DEFAULT_FONT

@@ -235,7 +235,9 @@ class TintTests(unittest.TestCase):
         self.assertIn('fuel', tinted)
         self.assertIn('radar', tinted)  # its Cockpit face, since 2026-12-12
         self.assertTrue({'blueflag', 'deltabar'}.isdisjoint(tinted))
-        self.assertTrue(hud.default_tint(next(s for s in hud.RACE_SECTIONS if s.name == 'radar')))
+        radar = next(s for s in hud.RACE_SECTIONS if s.name == 'radar')
+        self.assertFalse(hud.default_tint(radar))  # its face off at first (a player, 2026-12-12)
+        self.assertTrue(hud.default_tint(radar, backdrop=True))  # the global Tint turns it on
 
     def test_the_map_starts_with_its_square_and_text_follows_the_option(self):
         sections = {section.name: section for section in hud.RACE_SECTIONS}
