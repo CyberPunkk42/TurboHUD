@@ -943,7 +943,7 @@ the colour choices, which are only here.
     (a green flag has only its box). The head bar has two lines: the kind of event and the lap on the first, the
     time left and the leader's lap on a second line under it, the flag's box covering both, so the words stay large
     however narrow the Standings are. Each position is on a square badge, white (yours
-    yellow), or in the driver's class colour in a race of several classes, every badge the same size, and your own row is lit yellow in a rounded band. **Vehicle status** is one panel of ring gauges side by side, one for each of Health, Tires,
+    yellow), or in the driver's class colour in a race of several classes, every badge the same size, and your own row is lit yellow in a rounded band (in Nearby cars only your badge and name are yellow). **Vehicle status** is one panel of ring gauges side by side, one for each of Health, Tires,
     Fuel and fuel to finish that the event has: a ring that fills round as far as the bar would (in
     the bar's colour), the value inside it, the name and what follows the value (laps, damage, fuel
     to spare) below; fuel to finish has no ring, its number big and "laps" below. With **Vehicle status

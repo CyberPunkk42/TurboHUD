@@ -122,6 +122,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Cockpit Nearby cars without the band** (`fix/nearby-no-own-band`): your row marked by its yellow badge and name only,
+  every row the same height; the Standings keep the band.
 - **Section borders really off** (`fix/borders-off-once`): after updating, no line round the Cockpit sections (Nearby
   cars, the Standings) and no orange outline round the Cockpit Penalty box; ticking **Section borders** brings both
   back and stays.

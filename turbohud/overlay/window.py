@@ -2207,7 +2207,7 @@ class SectionWindow(QWidget):
 
     def _paint_badges(self, painter, rows, scale, down, width=None, height=None):
         """The Cockpit and Minimal Standings' marks, as in their concepts: Cockpit's own row lit in a rounded
-        band, and each position (Row.badge) drawn in the room its text keeps (styles.BADGE_ROOM): on Cockpit
+        band (the Standings only: Nearby cars marks it by its yellow name and badge), and each position (Row.badge) drawn in the room its text keeps (styles.BADGE_ROOM): on Cockpit
         a square badge in the driver's class colour (a faint one in a race of one class), every badge the
         same size; on Minimal faint, without a badge (painter.draw_position). Cockpit's head bar and flag box
         (Row.band) with any number of rows: the yellow flag for one car is two (reported by the user on 2026-12-10:
@@ -2237,7 +2237,9 @@ class SectionWindow(QWidget):
         for row, line, (top, bottom) in zip(rows, lines, bands):
             top, bottom = top + down, bottom + down
             tall = bottom - top
-            if cockpit and row.own:
+            # Not in Nearby cars (reported by the user on 2026-12-12: its yellow name and badge are enough, and the
+            # band, a little shorter than the row, made the row look narrower).
+            if cockpit and row.own and self.section.name != 'players':
                 painter.setBrush(QColor(*OWN_ROW))
                 band = QRectF(inset, top + 1, width - 2 * inset, tall - 2)
                 painter.drawRoundedRect(band, tall * 0.3, tall * 0.3)

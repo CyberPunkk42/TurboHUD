@@ -1446,6 +1446,28 @@ class DrawnStyleTests(unittest.TestCase):
         self.assertIn((47, 123, 255), strip)  # the others' class, blue
         self.assertIn((229, 72, 77), strip)  # yours, red
 
+    def test_the_cockpit_band_lights_your_row_in_the_standings_not_in_nearby_cars(self):
+        # Reported by the user on 2026-12-12: in Nearby cars the yellow name and badge are enough.
+        from turbohud.core.hud import Row
+
+        def band(name):
+            window = self.window(name, own='cockpit', size=(300, 130))
+            rows = [Row('Driver', 'small', 'accent')]
+            rows += [Row(f' {i}. A driver', 'small', badge=str(i)) for i in (1, 2)]
+            rows += [Row(' 3. You', 'small', 'accent', own=True, badge='3')]
+            window.show_content(rows)
+            image = self.image(window)
+            # Right of the text, where only the band can be: yellowish, not the dark panel.
+            return [
+                y
+                for y in range(image.height())
+                if image.pixelColor(280, y).red() > 35
+                and image.pixelColor(280, y).blue() < image.pixelColor(280, y).red() - 10
+            ]
+
+        self.assertTrue(band('laptimes'))
+        self.assertEqual(band('players'), [])
+
     def test_one_under_another_the_window_draws_one_panel_with_a_gauge_per_row(self):
         from turbohud.core.hud import Row, text_box
 
