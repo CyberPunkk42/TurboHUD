@@ -669,17 +669,21 @@ LIST_ROOM_BELOW = 3  # the Standings' and Nearby cars' room under their last row
 OLD_LAP_TIME_ROWS = 16  # before layout 3
 
 
+TINTED_DRAWINGS = ('map', 'compass', 'radar')  # drawings with a Tint option, on at first
+
+
 def has_tint(section):
     """Whether a section has a Tint option: every text section (a light tint behind its
-    text), the track map (its dark square) and the compass (its dark disc)."""
-    return (not section.drawing and not section.background) or section.drawing in ('map', 'compass')
+    text), the track map (its dark square), the compass (its dark disc) and the radar (its Cockpit face, asked for
+    by the user on 2026-12-12)."""
+    return (not section.drawing and not section.background) or section.drawing in TINTED_DRAWINGS
 
 
 def default_tint(section, backdrop=False):
     """A section's tint where nothing saved says: the track map has its dark square, as
     before it had the option, and the compass its dark disc; a text section follows `backdrop`
     (Settings.backdrop)."""
-    return True if section.drawing in ('map', 'compass') else backdrop
+    return True if section.drawing in TINTED_DRAWINGS else backdrop
 
 
 def text_can_centre(section):

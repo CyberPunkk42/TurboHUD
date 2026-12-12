@@ -2892,11 +2892,13 @@ class SectionWindow(QWidget):
 
     def _paint_radar_face(self, painter, box):
         """The Cockpit radar's face (from the user's ideas, 2026-12-09): a faint dark square with round corners and
-        a grid of dots, light enough for the road to show through."""
+        a grid of dots, light enough for the road to show through. The face is its Tint (asked for by the user on
+        2026-12-12), at its tint strength like every other section's: off, the dots only."""
         painter.save()
         painter.setPen(Qt.NoPen)
-        painter.setBrush(QColor(*RADAR_COCKPIT_FACE))
-        painter.drawRoundedRect(box, self.style.radius, self.style.radius)
+        if self.backdrop:
+            painter.setBrush(QColor(*tinted(RADAR_COCKPIT_FACE, self.tint_level)))
+            painter.drawRoundedRect(box, self.style.radius, self.style.radius)
         step = max(6.0, box.width() / 22)
         painter.setBrush(QColor(*RADAR_COCKPIT_DOTS))
         radius = max(0.8, step * 0.1)
@@ -4754,9 +4756,11 @@ class MovePanel(QWidget):
         if has_tint(section):
             tint = readable_tick(QCheckBox())
             tint.setToolTip(
-                'The dark square behind the track map'
-                if section.drawing
-                else 'A light tint behind the text of this section while locked'
+                {
+                    'map': 'The dark square behind the track map',
+                    'compass': 'The dark disc behind the compass',
+                    'radar': "The Cockpit radar's dark face",
+                }.get(section.drawing, 'A light tint behind the text of this section while locked')
             )
             tint.toggled.connect(lambda checked, name=section.name: self.tint_changed.emit(name, checked))
             self.tints[section.name] = tint

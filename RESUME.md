@@ -116,6 +116,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Radar tint** (`fix/radar-tint`): the Cockpit radar's card in move mode: **Tint** off, no dark face (dots and lines
+  only); **Tint %** makes the face lighter or darker; an older settings file keeps the face on.
 - **Room under the lists** (`fix/list-bottom-room`): the Standings and Nearby cars, in a panel style: a little more
   room under the last row, so it no longer looks cut off.
 - **Arrows in Nearby cars** (`feature/nearby-arrows`): a pass in a race: the green and red arrows turn in Nearby cars

@@ -182,6 +182,8 @@ def upgrade_layout(settings, path, ink, measure=None):
                 place = replace(place, x=x, y=y, width=width, height=height)
                 if version < 4 and known[name].drawing == 'map':
                     place = replace(place, tint=True)  # its dark square, always there before
+                if version < 9 and known[name].drawing == 'radar':
+                    place = replace(place, tint=True)  # its Cockpit face, always there before
             places[name] = place
         return places
 

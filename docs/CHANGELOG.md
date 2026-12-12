@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: The Cockpit radar has the tint options (`fix/radar-tint`, asked for by the user): its dark face is its
+  **Tint** (on at first, `hud.TINTED_DRAWINGS`) at its **Tint %** (`styles.tinted`); off, the dots and lines only.
+  Layout 9 turns a saved radar's tint on once, as its face was always there. Checked: tests (the face's strength from
+  none to solid, the card's Tint box, the upgrade); not yet seen by hand.
 - 2026-12-12: A little more room under the Standings' and Nearby cars' last row (`fix/list-bottom-room`, reported by
   the user: they looked cut off at the foot): 3 px at scale 1 over the usual room (`Section.room_below`,
   `hud.LIST_ROOM_BELOW`), counted in their ink span, so the box, the centring and the tint all follow and the room is
