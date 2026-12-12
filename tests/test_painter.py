@@ -2042,7 +2042,7 @@ class MovePanelPresetTests(unittest.TestCase):
         area.setMinimumHeight(500)
         QApplication.processEvents()
         heights = {}
-        for name in ('radar', 'laptimes', 'localtime'):
+        for name in ('blueflag', 'laptimes', 'localtime'):
             panel.show_section(name)
             QApplication.processEvents()
             card = panel.details[name].heightForWidth(area.viewport().width())
@@ -2052,7 +2052,7 @@ class MovePanelPresetTests(unittest.TestCase):
                 self.assertFalse(bar.isVisible(), name)
             else:
                 self.assertEqual(bar.maximum(), card + CARD_FOOT - area.viewport().height(), name)
-        self.assertLess(heights['radar'] + CARD_FOOT, area.viewport().height())  # one card that fits, checked
+        self.assertLess(heights['blueflag'] + CARD_FOOT, area.viewport().height())  # one card that fits, checked
 
     def test_text_sections_and_the_map_have_a_tint_tick_box_and_other_drawings_none(self):
         from turbohud.core.hud import RACE_SECTIONS
