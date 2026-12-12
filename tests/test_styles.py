@@ -1446,6 +1446,81 @@ class DrawnStyleTests(unittest.TestCase):
         self.assertIn((47, 123, 255), strip)  # the others' class, blue
         self.assertIn((229, 72, 77), strip)  # yours, red
 
+    def test_the_cockpit_band_lights_your_row_in_the_standings_not_in_nearby_cars(self):
+        # Reported by the user on 2026-12-12: in Nearby cars the yellow name and badge are enough.
+        from turbohud.core.hud import Row
+
+        def band(name):
+            window = self.window(name, own='cockpit', size=(300, 130))
+            rows = [Row('Driver', 'small', 'accent')]
+            rows += [Row(f' {i}. A driver', 'small', badge=str(i)) for i in (1, 2)]
+            rows += [Row(' 3. You', 'small', 'accent', own=True, badge='3')]
+            window.show_content(rows)
+            image = self.image(window)
+            # Right of the text, where only the band can be: yellowish, not the dark panel.
+            return [
+                y
+                for y in range(image.height())
+                if image.pixelColor(280, y).red() > 35
+                and image.pixelColor(280, y).blue() < image.pixelColor(280, y).red() - 10
+            ]
+
+        self.assertTrue(band('laptimes'))
+        self.assertEqual(band('players'), [])
+
+    def test_the_cockpit_band_is_a_whole_row_tall_with_the_name_in_its_middle(self):
+        # Asked for by the user on 2026-12-12: the band as tall as the row (it was 2 px shorter), the name not sitting
+        # low in it. Measured on the preview race's Standings, boxed as the app boxes them.
+        from turbohud.core.hud import first_rows, text_box
+        from turbohud.core.preview import preview_sections
+
+        rows = preview_sections()['laptimes']
+        for size in (12, 16, 24):
+            window = self.window('laptimes', own='cockpit')
+            window.font = size
+            window.show_content(rows)
+            box = text_box(
+                first_rows(window.laid, len(window.rows)),
+                (0, 0, 30 * size, 0),
+                size,
+                window.measure,
+                window.ink,
+            )
+            window.resize(box[2], box[3])
+            image = self.image(window)
+
+            def faint(x, y, image=image):  # the band: the Highlight yellow, faint
+                c = image.pixelColor(x, y)
+                return 20 < c.alpha() < 230 and c.red() > c.blue() + 25 and c.green() > c.blue() + 15
+
+            def bright(x, y, image=image):  # yellow text and badge
+                c = image.pixelColor(x, y)
+                return c.alpha() > 150 and c.red() > 200 and c.green() > 160 and c.blue() < 120
+
+            gap = range(window.width() * 2 // 5, window.width() // 2)  # between the name and the next column
+            band = [y for y in range(image.height()) if sum(faint(x, y) for x in gap) > len(gap) * 0.6]
+            top, bottom = band[0], band[-1]
+            columns = [
+                x for x in range(window.width() // 2) if any(bright(x, y) for y in range(top, bottom + 1))
+            ]
+            runs = [[columns[0]]]
+            for x in columns[1:]:
+                runs[-1].append(x) if x == runs[-1][-1] + 1 else runs.append([x])
+            letter = runs[1]  # the badge, then the Y of You (a capital: no part below its line)
+            ys = [y for x in letter for y in range(top, bottom + 1) if bright(x, y)]
+            above, below = min(ys) - top, bottom - max(ys)
+            self.assertGreaterEqual(min(above, below), 3, size)  # room round the name
+            self.assertLessEqual(abs(above - below), 1, size)  # in the middle
+            # As tall as a row: the step from one white badge's top to the next one's (the drivers above yours).
+            x = runs[0][len(runs[0]) // 5]  # through the badges, left of their digits
+
+            def white(y, x=x, image=image):
+                c = image.pixelColor(x, y)
+                return c.alpha() > 150 and min(c.red(), c.green(), c.blue()) > 200
+
+            tops = [y for y in range(1, top) if white(y) and not white(y - 1)]
+            self.assertGreaterEqual(bottom - top + 1, tops[-1] - tops[-2], size)
+
     def test_one_under_another_the_window_draws_one_panel_with_a_gauge_per_row(self):
         from turbohud.core.hud import Row, text_box
 

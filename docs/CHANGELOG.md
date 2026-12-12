@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: Cockpit's Nearby cars without the band behind your row (`fix/nearby-no-own-band`, reported by the user
+  from a player): its yellow badge and name are enough, and the band, 2 px shorter than the row, made the row look
+  narrower than the others. The Standings keep it, now a whole row tall and centred on the middle of the name's
+  capitals (asked for by the user: the name not sitting low in it), so the position badge has room round it too.
+  Checked: tests (the band in the Standings, none in Nearby cars; at 12, 16 and 24 px the band exactly one row
+  tall, 17 px of 19 before, and the name's capitals in its middle within a pixel) and pictures.
 - 2026-12-12: Section borders off for those who still had them (`fix/borders-off-once`, reported by the user twice: the
   line round Cockpit's sections, Nearby cars among them, still there in 2026.12.12.2). The drawing was right; the
   setting was not: builds of that day saved `"borders": true`, then their default (so did this PC's settings), and a
