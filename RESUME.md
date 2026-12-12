@@ -122,6 +122,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **No window shadow on the Mac** (`fix/mac-no-window-shadow`): with Section borders off, no dark line round the
+  sections on the Mac, locked and in move mode; only the Mac tester can see it.
 - **Cockpit Nearby cars without the band** (`fix/nearby-no-own-band`): your row marked by its yellow badge and name only,
   every row the same height; the Standings' band a whole row tall with the name in its middle.
 - **Section borders really off** (`fix/borders-off-once`): after updating, no line round the Cockpit sections (Nearby
