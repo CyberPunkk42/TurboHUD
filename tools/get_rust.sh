@@ -105,7 +105,12 @@ if [ ! -x "$tools/llvm-mingw/bin/x86_64-w64-mingw32-clang$exe" ]; then
     if [ "$mingw_kind" = zip ]; then
         # The zip holds one folder named after it: that folder, renamed once, is the result
         # (a second rename of freshly unpacked programs was refused on Windows, 2026-11-12).
-        unzip -q "$archive" -d "$tools/llvm-mingw.partial"
+        if command -v unzip >/dev/null 2>&1; then
+            unzip -q "$archive" -d "$tools/llvm-mingw.partial"
+        else  # Git for Windows has no unzip (GitHub's Windows build machine lacked it, 2026-12-12): Python's
+            python -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' \
+                "$archive" "$tools/llvm-mingw.partial"
+        fi
         mv "$tools/llvm-mingw.partial/$mingw_name" "$tools/llvm-mingw"
         rm -rf "$tools/llvm-mingw.partial"
     else
