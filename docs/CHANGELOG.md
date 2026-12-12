@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: More room in the lists (`fix/list-room-more`, a player's feedback through the user): 6 px under the
+  Standings' and Nearby cars' last row at scale 1 (was 3, `hud.LIST_ROOM_BELOW`) and 4 px over Nearby cars' first
+  (`Section.room_above`, `LIST_ROOM_ABOVE`), in the ink span as before. Checked: tests; not yet seen by hand.
 - 2026-12-12: Team colours from clan tags (`feature/team-tags`, asked for by the user): in a race of one class,
   drivers sharing a clan tag (compared in any case; TSU adds the brackets) get a colour (`race.team_colors`, from
   the class palette, chosen from the tag so it keeps it from race to race, the next free one where two teams would
