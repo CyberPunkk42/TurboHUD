@@ -1594,9 +1594,12 @@ class SectionWindow(QWidget):
                 inner = pedal_space(scale) // 2 if section.pedals else 0
                 painter.translate(inner, 0)
                 if isinstance(level, Sectors):
-                    count = len(level.colours)
-                    bars = sector_bars(self.width() - 2 * inner, content_height, scale, count)
-                    draw_sectors(painter, bars, level.colours)
+                    # Across the whole box where it was widened by hand, the text kept as it is in the middle
+                    # (asked for by a player through the user on 2026-12-12: My laps' sector bars to stretch).
+                    with self._whole_box(painter):
+                        count = len(level.colours)
+                        bars = sector_bars(self.width() - 2 * inner, content_height, scale, count)
+                        draw_sectors(painter, bars, level.colours)
                 else:
                     bar = level_bar(self.width() - 2 * inner, content_height, scale, *level)
                     draw_level(painter, bar, revs=section.name == 'speed')

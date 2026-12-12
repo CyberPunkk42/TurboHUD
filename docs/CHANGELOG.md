@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: My laps' sector bars stretch across a box widened by hand (`fix/sector-bars-stretch`, asked for by a
+  player through the user): the text stays its size in the middle, as before, but the bars are drawn in the whole box
+  (`SectionWindow._whole_box`, as the tint and panels are). Checked: a test (the bar about as much wider as the box;
+  fails without the fix); not yet seen by hand.
 - 2026-12-12: Overtake arrows in Nearby cars (`feature/nearby-arrows`, asked for by the user): a driver whose place
   changes has the Standings' green or red arrow turning in Nearby cars too, the same arrows
   (`PositionArrows.current`, `players_rows(arrows=)`), spectating too; the option is now **Overtake arrows in the
