@@ -1562,6 +1562,17 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.analogue_clock.setChecked(False)
         self.assertEqual(got, [False])
 
+    def test_no_window_shadow_on_the_mac(self):
+        # Reported by the user on 2026-12-12: macOS's shadow round each see-through window looked like a border.
+        from PySide6.QtCore import Qt
+
+        from turbohud.overlay.window import window_flags
+
+        self.assertTrue(window_flags('darwin') & Qt.NoDropShadowWindowHint)
+        self.assertFalse(window_flags('darwin') & Qt.Tool)  # a tool window hides there when inactive
+        self.assertFalse(window_flags('win32') & Qt.NoDropShadowWindowHint)  # elsewhere as before
+        self.assertTrue(window_flags('linux') & Qt.Tool)
+
     def test_each_section_has_a_border_choice_global_at_first(self):
         # Asked for by the user on 2026-12-12: the border round each section optional, on its card too.
         panel = self.panel()

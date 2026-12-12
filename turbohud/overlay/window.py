@@ -569,10 +569,16 @@ def free_hidden(widget, native):
         widget.destroy()
 
 
-def window_flags():
+def window_flags(platform=None):
+    platform = platform or sys.platform
     flags = Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
-    if sys.platform != 'darwin':
+    if platform != 'darwin':
         flags |= Qt.Tool  # no taskbar button; on the Mac a tool window hides when inactive
+    else:
+        # No window shadow: macOS puts one round what a see-through window draws, a dark line round each section's
+        # panel that looked like its border (reported by the user on 2026-12-12: borders still there on the Mac with
+        # Section borders off). Hyprland's is off the same way (hyprland.py, noshadow).
+        flags |= Qt.NoDropShadowWindowHint
     return flags
 
 

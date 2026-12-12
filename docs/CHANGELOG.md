@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: No window shadow on the Mac (`fix/mac-no-window-shadow`, the user asked whether the borders a player
+  still saw were a Mac thing): macOS gives every window a shadow, and on a see-through window it follows what is
+  drawn, a dark line round each section's panel that no option of TurboHUD's reached (only Hyprland's was turned
+  off). `window_flags` adds `Qt.NoDropShadowWindowHint` on the Mac, for every TurboHUD window; Windows and Linux as
+  before. Checked: a test of the flags; not seen on a Mac yet (whether this was the line the player saw).
 - 2026-12-12: Cockpit's Nearby cars without the band behind your row (`fix/nearby-no-own-band`, reported by the user
   from a player): its yellow badge and name are enough, and the band, 2 px shorter than the row, made the row look
   narrower than the others. The Standings keep it, now a whole row tall and centred on the middle of the name's
