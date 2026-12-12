@@ -116,6 +116,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **More room in the lists** (`fix/list-room-more`): the Standings with more room under the last row, Nearby cars
+  under its last and over its first.
 - **Team colours from clan tags** (`feature/team-tags`): a race of one class with two or more drivers sharing a tag:
   their tag in a colour (Standings, Nearby cars), the strip (Broadcast) or badge (Cockpit); the option off: none.
 - **Points coming in** (`feature/points-animation`): a session of several events, the Standings' Pts column as drivers

@@ -1339,6 +1339,21 @@ class SnugColumnsTests(unittest.TestCase):
                 self.assertGreater(height - (down + bottom), down + top)  # more room under it than above
         self.assertEqual(next(s for s in hud.RACE_SECTIONS if s.name == 'fuel').room_below, 0)
 
+    def test_nearby_cars_has_room_over_its_first_row_too(self):
+        # A player, 2026-12-12: Nearby cars looked cut off at its top as well.
+        def ink(text, size):
+            return (-0.7 * size, 0.2 * size)
+
+        sections = {s.name: s for s in hud.RACE_SECTIONS}
+        nearby = sections['players']
+        self.assertEqual((nearby.room_above, sections['laptimes'].room_above), (hud.LIST_ROOM_ABOVE, 0))
+        plain = hud.replace(nearby, room_above=0)
+        height = hud.tight_height(nearby, 1.0, ink)
+        self.assertAlmostEqual(height - hud.tight_height(plain, 1.0, ink), hud.LIST_ROOM_ABOVE, delta=1)
+        top, _bottom = hud.ink_span(plain, 1.0, ink)
+        down = hud.content_shift(nearby, height, 1.0, ink)
+        self.assertGreaterEqual(down + top, hud.LIST_ROOM_ABOVE)  # its first row that far down
+
     def test_only_the_lap_times_are_snug(self):
         self.assertEqual([s.name for s in hud.RACE_SECTIONS if s.snug], ['laptimes'])
 
