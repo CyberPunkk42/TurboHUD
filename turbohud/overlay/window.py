@@ -2241,7 +2241,10 @@ class SectionWindow(QWidget):
             # band, a little shorter than the row, made the row look narrower).
             if cockpit and row.own and self.section.name != 'players':
                 painter.setBrush(QColor(*OWN_ROW))
-                band = QRectF(inset, top + 1, width - 2 * inset, tall - 2)
+                # As tall as the row, its middle at the middle of the name's capitals (asked for by the user on
+                # 2026-12-12: 2 px shorter, it made the row look narrower, and the name should not sit low in it).
+                middle = down + line.baseline - cap_height(line.size) / 2
+                band = QRectF(inset, middle - tall / 2, width - 2 * inset, tall)
                 painter.drawRoundedRect(band, tall * 0.3, tall * 0.3)
             if not row.badge:
                 continue
