@@ -54,8 +54,9 @@ class UpgradeLayoutTests(unittest.TestCase):
         place = upgraded.sections['laptimes']
         self.assertEqual((place.x, place.y), (100, 200))
         self.assertLessEqual(place.width, 500)  # no wider than its text since layout 7
-        # The 4 more rows of 21 px on a box that fits 16 rows and a heading, 351 px at scale 1.
-        self.assertEqual(place.height, round(300 * (351 + 84) / 351))
+        # The 4 more rows of 21 px on a box that fits 16 rows and a heading, 354 px at scale 1 (351 before the room
+        # under its last row, hud.LIST_ROOM_BELOW, since 2026-12-12).
+        self.assertEqual(place.height, round(300 * (354 + 84) / 354))
         self.assertEqual(upgraded.presets[2]['laptimes'], place)
         self.assertEqual(settings.load_settings(self.path).layout_version, settings.LAYOUT_VERSION)
 

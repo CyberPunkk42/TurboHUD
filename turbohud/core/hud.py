@@ -616,6 +616,9 @@ class Section:
     background: str = ''  # '#rrggbb': a solid box behind its text, in place of the Tint (the yellow flag)
     # Its columns right after the longest text shown, not at the box's right edge (snug_width).
     snug: bool = False
+    # Pixels of room under its last row at scale 1, over TIGHT_PAD (asked for by the user on 2026-12-12: the Standings
+    # and Nearby cars looked cut off at their foot); counted in its ink span, so its box, centring and tint follow.
+    room_below: float = 0.0
     spacing: float = 1.0  # the room between its rows, as a share of the usual (a section's own option)
     # Pixels of height added by hand at its top or bottom edge (SectionPlace.extra_height): its box that much
     # taller than its content, which is centred in it (asked for by the user on 2026-12-09, for every section).
@@ -662,6 +665,7 @@ OVERTAKE_COLOUR = '#ffc61a'  # the battle warning's "Possible Overtake": gold, a
 
 LAP_TIME_ROWS = 20  # how many drivers the lap times section is made for
 SESSION_SAMPLE_ROWS = 4  # Session points' rows (race.SESSION_ROWS)
+LIST_ROOM_BELOW = 3  # the Standings' and Nearby cars' room under their last row, over TIGHT_PAD, at scale 1
 OLD_LAP_TIME_ROWS = 16  # before layout 3
 
 
@@ -807,6 +811,7 @@ EVERY_RACE_SECTION = (
         ),
         tip='The leader and the cars ahead of and behind you on the track, with live gaps; '
         'orange: let them by, blue: a lap down',
+        room_below=LIST_ROOM_BELOW,
     ),
     Section(
         'points',
@@ -857,6 +862,7 @@ EVERY_RACE_SECTION = (
             ),
         ),
         snug=True,
+        room_below=LIST_ROOM_BELOW,
         tip='Every driver in race order: lap, tires, best and last lap (purple fastest, green own best, '
         'yellow slower), pits, penalties',
     ),
@@ -2232,7 +2238,8 @@ def ink_span(section, scale, ink):
     the top of its first letters to the bottom of its last, or of its level bar, or of its
     steering bar below those (steer_top)."""
     top, bottom = _text_ink_span(section, scale, ink)
-    return top, bottom + (steer_space(scale) if section.steer else 0)
+    below = round(section.room_below * scale)  # a list's room under its last row (Section.room_below)
+    return top, bottom + (steer_space(scale) if section.steer else 0) + below
 
 
 def steer_top(section, scale, ink):
