@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: Section borders are off by default (`fix/borders-off`, reported by the user: a player found the line
+  round the sections unneeded). Only the Cockpit style draws one; **Section borders** on the Look page (and each
+  section's own **Border**) brings it back. Not yet released, so nothing saved to convert. Checked: tests.
 - 2026-12-12: A tire change follows the event's own change time (`fix/tire-change-time`, reported by the user: the
   gauges did not refill in the pits): TurboHUD took every change as 12 s (`TIRE_CHANGE_END`), so a 2 s change showed
   hardly any progress; now the change's length comes from the event's TireWearSettings (`tireChangeTicks`, else

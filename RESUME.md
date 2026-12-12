@@ -116,6 +116,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Section borders off by default** (`fix/borders-off`): a fresh start shows Cockpit's cards with no line round
+  them; **Section borders** on the Look page brings it back.
 - **Tire change in the pits** (`fix/tire-change-time`): a stop with a tire change, in events with short (2 s) and
   long (12 s) changes: Tires fills up over the change and `change N.Ns` counts down; the log line `tires: a change
   takes N s` matches the event.

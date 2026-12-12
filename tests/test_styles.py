@@ -1495,9 +1495,9 @@ class DrawnStyleTests(unittest.TestCase):
         from turbohud.core.hud import Row
         from turbohud.core.race import DeltaBarView
 
-        def lit(image, top, bottom):
+        def lit(image, top, bottom):  # bright and solid: text, not the panel's faint edge
             return sum(
-                image.pixelColor(x, y).lightness() > 200
+                image.pixelColor(x, y).lightness() > 200 and image.pixelColor(x, y).alpha() > 150
                 for x in range(image.width())
                 for y in range(top, bottom)
             )
@@ -1522,7 +1522,12 @@ class DrawnStyleTests(unittest.TestCase):
         self.assertGreater(yellow(drawn[1]), 5)  # the last lap's number, 9
         self.assertGreater(lit(drawn[1], round(top), round(top + tall)), 20)  # and its time
         bar, _bar_tall = place.bar
-        self.assertGreater(lit(drawn[1], round(place.delta[0]), 108), 20)  # the delta under the bar
+        inked = sum(  # the delta under the bar, in its colour (red here: slower), on the dark panel
+            drawn[1].pixelColor(x, y).alpha() > 150 and drawn[1].pixelColor(x, y).lightness() > 100
+            for x in range(360)
+            for y in range(round(place.delta[0]), 108)
+        )
+        self.assertGreater(inked, 20)
         self.assertLess(top + tall, bar)
 
     def test_every_section_grows_at_its_bottom_edge_its_content_in_the_middle(self):
