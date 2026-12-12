@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: The Cockpit dial's BRAKE and THROTTLE in one size (`fix/pedal-words-size`, reported by the user): each
+  was fitted to its run on its own, so the longer THROTTLE came out smaller; now both take the size that fits THROTTLE
+  (`painter.pedal_word_size`). Checked: a test (one size drawn), pictures at two sizes.
 - 2026-12-12: The Cockpit dial's pedals inside its ring (`feature/cockpit-pedal-arcs`, asked for by the user, as F1's
   graphics had them): the brake an arc up the ring's left half in red, the throttle up its right half in green,
   inside the rev ring, each named along its inside (`painter.draw_pedal_arcs`); the gear a little smaller and

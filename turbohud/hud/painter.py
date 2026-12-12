@@ -2167,6 +2167,15 @@ PEDAL_GEAR_SHARE = 0.8  # the gear's size with the pedals in the ring
 PEDAL_GEAR_LIFT = 0.06  # and how far it moves up, in the ring's width
 
 
+def pedal_word_size(size, baseline):
+    """The text size of both pedals' names along a circle of radius `baseline`: at most `size`, and small enough that
+    the longer name runs no more than PEDAL_WORD_SWEEP degrees round; both the same size."""
+    longest = max((word for word, _middle in PEDAL_WORDS), key=lambda word: text_advance(word, size))
+    while size > 5 and math.degrees(text_advance(longest, size) / baseline) > PEDAL_WORD_SWEEP:
+        size -= 1
+    return size
+
+
 def draw_pedal_arcs(painter, ring, stroke, pedals, colors, label_colour):
     """The brake and the throttle inside the Cockpit dial's rev ring (`ring` a QRectF, `stroke` the rev ring's
     thickness): an arc up each half from the bottom, a faint track lit as far as the pedal is pressed, the brake red
@@ -2190,10 +2199,10 @@ def draw_pedal_arcs(painter, ring, stroke, pedals, colors, label_colour):
     # The names: along the circle inside the arcs, read from left to right, the letters' tops towards the middle.
     size = max(6, round(stroke * PEDAL_WORD_SIZE))
     baseline = radius - width / 2 - max(1.0, width * 0.35)
+    shown = pedal_word_size(
+        size, baseline
+    )  # one size for both, the longer name's (asked for by the user on 2026-12-12)
     for word, middle in PEDAL_WORDS:
-        shown = size
-        while shown > 5 and math.degrees(text_advance(word, shown) / baseline) > PEDAL_WORD_SWEEP:
-            shown -= 1
         whole = text_advance(word, shown)
         at = math.radians(middle) - whole / baseline / 2
         for letter in word:
