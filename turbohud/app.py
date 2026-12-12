@@ -1095,7 +1095,7 @@ def run(args, folder):
     )
     standings_room = StandingsRoom()  # what the Standings' optional columns need to know of the drivers
     if live is not None:
-        from turbohud.core.arrows import PositionArrows
+        from turbohud.core.arrows import PointsChanges, PositionArrows
         from turbohud.core.battle import Battles
         from turbohud.core.fastest import FastestLaps
         from turbohud.core.leader import LeadChanges
@@ -1152,6 +1152,7 @@ def run(args, folder):
         fastest_laps = FastestLaps()
         battles = Battles()
         position_arrows = PositionArrows()  # the Standings' overtake arrows
+        points_changes = PointsChanges()  # when the Standings' points came, for their transition
         # The Standings' three-letter codes, the user's own first: TurboMetrics' list, read only (core.codes).
         codes_folder = turbometrics_folder(QStandardPaths.writableLocation(QStandardPaths.DocumentsLocation))
         driver_codes = DriverCodes(codes_folder / CODES_FILE if codes_folder else None)
@@ -1173,6 +1174,7 @@ def run(args, folder):
             began = race_starts.started(snapshot, time.monotonic())
             if began:
                 position_arrows.reset()  # the grid's order is no overtake
+                points_changes.reset()
             if began and not locked:
                 log.info('a race began: locking')
                 set_locked(True)  # move mode forgotten: the race is no time for it
@@ -1183,6 +1185,7 @@ def run(args, folder):
             if mode is not None:
                 standings_room.reset()  # its drivers, read below, set the room afresh
                 position_arrows.reset()
+                points_changes.reset()
                 session_presets.began(mode)
                 QTimer.singleShot(0, lambda: preset_for_mode(mode))  # after this read is shown
             track_map.others = settings.map_others
@@ -1232,6 +1235,7 @@ def run(args, folder):
                 compass_sun=settings.compass_sun,
                 fastest_laps=fastest_laps if timing_fastest else None,
                 position_arrows=position_arrows if settings.standings_arrows else None,
+                points_changes=points_changes,
                 driver_codes=driver_codes if settings.driver_codes else None,
                 nearby_codes=driver_codes if settings.nearby_codes else None,
             )

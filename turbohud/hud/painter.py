@@ -20,7 +20,7 @@ from PySide6.QtGui import (
     QTextLayout,
 )
 
-from turbohud.core.arrows import SETTLED, UP, turn_at
+from turbohud.core.arrows import SETTLED, UP, points_shown, turn_at
 from turbohud.core.hud import (
     BAR_BRAKE,
     BAR_DELTA_LABEL,
@@ -1380,14 +1380,8 @@ def draw_hud(
             tag_color = _pick(colors, line.tag_color or line.color)
             outlined_text(painter, tag_start, line.baseline, line.tag, line.size, tag_color, outline)
         if line.points and points_end is not None:  # the Standings' Points, in the row's colour
-            outlined_text(
-                painter,
-                points_end - text_advance(line.points, line.size),
-                line.baseline,
-                line.points,
-                line.size,
-                _pick(colors, line.color),
-                outline,
+            _draw_points(
+                painter, line, points_end, _pick(colors, line.color), _pick(colors, 'ahead'), outline
             )
         if line.overall and overall_end is not None:
             outlined_text(
@@ -2442,6 +2436,29 @@ class _same_font:
 
     def __exit__(self, *_exc):
         return False
+
+
+def _draw_points(painter, line, end, color, green, outline):
+    """The Standings' Points of `line` ending at `end`, in `color`. Just come (Line.points_since; asked for by the
+    user on 2026-12-12): the total counting up to its new value and this event's points in `green` fading to
+    `color` (core.arrows.points_shown)."""
+    total, gain, glow = (
+        points_shown(line.points, time.monotonic() - line.points_since)
+        if line.points_since
+        else (line.points, '', 0)
+    )
+    if gain:
+        shade = QColor(color)
+        green = QColor(green)
+        shade.setRgbF(
+            *(a + (b - a) * glow for a, b in zip(shade.getRgbF()[:3], green.getRgbF()[:3])), shade.alphaF()
+        )
+        right = end - text_advance(gain, line.size)
+        outlined_text(painter, right, line.baseline, gain, line.size, shade, outline)
+        end = right
+    outlined_text(
+        painter, end - text_advance(total, line.size), line.baseline, total, line.size, color, outline
+    )
 
 
 def _pick(colors, name):

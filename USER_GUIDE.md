@@ -312,7 +312,8 @@ drives the same car, the tags name no classes.
 
 **Points (sessions of several events).** In a session with points (a cup), the standings get a **Pts**
 column just after the names. As each driver crosses the finish line it shows their new session total and, in
-brackets, what this event gave them: `55 (+25)`. The event's points come from the driver's place in the whole race
+brackets, what this event gave them: `55 (+25)`. As they come in, the total counts up from the old one in about
+a second, and the `(+25)` lights up green, fading back to the row's colour over 3 seconds. The event's points come from the driver's place in the whole race
 and the host's own points table for that event (a top 3, a top 10, or any other split); the fastest lap's bonus
 counts only for a driver who scores. Once the event is over, TSU's own totals take over, which already hold its
 points. The column only appears in such a session, and the **Points** column switch turns it off.

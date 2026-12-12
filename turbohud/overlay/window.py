@@ -72,7 +72,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from turbohud.core.arrows import ARROW_SECONDS, turning
+from turbohud.core.arrows import ARROW_SECONDS, POINTS_SECONDS, turning
 from turbohud.core.hud import (
     ANALOGUE_CLOCK,
     BANNER_SHADE,
@@ -290,6 +290,14 @@ def _arrow_ages(rows, now):
     if not isinstance(rows, (list, tuple)):
         return []
     return [now - row.arrow_since for row in rows if getattr(row, 'arrow', '')]
+
+
+def _points_ages(rows, now):
+    """How long ago each new Standings' points in `rows` came (Row.points_since), at monotonic time `now`; [] for
+    none or for content that is not a list of rows."""
+    if not isinstance(rows, (list, tuple)):
+        return []
+    return [now - row.points_since for row in rows if getattr(row, 'points_since', 0.0)]
 
 
 BLUE_FRAME_EDGE = 3  # the blue frame's top and bottom on the yellow box, in pixels at scale 1
@@ -999,16 +1007,19 @@ class SectionWindow(QWidget):
             self.banner,
             self.steering,
         ) = content
-        if _arrow_ages(rows, 0.0) and not self._turn_timer.isActive():
-            self._turn_timer.start()
+        if (_arrow_ages(rows, 0.0) or _points_ages(rows, 0.0)) and not self._turn_timer.isActive():
+            self._turn_timer.start()  # an arrow turning, or points coming in
         return self.wanted and not self.veiled
 
     def _turn(self):
-        """Draw the section again while one of its overtake arrows turns over; stop once none is left."""
-        arrows = _arrow_ages(self.rows, time.monotonic())
-        if not any(elapsed < ARROW_SECONDS for elapsed in arrows):
+        """Draw the section again while one of its overtake arrows turns over or new points come in (their total
+        counting up, their glow fading); stop once none is left."""
+        now = time.monotonic()
+        arrows = _arrow_ages(self.rows, now)
+        points = [elapsed for elapsed in _points_ages(self.rows, now) if elapsed < POINTS_SECONDS]
+        if not points and not any(elapsed < ARROW_SECONDS for elapsed in arrows):
             self._turn_timer.stop()
-        elif any(turning(elapsed) for elapsed in arrows) and self.wanted and not self.veiled:
+        elif (points or any(turning(elapsed) for elapsed in arrows)) and self.wanted and not self.veiled:
             self.update()
 
     def set_veiled(self, veiled):
