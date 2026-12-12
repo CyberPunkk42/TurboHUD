@@ -1577,6 +1577,16 @@ class MovePanelPresetTests(unittest.TestCase):
         self.assertEqual(got, [('players', True)])
         self.assertEqual(border.currentText(), 'Global')
 
+    def test_the_border_box_shows_its_words_whole(self):
+        # Reported by the user on 2026-12-12: Global cut to "Glo" in a box as narrow as the Group box.
+        panel = self.panel()
+        border = panel.borders['players']
+        border.ensurePolished()
+        words = max(border.fontMetrics().horizontalAdvance(border.itemText(i)) for i in range(border.count()))
+        self.assertGreater(border.sizeHint().width(), words + 20)  # the words and the arrow
+        self.assertLessEqual(border.minimumWidth(), border.sizeHint().width())
+        self.assertGreaterEqual(border.maximumWidth(), border.sizeHint().width())
+
     def test_a_section_without_its_border(self):
         from turbohud.core.hud import RACE_SECTIONS
         from turbohud.core.settings import Theme

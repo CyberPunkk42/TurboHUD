@@ -4749,7 +4749,9 @@ class MovePanel(QWidget):
         for text, value in BORDER_CHOICES:
             border.addItem(text, value)
         border.setToolTip(BORDER_TIP)
-        border.setFixedWidth(PANEL_COMBO_WIDTH)
+        # As wide as its longest word: the Group box's narrow width cut Global to "Glo" (reported by the user on
+        # 2026-12-12).
+        border.setSizeAdjustPolicy(QComboBox.AdjustToContents)
         border.currentIndexChanged.connect(
             lambda index, name=section.name, box=border: self.border_changed.emit(name, box.itemData(index))
         )
