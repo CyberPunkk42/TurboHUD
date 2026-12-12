@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: The reader's pipe closes in order (`fix/reader-pipe-race`): on Windows, `Pipe.close` closed the answers'
+  pipe while its pump thread might still read it, so the next reader's pipe could get the same number and the old
+  pump take its first answer (that reader then "does not answer"; `test_bottle` failed now and then). Now it closes
+  the questions' pipe first and waits (up to `PUMP_END`) for the pump to read the reader's end. Checked: a test of the
+  order; every test three times in a row (before: 2 failures in 3).
 - 2026-12-12: Overtake arrows in Nearby cars (`feature/nearby-arrows`, asked for by the user): a driver whose place
   changes has the Standings' green or red arrow turning in Nearby cars too, the same arrows
   (`PositionArrows.current`, `players_rows(arrows=)`), spectating too; the option is now **Overtake arrows in the
