@@ -2026,14 +2026,17 @@ class DrawnCockpitIdeasTests(unittest.TestCase):
             window = self.window('fastest', hud=style)
             window.setGeometry(*text_box(window.laid, (0, 0, 0, 0), 16, window.measure, window.ink))
             laid = styles.laid_out_rows(race.fastest_rows('Ada', 812_340), window.laid.layout)
-            (head, _), (rest, at) = window._banner_parts(laid, font_scale(16), 0, 0)
+            # Measured in the section's own font, as when it is drawn: outside a paint the painter's font is the
+            # system's, much wider on Linux's build machine, which left the name no room to move (2026-12-12).
+            with painter.using(window.family), painter.styled(window.style):
+                (head, _), (rest, at) = window._banner_parts(laid, font_scale(16), 0, 0)
+                size = window._lines(laid, font_scale(16))[0].size
+                title_end = painter.text_advance(head[0].text, size)
             self.assertEqual(head[0].text, 'FASTEST LAP' + styles.TITLE_GAP)
             self.assertEqual((rest[0].text, rest[0].tail), ('Ada', '  1:21.234'))
-            # Moved into the middle of the room left, well past the title's end. (Against the longest name's place
-            # it failed on Linux's build, 2026-12-12: there the long name is shrunk to fit, which moves it in.)
-            size = window._lines(laid, font_scale(16))[0].size
-            title_end = painter.text_advance(head[0].text, size)  # measured as _banner_parts does
-            self.assertGreater(at, title_end + 20, style)
+            self.assertGreater(
+                at, title_end + 20, style
+            )  # moved into the middle of the room left after the title
 
     def test_green_flag_only_in_the_corner_once_the_lights_are_out(self):
         # Asked for by the user on 2026-12-09: GREEN FLAG at the head bar's right, no band at the foot and no frame;
