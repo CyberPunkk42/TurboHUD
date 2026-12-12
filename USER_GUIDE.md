@@ -1092,7 +1092,7 @@ the colour choices, which are only here.
 **Sections**
 - **Light tint behind all sections**, **One tint for each group** (Mac and Windows; see section 2),
   **Move mode grid** and **Speed in mph**.
-- **Section borders**: the thin line round each section's panel, on by default. Only the Cockpit style draws one
+- **Section borders**: the thin line round each section's panel, off by default. Only the Cockpit style draws one
   (round its dark cards); turn it off for every section here, or for one section with its own **Border** in move
   mode.
 - **Tint strength**: a slider for how strong the tint behind the sections is, and the panels of the

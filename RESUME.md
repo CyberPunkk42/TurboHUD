@@ -116,6 +116,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Section borders off by default** (`fix/borders-off`): a fresh start shows Cockpit's cards with no line round
+  them; **Section borders** on the Look page brings it back.
 - **Pedals in the Cockpit dial** (`feature/cockpit-pedal-arcs`): Cockpit, Speed and pedals with Gear and revs: the
   brake (red, left) and throttle (green, right) as arcs inside the gear's ring, BRAKE and THROTTLE readable.
 - **Brighter Cockpit radar** (`fix/radar-brighter`): in a race, Cockpit: no dark face at first (its Tint brings it

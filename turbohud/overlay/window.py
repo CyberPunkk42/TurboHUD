@@ -743,7 +743,7 @@ class SectionWindow(QWidget):
         self.preview_winner = False  # move mode shows the race winner's banner (the panel's 🏁)
         self.radar_cone = True  # the radar's sample in move mode shows slipstream cones (an option)
         self.radar_lines = True  # Cockpit's radar face, lines and bands (Settings.radar_lines)
-        self.borders = True  # the line round its panel where its style has one (Settings.borders)
+        self.borders = False  # the line round its panel where its style has one (Settings.borders)
         self.own_border = None  # its own choice (SectionPlace.border); None: `borders`
         self.compass_colourblind = (
             False  # the compass's needle and N in COMPASS_COLOURBLIND, not red (an option)

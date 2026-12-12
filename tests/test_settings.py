@@ -954,12 +954,13 @@ class BorderTests(unittest.TestCase):
         self.folder = Path(tempfile.mkdtemp())
         self.addCleanup(lambda: __import__('shutil').rmtree(self.folder, ignore_errors=True))
 
-    def test_on_at_first_and_kept(self):
+    def test_off_at_first_and_kept(self):
+        # Off at first (reported by the user on 2026-12-12: players found the line unneeded).
         path = self.folder / 'settings.json'
         path.write_text(json.dumps({}))
-        self.assertTrue(s.load_settings(path).borders)
-        s.save_settings(path, s.Settings(borders=False))
         self.assertFalse(s.load_settings(path).borders)
+        s.save_settings(path, s.Settings(borders=True))
+        self.assertTrue(s.load_settings(path).borders)
 
     def test_a_sections_own_kept_in_the_settings_each_preset_and_a_layout_file(self):
         from turbohud.core import presets

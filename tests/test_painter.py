@@ -1589,6 +1589,8 @@ class MovePanelPresetTests(unittest.TestCase):
         window = SectionWindow(Native(), Theme(), next(s for s in RACE_SECTIONS if s.name == 'fuel'))
         self.addCleanup(window.close)
         window.hud_style = 'cockpit'
+        self.assertEqual(window.style.edge, ())  # off at first (2026-12-12)
+        window.borders = True
         self.assertTrue(window.style.edge)  # Cockpit draws one
         window.borders = False
         self.assertEqual(window.style.edge, ())

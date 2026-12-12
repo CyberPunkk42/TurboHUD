@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: Section borders are off by default (`fix/borders-off`, reported by the user: a player found the line
+  round the sections unneeded). Only the Cockpit style draws one; **Section borders** on the Look page (and each
+  section's own **Border**) brings it back. Not yet released, so nothing saved to convert. Checked: tests.
 - 2026-12-12: The Cockpit dial's BRAKE and THROTTLE in one size (`fix/pedal-words-size`, reported by the user): each
   was fitted to its run on its own, so the longer THROTTLE came out smaller; now both take the size that fits THROTTLE
   (`painter.pedal_word_size`). Checked: a test (one size drawn), pictures at two sizes.
