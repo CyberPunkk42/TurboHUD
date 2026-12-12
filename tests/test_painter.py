@@ -3484,6 +3484,23 @@ class PedalArcsTests(unittest.TestCase):
                     return True
         return False
 
+    def test_both_names_the_same_size(self):
+        # Asked for by the user on 2026-12-12: THROTTLE was drawn smaller than BRAKE, each fitted on its own.
+        from unittest import mock
+
+        from turbohud.hud import painter
+
+        sizes = set()
+        real = painter.outlined_text
+
+        def note(qp, x, y, text, size, *rest):
+            sizes.add(size)
+            return real(qp, x, y, text, size, *rest)
+
+        with mock.patch.object(painter, 'outlined_text', note):
+            self.drawn((0.5, 0.5))
+        self.assertEqual(len(sizes), 1)
+
     def test_brake_left_throttle_right(self):
         both = self.drawn((0.8, 0.6))
         self.assertTrue(self.lit(both, left=True))
