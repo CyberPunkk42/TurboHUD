@@ -471,12 +471,15 @@ CONE_STEPS = 8  # points along a slipstream cone's far edge
 CONE_OUT, CONE_IN = 30, 80  # a slipstream cone's opacity (0-255): elsewhere, local car in it
 RADAR_EDGE = (120, 130, 150, 200)
 RADAR_LINES = (120, 130, 150, 90)
-RADAR_COCKPIT_LINES = (255, 255, 255, 120)  # the Cockpit radar's cross: white, as in the user's ideas
+# The Cockpit radar's cross: white, as in the user's ideas; bright (a player, 2026-12-12: easier to see)
+RADAR_COCKPIT_LINES = (255, 255, 255, 200)
 RADAR_COCKPIT_ACROSS = (
     0.009  # the lines across at the local car's nose and tail: thickness, in the radar's width
 )
 RADAR_COCKPIT_FACE = (12, 14, 19, 70)  # its face: faint, the road shows through
-RADAR_COCKPIT_DOTS = (255, 255, 255, 40)
+RADAR_COCKPIT_DOTS = (255, 255, 255, 80)
+RADAR_COCKPIT_OTHER = '#c3cad6'  # in Cockpit a car not counting is lighter than RADAR_OTHER, to be seen
+RADAR_COCKPIT_CAR_PEN = (0, 0, 0, 235), 1.6  # and each car's dark outline, firmer: it shows on any road
 FASTEST_ACCENT = '#c77dff'  # the fastest lap banner's block, dot or line: race.SESSION_BEST_COLOR
 # The Cockpit banners' title boxes (hud.COCKPIT_BANNER): the fastest lap's purple, the others each its own colour.
 COCKPIT_BANNER_BOXES = {'leader': '#2563eb', 'fastest': '#9d4edd', 'battle': '#e5484d', 'watched': '#c2410c'}
@@ -2998,7 +3001,12 @@ class SectionWindow(QWidget):
             painter.save()
             painter.translate(centre.x() + side * per_unit, centre.y() - ahead * per_unit)
             painter.rotate(math.degrees(angle))
-            painter.setPen(QPen(QColor(0, 0, 0, 160), 1))
+            if cockpit:  # brighter cars with a firmer outline (a player, 2026-12-12)
+                color = RADAR_COCKPIT_OTHER if color == RADAR_OTHER else color
+                pen, width = RADAR_COCKPIT_CAR_PEN
+                painter.setPen(QPen(QColor(*pen), width))
+            else:
+                painter.setPen(QPen(QColor(0, 0, 0, 160), 1))
             painter.setBrush(QColor(shaded(color)))
             painter.drawRoundedRect(QRectF(-w / 2, -h / 2, w, h), w / 4, w / 4)
             painter.restore()

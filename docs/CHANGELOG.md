@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: The Cockpit radar brighter, its face optional (`fix/radar-brighter`, a player's feedback through the
+  user: no outer border, easier to see): its face, the radar's Tint, is off at first like a text section's (the
+  global Tint turns it on; layout 9 now converts nothing); its lines (alpha 200, was 120) and dots (80, was 40)
+  brighter, a car not counting lighter (`RADAR_COCKPIT_OTHER`) and every car with a firmer dark outline
+  (`RADAR_COCKPIT_CAR_PEN`). The plain radar as before. Checked: tests; not yet seen in a race.
 - 2026-12-12: More room in the lists (`fix/list-room-more`, a player's feedback through the user): 6 px under the
   Standings' and Nearby cars' last row at scale 1 (was 3, `hud.LIST_ROOM_BELOW`) and 4 px over Nearby cars' first
   (`Section.room_above`, `LIST_ROOM_ABOVE`), in the ink span as before. Checked: tests; not yet seen by hand.
