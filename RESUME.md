@@ -116,6 +116,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Pedals in the Cockpit dial** (`feature/cockpit-pedal-arcs`): Cockpit, Speed and pedals with Gear and revs: the
+  brake (red, left) and throttle (green, right) as arcs inside the gear's ring, BRAKE and THROTTLE readable.
 - **Brighter Cockpit radar** (`fix/radar-brighter`): in a race, Cockpit: no dark face at first (its Tint brings it
   back), the lines, dots and cars brighter, the cars outlined firmly; on light and dark roads.
 - **More room in the lists** (`fix/list-room-more`): the Standings with more room under the last row, Nearby cars

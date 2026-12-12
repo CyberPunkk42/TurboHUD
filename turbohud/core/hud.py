@@ -1810,7 +1810,9 @@ def ring_box(scale, pedals=True, steer=False):
 
 def ring_size(section, scale, measure):
     """(width, height) of the Cockpit dial's box for `section` at `scale` (no text widths needed)."""
-    box = ring_box(scale, section.pedals, section.steer)
+    box = ring_box(
+        scale, False, section.steer
+    )  # its pedals as arcs in the ring (2026-12-12), none at its sides
     return round(box.width), round(box.height)
 
 

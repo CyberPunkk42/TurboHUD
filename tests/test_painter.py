@@ -3368,16 +3368,17 @@ class TextResizeTests(unittest.TestCase):
 
 @unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
 class CockpitDialBoxTests(unittest.TestCase):
-    """The Cockpit dial as large as its box allows, both ways, round and in the middle, its pedal bars
-    beside it (asked for by a player: a larger box was empty room, a smaller one shrank the dial while the
-    pedal bars kept to the box's edges)."""
+    """The Cockpit dial as large as its box allows, both ways, round and in the middle (asked for by a player: a
+    larger box was empty room, a smaller one shrank the dial while the pedal bars kept to the box's edges); its
+    pedals as arcs in its ring since 2026-12-12 (asked for by the user), no bars beside it."""
 
     @classmethod
     def setUpClass(cls):
         MovePanelPresetTests.setUpClass()
 
     def drawn(self, width, height):
-        """(where the dial's box is in the window, its RingBox, the pedal bars there) drawn in a box this size."""
+        """(where the dial's box is in the window, its RingBox, the pedals given to its ring, the bars drawn
+        beside it) drawn in a box this size."""
         from unittest import mock
 
         from turbohud.core.hud import RACE_SECTIONS, speed_section
@@ -3396,8 +3397,9 @@ class CockpitDialBoxTests(unittest.TestCase):
         window.resize(width, height)
         got = {}
 
-        def ring(painter, box, *_args):
+        def ring(painter, box, *args):
             got['ring'] = (painter.transform().dx(), painter.transform().dy(), box)
+            got['pedals'] = args[4] if len(args) > 4 else None
 
         def bars(painter, drawn):
             got['bars'] = drawn
@@ -3405,7 +3407,7 @@ class CockpitDialBoxTests(unittest.TestCase):
         with mock.patch.object(module, 'draw_ring_speed', ring), mock.patch.object(module, 'draw_bars', bars):
             window.grab()
         left, top, box = got['ring']
-        return left, top, box, got['bars']
+        return left, top, box, (got['pedals'], got.get('bars'))
 
     def test_the_dial_grows_and_shrinks_with_its_box(self):
         _left, _top, normal, _bars = self.drawn(160, 180)
@@ -3416,20 +3418,81 @@ class CockpitDialBoxTests(unittest.TestCase):
         self.assertLess(small.ring, 0.6 * normal.ring)
         for (width, height), box in (((320, 360), big), ((80, 90), small)):
             self.assertLessEqual((box.width, box.height), (width, height))
-            self.assertGreater(max(box.width / width, box.height / height), 0.95)  # it fills one way
+            self.assertGreater(
+                max(box.width / width, box.height / height), 0.93
+            )  # it fills one way, to a pixel
 
-    def test_round_and_in_the_middle_with_its_pedal_bars_beside_it(self):
+    def test_round_and_in_the_middle_its_pedals_in_its_ring(self):
+        from turbohud.overlay.window import PEDALS_SAMPLE
+
         for width, height in ((400, 180), (160, 400)):
-            left, top, box, (throttle, brake) = self.drawn(width, height)
+            left, top, box, (pedals, bars) = self.drawn(width, height)
             self.assertAlmostEqual(left, (width - box.width) / 2, delta=1)
             self.assertAlmostEqual(top, (height - box.height) / 2, delta=1)
-            self.assertLess(brake.x, box.ring_left)  # the bars hug the dial, not the box's edges
-            self.assertGreater(throttle.x, box.ring_left + box.ring)
-            self.assertLessEqual(throttle.x + throttle.width, box.width)
-            self.assertLessEqual(brake.height, box.height)
+            self.assertEqual(pedals, PEDALS_SAMPLE)  # in move mode the sample, to the ring
+            self.assertIsNone(bars)  # no bars at its sides
+        from turbohud.core.hud import RACE_SECTIONS, ring_box, ring_size, speed_section
+
+        speed = speed_section(next(s for s in RACE_SECTIONS if s.name == 'speed'), True)
+        plain = ring_box(1.0, False)
+        self.assertEqual(
+            ring_size(speed, 1.0, None), (round(plain.width), round(plain.height))
+        )  # no side room
         _left, _top, wide, _bars = self.drawn(400, 180)
         _left, _top, tall, _bars = self.drawn(160, 400)
         self.assertGreater(wide.ring, tall.ring)  # sized by the shorter way, not stretched
+
+
+class PedalArcsTests(unittest.TestCase):
+    """The Cockpit dial's pedals as arcs in its ring (asked for by the user on 2026-12-12, as in F1's graphics): the
+    brake red up the left half, the throttle green up the right."""
+
+    @classmethod
+    def setUpClass(cls):
+        MovePanelPresetTests.setUpClass()
+
+    def drawn(self, pedals):
+        from PySide6.QtCore import QRectF, Qt
+        from PySide6.QtGui import QImage, QPainter
+
+        from turbohud.core.settings import Theme
+        from turbohud.hud.painter import _theme_colours, draw_pedal_arcs
+
+        image = QImage(200, 200, QImage.Format_ARGB32_Premultiplied)
+        image.fill(Qt.transparent)
+        painter = QPainter(image)
+        painter.setRenderHint(QPainter.Antialiasing)
+        from PySide6.QtGui import QColor
+
+        draw_pedal_arcs(
+            painter, QRectF(0, 0, 200, 200), 15.0, pedals, _theme_colours(Theme()), QColor('white')
+        )
+        painter.end()
+        return image
+
+    @staticmethod
+    def lit(image, left):
+        """Whether the left (else the right) half has the brake's red (else the throttle's green)."""
+        xs = range(100) if left else range(100, 200)
+        for x in xs:
+            for y in range(100, 200):
+                colour = image.pixelColor(x, y)
+                if colour.alpha() > 200 and (
+                    (left and colour.red() > 200 and colour.green() < 140)
+                    or (not left and colour.green() > 180 and colour.red() < 150)
+                ):
+                    return True
+        return False
+
+    def test_brake_left_throttle_right(self):
+        both = self.drawn((0.8, 0.6))
+        self.assertTrue(self.lit(both, left=True))
+        self.assertTrue(self.lit(both, left=False))
+        brake = self.drawn((0.0, 0.6))
+        self.assertTrue(self.lit(brake, left=True))
+        self.assertFalse(self.lit(brake, left=False))
+        none = self.drawn((None, None))
+        self.assertFalse(self.lit(none, left=True) or self.lit(none, left=False))
 
 
 @unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')

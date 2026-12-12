@@ -2157,14 +2157,68 @@ STRIP_EDGE = (255, 255, 255, 60)
 RING_LIGHT_OFF = (255, 255, 255, 38)  # an unlit rev light
 
 
-def draw_ring_speed(painter, box, parts, theme, revs=None, share=None):
+PEDAL_ARC_GAP = 12  # degrees left open at the top and the bottom between the brake's arc and the throttle's
+PEDAL_ARC_STROKE = 0.7  # an arc's thickness, in the rev ring's
+PEDAL_ARC_SPACE = 0.5  # between it and the rev ring, in the rev ring's thickness
+PEDAL_WORDS = (('BRAKE', 225.0), ('THROTTLE', 315.0))  # each name and the middle of its run, degrees round
+PEDAL_WORD_SWEEP = 80.0  # a name's run at most, degrees: it is drawn smaller where longer
+PEDAL_WORD_SIZE = 1.5  # the names' text size, in the rev ring's thickness
+PEDAL_GEAR_SHARE = 0.8  # the gear's size with the pedals in the ring
+PEDAL_GEAR_LIFT = 0.06  # and how far it moves up, in the ring's width
+
+
+def draw_pedal_arcs(painter, ring, stroke, pedals, colors, label_colour):
+    """The brake and the throttle inside the Cockpit dial's rev ring (`ring` a QRectF, `stroke` the rev ring's
+    thickness): an arc up each half from the bottom, a faint track lit as far as the pedal is pressed, the brake red
+    at the left, the throttle green at the right; under each, its name along the circle, low in the dial, clear of
+    the gear in the middle (asked for by the user on 2026-12-12, as F1's graphics had them)."""
+    throttle, brake = pedals
+    width = max(2.0, stroke * PEDAL_ARC_STROKE)
+    radius = ring.width() / 2 - stroke - stroke * PEDAL_ARC_SPACE - width / 2
+    centre = ring.center()
+    arc = QRectF(centre.x() - radius, centre.y() - radius, 2 * radius, 2 * radius)
+    sweep = 180 - 2 * PEDAL_ARC_GAP
+    for pressed, start, way, colour in (
+        (brake, 270 - PEDAL_ARC_GAP, -1, colors['behind']),
+        (throttle, 270 + PEDAL_ARC_GAP, 1, colors['ahead']),
+    ):
+        painter.setPen(QPen(QColor(*PILL_TRACK), width, Qt.SolidLine, Qt.FlatCap))
+        painter.drawArc(arc, round(start * 16), round(way * sweep * 16))
+        if pressed:
+            painter.setPen(QPen(colour, width, Qt.SolidLine, Qt.FlatCap))
+            painter.drawArc(arc, round(start * 16), round(way * sweep * min(max(pressed, 0.0), 1.0) * 16))
+    # The names: along the circle inside the arcs, read from left to right, the letters' tops towards the middle.
+    size = max(6, round(stroke * PEDAL_WORD_SIZE))
+    baseline = radius - width / 2 - max(1.0, width * 0.35)
+    for word, middle in PEDAL_WORDS:
+        shown = size
+        while shown > 5 and math.degrees(text_advance(word, shown) / baseline) > PEDAL_WORD_SWEEP:
+            shown -= 1
+        whole = text_advance(word, shown)
+        at = math.radians(middle) - whole / baseline / 2
+        for letter in word:
+            advance = text_advance(letter, shown)
+            angle = at + advance / 2 / baseline
+            painter.save()
+            painter.translate(
+                centre.x() + baseline * math.cos(angle), centre.y() - baseline * math.sin(angle)
+            )
+            painter.rotate(270 - math.degrees(angle))
+            outlined_text(painter, -advance / 2, 0, letter, shown, label_colour, CLEAR)
+            painter.restore()
+            at += advance / baseline
+
+
+def draw_ring_speed(painter, box, parts, theme, revs=None, share=None, pedals=None):
     """The Cockpit gearbox card (hud.RingBox `box`, asked for by the user on 2026-12-09 from their ideas): a card
     with round ends in the style's panel; at its left the gear big in white in a ring lit round from its bottom
     left as far as the revs go (`share`, 0 to 1, smooth; without it as far as the rev lights `revs` are lit:
     hud.Sectors' colours, None for an unlit one), in the colour of the last lit light (green, then yellow and red
     near the top of the revs). In the card the rev lights as dots over the speed and the running lap, each under
     a small label (its unit, LAP); along its foot a strip with the fuel, a dot in the Fuel bar's colour. TSU has
-    no manual shift, so nothing more happens at the top of the revs (the user). `parts`: hud.speed_parts."""
+    no manual shift, so nothing more happens at the top of the revs (the user). `parts`: hud.speed_parts. `pedals`
+    (throttle, brake), each 0 to 1 or None: two arcs inside the ring as F1's graphics had them (asked for by the user
+    on 2026-12-12), the brake up its left half, the throttle up its right, each named along its inside (draw_pedal_arcs)."""
     style = current_style()
     colors = _theme_colours(theme)
     white = QColor(theme.text_color)
@@ -2211,13 +2265,18 @@ def draw_ring_speed(painter, box, parts, theme, revs=None, share=None):
         share = min(max(share, 0.0), 1.0)
         painter.setPen(QPen(QColor(shaded(colour)), stroke, Qt.SolidLine, Qt.RoundCap))
         painter.drawArc(inner, start, -round(share * RING_SWEEP * 16))
+    if pedals is not None:
+        draw_pedal_arcs(painter, ring, stroke, pedals, colors, label_colour)
     painter.restore()
     numbers = using(style.numbers) if style.numbers else _same_font()
     gear = parts.get('gear')
     if gear is not None:
         with numbers:
-            baseline = ring.center().y() + cap_height(box.gear_size) / 2
-            _centred_text(painter, gear.text, box.gear_size, ring.x(), ring.width(), baseline, white, CLEAR)
+            size, lift = box.gear_size, 0.0
+            if pedals is not None:  # smaller and a little higher: the pedals' names clear below it
+                size, lift = round(size * PEDAL_GEAR_SHARE), ring.height() * PEDAL_GEAR_LIFT
+            baseline = ring.center().y() + cap_height(size) / 2 - lift
+            _centred_text(painter, gear.text, size, ring.x(), ring.width(), baseline, white, CLEAR)
     speed = parts.get('speed')
     if speed is not None:
         outlined_text(

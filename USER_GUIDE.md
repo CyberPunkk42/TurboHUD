@@ -961,7 +961,9 @@ the colour choices, which are only here.
     there); in the card the rev lights as dots over the speed (under KM/H or MPH) and your running lap (under LAP, as **Current lap**
     shows it), and along its foot a strip with your fuel, a dot in the **Fuel** bar's colour and the laps it
     lasts (with **Fuel** in the event), and at its right end FINISH with the laps of fuel to spare at the finish (green)
-    or short of it (red), as **Fuel to finish** shows them; the pedal bars at its sides and the steering bar below. The card grows
+    or short of it (red), as **Fuel to finish** shows them. The pedals are inside the gear's ring, under the rev ring, as
+    F1's graphics had them: the brake an arc up its left half in red, the throttle one up its right half in green, each
+    lit as far as you press and named along its inside (BRAKE, THROTTLE); the steering bar below. The card grows
     and shrinks with its box. Without **Gear and revs** the speed shows as in Classic. The **Radar** has a dark
     face with a grid of dots, a line down the middle and two across, level with your car's nose and tail. The
     nearest car beside you on each side (alongside, or within about half a car length of it, and at least a car's
