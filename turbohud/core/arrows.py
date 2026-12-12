@@ -81,3 +81,51 @@ class PositionArrows:
         """{name: (UP or DOWN, began)} of the arrows still turning at monotonic time `now`, as the last update left
         them: for Nearby cars (asked for by the user on 2026-12-12), the same arrows as the Standings'."""
         return {name: arrow for name, arrow in self.arrows.items() if now - arrow[1] < ARROW_SECONDS}
+
+
+# The Standings' Points as a driver's points come in (asked for by the user on 2026-12-12: a transition): the session
+# total counts up from before to after in POINTS_COUNT, this event's points in green fading to the row's colour by
+# POINTS_SECONDS.
+POINTS_COUNT = 1.0
+POINTS_SECONDS = 3.0
+
+
+class PointsChanges:
+    """When each driver's Points text last changed, from the Standings at each read (update)."""
+
+    def __init__(self):
+        self.texts = {}  # name -> the Points text at the last read
+        self.since = {}  # name -> monotonic time it changed
+
+    def reset(self):
+        """A new event or race: nobody's points are new."""
+        self.texts, self.since = {}, {}
+
+    def update(self, texts, now):
+        """{name: began} for the drivers whose Points text {name: text} came or changed less than POINTS_SECONDS
+        before monotonic time `now`. A text gone ('' or the driver left) is forgotten."""
+        for name, text in texts.items():
+            if text and text != self.texts.get(name, ''):
+                self.since[name] = now
+        self.texts = {name: text for name, text in texts.items() if text}
+        self.since = {
+            name: began
+            for name, began in self.since.items()
+            if name in self.texts and now - began < POINTS_SECONDS
+        }
+        return dict(self.since)
+
+
+def points_shown(text, elapsed):
+    """(total, gain, glow) of the Points text 'total (+gain)' (race._points_column) `elapsed` seconds after it came:
+    the total counting up from total - gain to total over POINTS_COUNT (fast, then slowing), and how green this
+    event's points still are, 1 to 0 over POINTS_SECONDS. The text as it is ('', glow 0) where it is not in that
+    form or the transition is over."""
+    total, _space, rest = text.partition(' (+')
+    if not rest.endswith(')') or not total.isdigit() or not rest[:-1].isdigit() or elapsed >= POINTS_SECONDS:
+        return text, '', 0.0
+    whole, gain = int(total), int(rest[:-1])
+    share = min(max(elapsed / POINTS_COUNT, 0.0), 1.0)
+    counted = round(whole - gain + gain * (1 - (1 - share) ** 3))
+    glow = 1.0 - min(max(elapsed / POINTS_SECONDS, 0.0), 1.0)
+    return str(counted), f' (+{gain})', glow

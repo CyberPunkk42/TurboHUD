@@ -115,6 +115,35 @@ class PositionArrowsTests(unittest.TestCase):
         self.assertEqual(arrows.update({'A': 2, 'B': 1}, 11.0), {})  # a new race's grid
 
 
+class PointsChangesTests(unittest.TestCase):
+    # Asked for by the user on 2026-12-12: the Standings' points come in with a transition.
+    def test_points_coming_or_changing_have_their_time(self):
+        from turbohud.core.arrows import POINTS_SECONDS, PointsChanges
+
+        changes = PointsChanges()
+        self.assertEqual(changes.update({'A': '', 'B': ''}, 5.0), {})  # still racing
+        self.assertEqual(changes.update({'A': '55 (+25)', 'B': ''}, 6.0), {'A': 6.0})
+        self.assertEqual(changes.update({'A': '55 (+25)', 'B': '48 (+18)'}, 7.0), {'A': 6.0, 'B': 7.0})
+        self.assertEqual(
+            changes.update({'A': '56 (+26)', 'B': '48 (+18)'}, 8.0), {'A': 8.0, 'B': 7.0}
+        )  # bonus
+        self.assertEqual(changes.update({'A': '56 (+26)', 'B': '48 (+18)'}, 7.0 + POINTS_SECONDS), {'A': 8.0})
+        changes.reset()
+        self.assertEqual(changes.update({'A': '', 'B': ''}, 20.0), {})
+
+    def test_the_total_counts_up_and_the_gain_fades(self):
+        from turbohud.core.arrows import POINTS_COUNT, POINTS_SECONDS, points_shown
+
+        self.assertEqual(points_shown('55 (+25)', 0.0), ('30', ' (+25)', 1.0))
+        total, _gain, glow = points_shown('55 (+25)', POINTS_COUNT / 2)
+        self.assertTrue(30 < int(total) < 55)
+        self.assertGreater(int(total), 30 + 25 / 2)  # fast, then slowing
+        self.assertEqual(points_shown('55 (+25)', POINTS_COUNT)[0], '55')
+        self.assertLess(points_shown('55 (+25)', POINTS_COUNT)[2], glow)
+        self.assertEqual(points_shown('55 (+25)', POINTS_SECONDS), ('55 (+25)', '', 0.0))  # over: as it is
+        self.assertEqual(points_shown('Pts', 0.0), ('Pts', '', 0.0))  # the heading
+
+
 class StandingsRowsTests(unittest.TestCase):
     def rows(self, players, arrows, now):
         return race.lap_times_rows(players, clock=200_000, arrows=arrows, now=now)
@@ -235,6 +264,18 @@ class DrawingTests(unittest.TestCase):
         self.assertFalse(greenish(without, room))
         # The name not moved nor cut: the same pixels from just after the number on.
         self.assertEqual(with_arrow.copy(room + 2, 0, 200, 40), without.copy(room + 2, 0, 200, 40))
+
+    def test_new_points_glow_green_then_settle(self):
+        # Asked for by the user on 2026-12-12: the points come in with a transition.
+        from turbohud.core.arrows import POINTS_SECONDS
+
+        def row(ago):
+            since = time.monotonic() - ago if ago is not None else 0.0
+            return Row(' 1. Ada Example', 'small', points='55 (+25)', points_since=since)
+
+        self.assertTrue(greenish(self.drawn(row(0.2)), 300))  # (+25) in green
+        self.assertFalse(greenish(self.drawn(row(None)), 300))  # as it was before
+        self.assertEqual(self.drawn(row(POINTS_SECONDS + 0.1)), self.drawn(row(None)))  # over: as it is
 
     def test_the_arrow_opens_as_it_turns(self):
         from PySide6.QtCore import Qt

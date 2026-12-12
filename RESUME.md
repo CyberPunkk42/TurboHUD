@@ -116,6 +116,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Points coming in** (`feature/points-animation`): a session of several events, the Standings' Pts column as drivers
+  finish: the total counts up in about a second, the (+N) green then fading over 3 s.
 - **Sector bars stretch** (`fix/sector-bars-stretch`): Classic style, move mode: drag My laps' right edge out: the
   sector bars reach across the wider box, the text stays its size in the middle.
 - **Card scroll bar** (`fix/card-scroll`): move mode, Sections page: a short card (Radar) has no scroll bar; a long

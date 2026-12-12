@@ -47,6 +47,7 @@ class Line:
     fuel_left: float | None = None  # Row.fuel_left
     across: bool = False  # Row.across
     points: str = ''  # Row.points
+    points_since: float = 0.0  # Row.points_since
 
 
 @dataclass(frozen=True)
@@ -114,6 +115,9 @@ class Row:
     # The Standings' Points column (asked for by the user on 2026-12-12): a finished driver's session total and this
     # event's points ('63 (+25)'), lined up on the right just after the name; '' none.
     points: str = ''
+    # When they came, monotonic time (core.arrows.PointsChanges; asked for by the user on 2026-12-12): the total counts
+    # up and this event's points glow green for a moment (core.arrows.points_shown); 0: shown as they are.
+    points_since: float = 0.0
 
 
 FLAG_WIDTH = 1.5  # a flag's room before the text, in font sizes
@@ -282,6 +286,7 @@ def _content(rows, sizes):
                 row.fuel_left,
                 row.across,
                 row.points,
+                row.points_since,
             )
         )
         if row.level:

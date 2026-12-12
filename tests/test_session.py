@@ -185,6 +185,27 @@ class StandingsPointsTests(unittest.TestCase):
         alone = race.lap_times_rows(self.order, self.order)  # a single race: no column
         self.assertEqual({row.points for row in alone}, {''})
 
+    def test_points_that_just_came_have_their_time(self):
+        # Asked for by the user on 2026-12-12: a transition as the points come in (core.arrows.PointsChanges).
+        from turbohud.core.arrows import POINTS_SECONDS, PointsChanges
+
+        changes = PointsChanges()
+        rows = race.lap_times_rows(
+            self.order, self.order, session=self.session, points_changes=changes, now=10.0
+        )
+        self.assertEqual([row.points_since for row in rows], [0.0, 10.0, 10.0, 0.0])
+        rows = race.lap_times_rows(
+            self.order, self.order, session=self.session, points_changes=changes, now=11.0
+        )
+        self.assertEqual(
+            [row.points_since for row in rows], [0.0, 10.0, 10.0, 0.0]
+        )  # the same points: as they came
+        later = 10.0 + POINTS_SECONDS
+        rows = race.lap_times_rows(
+            self.order, self.order, session=self.session, points_changes=changes, now=later
+        )
+        self.assertEqual({row.points_since for row in rows}, {0.0})
+
     def test_room_only_in_a_session(self):
         from turbohud.core.hud import RACE_SECTIONS
 

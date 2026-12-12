@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-12: The Standings' points come in with a transition (`feature/points-animation`, asked for by the user):
+  as a driver's Pts appear or change, the total counts up from the old one over `POINTS_COUNT` (1 s, fast then
+  slowing) and this event's (+N) glows green, fading to the row's colour by `POINTS_SECONDS` (3 s)
+  (`core.arrows.PointsChanges`, `points_shown`; `Row.points_since`; the window's turn timer redraws meanwhile).
+  Checked: tests (when the points came, the count and fade, the green drawn and gone); not yet seen in a cup.
 - 2026-12-12: My laps' sector bars stretch across a box widened by hand (`fix/sector-bars-stretch`, asked for by a
   player through the user): the text stays its size in the middle, as before, but the bars are drawn in the whole box
   (`SectionWindow._whole_box`, as the tint and panels are). Checked: a test (the bar about as much wider as the box;

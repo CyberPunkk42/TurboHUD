@@ -3259,6 +3259,7 @@ def race_sections(
     position_arrows=None,
     driver_codes=None,
     nearby_codes=None,
+    points_changes=None,
 ):
     """{section name: rows} for a live-reader snapshot (see core.hud.RACE_SECTIONS); a
     section with nothing to show has no rows. Nothing before the grid: in the menus, the
@@ -3282,7 +3283,8 @@ def race_sections(
     `fastest_laps` (a core.fastest.FastestLaps) the fastest lap banner, under 'fastest' and its
     FastestBanner under 'fastestbanner'. `position_arrows` (a core.arrows.PositionArrows) the Standings'
     overtake arrows. `driver_codes` (a core.codes.DriverCodes): the Standings name each driver by their three-letter
-    code (F1's way), else by name; `nearby_codes` (the same) Nearby cars."""
+    code (F1's way), else by name; `nearby_codes` (the same) Nearby cars. `points_changes` (a core.arrows.PointsChanges):
+    when each driver's Standings points came, for their transition."""
     if not on_grid(snapshot, now):
         return {}
     state = snapshot.state
@@ -3307,6 +3309,7 @@ def race_sections(
             position_arrows,
             driver_codes,
             nearby_codes,
+            points_changes,
         )
     if state.finished or state.laps_to_finish and state.laps_completed >= state.laps_to_finish:
         # Finished: the lap sections say so, and the rest stays (the player list above
@@ -3385,6 +3388,7 @@ def race_sections(
             now=now,
             codes=_codes(state.players, driver_codes),
             session=state.session,
+            points_changes=points_changes,
         )
         rows = shortcut_rows(state, cuts or {}, jumped)
         if rows:
@@ -3454,6 +3458,7 @@ def _watching_sections(
     position_arrows=None,
     driver_codes=None,
     nearby_codes=None,
+    points_changes=None,
 ):
     """What a spectator sees: the race, with the leader's lap, the player list with the
     gaps to the leader, the lap times and the map; nothing about a car of their own. The watched
@@ -3496,6 +3501,7 @@ def _watching_sections(
             now=now,
             codes=_codes(state.players, driver_codes),
             session=state.session,
+            points_changes=points_changes,
         )
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
         sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps))
@@ -5106,6 +5112,7 @@ def lap_times_rows(
     now=0.0,
     codes=None,
     session=None,
+    points_changes=None,
 ):
     """The lap times list: a heading, then each driver in race order with flag and name,
     their best lap and their last lap (asked for by the user on 2026-11-12; before, the running one) at
@@ -5146,7 +5153,7 @@ def lap_times_rows(
         colors = class_colors(set(classes.values()) - {OTHER_CLASS})
     shown = shown_players(players, MAX_LAP_TIME_ROWS, order)
     max_place = max((places or {}).values(), default=len(order)) if places else len(order)
-    marks = {}
+    marks, came = {}, {}  # came: name -> the index of their row with points (points_changes)
     if arrows is not None:
         numbers = places or {id(player): index for index, player in enumerate(order, start=1)}
         marks = arrows.update({player.name: numbers[id(player)] for player in order if player.name}, now)
@@ -5240,8 +5247,14 @@ def lap_times_rows(
                 points=_points_column(scored.get(id(player))),
             )
         )
+        if rows[-1].points and points_changes is not None:
+            came[player.name] = len(rows) - 1
         if pit:
             rows[-1] = dataclasses.replace(rows[-1], **pit)
+    if points_changes is not None:  # when each driver's points came, for their transition
+        since = points_changes.update({name: rows[index].points for name, index in came.items()}, now)
+        for name, began in since.items():
+            rows[came[name]] = dataclasses.replace(rows[came[name]], points_since=began)
     return [_only_columns(row, columns) for row in rows]
 
 
