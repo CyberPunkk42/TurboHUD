@@ -3,7 +3,7 @@
 Kept short: the state now and what to do next. Every change, with how it was checked, is in
 `docs/CHANGELOG.md`; open work in `docs/BACKLOG.md`; how it works in `docs/HOW_IT_WORKS.md`.
 
-## Current state (2026-12-11)
+## Current state (2026-12-12)
 - **The app** (`turbohud/`, Python with Qt): a see-through, click-through HUD over TSU with a locked
   mode and a move mode (Ctrl+Shift+L, or Ctrl+Shift+F12; quit Ctrl+Shift+Q), a tray icon, and one
   window in move mode with pages for the sections, the settings and the layouts. Start from the source with `run_turbohud.sh` / `run_turbohud.cmd`.
@@ -32,6 +32,12 @@ Kept short: the state now and what to do next. Every change, with how it was che
 - **Colours**: colour-blind friendly colours (Okabe-Ito) for every section or those chosen, never the flags;
   TSU's Legacy colours for the car sections' bars; the settings are pages of move mode's window (Look, Colours,
   Section options, Race).
+- **Latest (2026-12-12)**: the Cockpit dial's pedals as arcs inside its ring (BRAKE, THROTTLE), the Standings'
+  points counting up with a green glow, team colours from shared clan tags in races without classes, Section borders
+  (off by default), the Cockpit radar brighter with its face as Tint, the Cockpit list head always on two lines, My
+  Laps' sector bars stretching with the box, more room at the lists' edges, the tire change following the event's
+  change time with its seconds left. Released as v2026.12.12 (the first release since v2026.12.05.12); not yet
+  seen by hand (To try next).
 - **Latest (2026-11-20 and 21, Windows)**: Ungroup all; Vehicle status; the car sections' text size kept with many
   laps; colour-blind friendly and Legacy colours; the settings window in tabs; the preset in use in the layouts
   window. All seen working in races by the user (2026-11-28).
