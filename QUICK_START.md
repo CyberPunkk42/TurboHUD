@@ -197,7 +197,8 @@ the entry set to **Ctrl+Shift+L**, then quit TurboHUD and start it again. Until 
 ## Good to know
 
 - **Car classes**: put a class code in your clan tag in TSU, such as `[GT3]`; with two or more
-  classes in a race, the standings come by class.
+  classes in a race, the standings come by class. Without classes, drivers sharing a clan tag show
+  in a team colour of their own (**Team colours from clan tags**).
 - **Wet races**: on a track whose name has `(WET)`, `(RW)`, `(QW)` or `(W)`, every car shows a
   blue **W** tire.
 - **Replays and Custom races** work too; in a replay the HUD follows the car the camera follows.

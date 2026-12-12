@@ -930,6 +930,21 @@ class SectionTintStrengthTests(unittest.TestCase):
         self.assertEqual(own_tint_value(100), 100)
 
 
+class TeamTagsSettingTests(unittest.TestCase):
+    """Team colours from clan tags (asked for by the user on 2026-12-12): on at first, kept."""
+
+    def test_on_at_first_and_kept(self):
+        import tempfile
+
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__('shutil').rmtree(folder, ignore_errors=True))
+        path = folder / 'settings.json'
+        path.write_text(json.dumps({}))
+        self.assertTrue(s.load_settings(path).team_tags)
+        s.save_settings(path, s.Settings(team_tags=False))
+        self.assertFalse(s.load_settings(path).team_tags)
+
+
 class BorderTests(unittest.TestCase):
     """The line round each section's panel (asked for by the user on 2026-12-12): global, and each section's own."""
 

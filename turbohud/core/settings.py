@@ -287,6 +287,8 @@ class Settings:
     gear: bool = True  # the Gear section: the engine sound's gear and revs (read only while on and shown)
     steering: bool = False  # a steering bar below the speed (read only while on and the speed is shown)
     clan_tags: bool = True  # the lap times show each driver's clan tag, outside a multi-class race
+    # Drivers who share a clan tag in their team's colour, in a race of one class (asked for by the user on 2026-12-12)
+    team_tags: bool = True
     # The compound rings in the lap times lit only as far round as each car has tires left (asked for by a
     # player on 2026-12-06); off at first.
     tyre_wear: bool = False
@@ -823,6 +825,7 @@ def load_settings(path):
         start_message=data.get('start_message') is not False,
         classes=data.get('classes') is not False,
         clan_tags=data.get('clan_tags') is not False,
+        team_tags=data.get('team_tags') is not False,
         tyre_wear=data.get('tyre_wear') is True,
         standings_arrows=data.get('standings_arrows') is not False,
         driver_codes=data.get('driver_codes') is True,
@@ -904,6 +907,7 @@ def save_settings(path, settings):
         'start_message': settings.start_message,
         'classes': settings.classes,
         'clan_tags': settings.clan_tags,
+        'team_tags': settings.team_tags,
         'tyre_wear': settings.tyre_wear,
         'standings_arrows': settings.standings_arrows,
         'driver_codes': settings.driver_codes,

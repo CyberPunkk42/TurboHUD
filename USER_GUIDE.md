@@ -78,6 +78,11 @@ behind the **^** arrow), and in the tray of your desktop's panel on Linux. Its m
   - **Classes in the standings**: in a race with car classes, the standings grouped by class.
   - **Clan tags in the standings**: in a race without classes, each driver's clan tag in a
     column of its own.
+  - **Team colours from clan tags**: on by default. In a race without classes, drivers who share a
+    clan tag (in any case: `abc` and `ABC` are one team) get a colour of their own: their tag in the
+    Standings and Nearby cars, and in the Broadcast styles a strip at the left of their row, in Cockpit
+    their position badge. A tag nobody else has stays as it was; a tag keeps its colour from race to race.
+    With classes, the classes' colours instead.
   - **Tire wear on the compound rings**: each driver's tire ring in the Standings and Nearby
     cars is lit only as far round as their tires have left (the worn part faint, growing clockwise
     from the top as a clock's hand), as on TV timing screens. No numbers. Only in events with tire wear. Off by default.
@@ -1125,8 +1130,8 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
 **Section options** page instead.)
 
 **Standings**
-- **Classes in the standings**, **Clan tags in the standings** and **Tire wear on the compound
-  rings**.
+- **Classes in the standings**, **Clan tags in the standings**, **Team colours from clan tags** and
+  **Tire wear on the compound rings**.
 - **Overtake arrows in the Standings and Nearby cars:** on by default. When a driver's place changes, their
   position number turns over to a green arrow up or a red arrow down for 3 seconds, then back to
   the new number (section 3, Standings), in the Standings and in Nearby cars alike. Off, the number simply changes.

@@ -2052,7 +2052,9 @@ class MovePanelPresetTests(unittest.TestCase):
                 self.assertFalse(bar.isVisible(), name)
             else:
                 self.assertEqual(bar.maximum(), card + CARD_FOOT - area.viewport().height(), name)
-        self.assertLess(heights['blueflag'] + CARD_FOOT, area.viewport().height())  # one card that fits, checked
+        self.assertLess(
+            heights['blueflag'] + CARD_FOOT, area.viewport().height()
+        )  # one card that fits, checked
 
     def test_text_sections_and_the_map_have_a_tint_tick_box_and_other_drawings_none(self):
         from turbohud.core.hud import RACE_SECTIONS

@@ -888,6 +888,52 @@ class RadarArrowTests(unittest.TestCase):
         self.assertEqual(race.radar_edge_blips(view), (behind,))
 
 
+class TeamTagTests(unittest.TestCase):
+    """Team colours from clan tags in a race of one class (asked for by the user on 2026-12-12)."""
+
+    def setUp(self):
+        def tagged(name, tag, start, local=False):
+            return dataclasses.replace(player(name, [lap(start)], local=local), tag=tag)
+
+        self.cars = [
+            tagged('Ada Example', 'abc', 0),
+            tagged('Bo Sample', 'ABC', 1000, local=True),  # the same team in another case
+            tagged('Cy Test', 'XYZ', 2000),  # nobody else has it
+            tagged('Di Demo', '', 3000),
+        ]
+
+    def test_only_drivers_sharing_a_tag_have_a_colour(self):
+        colors = race.team_colors(self.cars)
+        ada, bo, cy, di = self.cars
+        self.assertEqual(colors[id(ada)], colors[id(bo)])
+        self.assertIn(colors[id(ada)], race.TEAM_COLOURS)
+        self.assertNotIn(id(cy), colors)
+        self.assertNotIn(id(di), colors)
+        self.assertEqual(race.team_colors(self.cars, {id(ada): 'GT3'}), {})  # classes: their own colours
+
+    def test_a_tag_keeps_its_colour_and_two_teams_differ(self):
+        ada, bo, cy, di = self.cars
+        first = race.team_colors([ada, bo])[id(ada)]
+        more = [*self.cars, dataclasses.replace(di, tag='xyz')]
+        colors = race.team_colors(more)
+        self.assertEqual(colors[id(ada)], first)  # the same tag, the same colour, whoever else races
+        self.assertNotEqual(colors[id(ada)], colors[id(cy)])
+
+    def test_the_standings_and_nearby_cars_show_it(self):
+        ada = self.cars[0]
+        color = race.team_colors(self.cars)[id(ada)]
+        rows = race.lap_times_rows(self.cars, self.cars, clan_tags=True, team_tags=True)
+        named = {row.text.split('. ')[-1]: row for row in rows[1:]}
+        self.assertEqual((named['Ada Example'].tag_color, named['Ada Example'].class_color), (color, color))
+        self.assertEqual(named['Cy Test'].class_color, '')
+        self.assertEqual(named['Cy Test'].tag_color, '')
+        off = race.lap_times_rows(self.cars, self.cars, clan_tags=True)
+        self.assertEqual({row.class_color for row in off}, {''})
+        nearby = race.players_rows(self.cars, self.cars, 0, team_tags=True)
+        coloured = [row for row in nearby if row.tag_color == color]
+        self.assertEqual(len(coloured), 2)
+
+
 class RadarClassTests(unittest.TestCase):
     """Asked for by the user on 2026-11-11: in a multi-class race, cars of another class show on
     the radar in their class's colour."""
