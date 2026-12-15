@@ -450,6 +450,11 @@ def preview_sections(
     if not sections.get('points'):
         sections['points'] = preview_points(state)
     sections.setdefault('blue', 1.0)
+    if not sections.get('blueflag'):
+        sections['blueflag'] = [
+            Row('P1', 'title', BANNER_TEXT, centred=True),
+            Row(NAMES[0], 'small', BANNER_TEXT, centred=True),
+        ]
     sections['radar'] = preview_radar(classes, radar_cone)
     return sections
 

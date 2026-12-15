@@ -2557,6 +2557,7 @@ class MovePanelPresetTests(unittest.TestCase):
             'radar_cone': 'radar',
             'radar_lines': 'radar',
             'yellow_flags': 'yellowflag',
+            'blue_frame': 'yellowflag',
             'clan_tags': 'laptimes',
             'compass_sun': 'compass',
         }

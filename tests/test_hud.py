@@ -199,7 +199,7 @@ class DeltaBarPlaceTests(unittest.TestCase):
     def test_it_goes_below_the_blue_flag(self):
         sections = {section.name: section for section in hud.RACE_SECTIONS}
         screen = (0, 0, 1000, 1000)
-        flag = hud.drawing_place(sections['blueflag'], (480, 24), screen)
+        flag = hud.drawing_place(sections['blueflag'], sections['blueflag'].bar, screen)
         bar = hud.drawing_place(sections['deltabar'], (360, 36), screen)
         self.assertGreater(bar[1], flag[1] + flag[3])
 
@@ -517,9 +517,9 @@ class FirstLaunchTests(unittest.TestCase):
     def test_the_blue_flag_bar_goes_top_centre(self):
         blue = next(s for s in hud.RACE_SECTIONS if s.name == 'blueflag')
         size = hud.base_size(blue, 1.0, lambda text, size: len(text) * size)
-        self.assertEqual(size, (480, 24))
-        self.assertEqual(hud.top_centre(size, (0, 0, 1920, 1080)), (720, 40, 480, 24))
-        self.assertEqual(hud.top_centre(size, (100, -1440, 2560, 1440)), (1140, -1400, 480, 24))
+        self.assertEqual(size, (280, 52))  # room for two rows (2026-12-15)
+        self.assertEqual(hud.top_centre(size, (0, 0, 1920, 1080)), (820, 40, 280, 52))
+        self.assertEqual(hud.top_centre(size, (100, -1440, 2560, 1440)), (1240, -1400, 280, 52))
 
     def test_the_radar_starts_centred_below_the_middle(self):
         radar = next(s for s in hud.RACE_SECTIONS if s.name == 'radar')

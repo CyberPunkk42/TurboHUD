@@ -302,7 +302,7 @@ class BannerSectionTest(unittest.TestCase):
         x, y, width, _height = hud.drawing_place(self.section(), (600, 40), screen)
         self.assertEqual(x + width // 2, 960)
         blue = next(s for s in hud.RACE_SECTIONS if s.name == 'blueflag')
-        flag = hud.drawing_place(blue, (480, 24), screen)
+        flag = hud.drawing_place(blue, blue.bar, screen)
         self.assertGreater(y, flag[1] + flag[3])
 
 

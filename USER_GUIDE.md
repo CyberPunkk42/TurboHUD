@@ -481,8 +481,10 @@ every camera** in the icon's menu) shows it in the views from outside the car to
 mode the preview shows each of these at once.
 
 **Blue flag**
-A navy bar that fades in when a car about to lap you is within 2 seconds behind (faint at
-2 s, fully visible from 0.5 s), and goes once it has passed. How soon it shows is set under
+A blue card that fades in when a car about to lap you is within 2 seconds behind (faint at
+2 s, fully visible from 0.5 s), and goes once it has passed. It shows who is coming: the car's
+place in the race (**P1**) and the driver's name below it. With more than one car coming, it names
+the nearest. In a box too low for two rows both stand in one. How soon it shows is set under
 **Settings…**.
 
 **Yellow flag**
@@ -493,8 +495,9 @@ track. It says **YELLOW - Sector 3** and lists each car with its sector and what
 It goes 3 seconds after the car is back on the track and up to speed; not for cars in the
 pits. When a car stopped on the tarmac, or one going the wrong way, is up to 5 seconds
 ahead of you on the road, it says **CAR STOPPED AHEAD** or **WRONG WAY AHEAD** instead.
-Placed where the blue flag is, while both are out the yellow box gets a thick blue frame
-instead of a second box. Only your own HUD warns: nothing changes for anyone else.
+Placed where the blue flag is, only the yellow box shows while both are out; with **Blue frame on
+the yellow flag** (on the Yellow flag's card, off by default) it gets a thick blue frame then.
+Placed apart, each shows in its own spot. Only your own HUD warns: nothing changes for anyone else.
 
 **Penalties**
 An orange box: **SHORTCUT** with the seconds left while TSU slows you for taking a
@@ -1214,6 +1217,8 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
 
 **Yellow flag**
 - **Yellow flags**.
+- **Blue frame on the yellow flag:** off by default. On, the yellow box gets a blue frame while both flags are out
+  and placed in the same spot. Off, only the yellow box shows there. Flags placed apart are not affected.
 
 **Blue flag**
 - **Shows for a car within:** how far behind you a car about to lap you shows the blue
