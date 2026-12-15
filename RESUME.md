@@ -422,7 +422,9 @@ backlog item 14.
    lap times and pit stops move nothing.
 4. **The controller on Windows** (`feature/stick-steering`): an XInput controller's stick seen smooth (2026-11-29).
    Still to see: the pedal bars following its triggers, and the log's `steering values seen:` with `controller:` and
-   `keyboard:` from TSU's own flag (a session started after that change). A Steam Controller stays in thirds.
+   `keyboard:` from TSU's own flag (a session started after that change). Since 2026-12-15 the Steam Controller
+   too (`feature/controller-button`): with TSU running, its pedals and steering smooth, and **Controller button
+   for the narrow view** (the Standings' card): Set…, press, then in a race the button switches the view.
 5. **Sections whole on Hyprland**: start TurboHUD with ordinary windows on the screen (no game), and again over TSU;
    every section shows whole, in move mode and locked (was only a corner of each).
 6. **A preset load on Hyprland**: Ctrl+Shift+1 to 5 in a race, the HUD should no longer freeze (was 1.2-1.4 s, the

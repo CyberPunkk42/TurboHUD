@@ -166,8 +166,7 @@ takes Ctrl+Shift+L on some PCs, so Ctrl+Shift+F12 is the spare. Move mode brings
 front, so TSU lets go of the pointer it hides in a race, and locking gives TSU the focus back. Each
 section keeps its own window (one window per screen cost the compositor about three times the GPU,
 2026-11-16), and one tint per group is a small window behind each group. One TurboHUD runs at a time
-(`turbohud.lock`); a second start switches the running one to move mode through the command pipe. The gamepad's
-triggers are not read (XInput would be the way).
+(`turbohud.lock`); a second start switches the running one to move mode through the command pipe.
 
 ## How it finds the race in the game's memory
 
@@ -270,12 +269,16 @@ before (`Pipe.find_pointers_any`).
 
 ## Other inputs
 
-- **Gamepad, for the throttle, brake and steering bars.** TSU rounds throttle, brake
+- **Gamepad, for the throttle, brake and steering bars and the narrow view's button.** TSU rounds throttle, brake
   and steering to thirds, so the bars would move in steps. TurboHUD therefore also reads
   your gamepad's triggers and left stick: on Linux through the joystick interface
   (`/dev/input/js*`), which your user may read anyway, opening only devices that name
   themselves a gamepad or controller, never a keyboard; on Windows through XInput
-  (`turbohud/tsu/xinput.py`), Xbox-style controllers only. The steering bar shows the
+  (`turbohud/tsu/xinput.py`), which shows Xbox-style controllers only, and from the Steam
+  Controller's own reports (`turbohud/tsu/steampad.py`: opened for reading and shared, nothing sent;
+  Steam gives its Xbox-style copy only to the games it starts). The button chosen for the
+  Standings' narrow view (`controller.NarrowButton`) is looked for every 20 ms, only where one is
+  chosen, and counts only with TSU in front. The steering bar shows the
   stick while it is off the middle, else TSU's own value (a keyboard). Not on the Mac.
 - **TSU's log file**, read-only, as above.
 
@@ -492,7 +495,7 @@ gives no control over the car.
 ## Limits and what is not checked yet
 
 - On macOS the throttle, brake and steering bars move in TSU's thirds, as the controller
-  is read only on Windows (XInput: Xbox-style controllers) and Linux.
+  is read only on Windows (Xbox-style controllers and the Steam Controller) and Linux.
 - In online races where your game is a client (joining someone else's server, or
   hosting with only AI drivers), the game keeps no car positions where the offline
   race has them. TurboHUD takes them from the game's replay recorder instead (TSU
@@ -758,7 +761,9 @@ turbohud/
     client.py           the race in a background thread; Linux: talks to the probe
     gamelog.py          TSU's log: whether an event runs
     gameflags.py        TSU's own flag images, read from the player's copy of the game
-    controller.py       Linux: the gamepad's triggers
+    controller.py       Linux: the gamepad's triggers, stick and buttons; the narrow view's button
+    xinput.py           Windows: the same of an Xbox-style controller
+    steampad.py         Windows: the same of the Steam Controller, from its own reports
     winmemory.py        Windows and CrossOver: reading TSU as a Windows program
     bottle.py           macOS: finds TSU's bottle and starts the reader there; Windows:
                         starts the reader beside TSU (LocalReader); asks it over a pipe

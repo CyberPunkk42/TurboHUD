@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-15: A controller button for the Standings' narrow view (`feature/controller-button`, asked for by the user):
+  **Controller button for the narrow view** on the Standings' card, none at first: Set…, then the button is pressed.
+  It switches the view as Ctrl+Shift+S does, only with TSU in front (`controller.NarrowButton`; setting
+  `narrow_button`). Windows and Linux. On Windows the Steam Controller of 2026 is now read from its own reports
+  (`tsu/steampad.py`, listening only), as XInput does not show it; its triggers and stick go to the pedal and steering
+  bars too, which moved in TSU's thirds with it. Checked: the user's controller heard by the probe, every button, with
+  Steam running (`experiments/README.md`); tests; the app run through choosing, pressing and clearing with a stand-in
+  controller. Not yet: with TSU running, an Xbox-style controller's buttons, Linux, the Mac (backlog item 2).
 - 2026-12-15: The icon's Options menu has only what applies to the whole HUD (`fix/tire-wear-menu`, asked for by the
   user: who wants a section changed looks at it in move mode anyway): Speed in mph, the tints, the grid and the Auto
   director. Out of it, on their sections' cards alone: Tire wear in the Standings, Classes, Clan tags, Nearby cars'

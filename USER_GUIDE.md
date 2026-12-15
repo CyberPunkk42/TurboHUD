@@ -263,7 +263,8 @@ never goes back and forth.
 **Ctrl+Shift+S** switches it to its **narrow view**, with only the columns you ticked for that
 (by default the place, the name and the gap), and back, at any time, also during a race: a
 short list while you drive, the long one when you want to see more. It stays as you left it
-the next time TurboHUD starts.
+the next time TurboHUD starts. On Windows and Linux a button of your controller can do the same
+(**Controller button for the narrow view**, section 6).
 
 **Overtake arrows.** When a driver's place changes, their position number turns over like a card
 to a green arrow up (a place gained) or a red arrow down (a place lost), stays 3 seconds, then
@@ -370,10 +371,10 @@ while you drive straight and swings left or right as far as you steer, to the en
 at full lock, and goes back to the middle the moment you let go.
 
 TSU itself moves throttle, brake and steering in steps of a third. On Windows and Linux,
-TurboHUD also reads your controller directly (on Windows an Xbox-style one), so the bars follow
-its triggers and the marker its left stick smoothly; with the keyboard, or a controller
-TurboHUD can't see, they move in TSU's steps. A Steam Controller is one of those: Steam shows it
-only to the games it starts. On the Mac the bars always move in TSU's steps.
+TurboHUD also reads your controller directly (on Windows an Xbox-style one or the Steam Controller
+of 2026), so the bars follow its triggers and the marker its left stick smoothly; with the keyboard,
+or a controller TurboHUD can't see, they move in TSU's steps. On the Mac the bars always move in
+TSU's steps.
 
 ### Race
 
@@ -1160,6 +1161,13 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   **Ctrl+Shift+S** at any time, to switch to it; again to go back to the columns above. By default
   only **Gap** is ticked in its row. It is the same for every preset; a preset keeps the columns
   above, not these.
+- **Controller button for the narrow view** (Windows and Linux; none at first): a button of your controller
+  that does the same as **Ctrl+Shift+S**. Click **Set…**, then press the button you want within 10 seconds;
+  **Clear** takes it away again. It works while TSU is in front (on Linux desktops other than Hyprland,
+  always). TurboHUD only listens: the game gets the press too, so choose a button that does nothing in TSU.
+  On Windows it can be an Xbox-style controller or the Steam Controller of 2026 (its back buttons L4, L5,
+  R4 and R5 too), on Linux any gamepad, its buttons shown by number. The triggers and the Steam button
+  cannot be chosen.
 
 **Nearby cars**
 - **Nearby cars: only the leader and the cars next to you:** on by default: the leader, the car ahead, you and the car

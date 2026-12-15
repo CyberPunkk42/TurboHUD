@@ -64,6 +64,14 @@ class LoadSaveTests(unittest.TestCase):
         loaded = s.load_settings(self.path)
         self.assertEqual((loaded.colour_blind, loaded.colour_blind_sections), ('off', ('fuel',)))
 
+    def test_the_controller_button_for_the_narrow_view_kept(self):
+        self.assertEqual(s.Settings().narrow_button, '')  # off at first
+        s.save_settings(self.path, s.Settings(narrow_button='xbox:D-pad up'))
+        self.assertEqual(s.load_settings(self.path).narrow_button, 'xbox:D-pad up')
+        for wrong in ('"L4"', '7', '"steam:"', 'null'):
+            self.path.write_text(f'{{"narrow_button": {wrong}}}', encoding='utf-8')
+            self.assertEqual(s.load_settings(self.path).narrow_button, '')
+
     def test_the_standings_narrow_view_kept(self):
         # Asked for by the user on 2026-12-04: a narrow view of the Standings, switched by a key.
         self.assertEqual((s.Settings().narrow_columns, s.Settings().standings_narrow), (('gap',), False))

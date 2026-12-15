@@ -10,8 +10,10 @@ Steam Input the game sees a virtual "X-Box 360 pad": throttle on the right trigg
 Steering, rounded to thirds by TSU as well (measured in a race on 2026-11-29), is the left
 stick across (axis 0), from -32767 (left) to 32767 (right).
 
-The functions below the Pad (stick, steered, combined) are for Windows' controllers too
-(turbohud.tsu.xinput).
+Its buttons are read too, for the Standings' narrow view (NarrowButton).
+
+What is here beside the Pad (stick, steered, combined, Pads, NarrowButton) is for Windows' controllers too
+(turbohud.tsu.xinput, turbohud.tsu.steampad).
 """
 
 import array
@@ -33,8 +35,10 @@ STICK_DEAD = 0.1
 AXIS_MIN, AXIS_MAX = -32767, 32767
 PAD_NAMES = re.compile(r'x-?box|gamepad|game ?pad|controller|wheel|\bpad\b', re.IGNORECASE)
 RESCAN_SECONDS = 2.0
+CHOOSE_SECONDS = 10.0  # how long the settings wait for the button to choose (NarrowButton)
 FRESH_SECONDS = 1.0  # a pad that has said nothing for longer may be gone
 
+JS_EVENT_BUTTON = 0x01  # 0x81 for one held when the device was opened
 JS_EVENT_AXIS = 0x02
 JSIOCGNAME = 0x80806A13  # name, 128 bytes
 
@@ -99,6 +103,7 @@ class Pad:
         self.steer_axis = steer_axis
         self._clock = clock
         self._axes = {}
+        self._pressed = []
         self._heard = 0.0
         self._lock = threading.Lock()
         self._stop = threading.Event()
@@ -121,6 +126,12 @@ class Pad:
                 return None
             return stick(self._axes[self.steer_axis])
 
+    def pressed(self):
+        """The buttons pressed since this was last asked, as 'js:5' (its fifth: the interface gives numbers)."""
+        with self._lock:
+            pressed, self._pressed = self._pressed, []
+        return pressed
+
     def feed(self, data):
         """Take raw joystick events (8 bytes each: time, value, type, number)."""
         with self._lock:
@@ -128,6 +139,8 @@ class Pad:
                 _time, value, kind, number = struct.unpack_from('<IhBB', data, index)
                 if kind & JS_EVENT_AXIS:
                     self._axes[number] = value
+                elif kind == JS_EVENT_BUTTON and value:
+                    self._pressed.append(f'js:{number + 1}')
             self._heard = self._clock()
 
     def start(self):
@@ -186,3 +199,80 @@ def combined(game, pad):
     if game is None:
         return pad
     return tuple(None if g is None and p is None else max(g or 0.0, p or 0.0) for g, p in zip(game, pad))
+
+
+class Pads:
+    """Several pads as one (Windows: XInput's and the Steam Controller): the one used shows."""
+
+    def __init__(self, *pads):
+        self.pads = pads
+
+    def start(self):
+        for pad in self.pads:
+            pad.start()
+
+    def stop(self):
+        for pad in self.pads:
+            pad.stop()
+
+    def pedals(self):
+        pedals = None
+        for pad in self.pads:
+            pedals = combined(pedals, pad.pedals())
+        return pedals
+
+    def steering(self):
+        return max((s for pad in self.pads if (s := pad.steering()) is not None), key=abs, default=None)
+
+    def pressed(self):
+        return [button for pad in self.pads for button in pad.pressed()]
+
+
+def button_label(button):
+    """What the settings call a button ('steam:L4', 'xbox:LB', 'js:5'), '' for none."""
+    kind, _colon, name = button.partition(':')
+    return {'steam': f'{name} (Steam Controller)', 'js': f'Button {name}'}.get(kind, name)
+
+
+class NarrowButton:
+    """The controller button that switches the Standings' narrow view (asked for by the user on 2026-12-15): which
+    one it is, and the waiting for the player to press the one they want. `look()` is asked often, while `busy`."""
+
+    def __init__(self, pad, button='', clock=time.monotonic):
+        self.pad = pad
+        self.button = button
+        self._clock = clock
+        self._until = None  # when the waiting for a button to choose ends
+
+    @property
+    def waiting(self):
+        return self._until is not None
+
+    @property
+    def busy(self):
+        """Whether there is anything to look for."""
+        return self.waiting or bool(self.button)
+
+    def forget(self):
+        """Presses from before now count for nothing."""
+        self.pad.pressed()
+
+    def wait(self, on=True):
+        """Take the next button pressed as the one, within CHOOSE_SECONDS; or stop waiting."""
+        self.forget()
+        self._until = self._clock() + CHOOSE_SECONDS if on else None
+
+    def look(self, in_front):
+        """'chosen' (the button is in `button`), 'gave up' (none was pressed in time), 'pressed' (switch the view)
+        or None. `in_front()`: whether TSU is in front, so that a controller used for something else leaves the
+        HUD alone."""
+        pressed = self.pad.pressed()
+        if self.waiting:
+            if pressed:
+                self.button, self._until = pressed[0], None
+                return 'chosen'
+            if self._clock() >= self._until:
+                self._until = None
+                return 'gave up'
+            return None
+        return 'pressed' if self.button and self.button in pressed and in_front() else None

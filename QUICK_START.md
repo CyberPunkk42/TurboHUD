@@ -178,7 +178,7 @@ Hover over a section's name in the move-mode panel for a short explanation.
 | **Ctrl+Shift+L** | Move mode on / off | Windows, Mac, Hyprland |
 | **Ctrl+Shift+F12** | The same, if another program has Ctrl+Shift+L (see below) | Windows, Hyprland |
 | **Ctrl+Shift+1** to **Ctrl+Shift+5** | Load layout preset 1 to 5, also during a race | Windows, Mac, Hyprland |
-| **Ctrl+Shift+S** | The Standings' narrow view on / off (its columns: the Standings' card) | Windows, Mac, Hyprland |
+| **Ctrl+Shift+S** | The Standings' narrow view on / off (its columns, and a controller button for it: the Standings' card) | Windows, Mac, Hyprland |
 | **Ctrl+Shift+D** | The Auto director on / off: while spectating, the camera follows the battles (Windows and the Mac) | Windows, Mac, Hyprland |
 | **Ctrl+Shift+Q** | Quit TurboHUD | Windows, Mac, Hyprland |
 
