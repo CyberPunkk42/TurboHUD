@@ -201,13 +201,6 @@ kind first, as for item 16 (Soccer is done).
   `AddToChatOutput` and `TMP_ChatOutput`, so the messages are in its memory: find where with a probe while someone
   writes. Names in chat are other players': shown on screen only, never logged or written to a file.
 
-## 20. Fuel refilling in the pits (the user, 2026-12-12)
-A player saw the fuel jump to 100% at the end of a stop, while TSU's own HUD fills it up. (The tires: done, they
-follow the event's change time.) Recordings show the game's own value falling 1/1000 of a tank a tick while
-refuelling, so offline TurboHUD should already fill up; likely online as a client the value comes only now and then
-(`PossiblyReportFuelChange`, `ReportFuelLeft` in TSU's metadata). First: one stop online as a client through
-`experiments/tsu_vehicle_dump.py --pit`; where the value jumps, fill the gauge at the event's refuel rate.
-
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.
 - **Championship standings typed in, over several weeks** (a player, 2026-12-11, beside item 16): a file of each

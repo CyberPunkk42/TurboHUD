@@ -519,10 +519,11 @@ class CarState:
     @property
     def change_left(self):
         """Seconds left of a tire change under way, or None (asked for by the user on 2026-12-12: shown as the
-        shortcut penalty's seconds are)."""
-        if not self.tire_change or not self.tire_change_seconds:
+        shortcut penalty's seconds are). None once it is done: TSU keeps the full count until the car drives off,
+        so a refuelling longer than the change left "change 0.0s" standing (seen in a recording, 2026-12-15)."""
+        if not 0 < self.tire_change < 1 or not self.tire_change_seconds:
             return None
-        return max(0.0, (1 - self.tire_change) * self.tire_change_seconds)
+        return (1 - self.tire_change) * self.tire_change_seconds
 
     @property
     def tire_laps(self):

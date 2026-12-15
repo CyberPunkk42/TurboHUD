@@ -1235,6 +1235,11 @@ class CarTests(unittest.TestCase):
         row = race.car_sections(car)['tires'][0]
         self.assertEqual((row.text, row.tail, row.tail_color), ('Tires 92%', '  change 9.0s', 'lift'))
         self.assertIsNone(self.car().change_left)
+        # Done, the car still refuelling: TSU keeps the full count until it drives off (2026-12-15).
+        done = self.car(tire_change=1.0, tire_change_seconds=4.0)
+        self.assertIsNone(done.change_left)
+        self.assertNotIn('change', race.car_sections(done)['tires'][0].tail)
+        self.assertEqual(done.tires_left, 1.0)
         self.assertEqual(race.car_sections(self.car())['tires'][0].tail, '')
 
     def test_a_tire_change_shows_as_gradual_though_the_game_holds_the_wear(self):
