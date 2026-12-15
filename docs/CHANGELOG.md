@@ -6,10 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
-- 2026-12-15: Tire wear out of the icon's Options menu (`fix/tire-wear-menu`, asked for by the user: each section has
-  its own now, so one in the menu only confused): **Tire wear in the Standings** is on the Standings' card alone, as
-  **Tire wear in Nearby cars** on its own. The User Guide listed four options under that menu that are not in it:
-  moved to section 6. Checked: tests, the app started.
+- 2026-12-15: The icon's Options menu has only what applies to the whole HUD (`fix/tire-wear-menu`, asked for by the
+  user: who wants a section changed looks at it in move mode anyway): Speed in mph, the tints, the grid and the Auto
+  director. Out of it, on their sections' cards alone: Tire wear in the Standings, Classes, Clan tags, Nearby cars'
+  short list, Sector bars, Gear and revs, Steering, the radar's three, Other cars on the track map, Yellow flags (and
+  the hidden compass's two). Relearn this track's map stays in the icon's menu. The User Guide says each with its
+  section; it had also listed four options there that were not. Checked: tests, the app started and its menu read.
 - 2026-12-15: Tire wear on the compound rings on or off for each section (`feature/nearby-fuel`, asked for by the user):
   **Tire wear in the Standings** (the one option there was, renamed, on the Standings' card and in the Options menu)
   and **Tire wear in Nearby cars** on its card, which starts as the one option was. The rows carry the tires left only

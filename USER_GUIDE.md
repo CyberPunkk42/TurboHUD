@@ -64,25 +64,10 @@ behind the **^** arrow), and in the tray of your desktop's panel on Linux. Its m
     for now.
   - **Move mode grid**: the faint grid on the main screen in move mode. On by default; off,
     move mode shows no grid.
-  - **Slipstream cones on the radar**: the slipstream behind each car ahead.
-  - **Cockpit radar: bands and lines**: in the Cockpit style, the radar's dark face, the lines across at your car's
-    nose and tail and the bands to cars beside you. On by default; off, Cockpit draws the plain radar of the other
-    styles (one line down and one across through your car, no bands).
-  - **Radar in every camera**: the radar also shows in the views from behind and outside
-    the car (third person). Off by default: then it shows only while TSU's camera sits at
-    the driver (first person, "CAM 5").
-  - **Sector bars in My laps**: the small coloured bars, one per sector.
-  - **Yellow flags**: the **Yellow flag** section and the yellow rings on the track map.
-  - **Gear and revs in the speed section**: the gear above the speed and rev lights below it.
-  - **Steering in the speed section**: a steering bar below the speed. Off by default.
-  - **Classes in the standings**: in a race with car classes, the standings grouped by class.
-  - **Clan tags in the standings**: in a race without classes, each driver's clan tag in a
-    column of its own.
-  - **Nearby cars: only the leader and the cars next to you**: Nearby cars shows the leader,
-    the car ahead, you and the car behind (4 rows). On by default; off, it shows the 3 cars
-    ahead and the 3 behind.
-  - **Other cars on the track map**: every other car as a faint grey dot.
+  - **Auto director**: only where TurboHUD can press TSU's keys (section 6, the same as Ctrl+Shift+D).
 
+  A section's own options (the radar's, the Standings' and so on) are not here but on its card in move mode, under
+  **Options** (section 6).
   The colour choices (**Colour-blind friendly colours** and **TSU Legacy colours**) are only on the panel's
   **Colours** page (section 6).
 - **Relearn this track's map**: during a race, forgets the map of this track (the saved one
@@ -395,7 +380,7 @@ only to the games it starts. On the Mac the bars always move in TSU's steps.
 **Nearby cars**
 The race leader on top (in a race of several classes, the leader of your class; none when that is you), then the car ahead of you and the car behind you on the track, with
 you always in the same row, whatever lap each car is on. With **Nearby cars: only the leader
-and the cars next to you** turned off (the icon's Options menu, or the settings), it
+and the cars next to you** turned off (on its card in move mode), it
 shows the 3 cars ahead and the 3 behind instead, and its box grows to their rows. Either way the box is
 only as tall as the cars there are: with fewer cars behind it is shorter, and with fewer ahead (in the lead, say) the
 rows over you stay empty, so yours does not move, with nothing drawn behind them. Each row has the place, the
@@ -469,8 +454,8 @@ What you see on it:
 
 The cones can be turned off with **Slipstream cones on the radar**, and Cockpit's face, lines and bands with
 **Cockpit radar: bands and lines**. By default the radar
-shows only in the cockpit cameras; **Every camera** in the settings (or **Radar in
-every camera** in the icon's menu) shows it in the views from outside the car too. In move
+shows only in the cockpit cameras; **Every camera** on its
+card shows it in the views from outside the car too. In move
 mode the preview shows each of these at once.
 
 **Blue flag**
@@ -901,8 +886,8 @@ that font as their own, so the layout looks as it was made, and your global font
 The settings are pages of the move-mode panel (section 4): **Look**, **Colours**, **Section
 options** and **Race**, each with its options under headings. **Settings…** in the icon's menu (or
 `TurboHUD --settings`) starts move mode with the panel on its **Look** page. "Settings > Race" in this
-guide means the panel's Race page. The on/off options are the same as under **Options** in the icon's menu (section 2), but for
-the colour choices, which are only here.
+guide means the panel's Race page. **Options** in the icon's menu (section 2) has a few of these too, those for the whole HUD:
+the mph, the tints, the grid and the Auto director.
 
 ### Look
 
@@ -1139,7 +1124,8 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
 **Section options** page instead.)
 
 **Standings**
-- **Classes in the standings** and **Clan tags in the standings**.
+- **Classes in the standings:** in a race with car classes, the standings grouped by class.
+- **Clan tags in the standings:** in a race without classes, each driver's clan tag in a column of its own.
 - **Team colours from clan tags:** on by default. In a race without classes, drivers who share a
   clan tag (in any case: `abc` and `ABC` are one team) get a colour of their own: their tag in the
   Standings and Nearby cars, and in the Broadcast styles a strip at the left of their row, in Cockpit
@@ -1176,7 +1162,8 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   above, not these.
 
 **Nearby cars**
-- **Nearby cars: only the leader and the cars next to you**.
+- **Nearby cars: only the leader and the cars next to you:** on by default: the leader, the car ahead, you and the car
+  behind (4 rows). Off, the 3 cars ahead and the 3 behind.
 - **Three-letter names in Nearby cars**: the drivers by their codes, as **Three-letter names in the Standings (F1
   style)** makes them (your own from TurboMetrics' list first); either can be on without the other.
 - **Tire wear in Nearby cars:** off by default. On, each car's tire ring is lit only as far round as its tires have
@@ -1186,13 +1173,14 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   green, then yellow and red when low. Only in events with fuel. Either can be on without the other.
 
 **My laps**
-- **Sector bars in My laps**.
+- **Sector bars in My laps:** the small coloured bars, one per sector.
 
 **Speed and pedals**
-- **Gear and revs in the speed section** and **Steering in the speed section**.
+- **Gear and revs in the speed section:** the gear above the speed and rev lights below it.
+- **Steering in the speed section:** off by default. On, a steering bar below the speed.
 
 **Track map**
-- **Other cars on the track map**.
+- **Other cars on the track map:** every other car as a faint grey dot.
 
 **Race leader**
 - **Final lap in the race leader banner:** on by default. The **Race leader** banner also says Final Lap, with the
@@ -1215,13 +1203,15 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
 - **Show in:** **Cockpit cameras** (the default: only while TSU's camera sits at the driver,
   first person or "CAM 5") or **Every camera** (also the views from behind and outside the
   car, third person).
-- **Slipstream cones on the radar**.
-- **Cockpit radar: bands and lines** (on; off: the plain radar in Cockpit too).
+- **Slipstream cones on the radar:** the slipstream behind each car ahead.
+- **Cockpit radar: bands and lines:** on by default: in the Cockpit style, the radar's dark face, the lines across at
+  your car's nose and tail and the bands to cars beside you. Off, Cockpit draws the plain radar of the other styles
+  (one line down and one across through your car, no bands).
 - **Shows a car within:** 0.2 to 3 seconds (0.5 by default); a longer time zooms the radar
   out.
 
 **Yellow flag**
-- **Yellow flags**.
+- **Yellow flags:** the **Yellow flag** section and the yellow rings on the track map.
 - **Blue frame on the yellow flag:** off by default. On, the yellow box gets a blue frame while both flags are out
   and placed in the same spot. Off, only the yellow box shows there. Flags placed apart are not affected.
 

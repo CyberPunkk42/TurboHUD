@@ -2142,7 +2142,6 @@ def run(args, folder):
     def set_radar_cone(cone):
         nonlocal settings
         settings = replace(settings, radar_cone=cone)
-        radar_cone_action.setChecked(cone)
         show_option('radar_cone', cone)
         for window in windows.values():
             window.radar_cone = cone
@@ -2154,7 +2153,6 @@ def run(args, folder):
     def set_radar_lines(lines):
         nonlocal settings
         settings = replace(settings, radar_lines=lines)
-        radar_lines_action.setChecked(lines)
         show_option('radar_lines', lines)
         for window in windows.values():
             window.radar_lines = lines
@@ -2166,7 +2164,6 @@ def run(args, folder):
     def set_radar_cockpit_only(only):
         nonlocal settings
         settings = replace(settings, radar_cockpit_only=only)
-        radar_cockpit_action.setChecked(not only)
         show_option('radar_cockpit_only', only)
         save()
         log.info('proximity radar %s', 'only in cockpit cameras' if only else 'in every camera')
@@ -2291,7 +2288,6 @@ def run(args, folder):
     def set_sector_bars(shown):
         nonlocal settings
         settings = replace(settings, sector_bars=shown)
-        sector_bars_action.setChecked(shown)
         show_option('sector_bars', shown)
         for window in windows.values():
             window.sector_bars = shown
@@ -2310,7 +2306,6 @@ def run(args, folder):
     def set_yellow_flags(shown):
         nonlocal settings
         settings = replace(settings, yellow_flags=shown)
-        yellow_flags_action.setChecked(shown)
         show_option('yellow_flags', shown)
         save()
         log.info('yellow flags %s', 'on' if shown else 'off')
@@ -2320,7 +2315,6 @@ def run(args, folder):
         read, for a slower PC)."""
         nonlocal settings
         settings = replace(settings, gear=shown)
-        gear_action.setChecked(shown)
         show_option('gear', shown)
         window = windows.get('speed')
         if window is not None:
@@ -2335,7 +2329,6 @@ def run(args, folder):
         is not read)."""
         nonlocal settings
         settings = replace(settings, steering=shown)
-        steering_action.setChecked(shown)
         show_option('steering', shown)
         window = windows.get('speed')
         if window is not None:
@@ -2473,7 +2466,6 @@ def run(args, folder):
     def set_classes(shown):
         nonlocal settings
         settings = replace(settings, classes=shown)
-        classes_action.setChecked(shown)
         show_option('classes', shown)
         refit_standings()
         save()
@@ -2517,7 +2509,6 @@ def run(args, folder):
     def set_clan_tags(shown):
         nonlocal settings
         settings = replace(settings, clan_tags=shown)
-        clan_tags_action.setChecked(shown)
         show_option('clan_tags', shown)
         refit_standings()
         save()
@@ -2567,7 +2558,6 @@ def run(args, folder):
         """Nearby cars' short list on or off: its box as tall as its rows now need."""
         nonlocal settings
         settings = replace(settings, nearby_short=short)
-        nearby_short_action.setChecked(short)
         show_option('nearby_short', short)
         refit_nearby()
         save()
@@ -2649,7 +2639,6 @@ def run(args, folder):
         """The compass's needle and N in the colour-blind blue, or red."""
         nonlocal settings
         settings = replace(settings, compass_colourblind=on)
-        compass_colourblind_action.setChecked(on)
         show_option('compass_colourblind', on)
         for window in windows.values():
             window.compass_colourblind = on
@@ -2662,7 +2651,6 @@ def run(args, folder):
         """The compass's north from the track's sun, or up on the track map (at the next read)."""
         nonlocal settings
         settings = replace(settings, compass_sun=on)
-        compass_sun_action.setChecked(on)
         show_option('compass_sun', on)
         for window in windows.values():
             window.compass_sun = on  # move mode's sample
@@ -2674,7 +2662,6 @@ def run(args, folder):
     def set_map_others(others):
         nonlocal settings
         settings = replace(settings, map_others=others)
-        map_others_action.setChecked(others)
         show_option('map_others', others)
         save()
         log.info('other cars on the track map %s', 'on' if others else 'off')
@@ -4085,7 +4072,8 @@ def run(args, folder):
     about_action.triggered.connect(lambda: show_about())
     quit_action.triggered.connect(app.quit)
     menu.addAction(move_action)
-    # The on/off options in a submenu, as in Settings: with them all in the menu it was 15 rows, and
+    # The on/off options for the whole HUD; a section's own are on its card alone (the user, 2026-12-15). In a
+    # submenu, as in Settings: with them all in the menu it was 15 rows, and
     # omarchy's bar shows about 13 before it scrolls, so Quit was out of sight (reported by the user
     # on 2026-11-14).
     options_menu = menu.addMenu('Options')
@@ -4106,75 +4094,11 @@ def run(args, folder):
     grid_action.setChecked(settings.grid)
     grid_action.triggered.connect(lambda checked: set_grid(checked))
     options_menu.addAction(grid_action)
-    radar_cone_action = QAction('Slipstream cones on the radar', menu, checkable=True)
-    radar_cone_action.setChecked(settings.radar_cone)
-    radar_cone_action.triggered.connect(lambda checked: set_radar_cone(checked))
-    radar_lines_action = QAction('Cockpit radar: bands and lines', menu, checkable=True)
-    radar_lines_action.setChecked(settings.radar_lines)
-    radar_lines_action.triggered.connect(lambda checked: set_radar_lines(checked))
-    # Ticked: the radar also in the views from outside the car (third person), not only the cockpit's.
-    radar_cockpit_action = QAction('Radar in every camera', menu, checkable=True)
-    radar_cockpit_action.setChecked(not settings.radar_cockpit_only)
-    radar_cockpit_action.triggered.connect(lambda checked: set_radar_cockpit_only(not checked))
-    if any(section.drawing == 'radar' for section in layout):
-        options_menu.addAction(radar_cone_action)
-        options_menu.addAction(radar_lines_action)
-        options_menu.addAction(radar_cockpit_action)
-    sector_bars_action = QAction('Sector bars in My laps', menu, checkable=True)
-    sector_bars_action.setChecked(settings.sector_bars)
-    sector_bars_action.triggered.connect(lambda checked: set_sector_bars(checked))
-    if any(section.sectors for section in layout):
-        options_menu.addAction(sector_bars_action)
-    yellow_flags_action = QAction('Yellow flags', menu, checkable=True)
-    yellow_flags_action.setChecked(settings.yellow_flags)
-    yellow_flags_action.triggered.connect(lambda checked: set_yellow_flags(checked))
-    if any(section.name == 'yellowflag' for section in layout):
-        options_menu.addAction(yellow_flags_action)
-    gear_action = QAction('Gear and revs in the speed section', menu, checkable=True)
-    gear_action.setChecked(settings.gear)
-    gear_action.triggered.connect(lambda checked: set_gear(checked))
-    if any(section.name == 'speed' for section in layout):
-        options_menu.addAction(gear_action)
-    steering_action = QAction('Steering in the speed section', menu, checkable=True)
-    steering_action.setChecked(settings.steering)
-    steering_action.triggered.connect(lambda checked: set_steering(checked))
-    if any(section.name == 'speed' for section in layout):
-        options_menu.addAction(steering_action)
-    classes_action = QAction('Classes in the standings', menu, checkable=True)
-    classes_action.setChecked(settings.classes)
-    classes_action.triggered.connect(lambda checked: set_classes(checked))
-    clan_tags_action = QAction('Clan tags in the standings', menu, checkable=True)
-    clan_tags_action.setChecked(settings.clan_tags)
-    clan_tags_action.triggered.connect(lambda checked: set_clan_tags(checked))
     director_action = QAction(f'{AUTO_DIRECTOR_LABEL} ({DIRECTOR_KEY})', menu, checkable=True)
     director_action.setChecked(settings.auto_director)
     director_action.triggered.connect(lambda checked: set_auto_director(checked))
     if live is not None and director.available:
         options_menu.addAction(director_action)
-    if any(section.name == 'laptimes' for section in layout):
-        options_menu.addAction(classes_action)
-        options_menu.addAction(clan_tags_action)
-    nearby_short_action = QAction(
-        'Nearby cars: only the leader and the cars next to you', menu, checkable=True
-    )
-    nearby_short_action.setChecked(settings.nearby_short)
-    nearby_short_action.triggered.connect(lambda checked: set_nearby_short(checked))
-    if any(section.name == 'players' for section in layout):
-        options_menu.addAction(nearby_short_action)
-    map_others_action = QAction('Other cars on the track map', menu, checkable=True)
-    map_others_action.setChecked(settings.map_others)
-    map_others_action.triggered.connect(lambda checked: set_map_others(checked))
-    if any(section.drawing == 'map' for section in layout):
-        options_menu.addAction(map_others_action)
-    compass_colourblind_action = QAction(COMPASS_COLOURBLIND_LABEL, menu, checkable=True)
-    compass_colourblind_action.setChecked(settings.compass_colourblind)
-    compass_colourblind_action.triggered.connect(lambda checked: set_compass_colourblind(checked))
-    compass_sun_action = QAction(COMPASS_SUN_LABEL, menu, checkable=True)
-    compass_sun_action.setChecked(settings.compass_sun)
-    compass_sun_action.triggered.connect(lambda checked: set_compass_sun(checked))
-    if any(section.drawing == 'compass' for section in layout):
-        options_menu.addAction(compass_colourblind_action)
-        options_menu.addAction(compass_sun_action)
     relearn_action = QAction('Relearn this track\'s map', menu)
     relearn_action.setToolTip('Forget the map of the track being raced; the next clean lap draws it again')
     relearn_action.triggered.connect(lambda: relearn_track())
