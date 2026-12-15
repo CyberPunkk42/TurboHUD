@@ -122,6 +122,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **A long refuelling** (`fix/tire-change-done`): a stop where refuelling outlasts the tire change: once the tires are
+  done, Tires shows its laps again, not "change 0.0s".
 - **Nearby cars with few cars ahead** (`fix/nearby-empty-top`): in the lead, its box begins at the first car shown, with
   nothing behind the empty rows over it; your row stays in its place as cars come and go.
 - **Final lap** (`feature/final-lap`): a race by laps and a timed one: "Final Lap - leader" in the Race leader banner
@@ -138,9 +140,6 @@ Kept short: the state now and what to do next. Every change, with how it was che
   back and stays.
 - **Section borders off by default** (`fix/borders-off`): a fresh start shows Cockpit's cards with no line round
   them; **Section borders** on the Look page brings it back.
-- **Tire change in the pits** (`fix/tire-change-time`): a stop with a tire change, in events with short (2 s) and
-  long (12 s) changes: Tires fills up over the change and `change N.Ns` counts down; the log line `tires: a change
-  takes N s` matches the event.
 - **Pedals in the Cockpit dial** (`feature/cockpit-pedal-arcs`): Cockpit, Speed and pedals with Gear and revs: the
   brake (red, left) and throttle (green, right) as arcs inside the gear's ring, BRAKE and THROTTLE readable.
 - **Brighter Cockpit radar** (`fix/radar-brighter`): in a race, Cockpit: no dark face at first (its Tint brings it

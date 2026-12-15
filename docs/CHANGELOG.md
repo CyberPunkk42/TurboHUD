@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-15: Tires no longer stays on "change 0.0s" (`fix/tire-change-done`): TSU keeps a finished tire change's count
+  until the car drives off, so with refuelling longer than the change the laps did not come back until then
+  (`CarState.change_left` is None once it is done). Seen in a recording of the user's stops the evening before,
+  online as a client, where the fuel also rose evenly, 1/500 of a tank a tick, with no jump; the user saw both the
+  Fuel and the Tires fill during those stops, so backlog item 20 is closed. Checked: a test.
 - 2026-12-15: No box behind Nearby cars' empty rows (`fix/nearby-empty-top`, reported by a player through the user with a
   screenshot: 5 cars in a box for 8, its upper part empty). Your row stays in its place, so with fewer cars ahead, or
   the leader already in the list, the rows over it are blank; the panel or tint went behind them too. It now begins
