@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-15: Tire wear on the compound rings on or off for each section (`feature/nearby-fuel`, asked for by the user):
+  **Tire wear in the Standings** (the one option there was, renamed, on the Standings' card and in the Options menu)
+  and **Tire wear in Nearby cars** on its card, which starts as the one option was. The rows carry the tires left only
+  where their section shows them (`race._tyre_column`); the painter's global switch is gone. Nearby cars has the tire
+  rings while spectating too (they were missing where TurboHUD cannot tell the car the camera follows). Checked: tests,
+  pictures; not yet seen in a race.
 - 2026-12-15: Fuel in Nearby cars (`feature/nearby-fuel`, asked for by the user: exactly as in the Standings): an option,
   off at first as the Standings' Fuel column, on the Nearby cars card. Each car's fuel left as the same bar just after
   its tire ring (`Row.fuel_left`, `painter.draw_fuel`), from the same once-a-second read; while spectating too. Its

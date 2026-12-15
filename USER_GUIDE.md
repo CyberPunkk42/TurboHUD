@@ -83,14 +83,16 @@ behind the **^** arrow), and in the tray of your desktop's panel on Linux. Its m
     Standings and Nearby cars, and in the Broadcast styles a strip at the left of their row, in Cockpit
     their position badge. A tag nobody else has stays as it was; a tag keeps its colour from race to race.
     With classes, the classes' colours instead.
-  - **Tire wear on the compound rings**: each driver's tire ring in the Standings and Nearby
-    cars is lit only as far round as their tires have left (the worn part faint, growing clockwise
+  - **Tire wear in the Standings**: each driver's tire ring in the Standings
+    is lit only as far round as their tires have left (the worn part faint, growing clockwise
     from the top as a clock's hand), as on TV timing screens. No numbers. Only in events with tire wear. Off by default.
   - **Nearby cars: only the leader and the cars next to you**: Nearby cars shows the leader,
     the car ahead, you and the car behind (4 rows). On by default; off, it shows the 3 cars
     ahead and the 3 behind.
   - **Three-letter names in Nearby cars**: each driver by the same three-letter code as the Standings' option
     gives (VER, HAM; see Standings below), its box narrower. Off by default.
+  - **Tire wear in Nearby cars**: the same on Nearby cars' tire rings, on or off on its own. Off by default (updated
+    from a version with one option for both, it starts as that one was).
   - **Fuel in Nearby cars**: each car's fuel left, the same bar beside the tire as the Standings' **Fuel** column.
     Only in events with fuel. Off by default.
   - **Other cars on the track map**: every other car as a faint grey dot.
@@ -256,7 +258,7 @@ place and the name always show; every other column can be turned off under **Set
   yellow, as F1's timing screens do: **PIT**, then the time from pit entry to pit exit (`PIT 23.4`)
 - the tire compound as a letter in a coloured ring, as in F1: **S** red, **M** yellow,
   **H** white; on a wet track (one whose name has `(WET)`, `(RW)`, `(QW)` or `(W)`) every
-  car shows a blue **W**. With **Tire wear on the compound rings** on, the ring is lit only as far
+  car shows a blue **W**. With **Tire wear in the Standings** on, the ring is lit only as far
   round as that car's tires have left
 - with the **Fuel** column ticked (off at first), each driver's fuel left as a thin upright bar just
   after the tire ring, in the same column made a little wider: lit from the bottom, it empties as
@@ -413,7 +415,8 @@ only as tall as the cars there are: with fewer cars behind it is shorter, and wi
 rows over you stay empty, so yours does not move, with nothing drawn behind them. Each row has the place, the
 flag, the name (up to 18 letters), **PIT** with its timers while in the pits (the name then
 gives up letters to them and ends in "…"), the clan tag (in a race with classes: the class
-and the place in it, `GT3 P7`, in the class's colour), the tire compound (with **Fuel in Nearby cars** on, each car's
+and the place in it, `GT3 P7`, in the class's colour), the tire compound (with **Tire wear in
+Nearby cars** on, its ring lit only as far round as the tires left; with **Fuel in Nearby cars** on, each car's
 fuel left as a thin bar just after it, exactly as the Standings' **Fuel** column), and the live gap to
 you (or `+1 L` for a lap). A name in orange is a lap or more ahead of you in the race (let it
 by), in blue a lap or more behind. **DNF**, **DSQ** and **AFK** show in the gap's place, as in
@@ -1150,7 +1153,7 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
 
 **Standings**
 - **Classes in the standings**, **Clan tags in the standings**, **Team colours from clan tags** and
-  **Tire wear on the compound rings**.
+  **Tire wear in the Standings** (each tire ring lit only as far round as that car's tires have left).
 - **Overtake arrows in the Standings and Nearby cars:** on by default. When a driver's place changes, their
   position number turns over to a green arrow up or a red arrow down for 3 seconds, then back to
   the new number (section 3, Standings), in the Standings and in Nearby cars alike. Off, the number simply changes.
@@ -1182,6 +1185,8 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
 - **Nearby cars: only the leader and the cars next to you**.
 - **Three-letter names in Nearby cars**: the drivers by their codes, as **Three-letter names in the Standings (F1
   style)** makes them (your own from TurboMetrics' list first); either can be on without the other.
+- **Tire wear in Nearby cars:** off by default. On, each car's tire ring is lit only as far round as its tires have
+  left, as **Tire wear in the Standings** does there. Either can be on without the other.
 - **Fuel in Nearby cars:** off by default. On, each car's fuel left as the same bar as the Standings' **Fuel** column:
   green, then yellow and red when low. Only in events with fuel. Either can be on without the other.
 

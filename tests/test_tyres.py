@@ -88,6 +88,35 @@ class TyreColumnTests(unittest.TestCase):
         self.assertEqual([r.tyre_left for r in players if r.tyre], [0.625])
         self.assertEqual(hud.hud_lines(rows)[1].tyre_left, 0.625)
 
+    def test_the_tires_left_are_each_sections_own_option(self):
+        # Asked for by the user on 2026-12-15: one option for the Standings and Nearby cars before.
+        cars = [
+            dataclasses.replace(driver('A', 0), tires_left=0.5, local=True),
+            dataclasses.replace(driver('B', 2, 100), tires_left=0.25),
+        ]
+        for spectating in (False, True):
+            players = tuple(dataclasses.replace(car, local=car.local and not spectating) for car in cars)
+            state = race.LapState(
+                clock=50_000,
+                time_limit=0,
+                laps_completed=0,
+                laps_to_finish=5,
+                lap_starts=[0],
+                players=players,
+                compounds=3,
+                spectating=spectating,
+            )
+            snapshot = race.Snapshot(race.RACING, state, True, 100.0, moved_at=100.0)
+            for standings, nearby in ((True, False), (False, True)):
+                with self.subTest(spectating=spectating, standings=standings):
+                    sections = race.race_sections(
+                        snapshot, 100.0, tyre_wear=standings, nearby_tyre_wear=nearby
+                    )
+                    for name, on in (('laptimes', standings), ('players', nearby)):
+                        rows = [row for row in sections[name] if row.tyre]
+                        self.assertEqual({row.tyre for row in rows}, {'S', 'H'}, name)  # the ring always
+                        self.assertEqual({row.tyre_left for row in rows}, {0.5, 0.25} if on else {None}, name)
+
     def test_one_compound_is_a_darker_medium(self):
         rows = race.lap_times_rows([driver('A', 0)], clock=50_000, compounds=1)
         self.assertEqual((rows[1].tyre, rows[1].tyre_color), ('M', '#d4a20f'))
@@ -284,7 +313,7 @@ class FuelBarDrawingTests(unittest.TestCase):
 
 @unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
 class WearRingTests(unittest.TestCase):
-    """The compound ring lit as far round as the tires left, with the option on (asked for by a player on
+    """The compound ring lit as far round as the tires left, with the section's option on (asked for by a player on
     2026-12-06)."""
 
     @classmethod
@@ -297,11 +326,6 @@ class WearRingTests(unittest.TestCase):
         from PySide6.QtWidgets import QApplication
 
         cls.app = QApplication.instance() or QApplication([])
-
-    def tearDown(self):
-        from turbohud.hud import painter
-
-        painter.set_tyre_wear(False)
 
     def drawn(self, left, style='classic'):
         from PySide6.QtGui import QColor, QImage, QPainter
@@ -319,13 +343,8 @@ class WearRingTests(unittest.TestCase):
             p.end()
         return image
 
-    def test_the_ring_shows_the_tires_left_only_with_the_option_on(self):
-        from turbohud.hud import painter
-
-        whole = self.drawn(None)
-        self.assertEqual(self.drawn(0.3), whole)  # off: the ring whole, as before
-        painter.set_tyre_wear(True)
-        self.assertEqual(self.drawn(None), whole)  # not read: whole
+    def test_the_ring_shows_the_tires_left(self):
+        whole = self.drawn(None)  # not read, or the section's option off
         self.assertEqual(self.drawn(1.0), whole)  # new tires: the whole ring lit
         self.assertNotEqual(self.drawn(0.3), whole)
         self.assertNotEqual(self.drawn(0.3), self.drawn(0.7))
@@ -333,13 +352,10 @@ class WearRingTests(unittest.TestCase):
 
     def test_the_worn_part_grows_clockwise_from_the_top(self):
         # Reported by the user on 2026-12-08: the Cockpit's pie went counter-clockwise.
-        from turbohud.hud import painter
-
         def lit(image, x, y):
             colour = image.pixelColor(x, y)
             return colour.alpha() > 128 and colour.red() > 150
 
-        painter.set_tyre_wear(True)
         for style in ('classic', 'broadcast', 'cockpit'):
             whole = self.drawn(1.0, style)
             spots = [(x, y) for x in range(whole.width()) for y in range(whole.height()) if lit(whole, x, y)]
@@ -421,6 +437,9 @@ class WearRingTests(unittest.TestCase):
             self.assertFalse(s.load_settings(path).tyre_wear)
             s.save_settings(path, s.Settings(tyre_wear=True))
             self.assertTrue(s.load_settings(path).tyre_wear)
+            self.assertFalse(s.load_settings(path).nearby_tyre_wear)  # each its own
+            path.write_text(json.dumps({'tyre_wear': True}))  # from before Nearby cars had its own: as it was
+            self.assertTrue(s.load_settings(path).nearby_tyre_wear)
             path.write_text(json.dumps({'tyre_wear': 'yes'}))
             self.assertFalse(s.load_settings(path).tyre_wear)
 

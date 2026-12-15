@@ -137,7 +137,7 @@ ROW_FITTED = {'laptimes': 'standings', 'players': 'nearby cars'}
 START_TSU_LABEL = 'Start TSU with TurboHUD'  # the option, in the settings window's Race tab and the installer
 START_MESSAGE_LABEL = 'Say when TurboHUD starts'  # the option, in the settings window's Race tab
 HIDE_BEHIND_LABEL = 'Hide the HUD when TSU is not in front'  # the option, in the settings window's Race tab
-TYRE_WEAR_LABEL = 'Tire wear on the compound rings'
+TYRE_WEAR_LABEL = 'Tire wear in the Standings'  # on the compound rings, as Tire wear in Nearby cars
 # The option, in the settings window; Nearby cars too since 2026-12-12 (asked for by the user).
 STANDINGS_ARROWS_LABEL = 'Overtake arrows in the Standings and Nearby cars'
 TEAM_TAGS_LABEL = 'Team colours from clan tags'  # the option, in the settings window (2026-12-12)
@@ -951,7 +951,6 @@ def run(args, folder):
         cached_images,
         load_font_files,
         set_family,
-        set_tyre_wear,
         text_ink,
         text_width,
         use_game_flags,
@@ -999,7 +998,6 @@ def run(args, folder):
     settings = load_settings(path)
     set_tint_strength(settings.tint_strength)  # every section's tint and panel drawn at it
     set_style_colours(settings.style_colours)  # and each HUD style in the colours chosen for it
-    set_tyre_wear(settings.tyre_wear)  # the compound rings showing the tires left
     log.info(
         'TurboHUD %s on %s, Python %s, PySide6 %s',
         __version__,
@@ -1244,6 +1242,8 @@ def run(args, folder):
                 nearby_codes=driver_codes if settings.nearby_codes else None,
                 team_tags=settings.team_tags,
                 nearby_fuel=settings.nearby_fuel,
+                tyre_wear=settings.tyre_wear,
+                nearby_tyre_wear=settings.nearby_tyre_wear,
             )
             if not settings.yellow_flags:
                 yellow_flags.reset()  # turned on again, it starts afresh
@@ -1293,6 +1293,8 @@ def run(args, folder):
                 settings.driver_codes,
                 settings.nearby_codes,
                 settings.nearby_fuel,
+                settings.tyre_wear,
+                settings.nearby_tyre_wear,
             )
         except Exception:
             log.exception('move mode: no preview race')
@@ -1801,6 +1803,17 @@ def run(args, folder):
                     'Three-letter names in Nearby cars',
                     settings.nearby_codes,
                     'Each driver by the same three-letter code as in the Standings (VER, HAM), not the whole name',
+                )
+            )
+            listed.append(
+                (
+                    'nearby_tyre_wear',
+                    'Tire wear in Nearby cars',
+                    settings.nearby_tyre_wear,
+                    (
+                        "Each car's tire compound ring lit only as far round as its tires have left, the worn"
+                        ' part faint (in events with tire wear)'
+                    ),
                 )
             )
             listed.append(
@@ -2467,16 +2480,21 @@ def run(args, folder):
         log.info('classes in the lap times %s', 'on' if shown else 'off')
 
     def set_tyre_wear_shown(shown):
-        """The option Tire wear on the compound rings, from the menu or the settings window."""
+        """The option Tire wear in the Standings (the compound rings), from the menu or the settings window."""
         nonlocal settings
         settings = replace(settings, tyre_wear=shown)
-        set_tyre_wear(shown)
         tyre_wear_action.setChecked(shown)
         show_option('tyre_wear', shown)
-        for window in windows.values():
-            window.update()
         save()
-        log.info('tire wear on the compound rings %s', 'on' if shown else 'off')
+        log.info('tire wear in the standings %s', 'on' if shown else 'off')
+
+    def set_nearby_tyre_wear(shown):
+        """The option Tire wear in Nearby cars (its compound rings)."""
+        nonlocal settings
+        settings = replace(settings, nearby_tyre_wear=shown)
+        show_option('nearby_tyre_wear', shown)
+        save()
+        log.info('tire wear in nearby cars %s', 'on' if shown else 'off')
 
     def set_standings_arrows(on):
         """The option Overtake arrows in the Standings and Nearby cars, from the settings window."""
@@ -3072,6 +3090,7 @@ def run(args, folder):
                 'clan_tags': set_clan_tags,
                 'team_tags': set_team_tags,
                 'tyre_wear': set_tyre_wear_shown,
+                'nearby_tyre_wear': set_nearby_tyre_wear,
                 'standings_arrows': set_standings_arrows,
                 'driver_codes': set_driver_codes,
                 **{f'column_{c}': (lambda shown, c=c: set_lap_column(c, shown)) for c in LAP_COLUMNS},

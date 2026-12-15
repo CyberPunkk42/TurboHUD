@@ -122,6 +122,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Tire wear for each section** (`feature/nearby-fuel`): Tire wear in the Standings and Tire wear in Nearby cars each on
+  their card: one on and the other off in a race with tire wear; spectating, Nearby cars has its tire rings.
 - **Fuel in Nearby cars** (`feature/nearby-fuel`): its card's option on, a race with fuel: a bar beside each tire ring,
   the same as in the Standings; in an event without fuel no bar and no room for it.
 - **The blue flag names the car** (`feature/blue-flag-card`): being lapped: a blue card with the car's place and its
@@ -398,7 +400,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
   TurboHUD quit and started again over a running TSU: `start TSU: TSU is already running`, Steam not asked.
 - **Keep the watched driver shown** (2026-12-06): spectating or in a replay, the Watched driver banner should stay
   while the camera follows a driver and fade out when it turns away.
-- **Tire wear on the compound rings** (2026-12-06, asked for by a player): an option, off by default; check in a race
+- **Tire wear in the Standings** (2026-12-06, asked for by a player): an option, off by default; check in a race
   with tire wear that each car's ring empties as its tires wear and fills after a stop.
 - Build 2026.12.06.94 (boxes fitted to the race's rows, the smooth Cockpit dial, Tint strength): the user found no
   issue; its log showed the same speed and memory as before (`docs/CHANGELOG.md`, 2026-12-06).

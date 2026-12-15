@@ -298,9 +298,11 @@ class Settings:
     clan_tags: bool = True  # the lap times show each driver's clan tag, outside a multi-class race
     # Drivers who share a clan tag in their team's colour, in a race of one class (asked for by the user on 2026-12-12)
     team_tags: bool = True
-    # The compound rings in the lap times lit only as far round as each car has tires left (asked for by a
+    # The compound rings in the Standings lit only as far round as each car has tires left (asked for by a
     # player on 2026-12-06); off at first.
     tyre_wear: bool = False
+    # And in Nearby cars, on its own (the user, 2026-12-15: one option for both before, which its first value follows).
+    nearby_tyre_wear: bool = False
     # A driver's position number in the Standings turns over to a green arrow up or a red arrow down when
     # their place changes, and back (asked for by a player on 2026-12-07, core.arrows); on at first.
     standings_arrows: bool = True
@@ -840,6 +842,7 @@ def load_settings(path):
         clan_tags=data.get('clan_tags') is not False,
         team_tags=data.get('team_tags') is not False,
         tyre_wear=data.get('tyre_wear') is True,
+        nearby_tyre_wear=data.get('nearby_tyre_wear', data.get('tyre_wear')) is True,
         standings_arrows=data.get('standings_arrows') is not False,
         driver_codes=data.get('driver_codes') is True,
         nearby_codes=data.get('nearby_codes') is True,
@@ -925,6 +928,7 @@ def save_settings(path, settings):
         'clan_tags': settings.clan_tags,
         'team_tags': settings.team_tags,
         'tyre_wear': settings.tyre_wear,
+        'nearby_tyre_wear': settings.nearby_tyre_wear,
         'standings_arrows': settings.standings_arrows,
         'driver_codes': settings.driver_codes,
         'nearby_codes': settings.nearby_codes,
