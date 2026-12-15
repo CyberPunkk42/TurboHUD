@@ -2634,6 +2634,15 @@ class CockpitFactsTests(unittest.TestCase):
         going = replace(grid, clock=80_000)
         self.assertNotIn('onthegrid', race.race_sections(racing(going), 0))
 
+    def test_the_final_lap_is_told_driving_and_spectating(self):
+        # Asked for by the user on 2026-12-15: the Cockpit Standings' FINAL LAP box.
+        running = race.LapState(
+            clock=800_000, time_limit=900_000, laps_completed=0, laps_to_finish=0, lap_starts=[70_000]
+        )
+        for state in (running, replace(running, spectating=True)):
+            self.assertNotIn('finallap', race.race_sections(racing(state), 0))
+            self.assertIn('finallap', race.race_sections(racing(replace(state, clock=900_000)), 0))
+
     def test_the_radar_band_goes_to_the_nearest_car_on_each_side(self):
         blips = (
             race.Blip(-5.0, 2.5, 0.0, 0.1),  # right, half a length behind

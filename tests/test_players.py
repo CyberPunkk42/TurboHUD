@@ -634,11 +634,41 @@ class LeaderLapTests(unittest.TestCase):
         self.assertEqual(self.title(self.state(15, 19)), 'Lap 16/20 · Final lap')
 
     def test_final_lap_in_a_timed_race(self):
-        # Without a lap limit: the lap the leader begins once the time is up is its last.
-        timed = self.state(8, 11, to_finish=0, time_limit=self.CROSSED - 10_000)
-        self.assertEqual(self.title(timed), 'Lap 9  -  time is up · Final lap')
+        # TSU's rule (the user's recordings, 2026-12-15): the lap a car is on as the time runs out is its last,
+        # so it begins for everyone at that moment, whenever the leader crossed the line.
+        limit = self.CROSSED + 300_000  # 30 s into the leader's lap
+        for seconds, title in (
+            (29.5, 'Lap 9  -  0:01 left'),
+            (31.0, 'Lap 9  -  time is up · Final lap'),
+            (37.0, 'Lap 9  -  time is up'),
+        ):
+            timed = self.state(8, 11, seconds, to_finish=0, time_limit=limit)
+            self.assertEqual(self.title(timed), title)
         running = self.state(8, 11, to_finish=0, time_limit=self.CROSSED + 10_000 + 600_000)
         self.assertEqual(self.title(running), 'Lap 9  -  1:00 left · Leader 12')
+
+    def test_when_the_final_lap_began(self):
+        limit = self.CROSSED + 300_000
+        self.assertIsNone(race.final_lap_began(self.state(8, 11)))
+        self.assertEqual(race.final_lap_began(self.state(15, 19)), self.CROSSED)  # the leader on lap 20 of 20
+        timed = self.state(8, 11, 31.0, time_limit=limit)  # lap 12 of 20, but the time is up
+        self.assertEqual(race.final_lap_began(timed), limit)
+        both = self.state(15, 19, 31.0, time_limit=limit)
+        self.assertEqual(race.final_lap_began(both), self.CROSSED)  # the sooner
+        # None in hotlapping, in an arena event (over as its time runs out) and in a race of one lap.
+        for none in (
+            dataclasses.replace(timed, hotlapping=True),
+            dataclasses.replace(timed, on_a_track=False),
+            self.state(0, 0, to_finish=1),
+        ):
+            self.assertIsNone(race.final_lap_began(none))
+            self.assertFalse(race.on_final_lap(none))
+
+    def test_on_the_final_lap_until_the_race_is_over(self):
+        self.assertFalse(race.on_final_lap(self.state(8, 11)))
+        self.assertTrue(race.on_final_lap(self.state(15, 19)))
+        winner = dataclasses.replace(self.driver('Winner', 20, 400_000), finished=True)
+        self.assertTrue(race.on_final_lap(self.state(15, 18, others=(winner,))))
 
     def test_no_label_once_the_winner_is_in(self):
         winner = dataclasses.replace(self.driver('Winner', 20, 400_000), finished=True)

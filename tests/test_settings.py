@@ -941,8 +941,10 @@ class TeamTagsSettingTests(unittest.TestCase):
         path = folder / 'settings.json'
         path.write_text(json.dumps({}))
         self.assertTrue(s.load_settings(path).team_tags)
-        s.save_settings(path, s.Settings(team_tags=False))
+        self.assertTrue(s.load_settings(path).final_lap)
+        s.save_settings(path, s.Settings(team_tags=False, final_lap=False))
         self.assertFalse(s.load_settings(path).team_tags)
+        self.assertFalse(s.load_settings(path).final_lap)
 
 
 class BorderTests(unittest.TestCase):

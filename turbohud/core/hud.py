@@ -912,7 +912,7 @@ EVERY_RACE_SECTION = (
         background=BANNER_BACK,
         banner=True,
         end=WINNER_FLAG_SHARE,  # the winner's flag (the picture's flag part)
-        tip='A new race leader, once they have led for 5 s, and the race winner as they finish',
+        tip='A new race leader, once they have led for 5 s, the final lap as it begins, and the race winner',
     ),
     Section(
         'fastest',
