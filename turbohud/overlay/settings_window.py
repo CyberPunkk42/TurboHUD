@@ -49,6 +49,7 @@ GROUPS = {
     'sections': (
         'nearby_short',
         'nearby_codes',
+        'nearby_fuel',
         'sector_bars',
         'gear',
         'steering',
@@ -77,6 +78,7 @@ GROUPS = {
 OPTION_OF = {
     'nearby_short': 'players',
     'nearby_codes': 'players',
+    'nearby_fuel': 'players',
     'sector_bars': 'times',
     'gear': 'speed',
     'steering': 'speed',

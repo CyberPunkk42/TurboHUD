@@ -1243,6 +1243,7 @@ def run(args, folder):
                 driver_codes=driver_codes if settings.driver_codes else None,
                 nearby_codes=driver_codes if settings.nearby_codes else None,
                 team_tags=settings.team_tags,
+                nearby_fuel=settings.nearby_fuel,
             )
             if not settings.yellow_flags:
                 yellow_flags.reset()  # turned on again, it starts afresh
@@ -1291,6 +1292,7 @@ def run(args, folder):
                 settings.steering,
                 settings.driver_codes,
                 settings.nearby_codes,
+                settings.nearby_fuel,
             )
         except Exception:
             log.exception('move mode: no preview race')
@@ -1406,7 +1408,9 @@ def run(args, folder):
         """Nearby cars' window made for its short list or its long one (hud.players_section),
         its line spacing kept."""
         base = next(section for section in layout if section.name == 'players')
-        made = nearby_section(base, settings.nearby_short, settings.nearby_codes)
+        # Room for the fuel bars only in an event with fuel, as the Standings' (fit_standings_room).
+        window.fuel_room = settings.nearby_fuel and 'fuel' in standings_room.facts
+        made = nearby_section(base, settings.nearby_short, settings.nearby_codes, window.fuel_room)
         window.section = replace(made, spacing=window.section.spacing)
 
     def with_status_parts(window):
@@ -1797,6 +1801,17 @@ def run(args, folder):
                     'Three-letter names in Nearby cars',
                     settings.nearby_codes,
                     'Each driver by the same three-letter code as in the Standings (VER, HAM), not the whole name',
+                )
+            )
+            listed.append(
+                (
+                    'nearby_fuel',
+                    'Fuel in Nearby cars',
+                    settings.nearby_fuel,
+                    (
+                        "Each car's fuel left, the same bar beside the tire as the Standings' Fuel column;"
+                        ' green, then yellow and red when low. Only in events with fuel'
+                    ),
                 )
             )
         if any(section.drawing == 'map' for section in layout):
@@ -2427,6 +2442,12 @@ def run(args, folder):
         tag, the overall place) than it was made for: before their rows are drawn, so no row is
         drawn in a box too narrow for it. Within an event only wider (StandingsRoom)."""
         standings_room.seen(facts, made_up)
+        nearby = windows.get('players')
+        if nearby is not None and nearby.fuel_room != (
+            settings.nearby_fuel and 'fuel' in standings_room.facts
+        ):
+            fitted_by_itself({'players': refit_nearby()})
+            log.info('nearby cars: %s', 'room for fuel' if nearby.fuel_room else 'no room for fuel')
         window = windows.get('laptimes')
         if window is None:
             return
@@ -2546,6 +2567,15 @@ def run(args, folder):
         save()
         log.info('three-letter names in nearby cars %s', 'on' if on else 'off')
 
+    def set_nearby_fuel(on):
+        """The option Fuel in Nearby cars: its box with room for the bars, or without."""
+        nonlocal settings
+        settings = replace(settings, nearby_fuel=on)
+        show_option('nearby_fuel', on)
+        refit_nearby(keep_width=on)
+        save()
+        log.info('fuel in nearby cars %s', 'on' if on else 'off')
+
     def refit_nearby(keep_width=True):
         """Nearby cars' box made again for its options (with_nearby) and fitted to it: as tall as its rows, as wide
         as it was where `keep_width`, else as its content (the codes on or off: narrower or wider)."""
@@ -2563,6 +2593,8 @@ def run(args, folder):
             )
             resize_sections({'players': place})
             window.update()
+            return place
+        return None
 
     def show_colours():
         """Each section in the colours the settings choose for it (colour-blind, Legacy or TurboHUD's own,
@@ -3019,6 +3051,7 @@ def run(args, folder):
                 'compass_sun': set_compass_sun,
                 'nearby_short': set_nearby_short,
                 'nearby_codes': set_nearby_codes,
+                'nearby_fuel': set_nearby_fuel,
                 'sector_bars': set_sector_bars,
                 'final_lap': set_final_lap,
                 'watched_at_once': set_watched_at_once,

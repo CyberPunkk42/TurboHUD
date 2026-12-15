@@ -1250,15 +1250,18 @@ def kept_box(section, rows_fit, place, font, measure, ink):
     return text_box(fitted_rows(section, rows_fit), place, font, measure, ink)
 
 
-def players_section(section, short, codes=False):
+def players_section(section, short, codes=False, fuel=False):
     """Nearby cars made for its short list (`short`: the leader, the car ahead, you and the car
     behind, asked for by players on 2026-11-15), so its box is 4 rows tall, or as it is; with `codes` (the drivers by
-    their three-letter codes) room for a code, not a whole name."""
-    if not short and not codes:
+    their three-letter codes) room for a code, not a whole name; with `fuel` room for the fuel bars beside the
+    tires, as the Standings' Fuel column (asked for by the user on 2026-12-15)."""
+    if not short and not codes and not fuel:
         return section
     rows = section.samples[0][:NEARBY_SHORT_ROWS] if short else section.samples[0]
     if codes:
         rows = tuple(with_code_room(row) for row in rows)
+    if fuel:
+        rows = tuple(replace(row, fuel_left=0.5) for row in rows)
     return replace(section, samples=(tuple(rows),))
 
 

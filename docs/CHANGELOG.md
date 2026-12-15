@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-15: Fuel in Nearby cars (`feature/nearby-fuel`, asked for by the user: exactly as in the Standings): an option,
+  off at first as the Standings' Fuel column, on the Nearby cars card. Each car's fuel left as the same bar just after
+  its tire ring (`Row.fuel_left`, `painter.draw_fuel`), from the same once-a-second read; while spectating too. Its
+  box gets room for the bars only in an event with fuel (`StandingsRoom`'s 'fuel' fact, `hud.players_section`).
+  Checked: tests, pictures in the five styles, the app started in move mode; not yet seen in a race.
 - 2026-12-15: The blue flag says who is coming (`feature/blue-flag-card`, a player's wish through the user): instead of
   a plain navy bar, a blue card with the place of the car about to lap you and its driver in a row below
   (`race.lapping_car`, `blue_flag_rows`; the nearest of several), in the section's style's font. It fades in as

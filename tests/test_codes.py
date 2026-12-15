@@ -242,6 +242,64 @@ class NearbyCodesTests(unittest.TestCase):
         self.assertIs(hud.players_section(base, False), base)
 
 
+class NearbyFuelTests(unittest.TestCase):
+    """Each car's fuel in Nearby cars (asked for by the user on 2026-12-15): as the Standings' Fuel column."""
+
+    def sections(self, **options):
+        players = (
+            dataclasses.replace(driver('Lea Sun', local=True), fuel_left=0.81),
+            dataclasses.replace(driver('Anna Kovac'), fuel_left=0.12),
+        )
+        state = race.LapState(
+            clock=100_000,
+            time_limit=0,
+            laps_completed=1,
+            laps_to_finish=5,
+            lap_starts=[0, 60_000],
+            players=players,
+            **options.pop('state', {}),
+        )
+        snapshot = race.Snapshot(race.RACING, state, True, 100.0, moved_at=100.0)
+        return race.race_sections(snapshot, 100.0, **options)
+
+    def test_the_same_bar_as_in_the_standings(self):
+        def fuel(rows):
+            return {row.text.split('. ', 1)[1]: row.fuel_left for row in rows if '. ' in row.text}
+
+        sections = self.sections(nearby_fuel=True)
+        standings = fuel(sections['laptimes'])
+        self.assertEqual(len(standings), 2)
+        self.assertNotIn(None, standings.values())
+        self.assertEqual(fuel(sections['players']), standings)
+        self.assertEqual(set(fuel(self.sections()['players']).values()), {None})  # off at first
+
+    def test_spectating_too(self):
+        players = [dataclasses.replace(driver(name), fuel_left=0.5) for name in ('Lea Sun', 'Anna Kovac')]
+        for fuel, expected in ((True, 0.5), (False, None)):
+            rows = race.players_rows(players, watching=True, fuel=fuel)
+            self.assertEqual({row.fuel_left for row in rows}, {expected})
+
+    def test_the_box_has_room_for_it(self):
+        base = next(s for s in hud.RACE_SECTIONS if s.name == 'players')
+
+        def width(**options):
+            return hud.base_size(
+                hud.players_section(base, True, **options), 1.0, lambda text, size: len(text) * size
+            )[0]
+
+        self.assertGreater(width(fuel=True), width())
+        self.assertLess(width(codes=True, fuel=True), width())
+
+    def test_off_at_first_and_saved(self):
+        from turbohud.core import settings
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'settings.json'
+            self.assertFalse(settings.load_settings(path).nearby_fuel)
+            settings.save_settings(path, dataclasses.replace(settings.Settings(), nearby_fuel=True))
+            self.assertTrue(settings.load_settings(path).nearby_fuel)
+
+
 class SettingTests(unittest.TestCase):
     def test_off_at_first_and_saved(self):
         from turbohud.core import settings

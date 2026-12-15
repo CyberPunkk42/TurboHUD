@@ -391,6 +391,7 @@ def preview_sections(
     steering=False,
     driver_codes=False,
     nearby_codes=False,
+    nearby_fuel=False,
 ):
     """{section name: content} for move mode, as race_sections gives them in a race with the
     player's options, and the sections a calm moment leaves empty filled in: a yellow flag a
@@ -420,6 +421,7 @@ def preview_sections(
         # Three-letter codes for the made-up drivers (core.codes), none of the user's own: no real names here.
         'driver_codes': DriverCodes() if driver_codes else None,
         'nearby_codes': DriverCodes() if nearby_codes else None,
+        'nearby_fuel': nearby_fuel,
     }
     # Twice, as the radar and the delta bar follow the cars from one read to the next.
     race.race_sections(snapshot, 1.0, speed_unit, race.Standings(), radar, track_map, **options)

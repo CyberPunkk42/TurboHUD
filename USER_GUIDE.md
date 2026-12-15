@@ -91,6 +91,8 @@ behind the **^** arrow), and in the tray of your desktop's panel on Linux. Its m
     ahead and the 3 behind.
   - **Three-letter names in Nearby cars**: each driver by the same three-letter code as the Standings' option
     gives (VER, HAM; see Standings below), its box narrower. Off by default.
+  - **Fuel in Nearby cars**: each car's fuel left, the same bar beside the tire as the Standings' **Fuel** column.
+    Only in events with fuel. Off by default.
   - **Other cars on the track map**: every other car as a faint grey dot.
 
   The colour choices (**Colour-blind friendly colours** and **TSU Legacy colours**) are only on the panel's
@@ -411,7 +413,8 @@ only as tall as the cars there are: with fewer cars behind it is shorter, and wi
 rows over you stay empty, so yours does not move, with nothing drawn behind them. Each row has the place, the
 flag, the name (up to 18 letters), **PIT** with its timers while in the pits (the name then
 gives up letters to them and ends in "…"), the clan tag (in a race with classes: the class
-and the place in it, `GT3 P7`, in the class's colour), the tire compound, and the live gap to
+and the place in it, `GT3 P7`, in the class's colour), the tire compound (with **Fuel in Nearby cars** on, each car's
+fuel left as a thin bar just after it, exactly as the Standings' **Fuel** column), and the live gap to
 you (or `+1 L` for a lap). A name in orange is a lap or more ahead of you in the race (let it
 by), in blue a lap or more behind. **DNF**, **DSQ** and **AFK** show in the gap's place, as in
 the standings. Spectating, it shows the gaps to the car the camera follows (to the leader while
@@ -1179,6 +1182,8 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
 - **Nearby cars: only the leader and the cars next to you**.
 - **Three-letter names in Nearby cars**: the drivers by their codes, as **Three-letter names in the Standings (F1
   style)** makes them (your own from TurboMetrics' list first); either can be on without the other.
+- **Fuel in Nearby cars:** off by default. On, each car's fuel left as the same bar as the Standings' **Fuel** column:
+  green, then yellow and red when low. Only in events with fuel. Either can be on without the other.
 
 **My laps**
 - **Sector bars in My laps**.
