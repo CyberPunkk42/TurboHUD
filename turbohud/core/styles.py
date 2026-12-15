@@ -737,7 +737,8 @@ def list_with_lap(contents, layout=''):
     kind = contents.get('eventkind', [])
     flag = contents.get('yellowflag', [])
     grid = bool(contents.get('onthegrid'))
-    head = cockpit_head(lap[0], kind[0].text if kind else 'RACE', bool(flag), grid)
+    final = bool(contents.get('finallap'))
+    head = cockpit_head(lap[0], kind[0].text if kind else 'RACE', bool(flag), grid, final)
     return [head, *rows, yellow_band(flag)] if flag else [head, *rows]
 
 
@@ -746,6 +747,7 @@ def list_with_lap(contents, layout=''):
 FLAG_BOXES = {
     'green': ('GREEN FLAG', '#22c55e', '#06200f'),
     'yellow': ('YELLOW FLAG', '#ffd23f', '#2a2000'),
+    'final': ('FINAL LAP', '#f2f4f7', '#0c0e13'),
     'finish': ('FINISH', '#f2f4f7', '#0c0e13'),
 }
 # A band row's own text: a line's height of capitals, unseen (a clear colour), narrower than any name; the window
@@ -781,19 +783,25 @@ def yellow_band(rows):
     return replace(YELLOW_BAND, band_label=f'{label}  ·  {where}' if where else label)
 
 
-def cockpit_head(row, kind, yellow=False, grid=False):
+def cockpit_head(row, kind, yellow=False, grid=False, final=False):
     """The Cockpit Standings' head bar from the Race progress row: at its left the kind of event (race.event_kind), a
     bar, the lap, the time left and the leader's lap as the row has them, in capitals; at its right the flag on its box:
-    FINISH once the race is over, YELLOW FLAG with a yellow flag near the player, else GREEN FLAG once the lights are
-    out; on the grid (`grid`, race.LapState.before_lights_out) no box (asked for by the user on 2026-12-09). The window
+    FINISH once the race is over, YELLOW FLAG with a yellow flag near the player, FINAL LAP on the final lap (`final`,
+    race.on_final_lap; asked for by the user on 2026-12-15), else GREEN FLAG once the lights are out; on the grid (`grid`, race.LapState.before_lights_out) no box (asked for by the user on 2026-12-09). The window
     draws them (Row.band_text): the row's own text is only room (BAND_ROOM), so the head never widens the columns under
     it."""
     lap, _dash, left = row.text.rpartition('  -  ')
     if not (left.endswith(' left') or left == 'time is up'):
         lap, left = row.text, ''
     lap = lap.removeprefix('Spectating  -  ').replace('  -  ', ' · ')
-    words = f'{kind}  |  {lap}' + (f'  ·  {left}' if left else '') + row.tail
-    flag = 'finish' if row.text.startswith('Finished') else 'yellow' if yellow else None if grid else 'green'
+    if row.text.startswith('Finished'):
+        flag = 'finish'
+    elif yellow:
+        flag = 'yellow'
+    else:
+        flag = None if grid else 'final' if final else 'green'
+    tail = '' if flag == 'final' else row.tail  # the lap title's own "Final lap": once is enough
+    words = f'{kind}  |  {lap}' + (f'  ·  {left}' if left else '') + tail
     label, box, ink = FLAG_BOXES[flag] if flag else ('', BAND_INK, BAND_INK)
     return Row(
         BAND_ROOM, 'small', BAND_INK, band=box, band_text=words.upper(), band_label=label, band_ink=ink

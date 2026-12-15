@@ -1991,6 +1991,21 @@ class CockpitIdeasTests(unittest.TestCase):
             styles.COCKPIT_LIST,
         )
         self.assertEqual(held[0].band_label, 'YELLOW FLAG')  # a yellow flag still shows
+        # FINAL LAP in GREEN FLAG's place on the final lap (the user, 2026-12-15), the lap title's own label not
+        # beside it; a yellow flag and FINISH go before it.
+        final = {
+            **contents,
+            'lap': [Row('Lap 15/15', 'title', tail=' · Final lap')],
+            'finallap': [Row('FINAL LAP', 'small')],
+        }
+        last = styles.list_with_lap(final, styles.COCKPIT_LIST)
+        self.assertEqual((last[0].band_label, last[0].band_text), ('FINAL LAP', 'RACE  |  LAP 15/15'))
+        last = styles.list_with_lap({**final, 'yellowflag': [Row('YELLOW', 'title')]}, styles.COCKPIT_LIST)
+        self.assertEqual(last[0].band_label, 'YELLOW FLAG')
+        last = styles.list_with_lap(
+            {**final, 'lap': [Row('Finished - 15 laps', 'title')]}, styles.COCKPIT_LIST
+        )
+        self.assertEqual(last[0].band_label, 'FINISH')
         live = styles.cockpit_head(Row('Spectating  -  Lap 3/10', 'title'), 'LIVE')
         self.assertEqual(live.band_text, 'LIVE  |  LAP 3/10')
         self.assertEqual(styles.list_with_lap(contents), [lap, *drivers])  # the other styles as before

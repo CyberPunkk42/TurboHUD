@@ -152,7 +152,7 @@ Hover over a section's name in the move-mode panel for a short explanation.
   (Broadcast, Cockpit and Broadcast Pro with a look of their own).
 
 - **Race leader**: a banner for 6 s, "New Race Leader - name" once another driver has kept the
-  lead for 5 s (none for your own car), and "Race Winner - name" with a waving checkered flag as the winner finishes
+  lead for 5 s (none for your own car), "Final Lap" as it begins (in a timed race as the time runs out), and "Race Winner - name" with a waving checkered flag as the winner finishes
   (the **🏁** in the Race leader's options in move mode shows the winner's).
 - **Fastest lap**: a banner for 6 s, "Fastest Lap - name" and the time in purple, when a driver
   beats the race's fastest lap so far (not the first laps).

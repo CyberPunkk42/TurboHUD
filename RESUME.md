@@ -122,6 +122,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Final lap** (`feature/final-lap`): a race by laps and a timed one: "Final Lap - leader" in the Race leader banner
+  for 6 s as the leader starts the last lap, or as the time runs out; Cockpit: the Standings' green box turns to a
+  white FINAL LAP until FINISH, yellow under a yellow flag; whether it comes at the same moment as TSU's own message.
 - **A widened banner fading** (`fix/banner-fade-widened`): the fastest lap banner (or the race leader's), its box made
   wider by hand: it fades in and out in its place, whole, with no jump to the right.
 - **No window shadow on the Mac** (`fix/mac-no-window-shadow`): with Section borders off, no dark line round the

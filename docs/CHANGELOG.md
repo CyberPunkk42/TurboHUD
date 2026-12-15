@@ -6,6 +6,15 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-15: The final lap told (`feature/final-lap`, asked for by the user, as TSU does): "Final Lap - <leader>" in
+  the Race leader banner for 6 s as it begins, in every style (`LeadChanges`, a new leader waiting for it; option
+  **Final lap in the race leader banner**, on), and in the Cockpit Standings a white FINAL LAP box in GREEN FLAG's
+  place until FINISH (`styles.FLAG_BOXES`; a yellow flag goes before it). It begins as the leader starts the last
+  lap or, in a timed race, as the time runs out (`race.final_lap_began`): the user's rule, found true in each of
+  some 70 timed races of their recordings (every car crosses the line once more after the time is up, also one
+  that crossed it a moment before). Fixed with it: Race progress' "Final lap" waited in a timed race for a lap
+  begun after the time was up, which never comes. None in hotlapping, arena events and races of one lap. Checked:
+  tests, pictures of every style; not yet seen in a race, nor beside TSU's own message.
 - 2026-12-15: A banner widened by hand fades where it stands (`fix/banner-fade-widened`, reported by the user with a
   video: the fastest lap banner broke as it faded out): while it faded, in as well as out, it jumped to the right and
   lost its right end (the lap time). The room added by hand was shared out twice, once for the window and again for

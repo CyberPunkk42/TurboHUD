@@ -208,7 +208,7 @@ Your lap ("Lap 2/13") and, in a timed race, the time left. On the grid it stands
 length (such as 10:00) and counts down only once the lights are out, so it never tells when they
 will go out (with 5 lights TSU puts them out at random). For a few seconds after the
 leader starts a new lap that you are not on yet, "Leader 4" fades in at its end, and
-"Final lap" when the leader starts the last one. Before a race it may say what TurboHUD
+"Final lap" as the final lap begins (see **Race leader**). Before a race it may say what TurboHUD
 is waiting for. Spectating, it says "Spectating" with the lap of the car the camera follows (the
 leader's while TurboHUD cannot tell which car that is). In the Broadcast, Cockpit, Minimal
 and Broadcast Pro styles the **Standings** show this on their top line instead ("LAP 10/15" at the left,
@@ -503,11 +503,11 @@ shows how much of the shortcut penalty is left, draining as it runs out. Broadca
 Broadcast Pro draw it their own way (see **HUD style** in the settings).
 
 **Race leader**
-One section, two banners, never a choice between them: it turns from one to the other by itself.
+One section, three banners, never a choice between them: it turns from one to the other by itself.
 A grey banner, as on F1's TV graphics: **New Race Leader - name** when
 another driver takes the lead and keeps it for 5 seconds (so a lead that changes hands and
 back, or a moment's shuffle in the order, shows nothing; none when you take the lead yourself
-while driving), and **Race Winner - name**, your own win too, on a black
+while driving), **Final Lap - name** with the leader's name as the final lap begins, and **Race Winner - name**, your own win too, on a black
 banner with a waving checkered flag at its right end as soon as the winner crosses the line. The
 text is always in the middle of the banner (of the room before the flag on the winner's). In move
 mode, **Preview winner** (the **🏁** button in the Race leader's options on the panel's Sections page) switches the banner
@@ -515,6 +515,10 @@ shown between a new leader's and the winner's, to see both while placing it; it 
 seconds in all, each fade taking two thirds of a second. Not at the start (the leader off the grid is no change), nor in hotlapping or
 the arena modes; spectating, it shows too. Between banners nothing of it is drawn. Switch it off
 on the panel's Sections page if you do not want it; switched on again, it starts from the leader at that moment.
+
+The final lap begins as the leader starts the last of the race's laps or, in a timed race, the moment the time runs
+out: every car finishes the lap it is on, and that was its last. **Final lap in the race leader banner** (on the Race
+leader's card, on by default) turns that banner off by itself. A race of one lap has none.
 
 **Fastest lap**
 A banner when a driver beats the fastest lap of the race so far: **Fastest Lap - name** and the
@@ -939,7 +943,7 @@ the colour choices, which are only here.
     banners as rounded pills. The **Standings** sit under a head bar: the kind of event (RACE, HOTLAP for practice
     and qualifying, LIVE while spectating, REPLAY, EVENT), your lap, the time left and the leader's lap at the left,
     and at the right a box with the flag: GREEN FLAG (green, once the lights are out; on the grid no box), YELLOW
-    FLAG (yellow) or FINISH; under a yellow flag a yellow band along the foot of the list says YELLOW FLAG and the sector (or the hazard, such as CAR STOPPED AHEAD, and its sector)
+    FLAG (yellow), FINAL LAP (white, for the whole of it) or FINISH; under a yellow flag a yellow band along the foot of the list says YELLOW FLAG and the sector (or the hazard, such as CAR STOPPED AHEAD, and its sector)
     (a green flag has only its box). The head bar has two lines: the kind of event and the lap on the first, the
     time left and the leader's lap on a second line under it, the flag's box covering both, so the words stay large
     however narrow the Standings are. Each position is on a square badge, white (yours
@@ -1180,6 +1184,10 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
 
 **Track map**
 - **Other cars on the track map**.
+
+**Race leader**
+- **Final lap in the race leader banner:** on by default. The **Race leader** banner also says Final Lap, with the
+  leader's name, as the final lap begins. Off, it tells new leaders and the winner only.
 
 **Watched driver**
 - **Show the watched driver at once:** off by default. On, the **Watched driver** banner names the

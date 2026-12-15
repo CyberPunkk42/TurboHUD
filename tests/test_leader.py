@@ -52,6 +52,7 @@ class OpacityTest(unittest.TestCase):
     def test_the_titles(self):
         self.assertEqual(Banner('A', False, 1.0).title, 'New Race Leader')
         self.assertEqual(Banner('A', True, 1.0).title, 'Race Winner')
+        self.assertEqual(Banner('A', False, 1.0, final=True).title, 'Final Lap')
 
 
 class LeadChangesTest(unittest.TestCase):
@@ -119,6 +120,35 @@ class LeadChangesTest(unittest.TestCase):
         # Later finishers, or an order shuffled after the finish, tell nothing more.
         for clock in (23.0, 30.0, 40.0):
             self.assertIsNone(changes.update([Car('Alpha', finished=True), winner], clock))
+
+    def test_the_final_lap_once_as_it_begins(self):
+        # Asked for by the user on 2026-12-15.
+        changes = LeadChanges()
+        order = [self.a, self.b]
+        self.assertIsNone(changes.update(order, 100.0))
+        self.assertEqual(changes.update(order, 110.0, None, 109.9), Banner('Alpha', False, 0.0, True))
+        self.assertEqual(changes.update(order, 112.0, None, 109.9).opacity, 1.0)
+        for clock in (116.5, 130.0):
+            self.assertIsNone(changes.update(order, clock, None, 109.9))
+        winner = changes.update([Car('Alpha', finished=True), self.b], 170.0, lambda player: 170.0, 109.9)
+        self.assertEqual(winner.title, 'Race Winner')
+
+    def test_the_final_lap_not_told_late_nor_with_the_option_off(self):
+        order = [self.a, self.b]
+        self.assertIsNone(
+            LeadChanges().update(order, 150.0, None, 109.9)
+        )  # TurboHUD started in the final lap
+        changes = LeadChanges()
+        changes.final_lap = False
+        self.assertIsNone(changes.update(order, 110.0, None, 109.9))
+
+    def test_a_new_leader_waits_for_the_final_laps_banner(self):
+        changes = LeadChanges()
+        changes.update([self.a, self.b], 100.0)
+        changes.update([self.b, self.a], 106.0)  # Bravo takes the lead
+        changes.update([self.b, self.a], 110.0, None, 110.0)
+        self.assertEqual(changes.update([self.b, self.a], 112.0, None, 110.0).title, 'Final Lap')
+        self.assertEqual(changes.update([self.b, self.a], 116.5, None, 110.0).title, 'New Race Leader')
 
     def test_a_winner_long_in_is_not_told(self):
         changes = LeadChanges()
@@ -193,6 +223,13 @@ class RaceBannerTest(unittest.TestCase):
 
     def test_in_a_replay_the_cameras_driver_is_named_as_any(self):
         self.assertEqual(self.taken_by_me(replay=True)['banner'].name, 'Me')
+
+    def test_the_final_lap_names_the_leader_ones_own_car_too(self):
+        from turbohud.core import race
+
+        me = race.PlayerState('Me', 0, 4, ((0, 1000), (2000,)), local=True)  # on lap 5 of 5 since 2000
+        shown = race.leader_banner(self.state((me,), 5000), (me,), 5000, LeadChanges())
+        self.assertEqual(shown['leader'][0].text, 'Final Lap  -  Me')
 
     def test_the_winner_shows_for_ones_own_car(self):
         from turbohud.core import race

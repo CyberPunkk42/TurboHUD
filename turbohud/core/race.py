@@ -3384,6 +3384,8 @@ def race_sections(
     sections['eventkind'] = [Row(event_kind(state), 'small')]
     if state.before_lights_out:  # no GREEN FLAG on the Cockpit Standings' head bar until the lights go out
         sections['onthegrid'] = [Row('GRID', 'small')]
+    elif on_final_lap(state):  # FINAL LAP there in its place
+        sections['finallap'] = [Row('FINAL LAP', 'small')]
     if 'draft' in sections and state.draft is not None:
         sections['draft'] = sections['draft'] + draft_rows(state)
     if state.players:
@@ -3509,6 +3511,8 @@ def _watching_sections(
     driver's banner names the driver the spectator camera follows (LapState.followed)."""
     state = snapshot.state
     sections = {'lap': [lap_title_row(state, 'Spectating  -  ')]}
+    if on_final_lap(state):
+        sections['finallap'] = [Row('FINAL LAP', 'small')]
     if state.players:
         order = (
             standings.order(state.players, now, state.hotlapping, state.gates)
@@ -3563,7 +3567,7 @@ def leader_banner(state, order, clock, lead_changes):
     """{'leader': [its row], 'banner': Banner} while the race leader banner shows, else {}:
     only in a race on a track (no leader in hotlapping, nor in an arena event). "New Race Leader"
     is not shown for the player's own car taking the lead while driving (asked for by the user on
-    2026-11-19: they know); "Race Winner" is, and in a replay the camera's driver is named as any.
+    2026-11-19: they know); "Final Lap" (final_lap_began) and "Race Winner" are, and in a replay the camera's driver is named as any.
     `clock`: the race clock in its units (clock_now)."""
     if lead_changes is None or state.hotlapping or not state.on_a_track:
         return {}
@@ -3574,10 +3578,12 @@ def leader_banner(state, order, clock, lead_changes):
 
     if order is None:
         order = ranked(state.players, False, state.gates)
-    banner = lead_changes.update(order, clock / UNITS_PER_SECOND, finish_at)
+    final = final_lap_began(state)
+    final_at = None if final is None else final / UNITS_PER_SECOND
+    banner = lead_changes.update(order, clock / UNITS_PER_SECOND, finish_at, final_at)
     if banner is None:
         return {}
-    if not banner.winner and not state.replay and not state.spectating:
+    if not banner.winner and not banner.final and not state.replay and not state.spectating:
         own = next((player.name for player in state.players if player.local), None)
         if own is not None and banner.name == own:
             return {}
@@ -3730,8 +3736,8 @@ def leader_lap(state):
 
 
 # The label at the end of the lap title as the leader crosses the line (asked for by the user on
-# 2026-11-13): the leader's lap where it is ahead of the player's, or "Final lap" as the leader begins
-# the last; shown this long from the crossing, fading in and out.
+# 2026-11-13): the leader's lap where it is ahead of the player's, or "Final lap" as the final lap
+# begins (final_lap_began); shown this long from the crossing, fading in and out.
 LEADER_SHOWN = 6.0  # seconds
 LEADER_FADE = 0.5  # seconds of fading in, and of fading out at the end
 
@@ -3739,7 +3745,7 @@ LEADER_FADE = 0.5  # seconds of fading in, and of fading out at the end
 def lap_title_row(state, prefix=''):
     """The lap title: the lap and the time left, and at the end, for LEADER_SHOWN after the leader
     crossed the line, the leader's lap where it is ahead of the player's, or "Final lap" as the
-    leader begins the last. At the end, so nothing before it moves, and fading in and out."""
+    final lap begins (final_lap_began). At the end, so nothing before it moves, and fading in and out."""
     title = prefix + (
         f'Lap {state.lap_number}/{state.laps_to_finish}'
         if state.laps_to_finish
@@ -3760,16 +3766,14 @@ def _leader_label(state):
     if any(player.finished for player in state.players):
         return None  # the race is ending: the winner is in
     lap = leader_lap(state)
-    began = _leader_crossed(state, lap)
+    final = final_lap_began(state)
+    began = _leader_crossed(state, lap) if final is None else final
     if lap is None or began is None:
         return None
     seconds = (state.clock - began) / UNITS_PER_SECOND
     if not 0 <= seconds < LEADER_SHOWN:
         return None
-    final = (state.laps_to_finish and lap >= state.laps_to_finish) or (
-        not state.laps_to_finish and state.time_limit > 0 and began >= state.time_limit
-    )
-    if final:
+    if final is not None:
         text = 'Final lap'
     elif lap > state.lap_number:  # the player's own lap says it otherwise
         text = f'Leader {lap}'
@@ -3777,6 +3781,34 @@ def _leader_label(state):
         return None
     share = min(seconds / LEADER_FADE, (LEADER_SHOWN - seconds) / LEADER_FADE, 1.0)
     return text, max(share, 0.0)
+
+
+def final_lap_began(state):
+    """When the race's final lap began (race clock), or None before it and where there is none: in hotlapping, an
+    arena event (over as its time runs out) and a race of one lap. By the lap limit as the leader begins the last
+    lap; by the time limit the moment the time is up: every car finishes the lap it is on, however lately it began
+    it, and drives no other (TSU's rule, seen in every timed race of the user's recordings, 2026-12-15; until then
+    the label waited for a lap begun after the time was up, which never comes). The sooner of the two."""
+    if state.hotlapping or not state.on_a_track:
+        return None
+    began = []
+    if state.time_limit > 0 and state.clock >= state.time_limit:
+        began.append(state.time_limit)
+    if state.laps_to_finish > 1:
+        lap = leader_lap(state)
+        if lap is not None and lap >= state.laps_to_finish:
+            crossed = _leader_crossed(state, lap)
+            if crossed is not None:
+                began.append(crossed)
+    return min(began) if began else None
+
+
+def on_final_lap(state):
+    """Whether the race is on its final lap: from its start (final_lap_began) until it is over, also once the winner
+    is in (the others then finish at their next crossing of the line)."""
+    if state.hotlapping or not state.on_a_track:
+        return False
+    return final_lap_began(state) is not None or any(player.finished for player in state.players)
 
 
 def _leader_crossed(state, lap):

@@ -127,6 +127,7 @@ NARROWER = ('laptimes', 'players')  # the boxes layout 7 makes narrower
 LEGACY_LABEL = 'TSU Legacy colours'  # the option, in the settings window's Colours tab
 COMPASS_COLOURBLIND_LABEL = 'Compass in colour-blind colours'  # the option, in the settings and the menu
 COMPASS_SUN_LABEL = 'Compass north from the sun'  # the option, in the settings and the menu
+FINAL_LAP_LABEL = 'Final lap in the race leader banner'  # the option, in the settings window
 WATCHED_AT_ONCE_LABEL = 'Show the watched driver at once'  # the option, in the settings window
 WATCHED_STAYS_LABEL = 'Keep the watched driver shown'  # the option, in the settings window
 GAUGES_STACKED_LABEL = 'Vehicle status gauges one under another'  # the option, in the settings window
@@ -1151,6 +1152,7 @@ def run(args, folder):
         event_modes = EventModes()
         retirements = Retirements()
         lead_changes = LeadChanges()
+        lead_changes.final_lap = settings.final_lap
         fastest_laps = FastestLaps()
         battles = Battles()
         position_arrows = PositionArrows()  # the Standings' overtake arrows
@@ -1835,6 +1837,18 @@ def run(args, folder):
                     ),
                 )
             )
+        if any(section.name == 'leader' for section in layout):
+            listed.append(
+                (
+                    'final_lap',
+                    FINAL_LAP_LABEL,
+                    settings.final_lap,
+                    (
+                        "The Race leader banner says Final Lap for 6 s, with the leader's name, as the last lap"
+                        ' begins; in a timed race as the time runs out'
+                    ),
+                )
+            )
         if any(section.name == 'watched' for section in layout):
             listed.append(
                 (
@@ -2186,6 +2200,15 @@ def run(args, folder):
             watched_driver.stays = on
         save()
         log.info('watched driver kept shown %s', 'on' if on else 'off')
+
+    def set_final_lap(on):
+        nonlocal settings
+        settings = replace(settings, final_lap=on)
+        show_option('final_lap', on)
+        if live is not None:
+            lead_changes.final_lap = on
+        save()
+        log.info('final lap banner %s', 'on' if on else 'off')
 
     def set_watched_at_once(on):
         nonlocal settings
@@ -2979,6 +3002,7 @@ def run(args, folder):
                 'nearby_short': set_nearby_short,
                 'nearby_codes': set_nearby_codes,
                 'sector_bars': set_sector_bars,
+                'final_lap': set_final_lap,
                 'watched_at_once': set_watched_at_once,
                 'watched_stays': set_watched_stays,
                 'gauges_stacked': set_gauges_stacked,

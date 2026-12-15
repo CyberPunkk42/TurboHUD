@@ -2550,6 +2550,7 @@ class MovePanelPresetTests(unittest.TestCase):
             'gear': 'speed',
             'steering': 'speed',
             'map_others': 'trackmap',
+            'final_lap': 'leader',
             'watched_at_once': 'watched',
             'watched_stays': 'watched',
             'gauges_stacked': 'carstatus',
