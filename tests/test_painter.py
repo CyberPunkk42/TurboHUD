@@ -1377,6 +1377,71 @@ class MovePanelPresetTests(unittest.TestCase):
         self.addCleanup(panel.close)
         return panel
 
+    def test_nothing_in_the_window_is_cut_off(self):
+        # Reported by the user on 2026-12-15: drop-downs cut off. Found with it: "px" in the place boxes, long font
+        # names, and the tint strength's - and + (empty), all given a width before the window's own style.
+        from PySide6.QtWidgets import (
+            QAbstractButton,
+            QApplication,
+            QComboBox,
+            QSpinBox,
+            QStyle,
+            QStyleOptionComboBox,
+            QStyleOptionSpinBox,
+        )
+
+        from turbohud.core.settings import Theme
+        from turbohud.overlay.settings_window import SettingsWindow
+        from turbohud.overlay.window import window_flags
+
+        panel = self.panel()
+        window = SettingsWindow(panel.native, window_flags(), Theme())
+        panel.adopt_settings(window)
+        panel.set_fonts({'A Font With Quite A Long Name Bold': 'long.ttf'}, '')
+        panel.resize(1400, 1400)
+        panel.show()
+        cut = []
+        for page in panel.pages:
+            panel.show_page(page)
+            for name in panel.details if page == 'sections' else ('',):
+                if name:
+                    panel.show_section(name)
+                QApplication.processEvents()
+                for box in panel.findChildren(QComboBox):
+                    option = QStyleOptionComboBox()
+                    box.initStyleOption(option)
+                    field = box.style().subControlRect(
+                        QStyle.CC_ComboBox, option, QStyle.SC_ComboBoxEditField, box
+                    )
+                    texts = [box.itemText(i) for i in range(box.count())]
+                    need = max(map(box.fontMetrics().horizontalAdvance, texts), default=0)
+                    if box.isVisible() and need > field.width():
+                        cut.append((page, name, texts[-1]))
+                for box in panel.findChildren(QSpinBox):
+                    option = QStyleOptionSpinBox()
+                    box.initStyleOption(option)
+                    field = box.style().subControlRect(
+                        QStyle.CC_SpinBox, option, QStyle.SC_SpinBoxEditField, box
+                    )
+                    texts = [f'{box.prefix()}{n}{box.suffix()}' for n in (box.minimum(), box.maximum())]
+                    if (
+                        box.isVisible()
+                        and max(map(box.fontMetrics().horizontalAdvance, texts)) > field.width()
+                    ):
+                        cut.append((page, name, texts))
+                for button in panel.findChildren(QAbstractButton):
+                    if button.isVisible() and button.text() and button.width() < button.sizeHint().width():
+                        cut.append((page, name, button.text()))
+        self.assertEqual(cut, [])
+        self.assertEqual(len({box.width() for box in panel.places['laptimes'].values()}), 1)  # all as wide
+
+    def test_a_long_preset_name_goes_on_in_a_second_line(self):
+        panel = self.panel()
+        panel.set_current_preset('Preset: 3 Endurance Qualifying 24h (changed)')
+        self.assertEqual(panel.current_preset.text().replace('\n', ' '), panel.layouts.current.text())
+        self.assertIn('\n', panel.current_preset.text())
+        self.assertFalse(panel.current_preset.wordWrap())
+
     def test_the_lines_box_shows_its_numbers_whole(self):
         # Reported by the user on 2026-12-10: 225 was cut off in the Lines % box.
         from PySide6.QtWidgets import QStyle, QStyleOptionSpinBox

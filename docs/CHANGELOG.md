@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-15: Nothing cut off in move mode's window (`fix/cut-off-boxes`, reported by the user for drop-downs): a
+  section's X, Y, W and H show their "px" whole, a card's Font list is as wide as its longest name, the tint strength's
+  - and + show their sign (they were empty), the presets' name boxes have room for a whole name, a long name of the
+  preset in use goes on in a second line at the foot of the page list, and the Ungroup letters have their full room.
+  Most had been given a width before the window's own font and style were there. Checked: every control on every page
+  and card measured in the app itself, in Windows' own and Qt's style, at 100, 125 and 150% (135 cut off before, none
+  after); pictures; a test that measures them. Not the installer's window or the Car classes sheet.
 - 2026-12-15: A controller button for the Standings' narrow view (`feature/controller-button`, asked for by the user):
   **Controller button for the narrow view** on the Standings' card, none at first: Set…, then the button is pressed.
   It switches the view as Ctrl+Shift+S does, only with TSU in front (`controller.NarrowButton`; setting

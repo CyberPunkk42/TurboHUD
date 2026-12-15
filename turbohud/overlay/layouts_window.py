@@ -31,7 +31,7 @@ from turbohud.overlay.settings_window import HEADING, READS_BUTTON
 log = logging.getLogger(__name__)
 
 WORD_BUTTON = 54  # as the panel's word buttons (window.PANEL_WORD_BUTTON)
-NAME_WIDTH = 150  # the name boxes: about PRESET_NAME_MOST letters
+NAME_WIDTH = 230  # the name boxes: PRESET_NAME_MOST letters
 OFF = 0  # a mode's choice when no preset loads for it
 # The line below the presets that says what was just done (asked for by the user on 2026-11-17):
 # shown this long, in this neon electric blue (the user's choice), bright on the window's dark blue.

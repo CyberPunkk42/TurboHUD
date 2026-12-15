@@ -387,8 +387,9 @@ UNGROUP_SELECTED = 'Ungroup selected'
 SELECTED_TIP = (
     'Ctrl+click sections on the screen (Cmd+click on the Mac) to select several, then group or ungroup them'
 )
+PANEL_LETTER_BUTTON = 36  # a group's letter, with the window's own button padding
 PANEL_SMALL_BUTTON = 32  # its one-character buttons (centre, match a group, delete a preset)
-PANEL_FONT_WIDTH = 96  # its font lists: a font's name, cut where longer (the list opens wider)
+PANEL_FONT_LEAST = 192  # its font lists, wider where a font's name needs it
 PANEL_FONT_OPEN = 220  # an open font list: wide enough for most fonts' names in full
 FONT_GLOBAL = 'global'  # a section's font list: the global font (FONT_GLOBAL_KEY its item's data)
 FONT_GLOBAL_KEY = '\x00global'  # not a font's name: Qt keeps no None as an item's data
@@ -4075,6 +4076,18 @@ def theme_dots(main, accent, size=18):
     return QIcon(pixmap)
 
 
+def in_lines(text, metrics, room):
+    """`text` with line breaks between its words, so that each line is at most `room` pixels wide where its words
+    allow it: for a label that must not wrap by itself (a wrapping one changes the window's height on Windows)."""
+    lines = []
+    for word in text.split(' '):
+        if lines and metrics.horizontalAdvance(f'{lines[-1]} {word}') <= room:
+            lines[-1] += f' {word}'
+        else:
+            lines.append(word)
+    return '\n'.join(lines)
+
+
 def spin_box_width(box):
     """The least width of `box` (a QSpinBox, styled) that shows its widest text whole, left of its arrows: its
     lowest or highest number with its prefix and suffix, or its special text (such as 'global'). Asked for by
@@ -4086,7 +4099,7 @@ def spin_box_width(box):
     widest = max('0123456789', key=metrics.horizontalAdvance)
     texts = [
         f'{box.prefix()}{"".join(widest if c.isdigit() else c for c in str(value))}{box.suffix()}'
-        for value in (box.minimum(), box.maximum())
+        for value in getattr(box, 'room_for', None) or (box.minimum(), box.maximum())
     ]
     texts.append(box.specialValueText())
     need = max(metrics.horizontalAdvance(text) for text in texts) + max(6, metrics.averageCharWidth())
@@ -4153,10 +4166,12 @@ class CardStack(QStackedWidget):
 class FittedSpinBox(QSpinBox):
     """A number box as wide as its widest text needs (spin_box_width), in its font and style sheet as they are
     when it is measured: the same whether or not it has been shown yet, so a card not yet seen measures as it
-    will look (the panel is sized from its widest card)."""
+    will look (the panel is sized from its widest card). `room_for`: numbers to have room for instead of its own
+    lowest and highest, for boxes under one another to be as wide as each other."""
 
-    def __init__(self, *args):
-        super().__init__(*args)
+    def __init__(self, room_for=None):
+        super().__init__()
+        self.room_for = room_for
         self.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
 
     def sizeHint(self):
@@ -4861,7 +4876,9 @@ class MovePanel(QWidget):
         # Its place and size typed (asked for by the user on 2026-12-09), as the label beside it counts them.
         self.places[section.name] = {}
         for key, text, tip in PLACE_BOXES:
-            box = FittedSpinBox()
+            # As wide as X's (a minus), all four. Not a width measured here: the window's font and style come
+            # later, and "px" was cut off (reported by the user on 2026-12-15).
+            box = FittedSpinBox(room_for=PLACE_RANGE)
             box.setRange(*(PLACE_RANGE if key in ('x', 'y') else SIZE_RANGE))
             box.setSuffix(' px')
             box.setKeyboardTracking(False)  # the number typed, not each digit on the way
@@ -4871,9 +4888,6 @@ class MovePanel(QWidget):
             )
             self.places[section.name][key] = box
             lines.append((text, tip, box))
-        widest = max(box.sizeHint().width() for box in self.places[section.name].values())
-        for box in self.places[section.name].values():
-            box.setFixedWidth(widest)  # one under another, all as wide as X's (room for a minus)
         if has_tint(section):
             tint = readable_tick(QCheckBox())
             tint.setToolTip(
@@ -4964,7 +4978,10 @@ class MovePanel(QWidget):
             lines.append(('Lines %', 'The room between its rows, in percent of the usual', spacing))
         if is_text_section(section):
             family = QComboBox()
-            family.setFixedWidth(PANEL_FONT_WIDTH * 2)
+            # As wide as its longest name: at a fixed width a long one was cut off (reported by the user on
+            # 2026-12-15).
+            family.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+            family.setMinimumWidth(PANEL_FONT_LEAST)
             family.view().setMinimumWidth(PANEL_FONT_OPEN)
             family.setToolTip(f'The font of {section.label.lower()}: its own, or the global one')
             fill_fonts(family, {}, None, True)
@@ -5063,7 +5080,7 @@ class MovePanel(QWidget):
         row.addWidget(QLabel('Ungroup:'))
         for name in GROUPS:
             button = QPushButton(name)
-            button.setFixedWidth(PANEL_SMALL_BUTTON)
+            button.setFixedWidth(PANEL_LETTER_BUTTON)
             button.setToolTip(f'Take the sections in group {name} out of it (one step for Undo)')
             button.clicked.connect(lambda _checked=False, group=name: self.ungroup_requested.emit(group))
             row.addWidget(button)
@@ -5707,7 +5724,10 @@ class MovePanel(QWidget):
 
     def set_current_preset(self, text):
         """Show which preset is in use (settings.preset_shown), in the bar and on the Layouts page."""
-        self.current_preset.setText(text)
+        self.current_preset.ensurePolished()
+        edges, own = self.nav_column.contentsMargins(), self.current_preset.contentsMargins().left()
+        room = PANEL_NAV_WIDTH - edges.left() - edges.right() - own - 2  # a pixel a side to spare
+        self.current_preset.setText(in_lines(text, self.current_preset.fontMetrics(), room))
         self.layouts.set_current_preset(text)
 
     def set_undo_available(self, available):
