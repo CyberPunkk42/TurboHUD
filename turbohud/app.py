@@ -2480,10 +2480,9 @@ def run(args, folder):
         log.info('classes in the lap times %s', 'on' if shown else 'off')
 
     def set_tyre_wear_shown(shown):
-        """The option Tire wear in the Standings (the compound rings), from the menu or the settings window."""
+        """The option Tire wear in the Standings (the compound rings), from its card."""
         nonlocal settings
         settings = replace(settings, tyre_wear=shown)
-        tyre_wear_action.setChecked(shown)
         show_option('tyre_wear', shown)
         save()
         log.info('tire wear in the standings %s', 'on' if shown else 'off')
@@ -4152,13 +4151,9 @@ def run(args, folder):
     director_action.triggered.connect(lambda checked: set_auto_director(checked))
     if live is not None and director.available:
         options_menu.addAction(director_action)
-    tyre_wear_action = QAction(TYRE_WEAR_LABEL, menu, checkable=True)
-    tyre_wear_action.setChecked(settings.tyre_wear)
-    tyre_wear_action.triggered.connect(lambda checked: set_tyre_wear_shown(checked))
     if any(section.name == 'laptimes' for section in layout):
         options_menu.addAction(classes_action)
         options_menu.addAction(clan_tags_action)
-        options_menu.addAction(tyre_wear_action)
     nearby_short_action = QAction(
         'Nearby cars: only the leader and the cars next to you', menu, checkable=True
     )

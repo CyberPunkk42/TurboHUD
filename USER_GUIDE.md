@@ -78,23 +78,9 @@ behind the **^** arrow), and in the tray of your desktop's panel on Linux. Its m
   - **Classes in the standings**: in a race with car classes, the standings grouped by class.
   - **Clan tags in the standings**: in a race without classes, each driver's clan tag in a
     column of its own.
-  - **Team colours from clan tags**: on by default. In a race without classes, drivers who share a
-    clan tag (in any case: `abc` and `ABC` are one team) get a colour of their own: their tag in the
-    Standings and Nearby cars, and in the Broadcast styles a strip at the left of their row, in Cockpit
-    their position badge. A tag nobody else has stays as it was; a tag keeps its colour from race to race.
-    With classes, the classes' colours instead.
-  - **Tire wear in the Standings**: each driver's tire ring in the Standings
-    is lit only as far round as their tires have left (the worn part faint, growing clockwise
-    from the top as a clock's hand), as on TV timing screens. No numbers. Only in events with tire wear. Off by default.
   - **Nearby cars: only the leader and the cars next to you**: Nearby cars shows the leader,
     the car ahead, you and the car behind (4 rows). On by default; off, it shows the 3 cars
     ahead and the 3 behind.
-  - **Three-letter names in Nearby cars**: each driver by the same three-letter code as the Standings' option
-    gives (VER, HAM; see Standings below), its box narrower. Off by default.
-  - **Tire wear in Nearby cars**: the same on Nearby cars' tire rings, on or off on its own. Off by default (updated
-    from a version with one option for both, it starts as that one was).
-  - **Fuel in Nearby cars**: each car's fuel left, the same bar beside the tire as the Standings' **Fuel** column.
-    Only in events with fuel. Off by default.
   - **Other cars on the track map**: every other car as a faint grey dot.
 
   The colour choices (**Colour-blind friendly colours** and **TSU Legacy colours**) are only on the panel's
@@ -1153,8 +1139,15 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
 **Section options** page instead.)
 
 **Standings**
-- **Classes in the standings**, **Clan tags in the standings**, **Team colours from clan tags** and
-  **Tire wear in the Standings** (each tire ring lit only as far round as that car's tires have left).
+- **Classes in the standings** and **Clan tags in the standings**.
+- **Team colours from clan tags:** on by default. In a race without classes, drivers who share a
+  clan tag (in any case: `abc` and `ABC` are one team) get a colour of their own: their tag in the
+  Standings and Nearby cars, and in the Broadcast styles a strip at the left of their row, in Cockpit
+  their position badge. A tag nobody else has stays as it was; a tag keeps its colour from race to race.
+  With classes, the classes' colours instead.
+- **Tire wear in the Standings:** off by default. On, each driver's tire ring in the Standings is lit only as far
+  round as their tires have left (the worn part faint, growing clockwise from the top as a clock's hand), as on TV
+  timing screens. No numbers. Only in events with tire wear. Nearby cars has its own (below).
 - **Overtake arrows in the Standings and Nearby cars:** on by default. When a driver's place changes, their
   position number turns over to a green arrow up or a red arrow down for 3 seconds, then back to
   the new number (section 3, Standings), in the Standings and in Nearby cars alike. Off, the number simply changes.
@@ -1187,7 +1180,8 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
 - **Three-letter names in Nearby cars**: the drivers by their codes, as **Three-letter names in the Standings (F1
   style)** makes them (your own from TurboMetrics' list first); either can be on without the other.
 - **Tire wear in Nearby cars:** off by default. On, each car's tire ring is lit only as far round as its tires have
-  left, as **Tire wear in the Standings** does there. Either can be on without the other.
+  left, as **Tire wear in the Standings** does there. Either can be on without the other. Updated from a
+  version with one option for both, it starts as that one was.
 - **Fuel in Nearby cars:** off by default. On, each car's fuel left as the same bar as the Standings' **Fuel** column:
   green, then yellow and red when low. Only in events with fuel. Either can be on without the other.
 
