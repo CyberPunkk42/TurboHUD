@@ -3,7 +3,7 @@
 Kept short: the state now and what to do next. Every change, with how it was checked, is in
 `docs/CHANGELOG.md`; open work in `docs/BACKLOG.md`; how it works in `docs/HOW_IT_WORKS.md`.
 
-## Current state (2026-12-12)
+## Current state (2026-12-15)
 - **The app** (`turbohud/`, Python with Qt): a see-through, click-through HUD over TSU with a locked
   mode and a move mode (Ctrl+Shift+L, or Ctrl+Shift+F12; quit Ctrl+Shift+Q), a tray icon, and one
   window in move mode with pages for the sections, the settings and the layouts. Start from the source with `run_turbohud.sh` / `run_turbohud.cmd`.
@@ -122,6 +122,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **A widened banner fading** (`fix/banner-fade-widened`): the fastest lap banner (or the race leader's), its box made
+  wider by hand: it fades in and out in its place, whole, with no jump to the right.
 - **No window shadow on the Mac** (`fix/mac-no-window-shadow`): with Section borders off, no dark line round the
   sections on the Mac, locked and in move mode; only the Mac tester can see it.
 - **Cockpit Nearby cars without the band** (`fix/nearby-no-own-band`): your row marked by its yellow badge and name only,

@@ -1680,6 +1680,35 @@ class DrawnStyleTests(unittest.TestCase):
                 )  # and back, smaller
                 self.assertEqual((window.extra_width, window.width()), (0, base[2]))
 
+    def test_a_widened_banner_fades_where_it_stands(self):
+        # Reported by the user on 2026-12-15 with a video: a fastest lap banner widened by hand jumped to the right
+        # while it faded in and out, its end cut off.
+        from turbohud.core.fastest import FastestBanner
+        from turbohud.core.hud import text_box
+
+        for name in ('fastest', 'leader', 'battle', 'watched'):
+            for style in ('classic', 'broadcast', 'broadcast2', 'cockpit', 'minimal'):
+                with self.subTest(section=name, style=style):
+                    window = self.window(name, own=style)
+                    base = text_box(window.laid, (0, 0, 0, 0), 16, window.measure, window.ink)
+                    window.extra_width = 60
+                    window.setGeometry(*base[:2], base[2] + 60, base[3])
+                    window.set_locked(True)
+                    images = []
+                    for opacity in (1.0, 0.5):
+                        window.show_content(
+                            list(window.laid.samples[0]), banner=FastestBanner('a', 1, opacity)
+                        )
+                        images.append(self.image(window))
+                    whole, half = images
+                    alphas = [
+                        (whole.pixelColor(x, y).alpha(), half.pixelColor(x, y).alpha())
+                        for y in range(0, whole.height(), 2)
+                        for x in range(whole.width())
+                    ]
+                    self.assertGreater(max(a for a, _b in alphas), 200)
+                    self.assertLessEqual(max(abs(a / 2 - b) for a, b in alphas), 3)
+
     def test_a_wider_box_keeps_its_right_edge_and_its_panel_fills_it(self):
         from turbohud.core.hud import text_box
 
