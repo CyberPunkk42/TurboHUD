@@ -69,6 +69,7 @@ GROUPS = {
         'hide_behind',
         'hide_tsu_hud',
         'auto_director',
+        'hints',
         'start_tsu',
         'quit_with_tsu',
         'start_message',

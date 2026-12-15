@@ -755,6 +755,7 @@ turbohud/
     system_env.py       the environment for system programs TurboHUD starts (TSU, hyprctl)
     install.py          installing the built app, its launcher and start at login, uninstalling
     start_game.py       Start TSU with TurboHUD: asks Steam to start the game (the Mac: the bottle's Steam)
+    hints.py            the short hints over the game: which, when, and when no longer
     native_hud.py       Hide TSU's own HUD: when to press Space, TSU's own key for it (Windows, the Mac)
   tsu/                  the game
     probe.py            Linux: the memory probe (started with TSU by the launch option)

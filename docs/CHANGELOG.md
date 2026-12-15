@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-15: Short hints (`feature/hints`, asked for by the user: a player had brought TSU's own HUD up and looked for
+  the way to hide it in TSU's main menu): one line at the top middle of the screen for 6 seconds, that Space hides TSU's
+  HUD, as it comes up during an event, and that Ctrl+Shift+D switches the auto director on, as the player begins to
+  watch a race without it. Never in the way for long: each at most once while TurboHUD runs, and no more once the player
+  has done it (`core/hints.py`, setting `hints_known`). Option **Short hints** on the Race page, on by default. Not on
+  Hyprland, where a window that opens takes the focus. Checked: tests, a picture, the app started; not yet seen in TSU.
 - 2026-12-15: Nothing cut off in move mode's window (`fix/cut-off-boxes`, reported by the user for drop-downs): a
   section's X, Y, W and H show their "px" whole, a card's Font list is as wide as its longest name, the tint strength's
   - and + show their sign (they were empty), the presets' name boxes have room for a whole name, a long name of the

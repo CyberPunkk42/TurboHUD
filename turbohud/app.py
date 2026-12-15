@@ -20,6 +20,7 @@ from turbohud.core.director import FADE as DIRECTOR_FADE
 from turbohud.core.director import AutoDirector
 from turbohud.core.front import FrontWatch
 from turbohud.core.game_watch import GameWatch
+from turbohud.core.hints import HINTS, Hints
 from turbohud.core.hud import (
     CLOCK_SECTIONS,
     RACE_SECTIONS,
@@ -144,6 +145,12 @@ STANDINGS_ARROWS_LABEL = 'Overtake arrows in the Standings and Nearby cars'
 TEAM_TAGS_LABEL = 'Team colours from clan tags'  # the option, in the settings window (2026-12-12)
 DRIVER_CODES_LABEL = 'Three-letter names in the Standings (F1 style)'  # the option, in the settings window
 AUTO_DIRECTOR_LABEL = 'Auto director: the camera follows the battles'  # the option, in the Race tab
+HINTS_LABEL = 'Short hints'  # the option, in the Race tab
+# What each hint says (core.hints); {key} the system's shortcut for the auto director.
+HINT_TEXTS = {
+    'tsu_hud': "TSU's own HUD is on. Press Space to hide it.",
+    'director': 'Auto director is off. {key}: the camera follows the battles.',
+}
 HIDE_TSU_HUD_LABEL = "Hide TSU's own HUD"  # the option, in the settings window's Race tab
 START_AT_LOGIN_LABEL = 'Start TurboHUD when I log in'  # the option, in the settings window's Race tab
 INSTALL_LABEL = 'Install TurboHUD…'  # the tray menu, for the built app run from elsewhere
@@ -976,6 +983,7 @@ def run(args, folder):
         DesignFrame,
         GridWindow,
         GroupTints,
+        HintWindow,
         HudCanvases,
         MovePanel,
         SectionWindow,
@@ -1097,6 +1105,10 @@ def run(args, folder):
     cover_window = (
         None  # the director's black cover over TSU (overlay.window.CoverWindow), made when first needed
     )
+    hints = Hints(settings.hints_known)
+    # Not on Hyprland, where a window that opens takes the focus from TSU.
+    hints_possible = live is not None and not getattr(native, 'keeps_labels_open', False)
+    hint_window = None  # overlay.window.HintWindow, made when first needed
     standings_room = StandingsRoom()  # what the Standings' optional columns need to know of the drivers
     if live is not None:
         from turbohud.core.arrows import PointsChanges, PositionArrows
@@ -2128,6 +2140,19 @@ def run(args, folder):
                     ),
                 )
             )
+        if hints_possible:
+            listed.append(
+                (
+                    'hints',
+                    HINTS_LABEL,
+                    settings.hints,
+                    (
+                        "A line at the top of the screen for a few seconds when it helps: how to hide TSU's own HUD"
+                        ' after it was brought up, and how to switch on the auto director while you watch a race. Each'
+                        ' stops for good once you have done it; off and on again brings them back'
+                    ),
+                )
+            )
         if live is not None:  # TurboHUD reads TSU here, so it knows when the game quits
             listed.append(
                 (
@@ -2226,6 +2251,16 @@ def run(args, folder):
         log.info('auto director %s', 'on' if on else 'off')
         if on:
             ask_key_access()  # the Mac: its keys need the Accessibility permission
+
+    def set_hints(on):
+        """Short hints on or off; on again, those no longer needed show once more."""
+        nonlocal settings
+        settings = replace(settings, hints=on, hints_known=() if on else settings.hints_known)
+        if on:
+            hints.forget()
+        show_option('hints', on)
+        save()
+        log.info('short hints %s', 'on' if on else 'off')
 
     def set_hide_tsu_hud(on):
         nonlocal settings
@@ -3126,6 +3161,7 @@ def run(args, folder):
                 'hide_behind': set_hide_behind,
                 'auto_director': set_auto_director,
                 'hide_tsu_hud': set_hide_tsu_hud,
+                'hints': set_hints,
                 'start_message': set_start_message,
                 'start_at_login': set_start_at_login,
                 'yellow_flags': set_yellow_flags,
@@ -4431,6 +4467,27 @@ def run(args, folder):
         place = grid_screen(screens, sections, primary.geometry().getRect() if primary else None)
         cover_window.step(director.cover, place, [w for w in windows.values() if w.isVisible()], now)
 
+    def step_hints(snapshot, now):
+        """The short hints a frame on (core.hints)."""
+        nonlocal hint_window, settings
+        if not hints_possible:
+            return
+        clear = settings.hints and locked and not front.veiled
+        director_on = settings.auto_director if director.available else None
+        grid = on_grid(snapshot, now)
+        if hints.update(snapshot.state, grid, now, clear, director_on, native_hud.last_press):
+            settings = replace(settings, hints_known=tuple(name for name in HINTS if name in hints.known))
+            save()
+        if hints.name is None and (hint_window is None or not hint_window.isVisible()):
+            return
+        if hint_window is None:
+            hint_window = HintWindow(native)
+        primary = QGuiApplication.primaryScreen()
+        sections = [tuple(w.placement()) for w in windows.values() if w.wanted]
+        screen = grid_screen(screens, sections, primary.geometry().getRect() if primary else None)
+        text = HINT_TEXTS.get(hints.name, '').format(key=DIRECTOR_KEY)
+        hint_window.step(text, hints.level(now), screen)
+
     def tick():
         nonlocal last_seen, shown_status, drawn_before, flags_used
         if front.update(settings.hide_behind, locked, time.monotonic()):
@@ -4464,6 +4521,7 @@ def run(args, folder):
             native_hud.update(settings.hide_tsu_hud, snapshot.state, on_grid(snapshot, moment), moment)
             director.update(settings.auto_director and racing, snapshot.state, battles, moment)
             step_cover(moment)
+            step_hints(snapshot, moment)
             due, fresh = pacer.due(snapshot.read_at, racing, time.monotonic())
             if not due:
                 return

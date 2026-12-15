@@ -13,6 +13,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from turbohud.core.class_registry import CLASS_TAGS, MAX_CLASS_TAG, class_tag
+from turbohud.core.hints import HINTS
 from turbohud.core.menu_themes import DEFAULT_MENU_THEME, menu_theme_key
 from turbohud.core.styles import (
     CLASSIC,
@@ -284,6 +285,9 @@ class Settings:
     # While spectating, TurboHUD turns TSU's camera to the battles with TSU's keys for the next and previous car
     # (core.director, asked for by the user on 2026-12-06); off at first.
     auto_director: bool = False
+    # Short hints over the game (core.hints, asked for by the user on 2026-12-15), and those no longer needed.
+    hints: bool = True
+    hints_known: tuple = ()
     # The HUD draws nothing while another program than TSU or TurboHUD is in front, as after Alt+Tab
     # (asked for by the user on 2026-12-06; core.front). Its default by system: hide_behind_default.
     hide_behind: bool = field(default_factory=hide_behind_default)
@@ -602,6 +606,11 @@ def _button(value):
     return value if isinstance(value, str) and re.fullmatch(r'(steam|xbox|js):[\w -]{1,20}', value) else ''
 
 
+def _hints_known(value):
+    """The hints no longer needed, from the file (core.hints.HINTS)."""
+    return tuple(name for name in HINTS if name in value) if isinstance(value, list) else ()
+
+
 def _narrow_columns(value):
     """The narrow view's columns from the file: NARROW_COLUMNS where there is no list."""
     columns = _columns(value)
@@ -838,6 +847,8 @@ def load_settings(path):
         quit_with_tsu=data.get('quit_with_tsu') is True,
         start_tsu=data.get('start_tsu') is True,
         hide_tsu_hud=data.get('hide_tsu_hud') is not False,
+        hints=data.get('hints') is not False,
+        hints_known=_hints_known(data.get('hints_known')),
         auto_director=data.get('auto_director') is True,
         hide_behind=data['hide_behind']
         if isinstance(data.get('hide_behind'), bool)
@@ -927,6 +938,8 @@ def save_settings(path, settings):
         'quit_with_tsu': settings.quit_with_tsu,
         'start_tsu': settings.start_tsu,
         'hide_tsu_hud': settings.hide_tsu_hud,
+        'hints': settings.hints,
+        'hints_known': list(settings.hints_known),
         'auto_director': settings.auto_director,
         'hide_behind': settings.hide_behind,
         'ask_install': settings.ask_install,

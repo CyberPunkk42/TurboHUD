@@ -46,6 +46,7 @@ class NativeHudHider:
         self._pressed_at = None  # when Space was pressed in this event
         self._presses = 0  # Space pressed in this event
         self.given_up = False  # Space could not be sent: none again this session
+        self.last_press = None  # when Space was last pressed, in any event (core.hints)
 
     @property
     def available(self):
@@ -98,7 +99,7 @@ class NativeHudHider:
             log.info("TSU's own HUD: Space could not be pressed")
             self.given_up, self._done = True, True
             return False
-        self._pressed_at = now
+        self._pressed_at = self.last_press = now
         self._presses += 1
         log.info("TSU's own HUD: Space pressed to hide it")
         return True
