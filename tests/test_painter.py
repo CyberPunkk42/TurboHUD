@@ -3387,6 +3387,37 @@ class TextResizeTests(unittest.TestCase):
         self.assertEqual(width.value(), 4820)
         self.assertEqual(got, [('fuel', 'x', 300), ('fuel', 'h', 40)])  # still no request back
 
+    def test_a_long_tooltip_is_shown_in_lines(self):
+        # Reported by the user on 2026-12-15: one very long line.
+        from PySide6.QtCore import QPoint
+        from PySide6.QtGui import QHelpEvent
+        from PySide6.QtWidgets import QApplication, QToolTip
+        from shiboken6 import delete
+
+        from turbohud.core.hud import RACE_SECTIONS
+        from turbohud.overlay.window import TIP_LETTERS, MovePanel, tip_in_lines
+
+        class Native:
+            def raise_window(self, window):
+                return 'test'
+
+        self.assertEqual(tip_in_lines('Short\nand its own break'), 'Short\nand its own break')
+        panel = MovePanel(Native(), RACE_SECTIONS, True)
+        self.addCleanup(delete, panel)  # not only closed: its filter on the app slowed each later test
+        self.addCleanup(panel.close)
+        panel.show()
+        self.addCleanup(QToolTip.hideText)
+        tip = 'A line that says what this does, with every case it has, and so goes on. ' * 4
+        panel.undo.setToolTip(tip.strip())
+        at = QPoint(5, 5)
+        QApplication.sendEvent(
+            panel.undo, QHelpEvent(QHelpEvent.Type.ToolTip, at, panel.undo.mapToGlobal(at))
+        )
+        lines = QToolTip.text().split('\n')
+        self.assertGreater(len(lines), 3)
+        self.assertLessEqual(max(map(len, lines)), TIP_LETTERS)
+        self.assertEqual(' '.join(lines), tip.strip())
+
     def test_the_wheel_scrolls_and_changes_no_value(self):
         # Asked for by the user on 2026-12-10: scrolling the options turned the values under the mouse.
         from PySide6.QtCore import QPoint, QPointF, Qt

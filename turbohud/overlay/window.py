@@ -13,6 +13,7 @@ import functools
 import logging
 import math
 import sys
+import textwrap
 import time
 from dataclasses import replace
 from pathlib import Path
@@ -68,6 +69,7 @@ from PySide6.QtWidgets import (
     QStackedWidget,
     QStyle,
     QStyleOptionSpinBox,
+    QToolTip,
     QVBoxLayout,
     QWidget,
 )
@@ -4274,10 +4276,24 @@ class TintStrength(QWidget):
 VALUE_WIDGETS = (QAbstractSpinBox, QComboBox, QAbstractSlider)  # what a turn of the wheel would change
 
 
+TIP_LETTERS = 70  # a tooltip's longest line
+
+
+def tip_in_lines(text):
+    """A tooltip's `text` in lines of at most TIP_LETTERS, broken between words; its own line breaks kept. Qt shows
+    plain text as one line, however long (reported by the user on 2026-12-15)."""
+    return '\n'.join(
+        textwrap.fill(line, TIP_LETTERS, break_long_words=False, break_on_hyphens=False)
+        for line in text.split('\n')
+    )
+
+
 class WheelScrolls(QObject):
     """In the window `panel`, the mouse wheel over a number box, a list or a slider scrolls the page it is on and
     leaves its value alone (asked for by the user on 2026-12-10: scrolling down the options changed them); its arrows,
-    typing and dragging change it as ever. A list's open popup still scrolls its choices, a scroll bar scrolls."""
+    typing and dragging change it as ever. A list's open popup still scrolls its choices, a scroll bar scrolls.
+    It also shows the window's tooltips in lines (tip_in_lines): one filter on the app for both, as each costs a call
+    for every event."""
 
     def __init__(self, panel):
         super().__init__(panel)
@@ -4285,11 +4301,19 @@ class WheelScrolls(QObject):
 
     def eventFilter(self, watched, event):
         if (
-            event.type() != QEvent.Wheel
+            event.type() not in (QEvent.Wheel, QEvent.ToolTip)
             or not isinstance(watched, QWidget)
             or watched.window() is not self.panel
         ):
             return False
+        if event.type() == QEvent.ToolTip:
+            tip = watched.toolTip()
+            if not tip:
+                return False  # its parent's, asked for next
+            QToolTip.showText(
+                event.globalPos(), tip_in_lines(tip), watched, QRect(), watched.toolTipDuration()
+            )
+            return True
         value = watched
         while value is not None and not isinstance(value, (*VALUE_WIDGETS, QScrollArea)):
             value = value.parentWidget()  # the box's own text field, inside the number box

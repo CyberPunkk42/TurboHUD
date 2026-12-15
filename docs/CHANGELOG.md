@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-15: Long tooltips in move mode's window in lines of at most 70 letters (`fix/tooltip-wrap`, asked for by the
+  user: each was one very long line, as Qt shows plain text). At the one place every tooltip of the window passes
+  (`window.tip_in_lines`), so later ones too. Checked: a test, all 1004 tooltips in the app started, a picture.
 - 2026-12-15: Nothing cut off in move mode's window (`fix/cut-off-boxes`, reported by the user for drop-downs): a
   section's X, Y, W and H show their "px" whole, a card's Font list is as wide as its longest name, the tint strength's
   - and + show their sign (they were empty), the presets' name boxes have room for a whole name, a long name of the
