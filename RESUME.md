@@ -122,6 +122,11 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Short hints** (`feature/hints`): during a race press Space: at the top, for 6 seconds, that Space hides TSU's HUD;
+  press it again: the hint never comes back. A replay with the Auto director off: after 3 seconds the one on
+  Ctrl+Shift+D. Neither takes the keyboard from TSU.
+- **The auto director's layout** (`feature/director-layout`): a replay or a spectated race, Ctrl+Shift+D: the Recording
+  preset comes; off again: the one for the event (nothing moves where it is the same preset).
 - **Tire wear for each section** (`feature/nearby-fuel`): Tire wear in the Standings and Tire wear in Nearby cars each on
   their card: one on and the other off in a race with tire wear; spectating, Nearby cars has its tire rings.
 - **Fuel in Nearby cars** (`feature/nearby-fuel`): its card's option on, a race with fuel: a bar beside each tire ring,

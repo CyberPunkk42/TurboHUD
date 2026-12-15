@@ -1312,6 +1312,15 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   **Recording** preset where you have chosen one (**Load by itself**, section 4). With **Keep the watched driver shown**
   the Watched driver banner names each car it turns to. Handy for leaving an AI race running on a
   stream or a second screen.
+- **Short hints:** on by default (not on Hyprland, where a window that opens would take the keyboard from TSU).
+  A line at the top middle of the screen for 6 seconds, only when it helps:
+  - **TSU's own HUD is on. Press Space to hide it.** when TSU's HUD was hidden during an event and is brought up.
+    (If you gave that job another key in TSU's controls, it is that key.)
+  - **Auto director is off. Ctrl+Shift+D: the camera follows the battles.** a few seconds after you begin to
+    watch a race, spectating or in a replay (Windows and the Mac, where the Auto director works).
+
+  Each shows at most once while TurboHUD runs, and never again once you have hidden TSU's HUD yourself, or used
+  the Auto director. To see them again, switch the option off and on.
 - **Start TSU with TurboHUD:** off by default (the install window ticks it for a first install). On,
   starting TurboHUD also starts Turbo Sliders Unlimited, as Steam's Play button does, and TurboHUD
   quits about 10 seconds after you close the game, whatever **Quit TurboHUD when TSU quits** says.

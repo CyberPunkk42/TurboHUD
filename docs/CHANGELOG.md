@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-15: Short hints (`feature/hints`, asked for by the user: a player had brought TSU's own HUD up and looked for
+  the way to hide it in TSU's main menu): one line at the top middle of the screen for 6 seconds, that Space hides TSU's
+  HUD, as it comes up during an event, and that Ctrl+Shift+D switches the auto director on, as the player begins to
+  watch a race without it. Never in the way for long: each at most once while TurboHUD runs, and no more once the player
+  has done it (`core/hints.py`, setting `hints_known`). Option **Short hints** on the Race page, on by default. Not on
+  Hyprland, where a window that opens takes the focus. Checked: tests, a picture, the app started; not yet seen in TSU.
 - 2026-12-15: The auto director brings the Recording layout (`feature/director-layout`, asked for by the user): while
   it is on, a recording or an event spectated loads Load by itself's Recording preset, else Spectating's, else the one
   for the event's own kind, else the race's, of those with a layout saved (`race.DIRECTED`, a mode of its own for

@@ -255,6 +255,7 @@ from turbohud.hud.painter import (
     draw_steer,
     draw_stopwatch,
     draw_tiles,
+    global_family,
     load_font_files,
     measures,
     outlined_text,
@@ -3690,6 +3691,72 @@ class PlaceLabel(QWidget):
         painter.setBrush(QColor(*PLACE_LABEL_BACK))
         painter.drawRoundedRect(QRectF(self.rect()), 4, 4)
         painter.setPen(QColor(LIFT_COLOR))
+        painter.drawText(QRectF(self.rect()), Qt.AlignCenter, self.text)
+        painter.end()
+
+
+HINT_BACK = (8, 12, 18, 215)
+HINT_EDGE = (120, 170, 230, 160)
+
+
+class HintWindow(QWidget):
+    """A short hint over the game (core.hints): one line at the top middle of the screen, in the HUD's own font,
+    fading in and out; click-through, and it never takes the focus from TSU."""
+
+    on_canvas = False  # its own window, also where the sections share one (the Mac)
+
+    def __init__(self, native):
+        super().__init__(None, window_flags())
+        self.native = native
+        self.text = ''
+        self.level = 0.0  # 0 gone to 1 whole
+        self.setWindowTitle('TurboHUD - Hint')
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.setAttribute(Qt.WA_ShowWithoutActivating)
+        self.setWindowFlag(Qt.WindowTransparentForInput, True)
+        self.setWindowFlag(Qt.WindowDoesNotAcceptFocus, True)
+
+    def step(self, text, level, screen):
+        """One frame: `text` at `level`; `screen` its (x, y, width, height), or None."""
+        if not text or level <= 0.0 or screen is None:
+            if self.isVisible():
+                self.hide()
+                free_hidden(self, self.native)
+            self.text, self.level = '', 0.0
+            return
+        if text != self.text:
+            x, y, width, height = screen
+            font = QFont(global_family() or self.font().family())
+            font.setPixelSize(max(round(height / 50), 14))
+            font.setBold(True)
+            room = width * 0.9
+            metrics = QFontMetricsF(font)
+            needed = metrics.horizontalAdvance(text) + 2 * metrics.height()
+            if needed > room:
+                font.setPixelSize(max(math.floor(font.pixelSize() * room / needed), 1))
+                metrics = QFontMetricsF(font)
+            own = math.ceil(min(metrics.horizontalAdvance(text) + 2 * metrics.height(), room))
+            self.text, self.hint_font = text, font
+            self.setGeometry(x + (width - own) // 2, y + height // 12, own, math.ceil(metrics.height() * 1.8))
+            self.update()
+        if level != self.level:
+            self.level = level
+            self.update()
+        if not self.isVisible():
+            self.show()
+            self.native.raise_window(self)
+
+    def paintEvent(self, _event):
+        if not self.text:
+            return
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setOpacity(self.level)
+        painter.setPen(QPen(QColor(*HINT_EDGE), 1))
+        painter.setBrush(QColor(*HINT_BACK))
+        painter.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 6, 6)
+        painter.setFont(self.hint_font)
+        painter.setPen(QColor('white'))
         painter.drawText(QRectF(self.rect()), Qt.AlignCenter, self.text)
         painter.end()
 
