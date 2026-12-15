@@ -1716,6 +1716,36 @@ class DrawnStyleTests(unittest.TestCase):
             window.tint_box((10, 20, 300, 200)), (10, 20 + top, 300, 200 - top)
         )  # a group's tint
 
+    def test_the_maps_square_follows_the_tint_strength(self):
+        # Asked for by the user on 2026-12-15 (the map's opacity in every style): Classic's and Minimal's square
+        # ignored it, the others' kept picture was not drawn again.
+        from turbohud.core import styles
+        from turbohud.overlay.window import _sample_map
+
+        self.addCleanup(styles.set_tint_strength, styles.tint_strength())
+        for style in ('classic', 'broadcast', 'broadcast2', 'cockpit', 'minimal'):
+            with self.subTest(style=style):
+                window = self.window('trackmap', own=style)
+                window.setGeometry(0, 0, 240, 240)
+                window.set_locked(True)
+                window.backdrop = True
+                window.show_content([], trackmap=_sample_map())
+
+                def square(window=window):
+                    image = self.image(window)
+                    return image.pixelColor(image.width() // 2, image.height() // 20).alpha()
+
+                alphas = []
+                for level in (0, 25, 50, 100):
+                    window.tint_level = level
+                    alphas.append(square())
+                self.assertEqual((alphas[0], alphas[-1]), (0, 255))
+                self.assertEqual(alphas, sorted(set(alphas)))
+                window.tint_level = None  # the Look page's
+                for level, alpha in ((25, alphas[1]), (100, 255)):
+                    styles.set_tint_strength(level)
+                    self.assertEqual(square(), alpha)
+
     def test_the_blue_flag_names_the_car_coming(self):
         from turbohud.core.hud import Row
 

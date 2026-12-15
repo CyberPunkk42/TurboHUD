@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-15: The track map's square follows the tint strength in every style (`fix/map-tint-strength`, asked for by the
+  user: the map's opacity tuned in all styles): its **Tint %** and the Look page's **Tint strength** did nothing in
+  Classic and Minimal (the square's own colour was never scaled), and in Broadcast, Broadcast Pro and Cockpit the kept
+  picture of the road and square was not drawn again until something else changed it. The road and the cars keep
+  their opacity. As made (50 %) it looks as before; a player with another strength sees the map change with this
+  version. Checked: a test in the five styles (failing in each without the fix); not yet tried by hand.
 - 2026-12-15: The blue flag says who is coming (`feature/blue-flag-card`, a player's wish through the user): instead of
   a plain navy bar, a blue card with the place of the car about to lap you and its driver in a row below
   (`race.lapping_car`, `blue_flag_rows`; the nearest of several), in the section's style's font. It fades in as

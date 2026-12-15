@@ -3238,7 +3238,9 @@ class SectionWindow(QWidget):
         this window, drawn again only when what it shows changes: stroking a learnt track
         of a thousand points or more took a few ms at every frame."""
         ratio = painter.device().devicePixelRatioF() if painter.device() else 1.0
-        key = (self.width(), self.height(), ratio, self.backdrop, view.road, self.style.name)
+        style = self.style
+        square = (style.panel or tinted(MAP_BACK, self.tint_level), style.edge) if self.backdrop else None
+        key = (self.width(), self.height(), ratio, square, view.road, style.name)
         if self._road_layer is not None:
             outline, was, image = self._road_layer
             if outline is view.outline and was == key:
@@ -3268,7 +3270,7 @@ class SectionWindow(QWidget):
             painter.drawRoundedRect(box, style.radius, style.radius)
         elif self.backdrop:  # its Tint option, also in move mode, to see what it does
             painter.setPen(Qt.NoPen)
-            painter.setBrush(QColor(*MAP_BACK))
+            painter.setBrush(QColor(*tinted(MAP_BACK, self.tint_level)))
             painter.drawRoundedRect(box, 10, 10)
         outline = view.outline
         path = QPainterPath(at(outline.points[0]))

@@ -443,8 +443,9 @@ with all four wheels, not standing or going backwards). TurboHUD compares three 
 and keeps the one nearest the others, so a shortcut is not learnt unless most cars take it.
 The map is saved and shows at once the next time. If it was learnt wrong, use **Relearn
 this track's map**. Only in races and special events, not in the arena modes. Its **Tint**
-in move mode turns its dark square on (the default) or off. It is square: size it at a
-corner.
+in move mode turns its dark square on (the default) or off, and its **Tint %** sets how
+see-through that square is, in every HUD style; the road and the cars stay as they are. It is
+square: size it at a corner.
 
 **Radar**
 The cars around you, seen from above, so you know where they are without looking round:

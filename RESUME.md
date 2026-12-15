@@ -122,6 +122,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **The track map's tint** (`fix/map-tint-strength`): move mode, the Track map's **Tint %** (and the Look page's Tint
+  strength): its dark square gets lighter and darker at once, in every style.
 - **The blue flag names the car** (`feature/blue-flag-card`): being lapped: a blue card with the car's place and its
   driver below it, readable from the moment it fades in, gone once the car is past.
 - **A long refuelling** (`fix/tire-change-done`): a stop where refuelling outlasts the tire change: once the tires are
