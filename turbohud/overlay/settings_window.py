@@ -61,7 +61,7 @@ GROUPS = {
         'gauges_stacked',
     ),
     'radar': ('radar_cone', 'radar_lines'),
-    'flags': ('yellow_flags',),
+    'flags': ('yellow_flags', 'blue_frame'),
     'app': (
         'hide_behind',
         'hide_tsu_hud',

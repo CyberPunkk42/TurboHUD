@@ -495,8 +495,9 @@ track. It says **YELLOW - Sector 3** and lists each car with its sector and what
 It goes 3 seconds after the car is back on the track and up to speed; not for cars in the
 pits. When a car stopped on the tarmac, or one going the wrong way, is up to 5 seconds
 ahead of you on the road, it says **CAR STOPPED AHEAD** or **WRONG WAY AHEAD** instead.
-Placed where the blue flag is, while both are out the yellow box gets a thick blue frame
-instead of a second box (without the name of the car coming). Only your own HUD warns: nothing changes for anyone else.
+Placed where the blue flag is, only the yellow box shows while both are out; with **Blue frame on
+the yellow flag** (on the Yellow flag's card, off by default) it gets a thick blue frame then.
+Placed apart, each shows in its own spot. Only your own HUD warns: nothing changes for anyone else.
 
 **Penalties**
 An orange box: **SHORTCUT** with the seconds left while TSU slows you for taking a
@@ -1216,6 +1217,8 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
 
 **Yellow flag**
 - **Yellow flags**.
+- **Blue frame on the yellow flag:** off by default. On, the yellow box gets a blue frame while both flags are out
+  and placed in the same spot. Off, only the yellow box shows there. Flags placed apart are not affected.
 
 **Blue flag**
 - **Shows for a car within:** how far behind you a car about to lap you shows the blue

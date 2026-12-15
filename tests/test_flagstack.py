@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from turbohud.core.flagstack import combined, overlap
+from turbohud.core.flagstack import blue_shown, combined, overlap
 
 YELLOW = (800, 100, 320, 110)
 BLUE = (820, 120, 480, 24)  # put in the same spot by the player
@@ -24,6 +24,16 @@ class CombinedTests(unittest.TestCase):
         self.assertFalse(combined(YELLOW, BLUE, False, True))
         self.assertFalse(combined(YELLOW, APART, True, True))
         self.assertFalse(overlap(YELLOW, (1120, 100, 50, 50)))  # touching edges is not overlapping
+
+    def test_the_frame_on_the_yellow_box_is_an_option(self):
+        # Asked for by the user on 2026-12-15: without it the yellow box alone, as it is.
+        self.assertIsNone(blue_shown('yellowflag', 0.5, True, False))
+        self.assertIsNone(blue_shown('blueflag', 0.5, True, False))
+        self.assertEqual(blue_shown('yellowflag', 0.5, True, True), 0.5)
+        self.assertIsNone(blue_shown('blueflag', 0.5, True, True))
+        for frame in (False, True):  # apart: each its own
+            self.assertIsNone(blue_shown('yellowflag', 0.5, False, frame))
+            self.assertEqual(blue_shown('blueflag', 0.5, False, frame), 0.5)
 
 
 class BlueFrameTests(unittest.TestCase):

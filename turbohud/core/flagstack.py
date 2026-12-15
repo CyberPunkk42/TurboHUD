@@ -1,9 +1,10 @@
 """The blue and yellow flags in one spot (asked for by the user on 2026-11-11). A player may
 place both in the same spot. Stacked one next to the other, they covered twice as much of the
 track (seen by the user), so where both are out and their boxes overlap they are combined
-instead: the yellow box, where and as large as it is, with a blue frame (the blue flag's colour
-and fade), and no separate blue bar. Placed apart, each shows in its own spot. Nothing is ever
-moved. Places are (x, y, width, height) in screen pixels.
+instead: the yellow box alone, where and as large as it is, and no separate blue card. With the
+option "Blue frame on the yellow flag" (off at first, asked for by the user on 2026-12-15: most
+players place the two apart) it gets a blue frame, in the blue flag's colour and fade. Placed
+apart, each shows in its own spot. Nothing is ever moved. Places are (x, y, width, height) in screen pixels.
 """
 
 FLAG_SECTIONS = ('yellowflag', 'blueflag')
@@ -15,5 +16,15 @@ def overlap(a, b):
 
 
 def combined(yellow_place, blue_place, yellow_out, blue_out):
-    """Whether to show the blue flag as a frame on the yellow box: both out, overlapping."""
+    """Whether the yellow box stands for both flags: both out, overlapping."""
     return bool(yellow_out and blue_out) and overlap(yellow_place, blue_place)
+
+
+def blue_shown(name, blue, together, frame):
+    """The blue flag's opacity `blue` as section `name` draws it, or None: the blue flag's own card unless the
+    yellow box stands for both (`together`), and the yellow box's frame then, with the option on (`frame`)."""
+    if name == 'blueflag':
+        return None if together else blue
+    if name == 'yellowflag':
+        return blue if together and frame else None
+    return blue

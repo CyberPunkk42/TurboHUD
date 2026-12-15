@@ -882,7 +882,7 @@ def run(args, folder):
     )
 
     from turbohud.core import presets as layout_presets
-    from turbohud.core.flagstack import combined
+    from turbohud.core.flagstack import blue_shown, combined
     from turbohud.core.fonts import (
         add_font_file,
         all_font_files,
@@ -1906,6 +1906,17 @@ def run(args, folder):
                     ),
                 )
             )
+            listed.append(
+                (
+                    'blue_frame',
+                    'Blue frame on the yellow flag',
+                    settings.blue_frame,
+                    (
+                        'With both flags placed in the same spot and both out, the yellow box gets a blue frame;'
+                        ' off, it shows as it is'
+                    ),
+                )
+            )
         if any(section.name == 'speed' for section in layout):
             listed.append(
                 (
@@ -2260,6 +2271,13 @@ def run(args, folder):
                 window.update()
         save()
         log.info('sector bars %s', 'on' if shown else 'off')
+
+    def set_blue_frame(on):
+        nonlocal settings
+        settings = replace(settings, blue_frame=on)
+        show_option('blue_frame', on)
+        save()
+        log.info('blue frame on the yellow flag %s', 'on' if on else 'off')
 
     def set_yellow_flags(shown):
         nonlocal settings
@@ -2716,8 +2734,8 @@ def run(args, folder):
         return {name: w.placement() for name, w in windows.items()}
 
     def flags_combined(current):
-        """Locked, both flags out and placed to overlap: the blue flag as a frame on the
-        yellow box instead of a bar of its own (turbohud.core.flagstack)."""
+        """Locked, both flags out and placed to overlap: the yellow box alone, with a blue frame
+        where the player wants it (turbohud.core.flagstack)."""
         yellow, blue = windows.get('yellowflag'), windows.get('blueflag')
         if not locked or yellow is None or blue is None:
             return False
@@ -3014,6 +3032,7 @@ def run(args, folder):
                 'start_message': set_start_message,
                 'start_at_login': set_start_at_login,
                 'yellow_flags': set_yellow_flags,
+                'blue_frame': set_blue_frame,
                 'gear': set_gear,
                 'steering': set_steering,
                 'classes': set_classes,
@@ -4434,12 +4453,8 @@ def run(args, folder):
                 tray.setToolTip(text)
                 shown_status = text
         for name, window in windows.items():
-            blue = current.get('blue')
-            if name == 'blueflag' and together:
-                blue = None  # shown as the yellow box's frame instead
-            elif name == 'yellowflag' and not together:
-                blue = None  # no frame
-            elif name in BANNERS:
+            blue = blue_shown(name, current.get('blue'), together, settings.blue_frame)
+            if name in BANNERS:
                 blue = None  # the banners draw no blue frame
             rows = current.get(name, [])
             if name == 'deltabar' and window.style.name in CARD_STYLES:

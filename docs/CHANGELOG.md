@@ -10,8 +10,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   a plain navy bar, a blue card with the place of the car about to lap you and its driver in a row below
   (`race.lapping_car`, `blue_flag_rows`; the nearest of several), in the section's style's font. It fades in as
   before, its text staying readable while it is faint; a box lower than 36 px has both in one row, so a saved layout
-  keeps its place and size. Its first size is 280 x 52 instead of 480 x 24. On the yellow box it is still only a
-  frame. Checked: tests (the rows, the drawing in the five styles), pictures at seven sizes; not yet seen in a race.
+  keeps its place and size. Its first size is 280 x 52 instead of 480 x 24. The frame it put on
+  the yellow box, both flags out in one spot, is now an option (**Blue frame on the yellow flag**, off; the user:
+  players place the two apart): without it the yellow box shows alone there (`flagstack.blue_shown`). Checked: tests (the rows, the drawing in the five styles), pictures at seven sizes; not yet seen in a race.
 - 2026-12-15: Tires no longer stays on "change 0.0s" (`fix/tire-change-done`): TSU keeps a finished tire change's count
   until the car drives off, so with refuelling longer than the change the laps did not come back until then
   (`CarState.change_left` is None once it is done). Seen in a recording of the user's stops the evening before,

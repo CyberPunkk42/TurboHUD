@@ -201,6 +201,9 @@ class SpeedUnitSettingTests(unittest.TestCase):
             self.assertTrue(s.load_settings(path).yellow_flags)  # on, as when they came
             s.save_settings(path, s.Settings(yellow_flags=False))
             self.assertFalse(s.load_settings(path).yellow_flags)
+            self.assertFalse(s.load_settings(path).blue_frame)  # off at first (the user, 2026-12-15)
+            s.save_settings(path, s.Settings(blue_frame=True))
+            self.assertTrue(s.load_settings(path).blue_frame)
             path.write_text(json.dumps({}))
             self.assertTrue(s.load_settings(path).classes)
             self.assertTrue(s.load_settings(path).clan_tags)  # on, as when they came

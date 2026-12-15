@@ -741,7 +741,7 @@ turbohud/
     preview.py          move mode's preview: a made-up race at Laguna Seca, through race.py
     trackmap.py         the track map: the learnt track and which cars show
     flags.py            TSU's flags as country codes
-    flagstack.py        the blue and yellow flags combined where both are in one spot
+    flagstack.py        the yellow flag alone where both are in one spot (a blue frame: option)
     leader.py           the race leader banner: when a new leader, the final lap or the winner shows, and its fade
     battle.py           the battle warning while watching (Race Director mode): which two cars, when
     watched.py          the watched driver's banner while watching (Race Director mode): who, and when

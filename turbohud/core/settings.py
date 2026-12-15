@@ -271,6 +271,8 @@ class Settings:
     # The Clock as a round face with hands (asked for by the user on 2026-12-09, Analogue on its card); off: digits.
     analogue_clock: bool = False
     yellow_flags: bool = True  # the yellow flag section and the yellow rings on the track map
+    # A blue frame on the yellow box while both flags are out in one spot (core.flagstack); off since 2026-12-15.
+    blue_frame: bool = False
     # TurboHUD quits once TSU has quit (asked for by drivers, 2026-11-28); off: it keeps running.
     quit_with_tsu: bool = False
     # TurboHUD asks Steam to start TSU when it starts, and quits when TSU has quit (core.start_game;
@@ -820,6 +822,7 @@ def load_settings(path):
         gauges_stacked=data.get('gauges_stacked') is True,
         analogue_clock=data.get('analogue_clock') is True,
         yellow_flags=data.get('yellow_flags') is not False,
+        blue_frame=data.get('blue_frame') is True,
         gear=data.get('gear') is not False,
         steering=data.get('steering') is True,
         quit_with_tsu=data.get('quit_with_tsu') is True,
@@ -905,6 +908,7 @@ def save_settings(path, settings):
         'gauges_stacked': settings.gauges_stacked,
         'analogue_clock': settings.analogue_clock,
         'yellow_flags': settings.yellow_flags,
+        'blue_frame': settings.blue_frame,
         'gear': settings.gear,
         'steering': settings.steering,
         'quit_with_tsu': settings.quit_with_tsu,
