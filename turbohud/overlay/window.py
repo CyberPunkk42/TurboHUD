@@ -1283,6 +1283,12 @@ class SectionWindow(QWidget):
         not in front)."""
         if not self.wanted or self.veiled:
             return
+        if faded and self._fading():
+            # Before the room added by hand is shared out below: the picture it fades is drawn through here too,
+            # and moved twice a widened banner jumped to the right, its end cut off (reported by the user on
+            # 2026-12-15).
+            self._paint_faded(painter, own_tint)
+            return
         with using(self.family), colours(COLOUR_BLIND if self.colour_blind else {}), styled(self.style):
             painter.save()  # _draw may move the painter (a piece in the middle of a taller box)
             # Width added by hand: its content at its own width in the middle (width() and rect() say that
@@ -1298,7 +1304,7 @@ class SectionWindow(QWidget):
                 self._content_width = super().width() - spare
                 painter.translate(self._shift, 0)
             try:
-                self._draw(painter, own_tint, faded)
+                self._draw(painter, own_tint)
             finally:
                 self._shift, self._content_width = 0.0, None
                 painter.restore()
@@ -1353,11 +1359,8 @@ class SectionWindow(QWidget):
         """The rectangle its content is drawn in (_piece_height), from its top left."""
         return QRect(0, 0, self.width(), self._piece_height())
 
-    def _draw(self, painter, own_tint, faded):
+    def _draw(self, painter, own_tint):
         """draw, in the section's font."""
-        if faded and self._fading():
-            self._paint_faded(painter, own_tint)
-            return
         painter.setRenderHint(QPainter.Antialiasing)
         if self.section.drawing == 'radar':
             self._paint_radar(painter)

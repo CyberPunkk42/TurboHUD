@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-15: A banner widened by hand fades where it stands (`fix/banner-fade-widened`, reported by the user with a
+  video: the fastest lap banner broke as it faded out): while it faded, in as well as out, it jumped to the right and
+  lost its right end (the lap time). The room added by hand was shared out twice, once for the window and again for
+  the picture the fade lays on; `SectionWindow.draw` now fades before sharing it out. Every banner that fades (race
+  leader, fastest lap, battle, watched driver) had it, in every style. Checked: a test of those four in the five
+  styles (at half strength every pixel half as strong as at full; fails without the fix); not yet seen in a race.
 - 2026-12-12: No window shadow on the Mac (`fix/mac-no-window-shadow`, the user asked whether the borders a player
   still saw were a Mac thing): macOS gives every window a shadow, and on a see-through window it follows what is
   drawn, a dark line round each section's panel that no option of TurboHUD's reached (only Hyprland's was turned
