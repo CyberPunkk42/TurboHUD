@@ -2380,6 +2380,26 @@ def tint_height(section, rows, height, scale, ink, follow=False):
     return min(height, round(content_shift(section, height, scale, ink) + bottom + pad))
 
 
+def blank_rows(rows):
+    """How many of `rows` at the top show nothing: the room Nearby cars keeps for cars not there (no car ahead, or
+    the leader already in the list), so that your own row stays where it is (race.players_rows)."""
+    for index, row in enumerate(rows):
+        if row.text.strip() or row.tail or row.flag or row.middle or row.right or row.badge or row.band:
+            return index
+    return 0  # none shows anything
+
+
+def blank_top(rows, scale, spacing=1.0):
+    """How far down from the top of a box the panel or tint behind `rows` begins, in pixels: at the first row that
+    shows something, with the room over it the first row has (reported by a player on 2026-12-12: in the lead, or
+    with few cars, Nearby cars was a box half empty). 0 without blank rows at the top."""
+    count = blank_rows(rows)
+    if not count:
+        return 0
+    lines = hud_lines(rows, scale, spacing)
+    return round(lines[count].baseline - lines[0].baseline)
+
+
 def content_shift(section, height, scale, ink):
     """How far to move a section's content down (negative: up) to centre it in a box of
     `height`. Its layout starts a margin from the top, which a tight box does not have."""

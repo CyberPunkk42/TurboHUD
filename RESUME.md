@@ -122,6 +122,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Nearby cars with few cars ahead** (`fix/nearby-empty-top`): in the lead, its box begins at the first car shown, with
+  nothing behind the empty rows over it; your row stays in its place as cars come and go.
 - **Final lap** (`feature/final-lap`): a race by laps and a timed one: "Final Lap - leader" in the Race leader banner
   for 6 s as the leader starts the last lap, or as the time runs out; Cockpit: the Standings' green box turns to a
   white FINAL LAP until FINISH, yellow under a yellow flag; whether it comes at the same moment as TSU's own message.
