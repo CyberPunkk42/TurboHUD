@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QSizePolicy,
     QSlider,
     QTabWidget,
     QVBoxLayout,
@@ -393,7 +394,9 @@ class SettingsWindow(QWidget):
         for step, text, tip in ((-1, '−', 'Lighter by 1%'), (1, '+', 'Darker by 1%')):
             button = QPushButton(text)
             button.setToolTip(tip)
-            button.setFixedWidth(button.fontMetrics().horizontalAdvance('+') * 4)
+            # Its own width: one set here, before the window's style gave it its padding, left no room for the
+            # sign (seen on 2026-12-15: two empty buttons).
+            button.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
             button.setAutoRepeat(True)  # held: on by 1% at a time
             button.clicked.connect(
                 lambda _=False, step=step: self.tint_slider.setValue(self.tint_slider.value() + step)
