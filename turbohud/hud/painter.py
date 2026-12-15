@@ -1072,25 +1072,14 @@ TYRE_RING = 0.13  # a tire compound ring's line, in font sizes
 TYRE_LETTER = 0.78  # its letter's size, as a share of the line's
 TYRE_INSIDE = (0, 0, 0, 150)  # behind the letter, so it reads on any background
 TYRE_WORN = (255, 255, 255, 45)  # the worn part of a ring showing the tires left
-_tyre_wear = [False]  # the option Tire wear on the compound rings (Settings.tyre_wear)
-
-
-def set_tyre_wear(on):
-    """Whether the compound rings show how much of its tires each car has left (asked for by a player on
-    2026-12-06, as on TV timing screens): the worn part faint, growing from 12 o'clock clockwise as a clock's hand
-    goes (reported by the user on 2026-12-08: it went the other way)."""
-    _tyre_wear[0] = bool(on)
-
-
-def tyre_wear_shown():
-    return _tyre_wear[0]
 
 
 def _tyre_left(line):
-    """The share of its ring a line's compound lights, 0 to 1; None for the whole ring as ever."""
+    """The share of its ring a line's compound lights, 0 to 1 (asked for by a player on 2026-12-06, as on TV timing
+    screens); None for the whole ring: not read, or the section's Tire wear option off (race._tyre_column)."""
     left = getattr(line, 'tyre_left', None)
-    if left is None or not _tyre_wear[0] or left >= 1:
-        return None  # new tires: the whole ring, as drawn without the option
+    if left is None or left >= 1:
+        return None  # new tires: the whole ring
     return max(left, 0.0)
 
 
@@ -1103,7 +1092,7 @@ def _tyre_span(left):
 
 def draw_tyre(painter, right, line, outline):
     """A tire compound as in F1: its letter in a ring of its colour, the column ending at
-    `right`, centred on the line's text; with the tires left shown (set_tyre_wear), the ring lit
+    `right`, centred on the line's text; with the tires left shown (Line.tyre_left), the ring lit
     only that far round. The same in every style: Cockpit's plain dots gave way to the ring and its letter (asked
     for by the user on 2026-12-09)."""
     size = line.size

@@ -2546,6 +2546,8 @@ class MovePanelPresetTests(unittest.TestCase):
 
         cases = {
             'nearby_short': 'players',
+            'nearby_fuel': 'players',
+            'nearby_tyre_wear': 'players',
             'sector_bars': 'times',
             'gear': 'speed',
             'steering': 'speed',

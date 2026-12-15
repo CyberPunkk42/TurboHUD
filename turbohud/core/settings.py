@@ -298,9 +298,11 @@ class Settings:
     clan_tags: bool = True  # the lap times show each driver's clan tag, outside a multi-class race
     # Drivers who share a clan tag in their team's colour, in a race of one class (asked for by the user on 2026-12-12)
     team_tags: bool = True
-    # The compound rings in the lap times lit only as far round as each car has tires left (asked for by a
+    # The compound rings in the Standings lit only as far round as each car has tires left (asked for by a
     # player on 2026-12-06); off at first.
     tyre_wear: bool = False
+    # And in Nearby cars, on its own (the user, 2026-12-15: one option for both before, which its first value follows).
+    nearby_tyre_wear: bool = False
     # A driver's position number in the Standings turns over to a green arrow up or a red arrow down when
     # their place changes, and back (asked for by a player on 2026-12-07, core.arrows); on at first.
     standings_arrows: bool = True
@@ -308,6 +310,8 @@ class Settings:
     # report TurboMetrics does: core.codes); off at first.
     driver_codes: bool = False
     nearby_codes: bool = False  # and Nearby cars, the same codes (asked for by the user on 2026-12-10)
+    # Nearby cars: each car's fuel left, the Standings' Fuel column's bar (asked for by the user on 2026-12-15).
+    nearby_fuel: bool = False
     classes: bool = True  # the lap times grouped by class, from the drivers' clan tags (see class_tags)
     class_tags: tuple = CLASS_TAGS  # the clan tags that name a class (upper case, without brackets)
     lap_columns: tuple = LAP_COLUMNS_AT_FIRST  # the lap times' columns shown (see LAP_COLUMNS)
@@ -838,9 +842,11 @@ def load_settings(path):
         clan_tags=data.get('clan_tags') is not False,
         team_tags=data.get('team_tags') is not False,
         tyre_wear=data.get('tyre_wear') is True,
+        nearby_tyre_wear=data.get('nearby_tyre_wear', data.get('tyre_wear')) is True,
         standings_arrows=data.get('standings_arrows') is not False,
         driver_codes=data.get('driver_codes') is True,
         nearby_codes=data.get('nearby_codes') is True,
+        nearby_fuel=data.get('nearby_fuel') is True,
         class_tags=_class_tags(data.get('class_tags')),
         lap_columns=_lap_columns(data.get('lap_columns'), data.get('lap_columns_known')),
         narrow_columns=_narrow_columns(data.get('narrow_columns')),
@@ -922,9 +928,11 @@ def save_settings(path, settings):
         'clan_tags': settings.clan_tags,
         'team_tags': settings.team_tags,
         'tyre_wear': settings.tyre_wear,
+        'nearby_tyre_wear': settings.nearby_tyre_wear,
         'standings_arrows': settings.standings_arrows,
         'driver_codes': settings.driver_codes,
         'nearby_codes': settings.nearby_codes,
+        'nearby_fuel': settings.nearby_fuel,
         'lap_columns': list(settings.lap_columns),
         'lap_columns_known': list(LAP_COLUMNS),
         'narrow_columns': list(settings.narrow_columns),

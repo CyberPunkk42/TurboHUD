@@ -3300,6 +3300,9 @@ def race_sections(
     nearby_codes=None,
     points_changes=None,
     team_tags=False,
+    nearby_fuel=False,
+    tyre_wear=True,
+    nearby_tyre_wear=True,
 ):
     """{section name: rows} for a live-reader snapshot (see core.hud.RACE_SECTIONS); a
     section with nothing to show has no rows. Nothing before the grid: in the menus, the
@@ -3325,7 +3328,9 @@ def race_sections(
     overtake arrows. `driver_codes` (a core.codes.DriverCodes): the Standings name each driver by their three-letter
     code (F1's way), else by name; `nearby_codes` (the same) Nearby cars. `points_changes` (a core.arrows.PointsChanges):
     when each driver's Standings points came, for their transition. `team_tags`: drivers sharing a clan tag in their
-    team's colour in a race of one class (team_colors)."""
+    team's colour in a race of one class (team_colors). `nearby_fuel`: each car's fuel bar in Nearby cars.
+    `tyre_wear`, `nearby_tyre_wear`: the tires left on the compound rings in the Standings and in Nearby cars, each
+    its own option (the user, 2026-12-15)."""
     if not on_grid(snapshot, now):
         return {}
     state = snapshot.state
@@ -3352,6 +3357,9 @@ def race_sections(
             nearby_codes,
             points_changes,
             team_tags,
+            nearby_fuel,
+            tyre_wear,
+            nearby_tyre_wear,
         )
     if state.finished or state.laps_to_finish and state.laps_completed >= state.laps_to_finish:
         # Finished: the lap sections say so, and the rest stays (the player list above
@@ -3407,6 +3415,8 @@ def race_sections(
             retired=retired,
             short=nearby_short,
             codes=_codes(state.players, nearby_codes),
+            fuel=nearby_fuel,
+            wear=nearby_tyre_wear,
             arrows=position_arrows.current(now) if position_arrows is not None else None,
             team_tags=team_tags,
         )
@@ -3435,6 +3445,7 @@ def race_sections(
             session=state.session,
             points_changes=points_changes,
             team_tags=team_tags,
+            wear=tyre_wear,
         )
         rows = shortcut_rows(state, cuts or {}, jumped)
         if rows:
@@ -3506,6 +3517,9 @@ def _watching_sections(
     nearby_codes=None,
     points_changes=None,
     team_tags=False,
+    nearby_fuel=False,
+    tyre_wear=True,
+    nearby_tyre_wear=True,
 ):
     """What a spectator sees: the race, with the leader's lap, the player list with the
     gaps to the leader, the lap times and the map; nothing about a car of their own. The watched
@@ -3529,6 +3543,10 @@ def _watching_sections(
             retired=retired,
             short=nearby_short,
             codes=_codes(state.players, nearby_codes),
+            fuel=nearby_fuel,
+            wear=nearby_tyre_wear,
+            compounds=state.compounds,
+            wet=is_wet(state.track),
             arrows=position_arrows.current(now) if position_arrows is not None else None,
         )
         points = session_rows(state.session, state.players, order, _codes(state.players, nearby_codes))
@@ -3552,6 +3570,7 @@ def _watching_sections(
             session=state.session,
             points_changes=points_changes,
             team_tags=team_tags,
+            wear=tyre_wear,
         )
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
         sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps))
@@ -4673,6 +4692,8 @@ def players_rows(
     codes=None,
     arrows=None,
     team_tags=False,
+    fuel=False,
+    wear=True,
 ):
     """The player list. Racing (asked for by the user on 2026-11-12): the race's leader on top (in a multi-class
     race the leader of the local car's class, class_leader: asked for by the user on 2026-12-09), with the race gap (empty where the leader is the local car or is shown below), then the
@@ -4685,11 +4706,13 @@ def players_rows(
     2026-11-15): only the leader, the car ahead, the local car and the car behind (4 rows). `codes` {name: code}:
     each driver by their three-letter code (core.codes; asked for by the user on 2026-12-10), as in the Standings.
     `arrows` {name: (UP or DOWN, began)}: the Standings' overtake arrows (core.arrows), on the same drivers here
-    (asked for by the user on 2026-12-12)."""
+    (asked for by the user on 2026-12-12). `fuel`: each car's fuel left as the Standings' bar beside its tire (asked
+    for by the user on 2026-12-15). `wear`: the tires left on the compound rings."""
     order = list(ranked(players) if order is None else order)
     if watching or not any(p.local for p in players):
         most = NEARBY_SHORT_ROWS if short else MAX_PLAYER_ROWS
-        return _standings_rows(players, order, clock, gates, retired, most, codes, arrows)
+        tyres = {id(p): _tyre_column(p, compounds, wet, wear) for p in players}
+        return _standings_rows(players, order, clock, gates, retired, most, codes, arrows, fuel, tyres)
     me = next(p for p in players if p.local)
     positions = {id(p): i for i, p in enumerate(order, start=1)}
     classes = car_classes(order, class_tags)
@@ -4732,7 +4755,8 @@ def players_rows(
                 middle=out_text(retired, player.name) or gap_text(found),
                 middle_color=SHORTCUT_COLOR if player.name in retired else gap_color,
                 **tag,
-                **_tyre_column(player, compounds, wet),
+                **_tyre_column(player, compounds, wet, wear),
+                fuel_left=_fuel_column(player) if fuel else None,
                 **_arrow(arrows, player.name),
             )
         )
@@ -4825,10 +4849,19 @@ def _arrow(arrows, name):
 
 
 def _standings_rows(
-    players, order, clock, gates, retired=frozenset(), max_rows=MAX_PLAYER_ROWS, codes=None, arrows=None
+    players,
+    order,
+    clock,
+    gates,
+    retired=frozenset(),
+    max_rows=MAX_PLAYER_ROWS,
+    codes=None,
+    arrows=None,
+    fuel=False,
+    tyres=None,
 ):
     """The player list in race order (the leader and those around the local player), with
-    the gaps to the leader: for a spectator."""
+    the gaps to the leader: for a spectator. `tyres`: {id(player): its tire column (_tyre_column)}."""
     me = order[0] if order else None
     rows = []
     most = len(order)
@@ -4845,6 +4878,8 @@ def _standings_rows(
                 flag=row_flag(player.flag, player.finished),
                 right=out_text(retired, player.name) or gap_text(found),
                 right_color=SHORTCUT_COLOR if player.name in retired else 'text',
+                fuel_left=_fuel_column(player) if fuel else None,
+                **(tyres or {}).get(id(player), {}),
                 **_arrow(arrows, player.name),
             )
         )
@@ -5207,6 +5242,7 @@ def lap_times_rows(
     session=None,
     points_changes=None,
     team_tags=False,
+    wear=True,
 ):
     """The lap times list: a heading, then each driver in race order with flag and name,
     their best lap and their last lap (asked for by the user on 2026-11-12; before, the running one) at
@@ -5233,7 +5269,8 @@ def lap_times_rows(
     the user on 2026-11-20).
 
     `arrows` (a core.arrows.PositionArrows): a driver whose place changed has an arrow in their
-    number's place for a while (Row.arrow), from monotonic time `now`."""
+    number's place for a while (Row.arrow), from monotonic time `now`. `wear`: the tires left on the compound
+    rings."""
     order = list(ranked(players) if order is None else order)
     order_overall = list(order)  # the places points are given by, whatever the classes
     classes = car_classes(order, class_tags)
@@ -5339,7 +5376,7 @@ def lap_times_rows(
                 arrow=marks[player.name][0] if player.name in marks else '',
                 arrow_since=marks[player.name][1] if player.name in marks else 0.0,
                 **_tag_column(player, group, colors, clan_tags, show_class, teams.get(id(player), '')),
-                **_tyre_column(player, compounds, wet),
+                **_tyre_column(player, compounds, wet, wear),
                 fuel_left=_fuel_column(player),
                 points=_points_column(scored.get(id(player))),
             )
@@ -5402,14 +5439,14 @@ def _last_lap_colour(laps, fastest):
 TYRE_LEFT_STEPS = 40  # how finely the tires left are drawn round the ring: a row changes only every 2.5 %
 
 
-def _tyre_column(player, compounds, wet=False):
+def _tyre_column(player, compounds, wet=False, wear=True):
     """The tire column's letter and colour for `player` (compound_mark; WET_MARK on a wet
-    track), and how much of its tires it has left, for the ring (Row.tyre_left; shown with the
-    option Tire wear on the compound rings); nothing if unknown."""
+    track), and with `wear` (the section's Tire wear option) how much of its tires it has left, for the
+    ring (Row.tyre_left); nothing if unknown."""
     mark = WET_MARK if wet else compound_mark(player.compound, compounds)
     if not mark:
         return {}
-    left = getattr(player, 'tires_left', None)
+    left = getattr(player, 'tires_left', None) if wear else None
     left = None if left is None else round(left * TYRE_LEFT_STEPS) / TYRE_LEFT_STEPS
     return {'tyre': mark[0], 'tyre_color': mark[1], 'tyre_left': left}
 
@@ -5424,7 +5461,7 @@ def _points_column(scored):
 
 
 def _fuel_column(player):
-    """How much fuel `player` has left for the Standings' Fuel column (Row.fuel_left), in the tire rings'
+    """How much fuel `player` has left for the Standings' Fuel column and Nearby cars' (Row.fuel_left), in the tire rings'
     steps; None without fuel in the event or not read."""
     left = getattr(player, 'fuel_left', None)
     return None if left is None else round(left * TYRE_LEFT_STEPS) / TYRE_LEFT_STEPS

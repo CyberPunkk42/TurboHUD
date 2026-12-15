@@ -118,7 +118,7 @@ Hover over a section's name in the move-mode panel for a short explanation.
 - **Delta to best** and **Delta bar**: ahead (green) or behind (red) your best lap, live.
 - **My laps**: your last and best lap, with coloured sector bars (purple fastest, green yours).
 - **Standings**: every driver in race order, with flag, lap, gap to the leader, tire (its ring can
-  show how much tire each car has left: **Tire wear on the compound rings**; the **Fuel** column, off
+  show how much tire each car has left: **Tire wear in the Standings**; the **Fuel** column, off
   at first, adds a bar of each car's fuel beside it), best and
   last lap, PIT, CUT (shortcut penalty), JUMP (false start), DNF (retired), DSQ (disqualified),
   AFK (under 10 km/h for over a minute, in the pits too); in a session of several events, each driver's points
@@ -142,6 +142,8 @@ Hover over a section's name in the move-mode panel for a short explanation.
 - **Nearby cars**: the leader (your class's in a multi-class race), then the car ahead and the car behind you on the track (3 of
   each with **Nearby cars: only the leader and the cars next to you** off), with the gap to each; orange a lap or more ahead (let them by), blue a lap or more behind.
   **Three-letter names in Nearby cars** names them by codes such as SUN, as the Standings' option does.
+  **Tire wear in Nearby cars** (off at first) shows how much tire each car has left on its ring;
+  **Fuel in Nearby cars** (off at first) adds a bar of each car's fuel beside its tire, as the Standings' Fuel column.
 - **Session points** (off at first): in a session of several events, where you stand in its points if this
   event ended now, by the host's own points table: the leader, the drivers just above and below you, the points between you.
 - **Track map**: the track learnt from where the cars drive, with you and the cars near you.
