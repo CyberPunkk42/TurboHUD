@@ -1049,7 +1049,7 @@ def run(args, folder):
     narrow_button = None  # the controller button for the Standings' narrow view, where a controller is read
     button_timer = QTimer()  # looks for its presses (watch_narrow_button)
     track_map = None  # the live race's TrackMap, for Relearn
-    from turbohud.core.race import WATCH_MODES, SessionPresets, StandingsRoom
+    from turbohud.core.race import DIRECTED, WATCH_MODES, SessionPresets, StandingsRoom
 
     session_presets = SessionPresets()  # the preset each kind of event loads this session
     key_note = None  # the tooltip's warning once macOS refused TurboHUD's keys (KeyAccessWarning)
@@ -1194,13 +1194,16 @@ def run(args, folder):
             if session_presets.over(snapshot.status, time.monotonic()):
                 event_modes.reset()  # the next session's first event loads its preset, whatever its kind
                 log.info('the session is over: presets as Load by itself has them again')
-            mode = event_modes.began(snapshot, time.monotonic())
+            mode = event_modes.began(
+                snapshot, time.monotonic(), settings.auto_director and director.available
+            )
             if mode is not None:
                 standings_room.reset()  # its drivers, read below, set the room afresh
                 position_arrows.reset()
                 points_changes.reset()
                 session_presets.began(mode)
-                QTimer.singleShot(0, lambda: preset_for_mode(mode))  # after this read is shown
+                switched = event_modes.switched
+                QTimer.singleShot(0, lambda: preset_for_mode(mode, switched))  # after this read is shown
             track_map.others = settings.map_others
             radar.within = settings.radar_seconds
             radar.cone = settings.radar_cone
@@ -3569,12 +3572,21 @@ def run(args, folder):
         write_settings()
         log.info('as a %s begins: %s', mode, f'preset {number}' if number in PRESETS else 'no preset')
 
-    def preset_for_mode(mode):
+    def saved_choices():
+        """Load by itself's choices that have a layout saved."""
+        return {mode: number for mode, number in settings.auto_presets.items() if number in settings.presets}
+
+    def preset_for_mode(mode, switched=False):
         """An event of `mode` began (race.EventModes): its preset, where one is chosen and saved:
         the one loaded by hand during an event of that kind this session, else Load by itself's
         (race.SessionPresets). Not in move mode or on the design screen, where the player is placing
-        sections."""
-        number, by_hand = session_presets.preset(mode, settings.auto_presets)
+        sections. `switched`: the auto director was switched on or off while watching, no new event: the preset
+        in use is then left as it is, with what was moved in it."""
+        directed = mode.startswith(DIRECTED)
+        number, by_hand = session_presets.preset(mode, saved_choices() if directed else settings.auto_presets)
+        if switched and number == last_preset:
+            log.info('auto director switched: preset %s stays', number)
+            return
         if by_hand:
             log.info('a %s began: preset %d, loaded by hand this session', mode, number)
         if number is None:
@@ -3586,16 +3598,19 @@ def run(args, folder):
         else:
             if not by_hand:
                 whose = " (the race's: none chosen for it)" if mode not in settings.auto_presets else ''
+                if directed:
+                    whose = ' (the auto director is on)'
                 log.info('a %s began: preset %d%s', mode, number, whose)
             load_preset(number)
 
     def load_preset_by_hand(number):
         """A preset the player loads (its key, the command line, the panel): during a session, kept
         for the kind of event it is in until the session is over (race.SessionPresets)."""
-        mode = session_presets.by_hand(number, settings.auto_presets)
+        directed = (session_presets.mode or '').startswith(DIRECTED)
+        mode = session_presets.by_hand(number, saved_choices() if directed else settings.auto_presets)
         if mode is not None:
             log.info('preset %d for every %s this session', number, mode)
-        elif session_presets.mode in WATCH_MODES:
+        elif session_presets.mode in WATCH_MODES or directed:
             log.info(
                 'preset %d for this %s only: Load by itself has one for it', number, session_presets.mode
             )

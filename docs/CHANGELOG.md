@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-15: The auto director brings the Recording layout (`feature/director-layout`, asked for by the user): while
+  it is on, a recording or an event spectated loads Load by itself's Recording preset, else Spectating's, else the one
+  for the event's own kind, else the race's, of those with a layout saved (`race.DIRECTED`, a mode of its own for
+  `EventModes` and `SessionPresets`). Switched on or off while watching, the preset follows at once, unless it is in use
+  already; not in move mode, and never while driving. Checked: tests, the app started; not yet seen in TSU.
 - 2026-12-15: Nothing cut off in move mode's window (`fix/cut-off-boxes`, reported by the user for drop-downs): a
   section's X, Y, W and H show their "px" whole, a card's Font list is as wide as its longest name, the tint strength's
   - and + show their sign (they were empty), the presets' name boxes have room for a whole name, a long name of the
