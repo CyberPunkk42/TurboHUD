@@ -76,6 +76,7 @@ from turbohud.core.arrows import ARROW_SECONDS, POINTS_SECONDS, turning
 from turbohud.core.hud import (
     ANALOGUE_CLOCK,
     BANNER_SHADE,
+    BANNER_TEXT,
     BAR_LAYOUTS,
     BROADCAST2_PENALTY,
     BROADCAST_PENALTY,
@@ -111,6 +112,7 @@ from turbohud.core.hud import (
     drawn_scale,
     drawn_width,
     end_room,
+    fitted_name,
     fitted_rows,
     fitting_scale,
     font_for_height,
@@ -281,6 +283,10 @@ MIN_HEIGHT = 10  # a text section's box: any shorter and there is nothing left t
 BLUE_FLAG = (0, 0, 128)  # navy
 BLUE_FLAG_EDGE = (0, 0, 64)  # its outline, a darker blue
 BLUE_FLAG_EDGE_WIDTH = 2
+BLUE_FLAG_TOP = (24, 78, 220)  # its card's top, brighter, running into the navy
+BLUE_FLAG_RADIUS = 0.14  # its corners, as a share of its height
+BLUE_FLAG_TWO_ROWS = 36  # pixels: a lower box has the place and the name in one row
+BLUE_FLAG_TEXT_LEAST = 0.75  # its text's opacity at least, however faint the flag still is
 CHECKER_ROWS = 4  # the race winner's checkered flag: squares down each end of the banner
 CHECKER_LIGHT, CHECKER_DARK = '#f2f2f2', '#111111'
 TURN_MS = 16  # how often an overtake arrow turning over is drawn (about 60 a second)
@@ -1385,7 +1391,7 @@ class SectionWindow(QWidget):
             self._paint_delta(painter)
             return
         if self.section.bar:
-            self._paint_bar(painter)
+            self._paint_blue_flag(painter)
             return
         # Its rows laid out as its HUD style lays this section out (core.styles.laid_out): the same rows, in
         # their colours and with their bars, only placed otherwise; its samples too, which size its box.
@@ -3316,31 +3322,57 @@ class SectionWindow(QWidget):
                 self.rect().adjusted(6, 0, -20, 0), Qt.AlignVCenter | Qt.AlignLeft, self.section.label
             )
 
-    def _paint_bar(self, painter):
-        """A plain bar filling the window (the blue flag), at its opacity; in move mode
-        with a border and its name, so it can be placed while no flag is out."""
+    def _paint_blue_flag(self, painter):
+        """The blue flag: a card with the place of the car coming and its driver below it (race.blue_flag_rows), in
+        one row where the box is too low for two. The card fades with the flag; its text stays readable. In move
+        mode with a border, and its name where no car is coming, so it can be placed while no flag is out."""
         opacity = self.opacity if self.locked else max(self.opacity or 0.0, BLUE_SAMPLE)
         if opacity is None:
             return
-        alpha = round(255 * min(max(opacity, 0.0), 1.0))
+        opacity = min(max(opacity, 0.0), 1.0)
         edge = BLUE_FLAG_EDGE_WIDTH
         rect = QRectF(self.rect()).adjusted(edge / 2, edge / 2, -edge / 2, -edge / 2)
-        radius = min(rect.height() / 2, 4)
-        # A horizontal flag: navy with a darker blue outline; in move mode the move
-        # mode's light border instead, like the other sections.
-        painter.setPen(
-            QPen(QColor(*BORDER), 2) if not self.locked else QPen(QColor(*BLUE_FLAG_EDGE, alpha), edge)
-        )
-        painter.setBrush(QColor(*BLUE_FLAG, alpha))
+        radius = min(rect.height() * BLUE_FLAG_RADIUS, 10)
+        painter.save()
+        painter.setOpacity(painter.opacity() * opacity)
+        ground = QLinearGradient(rect.topLeft(), rect.bottomLeft())
+        ground.setColorAt(0.0, QColor(*BLUE_FLAG_TOP))
+        ground.setColorAt(1.0, QColor(*BLUE_FLAG))
+        painter.setPen(QPen(QColor(*(BLUE_FLAG_EDGE if self.locked else BORDER)), edge))
+        painter.setBrush(ground)
         painter.drawRoundedRect(rect, radius, radius)
-        if not self.locked:
-            painter.setPen(QColor(*LABEL_COLOR))
-            font = painter.font()
-            font.setPixelSize(11)
-            painter.setFont(font)
-            painter.drawText(
-                self.rect().adjusted(6, 0, -20, 0), Qt.AlignVCenter | Qt.AlignLeft, self.section.label
-            )
+        painter.restore()
+        texts = [row.text for row in self.rows or () if row.text]
+        if not texts:
+            if not self.locked:
+                texts = [self.section.label]
+            else:
+                return
+        height = rect.height()
+        if height < BLUE_FLAG_TWO_ROWS:
+            lines = [('  '.join(texts), 0.62)]
+        elif len(texts) == 1:
+            lines = [(texts[0], 0.42)]
+        else:
+            lines = [(texts[0], 0.50), (texts[1], 0.36)]
+        pad = max(6.0, height * 0.14)
+        room = rect.width() - 2 * pad
+        fitted = []
+        for text, share in lines:
+            size = full = max(6, round(height * share))
+            while size > max(6, full * 0.6) and text_advance(text, size) > room:
+                size -= 1
+            fitted.append((fitted_name(text, '', room, size, text_advance), size))
+        caps = [cap_height(size) for _text, size in fitted]
+        gap = (height - sum(caps)) / (len(caps) + 1)  # as much room above, between and below
+        painter.save()
+        painter.setOpacity(painter.opacity() * max(opacity, BLUE_FLAG_TEXT_LEAST))
+        baseline = rect.top()
+        for (text, size), cap in zip(fitted, caps, strict=True):
+            baseline += gap + cap
+            left = rect.center().x() - text_advance(text, size) / 2
+            outlined_text(painter, left, baseline, text, size, QColor(BANNER_TEXT), QColor(*BLUE_FLAG_EDGE))
+        painter.restore()
 
 
 class HudCanvas(QWidget):

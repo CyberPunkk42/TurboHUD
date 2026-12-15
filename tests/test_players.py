@@ -770,10 +770,24 @@ class BlueFlagSectionTests(unittest.TestCase):
         snapshot = race.Snapshot(status=race.RACING, state=state, running=False, read_at=10.0, moved_at=10.0)
         sections = race.race_sections(snapshot, 10.5)
         self.assertAlmostEqual(sections['blue'], race.blue_flag_opacity(1.2))
+        # A player's wish, 2026-12-15: the place of the car coming, its driver below it.
+        self.assertEqual([row.text for row in sections['blueflag']], ['P1', 'Fast'])
         alone = race.Snapshot(
             status=race.RACING, state=dataclasses.replace(state, players=(me,)), moved_at=10.0
         )
         self.assertNotIn('blue', race.race_sections(alone, 10.5))
+        self.assertNotIn('blueflag', race.race_sections(alone, 10.5))
+
+    def test_the_nearest_car_is_the_one_named(self):
+        me = BlueFlagTests.me
+        first = player('First', [lap(0, 40_000), lap(160_000, 40_000), (405_000, 422_000)], laps=2)
+        second = player('Second', [lap(0, 40_000), lap(160_000, 40_000), (404_000, 418_000)], laps=2)
+        seconds, lapper = race.lapping_car([me, first, second], now=421_000)
+        self.assertAlmostEqual(seconds, race.blue_flag([me, first, second], now=421_000))
+        self.assertIs(lapper, second)
+        rows = race.blue_flag_rows(lapper, [first, second, me])
+        self.assertEqual([row.text for row in rows], ['P2', 'Second'])
+        self.assertEqual(race.lapping_car([me], now=421_000), (None, None))
 
 
 class StandingsTests(unittest.TestCase):

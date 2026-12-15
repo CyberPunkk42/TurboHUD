@@ -3447,11 +3447,11 @@ def race_sections(
             )
             local = next((player.name for player in state.players if player.local), None)
             sections.update(watched_banner(state, order, clock_now(snapshot, now), watched, local))
-        opacity = blue_flag_opacity(
-            blue_flag(state.players, clock_now(snapshot, now), blue_within), blue_within
-        )
+        seconds, lapper = lapping_car(state.players, clock_now(snapshot, now), blue_within)
+        opacity = blue_flag_opacity(seconds, blue_within)
         if opacity is not None:
             sections['blue'] = opacity
+            sections['blueflag'] = blue_flag_rows(lapper, order)
         heading = track_map.heading if track_map is not None and state.on_a_track else None
         gate_at = track_map.gate_at if heading is not None else None
         incidents = yellow_flags.update(state, heading, gate_at) if yellow_flags is not None else ()
@@ -5590,9 +5590,23 @@ BLUE_FAINT = 0.2  # the flag's opacity at BLUE_FROM: faint, but visible
 
 
 def blue_flag(players, now, within=BLUE_FROM):
-    """Seconds until the nearest car that is about to lap the local player reaches them
-    on the track, or None when no such car is `within` that many seconds. `now` is the
-    race clock.
+    """Seconds until the nearest car about to lap the local player reaches them (lapping_car), or None."""
+    return lapping_car(players, now, within)[0]
+
+
+def blue_flag_rows(lapper, order):
+    """The blue flag's two rows: the place and the name of the car coming (a player's wish, 2026-12-15)."""
+    place = next((index for index, player in enumerate(order, 1) if player.name == lapper.name), None)
+    return [
+        Row(f'P{place}' if place is not None else '', 'title', BANNER_TEXT, centred=True),
+        Row(shown_name(lapper.name), 'small', BANNER_TEXT, centred=True),
+    ]
+
+
+def lapping_car(players, now, within=BLUE_FROM):
+    """(seconds, player): the nearest car that is about to lap the local player and how long until it
+    reaches them on the track, or (None, None) when no such car is `within` that many seconds. `now`
+    is the race clock.
 
     A car is about to lap the local player when it is ahead in the race but behind on
     the track: it has passed more checkpoints, and the difference, taken round a lap, is
@@ -5605,12 +5619,12 @@ def blue_flag(players, now, within=BLUE_FROM):
     falls back. When it passes, it is a little ahead on the track and the flag goes."""
     me = next((p for p in players if p.local), None)
     if me is None or me.finished or me.in_pit:
-        return None
+        return None, None
     lap_length = next((len(p.checkpoints[0]) for p in players if len(p.checkpoints) > 1), 0)
     if lap_length < 2:
-        return None  # no lap completed by anyone yet: nobody can lap anybody
+        return None, None  # no lap completed by anyone yet: nobody can lap anybody
     mine = me.passed
-    nearest = None
+    nearest = lapper = None
     for player in players:
         if player.local or player.finished or player.in_pit:
             continue
@@ -5631,8 +5645,8 @@ def blue_flag(players, now, within=BLUE_FROM):
             units = max(units, now - mine[same + 1])
         seconds = units / UNITS_PER_SECOND
         if seconds <= within and (nearest is None or seconds < nearest):
-            nearest = seconds
-    return nearest
+            nearest, lapper = seconds, player
+    return nearest, lapper
 
 
 def blue_flag_opacity(seconds, within=BLUE_FROM):

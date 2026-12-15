@@ -146,7 +146,7 @@ Hover over a section's name in the move-mode panel for a short explanation.
   event ended now, by the host's own points table: the leader, the drivers just above and below you, the points between you.
 - **Track map**: the track learnt from where the cars drive, with you and the cars near you.
 - **Radar**: cars close to you, seen from above: red beside you, yellow closing in.
-- **Blue flag**: a faster car about to lap you.
+- **Blue flag**: a faster car about to lap you, with its place and driver.
 - **Yellow flag**: an incident in your sector or the next, who and what.
 - **Penalties**: SHORTCUT with the seconds left and a bar draining as it runs out, or JUMP START
   (Broadcast, Cockpit and Broadcast Pro with a look of their own).

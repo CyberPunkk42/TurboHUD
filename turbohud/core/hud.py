@@ -963,9 +963,9 @@ EVERY_RACE_SECTION = (
         'blueflag',
         'Blue flag',
         (),
-        bar=(480, 24),
+        bar=(280, 52),
         drawing='flag',
-        tip='A faster car about to lap you is close behind: let it by',
+        tip='A faster car about to lap you is close behind, with its place and driver: let it by',
     ),
     Section(
         'deltabar',

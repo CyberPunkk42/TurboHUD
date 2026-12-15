@@ -1716,6 +1716,32 @@ class DrawnStyleTests(unittest.TestCase):
             window.tint_box((10, 20, 300, 200)), (10, 20 + top, 300, 200 - top)
         )  # a group's tint
 
+    def test_the_blue_flag_names_the_car_coming(self):
+        from turbohud.core.hud import Row
+
+        # A player's wish, 2026-12-15: its place and, in a row below, its driver; in a low box both in one row.
+        rows = [Row('P1', 'title', centred=True), Row('Fast Driver', 'small', centred=True)]
+
+        def white_lines(image):
+            lit = [
+                any(image.pixelColor(x, y).lightness() > 230 for x in range(image.width()))
+                for y in range(image.height())
+            ]
+            return sum(1 for before, now in itertools.pairwise([False, *lit]) if now and not before)
+
+        for style in ('classic', 'broadcast', 'broadcast2', 'cockpit', 'minimal'):
+            for size, lines in (((280, 52), 2), ((480, 24), 1)):
+                with self.subTest(style=style, size=size):
+                    window = self.window('blueflag', own=style)
+                    window.setGeometry(0, 0, *size)
+                    window.set_locked(True)
+                    window.show_content(rows, None, 1.0)
+                    image = self.image(window)
+                    self.assertEqual(white_lines(image), lines)
+                    window.show_content([], None, None)  # no car coming: nothing drawn
+                    image = self.image(window)
+                    self.assertEqual(image.pixelColor(image.width() // 2, image.height() // 2).alpha(), 0)
+
     def test_a_widened_banner_fades_where_it_stands(self):
         # Reported by the user on 2026-12-15 with a video: a fastest lap banner widened by hand jumped to the right
         # while it faded in and out, its end cut off.
