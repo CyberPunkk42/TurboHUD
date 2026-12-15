@@ -167,6 +167,27 @@ class SettingsWindowTests(unittest.TestCase):
         self.assertFalse(window.options['standings_narrow'].isChecked())
         self.assertEqual(len(got), 2)
 
+    def test_a_controller_button_for_the_narrow_view(self):
+        from turbohud.overlay.settings_window import BUTTON_SET, BUTTON_WAITING
+
+        self.assertFalse(hasattr(self.window(options=self.NARROW_OPTIONS), 'narrow_button'))  # none is read
+        window = self.window(options=self.NARROW_OPTIONS, narrow_button='')
+        wanted, cleared = [], []
+        window.narrow_button_wanted.connect(wanted.append)
+        window.narrow_button_cleared.connect(lambda: cleared.append(True))
+        self.assertEqual(window.narrow_button.text(), 'None')
+        self.assertFalse(window.narrow_button_clear.isEnabled())
+        window.narrow_button_set.click()
+        self.assertEqual((wanted, window.narrow_button_set.text()), ([True], BUTTON_WAITING))
+        window.show_narrow_button('LB')  # pressed on the controller
+        self.assertEqual((window.narrow_button.text(), window.narrow_button_set.text()), ('LB', BUTTON_SET))
+        self.assertEqual(wanted, [True])  # nothing said back
+        window.narrow_button_set.click()
+        window.narrow_button_set.click()  # clicked again: no longer
+        self.assertEqual((wanted, window.narrow_button_set.text()), ([True, True, False], BUTTON_SET))
+        window.narrow_button_clear.click()
+        self.assertEqual(cleared, [True])
+
     def test_the_class_columns_say_what_they_show(self):
         sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
         from turbohud.app import LAP_COLUMN_OPTIONS

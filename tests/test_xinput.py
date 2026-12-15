@@ -16,6 +16,7 @@ class FakeXInput:
     def __init__(self, pads=None):
         self.pads = dict(pads or {})
         self.asked = []
+        self.buttons = 0
 
     def XInputGetState(self, slot, state):
         self.asked.append(slot)
@@ -26,6 +27,7 @@ class FakeXInput:
         target.Gamepad.bLeftTrigger = left
         target.Gamepad.bRightTrigger = right
         target.Gamepad.sThumbLX = across
+        target.Gamepad.wButtons = self.buttons
         return xinput.ERROR_SUCCESS
 
 
@@ -44,6 +46,16 @@ class XInputPadTests(unittest.TestCase):
         self.assertEqual(throttle, 0.0)
         self.assertAlmostEqual(brake, 0.2)
         self.assertEqual(self.pad.steering(), 0.0)
+
+    def test_a_button_counts_once_as_it_goes_down(self):
+        self.library.pads[0] = (0, 0, 0)
+        self.library.buttons = 0x1000  # A, held since before the first look
+        self.assertEqual(self.pad.pressed(), [])
+        self.library.buttons = 0x1100
+        self.assertEqual(self.pad.pressed(), ['xbox:LB'])
+        self.assertEqual(self.pad.pressed(), [])
+        self.library.buttons = 0
+        self.assertEqual(self.pad.pressed(), [])
 
     def test_without_a_controller_it_looks_again_only_now_and_then(self):
         self.assertIsNone(self.pad.steering())

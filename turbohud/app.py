@@ -70,6 +70,7 @@ from turbohud.core.settings import (
 )
 
 FRAME_MS = 50  # redraw interval, also what checks a race for a late read (hud.FramePacer)
+BUTTON_MS = 20  # how often the controller button for the narrow view is looked for, where one is chosen
 MIN_SECTION = 20  # pixels: the smallest a section gets from Smaller in the settings
 PLACEMENT_EVERY = 0.2  # seconds between position checks in move mode
 ICON = 'tsu_turbo_hud.png'  # in assets/, also the bundled app's icon
@@ -1045,6 +1046,8 @@ def run(args, folder):
         else:
             started_tsu = start_tsu(install.system(), lambda link: QDesktopServices.openUrl(QUrl(link)))
     pad = None
+    narrow_button = None  # the controller button for the Standings' narrow view, where a controller is read
+    button_timer = QTimer()  # looks for its presses (watch_narrow_button)
     track_map = None  # the live race's TrackMap, for Relearn
     from turbohud.core.race import WATCH_MODES, SessionPresets, StandingsRoom
 
@@ -1122,7 +1125,8 @@ def run(args, folder):
 
         layout = RACE_SECTIONS
         # The controller itself, for pedal and steering bars finer than TSU's thirds: the Linux joystick
-        # interface, or XInput on Windows (asked for by the user on 2026-11-29). Not on the Mac (CrossOver).
+        # interface, or on Windows XInput (asked for by the user on 2026-11-29) and the Steam Controller's own
+        # reports. Not on the Mac (CrossOver).
         # Not `combined`: in run() that is the flags' one (turbohud.core.flagstack).
         from turbohud.tsu.controller import combined as with_pad
         from turbohud.tsu.controller import steered
@@ -1133,9 +1137,16 @@ def run(args, folder):
             pad = Pad()
             pad.start()
         elif sys.platform == 'win32':
+            from turbohud.tsu.controller import Pads
+            from turbohud.tsu.steampad import SteamPad
             from turbohud.tsu.xinput import XInputPad
 
-            pad = XInputPad()
+            pad = Pads(XInputPad(), SteamPad())
+            pad.start()
+        if pad is not None:
+            from turbohud.tsu.controller import NarrowButton, button_label
+
+            narrow_button = NarrowButton(pad, settings.narrow_button)
         from turbohud.core.trackmap import TrackMap
 
         standings = Standings()
@@ -1629,6 +1640,9 @@ def run(args, folder):
         move_action.setChecked(not value)
         if value:
             design_end()  # locking leaves the design screen
+            if narrow_button is not None and narrow_button.waiting:
+                want_narrow_button(False)  # none pressed yet: a press in the race does not choose it
+                show_narrow_button()
             select(None)
             panel.hide()
             native.give_focus_back()
@@ -2554,6 +2568,51 @@ def run(args, folder):
         save()
         log.info('standings: %s view', 'narrow' if narrow else 'full')
 
+    def set_narrow_button(button):
+        """The controller button for the narrow view ('' for none), kept for the next start."""
+        nonlocal settings
+        settings = replace(settings, narrow_button=button)
+        narrow_button.button = button
+        show_narrow_button()
+        save()
+        log.info('controller button for the narrow view: %s', button or 'none')
+
+    def show_narrow_button():
+        """The chosen button in the settings, no longer waiting for one."""
+        if settings_window is not None:
+            settings_window.show_narrow_button(button_label(narrow_button.button))
+        watch_narrow_button()
+
+    def watch_narrow_button():
+        """Its presses looked for only while there is one, or one to choose."""
+        if not narrow_button.busy:
+            button_timer.stop()
+        elif not button_timer.isActive():
+            narrow_button.forget()
+            button_timer.start(BUTTON_MS)
+
+    def want_narrow_button(wanted):
+        """Set… in the settings: the next button pressed is the one (or, clicked again, no longer)."""
+        narrow_button.wait(wanted)
+        watch_narrow_button()
+
+    def tsu_has_controller():
+        """Whether a press is meant for TSU: it is in front, or the system cannot tell."""
+        if hasattr(native, 'tsu_in_front'):
+            return native.tsu_in_front() is True
+        ask = getattr(native, 'game_in_front', None)
+        return ask is None or ask() is not False
+
+    def look_at_narrow_button():
+        happened = narrow_button.look(tsu_has_controller)
+        if happened == 'chosen':
+            set_narrow_button(narrow_button.button)
+        elif happened == 'gave up':
+            show_narrow_button()
+        elif happened == 'pressed':
+            log.info('controller button %s pressed', narrow_button.button)
+            set_standings_narrow(not settings.standings_narrow)
+
     def set_nearby_short(short):
         """Nearby cars' short list on or off: its box as tall as its rows now need."""
         nonlocal settings
@@ -3039,6 +3098,7 @@ def run(args, folder):
                 ),
                 hud_style=settings.hud_style,
                 tint_strength=settings.tint_strength,
+                narrow_button=None if narrow_button is None else button_label(settings.narrow_button),
             )
             setters = {
                 'mph': set_mph,
@@ -3093,6 +3153,9 @@ def run(args, folder):
                 lambda seconds: set_seconds('radar_seconds', seconds)
             )
             settings_window.resize_requested.connect(resize_all)
+            if narrow_button is not None:
+                settings_window.narrow_button_wanted.connect(want_narrow_button)
+                settings_window.narrow_button_cleared.connect(lambda: set_narrow_button(''))
             settings_window.about_requested.connect(lambda: show_about(panel))
             settings_window.key_access_requested.connect(show_key_access)
             settings_window.font_chosen.connect(set_font_family)
@@ -4499,6 +4562,9 @@ def run(args, folder):
             log.info('time is up')
             app.quit()
 
+    if narrow_button is not None:
+        button_timer.timeout.connect(look_at_narrow_button)
+        watch_narrow_button()
     timer = QTimer()
     timer.timeout.connect(tick)
     timer.start(FRAME_MS)  # also lets Python see Ctrl+C between frames

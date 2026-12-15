@@ -363,6 +363,14 @@ The device: `EventPlayer.m_localControls` is the `TS.PlayerControlsSettings` (it
 key codes, 276 and 275, Unity's arrow keys); its `m_joystickActive` was 1 with the controller in use.
 `EventPlayer.m_controlsSettings`, read before, is the whole `TS.ControlsSettings`: why it read nothing.
 
+### The Steam Controller's own reports (`steam_controller_probe.py`, 2026-12-15, Windows)
+Yes, TurboHUD can read the Steam Controller of 2026 itself while Steam runs. Its receiver (`28DE:1304`) has five
+channels of the maker's own kind (usage page `FF00` up), all opened for reading and shared; the one controller came
+on the first: report `0x42`, 54 bytes, about 260 a second, beside a few `0x43` (battery), `0x44` and `0x7b`. In it, as
+SDL's driver has it (`SDL_hidapi_steam_triton.c`), the buttons as 32 bits, then the triggers (0 to 32767) and the
+stick (-32767 to 32767) in full. Every button was seen, the back ones too; nothing has to be sent. Not tried: by cable
+(`1302`), by Bluetooth (`1303`, report `0x45`), with TSU running.
+
 ## Memory inside the CrossOver bottle (`bottle_memory_probe.py`, macOS)
 
 Question: can TurboHUD read TSU's memory on the Mac, where TSU runs as a Windows game

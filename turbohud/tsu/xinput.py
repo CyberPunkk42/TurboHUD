@@ -9,7 +9,8 @@ few microseconds while a controller is connected. With none, the four slots are 
 every few seconds only, as asking an empty slot is slow.
 
 XInput sees Xbox-style controllers. Another controller that only Steam Input turns into an Xbox
-one for the game is not seen here: then the bars show TSU's own thirds, as before.
+one for the game is not seen here: the Steam Controller has a reader of its own (turbohud.tsu.steampad), with
+any other the bars show TSU's own thirds.
 """
 
 import ctypes
@@ -25,6 +26,12 @@ RESCAN_SECONDS = 3.0  # how often to look for a controller while none is connect
 ERROR_SUCCESS = 0
 TRIGGER_MAX = 255
 LIBRARIES = ('xinput1_4', 'xinput1_3', 'xinput9_1_0')  # Windows 8 and later, then older ones
+# wButtons' bits. Not the triggers (the pedals).
+BUTTONS = {
+    0x0001: 'D-pad up', 0x0002: 'D-pad down', 0x0004: 'D-pad left', 0x0008: 'D-pad right', 0x0010: 'Menu',
+    0x0020: 'View', 0x0040: 'Left stick', 0x0080: 'Right stick', 0x0100: 'LB', 0x0200: 'RB', 0x1000: 'A',
+    0x2000: 'B', 0x4000: 'X', 0x8000: 'Y',
+}  # fmt: skip
 
 
 class Gamepad(ctypes.Structure):
@@ -72,6 +79,7 @@ class XInputPad:
         self._clock = clock
         self._slot = None  # the controller's slot, once found
         self._next_scan = 0.0  # when to look for one again
+        self._held = None  # the buttons held when pressed() was last asked; None: not known
 
     def start(self):
         """Nothing to start: it is read when asked."""
@@ -88,6 +96,17 @@ class XInputPad:
     def steering(self):
         pad = self._gamepad()
         return None if pad is None else stick(pad.sThumbLX)
+
+    def pressed(self):
+        """The buttons pressed since this was last asked, as 'xbox:LB'. A press is seen only while held, so it is
+        asked every few hundredths of a second."""
+        pad = self._gamepad()
+        if pad is None:
+            self._held = None
+            return []
+        new = 0 if self._held is None else pad.wButtons & ~self._held
+        self._held = pad.wButtons
+        return [f'xbox:{name}' for bit, name in BUTTONS.items() if new & bit]
 
     def _get(self, slot):
         state = State()

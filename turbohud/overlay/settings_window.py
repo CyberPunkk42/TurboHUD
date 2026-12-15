@@ -112,6 +112,13 @@ CAMERA_CHOICES = (
     (True, 'Cockpit cameras', 'Only while the camera sits at the driver: first person, "CAM 5"'),
     (False, 'Every camera', 'Also in the views from behind and outside the car (third person)'),
 )
+# The controller button for the Standings' narrow view (asked for by the user on 2026-12-15).
+BUTTON_LABEL = 'Controller button for the narrow view'
+BUTTON_TIP = (
+    'Press it in TSU to switch the Standings to the narrow view, and again to switch back. The game gets the press'
+    ' too, so choose a button that does nothing in TSU'
+)
+BUTTON_SET, BUTTON_WAITING, BUTTON_CLEAR, BUTTON_NONE = 'Set…', 'Press a button…', 'Clear', 'None'
 COLUMNS_PER_ROW = 4  # the standings' column switches in a row
 # Options that do something only with another on (reported by the user on 2026-11-20: Class and
 # Overall looked the same as Classes in the standings): greyed out, their tick kept, while it is off.
@@ -251,6 +258,8 @@ class SettingsWindow(QWidget):
     style_chosen = Signal(str)  # the global HUD style's name (turbohud.core.styles)
     fonts_folder_requested = Signal()  # Fonts folder...: open customization/fonts
     add_font_requested = Signal()  # Add font...: pick a font file, copied into customization/fonts
+    narrow_button_wanted = Signal(bool)  # the next controller button pressed is the one; False: no longer
+    narrow_button_cleared = Signal()
     closed = Signal()
 
     focusable = True  # it takes clicks on its buttons
@@ -267,10 +276,12 @@ class SettingsWindow(QWidget):
         colours=None,
         hud_style=CLASSIC,
         tint_strength=TINT_DEFAULT,
+        narrow_button=None,
     ):
         """`options` are tick boxes for the whole HUD: (key, label, on, tooltip) each; a
         change says its key through option_changed. `colours`: (mode, chosen sections, [(name, label)
-        of each section that can have colour-blind friendly colours]) for the Colours tab, or None."""
+        of each section that can have colour-blind friendly colours]) for the Colours tab, or None. `narrow_button`:
+        the name of the controller button for the narrow view, '' for none; None where no controller is read."""
         super().__init__(None, flags)
         self.native = native
         self.flags = flags
@@ -460,6 +471,8 @@ class SettingsWindow(QWidget):
                     self._column_rows(grid, listed, narrow_keys, first + 1)
                 grid.setColumnStretch(COLUMNS_PER_ROW, 1)
                 here.addLayout(grid)
+                if narrow_button is not None:
+                    self._button_rows(here, narrow_button)
             self._follow_needs()
         for key in GROUPS['sections']:
             if key in listed:
@@ -710,6 +723,35 @@ class SettingsWindow(QWidget):
             self.camera_buttons[only] = button
         row.addStretch()
         return row
+
+    def _button_rows(self, column, name):
+        """The controller button for the narrow view: its name, Set… and Clear."""
+        label = QLabel(BUTTON_LABEL + ':')
+        label.setToolTip(BUTTON_TIP)
+        column.addWidget(label)
+        self.narrow_button = QLabel()
+        self.narrow_button_set = QPushButton()
+        self.narrow_button_set.setCheckable(True)  # on while it waits for a press; clicked again, it stops
+        self.narrow_button_set.setStyleSheet(READS_BUTTON)
+        self.narrow_button_set.setToolTip(BUTTON_TIP)
+        self.narrow_button_set.clicked.connect(self._narrow_button_clicked)
+        self.narrow_button_clear = QPushButton(BUTTON_CLEAR)
+        self.narrow_button_clear.setStyleSheet(READS_BUTTON)
+        self.narrow_button_clear.setToolTip('No controller button for the narrow view')
+        self.narrow_button_clear.clicked.connect(lambda _checked=False: self.narrow_button_cleared.emit())
+        column.addLayout(self._row(self.narrow_button, self.narrow_button_set, self.narrow_button_clear))
+        self.show_narrow_button(name)
+
+    def _narrow_button_clicked(self, waiting):
+        self.narrow_button_set.setText(BUTTON_WAITING if waiting else BUTTON_SET)
+        self.narrow_button_wanted.emit(waiting)
+
+    def show_narrow_button(self, name):
+        """The button chosen ('' for none), no longer waiting for one; says nothing back."""
+        self.narrow_button.setText(name or BUTTON_NONE)
+        self.narrow_button_set.setChecked(False)
+        self.narrow_button_set.setText(BUTTON_SET)
+        self.narrow_button_clear.setEnabled(bool(name))
 
     def _reads_row(self, chosen):
         """Buttons rather than a drop-down, whose list would be one more window."""

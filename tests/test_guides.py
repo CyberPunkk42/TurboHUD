@@ -84,6 +84,11 @@ class UserGuideTests(GuideTestCase):
     def test_every_panel_heading(self):
         self.assertMentions(USER_GUIDE, [heading for heading, _names in PANEL_CATEGORIES])
 
+    def test_the_controller_button(self):
+        from turbohud.overlay.settings_window import BUTTON_CLEAR, BUTTON_LABEL, BUTTON_SET
+
+        self.assertMentions(USER_GUIDE, [BUTTON_LABEL, BUTTON_SET, BUTTON_CLEAR])
+
     def test_every_tray_menu_item(self):
         labels = tray_labels()
         self.assertIn('Quit TurboHUD', labels)  # the reading of app.py still finds the menu

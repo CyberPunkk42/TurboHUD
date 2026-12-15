@@ -45,6 +45,88 @@ class PadTests(unittest.TestCase):
         self.assertIsNone(self.pad.pedals())
 
 
+class FakePad:
+    """A pad that holds what the test says."""
+
+    def __init__(self, pedals=None, steering=None):
+        self.now, self.across, self.new = pedals, steering, []
+
+    def pedals(self):
+        return self.now
+
+    def steering(self):
+        return self.across
+
+    def pressed(self):
+        new, self.new = self.new, []
+        return new
+
+
+class PressTests(unittest.TestCase):
+    """The controller button for the Standings' narrow view (asked for by the user on 2026-12-15)."""
+
+    def setUp(self):
+        self.now = 100.0
+        self.pad = FakePad()
+        self.button = controller.NarrowButton(self.pad, 'steam:L4', clock=lambda: self.now)
+
+    def look(self, *pressed, in_front=True):
+        self.pad.new = list(pressed)
+        return self.button.look(lambda: in_front)
+
+    def test_linux_buttons_pressed_not_released_or_held_at_the_start(self):
+        pad = controller.Pad()
+        pad.feed(event(4, 1, kind=0x81) + event(4, 0, kind=0x01) + event(4, 1, kind=0x01))
+        self.assertEqual(pad.pressed(), ['js:5'])
+        self.assertEqual(pad.pressed(), [])
+
+    def test_its_press_switches_the_view(self):
+        self.assertEqual(self.look('steam:L4'), 'pressed')
+        self.assertIsNone(self.look())
+        self.assertIsNone(self.look('steam:R4'))
+        self.assertIsNone(self.look('xbox:L4'))  # another controller's
+
+    def test_not_with_another_program_in_front(self):
+        self.assertIsNone(self.look('steam:L4', in_front=False))
+
+    def test_the_next_press_is_chosen_and_switches_nothing(self):
+        self.pad.new = ['steam:A']  # from before Set… was clicked
+        self.button.wait()
+        self.assertTrue(self.button.waiting)
+        self.assertIsNone(self.look(in_front=False))
+        self.assertEqual(self.look('steam:R5', in_front=False), 'chosen')  # TurboHUD itself is in front then
+        self.assertEqual(self.button.button, 'steam:R5')
+        self.assertFalse(self.button.waiting)
+
+    def test_no_press_in_time_keeps_the_button(self):
+        self.button.wait()
+        self.now += controller.CHOOSE_SECONDS
+        self.assertEqual(self.look(), 'gave up')
+        self.assertEqual(self.button.button, 'steam:L4')
+        self.assertFalse(self.button.waiting)
+
+    def test_nothing_to_look_for_without_a_button(self):
+        button = controller.NarrowButton(self.pad)
+        self.assertFalse(button.busy)
+        button.wait()
+        self.assertTrue(button.busy)
+        button.wait(False)
+        self.assertFalse(button.busy)
+
+    def test_names_for_the_settings(self):
+        names = [controller.button_label(b) for b in ('steam:L4', 'xbox:LB', 'js:5', '')]
+        self.assertEqual(names, ['L4 (Steam Controller)', 'LB', 'Button 5', ''])
+
+    def test_two_pads_as_one(self):
+        xbox, steam = FakePad(), FakePad((0.25, 0.0), -0.5)
+        both = controller.Pads(xbox, steam)
+        self.assertEqual((both.pedals(), both.steering()), ((0.25, 0.0), -0.5))
+        xbox.now, xbox.across, xbox.new, steam.new = (1.0, 0.0), 0.0, ['xbox:A'], ['steam:A']
+        self.assertEqual((both.pedals(), both.steering()), ((1.0, 0.0), -0.5))
+        self.assertEqual(both.pressed(), ['xbox:A', 'steam:A'])
+        self.assertIsNone(controller.Pads(FakePad()).steering())
+
+
 class StickTests(unittest.TestCase):
     """The steering bar from the controller's stick (asked for by the user on 2026-11-29: finer than
     TSU's thirds)."""

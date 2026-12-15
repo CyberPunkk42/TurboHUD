@@ -317,6 +317,7 @@ class Settings:
     lap_columns: tuple = LAP_COLUMNS_AT_FIRST  # the lap times' columns shown (see LAP_COLUMNS)
     narrow_columns: tuple = NARROW_COLUMNS  # the Standings' columns in its narrow view
     standings_narrow: bool = False  # the Standings in its narrow view (standings_columns)
+    narrow_button: str = ''  # the controller button that switches it ('steam:L4'), '' for none
     layout_version: int = 1  # how to read the section sizes: LAYOUT_VERSION is the latest
     presets: dict = field(default_factory=dict)  # number (one of PRESETS) -> a kept `sections`
     preset_names: dict = field(default_factory=dict)  # number -> the player's name for it; none: unnamed
@@ -596,6 +597,11 @@ def _extra_height(value):
     return min(max(value, 0), EXTRA_HEIGHT_MOST)
 
 
+def _button(value):
+    """A controller button from the file, as its reader names it (turbohud.tsu.controller); '' for anything else."""
+    return value if isinstance(value, str) and re.fullmatch(r'(steam|xbox|js):[\w -]{1,20}', value) else ''
+
+
 def _narrow_columns(value):
     """The narrow view's columns from the file: NARROW_COLUMNS where there is no list."""
     columns = _columns(value)
@@ -851,6 +857,7 @@ def load_settings(path):
         lap_columns=_lap_columns(data.get('lap_columns'), data.get('lap_columns_known')),
         narrow_columns=_narrow_columns(data.get('narrow_columns')),
         standings_narrow=data.get('standings_narrow') is True,
+        narrow_button=_button(data.get('narrow_button')),
         layout_version=_layout_version(data.get('layout_version')),
         presets=_presets(data.get('presets'), data.get('backdrop') is True),
         preset_names=_preset_names(data.get('preset_names')),
@@ -937,6 +944,7 @@ def save_settings(path, settings):
         'lap_columns_known': list(LAP_COLUMNS),
         'narrow_columns': list(settings.narrow_columns),
         'standings_narrow': settings.standings_narrow,
+        'narrow_button': settings.narrow_button,
         'layout_version': settings.layout_version,
         'blue_seconds': settings.blue_seconds,
         'radar_seconds': settings.radar_seconds,
