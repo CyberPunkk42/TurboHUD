@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-15: No box behind Nearby cars' empty rows (`fix/nearby-empty-top`, reported by a player through the user with a
+  screenshot: 5 cars in a box for 8, its upper part empty). Your row stays in its place, so with fewer cars ahead, or
+  the leader already in the list, the rows over it are blank; the panel or tint went behind them too. It now begins
+  at the first car (`hud.blank_top`), in every style, Broadcast Pro's strips and a group's one tint included; the
+  rows and the window stay as they were. The guide said the box is shorter there: corrected. (The same screenshot's
+  cut fastest lap banner is `fix/banner-fade-widened`.) Checked: a test in the five styles; not yet seen in a race.
 - 2026-12-15: The final lap told (`feature/final-lap`, asked for by the user, as TSU does): "Final Lap - <leader>" in
   the Race leader banner for 6 s as it begins, in every style (`LeadChanges`, a new leader waiting for it; option
   **Final lap in the race leader banner**, on), and in the Cockpit Standings a white FINAL LAP box in GREEN FLAG's

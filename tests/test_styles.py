@@ -1680,6 +1680,42 @@ class DrawnStyleTests(unittest.TestCase):
                 )  # and back, smaller
                 self.assertEqual((window.extra_width, window.width()), (0, base[2]))
 
+    def test_nearby_cars_has_no_box_behind_its_blank_rows(self):
+        # Reported by a player on 2026-12-12 with a screenshot: 5 cars in a box for 8, its upper part empty. Your own
+        # row stays where it is, so the rows of no car are still there; nothing is drawn behind them.
+        from turbohud.core.hud import Row, blank_top, font_scale, text_box
+
+        cars = [Row(f'{n}. Driver {n}', 'small', middle='+0.100', flag='DE') for n in range(1, 6)]
+        blank = [Row('', 'small')] * 3
+        top = blank_top([*blank, *cars], font_scale(16))
+        self.assertGreater(top, 40)
+        self.assertEqual((blank_top(cars, 1.0), blank_top(blank, 1.0)), (0, 0))
+        for style in ('classic', 'broadcast', 'broadcast2', 'cockpit', 'minimal'):
+            with self.subTest(style=style):
+                window = self.window('players', own=style)
+                window.setGeometry(*text_box(window.laid, (0, 0, 0, 0), 16, window.measure, window.ink))
+                window.set_locked(True)
+                window.backdrop = True
+                window.show_content([*blank, *cars])
+                image = self.image(window)
+                shown = [
+                    y
+                    for y in range(image.height())
+                    if any(image.pixelColor(x, y).alpha() for x in range(0, image.width(), 3))
+                ]
+                self.assertGreaterEqual(shown[0], top - 1)  # see-through over the first car
+                self.assertLess(shown[0], top + 12)
+                self.assertGreater(shown[-1], image.height() - 12)  # and down to the box's foot, as before
+                # With every car there the whole box, as before.
+                window.show_content([*cars, *cars[:3]])
+                full = self.image(window)
+                self.assertTrue(any(full.pixelColor(x, 8).alpha() for x in range(full.width())))
+        window = self.window('players', own='classic')
+        window.rows = [*blank, *cars]
+        self.assertEqual(
+            window.tint_box((10, 20, 300, 200)), (10, 20 + top, 300, 200 - top)
+        )  # a group's tint
+
     def test_a_widened_banner_fades_where_it_stands(self):
         # Reported by the user on 2026-12-15 with a video: a fastest lap banner widened by hand jumped to the right
         # while it faded in and out, its end cut off.

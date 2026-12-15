@@ -100,6 +100,8 @@ from turbohud.core.hud import (
     Sizes,
     bar_box,
     base_size,
+    blank_rows,
+    blank_top,
     centred_text,
     clock_hands,
     compass_layout,
@@ -1274,6 +1276,14 @@ class SectionWindow(QWidget):
             return False  # a HUD style's panel is its own, never under a group's tint
         return self.wanted and not self.veiled and self.locked and self.backdrop and bool(self.rows)
 
+    def tint_box(self, box):
+        """The part of its `box` (x, y, width, height) its tint is behind, for its group's one tint: without the
+        blank rows at its top (hud.blank_top)."""
+        x, y, width, height = box
+        scale = font_scale(self.font) if self.font is not None else self.theme.scale
+        top = min(blank_top(self.rows or (), scale, self.section.spacing), max(0, height - 1))
+        return x, y + top, width, height - top
+
     def draw(self, painter, own_tint=True, faded=True):
         """Draw the section into `painter`, its top-left corner at (0, 0) and as large as
         this window: on the window itself, or on a HudCanvas that holds every section.
@@ -1508,6 +1518,9 @@ class SectionWindow(QWidget):
             panel_height = tint_height(
                 section, rows, self._piece_height(), scale, text_ink, follow=section.snug
             )
+            blank = blank_top(
+                rows, scale, section.spacing
+            )  # Nearby cars' rows of no car: no panel behind them
             strips = section.layout == BROADCAST2_LIST  # each row on a slanted strip of its own, no panel
             telemetry = section.layout in TELEMETRY_LAYOUTS  # each item on a slanted strip, its name on a tab
             with self._whole_box(painter):
@@ -1516,7 +1529,7 @@ class SectionWindow(QWidget):
                 elif telemetry:
                     self._paint_telemetry(painter, rows, scale, down, panel_width, panel_height)
                 else:
-                    self._paint_panel(painter, panel_height, panel_width)
+                    self._paint_panel(painter, panel_height, panel_width, blank)
                 if style.header and has_heading(rows):
                     self._paint_header(painter, rows, scale, down, panel_width)
                 if (
@@ -1536,7 +1549,9 @@ class SectionWindow(QWidget):
         elif self.locked and self.backdrop and rows and own_tint:
             # Vehicle status: to just below its last row where the event has fewer (Section.tint_to_rows).
             self._paint_backdrop(
-                painter, height=tint_height(section, rows, self._piece_height(), scale, text_ink)
+                painter,
+                height=tint_height(section, rows, self._piece_height(), scale, text_ink),
+                top=blank_top(rows, scale, section.spacing),
             )
         if section.layout in (
             MINIMAL_SPEED,
@@ -1665,20 +1680,22 @@ class SectionWindow(QWidget):
         painter.drawImage(QRectF(0, 0, self.width(), self.height()), whole)
         painter.restore()
 
-    def _paint_backdrop(self, painter, color=None, height=None):
+    def _paint_backdrop(self, painter, color=None, height=None, top=0):
         """The light tint behind a section's text, filling the section's whole box: one that
         followed the text left part of a box bare, such as the player list's below its last
         driver (reported by the user on 2026-11-14). `color` ('#rrggbb'): a solid box of that
         colour instead (Section.background): a box that followed the text changed its size
         with each incident (the yellow flag, reported by the user on 2026-11-11). Either way
         its size is the one given it in move mode, and the text keeps its size in it. height: only that
-        much of it from the top (hud.tint_height: Vehicle status with fewer rows than it has room for)."""
+        much of it from the top (hud.tint_height: Vehicle status with fewer rows than it has room for); top: not
+        that much at its top (hud.blank_top)."""
         with self._whole_box(painter):
             painter.setPen(Qt.NoPen)
             painter.setBrush(QColor(color) if color else QColor(*tinted(BACKDROP, self.tint_level)))
             box = QRectF(self.rect())
             if height is not None:
                 box.setHeight(min(height, box.height()))
+            box.setTop(min(top, box.bottom()))
             if color and self.style.cut:
                 # Broadcast Pro's yellow flag (and any solid box): a plain rectangle, not slanted (the user,
                 # 2026-12-10), a dark rail of its panel's colour at its left.
@@ -1800,14 +1817,16 @@ class SectionWindow(QWidget):
         self._reserve_kept = (samples, scale, section.spacing, lines)
         return lines
 
-    def _paint_panel(self, painter, height=None, width=None):
+    def _paint_panel(self, painter, height=None, width=None, top=0):
         """A HUD style's panel behind the whole section (turbohud.core.styles): its colour, corners
         and edge. height: only that much of it from the top, as the tint (hud.tint_height); width: only
-        that much from the left (a snug list's columns, hud.drawn_width)."""
+        that much from the left (a snug list's columns, hud.drawn_width); top: not that much at its top
+        (hud.blank_top)."""
         style = self.style
         box = QRectF(0, 0, width or self.width(), self.height()).adjusted(0.5, 0.5, -0.5, -0.5)
         if height is not None:
             box.setHeight(min(height, box.height()))
+        box.setHeight(max(1.0, box.height() - top))
         radius = min(style.radius, box.height() / 2)
         # Device pixels per logical one as drawn: the screen's scaling (also where the window is drawn into
         # another device, as render() does), so the kept image is as sharp as the panel drawn directly.
@@ -1825,7 +1844,7 @@ class SectionWindow(QWidget):
             )
         else:
             image = panel_image(box.width() + 1, box.height() + 1, radius, style.panel, style.edge, ratio)
-        painter.drawImage(QPointF(0, 0), image)
+        painter.drawImage(QPointF(0, top), image)
 
     def _paint_header(self, painter, rows, scale, down, width=None):
         """The Broadcast style's accent strip behind a section's heading: its first row where that is a
@@ -2077,6 +2096,7 @@ class SectionWindow(QWidget):
             *QColor(self.theme.accent_color).getRgb()[:3],
             OWN_ROW2_ALPHA if self.style.name == BROADCAST2 else OWN_ROW[3],
         )
+        blank = blank_rows(rows)  # no lines over rows of no car
         painter.save()
         painter.setPen(Qt.NoPen)
         for index, (row, (top, bottom)) in enumerate(zip(rows, bands)):
@@ -2085,7 +2105,7 @@ class SectionWindow(QWidget):
                 painter.fillRect(QRectF(0, top, width, bottom - top), QColor(*own_row))
             if row.class_color:
                 painter.fillRect(QRectF(0, top, strip, bottom - top), QColor(shaded(row.class_color)))
-            if index:
+            if index > blank:
                 painter.fillRect(QRectF(0, top, width, 1), QColor(*ROW_LINE))
         painter.restore()
 
@@ -2114,13 +2134,14 @@ class SectionWindow(QWidget):
         middles = [line.baseline + down - cap_height(line.size) / 2 for line in lines]
         # Half a strip's height: the narrowest row's band (row_bands; the first and the last rows' reach further,
         # and a row under a class line), so each strip stays inside its own band, the last one inside the box.
+        blank = blank_rows(rows)  # no strips for rows of no car
         halves = [(bottom - top) / 2 for top, bottom in bands[heading:]]
         half = min([*halves, *(line.size * 0.95 for line in lines[heading:])]) - gap / 2 if halves else 0.0
         painter.save()
         painter.setRenderHint(QPainter.Antialiasing)
         painter.setPen(Qt.NoPen)
         for index, (row, line, (top, bottom)) in enumerate(zip(rows, lines, bands)):
-            if index < heading:
+            if index < max(heading, blank):
                 continue
             middle = middles[index]
             box = QRectF(
@@ -3368,7 +3389,11 @@ class HudCanvas(QWidget):
         option off."""
         if not self.group_tint:
             return {}
-        members = [(w.group, (w.x(), w.y(), w.width(), w.height())) for w in self.windows if w.tints_itself()]
+        members = [
+            (w.group, w.tint_box((w.x(), w.y(), w.width(), w.height())))
+            for w in self.windows
+            if w.tints_itself()
+        ]
         return {group: QRect(*box) for group, box in group_tint_boxes(members).items()}
 
     def set_group_tint(self, on):
@@ -3533,7 +3558,7 @@ class GroupTints:
         """Bring the tints in line with the sections: where they are, which have their tint on and
         text to show, and whether locked. Cheap when nothing changed (each frame while locked)."""
         tinted = [w for w in self.windows if w.tints_itself()] if self.on else []
-        boxes = group_tint_boxes([(w.group, tuple(w.placement())) for w in tinted])
+        boxes = group_tint_boxes([(w.group, w.tint_box(w.placement())) for w in tinted])
         for window in self.windows:
             under = window in tinted and window.group in boxes
             if under != window.under_group_tint:
