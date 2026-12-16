@@ -213,9 +213,10 @@ kind first, as for item 16 (Soccer is done).
 Turbo: a new HUD style for every section (dark cut panels, red rails, yellow to red segments, wide slanted numbers), its
 tint from clear to solid as the other styles'. All the concepts are kept, as choices (the pictures are on the owner's Mac, in
 `samples/turbo-style/`). One branch each, in this order:
-1. **The car's shape**: built (`feature/pit-stop-car`). Still to see in TSU: the right body for cars other than a
-   Hypercar, and online. The livery later (the user).
-2. **Turbo** for all the sections there are, with its colours.
+1. **The car's shape**: built (`feature/pit-stop-car`), seen right in four races by the user (2026-12-16). The livery
+   later (the user).
+2. **Turbo** for all the sections there are: built (`feature/turbo-style`), to see in TSU. Speed and the Pit stop have its
+   card, font and colours; their own layouts are steps 3 and 4.
 3. **Speedometers**: the dash, segments, needle, double ring and rising bars, their colours the player's to choose.
 4. **The Pit stop section** in three layouts (large, strip, Cockpit's): the car, a countdown for fuel, tires and repairs,
    the pit time from entry to exit and under it the time stopped.

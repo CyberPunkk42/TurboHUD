@@ -6,6 +6,17 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-16: The Turbo HUD style (`feature/turbo-style`, backlog 21, its second step, from the concepts the user chose):
+  a sixth style for every section: dark cards with cut corners and a red line round their foot, wide slanted numbers
+  (Saira Expanded, a new shipped font, OFL), bars of square cells, headings over a stepped line, one family of
+  banners with a word on a slanted block, Vehicle status round the car from above, a round radar face, a white track.
+  Its colours follow Style colours and the palettes, its panels the tint strength. The cards' places are in
+  `turbohud/core/turbo.py`, their drawing in `turbohud/hud/turbo.py`; the other styles are drawn as before. Race progress
+  shows the place (`race.py`, a row of its own). Speed and the Pit stop have Turbo's card, font and colours; their own
+  layouts are the next steps. The car in the Pit stop section was seen right in four races by the user. Checked: tests;
+  every section drawn on the Windows PC and looked at beside the concepts, also widened by hand, at tint 0 and 100, with
+  driver codes, in move mode and the rarer cases (winner, live battle, yellow with blue flag, finished, spectating); drawn
+  as fast as the other styles. Not yet: in TSU, on the Mac and Linux.
 - 2026-12-16: The player's car from above in the Pit stop section (`feature/pit-stop-car`, backlog 21, its first step): at
   the left of the rows, the shape of the body the car has in TSU, in plain silver. As with the flags, TSU's art is not
   shipped: at the first start after an update of the game TurboHUD draws the 18 bodies from the player's own game files, in

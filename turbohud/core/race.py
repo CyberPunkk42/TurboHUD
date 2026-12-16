@@ -3540,6 +3540,10 @@ def race_sections(
     fastest = fastest_lap_row(state)
     if fastest is not None:
         sections['fastestlap'] = [fastest]
+    if 'carstatus' in sections and state.car.body is not None:  # for the Turbo style's car between its rows
+        sections['carstatus'] = [
+            dataclasses.replace(row, body=state.car.body) for row in sections['carstatus']
+        ]
     sections['eventkind'] = [Row(event_kind(state), 'small')]
     if state.before_lights_out:  # no GREEN FLAG on the Cockpit Standings' head bar until the lights go out
         sections['onthegrid'] = [Row('GRID', 'small')]
@@ -3556,6 +3560,9 @@ def race_sections(
             if standings is not None
             else ranked(state.players, state.hotlapping, state.gates)
         )
+        place = next((index for index, player in enumerate(order, 1) if player.local), None)
+        if place is not None:  # for the Turbo style's Race progress
+            sections['place'] = [Row(f'Place {place}/{len(order)}', 'small', 'accent')]
         sections['players'] = players_rows(
             state.players,
             order,

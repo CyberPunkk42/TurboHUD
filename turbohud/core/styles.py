@@ -14,6 +14,9 @@ how its bars, delta bar and banner look.
   package): near-black panels with small cut corners and a thin red rail at their left, red title blocks with
   slanted ends, Barlow Condensed; the banners as slanted slabs, the lower bar in separate modules. Its own
   layouts (BROADCAST2_*), so Broadcast is drawn as before.
+- Turbo (asked for by the user on 2026-12-16, from concepts they chose): dark panels with cut corners and a red line
+  round their foot, headings over a stepped red line, wide heavy slanted letters (Saira Expanded), bars of square
+  cells, the player's own row solid yellow, banners with a block of colour. Its cards are placed by core.turbo.
 
 Settings.hud_style is the global style; a section's own (SectionPlace.style) wins over it. The
 fonts ship in assets/fonts. Drawing is in turbohud.overlay (painter.styled); this module holds no Qt.
@@ -50,10 +53,18 @@ from turbohud.core.hud import (
     RULE_MIDDLE,
     SPEED_ROW_LAYOUT,
     TILES_LAYOUTS,
+    TURBO_BANNER,
+    TURBO_CAR,
+    TURBO_CARD,
+    TURBO_CARDS,
+    TURBO_CLOCK,
+    TURBO_LAPS,
+    TURBO_TILES,
     Row,
     blend,
     rule_height,
 )
+from turbohud.core.turbo import LABEL_COLOUR
 
 # The Broadcast bar's VS BEST block: green while gaining, red while losing, the delta bar's colours (painter.AHEAD_COLOR
 # and BEHIND_COLOR), fading over as its trend turns (race.DeltaBar).
@@ -61,6 +72,7 @@ BAR_DELTA_GREEN, BAR_DELTA_RED = '#5ee07a', '#ff6b6b'
 
 CLASSIC = 'classic'
 BROADCAST2 = 'broadcast2'
+TURBO = 'turbo'
 # Broadcast Pro's second panel colour (#181D27, charcoal: the lower bar's modules) and its quiet text (#AEB8C6).
 CHARCOAL = (24, 29, 39, 235)
 QUIET_TEXT = '#aeb8c6'
@@ -81,11 +93,12 @@ class Style:
     # How text stands out: 'outline' (TurboHUD's dark edge), 'plain' (on its panel, no edge needed) or
     # 'shadow' (a faint dark edge, softer than the outline).
     text: str = 'outline'
-    bars: str = 'classic'  # level, pedal and sector bars: 'classic', 'segments', 'pill' or 'line'
+    bars: str = 'classic'  # level, pedal and sector bars: 'classic', 'segments', 'pill', 'line' or 'cells'
     header: bool = False  # an accent strip behind a section's heading row (its first, a title)
     accent: str = ''  # '#rrggbb': the strip's and the banners' colour; '' none
     # Broadcast Pro's angular look: each panel's top right and bottom left corners cut off this far (pixels;
-    # 0 the rounded corners of `radius`), and a rail of the accent this wide down its left edge (0 none).
+    # 0 the rounded corners of `radius`), and a rail of the accent this wide down its left edge (0 none). Turbo's: the
+    # top left and both bottom corners cut, the rail round the panel's foot.
     cut: float = 0.0
     rail: float = 0.0
     italic: bool = False  # its text slanted (Broadcast Pro's bold italic, as the concept)
@@ -136,6 +149,19 @@ STYLES = {
         italic=True,
         rail=3.0,
     ),
+    TURBO: Style(
+        TURBO,
+        'Turbo',
+        family='Saira',  # the shipped cut is its expanded extra bold italic
+        panel=(16, 18, 28, 230),
+        radius=0.0,
+        text='plain',
+        bars='cells',
+        accent='#ff1f2d',
+        cut=10.0,
+        rail=2.0,
+        italic=True,
+    ),
 }
 STYLE_NAMES = tuple(STYLES)
 STYLE_TIPS = {  # what each looks like, for the lists' tooltips
@@ -144,6 +170,7 @@ STYLE_TIPS = {  # what each looks like, for the lists' tooltips
     'cockpit': "Like a car's dashboard: rounded dark cards, pill-shaped bars",
     'minimal': 'No boxes: clean letters with a soft shadow, thin line bars',
     BROADCAST2: 'A motorsport TV package: angular dark panels, red title blocks, slanted banners',
+    TURBO: 'An arcade racing dash: cut dark panels edged in red, wide slanted numbers, bars of square cells',
 }
 SHADOW_OUTLINE = '#00000078'  # the Minimal style's text edge: TurboHUD's outline, faint
 
@@ -176,6 +203,7 @@ COLOURED_STYLES = (
     'cockpit',
     'minimal',
     BROADCAST2,
+    TURBO,
 )  # Classic's colours: Text, Highlight, Outline
 
 
@@ -510,7 +538,7 @@ BROADCAST2_CLOCK = 'broadcast2-clock'
 CLOCK_LABEL = 'LOCAL'
 # The styles whose Battle banner is live (asked for by the user on 2026-12-10): it stays while the two fight, with
 # the gap between them in a box, then says who passed (core.battle.Battles.live, window._paint_battle_names).
-LIVE_BATTLE_STYLES = ('broadcast', BROADCAST2)
+LIVE_BATTLE_STYLES = ('broadcast', BROADCAST2, TURBO)
 TELEMETRY_LAYOUTS = (
     BROADCAST2_STATUS,
     BROADCAST2_GAUGE,
@@ -527,7 +555,13 @@ BROADCAST2_BAR = BAR2_LAYOUT  # the lower bar: lap, delta, gear and speed, pedal
 BROADCAST_LIST = 'broadcast-list'
 COCKPIT_LIST = 'cockpit-list'
 MINIMAL_LIST = 'minimal-list'
-LIST_LAYOUTS = (BROADCAST_LIST, COCKPIT_LIST, MINIMAL_LIST, BROADCAST2_LIST)
+# Turbo's lists: the Standings under the kind of event and the lap; Nearby cars and Session points under their names.
+TURBO_LIST = 'turbo-list'
+TURBO_NEARBY = 'turbo-nearby'
+TURBO_POINTS = 'turbo-points'
+TURBO_LISTS = (TURBO_LIST, TURBO_NEARBY, TURBO_POINTS)
+TURBO_PIT = 'turbo-pit'  # the Pit stop section: its first row the heading
+LIST_LAYOUTS = (BROADCAST_LIST, COCKPIT_LIST, MINIMAL_LIST, BROADCAST2_LIST, TURBO_LIST)
 # Nearby in Cockpit (the user, 2026-12-09: the other sections in the look of those made from their ideas): the
 # positions on the Standings' badges, white and the player's yellow; no head bar, no lap on top.
 COCKPIT_NEARBY = 'cockpit-nearby'
@@ -539,6 +573,7 @@ BADGE_LAYOUTS = (
     COCKPIT_LIST,
     MINIMAL_LIST,
     COCKPIT_NEARBY,
+    *TURBO_LISTS,
 )  # positions drawn apart from the text (Row.badge)
 BADGE_ROOM = '    '  # the position's room before a name: three digits wide, then a space
 # The lap header's room: its widest, the leader a lap ahead (race.lap_title_row). Without the leader's
@@ -594,6 +629,22 @@ LAYOUTS = {
     (BROADCAST2, 'tires'): BROADCAST2_GAUGE,
     (BROADCAST2, 'draft'): BROADCAST2_GAUGE,
     (BROADCAST2, 'localtime'): BROADCAST2_CLOCK,
+    **{
+        (TURBO, name): TURBO_CARD
+        for name in ('current', 'delta', 'fuel', 'fuelfinish', 'tires', 'health', 'draft')
+    },
+    **{
+        (TURBO, name): TURBO_BANNER
+        for name in ('yellowflag', 'shortcut', 'leader', 'fastest', 'battle', 'watched')
+    },
+    (TURBO, 'lap'): TURBO_TILES,
+    (TURBO, 'localtime'): TURBO_CLOCK,
+    (TURBO, 'times'): TURBO_LAPS,
+    (TURBO, 'carstatus'): TURBO_CAR,
+    (TURBO, 'laptimes'): TURBO_LIST,
+    (TURBO, 'players'): TURBO_NEARBY,
+    (TURBO, 'points'): TURBO_POINTS,
+    (TURBO, 'pitstop'): TURBO_PIT,
 }
 
 
@@ -644,6 +695,8 @@ def laid_out_rows(rows, layout):
         return [tab_row(rows[0]), *rows[1:]] if rows else []
     if layout == BROADCAST2_CLOCK:
         return [clock_row(row) for row in rows]
+    if layout in TURBO_LAID:
+        return TURBO_LAID[layout](list(rows)) if rows else []
     if layout in LIST_LAYOUTS:
         return [_list_row(row, index, layout) for index, row in enumerate(rows)]
     if layout == COCKPIT_YELLOW:
@@ -660,6 +713,224 @@ def laid_out_rows(rows, layout):
     if layout in TILES_LAYOUTS:
         return tile_rows(rows, TILE_NAMES.get(layout, ''))
     return list(rows)
+
+
+# The Turbo style's rows (asked for by the user on 2026-12-16).
+TURBO_INK = '#10131c'  # dark text on a bright block or row
+TURBO_YELLOW, TURBO_ORANGE, TURBO_PURPLE, TURBO_BLUE = '#ffd000', '#ff8c1f', '#8a2be2', '#1f6fff'
+TURBO_LABELS = {'Finish': 'TO FINISH'}  # a value's name where it is not its row's first word in capitals
+
+
+def _turbo_value(row):
+    """A value's row as a card shows it (core.turbo): its name as the text, the value at the right, what follows it as
+    the tail. 'Fuel 62.0%' + '  ~9.9 laps' -> 'FUEL', '62.0%', '~9.9 laps'. A row made ready (turbo_contents) or of a
+    number alone stays as it is."""
+    if row.right:
+        return row
+    if (
+        not row.text or row.text[0] in '+-\u2212' or _is_value(row.text.split()[0])
+    ):  # a number alone: the delta, a lap
+        return replace(row, text='', right=row.text.strip(), right_color=row.color, tail=row.tail.strip())
+    laid = _gauge_row(replace(row, level=()))  # the number alone, its unit in the note
+    value, _space, unit = laid.right.partition(' ')
+    note = laid.tail if not unit else f'{unit} {laid.tail}'.strip()
+    colour = laid.tail_color if row.tail else 'text'  # the laps quiet, also under a coloured value
+    name = TURBO_LABELS.get(laid.text, laid.text.upper())
+    return replace(laid, text=name, right=value, tail=note, tail_color=colour, level=row.level)
+
+
+def _turbo_card(rows):
+    return [_turbo_value(rows[0]), *(replace(row, tail='') for row in rows[1:])]
+
+
+def _turbo_car(rows):
+    return [_turbo_value(row) for row in rows]
+
+
+def _turbo_tiles(rows):
+    """Race progress: the lap, the place (turbo_contents) and the time left as tiles, the leader's lap or Final lap in
+    the line under them."""
+    lap = rows[0]
+    tiles = [
+        replace(tile, text='TIME LEFT') if tile.text == 'LEFT' else tile
+        for tile in tile_rows([replace(lap, tail='')])
+    ]
+    tiles[1:1] = tile_rows(rows[1:])
+    note = lap.tail.strip(' \u00b7')
+    return [*tiles, Row('', 'small', tail=note, tail_color=lap.tail_color)] if note else tiles
+
+
+TURBO_LAPS_SAMPLE = (
+    Row('NOW', 'medium', right='0:00.000'),
+    Row('BEST', 'medium', right='0:00.000'),
+    Row('LAST', 'medium', right='0:00.000'),
+)
+
+
+def _turbo_laps(rows):
+    return rows if rows[0].right else list(TURBO_LAPS_SAMPLE)  # rows come made ready (turbo_contents)
+
+
+def _turbo_banner(rows):
+    """A banner, the yellow flag or a penalty as one row: the word in its block (Row.band_label on Row.band, '' the
+    accent, in Row.band_ink), the news large as the text and a small line as the tail; a yellow flag's other reports
+    as rows after it."""
+    first = rows[0]
+    if first.text.startswith(('SHORTCUT', 'JUMP START')):
+        level = (first.level[0], TURBO_ORANGE) if first.level else ()
+        return [_news('PENALTY', first.text.replace('  ', ' '), '', TURBO_ORANGE, TURBO_INK, level=level)]
+    title, dash, name = first.text.partition('  -  ')
+    if len(rows) > 1 and (title == 'YELLOW' or title.endswith('AHEAD')):  # race.yellow_rows
+        return _turbo_yellow(title, name, rows[1:])
+    if dash and first.tail:  # the fastest lap: its time large
+        time = replace(first, text=first.tail.strip(), color='text')
+        return [_news('FASTEST', time.text, name, TURBO_PURPLE)]
+    if dash:
+        word, small = TURBO_LEADER.get(title, (title.upper(), ''))
+        return [_news(word, name, small, '')]
+    if len(rows) == 1:
+        return [_news(title.upper(), '', '', '')]
+    last = rows[-1].text
+    place, gap, driver = last.partition('  ')
+    if place[:1] == 'P' and place[1:].isdigit() and gap and '  ' not in driver:  # the watched driver
+        return [_news(place, driver, title, TURBO_YELLOW, TURBO_INK)]
+    middle = ' \u00b7 '.join(row.text for row in rows[1:-1])
+    small = f'{title} \u00b7 {middle}' if middle else title
+    word = title.split()[0].upper()
+    if word == 'WATCHING':  # no place: an arena event
+        return [_news(word, last, '', TURBO_YELLOW, TURBO_INK)]
+    return [_news(word, last, small, TURBO_PURPLE if word == 'OVERTAKE' else '')]
+
+
+# The leader banner's words (core.leader's titles): (in the block, the small line).
+TURBO_LEADER = {
+    'New Race Leader': ('LEADER', 'New race leader'),
+    'Final Lap': ('FINAL LAP', 'Race leader'),
+    'Race Winner': ('WINNER', 'Race winner'),
+}
+
+
+def _news(word, text, small, colour, ink='#ffffff', level=()):
+    return Row(text, 'title', tail=small, level=level, band=colour, band_label=word, band_ink=ink)
+
+
+def turbo_blue_row(texts):
+    """The blue flag as a banner's row: the car coming (race.blue_flag_rows' place and name) beside BLUE."""
+    return _news('BLUE', ' '.join(texts), 'lapping you', TURBO_BLUE)
+
+
+def _turbo_yellow(title, place, reports):
+    """The yellow flag: its first report large ('S3  name  stopped' -> 'name stopped' over Sector 3), the others small
+    under it; a hazard's own words (CAR STOPPED AHEAD) in the small line."""
+    found = YELLOW_PLACE.match(reports[0].text)
+    where = place or (f'Sector {found[1]}' if found else '')
+    news = reports[0].text[found.end() :] if found else reports[0].text
+    small = (
+        where
+        if title == 'YELLOW'
+        else f'{title.capitalize()} \u00b7 {where}'
+        if where
+        else title.capitalize()
+    )
+    head = _news('YELLOW', news.replace('  ', ' '), small, TURBO_YELLOW, TURBO_INK)
+    return [head, *(replace(row, text=row.text.replace('  ', ' '), color='text') for row in reports[1:])]
+
+
+def turbo_heading(text, right='', tail='', tail_color='text'):
+    """A list's heading in the Turbo style, over its stepped line (Row.heading)."""
+    return Row(text, 'title', right=right, tail=tail, tail_color=tail_color, across=True, heading=True)
+
+
+def _turbo_list(rows):
+    """A list's rows: its heading as it comes, the column names quiet, each position apart from the name (Row.badge),
+    the player's own row all in dark ink for its yellow band."""
+    laid = []
+    for row in rows:
+        if row.heading or not (row.text or row.middle):
+            laid.append(row)
+            continue
+        if not position_part(row.text):  # the column names
+            quiet = {name: LABEL_COLOUR for name in ('color', 'middle_color', 'right_color', 'lead_color')}
+            laid.append(replace(row, **quiet))
+            continue
+        row = _list_row(replace(row, own=row.own or row.color == 'accent'), 1, TURBO_LIST)
+        if row.own:
+            names = ('color', 'tail_color', 'right_color', 'middle_color', 'lead_color', 'tag_color')
+            row = replace(row, **dict.fromkeys(names, TURBO_INK))
+        row = replace(row, text=row.text.replace(BADGE_ROOM, BADGE_ROOM + ' ', 1))  # clear of its position
+        laid.append(row)
+    return laid
+
+
+def _turbo_pit(rows):
+    return [replace(rows[0], text=rows[0].text.replace('Pit stop', 'PIT STOP'), heading=True), *rows[1:]]
+
+
+TURBO_LAID = {
+    TURBO_CARD: _turbo_card,
+    TURBO_TILES: _turbo_tiles,
+    TURBO_CLOCK: list,
+    TURBO_LAPS: _turbo_laps,
+    TURBO_CAR: _turbo_car,
+    TURBO_BANNER: _turbo_banner,
+    TURBO_PIT: _turbo_pit,
+    **dict.fromkeys(TURBO_LISTS, _turbo_list),
+}
+TURBO_NAMES = {TURBO_NEARBY: 'NEARBY', TURBO_POINTS: 'SESSION POINTS'}
+
+
+def turbo_contents(contents, name, layout):
+    """Section `name`'s rows for its Turbo `layout` from the app's `contents` {section name: rows}, with what its card
+    shows beside them: a list its heading (the Standings the kind of event, the lap and the time left), Race progress
+    the place, the Current lap its number, My laps the running lap. None where the section shows nothing."""
+    rows = list(contents.get(name, []))
+    lap = contents.get('lap', [])
+    if layout == TURBO_LAPS:
+        return _turbo_lap_times(contents)
+    if not rows:
+        return rows
+    if layout == TURBO_LIST:
+        kind = contents.get('eventkind', [])
+        title = kind[0].text if kind else 'RACE'
+        if not lap:
+            return [turbo_heading(title), *rows]
+        where = _list_row(lap[0], 0, TURBO_LIST)
+        right = '  '.join(part for part in (where.text, where.right) if part)
+        return [turbo_heading(title, right, lap[0].tail, lap[0].tail_color), *rows]
+    if layout in TURBO_NAMES:
+        # Under the rows Nearby cars keeps empty for cars not there, so the player's own row stays in its place.
+        blank = next((i for i, row in enumerate(rows) if row.text.strip() or row.middle or row.flag), 0)
+        return [*rows[:blank], turbo_heading(TURBO_NAMES[layout]), *rows[blank:]]
+    if layout == TURBO_TILES and not rows[0].text.startswith(('Finished', 'Waiting')):
+        return [*rows, *contents.get('place', [])]
+    if name == 'current':
+        number = lap_number(lap)
+        note = f'lap {number}' if number else ''
+        return [Row('CURRENT LAP', 'medium', right=rows[0].text, right_color=rows[0].color, tail=note)]
+    if name == 'delta':
+        if not rows[0].tail:  # 'vs best  -': no best lap yet
+            return [Row('DELTA', 'medium', right='-', tail='vs best')]
+        return [replace(_turbo_value(rows[0]), text='DELTA')]
+    return rows
+
+
+def _turbo_lap_times(contents):
+    """My laps' card: the running lap (the Current lap's), the best and the last; [] without any lap, as in the other
+    styles."""
+    running = contents.get('current', [])
+    _lap, pairs = card_parts(contents.get('times', []))
+    if not running and not pairs:
+        return []
+    found = {label: (value.removeprefix('lap').strip(), colour) for label, value, colour in pairs}
+    if found.get('Best') == ('', 'text'):  # finished: the Current lap shows the best lap (race.race_sections)
+        found['Best'] = (running[0].text, running[0].color) if running else ('-', 'text')
+    elif running:
+        found['Now'] = (running[0].text, running[0].color)
+    shown = {name: found.get(name) or ('-', 'text') for name in ('Now', 'Best', 'Last')}
+    return [
+        Row(name.upper(), 'medium', right=value, right_color=colour)
+        for name, (value, colour) in shown.items()
+    ]
 
 
 def tile_rows(rows, name=''):
@@ -1035,6 +1306,8 @@ def laid_out(section, layout):
         return replace(section, samples=samples, level=False, layout=layout)
     if layout == COCKPIT_YELLOW:  # no yellow box behind it: the style's dark card
         return replace(section, samples=samples, layout=layout, background='')
+    if layout in (TURBO_CARD, TURBO_TILES, TURBO_LISTS[0], *TURBO_NAMES, TURBO_PIT, TURBO_BANNER):
+        return _turbo_section(section, samples, layout)
     if layout in LIST_LAYOUTS:
         head = (
             cockpit_head(LIST_LAP_SAMPLE, 'HOTLAP', True)  # only room: the head never widens the Standings
@@ -1053,6 +1326,35 @@ def laid_out(section, layout):
         samples = tuple((*sample, LAP_SAMPLE, DELTA_SAMPLE) for sample in samples)
         return replace(section, samples=samples, level=False, layout=layout)
     return replace(section, samples=samples, layout=layout)
+
+
+def _turbo_section(section, samples, layout):
+    """laid_out for the Turbo style where its rows come with more than the section's own (turbo_contents), or its box
+    differs: a heading's room over a list, its cards with the labels the app gives them, no solid box."""
+    if layout in TURBO_CARDS:
+        if section.name == 'lap':
+            samples = ((*_turbo_tiles([Row('Lap 13/13  -  21:00 left', 'title'), PLACE_SAMPLE]),),)
+        elif section.name in TURBO_CARD_SAMPLES:
+            samples = ((TURBO_CARD_SAMPLES[section.name],),)
+        return replace(section, samples=samples, layout=layout, background='', level=False)
+    if layout == TURBO_PIT:
+        return replace(section, samples=samples, layout=layout, room_above=TURBO_ROOM, room_below=TURBO_ROOM)
+    if layout == TURBO_LIST:
+        head = turbo_heading('HOTLAP', 'LAP 13/13  21:00 LEFT')
+    else:
+        head = turbo_heading(TURBO_NAMES[layout])
+    samples = tuple((head, *sample) for sample in samples)
+    return replace(section, samples=samples, layout=layout, room_above=TURBO_ROOM, room_below=TURBO_ROOM)
+
+
+TURBO_ROOM = (
+    8.0  # over a Turbo list's heading and under its last row (Section.room_above), clear of the cut corners
+)
+PLACE_SAMPLE = Row('Place 20/20', 'small', 'accent')
+TURBO_CARD_SAMPLES = {
+    'current': Row('CURRENT LAP', 'medium', right='0:00.000', tail='lap 13'),
+    'delta': Row('DELTA', 'medium', right='+00.00', tail='vs best'),
+}
 
 
 def _status_rows(row):

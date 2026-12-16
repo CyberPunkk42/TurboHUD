@@ -1,0 +1,291 @@
+"""Drawing the Turbo HUD style (asked for by the user on 2026-12-16, from concepts they chose): its panel with cut
+corners and the red line round its foot, its headings over a stepped line, its cards (placed by turbohud.core.turbo),
+the delta bar and the radar's round face. The text, the bars and the car are turbohud.hud.painter's.
+"""
+
+import math
+from functools import lru_cache
+
+from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen, QPolygonF
+
+from turbohud.core.hud import steady_text
+from turbohud.core.styles import readable_fill
+from turbohud.core.turbo import heading_line
+from turbohud.hud.painter import (
+    CELL_OFF,
+    CLEAR,
+    cap_height,
+    car_glow,
+    delta_bar_color,
+    draw_car,
+    draw_cells,
+    outlined_text,
+    pick_colour,
+    shaded,
+    slanted_path,
+    text_advance,
+)
+
+RAIL_SIDE = 0.34  # how far up its sides the red line goes, as a share of the panel's height
+CUT_SHARE = 0.2  # a corner's cut, at most this share of the panel's height
+SEPARATOR = (58, 66, 88, 150)  # the thin line between a list's rows
+DELTA_CELLS = 14  # the delta bar's cells, half on each side of its middle
+DELTA_TEXT = 0.42  # its number's room, as a share of its width
+RADAR_RING = (170, 178, 200, 150)  # the radar's inner ring
+
+
+def panel_cut(style, height, scale):
+    return min(style.cut * scale, height * CUT_SHARE)
+
+
+def panel_path(rect, cut):
+    """The panel's outline: its top left and both bottom corners cut off, the top right square."""
+    x, y, r, b = rect.left(), rect.top(), rect.right(), rect.bottom()
+    points = ((x + cut, y), (r, y), (r, b - cut), (r - cut, b), (x + cut, b), (x, b - cut), (x, y + cut))
+    path = QPainterPath()
+    path.addPolygon(QPolygonF([QPointF(*point) for point in points]))
+    path.closeSubpath()
+    return path
+
+
+def draw_panel(painter, rect, style, scale):
+    """The style's panel in `rect` with its red line (Style.rail)."""
+    ratio = abs(painter.deviceTransform().m11()) or 1.0
+    image = _panel_image(
+        rect.width(),
+        rect.height(),
+        panel_cut(style, rect.height(), scale),
+        style.panel,
+        shaded(style.accent),
+        max(1.5, style.rail * scale) if style.rail else 0.0,
+        ratio,
+    )
+    painter.drawImage(rect.topLeft(), image)
+
+
+@lru_cache(maxsize=32)
+def _panel_image(width, height, cut, colour, accent, rail, ratio):
+    """Made once a size and kept, as window.panel_image: a large panel drawn each frame costs time."""
+    made = QImage(
+        max(1, math.ceil(width * ratio)),
+        max(1, math.ceil(height * ratio)),
+        QImage.Format_ARGB32_Premultiplied,
+    )
+    made.setDevicePixelRatio(ratio)
+    made.fill(Qt.transparent)
+    painter = QPainter(made)
+    painter.setRenderHint(QPainter.Antialiasing)
+    path = panel_path(QRectF(0, 0, width, height), cut)
+    painter.fillPath(path, QColor(*colour))
+    if rail:
+        side = height - max(cut * 1.6, height * RAIL_SIDE)
+        line = (
+            (0, side),
+            (0, height - cut),
+            (cut, height),
+            (width - cut, height),
+            (width, height - cut),
+            (width, side),
+        )
+        pen = QPen(QColor(accent), 2 * rail)  # half of it outside the panel, clipped off
+        pen.setCapStyle(Qt.FlatCap)
+        pen.setJoinStyle(Qt.MiterJoin)
+        painter.setClipPath(path)
+        painter.setPen(pen)
+        painter.drawPolyline(QPolygonF([QPointF(*point) for point in line]))
+    painter.end()
+    return made
+
+
+def draw_heading_line(painter, left, end, right, baseline, size, colour):
+    """A heading's stepped line: under its words from `left` to `end`, a step up, then on to `right`."""
+    upper, lower = heading_line(baseline, size)
+    step = lower - upper
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    pen = QPen(QColor(shaded(colour)), max(1.5, size * 0.13))
+    pen.setJoinStyle(Qt.MiterJoin)
+    pen.setCapStyle(Qt.FlatCap)
+    painter.setPen(pen)
+    end = min(end, right - step)
+    points = ((left, lower), (end, lower), (end + step, upper), (right, upper))
+    painter.drawPolyline(QPolygonF([QPointF(*point) for point in points]))
+    painter.restore()
+
+
+def _text(painter, item, theme, opacity=1.0):
+    """A turbo.Text, smaller where it is wider than its room."""
+    if not item.text:
+        return
+    size, wide = item.size, text_advance(steady_text(item.text), item.size)
+    if item.room and wide > item.room:
+        size = max(5, math.floor(size * item.room / wide))
+        wide = text_advance(steady_text(item.text), size)
+    x = item.x - (wide if item.align == 'right' else wide / 2 if item.align == 'centre' else 0)
+    if item.align == 'right':
+        x = item.x - text_advance(item.text, size)
+    name, _at, share = item.color.partition('@')  # 'text@0.40': faded in that far (the leader's lap)
+    painter.save()
+    painter.setOpacity(painter.opacity() * opacity * (float(share) if share else 1.0))
+    outlined_text(painter, x, item.baseline, item.text, size, pick_colour(theme, name), CLEAR)
+    painter.restore()
+
+
+def draw_card(painter, card, theme, style, scale, sectors=(), gap_colour='', height=None, down=0.0):
+    """A turbo.Card: its panel, `height` tall (the box's, where room was added by hand: what is on it `down` in it), its
+    block, bars, car and texts. `sectors`: My laps' colours, None for one still to come. `gap_colour`: a live
+    battle's gap, between the two names, in this colour."""
+    rect = QRectF(0, 0, card.width, height or card.height)
+    draw_panel(painter, rect, style, scale)
+    if card.block is not None:
+        _block(painter, card.block, rect, style, scale)
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.translate(0, down)
+    if card.heading is not None:
+        _text(painter, card.heading, theme)
+        end = card.heading.x + text_advance(card.heading.text, card.heading.size)
+        right = card.width - card.heading.x
+        draw_heading_line(
+            painter, card.heading.x, end, right, card.heading.baseline, card.heading.size, style.accent
+        )
+    for bar in card.bars:
+        draw_cells(
+            painter, QRectF(bar.x, bar.y, bar.width, bar.height), bar.fill, pick_colour(theme, bar.color)
+        )
+    if card.car is not None:
+        _car(painter, card.car, theme, scale)
+    if card.sectors and sectors:
+        _sectors(painter, card, sectors, theme)
+    for index, text in enumerate(card.texts):
+        if gap_colour and not index and text.text.count('  ') >= 2:
+            _names(painter, text, theme, gap_colour)
+        else:
+            _text(painter, text, theme)
+    painter.restore()
+
+
+def _block(painter, block, rect, style, scale):
+    colour = shaded(block.color or readable_fill(style.accent))
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setClipPath(panel_path(rect, panel_cut(style, rect.height(), scale)))
+    painter.fillPath(slanted_path(0, 0, block.right, rect.height(), block.slant), QColor(colour))
+    painter.restore()
+
+
+def _names(painter, text, theme, gap_colour):
+    """A live battle's two drivers with the gap between them in its own colour."""
+    ahead, gap, behind = text.text.split('  ', 2)
+    whole = text_advance(steady_text(text.text), text.size)
+    size = text.size if not text.room or whole <= text.room else math.floor(text.size * text.room / whole)
+    x = text.x
+    for part, colour in ((ahead, text.color), (gap, gap_colour), (behind, text.color)):
+        outlined_text(painter, x, text.baseline, part, size, pick_colour(theme, colour), CLEAR)
+        x += text_advance(steady_text(part) + '  ', size)
+
+
+def _car(painter, place, theme, scale):
+    """The car from above, a light round it in its health's colour, and a bar beside each wheel for the tires."""
+    from turbohud.core.turbo import TIRE_BAR, TIRE_GAP
+
+    if place.body is None:
+        return
+    box = QRectF(*place.box)
+    if place.glow:
+        car_glow(painter, box, place.body, pick_colour(theme, place.glow))
+    draw_car(painter, box, place.body)
+    if place.tires is None:
+        return
+    fill, colour = place.tires
+    wide, tall = TIRE_BAR * scale, box.height() * 0.18
+    for x in (box.left() - TIRE_GAP * scale - wide, box.right() + TIRE_GAP * scale):
+        for y in (box.top() + box.height() * 0.12, box.top() + box.height() * 0.68):
+            painter.fillRect(QRectF(x, y, wide, tall), QColor(*CELL_OFF))
+            lit = tall * min(max(fill, 0.0), 1.0)
+            painter.fillRect(QRectF(x, y + tall - lit, wide, lit), pick_colour(theme, colour))
+
+
+def _sectors(painter, card, sectors, theme):
+    x, y, width, height = card.sectors
+    baseline, size = card.sector_text
+    each = width / len(sectors)
+    lean = height * 0.35
+    for index, colour in enumerate(sectors):
+        left = x + index * each
+        path = slanted_path(left, y, left + each - height * 0.15, y + height, lean, lean)
+        painter.fillPath(path, QColor(shaded(colour)) if colour else QColor(*CELL_OFF))
+        name = f'S{index + 1}'
+        middle = left + each / 2 - text_advance(name, size) / 2
+        outlined_text(painter, middle, baseline, name, size, pick_colour(theme, 'text'), CLEAR)
+
+
+def draw_delta(painter, width, height, fill, trend, text, theme, style, scale):
+    """The delta bar: the delta large at the left, slanted cells at the right lit from their middle, to the right and
+    green while gaining, to the left and red while losing."""
+    draw_panel(painter, QRectF(0, 0, width, height), style, scale)
+    colour = QColor(delta_bar_color(trend))
+    fill = min(max(fill, -1.0), 1.0)
+    pad = height * 0.3
+    size = max(8, round(height * 0.52))
+    room = width * DELTA_TEXT - pad
+    wide = text_advance(steady_text(text), size)
+    if wide > room:
+        size = max(6, math.floor(size * room / wide))
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    outlined_text(painter, pad, (height + cap_height(size)) / 2, text, size, colour, CLEAR)
+    left, right = width * DELTA_TEXT + pad * 0.5, width - pad
+    tall = height * 0.42
+    top = (height - tall) / 2
+    lean = tall * 0.2
+    each = (right - left - lean) / DELTA_CELLS
+    half = DELTA_CELLS // 2
+    for index in range(DELTA_CELLS):
+        x = left + index * each
+        cell = slanted_path(x, top, x + each * 0.82 + lean, top + tall, lean, lean)
+        painter.fillPath(cell, QColor(*CELL_OFF))
+        # How much of it is lit, from the middle outwards.
+        out = index - half if index >= half else half - 1 - index
+        lit = min(max(abs(fill) * half - out, 0.0), 1.0) if (index >= half) == (fill > 0) else 0.0
+        if lit:
+            part = each + lean
+            start = x if fill > 0 else x + part * (1 - lit)
+            painter.save()
+            painter.setClipRect(QRectF(start, top, part * lit, tall))
+            painter.fillPath(cell, colour)
+            painter.restore()
+    middle = left + half * each + lean / 2 - each * 0.09
+    painter.fillRect(QRectF(middle - 1, top - tall * 0.15, 2, tall * 1.3), QColor(255, 255, 255))
+    painter.restore()
+
+
+def draw_radar_face(painter, box, style, tint):
+    """The radar's round face: the panel's colour (with its Tint on), the red ring round it and a quiet one inside."""
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    line = max(1.5, box.width() * 0.012)
+    face = box.adjusted(line / 2, line / 2, -line / 2, -line / 2)
+    painter.setBrush(QColor(*style.panel) if tint else Qt.NoBrush)
+    painter.setPen(QPen(QColor(shaded(style.accent)), line))
+    painter.drawEllipse(face)
+    inner = box.width() * 0.2
+    painter.setBrush(Qt.NoBrush)
+    painter.setPen(QPen(QColor(*RADAR_RING), max(1.0, box.width() * 0.006)))
+    painter.drawEllipse(box.adjusted(inner, inner, -inner, -inner))
+    painter.restore()
+
+
+def draw_radar_side(painter, box, centre, side, colour):
+    """The sector of the face a car beside or close by is in (`side`: under 0 the left), in `colour`."""
+    colour = QColor(shaded(colour))
+    colour.setAlpha(150)
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setPen(Qt.NoPen)
+    painter.setBrush(colour)
+    radius = box.width() * 0.485
+    round_box = QRectF(centre.x() - radius, centre.y() - radius, 2 * radius, 2 * radius)
+    painter.drawPie(round_box, (140 if side < 0 else -40) * 16, 80 * 16)
+    painter.restore()
