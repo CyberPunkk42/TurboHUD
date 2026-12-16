@@ -140,6 +140,18 @@ class PitReaderTests(unittest.TestCase):
         missing = self.car()
         self.assertEqual((missing.refuel_rate, missing.repair_rate), (None, None))
 
+    def test_a_lap_in_the_pits_is_noted_and_the_names_reach_the_rings(self):
+        def state(**options):
+            return build(
+                [10_000], laps_completed=0, clock=20_000, limit=0, name='A', car=(1.0, 2.0), **options
+            ).read()
+
+        self.assertEqual(state(pit_area=True).pit_laps, {0})
+        self.assertEqual(state().pit_laps, frozenset())
+        two = {'compounds': 2, 'endurances': (600, 900, 1500)}
+        self.assertEqual(state(**two, compound_names=(0, 1, 2)).compounds, ('Soft', 'Medium'))
+        self.assertEqual(state(**two).compounds, 2)  # names not read: how many
+
     def test_the_compounds_names_and_the_one_on_the_car(self):
         car = self.car(compounds=3, endurances=(600, 900, 1500), compound_names=(0, 2, 7), tire_ticks=1)
         self.assertEqual(car.compound, 1)

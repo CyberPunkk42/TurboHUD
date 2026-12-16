@@ -27,7 +27,7 @@ off. On Linux and Windows each section keeps its own window for now.
 | Delta to best | ahead (green) or behind (red) your best lap, live between checkpoints |
 | Delta bar | the same as a bar, right when ahead, green while gaining and red while losing time |
 | My laps | your last and best lap times (purple the race's fastest, green your own best), with a bar per sector below |
-| Fuel | fuel left, laps it lasts at your recent use, fuel saved or burnt this lap; a level bar |
+| Fuel | fuel left, laps it lasts at your recent use (`race.per_lap`: the last 5 laps without the first, pit and slow ones, as for tires and `LapState.laps_to_go`; why: `experiments/README.md`), fuel saved or burnt this lap; a level bar |
 | Fuel to finish | laps of fuel to spare (green) or missing (red) for the finish |
 | Tire wear | tire life left and the laps it lasts; a level bar. During a tire change in the pits it fills over the event's change time (`TireWearSettings.tireChangeTicks`, read in `LapReader._read_compounds`; 12 s where not read) and shows the seconds left (`CarState.change_left`) |
 | Health | car health as the game counts it; yellow with less downforce, red when slowed; a level bar |
