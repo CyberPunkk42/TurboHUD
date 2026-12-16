@@ -983,3 +983,26 @@ at every lap of every car against what its next 4 to 10 normal laps used (scratc
   by the 3 laps before: typically 1.8 % off, 9 in 10 within 5.9 %, another compound no worse than the same one.
 - **Laps to go in timed races** (28 that ended by time, 3632 laps): right at 84 % of the laps, one too few at 5 % (with the
   last 3 laps as they came: 74 % and 18 %). Counting from the race's leader instead was right less often (70 %).
+
+## A car's body and livery (`tsu_livery_probe.py`, 2026-12-16, the Mac, an AI race of 20 cars)
+For the Pit stop section with the player's own car from above. From `global-metadata.dat` and TSU's saved files, read only:
+- **Body**: `TS.VehicleModel.m_vehicleModelType`, one of 18 (`VehicleModelType`: Sport1 to Hypercar). A downloaded car
+  has no shape of its own: its `.veh` names one of these bodies (LiveryStudio's finding).
+- **Livery**: `TS.EventPlayerInfo.m_vehicleSetup` (`TS.VehicleSetup`) `.m_paintJob` (`TS.PaintJob`): `color`,
+  `metallicness`, `smoothness`, `exportId` (the Steam ID: never shown or saved) and `commands`, each a `PaintCommand`
+  (`position`, `rotation`, `brush`), the same fields as a livery TSU exports to `SavedPaintJobs`.
+- **Read in the race**: all 20 cars gave a body and a livery (2 to 24 commands; the own one 13). The body number was 17,
+  Hypercar, for an LMP car: the number counts in the metadata's order, checked for this one only. The own 13 commands'
+  places are all in TSU's own `paintjobs.pjs` (the liveries in use), in none of the 642 exported files looked at.
+- **Colours and decals are scrambled per player in memory too**, as in the exports: LiveryStudio's `DecalCatalog` with the
+  player's own Steam ID gave the right violet, with another account's or none it gave other colours and decals.
+- **Drawn from above** with LiveryStudio's painter on its Hypercar mesh: about 20 s in plain Python at 400 x 880 (twice that
+  sampled each way), so too slow as it is. The paint alone comes out nearly black where the metallic paint (82 %) looks silver
+  in TSU: a drawing needs a sheen by `metallicness`.
+- LiveryStudio's decal pictures take 66 MB and its meshes 14 MB: too much to ship with TurboHUD as they are.
+- Not seen: online, other bodies, the other cars' decoding (whose ID scrambles them), and a side-by-side with TSU.
+- **Which number is which body**, by TSU's prefab names in the metadata's strings (not yet seen live, but for Hypercar):
+  Sport1 SportCar20, Sport3 RMCar34, Super1 to 5 RMCar20, 12, 16, 25 and 41, Muscle1 to 3 RMCar22, 36 and 02, Drifter
+  RMCar12DemoDrift, Hypercar ModernHypercar. Likely: HeavyFormula SportCar02, Formula RMCar38-F1, SmallFormula
+  FormulaRacingCar03c, Civilian1 CivilianVehicle05; left for Sport2 and Sedan1: RMCar19 and RMCarDemo. To read live:
+  `TS.Globals.vehicleModelFactory.m_models`, each a `VehicleModelInfo` with its `m_prefabName`.

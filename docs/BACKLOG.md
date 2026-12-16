@@ -209,6 +209,20 @@ kind first, as for item 16 (Soccer is done).
   **picked** follow the steering at once; the names' order (the log's `tires: named`); the countdowns against TSU's own
   gauges. Known from recordings: fuel and tires run together, and another compound picked during a change costs no time.
 
+## 21. The Turbo style, and the car in the Pit stop section (the user, 2026-12-16, from concepts they chose)
+Turbo: a new HUD style for every section (dark cut panels, red rails, yellow to red segments, wide slanted numbers), its
+tint from clear to solid as the other styles'. All the concepts are kept, as choices. One branch each, in this order:
+1. **The car's shape** for the Pit stop section: the body from above, by `m_vehicleModelType`, in one neutral colour; the
+   livery later (the user). TSU's 18 bodies as pictures of 440 pixels are about 1 MB together (from LiveryStudio's
+   meshes; on the owner's Mac in `samples/turbo-style/`, with the script and the concepts). To settle first: which
+   number is which body (17, Hypercar, seen; most others by TSU's prefab names, `experiments/README.md`), and online.
+2. **Turbo** for all the sections there are, with its colours.
+3. **Speedometers**: the dash, segments, needle, double ring and rising bars, their colours the player's to choose.
+4. **The Pit stop section** in three layouts (large, strip, Cockpit's): the car, a countdown for fuel, tires and repairs,
+   the pit time from entry to exit and under it the time stopped.
+5. New sections: a pedal graph, and a line with each car's place on the lap.
+- Later: the livery on the car. It can be read (`experiments/tsu_livery_probe.py`); to solve: 20 s a drawing, 66 MB of decals.
+
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.
 - **Championship standings typed in, over several weeks** (a player, 2026-12-11, beside item 16): a file of each

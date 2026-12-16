@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-16: A probe for the car and livery each driver uses (`feature/car-and-livery-probe`, for the user's idea of the
+  Pit stop section with their own car from above): `experiments/tsu_livery_probe.py` reads each car's body and livery,
+  numbers only, never the Steam ID. Nothing in the app changes. The user chose the car's shape first, its livery later
+  (backlog 21). Checked: tests; an AI race of 20 cars on the Mac, the own livery drawn from above and confirmed by the
+  user (`experiments/README.md`). Not yet: online, and which number is which body for all but one.
 - 2026-12-16: Truer laps of fuel and tires, and the compounds' own letters (`fix/compounds-and-wear`, asked for by the
   user: no false values). The use per lap was the last 3 laps in a row: the first lap, which burns about 13 % more, and
   most laps with a pit stop counted as normal ones, and after a stop it began again from nothing. Now the last 5 normal
