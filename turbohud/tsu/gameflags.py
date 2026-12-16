@@ -85,9 +85,9 @@ class _Bytes:
         return value
 
 
-def texture_objects(file):
-    """(the file's Unity version, [(start, size)] of every Texture2D in it): from a
-    serialized file of format 22 (Unity 2020.1 and later) without type trees."""
+def asset_table(file):
+    """(the file's Unity version, [(path id, class id, start, size)] of its objects, the rest of its
+    metadata): from a serialized file of format 22 (Unity 2020.1 and later) without type trees."""
     with open(file, 'rb') as handle:
         head = handle.read(48)
         if len(head) < 48:
@@ -114,13 +114,19 @@ def texture_objects(file):
     found = []
     for _ in range(meta.take('i')):
         meta.align()  # to 4 bytes in the whole file: the metadata starts at 48
-        meta.take('q')  # path id
+        path_id = meta.take('q')
         start = meta.take('q')
         size = meta.take('I')
         type_index = meta.take('i')
-        if 0 <= type_index < len(types) and types[type_index] == TEXTURE2D:
-            found.append((data_offset + start, size))
-    return unity, found
+        if 0 <= type_index < len(types):
+            found.append((path_id, types[type_index], data_offset + start, size))
+    return unity, found, meta
+
+
+def texture_objects(file):
+    """(the file's Unity version, [(start, size)] of every Texture2D in it)."""
+    unity, objects, _meta = asset_table(file)
+    return unity, [(start, size) for _path_id, class_id, start, size in objects if class_id == TEXTURE2D]
 
 
 def read_texture(data, folder, wanted=None):

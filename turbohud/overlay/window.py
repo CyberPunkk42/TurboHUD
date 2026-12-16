@@ -105,6 +105,8 @@ from turbohud.core.hud import (
     base_size,
     blank_rows,
     blank_top,
+    car_room,
+    car_size,
     centred_text,
     clock_hands,
     compass_layout,
@@ -241,6 +243,7 @@ from turbohud.hud.painter import (
     colours,
     draw_bar,
     draw_bars,
+    draw_car,
     draw_delta_bar,
     draw_gauge,
     draw_hud,
@@ -1319,15 +1322,41 @@ class SectionWindow(QWidget):
                 # right (reported by the user on 2026-12-10: in a Clock widened by hand LOCAL sat in the middle,
                 # half off its red tab, which stays at the left).
                 spare = 0
-            if spare > 0:
-                self._shift = spare / 2
-                self._content_width = super().width() - spare
+            spare = max(spare, 0)
+            # The car at the left (Section.car): the rows at their own width right of it, what fills the box as ever.
+            car = self._car_room()
+            if spare or car:
+                self._shift = spare / 2 + car
+                self._content_width = super().width() - spare - car
                 painter.translate(self._shift, 0)
             try:
                 self._draw(painter, own_tint)
             finally:
                 self._shift, self._content_width = 0.0, None
                 painter.restore()
+
+    def _car_room(self):
+        """The width its car takes at the left of its rows (hud.car_room); 0 without one, or no room for it."""
+        if not self.section.car:
+            return 0
+        room = car_room(self.laid, self._car_scale())
+        return room if room < super().width() else 0
+
+    def _car_scale(self):
+        return font_scale(self.font) if self.font is not None else self.theme.scale
+
+    def _paint_car(self, painter, rows, scale):
+        """The car from above left of its rows (Section.car), its top in line with the first row's letters,
+        or with the second's where the style has a heading strip (Broadcast)."""
+        body = next((row.body for row in rows if row.body is not None), None)
+        if body is None or not self._car_room():
+            return
+        heading = self.style.header and has_heading(rows) and len(rows) > 1
+        first = self._lines(rows, scale)[1 if heading else 0]
+        top = first.baseline - cap_height(first.size)
+        width, bottom = car_size(self.laid, self._car_scale())
+        left = round(MARGIN * self._car_scale()) - self._car_room()
+        draw_car(painter, QRectF(left, top, width, bottom - top), body)
 
     def width(self):
         return super().width() if self._content_width is None else self._content_width
@@ -1619,6 +1648,8 @@ class SectionWindow(QWidget):
             )
         if names is not None:
             self._paint_battle_names(painter, scale, inset, *names)
+        if section.car:
+            self._paint_car(painter, rows, scale)
         for bar in (
             row_bars(self._lines(rows, scale), self.width() - inset, scale) if not section.background else ()
         ):

@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-16: The player's car from above in the Pit stop section (`feature/pit-stop-car`, backlog 21, its first step): at
+  the left of the rows, the shape of the body the car has in TSU, in plain silver. As with the flags, TSU's art is not
+  shipped: at the first start after an update of the game TurboHUD draws the 18 bodies from the player's own game files, in
+  the background, and keeps them in `cars/` (`turbohud/tsu/gamecars.py`). Which number is which body is read from the
+  game's own code (`experiments/README.md`). The section's box is wider by the car's room; where the game's files cannot be
+  read, no room is kept. With few rows (an event without damage or a choice of tires) the panel reaches below the car
+  (reported by the user: it ended across it). Checked: tests; all 18 bodies drawn from the game on the Windows PC, the section drawn in all five
+  styles and looked at. Not yet: in a race, online, the Mac and Linux.
 - 2026-12-16: A probe for the car and livery each driver uses (`feature/car-and-livery-probe`, for the user's idea of the
   Pit stop section with their own car from above): `experiments/tsu_livery_probe.py` reads each car's body and livery,
   numbers only, never the Steam ID. Nothing in the app changes. The user chose the car's shape first, its livery later

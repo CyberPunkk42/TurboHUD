@@ -961,6 +961,7 @@ def run(args, folder):
         set_family,
         text_ink,
         text_width,
+        use_game_cars,
         use_game_flags,
     )
     from turbohud.overlay import (
@@ -1342,8 +1343,18 @@ def run(args, folder):
             log.exception('flags: not read from the game')
             game_flags.append(None)
 
+        # Then TSU's cars from above, for the Pit stop section (about 2 s, once for each version of the game).
+        from turbohud.tsu.gamecars import prepare_cars
+
+        try:
+            game_cars.append(prepare_cars(folder))
+        except Exception:
+            log.exception('cars: not read from the game')
+            game_cars.append(None)
+
+    game_cars = []  # as game_flags
     threading.Thread(target=read_game_flags, name='game flags', daemon=True).start()
-    flags_used = False
+    flags_used = cars_used = False
     screens = [screen.geometry().getRect() for screen in QGuiApplication.screens()]
     # Where TurboHUD's own windows (the panel, the settings) go: not under the menu bar or Dock.
     usable = [screen.availableGeometry().getRect() for screen in QGuiApplication.screens()]
@@ -2425,6 +2436,21 @@ def run(args, folder):
             return (sized, *rest)
 
         history.amend(change)
+
+    def show_cars(folder):
+        """The game's cars are drawn (`folder`): shown in the Pit stop section; None (the game not found, or another
+        Unity version): no room kept for one."""
+        if folder is not None:
+            use_game_cars(folder)
+        for name, window in windows.items():
+            if not window.section.car:
+                continue
+            if folder is None:
+                window.section = replace(window.section, car=False)
+                box = fitted(window)
+                resize_sections({name: box})
+                fitted_by_itself({name: box})
+            window.update()
 
     def fit_car_status(rows):
         """The Vehicle status box as tall as the rows the race shows (hud.car_status_section): an event without
@@ -4504,7 +4530,7 @@ def run(args, folder):
         hint_window.step(text, hints.level(now), screen)
 
     def tick():
-        nonlocal last_seen, shown_status, drawn_before, flags_used
+        nonlocal last_seen, shown_status, drawn_before, flags_used, cars_used
         if front.update(settings.hide_behind, locked, time.monotonic()):
             for window in windows.values():
                 window.set_veiled(front.veiled)
@@ -4521,6 +4547,9 @@ def run(args, folder):
                 use_game_flags(game_flags[0])
                 for window in windows.values():
                     window.update()  # drawn again with the game's flags
+        if game_cars and not cars_used:
+            cars_used = True
+            show_cars(game_cars[0])
         racing, fresh = False, True
         if live is not None:
             snapshot = live.snapshot()

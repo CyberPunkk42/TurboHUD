@@ -32,7 +32,7 @@ off. On Linux and Windows each section keeps its own window for now.
 | Tire wear | tire life left and the laps it lasts; a level bar. During a tire change in the pits it fills over the event's change time (`TireWearSettings.tireChangeTicks`, read in `LapReader._read_compounds`; 12 s where not read) and shows the seconds left (`CarState.change_left`) |
 | Health | car health as the game counts it; yellow with less downforce, red when slowed; a level bar |
 | Vehicle status | health, tires, fuel and fuel to finish in one box, a level bar under each of the first three (`Row.level`, `hud.row_bars`); only the rows the event has (`race.car_status_rows`), its tint ending below the last (`hud.tint_height`) and its box refitted to them (`app.fit_car_status`, `hud.car_status_section`: the samples of the kinds shown, the width kept); likewise the Standings' box is as tall as the rows shown (`app.fit_standings_rows`, `hud.first_rows`: the first that many sample rows, the width as it is; a corner drag in move mode sizes the text by them); off at first (`hud.OFF_AT_FIRST`), at Fuel's place |
-| Pit stop | off at first; from the pit lane's entry until the pit times go (`race.pit_stop_rows`): the time in the pits, the seconds until fuel (and enough of it to finish), tires and repairs are done, from TSU's own rates (`LapReader._pit_rates`: `FuelSettings.fuelPerEvenPitTick` and `fuelPerOddPitTick`, `CarStateUpdater.m_pitHitPointRegenerationPerTick`), and the compounds (`TireWearSettings.compound1Name` on) with the laps a new set lasts. TSU picks the compound by steering in the box; TurboHUD only shows `tireCompoundAndChangeTicks` |
+| Pit stop | off at first; from the pit lane's entry until the pit times go (`race.pit_stop_rows`): the time in the pits, the seconds until fuel (and enough of it to finish), tires and repairs are done, from TSU's own rates (`LapReader._pit_rates`: `FuelSettings.fuelPerEvenPitTick` and `fuelPerOddPitTick`, `CarStateUpdater.m_pitHitPointRegenerationPerTick`), and the compounds (`TireWearSettings.compound1Name` on) with the laps a new set lasts. TSU picks the compound by steering in the box; TurboHUD only shows `tireCompoundAndChangeTicks`. At its left the car from above (`Section.car`), by its body (`VehicleModel.m_vehicleModelType`, `LapReader._body`): never shipped, drawn once from the player's own game files (`tsu/gamecars.py`) |
 | Slipstream | how strong the slipstream is (of the event's most), with a bar; the downforce it costs; the event's drafting at the start ("Up to -10% drag, -80% downforce, 30 m, 20°": the most it takes off the air resistance and the downforce, how far behind a car it reaches and how far off its line), then the last lap's time in a slipstream; who drafts you |
 | Speed and pedals | km/h or mph, yellow while coasting; brake and throttle bars beside it (brake left, throttle right; in the Cockpit dial, arcs inside the gear's ring, `painter.draw_pedal_arcs`); as options the gear and rev lights, and a steering bar below |
 | Nearby cars | the leader, then the car ahead of and the car behind you on the track (3 of each with its short list off): position, flag, name, PIT with its timers, clan tag (or class and place in it), tire, and the live gap to you (or +1 L for laps), DNF, DSQ or AFK in the gap's place |
@@ -446,6 +446,7 @@ macOS `~/Library/Application Support/TurboHUD`, Windows `%APPDATA%\TurboHUD`):
   global HUD style's own layout, the colours and the options, and the move-mode window's theme,
   size and place
 - `flags/`: TSU's flag images, read from your copy of the game and made small
+- `cars/`: TSU's 18 car bodies from above, drawn from your copy of the game (under 1 MB)
 - `turbohud.lock`: held while TurboHUD runs, so only one runs at a time
 - `tracks/`: the track map's learnt tracks, one small file per track (the line it
   draws, and the start line), named from the track's checkpoint lines
@@ -763,6 +764,7 @@ turbohud/
     client.py           the race in a background thread; Linux: talks to the probe
     gamelog.py          TSU's log: whether an event runs
     gameflags.py        TSU's own flag images, read from the player's copy of the game
+    gamecars.py         TSU's cars from above, drawn from the meshes in the player's copy of the game
     controller.py       Linux: the gamepad's triggers, stick and buttons; the narrow view's button
     xinput.py           Windows: the same of an Xbox-style controller
     steampad.py         Windows: the same of the Steam Controller, from its own reports
