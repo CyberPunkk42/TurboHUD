@@ -1001,8 +1001,11 @@ For the Pit stop section with the player's own car from above. From `global-meta
   in TSU: a drawing needs a sheen by `metallicness`.
 - LiveryStudio's decal pictures take 66 MB and its meshes 14 MB: too much to ship with TurboHUD as they are.
 - Not seen: online, other bodies, the other cars' decoding (whose ID scrambles them), and a side-by-side with TSU.
-- **Which number is which body**, by TSU's prefab names in the metadata's strings (not yet seen live, but for Hypercar):
-  Sport1 SportCar20, Sport3 RMCar34, Super1 to 5 RMCar20, 12, 16, 25 and 41, Muscle1 to 3 RMCar22, 36 and 02, Drifter
-  RMCar12DemoDrift, Hypercar ModernHypercar. Likely: HeavyFormula SportCar02, Formula RMCar38-F1, SmallFormula
-  FormulaRacingCar03c, Civilian1 CivilianVehicle05; left for Sport2 and Sedan1: RMCar19 and RMCarDemo. To read live:
-  `TS.Globals.vehicleModelFactory.m_models`, each a `VehicleModelInfo` with its `m_prefabName`.
+- **Which number is which body**, settled on 2026-12-16 from the installed Windows game, read only: the constructor of
+  `VehicleModelFactory` in `GameAssembly.dll` adds each number with its prefab, 0 to 17 in order: SportCar20, RMCar19,
+  CivilianVehicle05, RMCarDemo, RMCar12DemoDrift, RMCar20, RMCar12, SportCar02, RMCar38-F1, RMCar22, RMCar36, RMCar02,
+  RMCar16, RMCar25, RMCar41, RMCar34, FormulaRacingCar03c, ModernHypercar (`turbohud/tsu/gamecars.py`, `BODIES`). 17 is
+  what the race gave; the others not yet seen live.
+- **The shapes** are in the player's own `resources.assets` (Unity 2021.3, not compressed): the prefab, found through the
+  ResourceManager in `globalgamemanagers`, leads to its meshes (paint, windows, wheels, lights). All 18 drawn from above
+  in plain Python and Qt at 440 pixels in 1.9 s on the Windows PC, 640 KB together, so nothing of TSU's needs shipping.

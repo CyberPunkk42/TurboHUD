@@ -118,6 +118,9 @@ class Row:
     # When they came, monotonic time (core.arrows.PointsChanges; asked for by the user on 2026-12-12): the total counts
     # up and this event's points glow green for a moment (core.arrows.points_shown); 0: shown as they are.
     points_since: float = 0.0
+    # The number of the car's body (TS.VehicleModelType), on the Pit stop section's first row: the window draws that
+    # car from above at its left (Section.car); None: not known.
+    body: int | None = None
 
 
 FLAG_WIDTH = 1.5  # a flag's room before the text, in font sizes
@@ -645,6 +648,8 @@ class Section:
     end: float = 0.0  # room at the right end of the box, after its text, as a share of its height
     # Its tint ends just below the last row shown, where it shows fewer rows than its sample (Vehicle status).
     tint_to_rows: bool = False
+    # Room at its left for the player's car from above (the Pit stop section, asked for by the user on 2026-12-16).
+    car: bool = False
     steer: bool = False  # a steering bar below the text and its level bar (the speed's option)
     # The HUD style's layout its rows are laid out in (turbohud.core.styles.laid_out); '' as they come.
     layout: str = ''
@@ -923,6 +928,7 @@ EVERY_RACE_SECTION = (
             ),
         ),
         tint_to_rows=True,
+        car=True,
         tip='In the pits: seconds until fuel, tires and repairs are done, and the tire compound you picked',
     ),
     Section(
@@ -1381,7 +1387,27 @@ def base_size(section, scale, measure):
     extra = pedal_space(scale) if section.pedals else 0
     below = (level_space(scale) if section.level else 0) + (steer_space(scale) if section.steer else 0)
     height = max(h for _w, h in sizes) + below
-    return sizes[0][0] + extra + end_room(section, height), height
+    return sizes[0][0] + extra + end_room(section, height) + car_room(section, scale), height
+
+
+CAR_ROWS = 5  # the car is as tall as this many of its section's rows: those a stop has all through
+CAR_WIDTH = 0.5  # its room's width, as a share of its height: TSU's widest body is 0.47 of its length
+
+
+def car_size(section, scale):
+    """(width, height) of the room for the car drawn beside a section's rows (Section.car) at `scale`, the same
+    however many rows it shows, so that the car stays as it is when the compounds' rows go."""
+    rows = section.samples[0][:CAR_ROWS]
+    sizes = Sizes.for_scale(scale, section.spacing)
+    height = content_size(rows, scale, lambda _text, _size: 0, section.spacing)[1] - sizes.margin
+    return round(height * CAR_WIDTH), height
+
+
+def car_room(section, scale):
+    """How much wider the car makes its section's box; its rows begin that much further right. 0 without one."""
+    if not section.car:
+        return 0
+    return car_size(section, scale)[0] + Sizes.for_scale(scale, section.spacing).margin
 
 
 # The Cockpit style's Vehicle status (turbohud.core.styles, asked for by the user on 2026-12-06, from the

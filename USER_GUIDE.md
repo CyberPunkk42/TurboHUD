@@ -342,7 +342,8 @@ damage.
 
 **Pit stop**
 Off at first: turn it on in move mode and drag it where there is room (it starts where the Fuel section is). It
-comes up by itself as you enter the pit lane and goes 6 seconds after you leave it. It shows, for what the event has:
+comes up by itself as you enter the pit lane and goes 6 seconds after you leave it. At its left is your car from above:
+the shape of the body it has in TSU, in plain silver, without your livery. Beside it, for what the event has:
 
 - **Pit stop 14.2s**: your time in the pits, from entry to exit. Beside it, before your box, what a full stop **needs**;
   in the box, **ready in 7.6s**, until everything is done, then **ready** in green; on the way out, how long you
@@ -1433,7 +1434,7 @@ TurboHUD writes only its own files, in its settings folder:
 There you find `settings.json` (your layout, each HUD style's own layout, presets, colours and options,
 and the panel's theme, size and place), `tracks/` (the
 learnt track maps), `flags/` (TSU's flag pictures, read from your copy of the game and made
-small), and the logs: `turbohud.log`, plus `bottle_reader.log` on the Mac and
+small), `cars/` (TSU's cars from above, drawn from your copy of the game), and the logs: `turbohud.log`, plus `bottle_reader.log` on the Mac and
 `memory_probe.log` on Linux. Beside TurboHUD (or in that folder, as section 5 says: so on the Mac
 with `TurboHUD.app` in Applications) it makes
 `customization/`, with your layouts in `display_presets` and your fonts in `fonts`. It writes

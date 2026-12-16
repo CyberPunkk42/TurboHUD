@@ -143,6 +143,7 @@ def build(
     endurances=None,
     compound_names=None,  # each compound's TS.TireCompoundName, a byte
     pit_rates=None,  # (fuel in an even pit tick, in an odd one, hit points a pit tick)
+    body=None,  # the car's VehicleModelType, a byte
     change_ticks=None,  # the event's tire change length in ticks (TireWearSettings.tireChangeTicks)
     track=None,
     replay=None,
@@ -456,9 +457,16 @@ def build(
             )
         )
         g.put(vehicle + 0x64, struct.pack('<3f', car[0], 10.0, car[1]))
+        body_field = [('m_vehicleModelType', 0x40, False, 0x11)] if body is not None else []
         model = g.alloc_obj(
-            g.klass('TS', 'VehicleModel', [('m_properties', 0x18, False), ('m_engineAudio', 0x28, False)])
+            g.klass(
+                'TS',
+                'VehicleModel',
+                [('m_properties', 0x18, False), ('m_engineAudio', 0x28, False), *body_field],
+            )
         )
+        if body is not None:
+            g.put(model + 0x40, bytes([body]))
         g.q(model + 0x28, 0)  # no engine sound unless the gear is given
         if gear is not None:  # (TS.EngineAudio.m_gear from 0, m_enginePitch)
             audio = g.alloc_obj(

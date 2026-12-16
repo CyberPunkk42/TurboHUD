@@ -373,6 +373,7 @@ def preview_pit_stop(state):
         compounds=(('Soft', round(worn * 0.4)), ('Medium', round(worn * 0.7)), ('Hard', worn)),
         refuel_rate=state.car.fuel_tank / 20,
         repair_rate=0.05,
+        body=17,  # Hypercar
     )
     return replace(state, players=players, car=car)
 

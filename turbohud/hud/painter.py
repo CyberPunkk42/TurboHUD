@@ -970,6 +970,45 @@ def _flag_image(code, height, most_width):
     )
 
 
+_car_folder = None  # TSU's cars from above, drawn by turbohud.tsu.gamecars, once they are there
+
+
+def use_game_cars(folder):
+    """Draw the cars kept in `folder` (a PNG a body, by its number); None: none."""
+    global _car_folder
+    _car_folder = folder
+    _car_file.cache_clear()
+    _car_image.cache_clear()
+
+
+@lru_cache(maxsize=4)
+def _car_file(body):
+    if _car_folder is None:
+        return None
+    image = QImage(str(_car_folder / f'{body}.png'))
+    return None if image.isNull() else image
+
+
+@lru_cache(maxsize=8)
+def _car_image(body, width, height):
+    """The car as large as fits in `width` x `height` device pixels, made once a size."""
+    image = _car_file(body)
+    if image is None or width < 1 or height < 1:
+        return None
+    return image.scaled(width, height, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+
+
+def draw_car(painter, box, body):
+    """The car with `body` from above, its nose up, as large as fits in the middle of `box` (a QRectF)."""
+    ratio = painter.device().devicePixelRatioF()
+    image = _car_image(body, round(box.width() * ratio), round(box.height() * ratio))
+    if image is None:
+        return
+    width, height = image.width() / ratio, image.height() / ratio
+    left, top = box.center().x() - width / 2, box.center().y() - height / 2
+    painter.drawImage(QRectF(left, top, width, height), image)
+
+
 def flag_box(x, baseline, size, image_width, image_height):
     """Where a game flag `image_width` x `image_height` (logical pixels) goes: in the
     middle of its box (FLAG_BOX_WIDTH x FLAG_HEIGHT font sizes), level with the text."""

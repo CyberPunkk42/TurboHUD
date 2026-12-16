@@ -112,6 +112,29 @@ class PitStopRowsTests(unittest.TestCase):
         self.assertEqual(self.rows(pit_seconds=None), [])  # on the track, or left standing (PitStops)
         self.assertEqual(race.pit_stop_rows(replace(self.state, car=None)), [])
 
+    def test_the_first_row_says_which_body(self):
+        rows = self.rows()
+        self.assertEqual([row.body for row in rows], [17] + [None] * (len(rows) - 1))
+        self.assertIsNone(self.rows(car={'body': None})[0].body)
+
+    def test_room_for_the_car_at_the_left(self):
+        section = next(s for s in hud.RACE_SECTIONS if s.name == 'pitstop')
+        without = replace(section, car=False)
+
+        def measure(text, size):
+            return len(text) * size / 2
+
+        for scale in (0.7, 1.0, 2.0):
+            wide, tall = hud.base_size(section, scale, measure)
+            self.assertEqual(
+                (wide - hud.car_room(section, scale), tall), hud.base_size(without, scale, measure)
+            )
+            width, height = hud.car_size(section, scale)
+            self.assertGreater(hud.car_room(section, scale), width)
+            self.assertLess(height, tall)
+        self.assertEqual(hud.car_room(without, 1.0), 0)
+        self.assertEqual([s.name for s in hud.RACE_SECTIONS if s.car], ['pitstop'])
+
     def test_off_at_first_in_the_car_category(self):
         self.assertIn('pitstop', hud.OFF_AT_FIRST)
         self.assertIn('pitstop', dict(hud.PANEL_CATEGORIES)['Car'])
@@ -139,6 +162,13 @@ class PitReaderTests(unittest.TestCase):
         self.assertEqual((outside.refuel_rate, outside.repair_rate), (None, None))  # read in the pits only
         missing = self.car()
         self.assertEqual((missing.refuel_rate, missing.repair_rate), (None, None))
+
+    def test_the_cars_body_for_its_picture(self):
+        self.assertEqual(self.car(body=17).body, 17)
+        self.assertEqual(self.car(body=0).body, 0)
+        self.assertIsNone(self.car(body=18).body)  # one TSU does not have
+        self.assertIsNone(self.car().body)  # not read
+        self.assertIsNone(self.car(pit_area=False, body=17).body)  # read in the pits only
 
     def test_a_lap_in_the_pits_is_noted_and_the_names_reach_the_rings(self):
         def state(**options):

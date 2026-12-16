@@ -122,8 +122,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
-- **To continue: the Turbo style** (backlog 21, its steps in order): first the car's shape in the Pit stop section. With TSU
-  in a race, read which number is which body (`experiments/README.md`, "A car's body and livery"), and once online.
+- **The car in the Pit stop section** (`feature/pit-stop-car`): its Show on; move mode's preview has a Hypercar at its left
+  a few seconds after the first start. In the pit lane with different cars: the picture is the body you drive; once online too.
+- **To continue: the Turbo style** (backlog 21): next its second step, the style itself for all the sections.
 - **Fuel and tire laps** (`fix/compounds-and-wear`): the laps on Fuel, Tires and the Pit stop box come after the second
   lap and stay after a stop; in an event with soft and medium tires the Standings' rings say S and M.
 - **Pit stop** (`feature/pit-stop-box`): its Show on, a race with fuel, tire wear and 2 or 3 compounds: the box comes up in

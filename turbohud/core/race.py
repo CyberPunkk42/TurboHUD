@@ -502,6 +502,7 @@ class CarState:
     # Read only in the pit area, for the Pit stop section (LapReader._pit_rates); None: not read.
     refuel_rate: float | None = None  # fuel a second, in fuel_used's units
     repair_rate: float | None = None  # health a second, 0 to 1
+    body: int | None = None  # which of TSU's 18 bodies the car has (TS.VehicleModelType)
     # The engine sound's gear (1 the lowest) and pitch, which rises with the revs: TSU's cars have no
     # gearbox of their own, the sound has one (TS.EngineAudio). None where not read.
     gear: int | None = None
@@ -736,6 +737,7 @@ REPLAY_SEARCH_MOST = 60.0
 RECORDING_OPENED = 'a recording was opened'  # why a replay search came at once, not on its timer
 QUANTIZED_ZERO, QUANTIZED_SCALE = 1 << 20, 1024  # TS.QuantizedVehicleState positions
 RECORDER_STALE = 10_000  # race clock (1 s) without a new recorder tick: it does not run
+VEHICLE_BODIES = 18  # TS.VehicleModelType's values: the car bodies TSU has (turbohud.tsu.gamecars.BODIES)
 PIT_STOPPED_SPEED = 0.5  # game units a second: slower than this in the pits, the car stands
 PIT_STOP_LEAST = 0.25  # seconds standing before the bracket shows: less is a passing hold-up
 # Seconds standing still anywhere in the pit area, box or not: longer, the driver is taken as away
@@ -2119,6 +2121,7 @@ class LapReader:
                 : self._compounds or 0
             ],
             **(self._pit_rates(state, updater, settings) if in_pit_area else {}),
+            body=self._body(vehicle) if in_pit_area else None,
             **(self._gear(vehicle) if self.read_gear else {}),
             reversing=self.read_gear and self._reversing(state),
             steering=self._steering(updater) if self.read_steering else None,
@@ -2152,6 +2155,16 @@ class LapReader:
         except (NotFound, ReadError):
             pass
         return rates
+
+    def _body(self, vehicle):
+        """The number of the car's body (TS.VehicleModel.m_vehicleModelType, seen in a race on 2026-12-16 with
+        experiments/tsu_livery_probe.py), for its picture in the Pit stop section; None where not read."""
+        try:
+            model = self._ref('vehicle', vehicle, 'm_vehicleModel')
+            body = self.il.memory.u8(model + self._offset('vehicle model', model, 'm_vehicleModelType'))
+        except (NotFound, ReadError):
+            return None
+        return body if body < VEHICLE_BODIES else None
 
     def _controller_active(self, player):
         """Whether TSU has the player's controller active: True a controller, False the keyboard, None
@@ -4434,7 +4447,9 @@ def pit_stop_rows(state):
         tail, color = f'  {"ready in" if in_box else "needs"} {max(jobs):.1f}s', 'lift'
     else:
         tail, color = '  ready', 'ahead'
-    rows.insert(0, Row(f'Pit stop {me.pit_seconds:.1f}s', 'title', tail=tail, tail_color=color))
+    rows.insert(
+        0, Row(f'Pit stop {me.pit_seconds:.1f}s', 'title', tail=tail, tail_color=color, body=car.body)
+    )
     if car.tires_left is not None and len(car.compounds) > 1 and not leaving:
         rows += compound_rows(car)
         if not (state.replay or state.spectating):

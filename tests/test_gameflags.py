@@ -34,8 +34,8 @@ def texture_bytes(name, width, height, fmt, image=b'', stream=(0, 0, '')):
     return out
 
 
-def serialized_file(objects, unity='2021.3.27f1', type_tree=False):
-    """A format 22 serialized file holding `objects`: [(class id, bytes)]."""
+def serialized_file(objects, unity='2021.3.27f1', type_tree=False, externals=()):
+    """A format 22 serialized file holding `objects`: [(class id, bytes)], their path ids from 1."""
     class_ids = sorted({class_id for class_id, _data in objects})
     meta = unity.encode() + b'\0' + struct.pack('<i?', 19, type_tree)
     meta += struct.pack('<i', len(class_ids))
@@ -49,10 +49,10 @@ def serialized_file(objects, unity='2021.3.27f1', type_tree=False):
     for _class_id, blob in objects:
         starts.append(len(data))
         data += blob + b'\0' * (-len(blob) % 8)
-    for (class_id, blob), start in zip(objects, starts, strict=True):
+    for path_id, ((class_id, blob), start) in enumerate(zip(objects, starts, strict=True), 1):
         meta += b'\0' * (-(48 + len(meta)) % 4)
-        meta += struct.pack('<qqIi', len(starts), start, len(blob), class_ids.index(class_id))
-    meta += struct.pack('<ii', 0, 0)  # scripts, externals
+        meta += struct.pack('<qqIi', path_id, start, len(blob), class_ids.index(class_id))
+    meta += struct.pack('<ii', 0, len(externals)) + b''.join(externals)  # scripts, externals
     data_offset = 48 + len(meta)
     data_offset += -data_offset % 16
     head = struct.pack('>4I', 0, 0, 22, 0) + b'\0\0\0\0'
