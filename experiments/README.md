@@ -983,3 +983,13 @@ at every lap of every car against what its next 4 to 10 normal laps used (scratc
   by the 3 laps before: typically 1.8 % off, 9 in 10 within 5.9 %, another compound no worse than the same one.
 - **Laps to go in timed races** (28 that ended by time, 3632 laps): right at 84 % of the laps, one too few at 5 % (with the
   last 3 laps as they came: 74 % and 18 %). Counting from the race's leader instead was right less often (70 %).
+
+## A car's body and livery (`tsu_livery_probe.py`, 2026-12-16: named offline, not yet read from a running TSU)
+For the Pit stop section with the player's own car from above. From `global-metadata.dat` and TSU's saved files, read only:
+- **Body**: `TS.VehicleModel.m_vehicleModelType`, one of 18 (`VehicleModelType`: Sport1 to Hypercar). A downloaded car
+  has no shape of its own: its `.veh` names one of these bodies (LiveryStudio's finding).
+- **Livery**: `TS.EventPlayerInfo.m_vehicleSetup` (`TS.VehicleSetup`) `.m_paintJob` (`TS.PaintJob`): `color`,
+  `metallicness`, `smoothness`, `exportId` (the Steam ID: never shown or saved) and `commands`, each a `PaintCommand`
+  (`position`, `rotation`, `brush`), the same fields as a livery TSU exports to `SavedPaintJobs`.
+- To see in a race: whether `m_paintJob` is filled in (offline, online, and for the other cars), and which number of
+  `VehicleModelType` is which body.
