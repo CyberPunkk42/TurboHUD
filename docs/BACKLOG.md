@@ -215,11 +215,10 @@ tint from clear to solid as the other styles'. All the concepts are kept, as cho
 `samples/turbo-style/`). One branch each, in this order:
 1. **The car's shape**: built (`feature/pit-stop-car`), seen right in four races by the user (2026-12-16). The livery
    later (the user).
-2. **Turbo** for all the sections there are: built (`feature/turbo-style`), to see in TSU. Speed and the Pit stop have its
-   card, font and colours; their own layouts are steps 3 and 4.
-3. **Speedometers**: the dash, segments, needle, double ring and rising bars, their colours the player's to choose.
-4. **The Pit stop section** in three layouts (large, strip, Cockpit's): the car, a countdown for fuel, tires and repairs,
-   the pit time from entry to exit and under it the time stopped.
+2. **Turbo** for all the sections there are, with the dash and the large Pit stop: built (`feature/turbo-style`), for the
+   user to compare with the concepts and to see in TSU.
+3. **Speedometers**: segments, needle, double ring and rising bars beside the dash, their colours the player's to choose.
+4. **The Pit stop section**'s other two layouts (strip, Cockpit's).
 5. New sections: a pedal graph, and a line with each car's place on the lap.
 - Later: the livery on the car. It can be read (`experiments/tsu_livery_probe.py`); to solve: 20 s a drawing, 66 MB of decals.
 

@@ -11,12 +11,13 @@ from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen, QPolygon
 
 from turbohud.core.hud import steady_text
 from turbohud.core.styles import readable_fill
-from turbohud.core.turbo import heading_line
+from turbohud.core.turbo import Dial, Mark, Slants, heading_line, rev_colour
 from turbohud.hud.painter import (
     CELL_OFF,
     CLEAR,
     cap_height,
     car_glow,
+    current_style,
     delta_bar_color,
     draw_car,
     draw_cells,
@@ -30,8 +31,10 @@ from turbohud.hud.painter import (
 RAIL_SIDE = 0.34  # how far up its sides the red line goes, as a share of the panel's height
 CUT_SHARE = 0.2  # a corner's cut, at most this share of the panel's height
 SEPARATOR = (58, 66, 88, 150)  # the thin line between a list's rows
+DIAL_START, DIAL_SWEEP, DIAL_GAP = 227, 276, 2.4  # the rev ring: degrees, from the lower left clockwise
 DELTA_CELLS = 14  # the delta bar's cells, half on each side of its middle
 DELTA_TEXT = 0.42  # its number's room, as a share of its width
+DOT_EDGE = (8, 10, 16, 255)  # round a car on the map
 RADAR_RING = (170, 178, 200, 150)  # the radar's inner ring
 
 
@@ -125,17 +128,20 @@ def _text(painter, item, theme, opacity=1.0):
     x = item.x - (wide if item.align == 'right' else wide / 2 if item.align == 'centre' else 0)
     if item.align == 'right':
         x = item.x - text_advance(item.text, size)
-    name, _at, share = item.color.partition('@')  # 'text@0.40': faded in that far (the leader's lap)
+    color = current_style().accent if item.color == 'style' else item.color
+    name, _at, share = color.partition('@')  # 'text@0.40': faded in that far (the leader's lap)
     painter.save()
     painter.setOpacity(painter.opacity() * opacity * (float(share) if share else 1.0))
     outlined_text(painter, x, item.baseline, item.text, size, pick_colour(theme, name), CLEAR)
     painter.restore()
 
 
-def draw_card(painter, card, theme, style, scale, sectors=(), gap_colour='', height=None, down=0.0):
+def draw_card(
+    painter, card, theme, style, scale, sectors=None, gap_colour='', height=None, down=0.0, values=None
+):
     """A turbo.Card: its panel, `height` tall (the box's, where room was added by hand: what is on it `down` in it), its
-    block, bars, car and texts. `sectors`: My laps' colours, None for one still to come. `gap_colour`: a live
-    battle's gap, between the two names, in this colour."""
+    block, bars, car and texts. `sectors`: My laps' (hud.Sectors). `gap_colour`: a live
+    battle's gap, between the two names, in this colour. `values`: how far the dash's cells are lit ({'revs', 'throttle', 'brake'}: 0 to 1)."""
     rect = QRectF(0, 0, card.width, height or card.height)
     draw_panel(painter, rect, style, scale)
     if card.block is not None:
@@ -150,10 +156,11 @@ def draw_card(painter, card, theme, style, scale, sectors=(), gap_colour='', hei
         draw_heading_line(
             painter, card.heading.x, end, right, card.heading.baseline, card.heading.size, style.accent
         )
+    for shape in card.shapes:
+        _shape(painter, shape, theme, values or {})
     for bar in card.bars:
-        draw_cells(
-            painter, QRectF(bar.x, bar.y, bar.width, bar.height), bar.fill, pick_colour(theme, bar.color)
-        )
+        box = QRectF(bar.x, bar.y, bar.width, bar.height)
+        draw_cells(painter, box, bar.fill, pick_colour(theme, bar.color), bar.across)
     if card.car is not None:
         _car(painter, card.car, theme, scale)
     if card.sectors and sectors:
@@ -164,6 +171,84 @@ def draw_card(painter, card, theme, style, scale, sectors=(), gap_colour='', hei
         else:
             _text(painter, text, theme)
     painter.restore()
+
+
+def _shape(painter, shape, theme, values):
+    """One of a card's shapes: the rev ring, a row of slanted cells, a tire compound's mark or a box."""
+    painter.setPen(Qt.NoPen)
+    if isinstance(shape, Dial):
+        _dial(painter, shape, values.get('revs') or 0.0)
+    elif isinstance(shape, Slants):
+        lit = min(max(values.get(shape.value) or 0.0, 0.0), 1.0) * shape.count
+        lean = shape.height * 0.28
+        each = (shape.width - lean) / shape.count
+        for index in range(shape.count):
+            x = shape.x + index * each
+            cell = slanted_path(x, shape.y, x + each * 0.9 + lean, shape.y + shape.height, lean, lean)
+            painter.fillPath(cell, QColor(*CELL_OFF))
+            share = min(max(lit - index, 0.0), 1.0)
+            if share:
+                colour = pick_colour(theme, shape.color) if shape.color else _rev(index, shape.count)
+                painter.save()
+                painter.setClipRect(QRectF(x, shape.y, (each * 0.9 + lean) * share, shape.height))
+                painter.fillPath(cell, colour)
+                painter.restore()
+    elif isinstance(shape, Mark):
+        line = shape.size * 0.12
+        painter.setPen(QPen(QColor(shape.color), line))
+        painter.setBrush(Qt.NoBrush)
+        painter.drawEllipse(
+            QRectF(shape.x, shape.y, shape.size, shape.size).adjusted(
+                line / 2, line / 2, -line / 2, -line / 2
+            )
+        )
+        size = max(6, round(shape.size * 0.5))
+        left = shape.x + (shape.size - text_advance(shape.letter, size)) / 2
+        outlined_text(
+            painter,
+            left,
+            shape.y + (shape.size + cap_height(size)) / 2,
+            shape.letter,
+            size,
+            pick_colour(theme, 'text'),
+            CLEAR,
+        )
+    else:
+        box, colour = QRectF(shape.x, shape.y, shape.width, shape.height), QColor(shape.color)
+        colour.setAlphaF(shape.opacity)
+        painter.fillRect(box, colour)
+        if shape.edge:
+            painter.setPen(QPen(QColor(shape.edge), 1.5))
+            painter.setBrush(Qt.NoBrush)
+            painter.drawRect(box)
+
+
+def _rev(index, count):
+    return QColor(rev_colour(index / max(count - 1, 1)))
+
+
+def _dial(painter, dial, share):
+    """The rev ring: its cells from the lower left over the top to the lower right, a thin gap between them."""
+    lit = min(max(share, 0.0), 1.0) * dial.count
+    inner = dial.radius - dial.thick
+    sweep = DIAL_SWEEP / dial.count
+    outer_box = QRectF(dial.x - dial.radius, dial.y - dial.radius, 2 * dial.radius, 2 * dial.radius)
+    inner_box = QRectF(dial.x - inner, dial.y - inner, 2 * inner, 2 * inner)
+
+    def cell(start, turn):
+        path = QPainterPath()
+        path.arcMoveTo(outer_box, start)
+        path.arcTo(outer_box, start, -turn)
+        path.arcTo(inner_box, start - turn, turn)
+        path.closeSubpath()
+        return path
+
+    for index in range(dial.count):
+        start, turn = DIAL_START - index * sweep, sweep - DIAL_GAP
+        painter.fillPath(cell(start, turn), QColor(*CELL_OFF))
+        part = min(max(lit - index, 0.0), 1.0)
+        if part:
+            painter.fillPath(cell(start, turn * part), _rev(index, dial.count))
 
 
 def _block(painter, block, rect, style, scale):
@@ -188,7 +273,7 @@ def _names(painter, text, theme, gap_colour):
 
 def _car(painter, place, theme, scale):
     """The car from above, a light round it in its health's colour, and a bar beside each wheel for the tires."""
-    from turbohud.core.turbo import TIRE_BAR, TIRE_GAP
+    from turbohud.core.turbo import TIRE_GAP
 
     if place.body is None:
         return
@@ -199,7 +284,7 @@ def _car(painter, place, theme, scale):
     if place.tires is None:
         return
     fill, colour = place.tires
-    wide, tall = TIRE_BAR * scale, box.height() * 0.18
+    wide, tall = box.height() * 0.04 + 1.4 * scale, box.height() * 0.18
     for x in (box.left() - TIRE_GAP * scale - wide, box.right() + TIRE_GAP * scale):
         for y in (box.top() + box.height() * 0.12, box.top() + box.height() * 0.68):
             painter.fillRect(QRectF(x, y, wide, tall), QColor(*CELL_OFF))
@@ -208,6 +293,7 @@ def _car(painter, place, theme, scale):
 
 
 def _sectors(painter, card, sectors, theme):
+    times, sectors = sectors.times, sectors.colours
     x, y, width, height = card.sectors
     baseline, size = card.sector_text
     each = width / len(sectors)
@@ -217,6 +303,11 @@ def _sectors(painter, card, sectors, theme):
         path = slanted_path(left, y, left + each - height * 0.15, y + height, lean, lean)
         painter.fillPath(path, QColor(shaded(colour)) if colour else QColor(*CELL_OFF))
         name = f'S{index + 1}'
+        if index < len(times) and times[index]:
+            timed = f'{name} {times[index]}'
+            name = (
+                timed if text_advance(timed, size) < each * 0.95 else name
+            )  # many sectors: their names alone
         middle = left + each / 2 - text_advance(name, size) / 2
         outlined_text(painter, middle, baseline, name, size, pick_colour(theme, 'text'), CLEAR)
 
@@ -237,7 +328,7 @@ def draw_delta(painter, width, height, fill, trend, text, theme, style, scale):
     painter.setRenderHint(QPainter.Antialiasing)
     outlined_text(painter, pad, (height + cap_height(size)) / 2, text, size, colour, CLEAR)
     left, right = width * DELTA_TEXT + pad * 0.5, width - pad
-    tall = height * 0.42
+    tall = min(height * 0.42, (right - left) * 0.32)
     top = (height - tall) / 2
     lean = tall * 0.2
     each = (right - left - lean) / DELTA_CELLS

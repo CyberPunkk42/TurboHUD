@@ -251,7 +251,7 @@ def help_lines(shortcuts, commands=False, lock_key='Ctrl+Shift+L'):
     return lines
 
 
-HEADING_ROOM = 0.65  # the room a heading's stepped line takes below it (Row.heading), in font sizes
+HEADING_ROOM = 0.75  # the room a heading's stepped line takes below it (Row.heading), in font sizes
 
 
 def _content(rows, sizes):
@@ -1914,7 +1914,20 @@ TURBO_CLOCK = 'turbo-clock'
 TURBO_LAPS = 'turbo-laps'
 TURBO_CAR = 'turbo-car'  # Vehicle status round the car
 TURBO_BANNER = 'turbo-banner'  # every banner, the Yellow flag and the Penalties
-TURBO_CARDS = (TURBO_CARD, TURBO_TILES, TURBO_CLOCK, TURBO_LAPS, TURBO_CAR, TURBO_BANNER)
+TURBO_DASH = (
+    'turbo-dash'  # Speed and pedals: the gear in a ring of the revs, the speed, the pedals and the fuel
+)
+TURBO_STOP = 'turbo-stop'  # the Pit stop round the car, with the pit time
+TURBO_CARDS = (
+    TURBO_CARD,
+    TURBO_TILES,
+    TURBO_CLOCK,
+    TURBO_LAPS,
+    TURBO_CAR,
+    TURBO_BANNER,
+    TURBO_DASH,
+    TURBO_STOP,
+)
 GRAPHIC_LAYOUTS = (
     TURBO_BANNER,
     LEADER_LAYOUT,
@@ -2251,10 +2264,12 @@ def row_bars(lines, width, scale):
 class Sectors:
     """The sector bars below the last and best lap: one colour per sector of the lap
     shown ('#rrggbb', or None while that sector is still to come). As the speed's rev lights, also `share`:
-    how full the rev bar is, 0 to 1, before it was rounded to lights (the Cockpit dial's ring, smooth)."""
+    how full the rev bar is, 0 to 1, before it was rounded to lights (the Cockpit dial's ring, smooth). `times`: each
+    sector's time ('24.1', '' while to come), which the Turbo style shows."""
 
     colours: tuple
     share: float | None = None
+    times: tuple = ()
 
 
 SECTOR_GAP = 4  # between two sector bars, at scale 1, at most

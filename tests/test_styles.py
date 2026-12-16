@@ -1696,6 +1696,7 @@ class DrawnStyleTests(unittest.TestCase):
         for style in styles.STYLE_NAMES:
             with self.subTest(style=style):
                 window = self.window('players', own=style)
+                top = blank_top([*blank, *cars], font_scale(16), window.laid.spacing)
                 window.setGeometry(*text_box(window.laid, (0, 0, 0, 0), 16, window.measure, window.ink))
                 window.set_locked(True)
                 window.backdrop = True
@@ -1715,6 +1716,7 @@ class DrawnStyleTests(unittest.TestCase):
                 self.assertTrue(any(full.pixelColor(x, 8).alpha() for x in range(full.width())))
         window = self.window('players', own='classic')
         window.rows = [*blank, *cars]
+        top = blank_top(window.rows, font_scale(16))
         self.assertEqual(
             window.tint_box((10, 20, 300, 200)), (10, 20 + top, 300, 200 - top)
         )  # a group's tint

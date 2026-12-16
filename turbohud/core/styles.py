@@ -58,7 +58,9 @@ from turbohud.core.hud import (
     TURBO_CARD,
     TURBO_CARDS,
     TURBO_CLOCK,
+    TURBO_DASH,
     TURBO_LAPS,
+    TURBO_STOP,
     TURBO_TILES,
     Row,
     blend,
@@ -560,7 +562,6 @@ TURBO_LIST = 'turbo-list'
 TURBO_NEARBY = 'turbo-nearby'
 TURBO_POINTS = 'turbo-points'
 TURBO_LISTS = (TURBO_LIST, TURBO_NEARBY, TURBO_POINTS)
-TURBO_PIT = 'turbo-pit'  # the Pit stop section: its first row the heading
 LIST_LAYOUTS = (BROADCAST_LIST, COCKPIT_LIST, MINIMAL_LIST, BROADCAST2_LIST, TURBO_LIST)
 # Nearby in Cockpit (the user, 2026-12-09: the other sections in the look of those made from their ideas): the
 # positions on the Standings' badges, white and the player's yellow; no head bar, no lap on top.
@@ -644,7 +645,8 @@ LAYOUTS = {
     (TURBO, 'laptimes'): TURBO_LIST,
     (TURBO, 'players'): TURBO_NEARBY,
     (TURBO, 'points'): TURBO_POINTS,
-    (TURBO, 'pitstop'): TURBO_PIT,
+    (TURBO, 'pitstop'): TURBO_STOP,
+    (TURBO, 'speed'): TURBO_DASH,
 }
 
 
@@ -862,8 +864,90 @@ def _turbo_list(rows):
     return laid
 
 
-def _turbo_pit(rows):
-    return [replace(rows[0], text=rows[0].text.replace('Pit stop', 'PIT STOP'), heading=True), *rows[1:]]
+def _turbo_speed(contents):
+    """The dash's rows (core.turbo._dash), each a name with its value at the right: the gear, the speed under its unit,
+    the running lap, the fuel with its laps and the fuel to finish; those there are."""
+    speed = contents.get('speed', [])
+    if not speed:
+        return []
+    rows = [
+        Row('GEAR', 'medium', right=row.text, right_color=row.color) for row in speed if row.style == 'big'
+    ]
+    row = speed[-1]
+    rows.append(Row(row.tail.strip().upper(), 'medium', right=row.text, right_color=row.color))
+    for lap in contents.get('current', [])[:1]:
+        rows.append(Row('LAP', 'medium', right=lap.text, right_color='accent'))
+    for fuel in contents.get('fuel', [])[:1]:
+        value = _turbo_value(fuel)
+        level = contents.get('levels', {}).get('fuel')
+        colour = level[1] if isinstance(level, tuple) and len(level) == 2 else 'text'
+        laps = value.tail.split('  ')[0].upper()
+        rows.append(Row('FUEL', 'medium', right=value.right, right_color=colour, tail=laps))
+    for finish in contents.get('fuelfinish', [])[:1]:
+        value = _turbo_value(finish)
+        rows.append(Row('FINISH', 'medium', right=value.right, right_color=value.right_color))
+    return rows
+
+
+def _seconds_small(text):
+    """'ready in 7.6s' in capitals but for its seconds: 'READY IN 7.6s'."""
+    return f'{text[:-1].upper()}s' if re.search(r'\d+s$', text) else text.upper()
+
+
+def _turbo_stop(contents):
+    """The Pit stop card's rows (core.turbo._stop) from race.pit_stop_rows: the whole time in the pits with what is left
+    to wait for, the time stopped, the part of the pit lane, each value with its countdown, the compounds."""
+    head, *rest = contents['pitstop']
+    status, colour = head.tail.strip(), head.tail_color
+    if status == 'ready' or status.startswith('stopped'):
+        status, colour = 'DONE' if contents.get('pitlane', [head])[0].right != '0.0' else 'READY', 'ahead'
+    rows = [
+        Row(
+            'PIT STOP',
+            'medium',
+            right=head.text.split()[-1].removesuffix('s'),
+            tail=_seconds_small(status),
+            tail_color=colour,
+        )
+    ]
+    rows[0] = replace(rows[0], body=head.body)
+    for lane in contents.get('pitlane', []):
+        rows += [Row('STOPPED', 'medium', right=lane.right), Row('LANE', 'medium', right=lane.text)]
+    for row in rest:
+        if row.tyre:
+            laps = row.middle.lstrip('~')
+            number, _space, unit = laps.partition(' ')
+            if number.replace('.', '', 1).isdigit():
+                laps = f'{float(number):.0f} {unit}'
+            rows.append(
+                Row(
+                    row.text,
+                    'medium',
+                    right=laps,
+                    tyre=row.tyre,
+                    tyre_color=row.tyre_color,
+                    own=bool(row.tail),
+                )
+            )
+            continue
+        if not row.level and not row.text.startswith('Finish'):
+            rows.append(Row('HINT', 'medium', right='Steer left or right to pick the next tires'))
+            continue
+        value = _turbo_value(row)
+        note, note_colour = row.tail.strip(), row.tail_color
+        if value.text == 'TO FINISH':
+            laps = value.tail.split(' ')[0] if value.tail else ''
+            value = replace(value, right=f'{value.right} {laps}'.strip())
+            if not note:
+                enough = row.color == 'ahead'
+                note, note_colour = ('enough fuel', 'ahead') if enough else ('not enough', 'behind')
+        elif not note and row.level and row.level[0] > 0.995:
+            note, note_colour = TURBO_WHOLE[value.text], 'ahead'
+        rows.append(replace(value, tail=note, tail_color=note_colour))
+    return rows
+
+
+TURBO_WHOLE = {'FUEL': 'full', 'TIRES': 'new', 'HEALTH': 'no damage'}  # a value with nothing to wait for
 
 
 TURBO_LAID = {
@@ -873,7 +957,8 @@ TURBO_LAID = {
     TURBO_LAPS: _turbo_laps,
     TURBO_CAR: _turbo_car,
     TURBO_BANNER: _turbo_banner,
-    TURBO_PIT: _turbo_pit,
+    TURBO_DASH: list,  # rows made ready (turbo_contents)
+    TURBO_STOP: list,
     **dict.fromkeys(TURBO_LISTS, _turbo_list),
 }
 TURBO_NAMES = {TURBO_NEARBY: 'NEARBY', TURBO_POINTS: 'SESSION POINTS'}
@@ -889,14 +974,20 @@ def turbo_contents(contents, name, layout):
         return _turbo_lap_times(contents)
     if not rows:
         return rows
+    if layout == TURBO_DASH:
+        return _turbo_speed(contents)
+    if layout == TURBO_STOP:
+        return _turbo_stop(contents)
     if layout == TURBO_LIST:
         kind = contents.get('eventkind', [])
         title = kind[0].text if kind else 'RACE'
         if not lap:
             return [turbo_heading(title), *rows]
+        # As in the concept: the event, the lap and the time left; the final lap too, the leader's lap not.
         where = _list_row(lap[0], 0, TURBO_LIST)
         right = '  '.join(part for part in (where.text, where.right) if part)
-        return [turbo_heading(title, right, lap[0].tail, lap[0].tail_color), *rows]
+        tail = lap[0].tail if 'final' in lap[0].tail.lower() else ''
+        return [turbo_heading(title, right, tail, lap[0].tail_color), *rows]
     if layout in TURBO_NAMES:
         # Under the rows Nearby cars keeps empty for cars not there, so the player's own row stays in its place.
         blank = next((i for i, row in enumerate(rows) if row.text.strip() or row.middle or row.flag), 0)
@@ -1306,7 +1397,15 @@ def laid_out(section, layout):
         return replace(section, samples=samples, level=False, layout=layout)
     if layout == COCKPIT_YELLOW:  # no yellow box behind it: the style's dark card
         return replace(section, samples=samples, layout=layout, background='')
-    if layout in (TURBO_CARD, TURBO_TILES, TURBO_LISTS[0], *TURBO_NAMES, TURBO_PIT, TURBO_BANNER):
+    if layout in (
+        TURBO_CARD,
+        TURBO_TILES,
+        TURBO_LISTS[0],
+        *TURBO_NAMES,
+        TURBO_BANNER,
+        TURBO_DASH,
+        TURBO_STOP,
+    ):
         return _turbo_section(section, samples, layout)
     if layout in LIST_LAYOUTS:
         head = (
@@ -1334,21 +1433,54 @@ def _turbo_section(section, samples, layout):
     if layout in TURBO_CARDS:
         if section.name == 'lap':
             samples = ((*_turbo_tiles([Row('Lap 13/13  -  21:00 left', 'title'), PLACE_SAMPLE]),),)
+        elif layout == TURBO_DASH:
+            geared = any(row.style == 'big' for row in section.samples[0])
+            samples = (TURBO_DASH_SAMPLE if geared else TURBO_DASH_SAMPLE[1:],)
+        elif layout == TURBO_STOP:
+            samples = (TURBO_STOP_SAMPLE,)
+            section = replace(section, car=False)  # it is in the card
         elif section.name in TURBO_CARD_SAMPLES:
             samples = ((TURBO_CARD_SAMPLES[section.name],),)
         return replace(section, samples=samples, layout=layout, background='', level=False)
-    if layout == TURBO_PIT:
-        return replace(section, samples=samples, layout=layout, room_above=TURBO_ROOM, room_below=TURBO_ROOM)
     if layout == TURBO_LIST:
         head = turbo_heading('HOTLAP', 'LAP 13/13  21:00 LEFT')
     else:
         head = turbo_heading(TURBO_NAMES[layout])
     samples = tuple((head, *sample) for sample in samples)
-    return replace(section, samples=samples, layout=layout, room_above=TURBO_ROOM, room_below=TURBO_ROOM)
+    spacing = section.spacing + min(max((2 - section.spacing) / 2, 0.0), TURBO_LIST_SPACING)
+    return replace(
+        section, samples=samples, layout=layout, spacing=spacing, room_above=TURBO_ROOM, room_below=TURBO_ROOM
+    )
 
 
 TURBO_ROOM = (
     8.0  # over a Turbo list's heading and under its last row (Section.room_above), clear of the cut corners
+)
+TURBO_LIST_SPACING = (
+    0.5  # more room between a Turbo list's rows, less where the player's own line spacing is wide
+)
+TURBO_DASH_SAMPLE = (
+    Row('GEAR', 'medium', right='4'),
+    Row('KM/H', 'medium', right='154'),
+    Row('LAP', 'medium', right='0:00.0', right_color='accent'),
+    Row('FUEL', 'medium', right='62.0%', tail='~9.9 LAPS'),
+    Row('FINISH', 'medium', right='+4.8', right_color='ahead'),
+)
+TURBO_STOP_SAMPLE = (
+    Row('PIT STOP', 'medium', right='14.2', tail='READY IN 7.6s', tail_color='lift'),
+    Row('STOPPED', 'medium', right='6.0'),
+    Row('LANE', 'medium', right='box'),
+    Row(
+        'FUEL', 'medium', right='62.0%', tail='full in 7.6s', tail_color='lift', level=(0.6, 'ahead', 'fuel')
+    ),
+    Row(
+        'HEALTH',
+        'medium',
+        right='78%',
+        tail='repaired in 4.4s',
+        tail_color='lift',
+        level=(0.8, 'ahead', 'health'),
+    ),
 )
 PLACE_SAMPLE = Row('Place 20/20', 'small', 'accent')
 TURBO_CARD_SAMPLES = {

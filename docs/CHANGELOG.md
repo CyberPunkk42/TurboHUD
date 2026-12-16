@@ -6,14 +6,23 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-17: The Turbo style nearer its concepts (`feature/turbo-style`, backlog 21; the user: it did not look like them).
+  Speed and pedals is the concept's dash (gear ring, rev cells from yellow to red, slanted pedal cells, the fuel at the
+  foot, the running lap in a wide box), and the Pit stop its large layout (the car with fuel and health bars beside it,
+  countdowns, compounds, a line for entry, box and exit, the pit time and the time stopped). Both fill their box at any
+  size. Also: the concepts' stronger yellow and green, more room between list rows, the Standings' heading without the
+  leader's lap, sector times on My laps, places in the track map's dots, larger radar cars, a blue flag whose driver
+  keeps its size in a narrow box. Checked: every test; every section drawn at its usual size and at the user's own sizes and
+  looked at beside the concepts, the dash and the Pit stop also without gear or fuel, with steering, in odd boxes and
+  when all is done; drawn as fast as the other styles; the app started on Windows without errors. Not yet: in TSU, on
+  the Mac and Linux.
 - 2026-12-16: The Turbo HUD style (`feature/turbo-style`, backlog 21, its second step, from the concepts the user chose):
   a sixth style for every section: dark cards with cut corners and a red line round their foot, wide slanted numbers
   (Saira Expanded, a new shipped font, OFL), bars of square cells, headings over a stepped line, one family of
   banners with a word on a slanted block, Vehicle status round the car from above, a round radar face, a white track.
   Its colours follow Style colours and the palettes, its panels the tint strength. The cards' places are in
   `turbohud/core/turbo.py`, their drawing in `turbohud/hud/turbo.py`; the other styles are drawn as before. Race progress
-  shows the place (`race.py`, a row of its own). Speed and the Pit stop have Turbo's card, font and colours; their own
-  layouts are the next steps. The car in the Pit stop section was seen right in four races by the user. Checked: tests;
+  shows the place (`race.py`, a row of its own). The car in the Pit stop section was seen right in four races by the user. Checked: tests;
   every section drawn on the Windows PC and looked at beside the concepts, also widened by hand, at tint 0 and 100, with
   driver codes, in move mode and the rarer cases (winner, live battle, yellow with blue flag, finished, spectating); drawn
   as fast as the other styles. Not yet: in TSU, on the Mac and Linux.

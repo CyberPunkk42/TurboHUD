@@ -361,7 +361,9 @@ Turbo's cards are placed by `core/turbo.py` (`card`: every text, bar and block f
 is sized by the same numbers it is drawn by) and drawn by `hud/turbo.py`. `styles.turbo_contents` gives each section
 the rows its card needs from the others (the lap and place, the Standings' heading), and the window draws them in
 `_paint_turbo_card`, and the lists' bands and lines in `_paint_turbo_marks`. A `Row.heading` takes `hud.HEADING_ROOM`
-more below it for the stepped line.
+more below it for the stepped line. The dash (`TURBO_DASH`) and the Pit stop (`TURBO_STOP`) are drawings: placed at the
+largest scale their box allows, whatever the text size (`turbo.FITTED`), with `Card.shapes` for the rev ring, slanted cells
+and compound marks.
 
 Some sections have a layout of their own in a style (`styles.LAYOUTS`): the Minimal Vehicle status
 and speed, and the Cockpit Vehicle status as one panel of ring gauges, side by side or one under

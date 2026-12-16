@@ -78,8 +78,47 @@ class TurboRowTests(unittest.TestCase):
         self.assertEqual(texts[texts.index('BEST') + 1], '1:18.377')
         self.assertEqual(texts[texts.index('LAST') + 1], '1:19.100')
 
-    def test_the_pit_stops_seconds_keep_their_small_s(self):
-        self.assertIn('PIT STOP 14.2s', contents('pitstop')[0].text)
+    def test_the_standings_heading_leaves_the_leaders_lap_out_but_says_the_final_lap(self):
+        self.assertNotIn('Leader', contents('laptimes')[0].text + contents('laptimes')[0].tail)
+        given = {**preview_sections(), 'lap': [Row('Lap 15/15', 'title', tail='  Final lap')]}
+        self.assertIn('Final lap', contents('laptimes', given)[0].tail)
+
+    def test_the_dash_has_the_gear_the_speed_the_lap_and_the_fuel(self):
+        rows = {row.text: row.right for row in contents('speed')}
+        self.assertEqual(list(rows), ['GEAR', 'KM/H', 'LAP', 'FUEL', 'FINISH'])
+        self.assertEqual((rows['KM/H'], rows['FUEL'], rows['FINISH']), ('154', '62.0%', '+4.8'))
+        alone = contents('speed', {'speed': [Row('96', 'medium', tail=' mph', slot='000')]})
+        self.assertEqual([(row.text, row.right) for row in alone], [('MPH', '96')])
+
+    def test_the_pit_stops_times_and_countdowns(self):
+        rows = {row.text: row for row in contents('pitstop')}
+        self.assertEqual((rows['PIT STOP'].right, rows['PIT STOP'].tail), ('14.2', 'READY IN 7.6s'))
+        self.assertEqual((rows['STOPPED'].right, rows['LANE'].right), ('6.0', 'box'))
+        self.assertEqual(rows['FUEL'].tail, 'full in 7.6s')
+        self.assertEqual((rows['TO FINISH'].right, rows['TO FINISH'].tail), ('+4.8 laps', 'enough fuel'))
+        self.assertEqual([name for name, row in rows.items() if row.own], ['Medium'])  # the one picked
+        self.assertEqual(rows['Medium'].right, '17 laps')
+
+    def test_the_pit_stop_once_all_is_done(self):
+        given = {
+            'pitstop': [
+                Row('Pit stop 18.6s', 'title', tail='  ready', tail_color='ahead'),
+                Row('Fuel 100.0%', 'medium', level=(1.0, 'ahead', 'fuel')),
+                Row(
+                    'Tires 100%',
+                    'medium',
+                    tail='  changed',
+                    tail_color='ahead',
+                    level=(1.0, 'ahead', 'tires'),
+                ),
+            ],
+            'pitlane': [Row('exit', 'small', right='10.0')],
+        }
+        rows = {row.text: row for row in contents('pitstop', given)}
+        self.assertEqual(rows['PIT STOP'].tail, 'DONE')
+        self.assertEqual((rows['FUEL'].tail, rows['TIRES'].tail), ('full', 'changed'))
+        given['pitlane'] = [Row('entry', 'small', right='0.0')]  # nothing to wait for, not stopped yet
+        self.assertEqual(contents('pitstop', given)[0].tail, 'READY')
 
 
 def section_laid(name):
@@ -87,6 +126,31 @@ def section_laid(name):
 
 
 class TurboCardTests(unittest.TestCase):
+    def test_a_wide_dash_shows_the_running_lap_too(self):
+        made, rows = section_laid('speed'), contents('speed')
+        usual = turbo.card_size(made, 1.0, wide)
+        small = turbo.card_for_box(made, rows, *usual, 16, wide)
+        self.assertNotIn('LAP', [text.text for text in small.texts])
+        large = turbo.card_for_box(made, rows, usual[0] * 2, usual[1], 16, wide)
+        self.assertIn('LAP', [text.text for text in large.texts])
+
+    def test_the_dash_and_the_pit_stop_fit_any_box(self):
+        for name in ('speed', 'pitstop'):
+            for size in ((260, 200), (900, 200), (500, 900)):
+                with self.subTest(section=name, size=size):
+                    card = turbo.card_for_box(section_laid(name), contents(name), *size, 30, wide)
+                    self.assertLessEqual(card.width, size[0] + 1)
+                    self.assertLessEqual(card.height, size[1] + 1)
+
+    def test_the_rev_colours_go_from_yellow_to_red(self):
+        self.assertEqual([turbo.rev_colour(x) for x in (0, 0.5, 1)], ['#ffd000', '#ff7a00', '#ff1f2d'])
+
+    def test_a_narrow_banners_name_is_never_smaller_than_the_line_under_it(self):
+        row = styles.turbo_blue_row(['P1', 'A Driver With A Long Name'])
+        card = turbo.card(hud.TURBO_BANNER, (row,), 2.0, wide, width=360)
+        name, under = card.texts[:2]
+        self.assertGreater(name.size, under.size)
+
     def test_vehicle_status_keeps_its_parts_places(self):
         # The fuel at the car's left, the tires and the health at its right, in whatever order the rows come.
         card = turbo.card_for_box(section_laid('carstatus'), contents('carstatus'), 440, 240, 16, wide)
@@ -136,8 +200,9 @@ class DrawnTurboTests(unittest.TestCase):
                 return 'test'
 
         made = {**preview_sections(), 'localtime': [Row('21:47', 'medium')]}
-        made['speed'] = made['speed'][-1:]  # its gear is an option
         one = section(name)
+        if name == 'speed':
+            one = hud.speed_section(one, gear=True)
         window = SectionWindow(Native(), Theme(), one)
         self.addCleanup(window.close)
         window.hud_style, window.backdrop, window.tint_level = 'turbo', True, tint
@@ -212,6 +277,9 @@ class DrawnTurboTests(unittest.TestCase):
         colour = line.pixelColor(line.width() // 2, line.height() - 1)
         self.assertGreater(colour.blue(), 200)
         self.assertLess(colour.red(), 60)
+
+    def test_the_cars_on_the_map_have_their_places(self):
+        self.assertEqual({dot.role: dot.place for dot in preview_sections()['trackmap'].dots}['me'], 6)
 
     def test_the_red_and_the_purple_change_in_colour_blind_friendly_colours(self):
         self.assertEqual(hud.shade(styles.STYLES['turbo'].accent, hud.COLOUR_BLIND), '#0072b2')

@@ -97,6 +97,7 @@ from turbohud.core.hud import (
     TILES_LAYOUTS,
     TURBO_BANNER,
     TURBO_CARDS,
+    TURBO_DASH,
     WINNER_BLACK_FROM,
     WINNER_FLAG_FROM,
     WINNER_PICTURE,
@@ -217,7 +218,7 @@ from turbohud.core.styles import (
     TURBO,
     TURBO_INK,
     TURBO_LEADER,
-    TURBO_PIT,
+    TURBO_PURPLE,
     TURBO_YELLOW,
     has_heading,
     laid_out,
@@ -236,8 +237,8 @@ from turbohud.core.styles import (
     turbo_blue_row,
 )
 from turbohud.core.trackmap import MapDot, TrackMapView, map_transform, outline_from_path, road_width
+from turbohud.core.turbo import FITTED, card, card_for_box
 from turbohud.core.turbo import TITLE as TURBO_TITLE
-from turbohud.core.turbo import card, card_for_box
 from turbohud.hud import turbo
 from turbohud.hud.painter import (
     AHEAD_COLOR,
@@ -275,6 +276,7 @@ from turbohud.hud.painter import (
     load_font_files,
     measures,
     outlined_text,
+    pick_colour,
     rail_path,
     shaded,
     slanted_path,
@@ -343,6 +345,15 @@ BATTLE_CLOSE = '#ff4d5e'  # its gap box this close
 BATTLE_CLOSE_GAP = 0.3  # seconds
 
 
+def rev_level(level):
+    """How full the revs are, 0 to 1, from the speed's hud.Sectors (its lit lights where it has no share)."""
+    if not isinstance(level, Sectors) or not level.colours:
+        return 0.0
+    if level.share is not None:
+        return level.share
+    return sum(colour is not None for colour in level.colours) / len(level.colours)
+
+
 def live_gap_colour(battle):
     """The colour of a live battle's gap: the passer's lead green, this close red, else gold."""
     if battle.passed:
@@ -391,7 +402,10 @@ TURBO_MAP_SIDE, TURBO_MAP_HEADING = (
     0.15,
 )  # its map drawn at scale 1; the heading's room, as a share of it
 TURBO_MAP_ROAD = (246, 247, 250, 255)  # white, on its dark edge
-TURBO_DELTA_HEIGHT = 50  # its delta bar's height at scale 1
+TURBO_DELTA_HEIGHT, TURBO_DELTA_WIDTH = 50, 300  # its delta bar's least box at scale 1
+TURBO_RADAR_CAR = 1.3  # its radar's cars, against the other styles'
+TURBO_MAP_DOT = 0.034  # its dots' radius, as a share of the map: room for the place
+TURBO_MAP_COLOURS = {'me': TURBO_YELLOW, 'leader': TURBO_PURPLE, 'other': '#e4e8f0', 'car': '#e4e8f0'}
 MAP_STYLE_WIDTH = {'cockpit': 0.6, 'minimal': 0.4}  # their road, as a share of the usual
 BLUE_SAMPLE = 0.6  # the bar's opacity in move mode, to place it
 DELTA_BAR_SAMPLE = DeltaBarView(0.4, -1.0, '\u22120.40')  # the delta bar in move mode: ahead, gaining
@@ -409,7 +423,9 @@ PANEL_LIST_WIDTH = 230  # the Sections page's list of sections
 PANEL_LIST_GAP = 8
 PANEL_HEIGHT = 660  # the window's height where the screen has room
 STEER_SAMPLE = 0.35  # the steering bar in move mode: a little to the right
-SECTORS_SAMPLE = Sectors(('#c77dff', '#5ee07a', None))  # the sector bars in move mode
+SECTORS_SAMPLE = Sectors(
+    ('#c77dff', '#5ee07a', None), times=('24.1', '27.8', '')
+)  # the sector bars in move mode
 REVS_SAMPLE = Sectors(rev_lights(0.75))  # the gear's rev lights in move mode
 # The Cockpit dial a little smaller, this many times at most, where rounding puts it over its box.
 DIAL_FIT_STEP, DIAL_FIT_STEPS = 0.98, 10
@@ -1320,7 +1336,7 @@ class SectionWindow(QWidget):
         blank rows at its top (hud.blank_top)."""
         x, y, width, height = box
         scale = font_scale(self.font) if self.font is not None else self.theme.scale
-        top = min(blank_top(self.rows or (), scale, self.section.spacing), max(0, height - 1))
+        top = min(blank_top(self.rows or (), scale, self.laid.spacing), max(0, height - 1))
         return x, y + top, width, height - top
 
     def draw(self, painter, own_tint=True, faded=True):
@@ -1363,9 +1379,10 @@ class SectionWindow(QWidget):
 
     def _car_room(self):
         """The width its car takes at the left of its rows (hud.car_room); 0 without one, or no room for it."""
-        if not self.section.car:
+        laid = self.laid
+        if not laid.car:  # none, or in its card (Turbo's)
             return 0
-        room = car_room(self.laid, self._car_scale())
+        room = car_room(laid, self._car_scale())
         return room if room < super().width() else 0
 
     def _car_scale(self):
@@ -1607,10 +1624,10 @@ class SectionWindow(QWidget):
                     and not telemetry
                 ):
                     self._paint_row_marks(painter, rows, scale, down, panel_width)
-                if style.name == TURBO and section.layout != TURBO_PIT:
+                if style.name == TURBO:
                     self._paint_turbo_marks(painter, rows, scale, down, panel_width)
-            if section.layout == TURBO_PIT:  # its heading at its rows, right of the car
-                self._paint_turbo_marks(painter, rows, scale, down)
+            if any(row.heading and (row.right or row.tail) for row in rows):  # drawn with its line
+                rows = [replace(row, right='', tail='') if row.heading else row for row in rows]
             if style.header and has_heading(rows):
                 heading = rows[0]  # white on the strip, its accent colour would not read there
                 rows = [replace(heading, color='text', middle_color='text', right_color='text'), *rows[1:]]
@@ -1869,7 +1886,7 @@ class SectionWindow(QWidget):
         """hud_lines of `rows` at `scale` in the section's line spacing, laid out once a frame: the panel, its
         marks, the text and the bars all ask for the same list of rows (asked for by the user on 2026-12-08: the
         Standings took most of the drawing time). Kept for that very list, so new rows are laid out anew."""
-        spacing = self.section.spacing
+        spacing = self.laid.spacing
         spread = getattr(self, '_spread', None)
         kept = getattr(self, '_lines_kept', None)
         if kept is not None and kept[0] is rows and kept[1:4] == (scale, spacing, spread):
@@ -1937,19 +1954,35 @@ class SectionWindow(QWidget):
         level = self.level or (
             None if self.locked else SECTORS_SAMPLE if self.section.sectors else LEVEL_SAMPLE
         )
-        sectors = level.colours if isinstance(level, Sectors) and self.sector_bars else ()
-        if self.section.level and not self.section.sectors and level is not None:  # the section's own bar
+        sectors = level if isinstance(level, Sectors) and self.sector_bars else None
+        values = {}
+        if section.layout == TURBO_DASH:
+            pedals = self.pedals or ((None, None) if self.locked else PEDALS_SAMPLE)
+            revs = self.level if self.locked or self.level is not None else REVS_SAMPLE
+            values = {'revs': rev_level(revs), 'throttle': pedals[0], 'brake': pedals[1]}
+        elif self.section.level and not self.section.sectors and level is not None:  # the section's own bar
             level = legacy_bar(level, section.name) if self.legacy else level
             rows = [replace(rows[0], level=tuple(level[:2])), *rows[1:]]
         size = (self.width(), self._piece_height())
+        fitted = section.layout in FITTED  # as large as the whole box
+        if fitted:
+            size, spare = (self.width(), self.height()), 0
         made = card_for_box(section, rows, *size, self.font, text_width, section.end if winner else 0)
         scale = self._car_scale()
+        if fitted:
+            scale, spare = made.scale, (self.height() - made.height) / 2
         # The yellow flag's panel ends under the reports there are; any other fills its box.
         height = made.height if section.name == 'yellowflag' else self.height()
         gap = '' if live is None else live_gap_colour(live)
         painter.save()
-        painter.translate(0, -spare)
-        turbo.draw_card(painter, made, self.theme, self.style, scale, sectors, gap, height, spare)
+        painter.translate(0, 0 if fitted else -spare)
+        turbo.draw_card(painter, made, self.theme, self.style, scale, sectors, gap, height, spare, values)
+        if section.steer and made.steer_top:
+            steering = self.steering if self.locked or self.steering is not None else STEER_SAMPLE
+            painter.save()
+            painter.translate(0, spare)
+            draw_steer(painter, steer_bar(made.width, made.steer_top, scale, steering))
+            painter.restore()
         if winner:
             outline = turbo.panel_path(
                 QRectF(0, 0, self.width(), height), turbo.panel_cut(self.style, height, scale)
@@ -1975,6 +2008,7 @@ class SectionWindow(QWidget):
         painter.setPen(Qt.NoPen)
         for index, (row, line, (top, bottom)) in enumerate(zip(rows, lines, bands)):
             if row.heading:
+                self._paint_heading_right(painter, row, line, width - margin, down)
                 end = margin + text_advance(row.text, line.size)
                 turbo.draw_heading_line(
                     painter, margin, end, width - margin, line.baseline + down, line.size, self.style.accent
@@ -2006,6 +2040,17 @@ class SectionWindow(QWidget):
                 ink=QColor(TURBO_INK) if row.own else QColor(self.theme.text_color),
             )
         painter.restore()
+
+    def _paint_heading_right(self, painter, row, line, right, down):
+        """What is at a Turbo heading's right (the lap, the time left), a little higher than the heading: over the upper
+        part of its line."""
+        size = max(6, round(line.size * 0.92))
+        baseline = line.baseline + down - line.size * 0.12
+        for text, colour in ((row.right, row.right_color), (row.tail.strip(), row.tail_color)):
+            if text:
+                right -= text_advance(text, size)
+                outlined_text(painter, right, baseline, text, size, pick_colour(self.theme, colour), CLEAR)
+                right -= size * 0.8
 
     def _paint_header(self, painter, rows, scale, down, width=None):
         """The Broadcast style's accent strip behind a section's heading: its first row where that is a
@@ -3157,6 +3202,8 @@ class SectionWindow(QWidget):
         centre = QPointF(box.center().x(), box.top() + box.height() * RADAR_CAR_AT)
         per_unit = box.height() * (1 - RADAR_CAR_AT) / view.view
         w, h = radar_car_size(per_unit, box.width())
+        if self.style.name == TURBO:  # larger, as in its concept
+            w, h = w * TURBO_RADAR_CAR, h * TURBO_RADAR_CAR
         cockpit = self.style.name == 'cockpit' and self.radar_lines  # off: the plain radar
         round_face = self.style.name == TURBO
         if round_face:
@@ -3353,6 +3400,9 @@ class SectionWindow(QWidget):
             painter.setClipRect(box)  # a car off the learnt track (a road from the grid) stays inside
             for dot in view.dots:
                 painter.setOpacity(MAP_PIT_OPACITY if dot.in_pit else 1.0)
+                if self.style.name == TURBO:
+                    self._paint_turbo_dot(painter, dot, at(dot.position), size)
+                    continue
                 color = QColor(shaded(MAP_COLORS[dot.role]))
                 if dot.role == 'other':
                     color.setAlpha(MAP_OTHER_ALPHA)
@@ -3427,6 +3477,25 @@ class SectionWindow(QWidget):
         self.road_draws += 1
         return image
 
+    def _paint_turbo_dot(self, painter, dot, at, size):
+        """A car on the Turbo map: a disc with its place on it, the player's yellow and larger, the leader's purple."""
+        colour = QColor(shaded(TURBO_MAP_COLOURS.get(dot.role, MAP_COLORS[dot.role])))
+        radius = max(5.5, size * TURBO_MAP_DOT) * (1.25 if dot.role == 'me' else 1.0)
+        if dot.yellow:  # the yellow flag is out for it
+            painter.setPen(QPen(QColor(TURBO_INK), 1))
+            painter.setBrush(QColor(MAP_YELLOW))
+            painter.drawEllipse(at, radius + 4, radius + 4)
+        painter.setPen(QPen(QColor(*turbo.DOT_EDGE), max(1.5, radius * 0.2)))
+        painter.setBrush(colour)
+        painter.drawEllipse(at, radius, radius)
+        if not dot.place:
+            return
+        text = str(dot.place)
+        letters = max(6, round(radius * (1.35 if len(text) == 1 else 1.1)))
+        ink = QColor('#ffffff' if colour.lightness() < 160 and dot.role != 'me' else TURBO_INK)
+        left = at.x() - text_advance(text, letters) / 2
+        outlined_text(painter, left, at.y() + cap_height(letters) / 2, text, letters, ink, CLEAR)
+
     def _paint_turbo_map(self, painter, box):
         """The track map's panel in the Turbo style, TRACK over its stepped line."""
         scale = box.width() / TURBO_MAP_SIDE
@@ -3497,7 +3566,7 @@ class SectionWindow(QWidget):
                 view.text,
                 self.theme,
                 self.style,
-                self.height() / TURBO_DELTA_HEIGHT,
+                min(self.height() / TURBO_DELTA_HEIGHT, self.width() / TURBO_DELTA_WIDTH),
             )
         # Cockpit's card shows the running lap and the last and best lap too: the Current lap's and My
         # laps' rows, which the app gives it as its rows (in Classic it has none).
@@ -3525,12 +3594,15 @@ class SectionWindow(QWidget):
         if not texts and self.locked:
             return
         row = turbo_blue_row(texts or [self.section.label])
-        usual = card(TURBO_BANNER, (row,), 1.0, text_width).height
-        size = max(0.3, self.height() / usual)
+        usual = card(TURBO_BANNER, (row,), 1.0, text_width)
+        size = max(0.3, self.height() / usual.height)
+        # A narrow box: all of it a little smaller, so the driver's name keeps its size beside BLUE.
+        size = max(size * 0.5, min(size, self.width() / usual.width))
         placed = card(TURBO_BANNER, (row,), size, text_width, width=self.width())
+        down = (self.height() - placed.height) / 2
         painter.save()
         painter.setOpacity(painter.opacity() * opacity)
-        turbo.draw_card(painter, placed, self.theme, self.style, size, height=self.height())
+        turbo.draw_card(painter, placed, self.theme, self.style, size, height=self.height(), down=down)
         painter.restore()
         if not self.locked:
             painter.setPen(QPen(QColor(*BORDER), 2))

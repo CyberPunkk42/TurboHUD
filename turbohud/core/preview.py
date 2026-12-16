@@ -479,7 +479,9 @@ def preview_sections(
     if not sections.get('points'):
         sections['points'] = preview_points(state)
     if not sections.get('pitstop'):
-        sections['pitstop'] = race.pit_stop_rows(preview_pit_stop(state))
+        stopped = preview_pit_stop(state)
+        sections['pitstop'] = race.pit_stop_rows(stopped)
+        sections['pitlane'] = race.pit_lane_row(stopped)
     sections.setdefault('blue', 1.0)
     if not sections.get('blueflag'):
         sections['blueflag'] = [

@@ -2871,7 +2871,9 @@ class SectorTests(unittest.TestCase):
     def test_the_option_leaves_them_out_of_the_sections(self):
         snapshot = racing(self.state([], [20.0]), read_at=0.0, moved_at=0.0)
         shown = race.race_sections(snapshot, 0.0)
-        self.assertEqual(shown['levels']['times'], race.Sectors((self.PURPLE, None, None)))
+        self.assertEqual(
+            shown['levels']['times'], race.Sectors((self.PURPLE, None, None), times=('20.0', '', ''))
+        )
         hidden = race.race_sections(snapshot, 0.0, sector_bars=False)
         self.assertNotIn('times', hidden.get('levels', {}))
         self.assertIn('times', hidden)  # the times themselves stay

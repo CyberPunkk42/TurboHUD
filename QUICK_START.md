@@ -138,7 +138,7 @@ Hover over a section's name in the move-mode panel for a short explanation.
 - **Slipstream**: how much you are in someone's slipstream, who is in yours, and the event's
   drafting limits at the start.
 - **Speed and pedals**: speed, throttle and brake, and as options gear and rev lights, and a
-  steering bar below the speed.
+  steering bar below the speed (in the Turbo style a dash, with the fuel too).
 
 **Race**
 - **Nearby cars**: the leader (your class's in a multi-class race), then the car ahead and the car behind you on the track (3 of

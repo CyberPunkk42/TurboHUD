@@ -193,7 +193,24 @@ class colours:
 
 def shaded(colour):
     """`colour` ('#rrggbb') as the section drawn now draws it (`colours`)."""
-    return shade(colour, _shades[-1]) if _shades else colour
+    if _shades and _shades[-1]:
+        return shade(colour, _shades[-1])
+    if _styles and _styles[-1].name == TURBO:
+        return TURBO_SHADES.get(colour.lower(), colour)
+    return colour
+
+
+# The colours with a meaning as the Turbo style draws them: the same hues, stronger, as in its concepts. Colour-blind
+# friendly colours go first (shaded).
+TURBO_SHADES = {
+    '#5ee07a': '#2ee06a',  # green: better, gaining
+    '#3ecf7a': '#2ee06a',
+    '#ffe14d': '#ffd000',  # yellow
+    '#ffd65a': '#ffd000',  # the Highlight colour as it comes (Theme.accent_color); one of the player's own stays
+    '#c9a227': '#ffd000',  # a sector slower than the driver's best
+    '#ff6b6b': '#ff4d5e',  # red: losing
+    '#c77dff': '#bb5cff',  # purple: the fastest of all
+}
 
 
 _styles = []  # the styles `styled` set, innermost last; none: Classic
@@ -1375,7 +1392,7 @@ def draw_hud(
     `snug`: the columns right after the longest text, not at the box's right edge (snug_width)."""
     colors = {
         'text': QColor(theme.text_color),
-        'accent': QColor(theme.accent_color),
+        'accent': QColor(shaded(theme.accent_color) if current_style().name == TURBO else theme.accent_color),
         'ahead': QColor(shaded(AHEAD_COLOR)),
         'behind': QColor(shaded(BEHIND_COLOR)),
         'lift': QColor(shaded(LIFT_COLOR)),
@@ -2596,7 +2613,7 @@ def _theme_colours(theme):
     """{name: QColor} of the theme's colours and TurboHUD's own, for _pick."""
     return {
         'text': QColor(theme.text_color),
-        'accent': QColor(theme.accent_color),
+        'accent': QColor(shaded(theme.accent_color) if current_style().name == TURBO else theme.accent_color),
         'ahead': QColor(shaded(AHEAD_COLOR)),
         'behind': QColor(shaded(BEHIND_COLOR)),
         'lift': QColor(shaded(LIFT_COLOR)),

@@ -1051,7 +1051,7 @@ the mph, the tints, the grid and the Auto director.
     Saira Expanded font). **Current lap**, **Delta to best**, **Fuel**, **Fuel to finish**, **Tires**, **Health** and
     **Draft** are small cards: the name, the value large, a note under it and a bar of square cells. **Race progress**
     has the lap, your place and the time left side by side. **My laps** has your running lap large, your best and last
-    lap beside it and the sectors as slanted bars. **Vehicle status** has your car from above in the middle (once
+    lap beside it and the sectors as slanted bars, each driven one's time under it. **Vehicle status** has your car from above in the middle (once
     TurboHUD has drawn the cars from your game), fuel and fuel to finish at its left, tires and health at its right, a
     bar beside each wheel for the tires' wear, and a light round the car in the colour of its health. The
     **Standings**, **Nearby cars** and **Session points** have a heading over a stepped red line (the Standings' with
@@ -1062,8 +1062,16 @@ the mph, the tints, the grid and the Auto director.
     slanted cells at its right, lit to the right in green while you gain and to the left in red while you lose. The
     **Radar** is a round face with a red ring, your car in yellow, and a sector lit toward a car beside you: yellow
     while it is close ahead or behind, red while it is alongside; the dark face is its **Tint**. The **Track map** is a
-    white road, with its **Tint** on under the heading TRACK. **Speed and pedals** and the **Pit stop** are laid out as
-    in Classic, in Turbo's card, font and bars.
+    white road, with its **Tint** on under the heading TRACK, each car's place in its dot. **Speed and pedals** is a
+    dash: the speed large under KM/H or MPH, throttle and brake as slanted cells, and at the foot the fuel left, the laps
+    it lasts and the fuel to spare at the finish. With **Gear and revs** on it also has the gear in a ring and a row of
+    cells over the speed, both filling from yellow to red with the revs. Your running lap is at the foot where there is
+    no fuel to show; with the gear on, a box made wider has it large beside the speed instead. The **Pit stop** has your
+    car large in the middle, a bar for the fuel at its left and for the health at its right, the tires beside its wheels,
+    and each value with its seconds left; the compounds, the one picked framed; a line with where you are (pit entry, in
+    the box, pit exit); and the two times, **PIT TIME** from entry to exit and **STOPPED** while standing in the box. At
+    the top right, what is left to wait for, then **DONE**. Both are as large as their box allows: make the box larger
+    for larger text (their text size changes nothing).
 
   In a style with a panel (Broadcast, Cockpit, Broadcast Pro, Turbo) the **Standings**' panel ends after its last
   column and under its last driver: room kept in the box for columns the race doesn't have
