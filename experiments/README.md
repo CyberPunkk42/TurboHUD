@@ -1001,3 +1001,8 @@ For the Pit stop section with the player's own car from above. From `global-meta
   in TSU: a drawing needs a sheen by `metallicness`.
 - LiveryStudio's decal pictures take 66 MB and its meshes 14 MB: too much to ship with TurboHUD as they are.
 - Not seen: online, other bodies, the other cars' decoding (whose ID scrambles them), and a side-by-side with TSU.
+- **Which number is which body**, by TSU's prefab names in the metadata's strings (not yet seen live, but for Hypercar):
+  Sport1 SportCar20, Sport3 RMCar34, Super1 to 5 RMCar20, 12, 16, 25 and 41, Muscle1 to 3 RMCar22, 36 and 02, Drifter
+  RMCar12DemoDrift, Hypercar ModernHypercar. Likely: HeavyFormula SportCar02, Formula RMCar38-F1, SmallFormula
+  FormulaRacingCar03c, Civilian1 CivilianVehicle05; left for Sport2 and Sedan1: RMCar19 and RMCarDemo. To read live:
+  `TS.Globals.vehicleModelFactory.m_models`, each a `VehicleModelInfo` with its `m_prefabName`.
