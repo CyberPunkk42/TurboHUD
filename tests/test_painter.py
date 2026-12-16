@@ -678,6 +678,33 @@ class RedrawTests(unittest.TestCase):
             )
             self.assertLessEqual(abs(left - (width - 1 - right)), 2, gear)
 
+    def test_a_gauges_value_sits_in_the_middle_of_its_ring(self):
+        # Measured as zeros, 11% and 100% sat left of the middle: a 1 is narrow (the user, 2026-12-16).
+        from PySide6.QtGui import QImage, QPainter
+
+        from turbohud.core.hud import Row, gauge_box
+        from turbohud.core.settings import Theme
+        from turbohud.core.styles import STYLES
+        from turbohud.hud.painter import draw_gauge, styled, text_width
+
+        sample = Row('Health', 'medium', right='100%', tail='full', level=(1.0, 'ahead', 'health'))
+        for value in ('1%', '11%', '48%', '71%', '100%', '-11.1'):
+            with self.subTest(value=value), styled(STYLES['cockpit']):
+                box = gauge_box([sample], 2.0, text_width)
+                image = QImage(round(box.width), round(box.height), QImage.Format_ARGB32_Premultiplied)
+                image.fill(0)
+                painter = QPainter(image)
+                draw_gauge(
+                    painter, 0, 0, box, Row('', 'medium', right=value), Theme()
+                )  # no bar: no ring drawn
+                painter.end()
+                inked = [
+                    x
+                    for x in range(image.width())
+                    if any(image.pixelColor(x, y).alpha() > 90 for y in range(image.height()))
+                ]
+                self.assertLessEqual(abs((inked[0] + inked[-1] + 1) / 2 - box.width / 2), 1.5)
+
     def test_a_gear_by_its_ink_in_a_box(self):
         from turbohud.hud.painter import glyph_left, text_advance
 

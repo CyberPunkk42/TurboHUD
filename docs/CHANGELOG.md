@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-16: The Cockpit gauges' values in the middle of their rings (`fix/gauge-centering`, asked for by the user):
+  a value was placed as if every digit were a 0, so one with a 1 sat left, in Orbitron most: 11% by 7 to 13 pixels, 100%
+  by 3 to 7, Finish -11.1 by up to 29. Now by what is drawn (`painter._centred_text`, `by_ink`). Numbers that run
+  (the delta, a countdown) stay placed as zeros, so they keep still. Checked: 0% to 100% measured at five sizes, each
+  within 2 pixels across and 1 down; a test; a picture. Not yet seen in TSU.
 - 2026-12-16: The Pit stop section (`feature/pit-stop-box`, asked for by the user): a box that comes up in the pit lane,
   with the time in the pits, the seconds until fuel, tires and repairs are done and until the fuel is enough to finish,
   and the event's tire compounds with the laps each lasts and the one picked. TSU has its own way to change the
