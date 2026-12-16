@@ -504,7 +504,9 @@ class FirstLaunchTests(unittest.TestCase):
 
     def test_one_column_at_the_left_centred_in_1080_without_overlap(self):
         places = hud.first_launch(hud.RACE_SECTIONS, self.SIZES)
-        boxes = [places[s.name] for s in hud.RACE_SECTIONS if not s.bar and not s.banner]
+        # Pit stop (2026-12-16), a tall box off at first, stands beside the column, last: the others stay put.
+        self.assertGreater(places.pop('pitstop')[0], 40)
+        boxes = [places[s.name] for s in hud.RACE_SECTIONS if s.name in places]
         self.assertNotIn('blueflag', places)  # a bar: top centre instead
         self.assertNotIn('battle', places)  # a banner: below the race leader banner instead
         self.assertTrue(all(x == 40 for x, *_ in boxes))
@@ -641,6 +643,7 @@ class SectionTests(unittest.TestCase):
                 'laptimes',
                 'yellowflag',
                 'shortcut',
+                'pitstop',
                 'leader',
                 'fastest',
                 'battle',

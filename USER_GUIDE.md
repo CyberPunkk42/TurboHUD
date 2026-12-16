@@ -336,6 +336,26 @@ Your car's health as the game counts it, with a bar. Yellow with "less downforce
 damage costs grip, red with "slowed" when it makes the car slower. Only in events with
 damage.
 
+**Pit stop**
+Off at first: turn it on in move mode and drag it where there is room (it starts where the Fuel section is). It
+comes up by itself as you enter the pit lane and goes 6 seconds after you leave it. It shows, for what the event has:
+
+- **Pit stop 14.2s**: your time in the pits, from entry to exit. Beside it, before your box, what a full stop **needs**;
+  in the box, **ready in 7.6s**, until everything is done, then **ready** in green; on the way out, how long you
+  **stopped**.
+- **Fuel**: how full the tank is, with its bar, and the seconds until it is **full**.
+- **Finish**: the laps of fuel to spare (green) or missing (red) at the finish. If some are missing, the seconds until
+  the fuel is **enough**: you can leave then, without waiting for a full tank.
+- **Tires**: the seconds left of the tire change, then **changed**.
+- **Health**: the seconds until the car is **repaired**.
+- In an event with two or three tire compounds, one line for each: its name and mark, and how many laps a new set
+  lasts at the rate you wear your tires now (**-** until you have driven a whole lap). The one you get is in colour, with
+  **picked** beside it.
+
+**To change the tire compound, steer left or right while you stand in your box.** That is TSU's own way, with your
+normal steering; TurboHUD shows what you picked and changes nothing in the game. In a replay or while spectating
+the box shows the stop of the car you watch. A car left standing in the pits for over a minute has no Pit stop box.
+
 **Slipstream**
 Driving close behind another car, you are in its slipstream (draft): less air resistance, so
 more speed on the straights, but also less downforce, so less grip in the corners. The

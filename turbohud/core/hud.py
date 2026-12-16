@@ -906,6 +906,26 @@ EVERY_RACE_SECTION = (
         tip='Shortcut and jump-start penalties, with the seconds left',
     ),
     Section(
+        'pitstop',
+        'Pit stop',
+        (
+            (
+                Row('Pit stop 100.0s', 'title', tail='  ready in 100.0s'),
+                Row('Fuel 100.0%', 'medium', tail='  full in 100.0s', level=(0.6, 'ahead', 'fuel')),
+                Row(f'Finish +{WIDE_LAPS} laps', 'medium', tail='  enough in 100.0s'),
+                Row('Tires 100%', 'medium', tail='  change 100.0s', level=(0.8, 'ahead', 'tires')),
+                Row('Health 100%', 'medium', tail='  repaired in 100.0s', level=(1.0, 'ahead', 'health')),
+                *(
+                    Row(name, 'small', tail='  picked', middle=f'~{WIDE_LAPS} laps', tyre=name[0])
+                    for name in ('Soft', 'Medium', 'Hard')
+                ),
+                Row('Stopped: steer left or right to pick', 'small'),  # race.PICK_TIRES
+            ),
+        ),
+        tint_to_rows=True,
+        tip='In the pits: seconds until fuel, tires and repairs are done, and the tire compound you picked',
+    ),
+    Section(
         'leader',
         'Race leader',
         ((Row('New Race Leader  -  Playername1234567', 'title', BANNER_TEXT, centred=True),),),
@@ -1009,7 +1029,8 @@ RACE_SECTIONS = tuple(section for section in EVERY_RACE_SECTION if section.name 
 # Sections off where no layout says (asked for by the user on 2026-11-20): Vehicle status shows what the
 # Fuel, Fuel to finish, Tire wear and Health sections do, so it is one to turn on instead of them.
 # Session points too (2026-12-11): it shows only in sessions of several events, so it is one to turn on.
-OFF_AT_FIRST = frozenset({'carstatus', 'points'})
+# Pit stop (2026-12-16): a large box, so the player turns it on and places it where there is room.
+OFF_AT_FIRST = frozenset({'carstatus', 'points', 'pitstop'})
 OFF_AT_FIRST_AT = {'points': 'players'}  # where one starts, hidden (app.in_fuels_place): else at Fuel's place
 
 
@@ -1085,7 +1106,7 @@ COLOUR_BLIND.update(
 # TSU's own colours (asked for by the user on 2026-11-21, read from a screenshot of TSU's HUD): each value
 # has its colour, whatever is left of it: health red, tires teal, fuel olive yellow. With Legacy colours on,
 # the car sections' bars are in these.
-LEGACY_SECTIONS = frozenset({'carstatus', 'fuel', 'fuelfinish', 'tires', 'health'})
+LEGACY_SECTIONS = frozenset({'carstatus', 'fuel', 'fuelfinish', 'tires', 'health', 'pitstop'})
 LEGACY_BARS = {'health': '#783c37', 'tires': '#3a7878', 'fuel': '#807927'}
 
 
@@ -1119,7 +1140,7 @@ def legacy_bar(level, kind):
 # 2026-11-11); a section not named here comes under the last.
 PANEL_CATEGORIES = (
     ('Timing', ('lap', 'current', 'delta', 'deltabar', 'times', 'laptimes')),
-    ('Car', ('carstatus', 'fuel', 'fuelfinish', 'tires', 'health', 'draft', 'speed')),
+    ('Car', ('carstatus', 'fuel', 'fuelfinish', 'tires', 'health', 'pitstop', 'draft', 'speed')),
     (
         'Race',
         (

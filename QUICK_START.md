@@ -133,6 +133,8 @@ Hover over a section's name in the move-mode panel for a short explanation.
 - **Fuel** and **Fuel to finish**: fuel left, laps it lasts, and whether it reaches the end.
 - **Tire wear** and **Health**: where the event has wear and damage.
 - **Vehicle status** (off at first): those four in one box, a row each, only the rows the event has.
+- **Pit stop** (off at first): comes up in the pit lane: the seconds until fuel, tires and repairs are done, when the
+  fuel is enough to finish, and the tire compounds. To pick one, steer left or right while stopped in your box.
 - **Slipstream**: how much you are in someone's slipstream, who is in yours, and the event's
   drafting limits at the start.
 - **Speed and pedals**: speed, throttle and brake, and as options gear and rev lights, and a
