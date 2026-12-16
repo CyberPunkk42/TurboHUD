@@ -2003,10 +2003,15 @@ class SectionWindow(QWidget):
         width = width or self.width()
         margin = round(MARGIN * scale)
         inset = margin * 0.45
+        # Half of each row's height round its text. A row under a class line and the last one have less room: every
+        # class strip is as long as theirs (the user, 2026-12-17: the strips had different lengths).
+        middles = [line.baseline - cap_height(line.size) / 2 for line in lines]
+        halves = [min(bottom - middle, middle - top) for middle, (top, bottom) in zip(middles, bands)]
+        strip_half = min((half for row, half in zip(rows, halves) if row.badge), default=0.0) - 1
         painter.save()
         painter.setRenderHint(QPainter.Antialiasing)
         painter.setPen(Qt.NoPen)
-        for index, (row, line, (top, bottom)) in enumerate(zip(rows, lines, bands)):
+        for index, (row, line, middle, half) in enumerate(zip(rows, lines, middles, halves)):
             if row.heading:
                 self._paint_heading_right(painter, row, line, width - margin, down)
                 end = margin + text_advance(row.text, line.size)
@@ -2016,8 +2021,7 @@ class SectionWindow(QWidget):
                 continue
             if not row.badge:
                 continue
-            middle = line.baseline + down - cap_height(line.size) / 2
-            half = min(bottom + down - middle, middle - top - down)
+            middle += down
             band = QRectF(inset, middle - half, width - 2 * inset, 2 * half)
             if row.own:
                 painter.fillRect(band, QColor(shaded(self.theme.accent_color)))
@@ -2026,7 +2030,7 @@ class SectionWindow(QWidget):
                     QRectF(band.left(), band.bottom() - 0.5, band.width(), 1), QColor(*turbo.SEPARATOR)
                 )
             if row.class_color:
-                strip = QRectF(band.left(), band.top() + 1, max(3.0, 3 * scale), band.height() - 2)
+                strip = QRectF(band.left(), middle - strip_half, max(3.0, 3 * scale), 2 * strip_half)
                 painter.fillRect(strip, QColor(shaded(row.class_color)))
             draw_position(
                 painter,

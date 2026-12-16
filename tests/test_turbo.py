@@ -227,6 +227,28 @@ class DrawnTurboTests(unittest.TestCase):
             window.setGeometry(x, y, width + extra, height)
         return window
 
+    def test_every_class_strip_is_as_long_as_the_others(self):
+        # Those of a class's first driver and of the last row were shorter (the user, 2026-12-17).
+        window = self.window('laptimes')
+        window.backdrop = False  # nothing under the strips
+        colour = '#2f7bff'
+        window.show_content(
+            [
+                Row('Driver', 'small', 'accent', right='Last', right_color='accent'),
+                *(
+                    Row(f' {place}. A driver', 'small', right='1:22.157', class_color=colour, rule=first)
+                    for place, first in ((1, 'GT3'), (2, ''), (3, ''), (1, 'GT4'), (2, ''))
+                ),
+            ]
+        )
+        image = self.image(window)
+        x = round(hud.MARGIN * hud.font_scale(16) * 0.45) + 2
+        lit = [image.pixelColor(x, y).getRgb()[:3] == (0x2F, 0x7B, 0xFF) for y in range(image.height())]
+        runs = [len(run) for run in ''.join('x' if on else ' ' for on in lit).split()]
+        self.assertEqual(len(runs), 5)
+        self.assertLessEqual(max(runs) - min(runs), 1)  # a pixel of rounding
+        self.assertGreater(min(runs), 10)
+
     def image(self, window, room=0):
         from PySide6.QtCore import Qt
         from PySide6.QtGui import QImage, QPainter
