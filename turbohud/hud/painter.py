@@ -1238,7 +1238,8 @@ def centred_x(line, width, margin):
 
 
 def glyph_left(text, size, left, width):
-    """Where one character starts so its ink sits in the middle of `width` from `left`: measured as a zero (steady_text)
+    """Where `text` starts so its ink sits in the middle of `width` from `left`, for one character (and a gauge's
+    value, _centred_text): measured as a zero (steady_text)
     a narrow 1 sat left of the middle and N or R right of it (the gear, reported by the user on 2026-12-11). Steady
     widths keep a changing number still; one character has nothing beside it to shake."""
     middle = _ink_middle(text, size, font_family())
@@ -1452,8 +1453,10 @@ def draw_delta_bar(painter, width, height, fill, trend, text, theme, rows=()):
 CLEAR = QColor(0, 0, 0, 0)  # no outline: text on a style's panel
 
 
-def _centred_text(painter, text, size, left, width, baseline, colour, outline):
-    if len(text) == 1:  # the gear, a one-digit place: by its ink (glyph_left)
+def _centred_text(painter, text, size, left, width, baseline, colour, outline, by_ink=False):
+    """`text` in the middle of `width` from `left`: with its digits as zeros, so a running number keeps still, or
+    `by_ink` by what is drawn, for one that changes seldom inside a ring, where a narrow 1 shows."""
+    if by_ink or len(text) == 1:  # one character: the gear, a one-digit place (glyph_left)
         x = glyph_left(text, size, left, width)
     else:
         x = left + (width - text_advance(steady_text(text), size)) / 2
@@ -1666,9 +1669,9 @@ def draw_gauge(painter, x, y, box, row, theme):
             while size > 6 and text_advance(value, size) > room:
                 size -= 1
             baseline = ring.center().y() + cap_height(size) / 2
-            _centred_text(
-                painter, value, size, ring.x(), ring.width(), baseline, _pick(colors, row.right_color), CLEAR
-            )
+            # By its ink: as zeros, 11% sat 7 pixels left of the ring's middle (reported by the user on 2026-12-16).
+            colour = _pick(colors, row.right_color)
+            _centred_text(painter, value, size, ring.x(), ring.width(), baseline, colour, CLEAR, by_ink=True)
     note = row.tail.strip()
     label_baseline = box.label_baseline
     if box.stacked and note:  # the name and note together level with the ring's middle
