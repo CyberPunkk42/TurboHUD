@@ -1294,11 +1294,33 @@ class CarTests(unittest.TestCase):
         self.assertIsNone(car.tire_laps)
         self.assertEqual(set(race.car_sections(car)), {'speed', 'pedals'})  # no fuel, no tires
 
-    def test_per_lap_averages_the_last_laps_and_restarts_after_a_pit_stop(self):
-        self.assertIsNone(race.per_lap([0]))
-        self.assertEqual(race.per_lap([0, 11_000, 21_000, 31_000, 41_000]), 10_000)  # last 3 laps
-        self.assertEqual(race.per_lap([0, 11_000, 21_000, 2_000, 12_000]), 10_000)  # refuelled after lap 2
-        self.assertIsNone(race.per_lap([0, 11_000, 21_000, 2_000]))
+    def test_per_lap_averages_the_last_usual_laps(self):
+        def starts(*uses):
+            return dict(enumerate(itertools.accumulate(uses, initial=0)))
+
+        self.assertIsNone(race.per_lap({0: 0}))
+        self.assertIsNone(
+            race.per_lap(starts(13_000))
+        )  # the first lap, from a standing start, tells too much
+        self.assertEqual(race.per_lap(starts(13_000, 10_000)), 10_000)
+        self.assertEqual(race.per_lap(starts(13_000, 20_000, *[10_000] * 5)), 10_000)  # the last 5
+        # A lap missed (not seen from its start) only leaves its own use out.
+        self.assertEqual(race.per_lap({1: 0, 2: 10_000, 4: 35_000, 5: 47_000}), 11_000)
+
+    def test_per_lap_leaves_the_laps_in_the_pits_out_and_goes_on_after_them(self):
+        # Refuelled for a moment in lap 3: it seemed to use 4,000. Then a stop that filled the tank in lap 4.
+        starts = {0: 0, 1: 13_000, 2: 23_000, 3: 33_000, 4: 37_000, 5: 2_000}
+        self.assertEqual(race.per_lap(starts, {3, 4}), 10_000)
+        self.assertEqual(race.per_lap(starts, {3}), 10_000)  # the amount dropped: never a lap's use
+        self.assertEqual(race.per_lap({**starts, 6: 14_000}, {3, 4}), (10_000 + 10_000 + 12_000) / 3)
+
+    def test_per_lap_leaves_a_slow_lap_out(self):
+        starts = {1: 0, 2: 10_000, 3: 20_000, 4: 26_000, 5: 36_000}  # a spin in lap 3
+        times = {1: 600_000, 2: 605_000, 3: 900_000, 4: 602_000}
+        self.assertEqual(race.per_lap(starts, (), times), 10_000)
+        # A pace that stays slower (rain, damage) becomes the usual one.
+        slower = {lap: 600_000 if lap < 5 else 700_000 for lap in range(1, 10)}
+        self.assertEqual(race.usual_laps(slower, slower), [5, 6, 7, 8, 9])
 
     def test_section_texts(self):
         sections = race.car_sections(self.car(fuel_per_lap=10_500))
@@ -1330,16 +1352,18 @@ class CarTests(unittest.TestCase):
         starts = {0: 0, 1: 10_000, 2: 20_000}
         marks = {0: {10: 1_000}, 1: {10: 11_200}, 2: {}}
         # Lap 2 used 900 by checkpoint 10; laps 0 and 1 used 1,000 and 1,200: saving 200.
-        self.assertEqual(race.fuel_trend(marks, starts, 2, 10, 20_900), -200)
+        self.assertEqual(race.fuel_trend(marks, starts, 2, 10, 20_900, [0, 1]), -200)
         # A checkpoint missed in a read: the one before counts.
-        self.assertEqual(race.fuel_trend({0: {9: 1_000}, 1: {10: 11_000}}, starts, 2, 10, 21_100), 100)
+        self.assertEqual(
+            race.fuel_trend({0: {9: 1_000}, 1: {10: 11_000}}, starts, 2, 10, 21_100, [0, 1]), 100
+        )
 
     def test_no_fuel_trend_early_first_lap_or_across_a_pit_stop(self):
         starts = {0: 0, 1: 10_000, 2: 3_000}  # refuelled during lap 1
         marks = {0: {10: 1_000}, 1: {10: 11_000}}
-        self.assertIsNone(race.fuel_trend(marks, starts, 2, 10, 4_000))
-        self.assertIsNone(race.fuel_trend(marks, {0: 0, 1: 10_000}, 1, 1, 10_100))  # too early
-        self.assertIsNone(race.fuel_trend({}, {0: 0}, 0, 10, 1_000))  # nothing to compare
+        self.assertIsNone(race.fuel_trend(marks, starts, 2, 10, 4_000, []))
+        self.assertIsNone(race.fuel_trend(marks, {0: 0, 1: 10_000}, 1, 1, 10_100, [0]))  # too early
+        self.assertIsNone(race.fuel_trend({}, {0: 0}, 0, 10, 1_000, []))  # nothing to compare
 
     def test_reader_reads_the_car_and_the_use_per_lap(self):
         reader = build(
@@ -1355,9 +1379,11 @@ class CarTests(unittest.TestCase):
         # The user's replay (2026-12-11): Finish made no sense after each change of camera.
         from types import SimpleNamespace
 
-        def car(name, lap, left, passed=3):
+        def car(name, lap, left, passed=3, pit=False):
             checkpoints = tuple((0,) * 5 for _ in range(lap)) + ((0,) * passed,)
-            return SimpleNamespace(name=name, laps_completed=lap, fuel_left=left, checkpoints=checkpoints)
+            return SimpleNamespace(
+                name=name, laps_completed=lap, fuel_left=left, checkpoints=checkpoints, in_pit=pit
+            )
 
         rates = race.FuelRates()
         rates.update(
@@ -1365,12 +1391,14 @@ class CarTests(unittest.TestCase):
         )  # Alpha from mid-lap, Bravo at its start
         rates.update([car('Alpha', 3, 0.75), car('Bravo', 1, 0.94)])
         self.assertIsNone(rates.per_lap('Alpha'))  # its first lap was half seen
-        self.assertAlmostEqual(rates.per_lap('Bravo'), 0.06)
+        self.assertIsNone(rates.per_lap('Bravo'))  # the race's first lap: from a standing start
         rates.update([car('Alpha', 4, 0.70), car('Bravo', 2, 0.88)])
         self.assertAlmostEqual(rates.per_lap('Alpha'), 0.05)
-        rates.update([car('Alpha', 5, 0.95), car('Bravo', 3, 0.82)])  # Alpha refilled
-        self.assertIsNone(rates.per_lap('Alpha'))
-        rates.update([car('Alpha', 6, 0.90)])
+        self.assertAlmostEqual(rates.per_lap('Bravo'), 0.06)
+        rates.update([car('Alpha', 4, 0.69, pit=True)])
+        rates.update([car('Alpha', 5, 0.68), car('Bravo', 3, 0.82)])  # Alpha refilled a little in lap 4
+        self.assertAlmostEqual(rates.per_lap('Alpha'), 0.05)
+        rates.update([car('Alpha', 6, 0.63)])
         self.assertAlmostEqual(rates.per_lap('Alpha'), 0.05)
         rates.update([car('Bravo', 1, 0.94)])  # a replay rewound: Bravo afresh
         self.assertIsNone(rates.per_lap('Bravo'))
@@ -1396,7 +1424,11 @@ class CarTests(unittest.TestCase):
             rates.update(
                 [
                     SimpleNamespace(
-                        name='A', laps_completed=lap, fuel_left=left, checkpoints=((0,),) * (lap + 1)
+                        name='A',
+                        laps_completed=lap,
+                        fuel_left=left,
+                        checkpoints=((0,),) * (lap + 1),
+                        in_pit=False,
                     )
                 ]
             )
@@ -2458,14 +2490,14 @@ class LiveFuelTests(unittest.TestCase):
         starts = {0: 0, 1: 3_000, 2: 6_000}
         marks = {0: {2: 2_000}, 1: {2: 5_000}}  # both used 2,000 by line 2, 3,000 per lap
         # Halfway from line 2 to the finish: the recent laps had used 2,500 there.
-        self.assertEqual(self.state(250.0, 6_000 + 2_500).live_fuel_trend(marks, starts), 0)
-        self.assertEqual(self.state(250.0, 6_000 + 2_300).live_fuel_trend(marks, starts), -200)
+        self.assertEqual(self.state(250.0, 6_000 + 2_500).live_fuel_trend(marks, starts, [0, 1]), 0)
+        self.assertEqual(self.state(250.0, 6_000 + 2_300).live_fuel_trend(marks, starts, [0, 1]), -200)
 
     def test_no_swing_while_driving_a_stretch_at_the_usual_use(self):
         starts = {0: 0, 1: 3_000, 2: 6_000}
         marks = {0: {2: 2_000}, 1: {2: 5_000}}
         trends = [
-            self.state(z, 6_000 + 2_000 + round((z - 200) * 10)).live_fuel_trend(marks, starts)
+            self.state(z, 6_000 + 2_000 + round((z - 200) * 10)).live_fuel_trend(marks, starts, [0, 1])
             for z in (200.0, 225.0, 275.0)
         ]
         self.assertEqual(trends, [0, 0, 0])
@@ -2473,7 +2505,7 @@ class LiveFuelTests(unittest.TestCase):
     def test_a_pit_stop_ends_the_comparison(self):
         starts = {0: 0, 1: 3_000, 2: 500}  # refuelled
         marks = {0: {2: 2_000}, 1: {2: 5_000}}
-        self.assertIsNone(self.state(250.0, 3_000).live_fuel_trend(marks, starts))
+        self.assertIsNone(self.state(250.0, 3_000).live_fuel_trend(marks, starts, []))
 
 
 class FuelFinishTests(unittest.TestCase):
@@ -2481,6 +2513,29 @@ class FuelFinishTests(unittest.TestCase):
         lap_starts = [i * 800_000 for i in range(laps_completed + 1)]
         clock = clock or lap_starts[-1] + current_lap
         return race.LapState(clock, time_limit, laps_completed, laps_to_finish, lap_starts)
+
+    def test_laps_to_go_by_the_usual_lap_time(self):
+        # 10 minutes, laps of 60 s; the first took 70 s and the stop lap 95 s. On the line after lap 5 at 5:45,
+        # 4:15 are left: 5 laps. With the pit lap in the average (72 s a lap) it said 4.
+        starts = [0, 700_000, 1_300_000, 1_900_000, 2_850_000, 3_450_000]
+        state = race.LapState(3_450_000, 6_000_000, 5, 0, starts, pit_laps=frozenset({3}))
+        self.assertAlmostEqual(state.laps_to_go, 5)
+
+    def test_the_time_standing_in_the_pits_is_not_driven(self):
+        # Halfway round the lap by place, after standing 60 s: half a lap driven, not all of it.
+        laps = ((0, 110_000, 220_000), (400_000, 500_000, 600_000), (800_000, 900_000, 1_000_000))
+        state = race.LapState(
+            1_650_000,
+            0,
+            2,
+            13,
+            [lap[0] for lap in laps],
+            checkpoints=laps,
+            position=(0.0, 200.0),
+            gates=LiveFuelTests.GATES,
+            pit_laps=frozenset({2}),
+        )
+        self.assertAlmostEqual(state.laps_to_go, 10.5, delta=0.06)
 
     def test_laps_to_go_by_the_lap_limit(self):
         # 4 of 13 done, a quarter into the fifth (80 s laps): 8.75 to go.

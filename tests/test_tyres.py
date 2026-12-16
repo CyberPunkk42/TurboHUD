@@ -39,6 +39,20 @@ class CompoundMarkTests(unittest.TestCase):
         self.assertEqual(race.compound_mark(1, None)[0], 'H')  # 2 at least
         self.assertEqual(race.compound_mark(2, 2)[0], 'H')  # 3 at least: the hardest of 3
 
+    def test_the_events_own_names_tell(self):
+        def letters(*names):
+            return [race.compound_mark(i, names)[0] for i in range(len(names))]
+
+        self.assertEqual(letters('Soft', 'Medium'), ['S', 'M'])  # showed S and H
+        self.assertEqual(letters('Soft', 'Hard', 'Medium'), ['S', 'H', 'M'])  # in the event's own order
+        self.assertEqual(race.compound_mark(1, ('Soft', 'Medium')), ('M', race.MEDIUM))
+        self.assertEqual(letters('Hard'), ['M'])  # one compound: the darker yellow M, as ever
+        self.assertEqual(letters('', ''), ['S', 'H'])  # not read: softest first
+        self.assertEqual(race.compound_mark(2, ('Soft', 'Medium'))[0], 'H')  # more than it has names
+        players = [driver('A', 0), driver('B', 1, 100)]
+        rows = race.lap_times_rows(players, clock=50_000, compounds=('Soft', 'Medium'))
+        self.assertEqual({r.tyre for r in rows if r.tyre}, {'S', 'M'})
+
     def test_nothing_without_a_compound(self):
         self.assertIsNone(race.compound_mark(None, 3))
         self.assertIsNone(race.compound_mark(-1, 3))

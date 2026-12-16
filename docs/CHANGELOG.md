@@ -6,6 +6,15 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-16: Truer laps of fuel and tires, and the compounds' own letters (`fix/compounds-and-wear`, asked for by the
+  user: no false values). The use per lap was the last 3 laps in a row: the first lap, which burns about 13 % more, and
+  most laps with a pit stop counted as normal ones, and after a stop it began again from nothing. Now the last 5 normal
+  laps (no first, pit or slow lap), across stops, for Fuel, Tires, the Pit stop box, Finish and the fuel saved this lap,
+  the other cars' too; nothing shown until one normal lap is done. The laps left in a timed race go by the same laps,
+  and standing in the pits no longer counts as driving (by the place on the track). Standings and Nearby cars took a
+  compound's letter from its place in the list, so a soft and medium event showed S and H; now from its name. The
+  percentages were right and are unchanged. Checked: the new code over 391 recorded races (`experiments/README.md`),
+  tests; not yet seen in TSU.
 - 2026-12-16: The Pit stop section (`feature/pit-stop-box`, asked for by the user): a box that comes up in the pit lane,
   with the time in the pits, the seconds until fuel, tires and repairs are done and until the fuel is enough to finish,
   and the event's tire compounds with the laps each lasts and the one picked. TSU has its own way to change the

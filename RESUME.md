@@ -3,7 +3,7 @@
 Kept short: the state now and what to do next. Every change, with how it was checked, is in
 `docs/CHANGELOG.md`; open work in `docs/BACKLOG.md`; how it works in `docs/HOW_IT_WORKS.md`.
 
-## Current state (2026-12-15)
+## Current state (2026-12-16)
 - **The app** (`turbohud/`, Python with Qt): a see-through, click-through HUD over TSU with a locked
   mode and a move mode (Ctrl+Shift+L, or Ctrl+Shift+F12; quit Ctrl+Shift+Q), a tray icon, and one
   window in move mode with pages for the sections, the settings and the layouts. Start from the source with `run_turbohud.sh` / `run_turbohud.cmd`.
@@ -122,6 +122,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Fuel and tire laps** (`fix/compounds-and-wear`): the laps on Fuel, Tires and the Pit stop box come after the second
+  lap and stay after a stop; in an event with soft and medium tires the Standings' rings say S and M.
 - **Pit stop** (`feature/pit-stop-box`): its Show on, a race with fuel, tire wear and 2 or 3 compounds: the box comes up in
   the pit lane; in the box steer left and right: **picked** moves to the compound TSU shows; the seconds reach 0 as TSU's
   gauges fill; the box goes 6 s after the exit. The log's `tires: named` line gives the compounds' names.

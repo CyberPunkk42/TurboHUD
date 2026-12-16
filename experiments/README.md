@@ -962,3 +962,24 @@ to the side: 62 bands, 24 under a second, mostly for the car 3 to 5 lengths ahea
 side of where the car points, at 15 to 30 degrees) and for cars right behind about 1 to the side. With the rule
 built (`race.RadarBands`: start within 1.5 lengths and a car's width aside, keep within 2 lengths and 0.84, hold
 0.4 s): 6 bands, each a car alongside, none blinking.
+
+## Fuel and tires per lap, checked on recorded races (2026-12-16, 391 recordings of over 1 MB)
+Each car's fuel and tire wear per lap taken with TurboMetrics (`turbometrics report`), and TurboHUD's `race.per_lap` run
+at every lap of every car against what its next 4 to 10 normal laps used (scratch scripts). "Typical" is the middle error.
+
+| | before: last 3 laps in a row | now: last 5 normal laps |
+|---|---|---|
+| Fuel, every lap | 1.95 %, 9 in 10 within 15.6 % | 1.31 %, 9 in 10 within 10.2 % |
+| Fuel, the two laps after a stop | 4.2 %, nothing shown at half of them | 1.7 %, nothing at 1 % |
+| Tires, every lap | 3.8 %, 9 in 10 within 25.9 % | 3.2 %, 9 in 10 within 22.4 % |
+| Tires, the two laps after a stop | 6.1 %, nothing shown at half of them | 3.1 %, nothing at 1 % |
+
+- A normal lap: not the race's first (12.8 % more fuel than the next ones), not one through the pits (7 in 10 laps with
+  a stop looked like a whole lap, the refuelling hidden in it), not over 1.07 times the middle lap time. 5 and 7 laps did
+  about as well; 5 follows a change of driving sooner.
+- What is left is the driving itself: tire wear differs from lap to lap more than fuel.
+- **Compounds**: the same driver in the same race wore medium and hard tires by 0.998 of the soft ones' amount a lap (203
+  comparisons), so one rate serves all, each against its own limit. The laps said for a new set at 634 stops in 40 races,
+  by the 3 laps before: typically 1.8 % off, 9 in 10 within 5.9 %, another compound no worse than the same one.
+- **Laps to go in timed races** (28 that ended by time, 3632 laps): right at 84 % of the laps, one too few at 5 % (with the
+  last 3 laps as they came: 74 % and 18 %). Counting from the race's leader instead was right less often (70 %).

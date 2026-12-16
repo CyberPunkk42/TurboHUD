@@ -228,7 +228,7 @@ place and the name always show; every other column can be turned off under **Set
   During a pit stop, and for 6 seconds after the exit, it shows the pit stop instead, in
   yellow, as F1's timing screens do: **PIT**, then the time from pit entry to pit exit (`PIT 23.4`)
 - the tire compound as a letter in a coloured ring, as in F1: **S** red, **M** yellow,
-  **H** white; on a wet track (one whose name has `(WET)`, `(RW)`, `(QW)` or `(W)`) every
+  **H** white, by the names the event gives its compounds; on a wet track (one whose name has `(WET)`, `(RW)`, `(QW)` or `(W)`) every
   car shows a blue **W**. With **Tire wear in the Standings** on, the ring is lit only as far
   round as that car's tires have left
 - with the **Fuel** column ticked (off at first), each driver's fuel left as a thin upright bar just
@@ -318,10 +318,14 @@ The fuel left in percent, how many laps it lasts at your recent use (`~6.2 laps`
 whole laps, `~123 laps`, here and in Tire wear and Fuel to finish), and how
 much you saved (green) or burnt more (red) on this lap than usual. The bar below goes from
 green through yellow to red, and turns red when the fuel does not last to the finish.
+Your recent use, here and for the tires, is the average of your last five normal laps. The first lap, laps through the
+pits and much slower laps (a spin) do not count, so the laps appear once you have driven one normal lap, and stay
+after a pit stop.
 
 **Fuel to finish**
 Laps of fuel to spare (`Finish +1.4 laps`, green) or missing (`Finish -0.8 laps`, red) for
-the end of the race: red means you have to pit for fuel. The use per lap counts only whole laps: while you watch a
+the end of the race: red means you have to pit for fuel. In a race against the clock the laps left come from your
+lap times, counted in the same way, so it can be a lap out when time runs out close to the line. While you watch a
 replay or spectate and the camera turns to another car, Fuel and Finish go by that car's own use over its last whole
 laps (TurboHUD follows every car's fuel all race), and show `Finish -` until it has done one.
 
@@ -349,7 +353,8 @@ comes up by itself as you enter the pit lane and goes 6 seconds after you leave 
 - **Tires**: the seconds left of the tire change, then **changed**.
 - **Health**: the seconds until the car is **repaired**.
 - In an event with two or three tire compounds, one line for each: its name and mark, and how many laps a new set
-  lasts at the rate you wear your tires now (**-** until you have driven a whole lap). The one you get is in colour, with
+  lasts, until it is worn out, at the rate you wear your tires now (**-** until you have driven a normal lap). TSU
+  wears every compound at the same rate; a harder one only lasts longer. Worn tires are slower well before that. The one you get is in colour, with
   **picked** beside it.
 
 **To change the tire compound, steer left or right while you stand in your box.** That is TSU's own way, with your

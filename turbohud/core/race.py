@@ -26,6 +26,7 @@ import itertools
 import logging
 import math
 import re
+import statistics
 import struct
 import sys
 import time
@@ -110,7 +111,9 @@ class LapState:
     spectating: bool = False  # the player only watches: no car, the lap counts are the leader's
     on_a_track: bool = True  # a race mode (a circuit, or A to B): False in arena modes, without a map
     shortcut_seconds: float = 0.0  # how long TSU slows a car for a shortcut here (0: not known, or off)
-    compounds: int | None = None  # the event's tire compounds (tireCompoundCount); None: not read
+    # The event's tire compounds: their names, or only how many where those are not read (compound_mark); None: neither.
+    compounds: int | tuple | None = None
+    pit_laps: frozenset = frozenset()  # the own car's laps (from 0) seen in the pit area: not its usual pace
     track: str = ''  # the track's name (EventState.m_level.m_properties.name); '' where not read
     # The track's sun: where it sets, in degrees clockwise from up on the map (_read_sun); None: not read.
     sun_direction: float | None = None
@@ -222,28 +225,23 @@ class LapState:
         elapsed = self.clock - current[0]
         return round(elapsed - best_here) if elapsed > 0 else None
 
-    def live_fuel_trend(self, marks, starts, laps=None):
+    def live_fuel_trend(self, marks, starts, laps):
         """Like fuel_trend, but the recent laps' use is taken at the car's place between
         two checkpoints (as for the live delta), not at the last checkpoint: otherwise
         this lap's use, which keeps growing, is held against a fixed number until the
         next line, and the balance swings at every checkpoint. None where the place is
-        not known (then fuel_trend, by checkpoint, serves)."""
+        not known (then fuel_trend, by checkpoint, serves). `laps`: the laps to compare with (usual_laps)."""
         car, place = self.car, self.stretch()
         if car is None or place is None:
             return None
-        laps = laps or PER_LAP_LAPS
         start, k, following, end, share = place
         lap = len(self.checkpoints) - 1
         lap_length = len(self.checkpoints[self.best_lap_index])
         if k < MIN_TREND_CHECKPOINT or lap not in starts or car.fuel_used < starts[lap]:
             return None
         references = []
-        for earlier in range(lap - 1, -1, -1):
-            if len(references) == laps or earlier not in starts:
-                break
-            next_start = starts.get(earlier + 1)
-            if next_start is None or next_start < starts[earlier]:
-                break  # refuelled since then
+        for earlier in laps:
+            next_start = starts[earlier + 1]
             mark = marks.get(earlier, {})
             # Lines passed together have one mark, under whichever of them was seen.
             before = next((mark[i] for i in range(start, k + 1) if i in mark), None)
@@ -261,13 +259,19 @@ class LapState:
     @property
     def laps_to_go(self):
         """Laps still to drive, the current one's rest included: by the lap limit, and
-        by the time limit at the recent lap times (the lap in which time runs out is
-        finished); the smaller. None without a limit or a lap time to go by."""
-        times = self.lap_times[-PER_LAP_LAPS:]
+        by the time limit at the usual recent lap times (the lap in which time runs out is
+        finished); the smaller. None without a limit or a lap time to go by.
+
+        The laps in the pits, the first and slow ones are left out (usual_laps): with them, the
+        laps left in 28 recorded timed races were right at 74 % of the laps, one or more too few
+        at 18 %; without them at 84 % and 5 % (2026-12-16)."""
+        times = dict(enumerate(self.lap_times))
         if not times or self.current_lap is None:
             return None
-        lap_time = sum(times) / len(times)
-        progress = min(max(self.current_lap / lap_time, 0.0), 0.99)
+        usual = [lap for lap in times if lap > 0 and lap not in self.pit_laps]
+        laps = usual_laps(usual or [lap for lap in times if lap not in self.pit_laps] or times, times)
+        lap_time = sum(times[lap] for lap in laps) / len(laps)
+        progress = min(max(self._lap_driven(lap_time), 0.0), 0.99)
         options = []
         if self.laps_to_finish:
             options.append(self.laps_to_finish - self.laps_completed - progress)
@@ -275,6 +279,15 @@ class LapState:
             left = max(self.time_limit - self.clock, 0)
             options.append(math.ceil(progress + left / lap_time) - progress)
         return max(min(options), 0.0) if options else None
+
+    def _lap_driven(self, lap_time):
+        """How much of the current lap is driven, 0 to 1: by where the car is, as the best lap was there
+        (the live delta), so the time standing in the pits does not count as driving; by the lap's time so
+        far against `lap_time` where that is not known."""
+        delta = self.delta_to_best
+        if delta is not None and self.best_lap:
+            return (self.current_lap - delta) / self.best_lap
+        return self.current_lap / lap_time
 
     @property
     def before_lights_out(self):
@@ -402,26 +415,48 @@ COMPOUND_NAME_FIELDS = ('compound1Name', 'compound2Name', 'compound3Name')
 COMPOUND_NAMES = ('Soft', 'Medium', 'Hard')
 KMH_PER_MPH = 1.609344
 SPEED_TO_KMH = 3.6  # m_forwardSpeed is taken as metres per second (not yet compared in game)
-PER_LAP_LAPS = 3  # laps averaged for fuel and tire use per lap
+# The laps averaged for the fuel and tire use per lap and the lap time (usual_laps). Compared over 391 recorded
+# races (2026-12-16): against the laps that followed, the last 5 laps without the first, pit and slow ones were
+# typically 1.3 % off for fuel where the last 3 in a row were 1.9 %, and right after a stop 1.5 % against 3.2 %.
+PER_LAP_LAPS = 5
+USUAL_OF = 7  # a lap is slow against the middle one of this many
+SLOW_LAP = 1.07  # times that: a spin, traffic, a repair lap
 LIFT_MIN_KMH = 5  # slower than this is standing, not lifting
 EVEN_FUEL = 0.01  # a fuel trend under 1 % of a lap's use is neither saving nor not
 MIN_TREND_CHECKPOINT = 2  # too early in a lap to compare before this checkpoint
 
 
-def fuel_trend(marks, starts, lap, checkpoint, used, laps=PER_LAP_LAPS):
-    """This lap's fuel use so far minus the average of the last `laps` laps' use up to
-    the same checkpoint. `marks` is {lap: {checkpoint: fuel used when it was passed}},
+def usual_laps(laps, times, most=PER_LAP_LAPS):
+    """The last `most` of `laps` (lap indexes) driven at the usual pace: not slower than SLOW_LAP times the middle
+    of the last USUAL_OF. `times` is {lap: its time}; a lap without one counts."""
+    laps = sorted(laps)
+    recent = [times[lap] for lap in laps[-USUAL_OF:] if times.get(lap, 0) > 0]
+    if recent:
+        slow = statistics.median(recent) * SLOW_LAP
+        laps = [lap for lap in laps if times.get(lap, 0) <= slow]
+    return laps[-most:]
+
+
+def lap_uses(starts, pit_laps):
+    """{lap: what it used}, from `starts` ({lap: the amount used when it began}), of the whole laps that tell the
+    usual use: not the first (from a standing start it burns about 13 % more fuel, measured over 1762 starts), not
+    one in the pits (a short refuelling hides in it: 7 in 10 laps with a stop looked like a normal lap)."""
+    return {
+        lap: starts[lap + 1] - used
+        for lap, used in starts.items()
+        if lap > 0 and lap not in pit_laps and starts.get(lap + 1, used - 1) >= used
+    }
+
+
+def fuel_trend(marks, starts, lap, checkpoint, used, laps):
+    """This lap's fuel use so far minus the average use of `laps` (usual_laps) up to the
+    same checkpoint. `marks` is {lap: {checkpoint: fuel used when it was passed}},
     `starts` {lap: fuel used when it began}. None too early in a lap, without earlier
     laps to compare, or across a pit stop (fuel used went down)."""
     if checkpoint < MIN_TREND_CHECKPOINT or lap not in starts or used < starts[lap]:
         return None
     references = []
-    for earlier in range(lap - 1, -1, -1):
-        if len(references) == laps or earlier not in starts:
-            break
-        following = starts.get(earlier + 1)
-        if following is None or following < starts[earlier]:
-            break  # refuelled since then
+    for earlier in laps:
         mark = marks.get(earlier, {})
         passed = mark.get(checkpoint, mark.get(checkpoint - 1))
         if passed is None or passed < starts[earlier]:
@@ -578,12 +613,14 @@ class FuelRates:
     the other cars' once a second): what the Fuel and Finish of a car the camera has just turned to go by, until
     TurboHUD has watched that car through a whole lap itself (reported by the user on 2026-12-11: in a replay Finish
     showed numbers that made no sense for the race after each change of camera). A car's lap counts only from a
-    lap whose start was seen (its first lap seen may be half done); a rise of its fuel (a refill) starts its average
-    afresh, and its laps going back (a replay rewound) forget it."""
+    lap whose start was seen (its first lap seen may be half done), and as for the own car (per_lap): not the
+    race's first, one in the pits or a slow one; its laps going back (a replay rewound) forget it."""
 
     def __init__(self, laps=PER_LAP_LAPS):
         self.laps = laps
-        self._starts = {}  # name -> {lap index: fuel left (0 to 1) as it began, None for the lap first seen}
+        self._starts = {}  # name -> {lap index: fuel used (0 to 1) as it began, None for the lap first seen}
+        self._pit_laps = {}  # name -> {laps seen in the pits}
+        self._times = {}  # name -> {lap index: its time}
 
     def update(self, players):
         for player in players:
@@ -598,40 +635,38 @@ class FuelRates:
                 # Seen first at its lap's start (on the grid, say: no checkpoint of the lap passed), or from the
                 # middle of a lap, which does not count.
                 passed = player.checkpoints[lap] if lap < len(player.checkpoints) else ()
-                self._starts[player.name] = {lap: left if len(passed) <= 1 else None}
+                self._starts[player.name] = {lap: 1 - left if len(passed) <= 1 else None}
+                self._pit_laps[player.name] = set()
+                self._times[player.name] = times_of_laps(player.checkpoints)
             elif lap not in starts:
-                starts[lap] = left
+                starts[lap] = 1 - left
+                self._times[player.name] = times_of_laps(player.checkpoints)
+            if player.in_pit:
+                self._pit_laps[player.name].add(lap)
 
     def per_lap(self, name):
-        """The share of the tank `name` uses a lap, over its last `laps` whole laps since a refill, or None."""
-        starts = self._starts.get(name)
-        if not starts:
-            return None
-        recent = []  # fuel left at the start of each lap, the latest first, while the laps follow on
-        for lap in sorted(starts, reverse=True):
-            left = starts[lap]
-            if left is None or (recent and (lap != recent[-1][0] - 1 or left < recent[-1][1])):
-                break  # the lap first seen, a lap missed, or a refill between
-            recent.append((lap, left))
-            if len(recent) > self.laps:
-                break
-        if len(recent) < 2:
-            return None
-        return (recent[-1][1] - recent[0][1]) / (len(recent) - 1)
+        """The share of the tank `name` uses a lap, over its last `laps` usual laps, or None."""
+        starts = {lap: used for lap, used in self._starts.get(name, {}).items() if used is not None}
+        return per_lap(starts, self._pit_laps.get(name, ()), self._times.get(name), self.laps) or None
 
 
-def per_lap(history, laps=PER_LAP_LAPS):
-    """Average use per lap from `history`, the used amounts at the start of each lap
-    (oldest first), over the last `laps` laps; None before a whole lap. A drop (a pit
-    stop that refilled or changed tires) starts the average afresh."""
-    start = 0
-    for index in range(1, len(history)):
-        if history[index] < history[index - 1]:
-            start = index
-    recent = history[start:][-(laps + 1) :]
-    if len(recent) < 2:
-        return None
-    return (recent[-1] - recent[0]) / (len(recent) - 1)
+def per_lap(starts, pit_laps=(), times=None, most=PER_LAP_LAPS):
+    """Average use per lap from `starts` ({lap: the amount used when it began}) over its last `most` usual laps
+    (lap_uses, usual_laps by `times`, {lap: its time}); None before one. A pit stop between them does not matter:
+    each lap is counted by itself, and TSU wears every compound by the same amount a lap (medium and hard within
+    0.2 % of soft, the same drivers in 40 recorded races, 2026-12-16)."""
+    uses = lap_uses(starts, pit_laps)
+    laps = usual_laps(uses, times or {}, most)
+    return sum(uses[lap] for lap in laps) / len(laps) if laps else None
+
+
+def times_of_laps(checkpoints):
+    """{lap: its time} of the whole laps in `checkpoints` (each lap's checkpoint times, its start the first)."""
+    return {
+        lap: after[0] - passed[0]
+        for lap, (passed, after) in enumerate(itertools.pairwise(checkpoints))
+        if passed and after
+    }
 
 
 # Where TSU keeps the event's type: m_eventMode in TS.EventSettings (seen 2026-11-08 in an online
@@ -880,6 +915,8 @@ class LapReader:
         self._fuel_history = {}  # lap index -> fuel used when it started
         self._wear_history = {}  # lap index -> tire wear when it started
         self._fuel_marks = {}  # lap index -> {checkpoint: fuel used when passed}
+        self._pit_laps = set()  # lap indexes with the car seen in the pit area
+        self._fuel_laps = []  # the laps its fuel use per lap goes by (usual_laps)
         self._types = {}  # (role, field) -> (offset, type code)
         self._grips = {}  # a surface (TS.TSMaterialProperties) -> (its grip, its layer), read once an event
 
@@ -1596,6 +1633,7 @@ class LapReader:
             self._draft, self._draft_time, self._draft_clock = None, {}, None
             self._grips = {}
             self._fuel_history, self._wear_history, self._fuel_marks, self._types = {}, {}, {}, {}
+            self._pit_laps, self._fuel_laps = set(), []
             self._player = self._watched = None
             self._kept_slow, self._full = {}, True
             self._lights = None  # whether the lights were still on at the last read (lights_out_seen)
@@ -1605,6 +1643,7 @@ class LapReader:
             if self._player != self._followed:
                 # Another driver followed: the per-lap fuel, tires and draft were the last one's.
                 self._fuel_history, self._wear_history, self._fuel_marks = {}, {}, {}
+                self._pit_laps, self._fuel_laps = set(), []
                 self._draft_time, self._draft_clock = {}, None
             self._player = self._followed
         elif self._player is None:
@@ -1620,6 +1659,7 @@ class LapReader:
             if watched != self._watched:
                 # The camera turned to another car: the per-lap fuel, tires and draft were the last one's.
                 self._fuel_history, self._wear_history, self._fuel_marks = {}, {}, {}
+                self._pit_laps, self._fuel_laps = set(), []
                 self._draft_time, self._draft_clock = {}, None
                 self._watched = watched
             player = watched
@@ -1638,7 +1678,7 @@ class LapReader:
             finished = False
         checkpoints = self._checkpoint_times(stats, laps_completed)
         position, gates = self._position_and_gates(player)
-        car = self._car(player, len(checkpoints) - 1, len(checkpoints[-1]) - 1 if checkpoints else -1)
+        car = self._car(player, checkpoints)
         state = LapState(
             clock=clock,
             time_limit=time_limit,
@@ -1651,6 +1691,7 @@ class LapReader:
             gates=gates,
             sector_lines=self._sector_lines,
             car=car,
+            pit_laps=frozenset(self._pit_laps),
         )
         players = self._players_with_positions(state_object, gates, clock)
         if position is None:
@@ -1664,7 +1705,7 @@ class LapReader:
             draft=self._draft_settings(),
             on_a_track=self._on_a_track(),
             shortcut_seconds=self._shortcut_seconds(state_object),
-            compounds=self._compounds,
+            compounds=self._compounds_read(),
             track=self._track_name(state_object),
             sun_direction=self._sun,  # read with the track's name, just before
             hotlapping=self._hotlapping_event(state_object),
@@ -1682,7 +1723,7 @@ class LapReader:
             if share:
                 car = dataclasses.replace(car, fuel_per_lap=share * car.fuel_tank)
                 state = dataclasses.replace(state, car=car)
-        live = state.live_fuel_trend(self._fuel_marks, self._fuel_history)
+        live = state.live_fuel_trend(self._fuel_marks, self._fuel_history, self._fuel_laps)
         if live is not None:
             state = dataclasses.replace(state, car=dataclasses.replace(car, fuel_trend=live))
         if state.car is not None and state.car.draft is not None:
@@ -1957,7 +1998,7 @@ class LapReader:
             gates=gates,
             players=players,
             spectating=True,
-            compounds=self._compounds,
+            compounds=self._compounds_read(),
             track=self._track_name(state),
             sun_direction=self._sun,  # read with the track's name, just before
             on_a_track=self._on_a_track(),
@@ -2014,9 +2055,11 @@ class LapReader:
             return None
         return min(self._draft_time.get(lap - 1, 0) / times[lap - 1], 1.0)
 
-    def _car(self, player, lap, checkpoint):
-        """Fuel, tires and speed of the local car, or None where the game lacks them."""
+    def _car(self, player, checkpoints):
+        """Fuel, tires and speed of the local car, or None where the game lacks them. `checkpoints`: its laps'
+        checkpoint times so far."""
         memory = self.il.memory
+        lap, checkpoint = len(checkpoints) - 1, len(checkpoints[-1]) - 1 if checkpoints else -1
         try:
             vehicle = self._ref('player', player, 'm_vehicle')
             state = self._ref('vehicle', vehicle, 'm_state')
@@ -2038,12 +2081,19 @@ class LapReader:
         if lap_start_seen(self._fuel_history, lap, checkpoint):
             self._fuel_history[lap] = fuel_used
             self._wear_history[lap] = tire_wear
+        in_pit_area = self._in_pit_area(state)
+        if in_pit_area and lap >= 0:
+            self._pit_laps.add(lap)
+        times = times_of_laps(checkpoints)
+        # Nothing to compare a lap in the pits with: a refuelling under way would look like fuel saved.
+        uses = {} if lap in self._pit_laps else lap_uses(self._fuel_history, self._pit_laps)
+        self._fuel_laps = usual_laps(uses, times)
         if lap >= 0:
             self._fuel_marks.setdefault(lap, {}).setdefault(checkpoint, fuel_used)
-            trend = fuel_trend(self._fuel_marks, self._fuel_history, lap, checkpoint, fuel_used)
+            trend = fuel_trend(
+                self._fuel_marks, self._fuel_history, lap, checkpoint, fuel_used, self._fuel_laps
+            )
         compound, tire_change = self._compound_and_change(state)
-        fuel_starts = [self._fuel_history[i] for i in sorted(self._fuel_history)]
-        wear_starts = [self._wear_history[i] for i in sorted(self._wear_history)]
         return CarState(
             fuel_on=fuel_on,
             fuel_used=fuel_used,
@@ -2051,8 +2101,8 @@ class LapReader:
             tires_on=tires_on,
             tire_wear=tire_wear,
             speed=speed,
-            fuel_per_lap=per_lap(fuel_starts),
-            wear_per_lap=per_lap(wear_starts),
+            fuel_per_lap=per_lap(self._fuel_history, self._pit_laps, times),
+            wear_per_lap=per_lap(self._wear_history, self._pit_laps, times),
             fuel_trend=trend,
             throttle=throttle,
             brake=brake,
@@ -2068,21 +2118,26 @@ class LapReader:
             compounds=tuple(zip(self._compound_names, self._tire_limits, strict=True))[
                 : self._compounds or 0
             ],
-            **self._pit_rates(state, updater, settings),
+            **(self._pit_rates(state, updater, settings) if in_pit_area else {}),
             **(self._gear(vehicle) if self.read_gear else {}),
             reversing=self.read_gear and self._reversing(state),
             steering=self._steering(updater) if self.read_steering else None,
             controller=self._controller_active(player) if self.read_steering else None,
         )
 
+    def _in_pit_area(self, state):
+        """Whether the car is anywhere in the pit area (TS.VehicleState.inPitArea); False where not read."""
+        try:
+            return bool(self.il.memory.u8(state + self._offset('vstate', state, 'inPitArea')))
+        except (NotFound, ReadError):
+            return False
+
     def _pit_rates(self, state, updater, fuel):
-        """{'refuel_rate', 'repair_rate'} a second while the car is in the pit area, else {}: how fast TSU fills and
+        """{'refuel_rate', 'repair_rate'} a second, read only for a car in the pit area: how fast TSU fills and
         repairs a car stopped in its box. TS.FuelSettings (`fuel`) .fuelPerEvenPitTick and .fuelPerOddPitTick, by turns;
         CarStateUpdater.m_pitHitPointRegenerationPerTick (from the game's metadata, 2026-12-16)."""
         rates = {}
         try:
-            if not self.il.memory.u8(state + self._offset('vstate', state, 'inPitArea')):
-                return rates
             even = self._number('fuel', fuel, 'fuelPerEvenPitTick')
             rates['refuel_rate'] = (
                 (even + self._number('fuel', fuel, 'fuelPerOddPitTick')) / 2 * TICKS_PER_SECOND
@@ -2520,6 +2575,12 @@ class LapReader:
         log.info('tires: a change takes %.1f s', self._change_ticks / TICKS_PER_SECOND)
         self._compound_names = tuple(self._compound_name(tires, name) for name in COMPOUND_NAME_FIELDS)
         log.info('tires: named %s', ', '.join(n or '?' for n in self._compound_names[: self._compounds or 0]))
+
+    def _compounds_read(self):
+        """The event's compounds for the rings' letters (LapState.compounds): their names where all are read, else
+        how many, or None."""
+        names = self._compound_names[: self._compounds or 0]
+        return names if names and all(names) else self._compounds
 
     def _compound_name(self, tires, field):
         """A compound's name from its TireWearSettings `tires`, or '' where not read. An enum, whatever its size:
@@ -4386,11 +4447,9 @@ PICK_TIRES = 'Stopped: steer left or right to pick'
 
 def compound_rows(car):
     """A row for each of the event's tire compounds (pit_stop_rows): its name, mark and a new set's laps."""
-    rows = []
+    rows, names = [], tuple(name for name, _limit in car.compounds)
     for index, (name, limit) in enumerate(car.compounds):
-        mark = next((m for m in COMPOUND_MARKS[3] if name and m[0] == name[0]), None) or compound_mark(
-            index, len(car.compounds)
-        )
+        mark = compound_mark(index, names)
         picked = index == car.compound
         rows.append(
             Row(
@@ -5289,7 +5348,7 @@ def shortcut_rows(state, left, jumped=frozenset()):
 
 MAX_TAG_SHOWN = 5  # characters of a clan tag in the lap times
 # The lap times' tire column (asked for by the user on 2026-11-12, as in F1): each compound a
-# letter in a ring of its colour, softest first, for an event with that many compounds. With one
+# letter in a ring of its colour, by its name (compound_mark), or softest first where not read. With one
 # compound it is a darker yellow medium. TSU allows 3; 4 and 5 are as the user chose them.
 SOFT, MEDIUM, HARD = '#e8352c', '#ffd12e', '#f2f2f2'
 COMPOUND_MARKS = {
@@ -5299,7 +5358,6 @@ COMPOUND_MARKS = {
     4: (('U', '#9b59d0'), ('S', SOFT), ('M', MEDIUM), ('H', HARD)),
     5: (('X', '#ff6fb5'), ('U', '#9b59d0'), ('S', SOFT), ('M', MEDIUM), ('H', HARD)),
 }
-SOFTEST_FIRST = True  # compound index 0 is the softest (to be checked in the game)
 # A wet race has one compound, and its track's name says so with one of these in round
 # brackets, in any case (asked for by the user on 2026-11-12): every car's ring is then a blue W.
 WET_MARK = ('W', '#2f8fff')
@@ -5315,15 +5373,22 @@ def is_wet(track):
 
 def compound_mark(index, count):
     """(letter, '#rrggbb') for compound `index` of an event with `count` compounds; None
-    where the index is not known. A count not known, or too small for the index, is taken
-    as the fewest that hold it."""
+    where the index is not known. `count` may be the compounds' names instead (the event's own,
+    'Soft', 'Medium' or 'Hard'), which then tell: an event lists them in any order and may leave
+    any out (recorded races had soft, hard, medium, and soft with medium, whose medium showed as
+    H: 2026-12-16). Without names they are taken as softest first, and a count not known, or too
+    small for the index, as the fewest that hold it."""
     if index is None or index < 0:
         return None
+    if isinstance(count, tuple):
+        if 1 < len(count) and index < len(count) and all(count):
+            return next(m for m in COMPOUND_MARKS[3] if m[0] == count[index][0])
+        count = len(count)
     count = max(count or 1, index + 1)
     marks = COMPOUND_MARKS.get(count)
     if marks is None:
         return None
-    return marks[index] if SOFTEST_FIRST else marks[count - 1 - index]
+    return marks[index]
 
 
 OTHER_CLASS = 'Other'  # in a multi-class race, the drivers whose clan tag names no class
