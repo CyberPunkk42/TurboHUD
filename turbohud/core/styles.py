@@ -155,7 +155,7 @@ STYLES = {
         TURBO,
         'Turbo',
         family='Saira',  # the shipped cut is its expanded extra bold italic
-        panel=(16, 18, 28, 230),
+        panel=(8, 12, 20, 230),
         radius=0.0,
         text='plain',
         bars='cells',
@@ -746,7 +746,8 @@ def _turbo_card(rows):
 
 
 def _turbo_car(rows):
-    return [_turbo_value(row) for row in rows]
+    values = [_turbo_value(row) for row in rows]
+    return [replace(row, tail='') if row.tail in ('lap', 'laps') else row for row in values]
 
 
 def _turbo_tiles(rows):
@@ -847,6 +848,7 @@ def _turbo_list(rows):
     """A list's rows: its heading as it comes, the column names quiet, each position apart from the name (Row.badge),
     the player's own row all in dark ink for its yellow band."""
     laid = []
+    gaps = any(row.lead for row in rows)  # the Gap column is on
     for row in rows:
         if row.heading or not (row.text or row.middle):
             laid.append(row)
@@ -856,8 +858,18 @@ def _turbo_list(rows):
             laid.append(replace(row, **quiet))
             continue
         row = _list_row(replace(row, own=row.own or row.color == 'accent'), 1, TURBO_LIST)
+        if gaps and not row.lead and row.badge.strip(' .') == '1':
+            row = replace(row, lead='leader')
         if row.own:
-            names = ('color', 'tail_color', 'right_color', 'middle_color', 'lead_color', 'tag_color')
+            names = (
+                'color',
+                'tail_color',
+                'right_color',
+                'middle_color',
+                'lead_color',
+                'tag_color',
+                'tyre_color',
+            )
             row = replace(row, **dict.fromkeys(names, TURBO_INK))
         row = replace(row, text=row.text.replace(BADGE_ROOM, BADGE_ROOM + ' ', 1))  # clear of its position
         laid.append(row)
@@ -1001,7 +1013,14 @@ def turbo_contents(contents, name, layout):
     if name == 'delta':
         if not rows[0].tail:  # 'vs best  -': no best lap yet
             return [Row('DELTA', 'medium', right='-', tail='vs best')]
-        return [replace(_turbo_value(rows[0]), text='DELTA')]
+        return [
+            replace(_turbo_value(rows[0]), text='DELTA', tail_color='text')
+        ]  # its colour on the number alone
+    if name == 'fuelfinish':
+        value = _turbo_value(rows[0])
+        if value.tail in ('lap', 'laps'):
+            value = replace(value, tail='laps short' if value.right[0] in '-\u2212' else 'laps to spare')
+        return [value, *rows[1:]]
     return rows
 
 
@@ -1447,17 +1466,23 @@ def _turbo_section(section, samples, layout):
     else:
         head = turbo_heading(TURBO_NAMES[layout])
     samples = tuple((head, *sample) for sample in samples)
-    spacing = section.spacing + min(max((2 - section.spacing) / 2, 0.0), TURBO_LIST_SPACING)
+    spacing = section.spacing + min(max((2.25 - section.spacing) * 0.68, 0.0), TURBO_LIST_SPACING)
     return replace(
-        section, samples=samples, layout=layout, spacing=spacing, room_above=TURBO_ROOM, room_below=TURBO_ROOM
+        section,
+        samples=samples,
+        layout=layout,
+        spacing=spacing,
+        room_above=TURBO_ROOM,
+        room_below=TURBO_ROOM_BELOW,
     )
 
 
 TURBO_ROOM = (
     8.0  # over a Turbo list's heading and under its last row (Section.room_above), clear of the cut corners
 )
+TURBO_ROOM_BELOW = 20.0  # under its last row: half a row and the line under it, then the concepts' free strip
 TURBO_LIST_SPACING = (
-    0.5  # more room between a Turbo list's rows, less where the player's own line spacing is wide
+    0.85  # more room between a Turbo list's rows, less where the player's own line spacing is wide
 )
 TURBO_DASH_SAMPLE = (
     Row('GEAR', 'medium', right='4'),

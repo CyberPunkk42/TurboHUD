@@ -2007,6 +2007,10 @@ class SectionWindow(QWidget):
         # class strip is as long as theirs (the user, 2026-12-17: the strips had different lengths).
         middles = [line.baseline - cap_height(line.size) / 2 for line in lines]
         halves = [min(bottom - middle, middle - top) for middle, (top, bottom) in zip(middles, bands)]
+        if len(halves) > 1 and not rows[-1].rule:
+            halves[-1] = (
+                middles[-1] - bands[-1][0]
+            )  # the last row as tall as the others: there is room under it
         strip_half = min((half for row, half in zip(rows, halves) if row.badge), default=0.0) - 1
         painter.save()
         painter.setRenderHint(QPainter.Antialiasing)
@@ -2025,7 +2029,7 @@ class SectionWindow(QWidget):
             band = QRectF(inset, middle - half, width - 2 * inset, 2 * half)
             if row.own:
                 painter.fillRect(band, QColor(shaded(self.theme.accent_color)))
-            elif index + 1 < len(rows) and not rows[index + 1].own and not rows[index + 1].rule:
+            elif index + 1 == len(rows) or not rows[index + 1].own and not rows[index + 1].rule:
                 painter.fillRect(
                     QRectF(band.left(), band.bottom() - 0.5, band.width(), 1), QColor(*turbo.SEPARATOR)
                 )

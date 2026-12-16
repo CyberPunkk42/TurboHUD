@@ -684,7 +684,7 @@ def _stop(rows, scale, wide, sample, width):
 
 STOP_SIZES = {
     'title': 46, 'status': 44, 'label': 32, 'note': 36, 'large': 90, 'middle': 68,
-    'choice': 34, 'part': 42, 'huge': 168, 'stood': 106,
+    'choice': 31, 'part': 42, 'huge': 168, 'stood': 106,
 }  # fmt: skip
 TURBO_PICKED = '#ffd000'  # the tires picked, the part of the pit lane the car is in, the time stopped
 CHOICE = '#161b30'  # behind a compound that is not picked

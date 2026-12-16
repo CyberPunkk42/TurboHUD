@@ -1055,7 +1055,7 @@ the mph, the tints, the grid and the Auto director.
     TurboHUD has drawn the cars from your game), fuel and fuel to finish at its left, tires and health at its right, a
     bar beside each wheel for the tires' wear, and a light round the car in the colour of its health. The
     **Standings**, **Nearby cars** and **Session points** have a heading over a stepped red line (the Standings' with
-    the lap and the time left), a thin line under each driver and your own row on a solid band in the **Highlight**
+    the lap and the time left), a thin line under each driver, **leader** in the Gap column for the first, and your own row on a solid band in the **Highlight**
     colour. The banners, the **Yellow flag**, **Penalties** and the **Blue flag** are one family: a word on a slanted
     block (red LEADER, purple FASTEST, red BATTLE, yellow WATCHING or the place, yellow YELLOW, orange PENALTY, blue
     BLUE), then the driver large and what happened under it. The **Delta bar** has the delta large at its left and

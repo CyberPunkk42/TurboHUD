@@ -15,6 +15,7 @@ from turbohud.core.turbo import Dial, Mark, Slants, heading_line, rev_colour
 from turbohud.hud.painter import (
     CELL_OFF,
     CLEAR,
+    TURBO_TYRE_LETTER,
     cap_height,
     car_glow,
     current_style,
@@ -26,6 +27,7 @@ from turbohud.hud.painter import (
     shaded,
     slanted_path,
     text_advance,
+    using,
 )
 
 RAIL_SIDE = 0.34  # how far up its sides the red line goes, as a share of the panel's height
@@ -202,17 +204,11 @@ def _shape(painter, shape, theme, values):
                 line / 2, line / 2, -line / 2, -line / 2
             )
         )
-        size = max(6, round(shape.size * 0.5))
-        left = shape.x + (shape.size - text_advance(shape.letter, size)) / 2
-        outlined_text(
-            painter,
-            left,
-            shape.y + (shape.size + cap_height(size)) / 2,
-            shape.letter,
-            size,
-            pick_colour(theme, 'text'),
-            CLEAR,
-        )
+        size = max(6, round(shape.size * 0.56))
+        with using(TURBO_TYRE_LETTER):
+            left = shape.x + (shape.size - text_advance(shape.letter, size)) / 2
+            baseline = shape.y + (shape.size + cap_height(size)) / 2
+            outlined_text(painter, left, baseline, shape.letter, size, pick_colour(theme, 'text'), CLEAR)
     else:
         box, colour = QRectF(shape.x, shape.y, shape.width, shape.height), QColor(shape.color)
         colour.setAlphaF(shape.opacity)
@@ -287,9 +283,14 @@ def _car(painter, place, theme, scale):
     wide, tall = box.height() * 0.04 + 1.4 * scale, box.height() * 0.18
     for x in (box.left() - TIRE_GAP * scale - wide, box.right() + TIRE_GAP * scale):
         for y in (box.top() + box.height() * 0.12, box.top() + box.height() * 0.68):
-            painter.fillRect(QRectF(x, y, wide, tall), QColor(*CELL_OFF))
+            bar = QPainterPath()
+            bar.addRoundedRect(QRectF(x, y, wide, tall), wide * 0.25, wide * 0.25)
+            painter.fillPath(bar, QColor(*CELL_OFF))
             lit = tall * min(max(fill, 0.0), 1.0)
-            painter.fillRect(QRectF(x, y + tall - lit, wide, lit), pick_colour(theme, colour))
+            painter.save()
+            painter.setClipRect(QRectF(x, y + tall - lit, wide, lit))
+            painter.fillPath(bar, pick_colour(theme, colour))
+            painter.restore()
 
 
 def _sectors(painter, card, sectors, theme):

@@ -5,6 +5,7 @@ import importlib.util
 import os
 import sys
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 from turbohud.core import hud, styles, turbo
@@ -82,6 +83,19 @@ class TurboRowTests(unittest.TestCase):
         self.assertNotIn('Leader', contents('laptimes')[0].text + contents('laptimes')[0].tail)
         given = {**preview_sections(), 'lap': [Row('Lap 15/15', 'title', tail='  Final lap')]}
         self.assertIn('Final lap', contents('laptimes', given)[0].tail)
+
+    def test_the_first_of_the_standings_is_the_leader_where_the_gaps_show(self):
+        rows = [row for row in contents('laptimes') if row.badge]
+        self.assertEqual((rows[0].lead, rows[1].lead[0]), ('leader', '+'))
+        bare = {
+            **preview_sections(),
+            'laptimes': [replace(r, lead='') for r in preview_sections()['laptimes']],
+        }
+        self.assertEqual({row.lead for row in contents('laptimes', bare)}, {''})  # no Gap column
+
+    def test_the_fuel_to_finish_says_to_spare_or_short(self):
+        for text, note in (('Finish +4.8 laps', 'laps to spare'), ('Finish -1.2 laps', 'laps short')):
+            self.assertEqual(contents('fuelfinish', {'fuelfinish': [Row(text, 'medium')]})[0].tail, note)
 
     def test_the_dash_has_the_gear_the_speed_the_lap_and_the_fuel(self):
         rows = {row.text: row.right for row in contents('speed')}

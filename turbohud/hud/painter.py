@@ -68,6 +68,7 @@ from turbohud.core.styles import (
     SHADOW_OUTLINE,
     STYLES,
     TURBO,
+    TURBO_INK,
     card_parts,
     dot_centres,
     line_band,
@@ -1195,7 +1196,9 @@ def draw_rule_at(painter, x, right, middle, line, size, color, outline):
 TYRE_RING = 0.13  # a tire compound ring's line, in font sizes
 TYRE_LETTER = 0.78  # its letter's size, as a share of the line's
 TYRE_INSIDE = (0, 0, 0, 150)  # behind the letter, so it reads on any background
-TURBO_TYRE_INSIDE = (16, 18, 28, 255)  # solid: its mark reads on the player's yellow row too
+TURBO_TYRE_LETTER = (
+    'Roboto Black'  # its letter upright and heavy, as in the concepts, the text round it slanted
+)
 TYRE_WORN = (255, 255, 255, 45)  # the worn part of a ring showing the tires left
 
 
@@ -1220,6 +1223,9 @@ def draw_tyre(painter, right, line, outline):
     `right`, centred on the line's text; with the tires left shown (Line.tyre_left), the ring lit
     only that far round. The same in every style: Cockpit's plain dots gave way to the ring and its letter (asked
     for by the user on 2026-12-09)."""
+    if current_style().name == TURBO:
+        _turbo_tyre(painter, right, line, outline)
+        return
     size = line.size
     radius = (TYRE_WIDTH * size - TYRE_RING * size) / 2
     centre = QPointF(right - TYRE_WIDTH * size / 2, line.baseline - cap_height(size) / 2)
@@ -1233,8 +1239,7 @@ def draw_tyre(painter, right, line, outline):
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing)
     width = max(1.5, TYRE_RING * size)
-    inside = TURBO_TYRE_INSIDE if current_style().name == TURBO else TYRE_INSIDE
-    painter.setBrush(QColor(*inside))
+    painter.setBrush(QColor(*TYRE_INSIDE))
     if left is None:
         painter.setPen(QPen(color, width))
         painter.drawEllipse(centre, radius, radius)
@@ -1249,6 +1254,40 @@ def draw_tyre(painter, right, line, outline):
             painter.drawArc(box, *_tyre_span(left))
     painter.restore()
     outlined_text(painter, x, y, line.tyre, letter, color, outline)
+
+
+def _turbo_tyre(painter, right, line, outline):
+    """The Turbo style's compound, as in its concepts: a thick ring of the compound's colour and an upright white
+    letter; on the player's yellow row (styles.TURBO_INK) both dark, the ring half clear."""
+    size = line.size
+    width = max(1.5, TYRE_RING * 1.25 * size)
+    radius = (TYRE_WIDTH * 1.08 * size - width) / 2
+    ring, ink = QColor(line.tyre_color or '#ffffff'), QColor('#ffffff')
+    worn = QColor(*TYRE_WORN)
+    if line.tyre_color == TURBO_INK:
+        ring, ink, worn = QColor(TURBO_INK), QColor(TURBO_INK), QColor(TURBO_INK)
+        ring.setAlphaF(0.6)
+        worn.setAlphaF(0.2)
+    letter = max(6, round(size * 0.62))
+    with using(TURBO_TYRE_LETTER):
+        x = right - TYRE_WIDTH * size / 2 - text_advance(line.tyre, letter) / 2
+        y = line.baseline - cap_height(size) / 2 + cap_height(letter) / 2
+        centre = drawn_middle(painter, x, y, line.tyre, letter, ink, outline)
+        outlined_text(painter, x, y, line.tyre, letter, ink, outline)
+    left = _tyre_left(line)
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setBrush(Qt.NoBrush)
+    painter.setPen(QPen(ring if left is None else worn, width))
+    painter.drawEllipse(centre, radius, radius)
+    if left:
+        pen = QPen(ring, width)
+        pen.setCapStyle(Qt.FlatCap)
+        painter.setPen(pen)
+        painter.drawArc(
+            QRectF(centre.x() - radius, centre.y() - radius, 2 * radius, 2 * radius), *_tyre_span(left)
+        )
+    painter.restore()
 
 
 FUEL_EDGE = (0, 0, 0, 150)  # round a fuel bar, so it reads on any background

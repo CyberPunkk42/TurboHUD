@@ -13,7 +13,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   size. Also: the concepts' stronger yellow and green, more room between list rows, the Standings' heading without the
   leader's lap, sector times on My laps, places in the track map's dots, larger radar cars, a blue flag whose driver
   keeps its size in a narrow box; class colour strips in the Standings all equally long (shorter for a class's first
-  driver and the last row; the user). Checked: every test; every section drawn at its usual size and at the user's own sizes and
+  driver and the last row; the user). Then, measured beside the concepts once more (the user: still not all the same):
+  darker panels, rows further apart with a free strip under the last, "leader" in the Gap column, thick tire rings with an
+  upright letter (dark on your own row), rounded tires, "laps to spare" or "laps short". Checked: every test; every section drawn at its usual size and at the user's own sizes and
   looked at beside the concepts, the dash and the Pit stop also without gear or fuel, with steering, in odd boxes and
   when all is done; drawn as fast as the other styles; the app started on Windows without errors. Not yet: in TSU, on
   the Mac and Linux.
