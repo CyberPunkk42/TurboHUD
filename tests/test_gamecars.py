@@ -216,6 +216,7 @@ class SectionTests(unittest.TestCase):
         painter = QPainter(image)
         window.draw(painter, True)
         painter.end()
+        self.image = image
         spots = [
             (x, y)
             for y in range(0, image.height(), 2)
@@ -242,6 +243,20 @@ class SectionTests(unittest.TestCase):
         _window, classic = self.drawn('classic')
         _window, broadcast = self.drawn('broadcast')
         self.assertGreater(broadcast[1], classic[1] + 5)
+
+    def test_the_panel_reaches_below_the_car_with_few_rows(self):
+        # Reported by the user on 2026-12-16: with fewer rows than the car is tall the panel ended across it.
+        few = {'compounds': (), 'health': None, 'tires_on': False}
+        for style in ('cockpit', 'broadcast', 'broadcast2'):
+            with self.subTest(style=style):
+                _window, (_left, _top, _right, bottom) = self.drawn(style, **few)
+                # Right of the rows' texts, in line with the car's foot: the panel.
+                self.assertGreater(self.image.pixelColor(self.image.width() // 2, bottom).alpha(), 0)
+                self.assertEqual(
+                    self.image.pixelColor(self.image.width() // 2, self.image.height() - 3).alpha(), 0
+                )
+        self.drawn('cockpit', body=None, **few)  # no car: the panel to the rows, as before
+        self.assertEqual(self.image.pixelColor(self.image.width() // 2, bottom).alpha(), 0)
 
     def test_a_body_not_read_or_with_no_picture_draws_none(self):
         self.assertIsNone(self.drawn(body=None)[1])

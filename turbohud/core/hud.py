@@ -2426,6 +2426,10 @@ def tint_height(section, rows, height, scale, ink, follow=False):
     if rows[-1].level:  # down to the bottom of its bar
         sizes = Sizes.for_scale(scale, section.spacing)
         bottom = max(bottom, hud_lines(rows, scale, section.spacing)[-1].baseline + sizes.under)
+    if section.car and any(row.body is not None for row in rows):
+        # Never ending across the car, taller than the few rows of an event with only fuel, say (reported by the
+        # user on 2026-12-16: the section looked cut off).
+        bottom = max(bottom, car_size(section, scale)[1])
     pad = max(1, round(TIGHT_PAD * scale))
     return min(height, round(content_shift(section, height, scale, ink) + bottom + pad))
 
