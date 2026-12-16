@@ -214,8 +214,8 @@ Turbo: a new HUD style for every section (dark cut panels, red rails, yellow to 
 tint from clear to solid as the other styles'. All the concepts are kept, as choices. One branch each, in this order:
 1. **The car's shape** for the Pit stop section: the body from above, by `m_vehicleModelType`, in one neutral colour; the
    livery later (the user). TSU's 18 bodies as pictures of 440 pixels are about 1 MB together (from LiveryStudio's
-   meshes). To settle first: which number is which body (17, Hypercar, seen; most others by TSU's prefab names,
-   `experiments/README.md`), and online.
+   meshes; on the owner's Mac in `samples/turbo-style/`, with the script and the concepts). To settle first: which
+   number is which body (17, Hypercar, seen; most others by TSU's prefab names, `experiments/README.md`), and online.
 2. **Turbo** for all the sections there are, with its colours.
 3. **Speedometers**: the dash, segments, needle, double ring and rising bars, their colours the player's to choose.
 4. **The Pit stop section** in three layouts (large, strip, Cockpit's): the car, a countdown for fuel, tires and repairs,
