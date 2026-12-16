@@ -429,8 +429,12 @@ class FirstStartLayoutTests(unittest.TestCase):
         status, fuel = sections['carstatus'], sections['fuel']
         self.assertFalse(status.visible)
         self.assertEqual((status.x, status.y, status.font), (fuel.x, fuel.y, fuel.font))
-        self.assertEqual(app.in_fuels_place({'fuel': (1, 2, 3, 4)}), {'carstatus': (1, 2, 3, 4)})
-        self.assertEqual(app.in_fuels_place({'fuel': (1, 2, 3, 4), 'carstatus': (5, 6, 7, 8)}), {})
+        here = (1, 2, 3, 4)
+        # Pit stop (2026-12-16) starts there too, off.
+        self.assertEqual(app.in_fuels_place({'fuel': here}), {'carstatus': here, 'pitstop': here})
+        placed = {'fuel': here, 'carstatus': (5, 6, 7, 8), 'pitstop': here}
+        self.assertEqual(app.in_fuels_place(placed), {})
+        self.assertFalse(sections['pitstop'].visible)
         self.assertEqual(app.in_fuels_place({}), {})
         # Session points (2026-12-11): off at first, where Nearby cars is.
         self.assertEqual(app.in_fuels_place({'players': (9, 8, 7, 6)}), {'points': (9, 8, 7, 6)})

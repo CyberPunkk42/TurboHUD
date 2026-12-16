@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-16: The Pit stop section (`feature/pit-stop-box`, asked for by the user): a box that comes up in the pit lane,
+  with the time in the pits, the seconds until fuel, tires and repairs are done and until the fuel is enough to finish,
+  and the event's tire compounds with the laps each lasts and the one picked. TSU has its own way to change the
+  compound ("you can switch between them in the pits by turning left/right", its own tip in the game's metadata), so
+  the box says so and follows it; TurboHUD sends nothing. New reads, in the pit area only: the fuel a pit tick and the hit
+  points a pit tick; once an event the compounds' names. Off at first, as it needs room. Checked: tests, pictures in
+  the five styles, the app started; not yet seen in TSU (backlog 20).
 - 2026-12-15: Long tooltips in move mode's window in lines of at most 70 letters (`fix/tooltip-wrap`, asked for by the
   user: each was one very long line, as Qt shows plain text). At the one place every tooltip of the window passes
   (`window.tip_in_lines`), so later ones too. Checked: a test, all 1004 tooltips in the app started, a picture.

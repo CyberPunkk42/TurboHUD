@@ -396,6 +396,10 @@ TIRE_CHANGE_END = 2400 >> COMPOUND_BITS  # ticks: a 12 s tire change's end (seen
 TIRE_CHANGE_FIELDS = (('tireChangeTicks', 1), ('tireChangeTime', TICKS_PER_SECOND))
 MAX_CHANGE_TICKS = 3600 * TICKS_PER_SECOND  # more than this is no change length (a field misread)
 MAX_COMPOUNDS = 3  # TS.TireWearSettings.MaxTireCompoundCount: an event has 1 to 3 compounds
+# The names an event gives its compounds (TS.TireWearSettings.compound1Name on, a TS.TireCompoundName: its names
+# in the metadata's order, 2026-12-16).
+COMPOUND_NAME_FIELDS = ('compound1Name', 'compound2Name', 'compound3Name')
+COMPOUND_NAMES = ('Soft', 'Medium', 'Hard')
 KMH_PER_MPH = 1.609344
 SPEED_TO_KMH = 3.6  # m_forwardSpeed is taken as metres per second (not yet compared in game)
 PER_LAP_LAPS = 3  # laps averaged for fuel and tire use per lap
@@ -457,6 +461,12 @@ class CarState:
     tire_change: float = 0.0  # 0 to 1: how far a tire change in the pits has come
     tire_change_seconds: float = 0.0  # a tire change's whole length, seconds (the event's); 0 not known
     tire_max: int = MAX_TIRE_WEAR  # the wear at which this compound is worn out (tire_limits)
+    compound: int | None = None  # its tires' compound; stopped in the pits, the one picked by steering
+    # The event's compounds: (name, the wear at which it is worn out) each; the name '' where not read.
+    compounds: tuple = ()
+    # Read only in the pit area, for the Pit stop section (LapReader._pit_rates); None: not read.
+    refuel_rate: float | None = None  # fuel a second, in fuel_used's units
+    repair_rate: float | None = None  # health a second, 0 to 1
     # The engine sound's gear (1 the lowest) and pitch, which rises with the revs: TSU's cars have no
     # gearbox of their own, the sound has one (TS.EngineAudio). None where not read.
     gear: int | None = None
@@ -851,6 +861,7 @@ class LapReader:
         self._shortcut_for, self._shortcut_length = None, 0.0  # see _shortcut_seconds
         self._compounds_for, self._compounds = None, None  # see _read_compounds
         self._tire_limits = tire_limits((None,) * MAX_COMPOUNDS)  # see _read_compounds
+        self._compound_names = ('',) * MAX_COMPOUNDS  # see _read_compounds
         self._change_ticks = TIRE_CHANGE_END  # the event's tire change length in ticks: see _read_compounds
         self._steering_lock_for, self._steering_lock = None, 1.0  # see _full_lock
         self._steering_from = None  # where the steering was last read from, for the log
@@ -2053,11 +2064,39 @@ class LapReader:
             tire_change=tire_change,
             tire_change_seconds=self._change_ticks / TICKS_PER_SECOND,
             tire_max=self._tire_limits[compound if compound is not None else 0],
+            compound=compound,
+            compounds=tuple(zip(self._compound_names, self._tire_limits, strict=True))[
+                : self._compounds or 0
+            ],
+            **self._pit_rates(state, updater, settings),
             **(self._gear(vehicle) if self.read_gear else {}),
             reversing=self.read_gear and self._reversing(state),
             steering=self._steering(updater) if self.read_steering else None,
             controller=self._controller_active(player) if self.read_steering else None,
         )
+
+    def _pit_rates(self, state, updater, fuel):
+        """{'refuel_rate', 'repair_rate'} a second while the car is in the pit area, else {}: how fast TSU fills and
+        repairs a car stopped in its box. TS.FuelSettings (`fuel`) .fuelPerEvenPitTick and .fuelPerOddPitTick, by turns;
+        CarStateUpdater.m_pitHitPointRegenerationPerTick (from the game's metadata, 2026-12-16)."""
+        rates = {}
+        try:
+            if not self.il.memory.u8(state + self._offset('vstate', state, 'inPitArea')):
+                return rates
+            even = self._number('fuel', fuel, 'fuelPerEvenPitTick')
+            rates['refuel_rate'] = (
+                (even + self._number('fuel', fuel, 'fuelPerOddPitTick')) / 2 * TICKS_PER_SECOND
+            )
+        except (NotFound, ReadError):
+            pass
+        try:
+            most = self._number('vstate', state, 'maxHitPoints')
+            points = self._number('updater', updater, 'm_pitHitPointRegenerationPerTick')
+            if most > 0:
+                rates['repair_rate'] = points * TICKS_PER_SECOND / most
+        except (NotFound, ReadError):
+            pass
+        return rates
 
     def _controller_active(self, player):
         """Whether TSU has the player's controller active: True a controller, False the keyboard, None
@@ -2457,6 +2496,7 @@ class LapReader:
                 return
             self._compounds_for, self._compounds = settings, None
             self._tire_limits = tire_limits((None,) * MAX_COMPOUNDS)
+            self._compound_names = ('',) * MAX_COMPOUNDS
             self._change_ticks = TIRE_CHANGE_END
             tires = self._ref('event settings', settings, 'tireWear')
             count = self._number('tire settings', tires, 'tireCompoundCount')
@@ -2478,6 +2518,17 @@ class LapReader:
             ', '.join(f'{w:,}' for w in self._tire_limits[: self._compounds or MAX_COMPOUNDS]),
         )
         log.info('tires: a change takes %.1f s', self._change_ticks / TICKS_PER_SECOND)
+        self._compound_names = tuple(self._compound_name(tires, name) for name in COMPOUND_NAME_FIELDS)
+        log.info('tires: named %s', ', '.join(n or '?' for n in self._compound_names[: self._compounds or 0]))
+
+    def _compound_name(self, tires, field):
+        """A compound's name from its TireWearSettings `tires`, or '' where not read. An enum, whatever its size:
+        its lowest byte."""
+        try:
+            index = self.il.memory.u8(tires + self._offset('tire settings', tires, field))
+        except (NotFound, ReadError):
+            return ''
+        return COMPOUND_NAMES[index] if index < len(COMPOUND_NAMES) else ''
 
     def _tire_change_ticks(self, tires):
         """The event's tire change length in ticks, from its TireWearSettings `tires` (TIRE_CHANGE_FIELDS);
@@ -3422,6 +3473,9 @@ def race_sections(
         sections['finallap'] = [Row('FINAL LAP', 'small')]
     if 'draft' in sections and state.draft is not None:
         sections['draft'] = sections['draft'] + draft_rows(state)
+    stop = pit_stop_rows(state)
+    if stop:
+        sections['pitstop'] = stop
     if state.players:
         order = (
             standings.order(state.players, now, state.hotlapping, state.gates)
@@ -4241,6 +4295,117 @@ def car_status_rows(sections, levels):
         for name in CAR_STATUS_ORDER
         for row in sections.get(name, [])
     ]
+
+
+def pit_stop_rows(state):
+    """The Pit stop section's rows (asked for by the user on 2026-12-16), from the pit lane's entry until the pit
+    times go (PitStops: 6 s after the exit); [] otherwise, on the grid, or for a car left standing in the pits.
+    The time in the pits and how long until all is done, then each job of those the event has, with its bar and its
+    own seconds left: fuel (and until it is enough to finish), tires, repairs. With several compounds, each with the
+    laps a new set lasts at the car's own wear, the one picked marked: TSU picks by steering left and right while
+    stopped in the box (its own tip says so), and TurboHUD only shows it. Before the box the seconds are what the
+    stop will need; after it, only the times it took."""
+    car, me = state.car, next((player for player in state.players if player.local), None)
+    if car is None or me is None or me.pit_seconds is None or state.before_lights_out:
+        return []
+    in_box = me.in_pit and bool(me.in_box)
+    leaving = not me.in_pit or (not in_box and me.pit_stopped > 0)
+    jobs, rows = [], []
+
+    def left(seconds, text):
+        """`seconds` noted as a job's, and the tail that says so; none once done or on the way out."""
+        if leaving or not seconds or seconds < 0.05:
+            return ''
+        jobs.append(seconds)
+        return f'  {text} {seconds:.1f}s'
+
+    if car.fuel_left is not None:
+        full = car.fuel_used / car.refuel_rate if car.refuel_rate else None
+        rows.append(
+            Row(
+                f'Fuel {car.fuel_left * 100:.1f}%',
+                'medium',
+                tail=left(full, 'full in'),
+                tail_color='lift',
+                level=(car.fuel_left, _level_color(car.fuel_left), 'fuel'),
+            )
+        )
+        margin = fuel_margin(car, state.laps_to_go)
+        if margin is not None:
+            needed = -margin * car.fuel_per_lap
+            enough = ''
+            if 0 < needed <= car.fuel_used and car.refuel_rate and not leaving:
+                enough = f'  enough in {needed / car.refuel_rate:.1f}s'
+            color = 'ahead' if margin >= 0 else 'behind'
+            finish = f'Finish {laps_number(margin, sign=True)} laps'
+            rows.append(Row(finish, 'medium', color, tail=enough, tail_color='lift'))
+    if car.tires_left is not None:
+        if car.tire_change >= 1:
+            tail, color = '  changed', 'ahead'
+        else:
+            ahead = car.tire_change_seconds if car.tire_wear > 0 else None
+            tail, color = left(car.change_left or ahead, 'change'), 'lift'
+        rows.append(
+            Row(
+                f'Tires {car.tires_left * 100:.0f}%',
+                'medium',
+                tail=tail,
+                tail_color=color,
+                level=(car.tires_left, _level_color(car.tires_left), 'tires'),
+            )
+        )
+    if car.health is not None:
+        repair = (1 - car.health) / car.repair_rate if car.repair_rate else None
+        rows.append(
+            Row(
+                f'Health {math.ceil(round(car.health * 100, 6))}%',
+                'medium',
+                tail=left(repair, 'repaired in'),
+                tail_color='lift',
+                level=(car.health, _level_color(car.health), 'health'),
+            )
+        )
+    if not rows:
+        return []  # nothing a stop is for in this event
+    if leaving:
+        tail, color = f'  stopped {me.pit_stopped:.1f}s', 'text'
+    elif jobs:
+        tail, color = f'  {"ready in" if in_box else "needs"} {max(jobs):.1f}s', 'lift'
+    else:
+        tail, color = '  ready', 'ahead'
+    rows.insert(0, Row(f'Pit stop {me.pit_seconds:.1f}s', 'title', tail=tail, tail_color=color))
+    if car.tires_left is not None and len(car.compounds) > 1 and not leaving:
+        rows += compound_rows(car)
+        if not (state.replay or state.spectating):
+            rows.append(Row(PICK_TIRES, 'small'))
+    return rows
+
+
+PICK_TIRES = 'Stopped: steer left or right to pick'
+
+
+def compound_rows(car):
+    """A row for each of the event's tire compounds (pit_stop_rows): its name, mark and a new set's laps."""
+    rows = []
+    for index, (name, limit) in enumerate(car.compounds):
+        mark = next((m for m in COMPOUND_MARKS[3] if name and m[0] == name[0]), None) or compound_mark(
+            index, len(car.compounds)
+        )
+        picked = index == car.compound
+        rows.append(
+            Row(
+                name or f'Tires {index + 1}',
+                'small',
+                'accent' if picked else 'text',
+                tail='  picked' if picked else '',
+                tail_color='accent',
+                middle=f'~{laps_number(limit / car.wear_per_lap)} laps' if car.wear_per_lap else '-',
+                middle_color='accent' if picked else 'text',
+                tyre=mark[0],
+                tyre_color=mark[1],
+            )
+        )
+    return rows
 
 
 def car_sections(car, laps_to_go=None, speed_unit='kmh'):

@@ -141,6 +141,8 @@ def build(
     surfaces=None,
     compounds=None,
     endurances=None,
+    compound_names=None,  # each compound's TS.TireCompoundName, a byte
+    pit_rates=None,  # (fuel in an even pit tick, in an odd one, hit points a pit tick)
     change_ticks=None,  # the event's tire change length in ticks (TireWearSettings.tireChangeTicks)
     track=None,
     replay=None,
@@ -514,6 +516,7 @@ def build(
                     ('wheels', 0x88, False),
                     ('m_eventSettings', 0x90, False),
                     *([('inPit', 0x98, False, 0x02)] if in_box is not None else []),
+                    *([('m_pitHitPointRegenerationPerTick', 0x84, False, 0x0C)] if pit_rates else []),
                     *([('m_rotationUpdater', 0xA0, False)] if steering and 'wheels' in steering else []),
                 ],
             )
@@ -534,7 +537,15 @@ def build(
                 g.klass(
                     'TS',
                     'TireWearSettings',
-                    [('tireCompoundCount', 0x10, False, 0x05), *endurance_fields, *change_field],
+                    [
+                        ('tireCompoundCount', 0x10, False, 0x05),
+                        *endurance_fields,
+                        *change_field,
+                        *(
+                            (name, 0x28 + i, False, 0x11)
+                            for i, name in enumerate(race.COMPOUND_NAME_FIELDS[: len(compound_names or ())])
+                        ),
+                    ],
                 )
             )
             g.put(tire_settings + 0x10, bytes([compounds]))
@@ -542,6 +553,7 @@ def build(
                 g.put(tire_settings + 0x20, struct.pack('<i', change_ticks))
             for i, endurance in enumerate(endurances or ()):
                 g.put(tire_settings + 0x12 + 2 * i, struct.pack('<H', endurance))
+            g.put(tire_settings + 0x28, bytes(compound_names or ()))
             g.q(event_settings + 0x10, tire_settings)
             g.q(updater + 0x90, event_settings)
         if surfaces is not None:  # (grip, layer) under each of the four wheels; None: in the air
@@ -620,8 +632,17 @@ def build(
             g.q(updater + 0x28, controls)
         g.put(updater + 0x60, struct.pack('<f', 50.0))
         g.q(vehicle + 0x38, updater)
-        fuel = g.alloc_obj(g.klass('TS', 'FuelSettings', [('maxFuelConsumptionInEvent', 0x14, False)]))
+        fuel_fields = [('maxFuelConsumptionInEvent', 0x14, False)]
+        if pit_rates is not None:
+            fuel_fields += [
+                ('fuelPerEvenPitTick', 0x18, False, 0x08),
+                ('fuelPerOddPitTick', 0x1C, False, 0x08),
+            ]
+        fuel = g.alloc_obj(g.klass('TS', 'FuelSettings', fuel_fields))
         g.put(fuel + 0x14, struct.pack('<i', 168_000))
+        if pit_rates is not None:
+            g.put(fuel + 0x18, struct.pack('<ii', *pit_rates[:2]))
+            g.put(updater + 0x84, struct.pack('<f', pit_rates[2]))
         g.q(updater + 0x18, fuel)
         g.q(local + 0x20, vehicle)
         updater = g.alloc_obj(g.klass('TS', 'PlayerRaceStatsUpdater', [('m_checkpoints', 0x18, False)]))

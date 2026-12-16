@@ -122,6 +122,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Pit stop** (`feature/pit-stop-box`): its Show on, a race with fuel, tire wear and 2 or 3 compounds: the box comes up in
+  the pit lane; in the box steer left and right: **picked** moves to the compound TSU shows; the seconds reach 0 as TSU's
+  gauges fill; the box goes 6 s after the exit. The log's `tires: named` line gives the compounds' names.
 - **Short hints** (`feature/hints`): during a race press Space: at the top, for 6 seconds, that Space hides TSU's HUD;
   press it again: the hint never comes back. A replay with the Auto director off: after 3 seconds the one on
   Ctrl+Shift+D. Neither takes the keyboard from TSU.

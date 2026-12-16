@@ -355,6 +355,28 @@ def preview_state(folder=None, gear=True, classes=False, steering=False):
     ), (points, start)
 
 
+def preview_pit_stop(state):
+    """`state` with the player stopped in their pit box, for the Pit stop section (asked for by the user on
+    2026-12-16): the tires half changed, the second of three compounds picked."""
+    players = tuple(
+        replace(player, in_pit=True, in_box=True, pit_seconds=14.2, pit_stopped=6.0)
+        if player.local
+        else player
+        for player in state.players
+    )
+    worn = race.MAX_TIRE_WEAR
+    car = replace(
+        state.car,
+        tire_change=0.5,
+        tire_change_seconds=12.0,
+        compound=1,
+        compounds=(('Soft', round(worn * 0.4)), ('Medium', round(worn * 0.7)), ('Hard', worn)),
+        refuel_rate=state.car.fuel_tank / 20,
+        repair_rate=0.05,
+    )
+    return replace(state, players=players, car=car)
+
+
 def preview_radar(classes=False, cone=True):
     """The radar with every kind of thing it can show (asked for by the user on 2026-11-15: one
     car behind, as the race had it, left most of it unseen): a car beside (red), one closing in
@@ -455,6 +477,8 @@ def preview_sections(
         ]
     if not sections.get('points'):
         sections['points'] = preview_points(state)
+    if not sections.get('pitstop'):
+        sections['pitstop'] = race.pit_stop_rows(preview_pit_stop(state))
     sections.setdefault('blue', 1.0)
     if not sections.get('blueflag'):
         sections['blueflag'] = [

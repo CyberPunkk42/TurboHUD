@@ -204,6 +204,11 @@ kind first, as for item 16 (Soccer is done).
   `AddToChatOutput` and `TMP_ChatOutput`, so the messages are in its memory: find where with a probe while someone
   writes. Names in chat are other players': shown on screen only, never logged or written to a file.
 
+## 20. Pit stop: to see in TSU
+- Built (`feature/pit-stop-box`, 2026-12-16) from the game's names, not yet seen in a race with several compounds: does
+  **picked** follow the steering at once, also once a change has begun (does TSU start it again?); the names' order (the
+  log's `tires: named`); the countdowns against TSU's own gauges; whether fuel, tires and repairs all run together.
+
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.
 - **Championship standings typed in, over several weeks** (a player, 2026-12-11, beside item 16): a file of each
