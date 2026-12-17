@@ -168,7 +168,7 @@ class PitReaderTests(unittest.TestCase):
         self.assertEqual(self.car(body=0).body, 0)
         self.assertIsNone(self.car(body=18).body)  # one TSU does not have
         self.assertIsNone(self.car().body)  # not read
-        self.assertIsNone(self.car(pit_area=False, body=17).body)  # read in the pits only
+        self.assertEqual(self.car(pit_area=False, body=17).body, 17)  # on the track too, for Vehicle status
 
     def test_a_lap_in_the_pits_is_noted_and_the_names_reach_the_rings(self):
         def state(**options):

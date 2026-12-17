@@ -2122,7 +2122,7 @@ class LapReader:
                 : self._compounds or 0
             ],
             **(self._pit_rates(state, updater, settings) if in_pit_area else {}),
-            body=self._body(vehicle) if in_pit_area else None,
+            body=self._body(vehicle),
             **(self._gear(vehicle) if self.read_gear else {}),
             reversing=self.read_gear and self._reversing(state),
             steering=self._steering(updater) if self.read_steering else None,
