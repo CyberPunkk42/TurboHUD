@@ -167,6 +167,7 @@ from turbohud.core.hud import (
     tiles_box,
     tint_height,
 )
+from turbohud.core.lapline import LAP_LINE_SAMPLE, LapLineView
 from turbohud.core.leader import NEW_LEADER, WINNER
 from turbohud.core.menu_themes import DEFAULT_MENU_THEME, MENU_THEMES, menu_palette
 from turbohud.core.menu_themes import mix as mix_menu
@@ -254,7 +255,14 @@ from turbohud.core.trackmap import MapDot, TrackMapView, map_transform, outline_
 from turbohud.core.turbo import FITTED, SPEED_UNITS, card, card_for_box
 from turbohud.core.turbo import TITLE as TURBO_TITLE
 from turbohud.hud import turbo
-from turbohud.hud.graphs import PEDALS_HEIGHT, PEDALS_WIDTH, draw_pedals
+from turbohud.hud.graphs import (
+    LINE_HEIGHT,
+    LINE_NARROW,
+    PEDALS_HEIGHT,
+    PEDALS_WIDTH,
+    draw_lap_line,
+    draw_pedals,
+)
 from turbohud.hud.painter import (
     AHEAD_COLOR,
     BADGE_SIDE,
@@ -1513,6 +1521,9 @@ class SectionWindow(QWidget):
             return
         if self.section.drawing == 'compass':
             self._paint_compass(painter)
+            return
+        if self.section.drawing == 'line':
+            self._paint_lap_line(painter)
             return
         if self.section.drawing == 'pedals':
             self._paint_pedals(painter)
@@ -3651,6 +3662,18 @@ class SectionWindow(QWidget):
         )
         self._paint_drawing_border(painter)
 
+    def _paint_lap_line(self, painter):
+        """The lap line (core.lapline). In move mode a sample, with a border."""
+        view = self.rows if isinstance(self.rows, LapLineView) else None
+        if view is None and not self.locked:
+            view = LAP_LINE_SAMPLE
+        if view is None:
+            return
+        self._paint_drawing_panel(painter, min(self.width() / LINE_NARROW, self.height() / LINE_HEIGHT))
+        plain = self.style.name == TURBO and self.backdrop
+        draw_lap_line(painter, self.width(), self.height(), view, self.theme, plain)
+        self._paint_drawing_border(painter)
+
     def _paint_drawing_panel(self, painter, scale):
         """The panel of a section that is a drawing (its Tint): the HUD style's, or a dark box where it has none."""
         if not self.backdrop:
@@ -5506,6 +5529,7 @@ class MovePanel(QWidget):
                     'compass': 'The dark disc behind the compass',
                     'radar': "The Cockpit radar's dark face",
                     'pedals': 'The panel behind the pedal graph',
+                    'line': 'The panel behind the lap line',
                 }.get(section.drawing, 'A light tint behind the text of this section while locked')
             )
             tint.toggled.connect(lambda checked, name=section.name: self.tint_changed.emit(name, checked))

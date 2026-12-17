@@ -147,6 +147,8 @@ Hover over a section's name in the move-mode panel for a short explanation.
   **Three-letter names in Nearby cars** names them by codes such as SUN, as the Standings' option does.
   **Tire wear in Nearby cars** (off at first) shows how much tire each car has left on its ring;
   **Fuel in Nearby cars** (off at first) adds a bar of each car's fuel beside its tire, as the Standings' Fuel column.
+- **Lap line** (off at first): the lap as a line from start to finish, each car a dot with its place where it is on it:
+  you yellow, the leader purple, cars you have lapped blue.
 - **Session points** (off at first): in a session of several events, where you stand in its points if this
   event ended now, by the host's own points table: the leader, the drivers just above and below you, the points between you.
 - **Track map**: the track learnt from where the cars drive, with you and the cars near you.

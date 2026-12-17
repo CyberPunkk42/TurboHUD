@@ -220,7 +220,7 @@ tint from clear to solid as the other styles'. All the concepts are kept, as cho
 3. **Speedometers**: built (`feature/turbo-speedometers`), to see in TSU: how far the dials need to go (280 km/h now), and
    whether segments should show the speed, as now, or the revs.
 4. **The Pit stop section**'s other two layouts (strip, Cockpit's): built (`feature/pit-stop-layouts`), to see in a race.
-5. New sections: the Pedal graph: built (`feature/pedal-graph`), to see in TSU; and a line with each car's place on the lap.
+5. New sections: the Pedal graph (`feature/pedal-graph`) and the Lap line (`feature/lap-line`): built, to see in TSU.
 - Later: the livery on the car. It can be read (`experiments/tsu_livery_probe.py`); to solve: 20 s a drawing, 66 MB of decals.
 
 ## Nice to have (ideas, not planned)
