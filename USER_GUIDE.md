@@ -362,7 +362,7 @@ the shape of the body it has in TSU, in plain silver, without your livery. Besid
 normal steering; TurboHUD shows what you picked and changes nothing in the game. In a replay or while spectating
 the box shows the stop of the car you watch. A car left standing in the pits for over a minute has no Pit stop box.
 
-In the **Cockpit** and **Turbo** styles the Pit stop is a card round your car instead of rows (section 5, the HUD styles).
+In the **Cockpit** and **Turbo** styles the Pit stop is a card round your car instead of rows (section 6, the HUD styles).
 
 **Slipstream**
 Driving close behind another car, you are in its slipstream (draft): less air resistance, so
