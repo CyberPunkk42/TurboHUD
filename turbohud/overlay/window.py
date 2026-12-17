@@ -2011,8 +2011,9 @@ class SectionWindow(QWidget):
         scale = self._car_scale()
         if fitted:
             scale, spare = made.scale, (self.height() - made.height) / 2
-        # The yellow flag's panel ends under the reports there are; any other fills its box.
-        height = made.height if section.name == 'yellowflag' else self.height()
+        # The yellow flag's panel ends under the reports there are, taller by the height added by hand (the user,
+        # 2026-12-17: its text fell out of it in a taller box); any other fills its box.
+        height = made.height + round(2 * spare) if section.name == 'yellowflag' else self.height()
         gap = '' if live is None else live_gap_colour(live)
         painter.save()
         painter.translate(0, 0 if fitted else -spare)
