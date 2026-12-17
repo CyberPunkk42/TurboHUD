@@ -4,6 +4,7 @@ the delta bar and the radar's round face. The text, the bars and the car are tur
 """
 
 import math
+from dataclasses import replace
 from functools import lru_cache
 
 from PySide6.QtCore import QPointF, QRectF, Qt
@@ -11,7 +12,7 @@ from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen, QPolygon
 
 from turbohud.core.hud import steady_text
 from turbohud.core.styles import readable_fill
-from turbohud.core.turbo import Dial, Mark, Slants, heading_line, rev_colour
+from turbohud.core.turbo import REV_COLOURS, Arc, Dial, Mark, Needle, Rising, Slants, heading_line, rev_colour
 from turbohud.hud.painter import (
     CELL_OFF,
     CLEAR,
@@ -33,7 +34,6 @@ from turbohud.hud.painter import (
 RAIL_SIDE = 0.34  # how far up its sides the red line goes, as a share of the panel's height
 CUT_SHARE = 0.2  # a corner's cut, at most this share of the panel's height
 SEPARATOR = (58, 66, 88, 150)  # the thin line between a list's rows
-DIAL_START, DIAL_SWEEP, DIAL_GAP = 227, 276, 2.4  # the rev ring: degrees, from the lower left clockwise
 DELTA_CELLS = 14  # the delta bar's cells, half on each side of its middle
 DELTA_TEXT = 0.42  # its number's room, as a share of its width
 DOT_EDGE = (8, 10, 16, 255)  # round a car on the map
@@ -143,9 +143,22 @@ def draw_card(
 ):
     """A turbo.Card: its panel, `height` tall (the box's, where room was added by hand: what is on it `down` in it), its
     block, bars, car and texts. `sectors`: My laps' (hud.Sectors). `gap_colour`: a live
-    battle's gap, between the two names, in this colour. `values`: how far the dash's cells are lit ({'revs', 'throttle', 'brake'}: 0 to 1)."""
+    battle's gap, between the two names, in this colour. `values`: how far the dash's cells are lit ({'revs', 'speed', 'throttle', 'brake'}:
+    0 to 1), and the 'colours' they are lit in (the first, the middle and the last)."""
     rect = QRectF(0, 0, card.width, height or card.height)
-    draw_panel(painter, rect, style, scale)
+    values = values or {}
+    if not card.face:
+        draw_panel(painter, rect, style, scale)
+    elif len(card.face) == 1:
+        painter.fillRect(rect, QColor(*style.panel))
+    else:
+        x, y, radius = card.face
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QColor(*style.panel))
+        painter.drawEllipse(QPointF(x, y + down), radius, radius)
+        painter.restore()
     if card.block is not None:
         _block(painter, card.block, rect, style, scale)
     painter.save()
@@ -159,7 +172,7 @@ def draw_card(
             painter, card.heading.x, end, right, card.heading.baseline, card.heading.size, style.accent
         )
     for shape in card.shapes:
-        _shape(painter, shape, theme, values or {})
+        _shape(painter, shape, theme, values)
     for bar in card.bars:
         box = QRectF(bar.x, bar.y, bar.width, bar.height)
         draw_cells(painter, box, bar.fill, pick_colour(theme, bar.color), bar.across)
@@ -171,15 +184,40 @@ def draw_card(
         if gap_colour and not index and text.text.count('  ') >= 2:
             _names(painter, text, theme, gap_colour)
         else:
+            if text.color == 'rev':
+                text = replace(text, color=(values.get('colours') or REV_COLOURS)[0])
             _text(painter, text, theme)
     painter.restore()
 
 
 def _shape(painter, shape, theme, values):
     """One of a card's shapes: the rev ring, a row of slanted cells, a tire compound's mark or a box."""
+    colours = values.get('colours') or REV_COLOURS
     painter.setPen(Qt.NoPen)
     if isinstance(shape, Dial):
-        _dial(painter, shape, values.get('revs') or 0.0)
+        _dial(painter, shape, values.get(shape.value) or 0.0, colours)
+    elif isinstance(shape, Arc):
+        share = (
+            min(max(values.get(shape.value) or 0.0, 0.0), 1.0) if shape.value not in ('', 'whole') else 1.0
+        )
+        if share:
+            lit = rev_named(shape.color, colours)
+            colour = pick_colour(theme, lit) if shape.value else QColor(*RING_OFF)
+            path = _ring_part(shape, shape.start, shape.sweep * share)
+            painter.fillPath(path, colour)
+    elif isinstance(shape, Needle):
+        _needle(painter, shape, values.get('speed') or 0.0, theme, colours)
+    elif isinstance(shape, Rising):
+        lit = min(max(values.get(shape.value) or 0.0, 0.0), 1.0) * shape.count
+        each = shape.width / (shape.count - 0.27)
+        for index in range(shape.count):
+            tall = shape.height * (0.35 + 0.65 * index / (shape.count - 1))
+            bar = QRectF(shape.x + index * each, shape.y + shape.height - tall, each * 0.73, tall)
+            painter.fillRect(bar, QColor(*CELL_OFF))
+            part = min(max(lit - index, 0.0), 1.0)
+            if part:
+                bar.setWidth(bar.width() * part)
+                painter.fillRect(bar, _rev(index, shape.count, colours))
     elif isinstance(shape, Slants):
         lit = min(max(values.get(shape.value) or 0.0, 0.0), 1.0) * shape.count
         lean = shape.height * 0.28
@@ -190,7 +228,7 @@ def _shape(painter, shape, theme, values):
             painter.fillPath(cell, QColor(*CELL_OFF))
             share = min(max(lit - index, 0.0), 1.0)
             if share:
-                colour = pick_colour(theme, shape.color) if shape.color else _rev(index, shape.count)
+                colour = pick_colour(theme, shape.color) if shape.color else _rev(index, shape.count, colours)
                 painter.save()
                 painter.setClipRect(QRectF(x, shape.y, (each * 0.9 + lean) * share, shape.height))
                 painter.fillPath(cell, colour)
@@ -219,32 +257,68 @@ def _shape(painter, shape, theme, values):
             painter.drawRect(box)
 
 
-def _rev(index, count):
-    return QColor(rev_colour(index / max(count - 1, 1)))
+def _rev(index, count, colours):
+    return QColor(rev_colour(index / max(count - 1, 1), colours))
 
 
-def _dial(painter, dial, share):
-    """The rev ring: its cells from the lower left over the top to the lower right, a thin gap between them."""
+def rev_named(name, colours):
+    """`name`, or for 'rev' the first of the rev colours and for 'rev-last' the last."""
+    return {'rev': colours[0], 'rev-last': colours[-1]}.get(name, name)
+
+
+RING_OFF = (43, 51, 70, 255)  # a ring in one piece, not lit
+
+
+def _ring_part(ring, start, turn):
+    """The path of `turn` degrees of `ring` (an Arc or a Dial) from `start`, clockwise (under 0 the other way)."""
+    inner = ring.radius - ring.thick
+    outer_box = QRectF(ring.x - ring.radius, ring.y - ring.radius, 2 * ring.radius, 2 * ring.radius)
+    inner_box = QRectF(ring.x - inner, ring.y - inner, 2 * inner, 2 * inner)
+    path = QPainterPath()
+    path.arcMoveTo(outer_box, start)
+    path.arcTo(outer_box, start, -turn)
+    path.arcTo(inner_box, start - turn, turn)
+    path.closeSubpath()
+    return path
+
+
+def _needle(painter, dial, share, theme, colours):
+    """A speedometer's ticks and its needle at `share` of its way."""
+    white = pick_colour(theme, 'text')
+    for index in range(dial.count + 1):
+        angle = math.radians(dial.start - dial.sweep * index / dial.count)
+        long = index % dial.each == 0
+        inner = dial.ticks * (0.88 if long else 0.94)
+        along = QPointF(math.cos(angle), -math.sin(angle))
+        pen = QPen(white, dial.ticks * (0.024 if long else 0.014))
+        pen.setCapStyle(Qt.FlatCap)
+        painter.setPen(pen)
+        middle = QPointF(dial.x, dial.y)
+        painter.drawLine(middle + along * inner, middle + along * dial.ticks)
+    painter.save()
+    painter.translate(dial.x, dial.y)
+    painter.rotate(-(dial.start - dial.sweep * min(max(share, 0.0), 1.0)))
+    wide = dial.hub * 0.42
+    path = QPainterPath()
+    points = ((-dial.hub * 1.15, -wide), (0, -wide), (dial.length, -wide * 0.22))
+    path.addPolygon(QPolygonF([QPointF(x, y) for x, y in (*points, *((x, -y) for x, y in reversed(points)))]))
+    path.closeSubpath()
+    path.setFillRule(Qt.WindingFill)
+    path.addEllipse(QPointF(0, 0), dial.hub, dial.hub)
+    painter.fillPath(path, QColor(colours[0]))
+    painter.restore()
+
+
+def _dial(painter, dial, share, colours):
+    """A ring of cells, from the lower left over the top to the lower right, a thin gap between them."""
     lit = min(max(share, 0.0), 1.0) * dial.count
-    inner = dial.radius - dial.thick
-    sweep = DIAL_SWEEP / dial.count
-    outer_box = QRectF(dial.x - dial.radius, dial.y - dial.radius, 2 * dial.radius, 2 * dial.radius)
-    inner_box = QRectF(dial.x - inner, dial.y - inner, 2 * inner, 2 * inner)
-
-    def cell(start, turn):
-        path = QPainterPath()
-        path.arcMoveTo(outer_box, start)
-        path.arcTo(outer_box, start, -turn)
-        path.arcTo(inner_box, start - turn, turn)
-        path.closeSubpath()
-        return path
-
+    sweep = dial.sweep / dial.count
     for index in range(dial.count):
-        start, turn = DIAL_START - index * sweep, sweep - DIAL_GAP
-        painter.fillPath(cell(start, turn), QColor(*CELL_OFF))
+        start, turn = dial.start - index * sweep, sweep - dial.gap
+        painter.fillPath(_ring_part(dial, start, turn), QColor(*CELL_OFF))
         part = min(max(lit - index, 0.0), 1.0)
         if part:
-            painter.fillPath(cell(start, turn * part), _rev(index, dial.count))
+            painter.fillPath(_ring_part(dial, start, turn * part), _rev(index, dial.count, colours))
 
 
 def _block(painter, block, rect, style, scale):

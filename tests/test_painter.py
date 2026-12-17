@@ -1654,6 +1654,27 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.analogue_clock.setChecked(False)
         self.assertEqual(got, [False])
 
+    def test_the_speed_section_has_the_turbo_dials_and_their_colours(self):
+        # Asked for by the user on 2026-12-17: the concept's speedometers, their colours the player's to choose.
+        panel = self.panel()
+        dials, colours = [], []
+        panel.speedometer_changed.connect(dials.append)
+        panel.rev_colours_changed.connect(lambda palette, own: colours.append((palette, own)))
+        own = ('#ffffff', '#ff7a00', '#ff1f2d')
+        panel.set_speedometer('needle', 'ice', own)
+        self.assertEqual(panel.speedometer.currentText(), 'Needle')
+        self.assertEqual(panel.rev_palette.currentText(), 'Ice')
+        self.assertTrue(panel.rev_own_rows.isHidden())
+        self.assertEqual((dials, colours), ([], []))  # set by the app: nothing said back
+        panel.speedometer.setCurrentIndex(panel.speedometer.findData('rings'))
+        panel.rev_palette.setCurrentIndex(panel.rev_palette.findData('own'))
+        self.assertFalse(panel.rev_own_rows.isHidden())
+        blue = next(button for button in panel.rev_swatches[2] if button.color == '#2f5bff')
+        blue.click()
+        self.assertEqual(dials, ['rings'])
+        self.assertEqual(colours, [('own', own), ('own', ('#ffffff', '#ff7a00', '#2f5bff'))])
+        self.assertEqual([b.color for b in panel.rev_swatches[2] if b.chosen], ['#2f5bff'])
+
     def test_no_window_shadow_on_the_mac(self):
         # Reported by the user on 2026-12-12: macOS's shadow round each see-through window looked like a border.
         from PySide6.QtCore import Qt

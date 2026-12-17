@@ -935,6 +935,7 @@ def run(args, folder):
         typed_place,
     )
     from turbohud.core.hud import players_section as nearby_section
+    from turbohud.core.speedometers import OWN_PALETTE, rev_colours_of
     from turbohud.core.styles import (
         BROADCAST2_BAR,
         BROADCAST_BAR,
@@ -1480,6 +1481,8 @@ def run(args, folder):
         window.text_centred = saved.text_centred if saved else False
         window.gauges_stacked = settings.gauges_stacked
         window.analogue = settings.analogue_clock and name == 'localtime'
+        window.speedometer = settings.speedometer
+        window.rev_colours = rev_colours_of(settings.rev_palette, settings.rev_own)
         if is_text_section(window.section):
             window.own_font = saved.font if saved else None
             window.font = window.own_font or settings.font_size
@@ -2349,6 +2352,34 @@ def run(args, folder):
             window.update()
         save()
         log.info('clock: %s', 'analogue' if on else 'digits')
+
+    def set_speedometer(key):
+        """Speed and pedals' speedometer in the Turbo style (its card in the move-mode panel; the user, 2026-12-17): its
+        box fitted at once, as each has a shape of its own."""
+        nonlocal settings
+        settings = replace(settings, speedometer=key)
+        window = windows.get('speed')
+        if window is not None:
+            laid = window.laid
+            window.speedometer = key
+            if window.laid != laid:  # in the Turbo style
+                box = fitted(window)
+                resize_sections({'speed': box})
+                fitted_by_itself({'speed': box})
+            window.update()
+        save()
+        log.info('turbo dial: %s', key)
+
+    def set_rev_colours(palette, own):
+        """The colours it is lit in: a set's, or the player's own three."""
+        nonlocal settings
+        settings = replace(settings, rev_palette=palette, rev_own=own)
+        window = windows.get('speed')
+        if window is not None:
+            window.rev_colours = rev_colours_of(palette, own)
+            window.update()
+        save()
+        log.info('turbo dial colours: %s', ' '.join(own) if palette == OWN_PALETTE else palette)
 
     def set_sector_bars(shown):
         nonlocal settings
@@ -4410,6 +4441,9 @@ def run(args, folder):
 
     panel.set_analogue_clock(settings.analogue_clock)
     panel.analogue_clock_changed.connect(set_analogue_clock)
+    panel.set_speedometer(settings.speedometer, settings.rev_palette, settings.rev_own)
+    panel.speedometer_changed.connect(set_speedometer)
+    panel.rev_colours_changed.connect(set_rev_colours)
     for name, window in windows.items():
         panel.set_wanted(name, window.wanted)
     panel.lock_requested.connect(lambda: set_locked(True))

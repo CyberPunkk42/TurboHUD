@@ -15,6 +15,13 @@ from pathlib import Path
 from turbohud.core.class_registry import CLASS_TAGS, MAX_CLASS_TAG, class_tag
 from turbohud.core.hints import HINTS
 from turbohud.core.menu_themes import DEFAULT_MENU_THEME, menu_theme_key
+from turbohud.core.speedometers import (
+    DEFAULT_REV_COLOURS,
+    DEFAULT_REV_PALETTE,
+    DEFAULT_SPEEDOMETER,
+    rev_palette_value,
+    speedometer_value,
+)
 from turbohud.core.styles import (
     CLASSIC,
     STYLE_NAMES,
@@ -271,6 +278,11 @@ class Settings:
 
     # The Clock as a round face with hands (asked for by the user on 2026-12-09, Analogue on its card); off: digits.
     analogue_clock: bool = False
+    # Speed and pedals in the Turbo style (the user, 2026-12-17): which speedometer (core.speedometers.SPEEDOMETERS), and
+    # the colours its cells are lit in: a set's key, or 'own' for the three of rev_own.
+    speedometer: str = DEFAULT_SPEEDOMETER
+    rev_palette: str = DEFAULT_REV_PALETTE
+    rev_own: tuple = DEFAULT_REV_COLOURS
     yellow_flags: bool = True  # the yellow flag section and the yellow rings on the track map
     # A blue frame on the yellow box while both flags are out in one spot (core.flagstack); off since 2026-12-15.
     blue_frame: bool = False
@@ -524,6 +536,12 @@ def start_preset(settings):
 
 def _color(value, default):
     return value if isinstance(value, str) and _COLOR.fullmatch(value) else default
+
+
+def _rev_own(value):
+    """The player's own three rev colours from a file, '#rrggbb' each; one it cannot use is the Turbo set's."""
+    given = value if isinstance(value, list) and len(value) == 3 else DEFAULT_REV_COLOURS
+    return tuple(_color(one, usual)[:7] for one, usual in zip(given, DEFAULT_REV_COLOURS))
 
 
 def _theme(data):
@@ -840,6 +858,9 @@ def load_settings(path):
         watched_stays=data.get('watched_stays') is not False,
         gauges_stacked=data.get('gauges_stacked') is True,
         analogue_clock=data.get('analogue_clock') is True,
+        speedometer=speedometer_value(data.get('speedometer')),
+        rev_palette=rev_palette_value(data.get('rev_palette')),
+        rev_own=_rev_own(data.get('rev_own')),
         yellow_flags=data.get('yellow_flags') is not False,
         blue_frame=data.get('blue_frame') is True,
         gear=data.get('gear') is not False,
@@ -931,6 +952,9 @@ def save_settings(path, settings):
         'watched_stays': settings.watched_stays,
         'gauges_stacked': settings.gauges_stacked,
         'analogue_clock': settings.analogue_clock,
+        'speedometer': settings.speedometer,
+        'rev_palette': settings.rev_palette,
+        'rev_own': list(settings.rev_own),
         'yellow_flags': settings.yellow_flags,
         'blue_frame': settings.blue_frame,
         'gear': settings.gear,
