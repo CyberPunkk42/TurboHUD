@@ -863,6 +863,20 @@ class CarStatusPartsTests(unittest.TestCase):
 
 
 class AnalogueClockSettingTests(unittest.TestCase):
+    def test_the_turbo_speedometer_and_its_colours_are_kept(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'settings.json'
+            mine = ('#ffffff', '#35b6ff', '#ff1f2d')
+            s.save_settings(path, s.Settings(speedometer='rising', rev_palette='own', rev_own=mine))
+            kept = s.load_settings(path)
+            self.assertEqual((kept.speedometer, kept.rev_palette, kept.rev_own), ('rising', 'own', mine))
+            path.write_text(
+                json.dumps({'speedometer': 'x', 'rev_palette': 3, 'rev_own': ['#ffffff', 'red', 1]})
+            )
+            kept = s.load_settings(path)
+            self.assertEqual((kept.speedometer, kept.rev_palette), ('dash', 'turbo'))
+            self.assertEqual(kept.rev_own, ('#ffffff', '#ff7a00', '#ff1f2d'))
+
     def test_off_at_first_and_kept(self):
         folder = Path(tempfile.mkdtemp())
         self.addCleanup(lambda: __import__('shutil').rmtree(folder, ignore_errors=True))

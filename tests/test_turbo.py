@@ -8,7 +8,7 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 
-from turbohud.core import hud, styles, turbo
+from turbohud.core import hud, speedometers, styles, turbo
 from turbohud.core.hud import EVERY_RACE_SECTION, Row
 from turbohud.core.preview import preview_sections
 
@@ -156,8 +156,40 @@ class TurboCardTests(unittest.TestCase):
                     self.assertLessEqual(card.width, size[0] + 1)
                     self.assertLessEqual(card.height, size[1] + 1)
 
+    def test_every_speedometer_fits_any_box_with_and_without_the_gear(self):
+        for key, (_name, layout, _tip) in speedometers.SPEEDOMETERS.items():
+            for gear in (True, False):
+                made = styles.laid_out(hud.speed_section(section('speed'), gear=gear, steering=True), layout)
+                rows = [row for row in contents('speed') if gear or row.text != 'GEAR']
+                for size in ((260, 200), (900, 200), (300, 700)):
+                    with self.subTest(speedometer=key, gear=gear, size=size):
+                        card = turbo.card_for_box(made, rows, *size, 30, wide)
+                        self.assertLessEqual(card.width, size[0] + 1)
+                        self.assertLessEqual(card.height, size[1] + 1)
+                        self.assertIn('154', [text.text for text in card.texts])
+                        shown = gear and key != 'needle'  # its dial has no room for it
+                        self.assertEqual('5' in [text.text for text in card.texts], shown)
+                        self.assertGreater(card.steer_top, 0)
+
+    def test_a_dial_goes_as_far_as_the_car_needs(self):
+        self.assertEqual(speedometers.dial_top('KM/H', 154), (280, 40))
+        self.assertEqual(speedometers.dial_top('KM/H', 281), (420, 60))
+        self.assertEqual(speedometers.dial_top('MPH', 100), (180, 30))
+        self.assertEqual(speedometers.dial_top('MPH', 999), (360, 60))
+        for tops in speedometers.DIAL_TOPS.values():
+            self.assertTrue(all(last % step == 0 for last, step in tops))  # its last number is at its end
+
+    def test_the_rising_bars_show_the_revs_or_without_the_gear_the_speed(self):
+        for gear, value in ((True, 'revs'), (False, 'speed')):
+            made = styles.laid_out(hud.speed_section(section('speed'), gear=gear), hud.TURBO_RISING)
+            card = turbo.card_for_box(made, contents('speed'), 300, 240, 16, wide)
+            self.assertEqual(card.shapes[0].value, value)
+
     def test_the_rev_colours_go_from_yellow_to_red(self):
         self.assertEqual([turbo.rev_colour(x) for x in (0, 0.5, 1)], ['#ffd000', '#ff7a00', '#ff1f2d'])
+        for _name, colours in speedometers.REV_PALETTES.values():
+            self.assertEqual(tuple(turbo.rev_colour(x, colours) for x in (0, 0.5, 1)), colours)
+        self.assertEqual(speedometers.DEFAULT_REV_COLOURS, turbo.REV_COLOURS)
 
     def test_a_narrow_banners_name_is_never_smaller_than_the_line_under_it(self):
         row = styles.turbo_blue_row(['P1', 'A Driver With A Long Name'])
@@ -240,6 +272,62 @@ class DrawnTurboTests(unittest.TestCase):
             window.extra_width = extra
             window.setGeometry(x, y, width + extra, height)
         return window
+
+    def test_a_dial_keeps_its_numbers_once_the_car_went_faster(self):
+        window = self.window('speed')
+        window.speedometer = 'needle'
+        self.assertEqual(window.laid.layout, hud.TURBO_NEEDLE)
+
+        def at(speed):
+            return window._dial_top([Row('KM/H', 'medium', right=str(speed))])[0]
+
+        self.assertAlmostEqual(at(140), 0.5)
+        self.assertAlmostEqual(at(315), 0.75)  # a dial to 420
+        self.assertAlmostEqual(at(210), 0.5)  # it stays
+
+    def test_every_speedometer_is_drawn_in_the_chosen_colours(self):
+        from PySide6.QtGui import QColor
+
+        for key in speedometers.SPEEDOMETERS:
+            with self.subTest(speedometer=key):
+                window = self.window('speed')
+                window.speedometer, window.rev_colours = key, ('#12fe34', '#12fe34', '#12fe34')
+                x, y, width, height = hud.text_box(window.laid, (0, 0, 0, 0), 16, window.measure, window.ink)
+                window.setGeometry(x, y, width, height)
+                image = self.image(window)
+                wanted = QColor('#12fe34').rgb()
+                lit = sum(
+                    image.pixelColor(x, y).rgb() == wanted
+                    for x in range(0, image.width(), 2)
+                    for y in range(0, image.height(), 2)
+                )
+                self.assertGreater(lit, 40)
+
+    def test_the_yellow_flag_fills_its_box_with_its_text_in_the_middle(self):
+        # Reported by the user on 2026-12-17: dragged taller, its text fell out of its panel; and the panel ended above
+        # its box's foot with fewer reports than the box has room for.
+        window = self.window('yellowflag')
+        usual = window.height()
+        rows = preview_sections()['yellowflag']
+        for reports in (1, 2):
+            for added in (0, 160):
+                with self.subTest(reports=reports, added=added):
+                    window.show_content(
+                        styles.turbo_contents(
+                            {'yellowflag': rows[: reports + 1]}, 'yellowflag', window.laid.layout
+                        )
+                    )
+                    window.extra_height = added
+                    window.setGeometry(0, 0, window.width(), usual + added)
+                    image = self.image(window)
+                    self.assertGreater(image.pixelColor(image.width() // 2, image.height() - 2).alpha(), 200)
+                    word = [
+                        y
+                        for y in range(image.height())
+                        for x in range(20, 70)
+                        if image.pixelColor(x, y).getRgb()[:3] == (16, 19, 28)
+                    ]
+                    self.assertAlmostEqual((min(word) + max(word)) / 2, image.height() / 2, delta=3)
 
     def test_every_class_strip_is_as_long_as_the_others(self):
         # Those of a class's first driver and of the last row were shorter (the user, 2026-12-17).

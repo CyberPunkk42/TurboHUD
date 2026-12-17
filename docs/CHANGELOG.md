@@ -6,6 +6,16 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-17: The Turbo style's Yellow flag fills its box (`feature/turbo-speedometers`; reported by the user), as in the
+  other styles: its panel ended under the reports there were, smaller than its frame in move mode, and dragged taller its
+  text fell out under it. Checked: a test, and drawn with one to three reports in a usual and a taller box.
+- 2026-12-17: The Turbo style's speedometers (`feature/turbo-speedometers`, backlog 21, its third step, from the concept the
+  user chose): on Speed and pedals' card **Turbo dial** picks the dash, segments, a needle, a double ring or rising bars,
+  and **Dial colours** what they are lit in: Turbo, Ice, Acid, Neon, Mono or three colours of the player's own. Their
+  places are in `turbohud/core/speedometers.py`. A dial goes to 280 km/h (180 mph), further once the car has gone faster.
+  Checked: every test; each one drawn and looked at beside the concept, with and without the gear, with steering, in wide
+  and narrow boxes, at 310 km/h and in move mode; the app started with each on Windows. Not yet: in TSU, on the Mac and
+  Linux.
 - 2026-12-17: The Turbo style nearer its concepts (`feature/turbo-style`, backlog 21; the user: it did not look like them).
   Speed and pedals is the concept's dash (gear ring, rev cells from yellow to red, slanted pedal cells, the fuel at the
   foot, the running lap in a wide box), and the Pit stop its large layout (the car with fuel and health bars beside it,

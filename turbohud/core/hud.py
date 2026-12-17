@@ -1917,6 +1917,13 @@ TURBO_BANNER = 'turbo-banner'  # every banner, the Yellow flag and the Penalties
 TURBO_DASH = (
     'turbo-dash'  # Speed and pedals: the gear in a ring of the revs, the speed, the pedals and the fuel
 )
+TURBO_SEGMENTS = (
+    'turbo-segments'  # the other speedometers (core.speedometers), one chosen instead of the dash
+)
+TURBO_NEEDLE = 'turbo-needle'
+TURBO_RINGS = 'turbo-rings'
+TURBO_RISING = 'turbo-rising'
+TURBO_SPEEDS = (TURBO_DASH, TURBO_SEGMENTS, TURBO_NEEDLE, TURBO_RINGS, TURBO_RISING)
 TURBO_STOP = 'turbo-stop'  # the Pit stop round the car, with the pit time
 TURBO_CARDS = (
     TURBO_CARD,
@@ -1925,7 +1932,7 @@ TURBO_CARDS = (
     TURBO_LAPS,
     TURBO_CAR,
     TURBO_BANNER,
-    TURBO_DASH,
+    *TURBO_SPEEDS,
     TURBO_STOP,
 )
 GRAPHIC_LAYOUTS = (

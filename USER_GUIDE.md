@@ -703,6 +703,21 @@ under them, in the theme's accent colour, the preset the layout is in now (see *
   - **Analogue** (Clock only): the clock as a round face with an hour and a minute hand instead of
     digits, in every style; its box becomes square at once (**Size px** or a corner drag sizes it).
     With **Tint** on, a dark disc behind it.
+  - **Turbo dial** (Speed and pedals only): its speedometer in the Turbo style; the other styles have their own. Its box
+    is fitted to the one picked at once (never smaller than you dragged it), and the dial is as large as the box allows:
+    drag a corner, or change **Size px**.
+    - **Dash**: the gear, the speed, the pedals and the fuel in one panel.
+    - **Segments**: a round dial of cells that fill up with the speed, the speed and the gear in the middle.
+    - **Needle**: a round dial with numbers, a needle and the speed under it; it has no gear.
+    - **Double ring**: the speed as the outer ring; inside it the throttle fills up in green at the left and the brake
+      in red at the right; the speed and the gear in the middle.
+    - **Rising bars**: bars that light up with the revs, over the speed and the gear; without **Gear and revs** they
+      light up with the speed.
+
+    The dials go to 280 km/h (180 mph). Once your car goes faster, the numbers go further (420, then 560 km/h).
+  - **Dial colours** (Speed and pedals only): what the Turbo dial's cells, ring and needle are lit in, from the first
+    cell to the last: **Turbo** (yellow to red), **Ice**, **Acid**, **Neon**, **Mono**, or **Your own**: pick the
+    **First**, the **Middle** and the **Last** colour below it. The throttle stays green and the brake red.
   - **Size px**: this section's text size in pixels, or **global** to follow the global size.
     Flags, tire rings and bars grow with it.
   - **Lines %**: the room between its rows, in percent of the usual.
@@ -1063,15 +1078,15 @@ the mph, the tints, the grid and the Auto director.
     **Radar** is a round face with a red ring, your car in yellow, and a sector lit toward a car beside you: yellow
     while it is close ahead or behind, red while it is alongside; the dark face is its **Tint**. The **Track map** is a
     white road, with its **Tint** on under the heading TRACK, each car's place in its dot. **Speed and pedals** is a
-    dash: the speed large under KM/H or MPH, throttle and brake as slanted cells, and at the foot the fuel left, the laps
+    dash (or a round dial or rising bars, with **Turbo dial** on its card; **Dial colours** beside it): the speed large under KM/H or MPH, throttle and brake as slanted cells, and at the foot the fuel left, the laps
     it lasts and the fuel to spare at the finish. With **Gear and revs** on it also has the gear in a ring and a row of
     cells over the speed, both filling from yellow to red with the revs. Your running lap is at the foot where there is
     no fuel to show; with the gear on, a box made wider has it large beside the speed instead. The **Pit stop** has your
     car large in the middle, a bar for the fuel at its left and for the health at its right, the tires beside its wheels,
     and each value with its seconds left; the compounds, the one picked framed; a line with where you are (pit entry, in
     the box, pit exit); and the two times, **PIT TIME** from entry to exit and **STOPPED** while standing in the box. At
-    the top right, what is left to wait for, then **DONE**. Both are as large as their box allows: make the box larger
-    for larger text (their text size changes nothing).
+    the top right, what is left to wait for, then **DONE**. Both are as large as their box allows: drag a corner of
+    the box, or change **Size px**, which fits the box to them.
 
   In a style with a panel (Broadcast, Cockpit, Broadcast Pro, Turbo) the **Standings**' panel ends after its last
   column and under its last driver: room kept in the box for columns the race doesn't have

@@ -363,7 +363,9 @@ the rows its card needs from the others (the lap and place, the Standings' headi
 `_paint_turbo_card`, and the lists' bands and lines in `_paint_turbo_marks`. A `Row.heading` takes `hud.HEADING_ROOM`
 more below it for the stepped line. The dash (`TURBO_DASH`) and the Pit stop (`TURBO_STOP`) are drawings: placed at the
 largest scale their box allows, whatever the text size (`turbo.FITTED`), with `Card.shapes` for the rev ring, slanted cells
-and compound marks.
+and compound marks. Speed and pedals' other speedometers (`Settings.speedometer`, `SectionWindow.speedometer`) are in
+`core/speedometers.py` with the colour sets (`rev_palette`, `rev_own`): each a layout of `hud.TURBO_SPEEDS` that takes the
+dash's rows. A round one has `Card.face` instead of the panel; a dial's last number follows the fastest the car has been.
 
 Some sections have a layout of their own in a style (`styles.LAYOUTS`): the Minimal Vehicle status
 and speed, and the Cockpit Vehicle status as one panel of ring gauges, side by side or one under
@@ -748,6 +750,7 @@ turbohud/
 
                         text edge and bar look, and the geometry of their bars
     turbo.py            where everything goes on a card of the Turbo style
+    speedometers.py     the Turbo style's other speedometers, and the colours they are lit in
     il2cpp.py           finds the game's classes and fields by name
     menu_themes.py      the 12 colour themes of the move-mode panel (its Theme page), each a main
                         colour and an accent, the palette worked out from them; Settings.menu_theme

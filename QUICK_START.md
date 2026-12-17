@@ -62,7 +62,7 @@ running TurboHUD: **Quit it and update**). Later, the icon's menu has
    opens there and at that size next time. On **Sections**, switch a section on to
    show it, and click its name to see its options beside the list: its group (**Ungroup** **A** to
    **G** and **Ungroup all** below; **Ctrl+click** several sections on the screen, then **Group selected** or
-   **Ctrl+G** groups them, **Ungroup selected** or **Ctrl+Shift+G** ungroups them), centring, tint, text in the middle, what Vehicle status **Shows**, the Clock as **Analogue**, text size, line spacing and **Font** (its own, or
+   **Ctrl+G** groups them, **Ungroup selected** or **Ctrl+Shift+G** ungroups them), centring, tint, text in the middle, what Vehicle status **Shows**, the Clock as **Analogue**, the speed's **Turbo dial** (dash, segments, needle, double ring, rising bars) and **Dial colours**, text size, line spacing and **Font** (its own, or
    **global**: the **Global font** on the **Look** page changes every such section at once; **Add
    font...** and **Fonts folder...** beside it add your own fonts). Its **Style** gives a section
    its own HUD style (Classic, Broadcast, Cockpit, Minimal, Broadcast Pro or Turbo), so you can mix them (in Cockpit, Vehicle
