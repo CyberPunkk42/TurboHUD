@@ -693,6 +693,7 @@ TINTED_DRAWINGS = (
     'compass',
     'radar',
     'pedals',
+    'line',
 )  # drawings with a Tint option (all but the radar's on at first)
 
 
@@ -1034,6 +1035,14 @@ EVERY_RACE_SECTION = (
         tip='Your throttle and brake over the last 10 seconds',
     ),
     Section(
+        'lapline',
+        'Lap line',
+        (),
+        bar=(375, 64),
+        drawing='line',
+        tip='The lap as a line from start to finish, with each car where it is on it',
+    ),
+    Section(
         'compass',
         'Compass',
         (),
@@ -1052,8 +1061,8 @@ RACE_SECTIONS = tuple(section for section in EVERY_RACE_SECTION if section.name 
 # Fuel, Fuel to finish, Tire wear and Health sections do, so it is one to turn on instead of them.
 # Session points too (2026-12-11): it shows only in sessions of several events, so it is one to turn on.
 # Pit stop (2026-12-16): a large box, so the player turns it on and places it where there is room.
-# The pedal graph (2026-12-17): more than most players need on the screen.
-OFF_AT_FIRST = frozenset({'carstatus', 'points', 'pitstop', 'pedalgraph'})
+# The pedal graph and the lap line (2026-12-17): more than most players need on the screen.
+OFF_AT_FIRST = frozenset({'carstatus', 'points', 'pitstop', 'pedalgraph', 'lapline'})
 OFF_AT_FIRST_AT = {'points': 'players'}  # where one starts, hidden (app.in_fuels_place): else at Fuel's place
 
 
@@ -1175,6 +1184,7 @@ PANEL_CATEGORIES = (
             'players',
             'points',
             'trackmap',
+            'lapline',
             'radar',
             'compass',
             'blueflag',
@@ -2971,6 +2981,10 @@ def drawing_place(section, size, screen, margin=LAYOUT_MARGIN):
         width, height = size
         x, y, screen_width, screen_height = screen
         return (x + (screen_width - width) // 2, y + round(screen_height * RADAR_DOWN), width, height)
+    if section.drawing == 'line':  # along the foot of the screen, in the middle
+        width, height = size
+        x, y, screen_width, screen_height = screen
+        return (x + (screen_width - width) // 2, y + screen_height - margin - height, width, height)
     if section.drawing == 'pedals':  # at the right edge, below where the track map goes
         width, height = size
         x, y, screen_width, screen_height = screen

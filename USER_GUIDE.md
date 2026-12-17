@@ -461,6 +461,14 @@ in move mode turns its dark square on (the default) or off, and its **Tint %** s
 see-through that square is, in every HUD style; the road and the cars stay as they are. It is
 square: size it at a corner.
 
+**Lap line**
+The lap as a straight line from **Start** to **Finish**, each car a dot with its place in the race where it is on the lap:
+you larger in the **Highlight** colour (yellow at first), the leader purple, a car a lap or more behind you blue, the others
+white. A car in the pits is faint; one that has finished or is out leaves the line. Before the start the cars stand at
+**Start**. It needs no learnt track, so it is there from the first lap, also while you watch a replay or spectate; in the
+arena modes, which have no lap, it stays empty. It is off at first: turn it on on the **Sections** page. Drag its right
+edge to make it longer: the cars spread out and keep their size. **Tint** is the panel behind it.
+
 **Radar**
 The cars around you, seen from above, so you know where they are without looking round:
 your car in the middle, heading up; what is above the middle line is ahead of you, below it

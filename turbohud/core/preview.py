@@ -19,6 +19,7 @@ from turbohud.core import race
 from turbohud.core.codes import DriverCodes
 from turbohud.core.flags import FLAGS
 from turbohud.core.hud import BANNER_TEXT, OVERTAKE_COLOUR, Row
+from turbohud.core.lapline import LAP_LINE_SAMPLE
 from turbohud.core.pedalgraph import PEDALS_SAMPLE
 from turbohud.core.session import SessionDriver, SessionStandings
 from turbohud.core.trackmap import TrackMap, outline_from_path
@@ -491,6 +492,8 @@ def preview_sections(
         ]
     sections['radar'] = preview_radar(classes, radar_cone)
     sections['pedalgraph'] = PEDALS_SAMPLE
+    if not sections.get('lapline'):
+        sections['lapline'] = LAP_LINE_SAMPLE
     return sections
 
 

@@ -53,6 +53,7 @@ from turbohud.core.hud import (
     with_code_room,
 )
 from turbohud.core.il2cpp import ARRAY_DATA, ARRAY_LENGTH, LIST_ITEMS, SIMPLE_TYPES, NotFound, ReadError
+from turbohud.core.lapline import LapLineView, LineCar, lap_share
 from turbohud.core.session import (
     SessionDriver,
     SessionStandings,
@@ -61,7 +62,7 @@ from turbohud.core.session import (
     worth_showing,
 )
 from turbohud.core.settings import LAP_COLUMNS
-from turbohud.core.trackmap import OFF_TRACK_LAYERS, off_the_track
+from turbohud.core.trackmap import OFF_TRACK_LAYERS, lap_length, off_the_track
 from turbohud.core.watched import WATCHING
 
 log = logging.getLogger(__name__)
@@ -3611,6 +3612,9 @@ def race_sections(
         rows = shortcut_rows(state, cuts or {}, jumped)
         if rows:
             sections['shortcut'] = rows
+        line = lap_line(state, order, clock_now(snapshot, now), retired)
+        if line is not None:
+            sections['lapline'] = line  # in the section's own slot: a LapLineView, not rows
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
         sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps))
         if state.replay or state.spectating:
@@ -3737,6 +3741,9 @@ def _watching_sections(
         sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps))
         sections.update(battle_banner(state, order, clock_now(snapshot, now), battles, retired, class_tags))
         sections.update(watched_banner(state, order, clock_now(snapshot, now), watched, state.followed))
+        line = lap_line(state, order, clock_now(snapshot, now), retired)
+        if line is not None:
+            sections['lapline'] = line
         if track_map is not None and state.on_a_track:
             shown = track_map.update(state, order)
             if shown is not None:
@@ -4901,6 +4908,40 @@ def track_progress(player, lap, clock=None, gates=(), splits=None):
     elif splits and clock is not None and passed[-1] != NO_CHECKPOINT and splits[k % lap] > 0:
         share = (clock - passed[-1]) / splits[k % lap]
     return k + min(max(share, 0.0), RELATIVE_SHARE_MOST)
+
+
+def lap_line(state, order, clock, retired=frozenset()):
+    """The LapLineView for the race `state` with its players in race `order`: each car where it is on the lap
+    (track_progress), or None where there is no lap. A car that has not started yet stands at the start; one that
+    finished or is out (`retired`, names) leaves the line, but never the player's own."""
+    if not state.on_a_track:
+        return None
+    lap = lap_length(order, state.gates)
+    if lap < 2:
+        return None
+    come = {}
+    for player in order:
+        if player.local or not player.finished and player.name not in retired:
+            progress = track_progress(player, lap, clock, state.gates, lap_splits(player, lap))
+            come[player.name] = progress or 0.0
+    mine = next((come[player.name] for player in order if player.local), None)
+    cars = []
+    for place, player in enumerate(order, 1):
+        if player.name not in come:
+            continue
+        at = come[player.name]
+        role = 'other'
+        if player.local:
+            role = 'me'
+        elif place == 1:
+            role = 'leader'
+        elif mine is not None and not state.hotlapping and mine - at >= lap:
+            role = 'lapped'
+        cars.append(LineCar(round(lap_share(at, lap, state.gates), 4), place, role, player.in_pit))
+    if not cars:
+        return None
+    on_top = {'lapped': 0, 'other': 1, 'leader': 2, 'me': 3}
+    return LapLineView(tuple(sorted(cars, key=lambda car: (on_top[car.role], -car.place))))
 
 
 def stretch_time(splits, lap, start, end):
