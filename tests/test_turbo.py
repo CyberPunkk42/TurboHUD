@@ -206,9 +206,36 @@ class TurboCardTests(unittest.TestCase):
                         self.assertLessEqual(card.width, size[0] + 1)
                         self.assertLessEqual(card.height, size[1] + 1)
                         self.assertIn('154', [text.text for text in card.texts])
-                        shown = gear and key != 'needle'  # its dial has no room for it
-                        self.assertEqual('5' in [text.text for text in card.texts], shown)
+                        self.assertEqual('5' in [text.text for text in card.texts], gear)
                         self.assertGreater(card.steer_top, 0)
+
+    def test_every_speedometer_has_the_pedals_and_the_fuel(self):
+        # Asked for by the user on 2026-12-17: the dials as the dash, which had them alone.
+        rows = contents('speed')
+        sample = styles.TURBO_DASH_SAMPLE
+        plain = tuple(row for row in sample if row.text != 'FUEL')  # the option off
+        for key, (_name, layout, _tip) in speedometers.SPEEDOMETERS.items():
+            if key == 'dash':
+                continue
+            with self.subTest(speedometer=key):
+                full = turbo.card(layout, rows, 1.0, wide, sample)
+                values = [getattr(shape, 'value', '') for shape in full.shapes]
+                self.assertEqual((values.count('throttle'), values.count('brake')), (1, 1))
+                shown = [text.text for text in full.texts]
+                self.assertIn('FUEL', shown)
+                self.assertIn('FINISH', shown)
+                less = turbo.card(layout, rows, 1.0, wide, plain)
+                self.assertLess(less.height, full.height)
+                self.assertNotIn('FUEL', [text.text for text in less.texts])
+                pedals = any(getattr(shape, 'value', '') == 'throttle' for shape in less.shapes)
+                self.assertEqual(pedals, key == 'rings')  # its inner ring is the pedals either way
+                no_fuel = [row for row in rows if row.text not in ('FUEL', 'FINISH')]
+                no_fuel = [row for row in no_fuel if row.text != 'LAP'] + [
+                    Row('LAP', 'medium', right='0:47.2')
+                ]
+                lap = turbo.card(layout, no_fuel, 1.0, wide, sample)
+                self.assertEqual(lap.height, full.height)  # an event without fuel: the running lap there
+                self.assertIn('0:47.2', [text.text for text in lap.texts])
 
     def test_a_dial_goes_as_far_as_the_car_needs(self):
         self.assertEqual(speedometers.dial_top('KM/H', 154), (280, 40))
@@ -346,6 +373,16 @@ class DrawnTurboTests(unittest.TestCase):
         self.assertAlmostEqual(at(140), 0.5)
         self.assertAlmostEqual(at(315), 0.75)  # a dial to 420
         self.assertAlmostEqual(at(210), 0.5)  # it stays
+
+    def test_the_pedals_and_the_fuel_can_be_left_out_of_a_dial(self):
+        window = self.window('speed')
+        dash = window.laid
+        window.dial_extras = False
+        self.assertEqual(window.laid, dash)  # the dash always has them
+        window.speedometer = 'segments'
+        less = turbo.card_size(window.laid, 1.0)
+        window.dial_extras = True
+        self.assertGreater(turbo.card_size(window.laid, 1.0)[1], less[1])
 
     def test_every_speedometer_is_drawn_in_the_chosen_colours(self):
         from PySide6.QtGui import QColor

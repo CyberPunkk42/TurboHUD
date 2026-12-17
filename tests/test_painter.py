@@ -1686,6 +1686,15 @@ class MovePanelPresetTests(unittest.TestCase):
         self.assertEqual(colours, [('own', own), ('own', ('#ffffff', '#ff7a00', '#2f5bff'))])
         self.assertEqual([b.color for b in panel.rev_swatches[2] if b.chosen], ['#2f5bff'])
 
+    def test_the_turbo_dials_have_a_tick_box_for_the_pedals_and_the_fuel(self):
+        panel = self.panel()
+        said = []
+        panel.dial_extras_changed.connect(said.append)
+        panel.set_dial_extras(False)
+        self.assertEqual((panel.dial_extras.isChecked(), said), (False, []))  # set by the app: not said back
+        panel.dial_extras.setChecked(True)
+        self.assertEqual(said, [True])
+
     def test_no_window_shadow_on_the_mac(self):
         # Reported by the user on 2026-12-12: macOS's shadow round each see-through window looked like a border.
         from PySide6.QtCore import Qt

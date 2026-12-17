@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-17: The pedals and the fuel on every Turbo dial (`feature/turbo-dials-pedals`, backlog 21; asked for by the
+  user): Segments and the Needle have the throttle and the brake as arcs inside them, the Rising bars as rows of cells, and
+  all four the fuel, its laps and the laps to spare under them (the Double ring had its pedals); the running lap there in
+  an event without fuel. The Needle has the gear, between its middle and the speed. **Pedals and fuel** on Speed and
+  pedals' card takes them off again. Checked: tests; each drawn and looked at with and without them. Not yet: in TSU, on
+  the Mac and Linux.
 - 2026-12-17: The Pit stop's other two layouts (`feature/pit-stop-layouts`, backlog 21, its fourth step, from the concepts
   the user chose). Turbo: **Turbo layout** on the Pit stop's card picks the large card or a low, wide strip; the strip also
   has the compounds and the fuel to finish along its foot, which its concept leaves free. Cockpit: its Pit stop is now a
