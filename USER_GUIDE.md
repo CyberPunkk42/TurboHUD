@@ -406,6 +406,14 @@ TSU's steps.
 
 ### Race
 
+**Pedal graph**
+Your throttle and brake over the last 10 seconds, the newest at the right: the throttle a green line, the brake a red
+dashed one, at the top when pressed all the way. It shows where you lift, how hard you brake and whether the two overlap.
+Watching a replay or spectating, it is the driver's the camera follows, and starts again when the camera turns to another
+one; in a paused replay it stands still. It is off at first: turn it on on the **Sections** page. **Tint** is the panel
+behind it. The pedals are read as for **Speed and pedals**: from your controller
+where TurboHUD sees it, else in TSU's steps of a third.
+
 **Nearby cars**
 The race leader on top (in a race of several classes, the leader of your class; none when that is you), then the car ahead of you and the car behind you on the track, with
 you always in the same row, whatever lap each car is on. With **Nearby cars: only the leader

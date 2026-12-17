@@ -139,6 +139,7 @@ Hover over a section's name in the move-mode panel for a short explanation.
   drafting limits at the start.
 - **Speed and pedals**: speed, throttle and brake, and as options gear and rev lights, and a
   steering bar below the speed (in the Turbo style a dash, with the fuel too).
+- **Pedal graph** (off at first): your throttle (green) and brake (red, dashed) over the last 10 seconds.
 
 **Race**
 - **Nearby cars**: the leader (your class's in a multi-class race), then the car ahead and the car behind you on the track (3 of

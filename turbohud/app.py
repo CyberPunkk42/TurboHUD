@@ -298,6 +298,7 @@ def with_layout(settings, places, screen, sections, measure=None, ink=None):
     sections' places on `screen`: the text size most have becomes the global one. With `measure` and
     `ink`, a banner the layout was made without gets its first place too."""
     from turbohud.core import presets
+    from turbohud.core.hud import OFF_AT_FIRST
 
     laid = presets.kept_sections(presets.absolute(places, screen), sections)
     fonts = [p.font for n, p in laid.items() if is_text_section(sections[n]) and p.font is not None]
@@ -308,7 +309,7 @@ def with_layout(settings, places, screen, sections, measure=None, ink=None):
     for name, section in sections.items():
         if name not in laid and section.bar:
             box = drawing_place(section, section.bar, screen)
-            laid[name] = SectionPlace(*box, tint=default_tint(section))
+            laid[name] = SectionPlace(*box, visible=name not in OFF_AT_FIRST, tint=default_tint(section))
         elif name not in laid and section.banner and measure is not None:
             # A banner added since (the fastest lap's, 2026-12-06): at its own first place, at the common size.
             size = text_box(section, (0, 0, 0, 0), font_size, measure, ink)[2:]
@@ -323,10 +324,11 @@ def in_fuels_place(places):
     """{name: place} for each section off at first (hud.OFF_AT_FIRST: Vehicle status, Session points) that `places`
     {name: place} has none for, at the Fuel section's place with its text size (or the one hud.OFF_AT_FIRST_AT names:
     Session points at Nearby cars'), for when it is turned on. Nothing where that place is missing."""
-    from turbohud.core.hud import OFF_AT_FIRST, OFF_AT_FIRST_AT
+    from turbohud.core.hud import EVERY_RACE_SECTION, OFF_AT_FIRST, OFF_AT_FIRST_AT
 
+    drawings = {section.name for section in EVERY_RACE_SECTION if section.bar}  # a first place of their own
     found = {}
-    for name in OFF_AT_FIRST:
+    for name in OFF_AT_FIRST - drawings:
         where = places.get(OFF_AT_FIRST_AT.get(name, 'fuel'))
         if name not in places and where is not None:
             found[name] = where
@@ -1119,6 +1121,7 @@ def run(args, folder):
         from turbohud.core.battle import Battles
         from turbohud.core.fastest import FastestLaps
         from turbohud.core.leader import LeadChanges
+        from turbohud.core.pedalgraph import PedalTrace
         from turbohud.core.race import (
             RACING,
             DeltaBar,
@@ -1186,6 +1189,7 @@ def run(args, folder):
         codes_folder = turbometrics_folder(QStandardPaths.writableLocation(QStandardPaths.DocumentsLocation))
         driver_codes = DriverCodes(codes_folder / CODES_FILE if codes_folder else None)
         watched_driver = WatchedDriver(at_once=settings.watched_at_once, stays=settings.watched_stays)
+        pedal_trace = PedalTrace()
         steering_values = SteeringValues()  # TSU's steering values, by device, for the log
 
         def contents():
@@ -1279,6 +1283,11 @@ def run(args, folder):
                 yellow_flags.reset()  # turned on again, it starts afresh
             if pad is not None and 'pedals' in current:
                 current['pedals'] = with_pad(current['pedals'], pad.pedals())
+            if 'pedals' in current:
+                me = next((player.name for player in snapshot.state.players if player.local), None)
+                graph = pedal_trace.view(snapshot.state.clock / 10000, me, current['pedals'])
+                if graph is not None:
+                    current['pedalgraph'] = graph  # in the section's own slot: a PedalView, not rows
             active = current.pop('controller', None)  # not a section: which device TSU has active
             if settings.steering and 'speed' in current:
                 game = current.get('steering')

@@ -170,6 +170,8 @@ from turbohud.core.hud import (
 from turbohud.core.leader import NEW_LEADER, WINNER
 from turbohud.core.menu_themes import DEFAULT_MENU_THEME, MENU_THEMES, menu_palette
 from turbohud.core.menu_themes import mix as mix_menu
+from turbohud.core.pedalgraph import PEDALS_SAMPLE as PEDAL_GRAPH_SAMPLE
+from turbohud.core.pedalgraph import PedalView
 from turbohud.core.pitstops import DEFAULT_PIT_LAYOUT, PIT_LAYOUTS
 from turbohud.core.race import (
     CAR_LENGTH,
@@ -252,6 +254,7 @@ from turbohud.core.trackmap import MapDot, TrackMapView, map_transform, outline_
 from turbohud.core.turbo import FITTED, SPEED_UNITS, card, card_for_box
 from turbohud.core.turbo import TITLE as TURBO_TITLE
 from turbohud.hud import turbo
+from turbohud.hud.graphs import PEDALS_HEIGHT, PEDALS_WIDTH, draw_pedals
 from turbohud.hud.painter import (
     AHEAD_COLOR,
     BADGE_SIDE,
@@ -1510,6 +1513,9 @@ class SectionWindow(QWidget):
             return
         if self.section.drawing == 'compass':
             self._paint_compass(painter)
+            return
+        if self.section.drawing == 'pedals':
+            self._paint_pedals(painter)
             return
         if self.section.drawing == 'delta':
             self._paint_delta(painter)
@@ -3625,6 +3631,45 @@ class SectionWindow(QWidget):
             painter.setPen(QPen(QColor(line), max(2.0, road / 3), Qt.SolidLine, Qt.FlatCap))
             painter.drawLine(at((sx - ux, sz - uz)), at((sx + ux, sz + uz)))
 
+    def _paint_pedals(self, painter):
+        """The pedal graph (core.pedalgraph). In move mode a sample, with a border."""
+        view = self.rows if isinstance(self.rows, PedalView) else None
+        if view is None and not self.locked:
+            view = PEDAL_GRAPH_SAMPLE
+        if view is None:
+            return
+        turbo_style = self.style.name == TURBO
+        self._paint_drawing_panel(painter, min(self.width() / PEDALS_WIDTH, self.height() / PEDALS_HEIGHT))
+        draw_pedals(
+            painter,
+            self.width(),
+            self.height(),
+            view,
+            self.theme,
+            'PEDALS' if turbo_style else '',
+            self.style.accent,
+        )
+        self._paint_drawing_border(painter)
+
+    def _paint_drawing_panel(self, painter, scale):
+        """The panel of a section that is a drawing (its Tint): the HUD style's, or a dark box where it has none."""
+        if not self.backdrop:
+            return
+        if self.style.name == TURBO:
+            turbo.draw_panel(painter, QRectF(self.rect()), self.style, scale)
+        elif self.style.panel:
+            self._paint_panel(painter)
+        else:
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(QColor(*tinted(MAP_BACK, self.tint_level)))
+            painter.drawRoundedRect(QRectF(self.rect()), 10, 10)
+
+    def _paint_drawing_border(self, painter):
+        if not self.locked:  # to place it
+            painter.setPen(QPen(QColor(*BORDER), 2))
+            painter.setBrush(Qt.NoBrush)
+            painter.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 4, 4)
+
     def _paint_delta(self, painter):
         """The delta bar. In move mode a sample, with a border and its name."""
         view = self.delta_view
@@ -5460,6 +5505,7 @@ class MovePanel(QWidget):
                     'map': 'The dark square behind the track map',
                     'compass': 'The dark disc behind the compass',
                     'radar': "The Cockpit radar's dark face",
+                    'pedals': 'The panel behind the pedal graph',
                 }.get(section.drawing, 'A light tint behind the text of this section while locked')
             )
             tint.toggled.connect(lambda checked, name=section.name: self.tint_changed.emit(name, checked))

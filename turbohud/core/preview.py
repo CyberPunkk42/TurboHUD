@@ -19,6 +19,7 @@ from turbohud.core import race
 from turbohud.core.codes import DriverCodes
 from turbohud.core.flags import FLAGS
 from turbohud.core.hud import BANNER_TEXT, OVERTAKE_COLOUR, Row
+from turbohud.core.pedalgraph import PEDALS_SAMPLE
 from turbohud.core.session import SessionDriver, SessionStandings
 from turbohud.core.trackmap import TrackMap, outline_from_path
 from turbohud.core.watched import WATCHING
@@ -489,6 +490,7 @@ def preview_sections(
             Row(NAMES[0], 'small', BANNER_TEXT, centred=True),
         ]
     sections['radar'] = preview_radar(classes, radar_cone)
+    sections['pedalgraph'] = PEDALS_SAMPLE
     return sections
 
 
