@@ -8,7 +8,7 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 
-from turbohud.core import hud, speedometers, styles, turbo
+from turbohud.core import hud, pitstops, speedometers, styles, turbo
 from turbohud.core.hud import EVERY_RACE_SECTION, Row
 from turbohud.core.preview import preview_sections
 
@@ -156,6 +156,45 @@ class TurboCardTests(unittest.TestCase):
                     self.assertLessEqual(card.width, size[0] + 1)
                     self.assertLessEqual(card.height, size[1] + 1)
 
+    def test_every_pit_stop_fits_any_box_and_says_what_the_stop_needs(self):
+        rows = contents('pitstop')
+        said = {row.text: row.right for row in rows}
+        for layout in hud.PIT_STOPS:
+            made = styles.laid_out(section('pitstop'), layout)
+            for size in ((200, 300), (900, 200), (500, 900)):
+                with self.subTest(layout=layout, size=size):
+                    card = turbo.card_for_box(made, rows, *size, 30, wide)
+                    self.assertLessEqual(card.width, size[0] + 1)
+                    self.assertLessEqual(card.height, size[1] + 1)
+                    shown = [text.text for text in card.texts]
+                    for name in ('PIT STOP', 'STOPPED', 'FUEL', 'TIRES', 'HEALTH'):
+                        self.assertIn(said[name], shown)
+                    self.assertTrue(any(text.startswith(said['TO FINISH'].split(' ')[0]) for text in shown))
+                    marks = [shape for shape in card.shapes if isinstance(shape, turbo.Mark)]
+                    self.assertEqual([mark.letter for mark in marks], [row.tyre for row in rows if row.tyre])
+                    self.assertTrue(card.car.body)
+
+    def test_the_strip_stays_as_it_is_when_the_compounds_go(self):
+        rows = contents('pitstop')
+        leaving = [row for row in rows if not row.tyre]
+        self.assertEqual(
+            pitstops.place(hud.TURBO_STRIP, rows, 1.0, None).height,
+            pitstops.place(hud.TURBO_STRIP, leaving, 1.0, None).height,
+        )
+
+    def test_the_cockpit_pit_stop_has_the_seconds_alone_under_its_rings(self):
+        rows = [
+            Row('PIT STOP', 'medium', right='9.1', tail='READY IN 5.1s'),
+            Row('FUEL', 'medium', right='100.0%', tail='full', level=(1.0, 'ahead', 'fuel')),
+            Row('TO FINISH', 'medium', right='-1.9 laps', tail='enough in 1.3s'),
+            Row('HEALTH', 'medium', right='86%', tail='repaired in 2.7s', level=(0.86, 'ahead', 'health')),
+        ]
+        card = pitstops.place(hud.COCKPIT_STOP, rows, 1.0, None)
+        shown = [text.text for text in card.texts]
+        for words in ('ready in 5.1s', '100%', 'full', '-1.9', 'enough in', '1.3 s', '2.7 s'):
+            self.assertIn(words, shown)
+        self.assertEqual([shape.fill for shape in card.shapes if isinstance(shape, turbo.Gauge)], [1.0, 0.86])
+
     def test_every_speedometer_fits_any_box_with_and_without_the_gear(self):
         for key, (_name, layout, _tip) in speedometers.SPEEDOMETERS.items():
             for gear in (True, False):
@@ -272,6 +311,29 @@ class DrawnTurboTests(unittest.TestCase):
             window.extra_width = extra
             window.setGeometry(x, y, width + extra, height)
         return window
+
+    def test_every_pit_stop_is_drawn_and_the_strip_only_in_turbo(self):
+        window = self.window('pitstop')
+        self.assertEqual(window.laid.layout, hud.TURBO_STOP)
+        rows = window.rows
+        for style, layout, expected in (
+            ('turbo', 'strip', hud.TURBO_STRIP),
+            ('cockpit', 'strip', hud.COCKPIT_STOP),
+        ):
+            with self.subTest(style=style):
+                window.hud_style, window.pit_layout = style, layout
+                self.assertEqual(window.laid.layout, expected)
+                self.assertFalse(window.laid.car)  # it is in the card, not beside rows
+                window.show_content(rows)
+                _x, _y, width, height = hud.text_box(
+                    window.laid, (0, 0, 0, 0), 16, window.measure, window.ink
+                )
+                self.assertEqual(width > height, expected == hud.TURBO_STRIP)
+                window.setGeometry(0, 0, width, height)
+                image = self.image(window)
+                self.assertGreater(image.pixelColor(width // 2, height - 4).alpha(), 100)
+        window.hud_style = 'broadcast'
+        self.assertNotIn(window.laid.layout, hud.PIT_STOPS)
 
     def test_a_dial_keeps_its_numbers_once_the_car_went_faster(self):
         window = self.window('speed')

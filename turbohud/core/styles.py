@@ -36,6 +36,7 @@ from turbohud.core.hud import (
     BROADCAST_PENALTY,
     COCKPIT_BANNER,
     COCKPIT_PENALTY,
+    COCKPIT_STOP,
     FASTEST2_LAYOUT,
     FASTEST_LAYOUT,
     FINISH_SLOT,
@@ -48,6 +49,7 @@ from turbohud.core.hud import (
     LEADER2_LAYOUT,
     LEADER_LAYOUT,
     PENALTY_LAYOUTS,
+    PIT_STOPS,
     RING_LAYOUT,
     RULE_GAP,
     RULE_MIDDLE,
@@ -611,6 +613,7 @@ LAYOUTS = {
     ('cockpit', 'localtime'): COCKPIT_CLOCK,
     ('cockpit', 'players'): COCKPIT_NEARBY,
     ('cockpit', 'yellowflag'): COCKPIT_YELLOW,
+    ('cockpit', 'pitstop'): COCKPIT_STOP,
     ('cockpit', 'leader'): COCKPIT_BANNER,
     ('cockpit', 'fastest'): COCKPIT_BANNER,
     ('cockpit', 'battle'): COCKPIT_BANNER,
@@ -971,7 +974,7 @@ TURBO_LAID = {
     TURBO_CAR: _turbo_car,
     TURBO_BANNER: _turbo_banner,
     **dict.fromkeys(TURBO_SPEEDS, list),  # rows made ready (turbo_contents)
-    TURBO_STOP: list,
+    **dict.fromkeys(PIT_STOPS, list),
     **dict.fromkeys(TURBO_LISTS, _turbo_list),
 }
 TURBO_NAMES = {TURBO_NEARBY: 'NEARBY', TURBO_POINTS: 'SESSION POINTS'}
@@ -989,7 +992,7 @@ def turbo_contents(contents, name, layout):
         return rows
     if layout in TURBO_SPEEDS:
         return _turbo_speed(contents)
-    if layout == TURBO_STOP:
+    if layout in PIT_STOPS:
         return _turbo_stop(contents)
     if layout == TURBO_LIST:
         kind = contents.get('eventkind', [])
@@ -1424,7 +1427,7 @@ def laid_out(section, layout):
         *TURBO_NAMES,
         TURBO_BANNER,
         *TURBO_SPEEDS,
-        TURBO_STOP,
+        *PIT_STOPS,
     ):
         return _turbo_section(section, samples, layout)
     if layout in LIST_LAYOUTS:
@@ -1456,7 +1459,7 @@ def _turbo_section(section, samples, layout):
         elif layout in TURBO_SPEEDS:
             geared = any(row.style == 'big' for row in section.samples[0])
             samples = (TURBO_DASH_SAMPLE if geared else TURBO_DASH_SAMPLE[1:],)
-        elif layout == TURBO_STOP:
+        elif layout in PIT_STOPS:
             samples = (TURBO_STOP_SAMPLE,)
             section = replace(section, car=False)  # it is in the card
         elif section.name in TURBO_CARD_SAMPLES:

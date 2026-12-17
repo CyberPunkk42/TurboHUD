@@ -12,10 +12,22 @@ from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen, QPolygon
 
 from turbohud.core.hud import steady_text
 from turbohud.core.styles import readable_fill
-from turbohud.core.turbo import REV_COLOURS, Arc, Dial, Mark, Needle, Rising, Slants, heading_line, rev_colour
+from turbohud.core.turbo import (
+    REV_COLOURS,
+    Arc,
+    Dial,
+    Gauge,
+    Mark,
+    Needle,
+    Rising,
+    Slants,
+    heading_line,
+    rev_colour,
+)
 from turbohud.hud.painter import (
     CELL_OFF,
     CLEAR,
+    PILL_TRACK,
     TURBO_TYRE_LETTER,
     cap_height,
     car_glow,
@@ -119,9 +131,14 @@ def draw_heading_line(painter, left, end, right, baseline, size, colour):
     painter.restore()
 
 
-def _text(painter, item, theme, opacity=1.0):
-    """A turbo.Text, smaller where it is wider than its room."""
+def _text(painter, item, theme, opacity=1.0, as_drawn=False):
+    """A turbo.Text, smaller where it is wider than its room; with `numbers` in the style's font for them
+    and, in a ring, in its middle by its own width, not by zeros' (81% sat left of it)."""
     if not item.text:
+        return
+    if item.numbers and current_style().numbers:
+        with using(current_style().numbers):
+            _text(painter, replace(item, numbers=False), theme, opacity, True)
         return
     size, wide = item.size, text_advance(steady_text(item.text), item.size)
     if item.room and wide > item.room:
@@ -130,6 +147,8 @@ def _text(painter, item, theme, opacity=1.0):
     x = item.x - (wide if item.align == 'right' else wide / 2 if item.align == 'centre' else 0)
     if item.align == 'right':
         x = item.x - text_advance(item.text, size)
+    elif item.align == 'centre' and as_drawn:
+        x = item.x - text_advance(item.text, size) / 2
     color = current_style().accent if item.color == 'style' else item.color
     name, _at, share = color.partition('@')  # 'text@0.40': faded in that far (the leader's lap)
     painter.save()
@@ -147,7 +166,15 @@ def draw_card(
     0 to 1), and the 'colours' they are lit in (the first, the middle and the last)."""
     rect = QRectF(0, 0, card.width, height or card.height)
     values = values or {}
-    if not card.face:
+    if card.face == ('style',):
+        radius = min(style.radius, rect.height() / 2, rect.width() / 2)
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setPen(QPen(QColor(*style.edge), 1) if style.edge else Qt.NoPen)
+        painter.setBrush(QColor(*style.panel))
+        painter.drawRoundedRect(rect.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius)
+        painter.restore()
+    elif not card.face:
         draw_panel(painter, rect, style, scale)
     elif len(card.face) == 1:
         painter.fillRect(rect, QColor(*style.panel))
@@ -233,6 +260,16 @@ def _shape(painter, shape, theme, values):
                 painter.setClipRect(QRectF(x, shape.y, (each * 0.9 + lean) * share, shape.height))
                 painter.fillPath(cell, colour)
                 painter.restore()
+    elif isinstance(shape, Gauge):
+        middle = shape.radius - shape.thick / 2
+        ring = QRectF(shape.x - middle, shape.y - middle, 2 * middle, 2 * middle)
+        painter.setBrush(Qt.NoBrush)
+        painter.setPen(QPen(QColor(*PILL_TRACK), shape.thick, Qt.SolidLine, Qt.FlatCap))
+        painter.drawEllipse(ring)
+        fill = min(max(shape.fill, 0.0), 1.0)
+        if fill:
+            painter.setPen(QPen(pick_colour(theme, shape.color), shape.thick, Qt.SolidLine, Qt.RoundCap))
+            painter.drawArc(ring, 90 * 16, -round(fill * 360 * 16))
     elif isinstance(shape, Mark):
         line = shape.size * 0.12
         painter.setPen(QPen(QColor(shape.color), line))
@@ -250,11 +287,16 @@ def _shape(painter, shape, theme, values):
     else:
         box, colour = QRectF(shape.x, shape.y, shape.width, shape.height), QColor(shape.color)
         colour.setAlphaF(shape.opacity)
-        painter.fillRect(box, colour)
-        if shape.edge:
-            painter.setPen(QPen(QColor(shape.edge), 1.5))
-            painter.setBrush(Qt.NoBrush)
-            painter.drawRect(box)
+        if not shape.radius:
+            painter.fillRect(box, colour)
+            if shape.edge:
+                painter.setPen(QPen(QColor(shape.edge), 1.5))
+                painter.setBrush(Qt.NoBrush)
+                painter.drawRect(box)
+            return
+        painter.setPen(QPen(QColor(shape.edge), 1.5) if shape.edge else Qt.NoPen)
+        painter.setBrush(colour)
+        painter.drawRoundedRect(box, shape.radius, shape.radius)
 
 
 def _rev(index, count, colours):
@@ -347,6 +389,17 @@ def _car(painter, place, theme, scale):
 
     if place.body is None:
         return
+    if place.across:  # drawn upright in a turned painter
+        x, y, length, width = place.box
+        painter.save()
+        painter.setRenderHint(QPainter.SmoothPixmapTransform)
+        painter.translate(x + length / 2, y + width / 2)
+        painter.rotate(90)
+        _car(
+            painter, replace(place, across=False, box=(-width / 2, -length / 2, width, length)), theme, scale
+        )
+        painter.restore()
+        return
     box = QRectF(*place.box)
     if place.glow:
         car_glow(painter, box, place.body, pick_colour(theme, place.glow))
@@ -355,10 +408,11 @@ def _car(painter, place, theme, scale):
         return
     fill, colour = place.tires
     wide, tall = box.height() * 0.04 + 1.4 * scale, box.height() * 0.18
+    round_share = 0.5 if place.pill else 0.25
     for x in (box.left() - TIRE_GAP * scale - wide, box.right() + TIRE_GAP * scale):
         for y in (box.top() + box.height() * 0.12, box.top() + box.height() * 0.68):
             bar = QPainterPath()
-            bar.addRoundedRect(QRectF(x, y, wide, tall), wide * 0.25, wide * 0.25)
+            bar.addRoundedRect(QRectF(x, y, wide, tall), wide * round_share, wide * round_share)
             painter.fillPath(bar, QColor(*CELL_OFF))
             lit = tall * min(max(fill, 0.0), 1.0)
             painter.save()

@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-17: The Pit stop's other two layouts (`feature/pit-stop-layouts`, backlog 21, its fourth step, from the concepts
+  the user chose). Turbo: **Turbo layout** on the Pit stop's card picks the large card or a low, wide strip; the strip also
+  has the compounds and the fuel to finish along its foot, which its concept leaves free. Cockpit: its Pit stop is now a
+  card, fuel, tires and health in rings round the car, instead of rows. Placed in `turbohud/core/pitstops.py`. Checked:
+  every test; each drawn and looked at beside its concept, in the box, on the way in and out, with fuel alone, in a wider
+  box and in move mode. Not yet: the app started with them, in TSU, on the Mac and Linux.
 - 2026-12-17: The Turbo style's Yellow flag fills its box (`feature/turbo-speedometers`; reported by the user), as in the
   other styles: its panel ended under the reports there were, smaller than its frame in move mode, and dragged taller its
   text fell out under it. Checked: a test, and drawn with one to three reports in a usual and a taller box.

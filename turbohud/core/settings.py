@@ -15,6 +15,7 @@ from pathlib import Path
 from turbohud.core.class_registry import CLASS_TAGS, MAX_CLASS_TAG, class_tag
 from turbohud.core.hints import HINTS
 from turbohud.core.menu_themes import DEFAULT_MENU_THEME, menu_theme_key
+from turbohud.core.pitstops import DEFAULT_PIT_LAYOUT, pit_layout_value
 from turbohud.core.speedometers import (
     DEFAULT_REV_COLOURS,
     DEFAULT_REV_PALETTE,
@@ -283,6 +284,7 @@ class Settings:
     speedometer: str = DEFAULT_SPEEDOMETER
     rev_palette: str = DEFAULT_REV_PALETTE
     rev_own: tuple = DEFAULT_REV_COLOURS
+    pit_layout: str = DEFAULT_PIT_LAYOUT  # the Pit stop's in the Turbo style (core.pitstops.PIT_LAYOUTS)
     yellow_flags: bool = True  # the yellow flag section and the yellow rings on the track map
     # A blue frame on the yellow box while both flags are out in one spot (core.flagstack); off since 2026-12-15.
     blue_frame: bool = False
@@ -861,6 +863,7 @@ def load_settings(path):
         speedometer=speedometer_value(data.get('speedometer')),
         rev_palette=rev_palette_value(data.get('rev_palette')),
         rev_own=_rev_own(data.get('rev_own')),
+        pit_layout=pit_layout_value(data.get('pit_layout')),
         yellow_flags=data.get('yellow_flags') is not False,
         blue_frame=data.get('blue_frame') is True,
         gear=data.get('gear') is not False,
@@ -955,6 +958,7 @@ def save_settings(path, settings):
         'speedometer': settings.speedometer,
         'rev_palette': settings.rev_palette,
         'rev_own': list(settings.rev_own),
+        'pit_layout': settings.pit_layout,
         'yellow_flags': settings.yellow_flags,
         'blue_frame': settings.blue_frame,
         'gear': settings.gear,

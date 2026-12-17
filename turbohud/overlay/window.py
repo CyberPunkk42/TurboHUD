@@ -99,6 +99,7 @@ from turbohud.core.hud import (
     TURBO_CARDS,
     TURBO_DASH,
     TURBO_SPEEDS,
+    TURBO_STOP,
     WINNER_BLACK_FROM,
     WINNER_FLAG_FROM,
     WINNER_PICTURE,
@@ -169,6 +170,7 @@ from turbohud.core.hud import (
 from turbohud.core.leader import NEW_LEADER, WINNER
 from turbohud.core.menu_themes import DEFAULT_MENU_THEME, MENU_THEMES, menu_palette
 from turbohud.core.menu_themes import mix as mix_menu
+from turbohud.core.pitstops import DEFAULT_PIT_LAYOUT, PIT_LAYOUTS
 from turbohud.core.race import (
     CAR_LENGTH,
     RADAR_FULL,
@@ -447,6 +449,7 @@ STEER_SAMPLE = 0.35  # the steering bar in move mode: a little to the right
 SECTORS_SAMPLE = Sectors(
     ('#c77dff', '#5ee07a', None), times=('24.1', '27.8', '')
 )  # the sector bars in move mode
+PIT_LAYOUT_TIP = 'The Pit stop in the Turbo style: a tall card, or a low and wide strip'
 DIAL_TIP = 'The speedometer in the Turbo style: the dash, a round dial or rising bars'
 DIAL_COLOURS_TIP = (
     'What its cells, ring and needle are lit in, from the first to the last, in the Turbo style'
@@ -830,6 +833,7 @@ class SectionWindow(QWidget):
         # Speed and pedals in the Turbo style: its speedometer and the colours it is lit in (Settings.speedometer,
         # rev_palette); the fastest it has gone, (unit, speed), for a dial's numbers.
         self.speedometer = DEFAULT_SPEEDOMETER
+        self.pit_layout = DEFAULT_PIT_LAYOUT  # the Pit stop's in the Turbo style (Settings.pit_layout)
         self.rev_colours = DEFAULT_REV_COLOURS
         self._fastest = ('', 0)
         self.delta_view = None  # the delta bar's content (a DeltaBarView)
@@ -950,6 +954,8 @@ class SectionWindow(QWidget):
             layout = layout_of(self.style.name, self.section.name, self.text_centred, self.gauges_stacked)
             if layout == TURBO_DASH:
                 layout = SPEEDOMETERS[self.speedometer][1]
+            elif layout == TURBO_STOP:
+                layout = PIT_LAYOUTS[self.pit_layout][1]
         return replace(
             laid_out(self.section, layout),
             extra=self.extra_height,  # the height added by hand (SectionPlace.extra_height)
@@ -4782,6 +4788,7 @@ class MovePanel(QWidget):
     status_parts_changed = Signal(tuple)  # what Vehicle status shows (Settings.car_status_parts)
 
     analogue_clock_changed = Signal(bool)  # the Clock as a round face (Settings.analogue_clock)
+    pit_layout_changed = Signal(str)  # the Pit stop's in the Turbo style (Settings.pit_layout)
     speedometer_changed = Signal(str)  # Speed and pedals' in the Turbo style (Settings.speedometer)
     rev_colours_changed = Signal(str, tuple)  # its colours: the set's key, the player's own three
     text_centred_changed = Signal(str, bool)  # section name, its text in the middle of its box
@@ -5255,6 +5262,26 @@ class MovePanel(QWidget):
             choice.blockSignals(False)
         self._show_rev_own()
 
+    def set_pit_layout(self, key):
+        """Show the Pit stop's Turbo layout on its card, saying nothing back."""
+        box = getattr(self, 'pit_layout', None)
+        if box is not None:
+            box.blockSignals(True)
+            box.setCurrentIndex(max(box.findData(key), 0))
+            box.blockSignals(False)
+
+    def _pit_layout_line(self):
+        self.pit_layout = QComboBox()
+        self.pit_layout.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+        self.pit_layout.setToolTip(PIT_LAYOUT_TIP)
+        for key, (name, _layout, tip) in PIT_LAYOUTS.items():
+            self.pit_layout.addItem(name, key)
+            self.pit_layout.setItemData(self.pit_layout.count() - 1, tip, Qt.ToolTipRole)
+        self.pit_layout.currentIndexChanged.connect(
+            lambda index: self.pit_layout_changed.emit(self.pit_layout.itemData(index))
+        )
+        return 'Turbo layout', PIT_LAYOUT_TIP, self.pit_layout
+
     def _show_rev_own(self):
         """The player's own three colours: their rows only while Your own is chosen, the ones in use ringed."""
         self.rev_own_rows.setVisible(self.rev_palette.currentData() == OWN_PALETTE)
@@ -5452,6 +5479,8 @@ class MovePanel(QWidget):
             lines.append(self._status_parts_line())
         if section.name == 'speed':
             lines.extend(self._speedometer_lines())
+        if section.name == 'pitstop':
+            lines.append(self._pit_layout_line())
         if section.name == 'localtime':
             analogue = readable_tick(QCheckBox())
             analogue.setToolTip('The clock as a round face with hands, not digits')

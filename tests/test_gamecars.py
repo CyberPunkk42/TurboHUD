@@ -235,7 +235,7 @@ class SectionTests(unittest.TestCase):
             with self.subTest(style=style):
                 window, (left, top, right, bottom) = self.drawn(style)
                 self.assertGreater(left, 0)
-                if window.laid.car:  # beside the rows; in Turbo it is in the card itself
+                if window.laid.car:  # beside the rows; in Cockpit and Turbo it is in the card itself
                     self.assertLess(right, hud.car_room(window.laid, hud.font_scale(13)))  # clear of the text
                 else:
                     self.assertLess(right, window.width())
@@ -250,7 +250,7 @@ class SectionTests(unittest.TestCase):
     def test_the_panel_reaches_below_the_car_with_few_rows(self):
         # Reported by the user on 2026-12-16: with fewer rows than the car is tall the panel ended across it.
         few = {'compounds': (), 'health': None, 'tires_on': False}
-        for style in ('cockpit', 'broadcast', 'broadcast2'):
+        for style in ('broadcast', 'broadcast2'):  # in Cockpit and Turbo it is in a card of one size
             with self.subTest(style=style):
                 _window, (_left, _top, _right, bottom) = self.drawn(style, **few)
                 # Right of the rows' texts, in line with the car's foot: the panel.
@@ -258,7 +258,7 @@ class SectionTests(unittest.TestCase):
                 self.assertEqual(
                     self.image.pixelColor(self.image.width() // 2, self.image.height() - 3).alpha(), 0
                 )
-        self.drawn('cockpit', body=None, **few)  # no car: the panel to the rows, as before
+        self.drawn('broadcast2', body=None, **few)  # no car: the panel to the rows, as before
         self.assertEqual(self.image.pixelColor(self.image.width() // 2, bottom).alpha(), 0)
 
     def test_a_body_not_read_or_with_no_picture_draws_none(self):

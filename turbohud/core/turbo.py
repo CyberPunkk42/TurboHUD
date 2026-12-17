@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 from turbohud.core.hud import (
     CAP_SHARE,
+    PIT_STOPS,
     TURBO_BANNER,
     TURBO_CAR,
     TURBO_CLOCK,
@@ -57,6 +58,7 @@ class Text:
     color: str = 'text'  # a name of the theme's, '#rrggbb', or 'style': the style's accent
     align: str = 'left'  # 'left', 'centre' or 'right'
     room: float = 0.0  # drawn smaller where it is wider than this; 0: never
+    numbers: bool = False  # in the style's own font for numbers (Style.numbers)
 
 
 @dataclass(frozen=True)
@@ -81,6 +83,8 @@ class CarPlace:
     body: int | None = None
     tires: tuple | None = None
     glow: str = ''
+    across: bool = False  # on its side, its nose to the right
+    pill: bool = False  # the tires' bars with round ends (Cockpit)
 
 
 @dataclass(frozen=True)
@@ -176,6 +180,19 @@ class Box:
     color: str
     edge: str = ''
     opacity: float = 1.0
+    radius: float = 0.0
+
+
+@dataclass(frozen=True)
+class Gauge:
+    """A ring in one piece with round ends, lit `fill` (0 to 1) from the top in `color`: the Cockpit style's."""
+
+    x: float
+    y: float
+    radius: float
+    thick: float
+    fill: float
+    color: str
 
 
 @dataclass(frozen=True)
@@ -203,7 +220,8 @@ class Card:
     shapes: tuple = ()  # Slants, Dial, Arc, Needle, Rising, Box and Mark, under the texts
     steer_top: float = 0.0  # the dash: where its steering bar goes; 0: none
     scale: float = 1.0  # what the dash and the Pit stop were placed at (FITTED)
-    face: tuple = ()  # (x, y, radius) of a round dark face instead of the panel; ('plain',): a panel with square corners
+    face: tuple = ()  # (x, y, radius) of a round dark face instead of the panel; ('plain',): a panel with
+    # square corners; ('style',): the style's own, round and with its border (Cockpit)
 
 
 # The rev colours, the first, the middle and the last cell's, as in the concepts (others: core.speedometers).
@@ -236,6 +254,10 @@ def card(layout, rows, scale, measure, sample=(), width=None, end=0, steer=False
         from turbohud.core.speedometers import place  # it is made of this module's parts
 
         return place(layout, rows, scale, width, steer, geared)
+    if layout in PIT_STOPS and layout != TURBO_STOP:
+        from turbohud.core import pitstops
+
+        return pitstops.place(layout, rows, scale, width)
     return made(rows, scale, wide, sample, width)
 
 
@@ -255,7 +277,7 @@ def card_size(section, scale, measure=None):
     return made.width, made.height
 
 
-FITTED = (*TURBO_SPEEDS, TURBO_STOP)  # drawn as large as their box, its text too
+FITTED = (*TURBO_SPEEDS, *PIT_STOPS)  # drawn as large as their box, its text too
 
 
 def card_for_box(section, rows, width, height, font, measure, end=0):

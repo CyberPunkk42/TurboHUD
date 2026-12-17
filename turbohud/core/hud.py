@@ -1925,6 +1925,9 @@ TURBO_RINGS = 'turbo-rings'
 TURBO_RISING = 'turbo-rising'
 TURBO_SPEEDS = (TURBO_DASH, TURBO_SEGMENTS, TURBO_NEEDLE, TURBO_RINGS, TURBO_RISING)
 TURBO_STOP = 'turbo-stop'  # the Pit stop round the car, with the pit time
+TURBO_STRIP = 'turbo-strip'  # the same low and wide (core.pitstops)
+COCKPIT_STOP = 'cockpit-stop'  # the Cockpit style's, its values in rings; placed as a Turbo card
+PIT_STOPS = (TURBO_STOP, TURBO_STRIP, COCKPIT_STOP)
 TURBO_CARDS = (
     TURBO_CARD,
     TURBO_TILES,
@@ -1933,7 +1936,7 @@ TURBO_CARDS = (
     TURBO_CAR,
     TURBO_BANNER,
     *TURBO_SPEEDS,
-    TURBO_STOP,
+    *PIT_STOPS,
 )
 GRAPHIC_LAYOUTS = (
     TURBO_BANNER,
