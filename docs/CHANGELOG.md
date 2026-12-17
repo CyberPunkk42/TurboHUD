@@ -6,9 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
-- 2026-12-17: The Turbo style's Yellow flag dragged taller (`feature/turbo-speedometers`; reported by the user): its panel
-  stayed as tall as before and its text fell out under it; now the panel grows with the box. Checked: a test, and drawn in
-  every style with one and two reports.
+- 2026-12-17: The Turbo style's Yellow flag fills its box (`feature/turbo-speedometers`; reported by the user), as in the
+  other styles: its panel ended under the reports there were, smaller than its frame in move mode, and dragged taller its
+  text fell out under it. Checked: a test, and drawn with one to three reports in a usual and a taller box.
 - 2026-12-17: The Turbo style's speedometers (`feature/turbo-speedometers`, backlog 21, its third step, from the concept the
   user chose): on Speed and pedals' card **Turbo dial** picks the dash, segments, a needle, a double ring or rising bars,
   and **Dial colours** what they are lit in: Turbo, Ice, Acid, Neon, Mono or three colours of the player's own. Their

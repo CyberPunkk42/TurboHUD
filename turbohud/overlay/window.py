@@ -2011,12 +2011,12 @@ class SectionWindow(QWidget):
         scale = self._car_scale()
         if fitted:
             scale, spare = made.scale, (self.height() - made.height) / 2
-        # The yellow flag's panel ends under the reports there are, taller by the height added by hand (the user,
-        # 2026-12-17: its text fell out of it in a taller box); any other fills its box.
-        height = made.height + round(2 * spare) if section.name == 'yellowflag' else self.height()
+        height = self.height()  # every card fills its box
+        if section.name == 'yellowflag':  # its box has room for three reports: those there are in its middle
+            spare = (height - made.height) / 2
         gap = '' if live is None else live_gap_colour(live)
         painter.save()
-        painter.translate(0, 0 if fitted else -spare)
+        painter.translate(0, 0 if fitted else (self._piece_height() - self.height()) / 2)
         turbo.draw_card(painter, made, self.theme, self.style, scale, sectors, gap, height, spare, values)
         if section.steer and made.steer_top:
             steering = self.steering if self.locked or self.steering is not None else STEER_SAMPLE

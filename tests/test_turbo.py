@@ -303,29 +303,31 @@ class DrawnTurboTests(unittest.TestCase):
                 )
                 self.assertGreater(lit, 40)
 
-    def test_a_taller_yellow_flag_keeps_its_text_in_its_panel(self):
-        # Reported by the user on 2026-12-17: dragged taller, the panel stayed as it was, its text under it.
+    def test_the_yellow_flag_fills_its_box_with_its_text_in_the_middle(self):
+        # Reported by the user on 2026-12-17: dragged taller, its text fell out of its panel; and the panel ended above
+        # its box's foot with fewer reports than the box has room for.
         window = self.window('yellowflag')
         usual = window.height()
-
-        def ends(image):  # the last row of the panel, at its right, and of the block's word, at its left
-            rows = range(image.height())
-            return (
-                max(y for y in rows if image.pixelColor(image.width() // 2, y).alpha() > 200),
-                max(
-                    y
-                    for y in rows
-                    for x in range(20, 70)
-                    if image.pixelColor(x, y).getRgb()[:3] == (16, 19, 28)
-                ),
-            )
-
-        panel, word = ends(self.image(window))
-        window.extra_height = 160
-        window.setGeometry(0, 0, window.width(), usual + 160)
-        taller, lower = ends(self.image(window))
-        self.assertAlmostEqual(taller, panel + 160, delta=2)
-        self.assertAlmostEqual(lower, word + 80, delta=2)  # in its middle
+        rows = preview_sections()['yellowflag']
+        for reports in (1, 2):
+            for added in (0, 160):
+                with self.subTest(reports=reports, added=added):
+                    window.show_content(
+                        styles.turbo_contents(
+                            {'yellowflag': rows[: reports + 1]}, 'yellowflag', window.laid.layout
+                        )
+                    )
+                    window.extra_height = added
+                    window.setGeometry(0, 0, window.width(), usual + added)
+                    image = self.image(window)
+                    self.assertGreater(image.pixelColor(image.width() // 2, image.height() - 2).alpha(), 200)
+                    word = [
+                        y
+                        for y in range(image.height())
+                        for x in range(20, 70)
+                        if image.pixelColor(x, y).getRgb()[:3] == (16, 19, 28)
+                    ]
+                    self.assertAlmostEqual((min(word) + max(word)) / 2, image.height() / 2, delta=3)
 
     def test_every_class_strip_is_as_long_as_the_others(self):
         # Those of a class's first driver and of the last row were shorter (the user, 2026-12-17).
