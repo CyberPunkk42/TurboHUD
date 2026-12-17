@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-18: Fixed (`fix/vehicle-status-car`): Turbo's Vehicle status had its car and the tire bars beside its
+  wheels only in the pit area, because the car's body was read there only. It is now read on the track too. Checked:
+  the tests, among them the Pit stop reader's, which now expects the body outside the pits.
+
 - 2026-12-17: The Lap line (`feature/lap-line`, backlog 21, the last of its fifth step, from the concept the user chose): a
   new section, off at first: the lap as a line from start to finish with a dot and its place for each car, the player's
   yellow, the leader's purple, lapped cars blue, in every HUD style, also in replays and spectating. The cars are placed by
