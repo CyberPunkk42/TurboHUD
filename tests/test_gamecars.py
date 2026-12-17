@@ -235,7 +235,10 @@ class SectionTests(unittest.TestCase):
             with self.subTest(style=style):
                 window, (left, top, right, bottom) = self.drawn(style)
                 self.assertGreater(left, 0)
-                self.assertLess(right, hud.car_room(window.laid, hud.font_scale(13)))  # clear of the text
+                if window.laid.car:  # beside the rows; in Turbo it is in the card itself
+                    self.assertLess(right, hud.car_room(window.laid, hud.font_scale(13)))  # clear of the text
+                else:
+                    self.assertLess(right, window.width())
                 self.assertGreaterEqual(top, 0)
                 self.assertLess(bottom, window.height())
 

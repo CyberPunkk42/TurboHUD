@@ -17,10 +17,12 @@ from turbohud.core.settings import SectionPlace, Settings, load_settings, save_s
 
 class StyleTests(unittest.TestCase):
     def test_classic_first_then_the_modern_ones(self):
-        self.assertEqual(styles.STYLE_NAMES, ('classic', 'broadcast', 'cockpit', 'minimal', 'broadcast2'))
+        self.assertEqual(
+            styles.STYLE_NAMES, ('classic', 'broadcast', 'cockpit', 'minimal', 'broadcast2', 'turbo')
+        )
         self.assertEqual(set(styles.STYLE_TIPS), set(styles.STYLES))
         for style in styles.STYLES.values():
-            self.assertIn(style.bars, ('classic', 'segments', 'pill', 'line'))
+            self.assertIn(style.bars, ('classic', 'segments', 'pill', 'line', 'cells'))
             self.assertIn(style.text, ('outline', 'plain', 'shadow'))
             self.assertEqual(style.text == 'plain', bool(style.panel), style.name)  # plain text needs a box
 
@@ -34,11 +36,12 @@ class StyleTests(unittest.TestCase):
                 'cockpit': 'Inter',
                 'minimal': 'Rajdhani',
                 'broadcast2': 'Barlow Condensed',
+                'turbo': 'Saira',
             },
         )
         self.assertEqual(styles.STYLES['cockpit'].numbers, 'Orbitron')  # wide digits, as in the user's ideas
         read_me = (Path(__file__).resolve().parents[1] / 'assets' / 'fonts' / 'README.txt').read_text('utf-8')
-        for family in ('Barlow Condensed', 'Inter', 'Orbitron', 'Rajdhani'):
+        for family in ('Barlow Condensed', 'Inter', 'Orbitron', 'Rajdhani', 'Saira'):
             self.assertIn(family, read_me)
 
     def test_a_style_from_a_file(self):
@@ -1049,7 +1052,7 @@ class DrawnStyleTests(unittest.TestCase):
                     drawing.end()
                 looks.add(bytes(image.constBits()))
         # Rev lights differ only in the Minimal style (its dots); Broadcast Pro's cells lean (2026-12-10).
-        self.assertEqual(len(looks), 6)
+        self.assertEqual(len(looks), 7)
         self.assertEqual(painter.current_style().name, 'classic')  # outside `styled`
 
     def test_a_broadcast_bar_drains_inside_its_last_cell(self):
@@ -1690,9 +1693,10 @@ class DrawnStyleTests(unittest.TestCase):
         top = blank_top([*blank, *cars], font_scale(16))
         self.assertGreater(top, 40)
         self.assertEqual((blank_top(cars, 1.0), blank_top(blank, 1.0)), (0, 0))
-        for style in ('classic', 'broadcast', 'broadcast2', 'cockpit', 'minimal'):
+        for style in styles.STYLE_NAMES:
             with self.subTest(style=style):
                 window = self.window('players', own=style)
+                top = blank_top([*blank, *cars], font_scale(16), window.laid.spacing)
                 window.setGeometry(*text_box(window.laid, (0, 0, 0, 0), 16, window.measure, window.ink))
                 window.set_locked(True)
                 window.backdrop = True
@@ -1712,6 +1716,7 @@ class DrawnStyleTests(unittest.TestCase):
                 self.assertTrue(any(full.pixelColor(x, 8).alpha() for x in range(full.width())))
         window = self.window('players', own='classic')
         window.rows = [*blank, *cars]
+        top = blank_top(window.rows, font_scale(16))
         self.assertEqual(
             window.tint_box((10, 20, 300, 200)), (10, 20 + top, 300, 200 - top)
         )  # a group's tint
@@ -1723,7 +1728,7 @@ class DrawnStyleTests(unittest.TestCase):
         from turbohud.overlay.window import _sample_map
 
         self.addCleanup(styles.set_tint_strength, styles.tint_strength())
-        for style in ('classic', 'broadcast', 'broadcast2', 'cockpit', 'minimal'):
+        for style in styles.STYLE_NAMES:
             with self.subTest(style=style):
                 window = self.window('trackmap', own=style)
                 window.setGeometry(0, 0, 240, 240)
@@ -1759,7 +1764,7 @@ class DrawnStyleTests(unittest.TestCase):
             ]
             return sum(1 for before, now in itertools.pairwise([False, *lit]) if now and not before)
 
-        for style in ('classic', 'broadcast', 'broadcast2', 'cockpit', 'minimal'):
+        for style in styles.STYLE_NAMES:
             for size, lines in (((280, 52), 2), ((480, 24), 1)):
                 with self.subTest(style=style, size=size):
                     window = self.window('blueflag', own=style)
@@ -1779,7 +1784,7 @@ class DrawnStyleTests(unittest.TestCase):
         from turbohud.core.hud import text_box
 
         for name in ('fastest', 'leader', 'battle', 'watched'):
-            for style in ('classic', 'broadcast', 'broadcast2', 'cockpit', 'minimal'):
+            for style in styles.STYLE_NAMES:
                 with self.subTest(section=name, style=style):
                     window = self.window(name, own=style)
                     base = text_box(window.laid, (0, 0, 0, 0), 16, window.measure, window.ink)
@@ -1892,7 +1897,7 @@ class StyleListTests(unittest.TestCase):
         box = panel.styles['laptimes']
         self.assertEqual(
             [box.itemText(i) for i in range(box.count())],
-            ['Global', 'Classic', 'Broadcast', 'Cockpit', 'Minimal', 'Broadcast Pro'],
+            ['Global', 'Classic', 'Broadcast', 'Cockpit', 'Minimal', 'Broadcast Pro', 'Turbo'],
         )
 
     def test_picking_a_style_says_so_and_showing_one_does_not(self):

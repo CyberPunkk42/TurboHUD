@@ -24,7 +24,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
   sizes per section, a grid, five named presets (Ctrl+Shift+1 to 5) and a preset per kind of event (one
   loaded by hand kept for the session), shipped layouts per screen size and five starting presets (all the
   user's own designs), Export and Import, the design screen, one's own fonts (a global one, and per section
-  and per preset), five HUD styles (Classic, Broadcast, Cockpit, Minimal, Broadcast Pro; per section too), each global style
+  and per preset), six HUD styles (Classic, Broadcast, Cockpit, Minimal, Broadcast Pro, Turbo; per section too), each global style
   with its own layout (2026-12-09), move mode's one window (pages Sections, Look, Theme, Colours, Section
   options, Race, Layouts; since 2026-12-08, in one of 12 neon colour themes, kept; since 2026-12-09 as the
   chosen mockup, Rajdhani and Orbitron, Show switches, Lock HUD; its size and place kept, foldable to its two
@@ -122,9 +122,14 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
-- **The car in the Pit stop section** (`feature/pit-stop-car`): its Show on; move mode's preview has a Hypercar at its left
-  a few seconds after the first start. In the pit lane with different cars: the picture is the body you drive; once online too.
-- **To continue: the Turbo style** (backlog 21): next its second step, the style itself for all the sections.
+- **The Turbo style** (`feature/turbo-style`): Look page, HUD style Turbo, its sections placed (it starts with the clocks
+  alone, as each style). A race: the running lap and the sectors on My laps, the car's light and tire bars on Vehicle
+  status, the banners, the radar's sectors beside a car, the lists with your row lit; the dash (gear, revs, pedals, fuel) and
+  the large Pit stop through a whole stop (its boxes made larger: it is a tall card). The concepts' dark cards need a Tint
+  strength of about 50. Then a palette, the tint at 0 and 100, and the Mac and Linux (its font). After it: backlog 21, the
+  other speedometers.
+- **The car in the Pit stop section** (`feature/pit-stop-car`): seen right in four races by the user (2026-12-16); an online
+  race with other cars is what is left.
 - **Fuel and tire laps** (`fix/compounds-and-wear`): the laps on Fuel, Tires and the Pit stop box come after the second
   lap and stay after a stop; in an event with soft and medium tires the Standings' rings say S and M.
 - **Pit stop** (`feature/pit-stop-box`): its Show on, a race with fuel, tire wear and 2 or 3 compounds: the box comes up in

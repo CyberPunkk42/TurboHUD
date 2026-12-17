@@ -185,8 +185,8 @@ will go out (with 5 lights TSU puts them out at random). For a few seconds after
 leader starts a new lap that you are not on yet, "Leader 4" fades in at its end, and
 "Final lap" as the final lap begins (see **Race leader**). Before a race it may say what TurboHUD
 is waiting for. Spectating, it says "Spectating" with the lap of the car the camera follows (the
-leader's while TurboHUD cannot tell which car that is). In the Broadcast, Cockpit, Minimal
-and Broadcast Pro styles the **Standings** show this on their top line instead ("LAP 10/15" at the left,
+leader's while TurboHUD cannot tell which car that is). In the Broadcast, Cockpit, Minimal,
+Broadcast Pro and Turbo styles the **Standings** show this on their top line instead ("LAP 10/15" at the left,
 "7:14 LEFT" at the right), and Race progress stays empty while the Standings are on.
 
 **Current lap**
@@ -1047,7 +1047,33 @@ the mph, the tints, the grid and the Auto director.
     stays a plain yellow rectangle, with a dark rail at its left. The other sections sit in the slanted near-black box
     with the red rail, and the **Delta bar** is Broadcast's in that box.
 
-  In a style with a panel (Broadcast, Cockpit, Broadcast Pro) the **Standings**' panel ends after its last
+  - **Turbo**: dark cards with cut corners, a red line round their foot, and wide slanted capitals and numbers (the
+    Saira Expanded font). **Current lap**, **Delta to best**, **Fuel**, **Fuel to finish**, **Tires**, **Health** and
+    **Draft** are small cards: the name, the value large, a note under it and a bar of square cells. **Race progress**
+    has the lap, your place and the time left side by side. **My laps** has your running lap large, your best and last
+    lap beside it and the sectors as slanted bars, each driven one's time under it. **Vehicle status** has your car from above in the middle (once
+    TurboHUD has drawn the cars from your game), fuel and fuel to finish at its left, tires and health at its right, a
+    bar beside each wheel for the tires' wear, and a light round the car in the colour of its health. The
+    **Standings**, **Nearby cars** and **Session points** have a heading over a stepped red line (the Standings' with
+    the lap and the time left), a thin line under each driver, **leader** in the Gap column for the first, and your own row on a solid band in the **Highlight**
+    colour. The banners, the **Yellow flag**, **Penalties** and the **Blue flag** are one family: a word on a slanted
+    block (red LEADER, purple FASTEST, red BATTLE, yellow WATCHING or the place, yellow YELLOW, orange PENALTY, blue
+    BLUE), then the driver large and what happened under it. The **Delta bar** has the delta large at its left and
+    slanted cells at its right, lit to the right in green while you gain and to the left in red while you lose. The
+    **Radar** is a round face with a red ring, your car in yellow, and a sector lit toward a car beside you: yellow
+    while it is close ahead or behind, red while it is alongside; the dark face is its **Tint**. The **Track map** is a
+    white road, with its **Tint** on under the heading TRACK, each car's place in its dot. **Speed and pedals** is a
+    dash: the speed large under KM/H or MPH, throttle and brake as slanted cells, and at the foot the fuel left, the laps
+    it lasts and the fuel to spare at the finish. With **Gear and revs** on it also has the gear in a ring and a row of
+    cells over the speed, both filling from yellow to red with the revs. Your running lap is at the foot where there is
+    no fuel to show; with the gear on, a box made wider has it large beside the speed instead. The **Pit stop** has your
+    car large in the middle, a bar for the fuel at its left and for the health at its right, the tires beside its wheels,
+    and each value with its seconds left; the compounds, the one picked framed; a line with where you are (pit entry, in
+    the box, pit exit); and the two times, **PIT TIME** from entry to exit and **STOPPED** while standing in the box. At
+    the top right, what is left to wait for, then **DONE**. Both are as large as their box allows: make the box larger
+    for larger text (their text size changes nothing).
+
+  In a style with a panel (Broadcast, Cockpit, Broadcast Pro, Turbo) the **Standings**' panel ends after its last
   column and under its last driver: room kept in the box for columns the race doesn't have
   (classes, clan tags) stays see-through, as in Classic. In every style the **Standings**' box is as
   tall as the drivers in the race (10 drivers, not room for 20), so in move mode its frame and
@@ -1060,13 +1086,13 @@ the mph, the tints, the grid and the Auto director.
   Classic in the Minimal look, and centres the cards in Cockpit.
 
   A style draws its box always, in move mode too, so a section's **Tint** does nothing in
-  Broadcast, Cockpit and Broadcast Pro, and such a section is never under a group's tint. The compass and the blue
-  flag look the same in every style, and the radar too except in Cockpit. A section's own **Font** wins over its style's.
+  Broadcast, Cockpit, Broadcast Pro and Turbo, and such a section is never under a group's tint. The compass looks
+  the same in every style, the blue flag too except in Turbo, and the radar except in Cockpit and Turbo. A section's own **Font** wins over its style's.
   A layout file you export keeps each section's style (sections on global get the global one), and
   each preset keeps its sections' styles and the global one.
 
 **Style colours** (under **HUD STYLE** on the Look page)
-- **Colours of:** the HUD style whose colours you choose (Broadcast, Cockpit, Minimal or Broadcast Pro;
+- **Colours of:** the HUD style whose colours you choose (Broadcast, Cockpit, Minimal, Broadcast Pro or Turbo;
   Classic's colours are **Text**, **Highlight** and **Outline** below). It shows the global style's at first.
   Every section drawn in that style, global or its own, takes them.
 - **Palette:** ready-made colours for the style: **As made** (its own), the motorsport ones (**Scarlet**,
@@ -1076,7 +1102,7 @@ the mph, the tints, the grid and the Auto director.
   panel of the accent's hue, so the neon glows without looking loud. The dots beside each name show its panel
   and its accent.
 - **Accent:** and **Panel:** swatches mix your own: the accent colours the heading strips, the banners' blocks, the
-  rails, slashes and thin lines (Cockpit: the cards' thin edge and the clock's dot; Minimal: its lines), the panel
+  rails, slashes and thin lines (Turbo: the red lines and the LEADER and BATTLE blocks; Cockpit: the cards' thin edge and the clock's dot; Minimal: its lines), the panel
   the dark boxes behind the sections (Broadcast Pro's lower bar modules and column headings a little
   lighter). Minimal has no panel: its **Panel** swatches are greyed out. A mix that is no palette shows as **Your
   own mix**. **Reset** puts the style's own colours back.
@@ -1099,7 +1125,7 @@ the mph, the tints, the grid and the Auto director.
 - **Global font:** the font of every section whose own **Font** (the Sections page) is global (all
   of them, until you give one its own): **System font** (the usual one), one of the fonts
   TurboHUD comes with (**Barlow Condensed**, **BBH Bogle**, **Bebas Neue**, **Bungee**, **Inter**,
-  **JetBrains Mono**, **Orbitron**, **Oxanium**, **Rajdhani**, **Roboto**, **Teko**: free fonts, always in the list, never in your fonts folder), or a font of
+  **JetBrains Mono**, **Orbitron**, **Oxanium**, **Rajdhani**, **Roboto**, **Saira**, **Teko**: free fonts, always in the list, never in your fonts folder), or a font of
   your own. **Add font...** opens a file window: choose a font file (`.ttf` or `.otf`) and it is copied
   into the **`customization/fonts`** folder (beside `customization/display_presets`, section 5)
   and used at once; your own file stays where it was. **Fonts folder...** opens that folder, to
@@ -1114,11 +1140,11 @@ the mph, the tints, the grid and the Auto director.
 - **Light tint behind all sections**, **One tint for each group** (Mac and Windows; see section 2),
   **Move mode grid** and **Speed in mph**.
 - **Section borders**: the thin line round each section's panel, off by default. Only the Cockpit style draws one
-  (round its dark cards, and the orange outline of its **Penalty** box); turn it off for every section here, or for
-  one section with its own **Border** in move mode. Updating from a build of 12 December 2026 turns it off once, as
+  (round its dark cards, and the orange outline of its **Penalty** box); Turbo's red line is part of its look and
+  stays. Turn it off for every section here, or for one section with its own **Border** in move mode. Updating from a build of 12 December 2026 turns it off once, as
   those builds saved it on; turned on again after that, it stays on.
 - **Tint strength**: a slider for how strong the tint behind the sections is, and the panels of the
-  Broadcast, Cockpit and Broadcast Pro styles too (also the group tints). In the middle ("as made") everything looks
+  Broadcast, Cockpit, Broadcast Pro and Turbo styles too (also the group tints). In the middle ("as made") everything looks
   as it was designed; to the left lighter, clear at the end; to the right darker, solid at the end. It
   goes in whole percent: drag it, or use the **−** and **+** buttons beside it or the arrow keys for
   1% at a time (hold a button to keep going); a click beside the handle, or Page Up and Page Down,
@@ -1136,7 +1162,7 @@ the mph, the tints, the grid and the Auto director.
   colours in a multi-class race (the class lines such as GT3 and GT4 in the **Standings**, the class
   names and the class strips: each category gets a colour of the palette of its own, so the classes
   stay apart; on the **Radar** the other classes' cars too), and the HUD styles'
-  details: the red strips and banner blocks of **Broadcast** and **Broadcast Pro** turn blue, the **Minimal** style's
+  details: the red strips, lines and banner blocks of **Broadcast**, **Broadcast Pro** and **Turbo** turn blue, the **Minimal** style's
   yellow line the palette's yellow. The **Blue flag** and the
   **Yellow flag** keep their colours whatever you choose.
 - With **Chosen sections**, tick the sections to draw in colour-blind friendly colours (a tick for each section

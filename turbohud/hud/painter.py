@@ -67,6 +67,8 @@ from turbohud.core.styles import (
     SEGMENTS,
     SHADOW_OUTLINE,
     STYLES,
+    TURBO,
+    TURBO_INK,
     card_parts,
     dot_centres,
     line_band,
@@ -192,7 +194,24 @@ class colours:
 
 def shaded(colour):
     """`colour` ('#rrggbb') as the section drawn now draws it (`colours`)."""
-    return shade(colour, _shades[-1]) if _shades else colour
+    if _shades and _shades[-1]:
+        return shade(colour, _shades[-1])
+    if _styles and _styles[-1].name == TURBO:
+        return TURBO_SHADES.get(colour.lower(), colour)
+    return colour
+
+
+# The colours with a meaning as the Turbo style draws them: the same hues, stronger, as in its concepts. Colour-blind
+# friendly colours go first (shaded).
+TURBO_SHADES = {
+    '#5ee07a': '#2ee06a',  # green: better, gaining
+    '#3ecf7a': '#2ee06a',
+    '#ffe14d': '#ffd000',  # yellow
+    '#ffd65a': '#ffd000',  # the Highlight colour as it comes (Theme.accent_color); one of the player's own stays
+    '#c9a227': '#ffd000',  # a sector slower than the driver's best
+    '#ff6b6b': '#ff4d5e',  # red: losing
+    '#c77dff': '#bb5cff',  # purple: the fastest of all
+}
 
 
 _styles = []  # the styles `styled` set, innermost last; none: Classic
@@ -270,8 +289,30 @@ def banner_slant(height, margin):
 
 SEGMENT_OFF = (255, 255, 255, 40)  # a Broadcast bar's unlit cell
 PILL_TRACK = (255, 255, 255, 34)  # a Cockpit bar's track
+CELL_OFF = (35, 40, 56, 235)  # a Turbo bar's unlit cell
+CELL_SHAPE = 1.25  # a Turbo bar's cell and the gap after it, in the bar's thickness: square cells
+CELL_GAP = 0.22  # that gap, as a share of a cell
 LINE_TRACK = (255, 255, 255, 95)  # a Minimal line's, and its unlit rev lights
 LINE_UNDER = (0, 0, 0, 90)  # under a Minimal line, so it reads on a light road or sky
+
+
+def draw_cells(painter, rect, fill, colour, across=True, steps=False):
+    """A Turbo bar: square cells, as many as fit, lit `fill` (0 to 1) in `colour` from the left, or from the bottom
+    with `across` False; with `steps` each cell whole or not at all (rev lights)."""
+    long, thick = (rect.width(), rect.height()) if across else (rect.height(), rect.width())
+    count = max(4, round(long / max(1.0, thick * CELL_SHAPE)))
+    lit = lit_count(fill, count)
+    shares = [float(index < lit) for index in range(count)] if steps else segment_shares(fill, count)
+    for (at, size), share in zip(segment_boxes(0, long, count, CELL_GAP), shares):
+        if across:
+            cell = QRectF(rect.x() + at, rect.y(), size, thick)
+            part = QRectF(cell.x(), cell.y(), size * share, thick)
+        else:
+            cell = QRectF(rect.x(), rect.bottom() - at - size, thick, size)
+            part = QRectF(cell.x(), cell.bottom() - size * share, thick, size * share)
+        painter.fillRect(cell, QColor(*CELL_OFF))
+        if share > 0:
+            painter.fillRect(part, colour)
 
 
 def _styled_bar(painter, rect, fill, colour, across=True, steps=False):
@@ -282,7 +323,9 @@ def _styled_bar(painter, rect, fill, colour, across=True, steps=False):
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing)
     painter.setPen(Qt.NoPen)
-    if style.bars == 'segments':
+    if style.bars == 'cells':
+        draw_cells(painter, rect, fill, colour, across, steps)
+    elif style.bars == 'segments':
         count = SEGMENTS
         if steps:
             lit = lit_count(fill, count)
@@ -979,6 +1022,7 @@ def use_game_cars(folder):
     _car_folder = folder
     _car_file.cache_clear()
     _car_image.cache_clear()
+    _glow_image.cache_clear()
 
 
 @lru_cache(maxsize=4)
@@ -1004,6 +1048,48 @@ def draw_car(painter, box, body):
     image = _car_image(body, round(box.width() * ratio), round(box.height() * ratio))
     if image is None:
         return
+    width, height = image.width() / ratio, image.height() / ratio
+    left, top = box.center().x() - width / 2, box.center().y() - height / 2
+    painter.drawImage(QRectF(left, top, width, height), image)
+
+
+GLOW_SPREAD = 0.028  # how far the light round the car reaches, as a share of its length
+
+
+@lru_cache(maxsize=8)
+def _glow_image(body, width, height, rgba):
+    """The light round the car (car_glow): its shape in one colour, laid faintly on itself in rings, (image, margin)."""
+    car = _car_image(body, width, height)
+    if car is None:
+        return None
+    shape = QImage(car.size(), QImage.Format_ARGB32_Premultiplied)
+    shape.fill(Qt.transparent)
+    painter = QPainter(shape)
+    painter.drawImage(0, 0, car)
+    painter.setCompositionMode(QPainter.CompositionMode_SourceIn)
+    painter.fillRect(shape.rect(), QColor.fromRgba(rgba))
+    painter.end()
+    reach = max(2, round(car.height() * GLOW_SPREAD))
+    made = QImage(car.width() + 2 * reach, car.height() + 2 * reach, QImage.Format_ARGB32_Premultiplied)
+    made.fill(Qt.transparent)
+    painter = QPainter(made)
+    painter.setOpacity(0.07)
+    for ring in range(1, 5):
+        for step in range(12):
+            turn = math.tau * step / 12
+            x, y = (reach + reach * ring / 4 * part for part in (math.cos(turn), math.sin(turn)))
+            painter.drawImage(QPointF(x, y), shape)
+    painter.end()
+    return made, reach
+
+
+def car_glow(painter, box, body, colour):
+    """A soft light in `colour` round the car draw_car puts in `box` (the Turbo style's Vehicle status)."""
+    ratio = painter.device().devicePixelRatioF()
+    made = _glow_image(body, round(box.width() * ratio), round(box.height() * ratio), colour.rgba())
+    if made is None:
+        return
+    image, _reach = made
     width, height = image.width() / ratio, image.height() / ratio
     left, top = box.center().x() - width / 2, box.center().y() - height / 2
     painter.drawImage(QRectF(left, top, width, height), image)
@@ -1110,6 +1196,9 @@ def draw_rule_at(painter, x, right, middle, line, size, color, outline):
 TYRE_RING = 0.13  # a tire compound ring's line, in font sizes
 TYRE_LETTER = 0.78  # its letter's size, as a share of the line's
 TYRE_INSIDE = (0, 0, 0, 150)  # behind the letter, so it reads on any background
+TURBO_TYRE_LETTER = (
+    'Roboto Black'  # its letter upright and heavy, as in the concepts, the text round it slanted
+)
 TYRE_WORN = (255, 255, 255, 45)  # the worn part of a ring showing the tires left
 
 
@@ -1134,6 +1223,9 @@ def draw_tyre(painter, right, line, outline):
     `right`, centred on the line's text; with the tires left shown (Line.tyre_left), the ring lit
     only that far round. The same in every style: Cockpit's plain dots gave way to the ring and its letter (asked
     for by the user on 2026-12-09)."""
+    if current_style().name == TURBO:
+        _turbo_tyre(painter, right, line, outline)
+        return
     size = line.size
     radius = (TYRE_WIDTH * size - TYRE_RING * size) / 2
     centre = QPointF(right - TYRE_WIDTH * size / 2, line.baseline - cap_height(size) / 2)
@@ -1162,6 +1254,40 @@ def draw_tyre(painter, right, line, outline):
             painter.drawArc(box, *_tyre_span(left))
     painter.restore()
     outlined_text(painter, x, y, line.tyre, letter, color, outline)
+
+
+def _turbo_tyre(painter, right, line, outline):
+    """The Turbo style's compound, as in its concepts: a thick ring of the compound's colour and an upright white
+    letter; on the player's yellow row (styles.TURBO_INK) both dark, the ring half clear."""
+    size = line.size
+    width = max(1.5, TYRE_RING * 1.25 * size)
+    radius = (TYRE_WIDTH * 1.08 * size - width) / 2
+    ring, ink = QColor(line.tyre_color or '#ffffff'), QColor('#ffffff')
+    worn = QColor(*TYRE_WORN)
+    if line.tyre_color == TURBO_INK:
+        ring, ink, worn = QColor(TURBO_INK), QColor(TURBO_INK), QColor(TURBO_INK)
+        ring.setAlphaF(0.6)
+        worn.setAlphaF(0.2)
+    letter = max(6, round(size * 0.62))
+    with using(TURBO_TYRE_LETTER):
+        x = right - TYRE_WIDTH * size / 2 - text_advance(line.tyre, letter) / 2
+        y = line.baseline - cap_height(size) / 2 + cap_height(letter) / 2
+        centre = drawn_middle(painter, x, y, line.tyre, letter, ink, outline)
+        outlined_text(painter, x, y, line.tyre, letter, ink, outline)
+    left = _tyre_left(line)
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setBrush(Qt.NoBrush)
+    painter.setPen(QPen(ring if left is None else worn, width))
+    painter.drawEllipse(centre, radius, radius)
+    if left:
+        pen = QPen(ring, width)
+        pen.setCapStyle(Qt.FlatCap)
+        painter.setPen(pen)
+        painter.drawArc(
+            QRectF(centre.x() - radius, centre.y() - radius, 2 * radius, 2 * radius), *_tyre_span(left)
+        )
+    painter.restore()
 
 
 FUEL_EDGE = (0, 0, 0, 150)  # round a fuel bar, so it reads on any background
@@ -1305,7 +1431,7 @@ def draw_hud(
     `snug`: the columns right after the longest text, not at the box's right edge (snug_width)."""
     colors = {
         'text': QColor(theme.text_color),
-        'accent': QColor(theme.accent_color),
+        'accent': QColor(shaded(theme.accent_color) if current_style().name == TURBO else theme.accent_color),
         'ahead': QColor(shaded(AHEAD_COLOR)),
         'behind': QColor(shaded(BEHIND_COLOR)),
         'lift': QColor(shaded(LIFT_COLOR)),
@@ -1976,7 +2102,8 @@ def draw_position(
     card to the arrow and back: on Cockpit the badge, its back in the arrow's colour with a white arrow; on
     Minimal the faint number to the arrow in its colour. `ink` (a QColor): the badge's number in it, not white (the
     Cockpit's white and yellow badges, from the user's ideas of 2026-12-09). `slant`: Broadcast Pro's, the
-    badge as wide as the room, `side` tall, leaning as a parallelogram that far (angular_path)."""
+    badge as wide as the room, `side` tall, leaning as a parallelogram that far (angular_path). With `ink` and no
+    `fill`, Turbo's: the number alone, in it."""
     turn = turn_at(time.monotonic() - since) if arrow else SETTLED
     if turn != SETTLED:
         with turned_position(painter, baseline, size, turn.height):
@@ -2023,6 +2150,10 @@ def draw_position(
         outlined_text(
             painter, x, baseline, number, number_size, ink or white, CLEAR if ink is not None else clear
         )
+        return
+    if ink is not None:  # Turbo's: plain, its digits ending where the room does
+        wide = text_advance(number, size)
+        outlined_text(painter, left + room - wide, baseline, number, size, ink, clear)
         return
     white.setAlpha(BADGE_FAINT)
     text = f'{number}.'
@@ -2521,7 +2652,7 @@ def _theme_colours(theme):
     """{name: QColor} of the theme's colours and TurboHUD's own, for _pick."""
     return {
         'text': QColor(theme.text_color),
-        'accent': QColor(theme.accent_color),
+        'accent': QColor(shaded(theme.accent_color) if current_style().name == TURBO else theme.accent_color),
         'ahead': QColor(shaded(AHEAD_COLOR)),
         'behind': QColor(shaded(BEHIND_COLOR)),
         'lift': QColor(shaded(LIFT_COLOR)),
@@ -2560,6 +2691,11 @@ def _draw_points(painter, line, end, color, green, outline):
     outlined_text(
         painter, end - text_advance(total, line.size), line.baseline, total, line.size, color, outline
     )
+
+
+def pick_colour(theme, name):
+    """The QColor of a row's colour `name` (_pick) in `theme`."""
+    return _pick(_theme_colours(theme), name)
 
 
 def _pick(colors, name):

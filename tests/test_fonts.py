@@ -220,7 +220,13 @@ class PainterTests(unittest.TestCase):
         families = self.painter.load_font_files(fonts.font_files(SHIPPED))
         for family in (
             *('Bebas Neue', 'Bungee', 'Orbitron', 'Oxanium', 'Teko', 'Roboto'),
-            *('Barlow Condensed', 'Inter', 'JetBrains Mono', 'Rajdhani'),  # the HUD styles' (core.styles)
+            *(
+                'Barlow Condensed',
+                'Inter',
+                'JetBrains Mono',
+                'Rajdhani',
+                'Saira',
+            ),  # the HUD styles' (core.styles)
         ):
             self.assertTrue(any(f.startswith(family) for f in families), (family, families))
 
@@ -232,7 +238,7 @@ class PainterTests(unittest.TestCase):
         from turbohud.core.race import MINUS
 
         self.painter.load_font_files(fonts.font_files(SHIPPED))
-        for family in ('Barlow Condensed', 'Inter', 'Rajdhani'):
+        for family in ('Barlow Condensed', 'Inter', 'Rajdhani', 'Saira'):
             font = QFont(family)
             font.setPixelSize(100)
             metrics = QFontMetricsF(font)

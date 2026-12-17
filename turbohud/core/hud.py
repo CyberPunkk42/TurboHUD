@@ -119,8 +119,10 @@ class Row:
     # up and this event's points glow green for a moment (core.arrows.points_shown); 0: shown as they are.
     points_since: float = 0.0
     # The number of the car's body (TS.VehicleModelType), on the Pit stop section's first row: the window draws that
-    # car from above at its left (Section.car); None: not known.
+    # car from above at its left (Section.car); on Vehicle status's rows, for the Turbo style's. None: not known.
     body: int | None = None
+    # A section's heading in the Turbo style (STANDINGS, NEARBY): a stepped line under it (HEADING_ROOM).
+    heading: bool = False
 
 
 FLAG_WIDTH = 1.5  # a flag's room before the text, in font sizes
@@ -249,6 +251,9 @@ def help_lines(shortcuts, commands=False, lock_key='Ctrl+Shift+L'):
     return lines
 
 
+HEADING_ROOM = 0.75  # the room a heading's stepped line takes below it (Row.heading), in font sizes
+
+
 def _content(rows, sizes):
     """(lines, bottom baseline) for content rows laid out from the top."""
     lines, baseline = [], sizes.margin
@@ -294,6 +299,8 @@ def _content(rows, sizes):
         )
         if row.level:
             baseline += sizes.under  # its bar, then the next row
+        if row.heading:
+            baseline += round(HEADING_ROOM * size)
     return lines, baseline
 
 
@@ -1087,6 +1094,8 @@ COLOUR_BLIND = {
     # Minimal's yellow line to its yellow. Cockpit's blue stays.
     '#e10600': '#0072b2',
     '#e10620': '#0072b2',  # Broadcast Pro's red (2026-12-10), as Broadcast's
+    '#ff1f2d': '#0072b2',  # Turbo's red: its lines and blocks
+    '#8a2be2': '#cc79a7',  # Turbo's purple block: the fastest lap
     '#ffd23f': '#f0e442',
 }
 # The car classes' colours (class_registry, the Standings' class lines, names and strips): each category's
@@ -1358,6 +1367,12 @@ def clock_hands(text):
     return (hour + minute / 60) * 30.0, minute * 6.0
 
 
+def _turbo_size(section, scale, measure=None):
+    from turbohud.core.turbo import card_size  # it takes its sizes from here
+
+    return card_size(section, scale, measure)
+
+
 def base_size(section, scale, measure):
     """(width, height) of a section at scale 1 of its own: as wide as its usual content
     (the first sample, and its pedal bars) and as tall as its tallest."""
@@ -1381,6 +1396,8 @@ def base_size(section, scale, measure):
         return round(box.width), round(box.height)
     if section.layout in TILES_LAYOUTS:
         return tiles_size(section, scale)
+    if section.layout in TURBO_CARDS:
+        return _turbo_size(section, scale, measure)
     if section.bar:
         return round(section.bar[0] * scale), round(section.bar[1] * scale)
     sizes = [content_size(rows, scale, measure, section.spacing) for rows in section.samples]
@@ -1890,7 +1907,29 @@ PENALTY_LAYOUTS = (BROADCAST_PENALTY, BROADCAST2_PENALTY, COCKPIT_PENALTY)
 # The Cockpit banners (the user, 2026-12-09: the other sections in the look of those made from their ideas): a card
 # with the title in a box of the banner's colour at its left, as the Standings' flag box, the rest after it.
 COCKPIT_BANNER = 'cockpit-banner'
+# The Turbo style's cards (asked for by the user on 2026-12-16): placed by turbohud.core.turbo, drawn by turbohud.hud.turbo.
+TURBO_CARD = 'turbo-card'  # a value with its label, note and bar: Fuel, Tire wear, Current lap ...
+TURBO_TILES = 'turbo-tiles'  # Race progress
+TURBO_CLOCK = 'turbo-clock'
+TURBO_LAPS = 'turbo-laps'
+TURBO_CAR = 'turbo-car'  # Vehicle status round the car
+TURBO_BANNER = 'turbo-banner'  # every banner, the Yellow flag and the Penalties
+TURBO_DASH = (
+    'turbo-dash'  # Speed and pedals: the gear in a ring of the revs, the speed, the pedals and the fuel
+)
+TURBO_STOP = 'turbo-stop'  # the Pit stop round the car, with the pit time
+TURBO_CARDS = (
+    TURBO_CARD,
+    TURBO_TILES,
+    TURBO_CLOCK,
+    TURBO_LAPS,
+    TURBO_CAR,
+    TURBO_BANNER,
+    TURBO_DASH,
+    TURBO_STOP,
+)
 GRAPHIC_LAYOUTS = (
+    TURBO_BANNER,
     LEADER_LAYOUT,
     FASTEST_LAYOUT,
     COCKPIT_BANNER,
@@ -2225,10 +2264,12 @@ def row_bars(lines, width, scale):
 class Sectors:
     """The sector bars below the last and best lap: one colour per sector of the lap
     shown ('#rrggbb', or None while that sector is still to come). As the speed's rev lights, also `share`:
-    how full the rev bar is, 0 to 1, before it was rounded to lights (the Cockpit dial's ring, smooth)."""
+    how full the rev bar is, 0 to 1, before it was rounded to lights (the Cockpit dial's ring, smooth). `times`: each
+    sector's time ('24.1', '' while to come), which the Turbo style shows."""
 
     colours: tuple
     share: float | None = None
+    times: tuple = ()
 
 
 SECTOR_GAP = 4  # between two sector bars, at scale 1, at most
@@ -2386,6 +2427,8 @@ def tight_height(section, scale, ink):
         return round(laps_box(scale).height)
     if section.layout in TILES_LAYOUTS:
         return tiles_size(section, scale)[1]
+    if section.layout in TURBO_CARDS:
+        return _turbo_size(section, scale)[1]
     top, bottom = ink_span(section, scale, ink)
     return round(bottom - top + 2 * max(1, round(TIGHT_PAD * scale)))
 
@@ -2610,7 +2653,7 @@ def text_box(section, place, font, measure, ink, keep_width=True, keep_height=No
         if width and height:
             x, y = round(x + (width - needed) / 2), round(y + (height - tall) / 2)
         return x, y, needed, tall
-    if section.layout in (*GAUGE_LAYOUTS, LAPS_LAYOUT, *TILES_LAYOUTS, ANALOGUE_CLOCK):
+    if section.layout in (*GAUGE_LAYOUTS, LAPS_LAYOUT, *TILES_LAYOUTS, *TURBO_CARDS, ANALOGUE_CLOCK):
         # The Cockpit Vehicle status (and My laps and the cards of tiles), one panel drawn from the top left: the box exactly as large as it, its
         # corner kept (reported by the user on 2026-12-06: the panel smaller than its box, as the banners were).
         return x, y, needed, tall
@@ -2638,7 +2681,8 @@ SPACINGS = (0.0, 3.0, 0.25)  # line spacing: least, most and step, as a share of
 def drawn_as_one(section):
     """Whether a text section is one piece drawn from its top left at its own size (a banner of a HUD style,
     a Cockpit card or its gauges): in a taller box (Section.extra) it is drawn in the middle."""
-    return section.layout in (*GRAPHIC_LAYOUTS, *GAUGE_LAYOUTS, LAPS_LAYOUT, *TILES_LAYOUTS, ANALOGUE_CLOCK)
+    cards = (*GAUGE_LAYOUTS, LAPS_LAYOUT, *TILES_LAYOUTS, *TURBO_CARDS, ANALOGUE_CLOCK)
+    return section.layout in (*GRAPHIC_LAYOUTS, *cards)
 
 
 def font_for_height(section, height, ink):

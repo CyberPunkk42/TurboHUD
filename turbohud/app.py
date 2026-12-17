@@ -946,6 +946,7 @@ def run(args, folder):
         LIVE_BATTLE_STYLES,
         MINIMAL_SPEED,
         STYLES,
+        TURBO_LAID,
         card_height,
         card_rows,
         list_with_lap,
@@ -954,6 +955,7 @@ def run(args, folder):
         speed_contents,
         split_head,
         times_contents,
+        turbo_contents,
     )
     from turbohud.hud.painter import (
         cached_images,
@@ -4595,6 +4597,10 @@ def run(args, folder):
             rows = current.get(name, [])
             if name == 'deltabar' and window.style.name in CARD_STYLES:
                 rows = card_rows(current)  # its card shows the running lap and the last and best lap
+            elif name == 'lap' and lap_in_standings(windows):
+                rows = []  # shown on top of the Standings instead (asked for by the user on 2026-12-06)
+            elif window.laid.layout in TURBO_LAID:
+                rows = turbo_contents(current, name, window.laid.layout)
             elif name == 'speed' and window.laid.layout in (
                 MINIMAL_SPEED,
                 BROADCAST_BAR,
@@ -4613,8 +4619,6 @@ def run(args, folder):
                     # Its words always on two lines (asked for by the user on 2026-12-12; before, only where one
                     # was too narrow): the box always had room for both.
                     rows = split_head(rows)
-            elif name == 'lap' and lap_in_standings(windows):
-                rows = []  # shown on top of the Standings instead (asked for by the user on 2026-12-06)
             if name in ROW_FITTED:
                 fit_standings_rows(window, rows)
             if window.show_content(

@@ -213,12 +213,12 @@ kind first, as for item 16 (Soccer is done).
 Turbo: a new HUD style for every section (dark cut panels, red rails, yellow to red segments, wide slanted numbers), its
 tint from clear to solid as the other styles'. All the concepts are kept, as choices (the pictures are on the owner's Mac, in
 `samples/turbo-style/`). One branch each, in this order:
-1. **The car's shape**: built (`feature/pit-stop-car`). Still to see in TSU: the right body for cars other than a
-   Hypercar, and online. The livery later (the user).
-2. **Turbo** for all the sections there are, with its colours.
-3. **Speedometers**: the dash, segments, needle, double ring and rising bars, their colours the player's to choose.
-4. **The Pit stop section** in three layouts (large, strip, Cockpit's): the car, a countdown for fuel, tires and repairs,
-   the pit time from entry to exit and under it the time stopped.
+1. **The car's shape**: built (`feature/pit-stop-car`), seen right in four races by the user (2026-12-16). The livery
+   later (the user).
+2. **Turbo** for all the sections there are, with the dash and the large Pit stop: built (`feature/turbo-style`), for the
+   user to compare with the concepts and to see in TSU.
+3. **Speedometers**: segments, needle, double ring and rising bars beside the dash, their colours the player's to choose.
+4. **The Pit stop section**'s other two layouts (strip, Cockpit's).
 5. New sections: a pedal graph, and a line with each car's place on the lap.
 - Later: the livery on the car. It can be read (`experiments/tsu_livery_probe.py`); to solve: 20 s a drawing, 66 MB of decals.
 

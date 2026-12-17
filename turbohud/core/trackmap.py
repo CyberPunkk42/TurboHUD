@@ -102,6 +102,7 @@ class MapDot:
     in_pit: bool = False
     ahead_too: bool = False
     yellow: bool = False
+    place: int = 0  # its place in the race, which the Turbo style writes on it; 0: not known
 
 
 @dataclass(frozen=True)
@@ -610,9 +611,13 @@ class TrackMap:
             return None
         if me is None:
             # No car of the player's own to relate the others to: all cars, the leader on top.
-            dots = [MapDot(p.position, 'car', p.in_pit) for p in order[1:] if p.position is not None]
+            dots = [
+                MapDot(p.position, 'car', p.in_pit, place=place)
+                for place, p in enumerate(order[1:], 2)
+                if p.position is not None
+            ]
             if order and order[0].position is not None:
-                dots.append(MapDot(order[0].position, 'leader', order[0].in_pit))
+                dots.append(MapDot(order[0].position, 'leader', order[0].in_pit, place=1))
             return TrackMapView(
                 outline, tuple(dots), yellow=self.yellow_stretches(state.gates, yellow_sectors)
             )
@@ -632,7 +637,7 @@ class TrackMap:
             roles[leader.name] = 'leader'
         dots = []
         for role in ('other', 'backmarker', 'behind', 'ahead', 'leader'):
-            for player in order:
+            for place, player in enumerate(order, 1):
                 if player.local or player.position is None:
                     continue
                 flagged = player.name in yellow
@@ -641,8 +646,10 @@ class TrackMap:
                 ):
                     continue
                 ahead_too = role == 'leader' and ahead is not None and ahead.name == player.name
-                dots.append(MapDot(player.position, role, player.in_pit, ahead_too, flagged))
+                dots.append(MapDot(player.position, role, player.in_pit, ahead_too, flagged, place))
         if me.position is not None:
             # Last, so it is drawn on top of every other car; ringed too when the player caused a yellow flag.
-            dots.append(MapDot(me.position, 'me', me.in_pit, yellow=me.name in yellow))
+            dots.append(
+                MapDot(me.position, 'me', me.in_pit, yellow=me.name in yellow, place=order.index(me) + 1)
+            )
         return TrackMapView(outline, tuple(dots), yellow=self.yellow_stretches(state.gates, yellow_sectors))

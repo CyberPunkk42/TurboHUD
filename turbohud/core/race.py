@@ -3534,12 +3534,16 @@ def race_sections(
         if view is not None:
             sections['deltaview'] = view
     sections.update(car_sections(state.car, state.laps_to_go, speed_unit))
-    sectors = sector_colours(state) if sector_bars else None
+    sectors = lap_sectors(state) if sector_bars else None
     if sectors is not None:
-        sections['levels'] = {**sections.get('levels', {}), 'times': Sectors(sectors)}
+        sections['levels'] = {**sections.get('levels', {}), 'times': sectors}
     fastest = fastest_lap_row(state)
     if fastest is not None:
         sections['fastestlap'] = [fastest]
+    if 'carstatus' in sections and state.car.body is not None:  # for the Turbo style's car between its rows
+        sections['carstatus'] = [
+            dataclasses.replace(row, body=state.car.body) for row in sections['carstatus']
+        ]
     sections['eventkind'] = [Row(event_kind(state), 'small')]
     if state.before_lights_out:  # no GREEN FLAG on the Cockpit Standings' head bar until the lights go out
         sections['onthegrid'] = [Row('GRID', 'small')]
@@ -3550,12 +3554,16 @@ def race_sections(
     stop = pit_stop_rows(state)
     if stop:
         sections['pitstop'] = stop
+        sections['pitlane'] = pit_lane_row(state)
     if state.players:
         order = (
             standings.order(state.players, now, state.hotlapping, state.gates)
             if standings is not None
             else ranked(state.players, state.hotlapping, state.gates)
         )
+        place = next((index for index, player in enumerate(order, 1) if player.local), None)
+        if place is not None:  # for the Turbo style's Race progress
+            sections['place'] = [Row(f'Place {place}/{len(order)}', 'small', 'accent')]
         sections['players'] = players_rows(
             state.players,
             order,
@@ -4159,6 +4167,12 @@ def _sector_times(laps, index, starts):
 
 
 def sector_colours(state):
+    """The sector bars' colours (lap_sectors), or None."""
+    sectors = lap_sectors(state)
+    return sectors.colours if sectors else None
+
+
+def lap_sectors(state):
     """The colours of the sector bars below the last and best lap, or None: for the lap
     being driven, and for LAP_FLASH after the start line the lap just ended (until a
     sector of the new one is done). Each sector as on F1's timing screens: purple while
@@ -4204,7 +4218,14 @@ def sector_colours(state):
             colours.append(SESSION_BEST_COLOR)
         else:
             colours.append(PERSONAL_BEST_COLOR if personal else SECTOR_SLOW_COLOR)
-    return tuple(colours)
+    times = tuple('' if sector is None else sector_text(sector[0]) for sector in mine)
+    return Sectors(tuple(colours), times=times)
+
+
+def sector_text(units):
+    """A sector's time short, to a tenth: '24.1', '1:04.1'."""
+    minutes, tenths = divmod(units * 10 // UNITS_PER_SECOND, 600)
+    return f'{minutes}:{tenths / 10:04.1f}' if minutes else f'{tenths / 10:.1f}'
 
 
 def times_row(state):
@@ -4455,6 +4476,17 @@ def pit_stop_rows(state):
         if not (state.replay or state.spectating):
             rows.append(Row(PICK_TIRES, 'small'))
     return rows
+
+
+def pit_lane_row(state):
+    """Where the player is in the pit lane ('entry', 'box' or 'exit') and the seconds stood still there, for the Turbo
+    style's Pit stop; with pit_stop_rows."""
+    me = next(player for player in state.players if player.local)
+    if me.in_pit and me.in_box:
+        where = 'box'
+    else:
+        where = 'exit' if not me.in_pit or me.pit_stopped > 0 else 'entry'
+    return [Row(where, 'small', right=f'{me.pit_stopped:.1f}')]
 
 
 PICK_TIRES = 'Stopped: steer left or right to pick'

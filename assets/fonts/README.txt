@@ -25,6 +25,8 @@ SIL Open Font License 1.1 (OFL.txt):
   (https://github.com/sevmeyer/oxanium)
 - Rajdhani Bold (Rajdhani-Bold.ttf): Copyright (c) 2014, Indian Type Foundry
   (info@indiantypefoundry.com); the Minimal style's font
+- Saira Expanded ExtraBold Italic (SairaExpanded-ExtraBoldItalic.ttf): Copyright 2020 The Saira Project
+  Authors (https://github.com/Omnibus-Type/Saira); the Turbo style's font
 - Teko (Teko-VariableFont_wght.ttf): Copyright 2023 The Teko Project Authors
   (https://www.github.com/googlefonts/teko)
 

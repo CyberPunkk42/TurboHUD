@@ -1,0 +1,709 @@
+"""The Turbo HUD style's cards (asked for by the user on 2026-12-16, from concepts they chose): where each part of a
+card goes, in pixels from its box's top left, for the box's size (hud.base_size) and for drawing it (turbohud.hud.turbo).
+No Qt here.
+
+A card is made from rows laid out for it (turbohud.core.styles.turbo_rows) in one of hud.TURBO_CARDS: a single value
+(Fuel), tiles side by side (Race progress), the Clock, My laps, Vehicle status round the car, or a banner. The lists
+(Standings, Nearby cars, Session points) and the Pit stop are lines of text under a heading (Row.heading), not cards.
+
+Its height never asks for a text's width, so hud.tight_height can measure it without a font.
+"""
+
+from dataclasses import dataclass
+
+from turbohud.core.hud import (
+    CAP_SHARE,
+    TURBO_BANNER,
+    TURBO_CAR,
+    TURBO_CLOCK,
+    TURBO_DASH,
+    TURBO_LAPS,
+    TURBO_STOP,
+    TURBO_TILES,
+    font_scale,
+    steady_text,
+)
+
+LABEL_COLOUR = (
+    '#aab2c8'  # a label on a card that has a heading (NOW, FUEL), and the lists' column names: quiet
+)
+NOTE_COLOUR = '#dfe3ee'  # the small line under a value, where it has no colour of its own
+
+# Sizes in pixels at scale 1 (a normal text of 13).
+LABEL, VALUE, NOTE = 12, 25, 12
+TITLE = 17  # a heading (MY LAPS)
+NOW, LAP = 38, 20  # My laps: the running lap, and the best and last
+BANNER_LABEL, BANNER_BIG, BANNER_SMALL = 15, 20, 13
+PAD, TOP = 13, 12  # at a card's sides, and at its top and foot
+GAP = 8  # between two lines, over the lower one's capitals
+BAR = 8  # a bar's height
+LEAST_WIDTH = 120  # a single value's card: a row of them looks alike
+TILES_APART = 22
+COLUMNS_APART = 14  # Vehicle status: between its values and the car's tire bars
+CAR_SHAPE = 0.47  # the car's width as a share of its length: TSU's widest body
+TIRE_BAR = 7  # the width of a tire's bar beside the car
+TIRE_GAP = 4
+SECTOR_BAR = 10
+BANNER_SLANT = 0.28  # how far the end of a banner's block leans, as a share of its height
+
+
+@dataclass(frozen=True)
+class Text:
+    text: str
+    x: float  # its left, middle or right, as `align` says
+    baseline: float
+    size: int
+    color: str = 'text'  # a name of the theme's, '#rrggbb', or 'style': the style's accent
+    align: str = 'left'  # 'left', 'centre' or 'right'
+    room: float = 0.0  # drawn smaller where it is wider than this; 0: never
+
+
+@dataclass(frozen=True)
+class Cells:
+    """A bar of square cells, lit `fill` (0 to 1) in `color`."""
+
+    x: float
+    y: float
+    width: float
+    height: float
+    fill: float
+    color: str
+    across: bool = True  # lit from the left; else from the bottom
+
+
+@dataclass(frozen=True)
+class CarPlace:
+    """Where the car goes (x, y, width, height), its body, the tires left (fill, colour) or None, and the colour of
+    the light round it: its health's."""
+
+    box: tuple
+    body: int | None = None
+    tires: tuple | None = None
+    glow: str = ''
+
+
+@dataclass(frozen=True)
+class Block:
+    """A banner's block of colour at its left: from the edge to `right` at the top, `slant` less at the foot."""
+
+    right: float
+    slant: float
+    color: str  # '' the style's accent
+    ink: str
+
+
+@dataclass(frozen=True)
+class Slants:
+    """A row of slanted cells, lit as far as `value` ('revs', 'throttle' or 'brake') says when drawn, in `color`, or in
+    the rev colours from yellow to red (rev_colour) with ''."""
+
+    x: float
+    y: float
+    width: float
+    height: float
+    count: int
+    value: str
+    color: str = ''
+
+
+@dataclass(frozen=True)
+class Dial:
+    """The rev ring: `count` cells round (x, y), open at the bottom, lit and coloured as Slants."""
+
+    x: float
+    y: float
+    radius: float
+    thick: float
+    count: int
+
+
+@dataclass(frozen=True)
+class Box:
+    """A filled box, or a line where it is thin; `edge`: the colour of a line round it."""
+
+    x: float
+    y: float
+    width: float
+    height: float
+    color: str
+    edge: str = ''
+    opacity: float = 1.0
+
+
+@dataclass(frozen=True)
+class Mark:
+    """A tire compound's ring with its letter, `size` across, from (x, y)."""
+
+    x: float
+    y: float
+    size: float
+    letter: str
+    color: str
+
+
+@dataclass(frozen=True)
+class Card:
+    width: int
+    height: int
+    texts: tuple = ()
+    bars: tuple = ()
+    heading: Text | None = None  # with its stepped line under it
+    sectors: tuple = ()  # (x, y, width, height) of My laps' sector bars, their names under them
+    sector_text: tuple = ()  # (baseline, size) of those names
+    car: CarPlace | None = None
+    block: Block | None = None
+    shapes: tuple = ()  # Slants, Dial, Box and Mark, under the texts
+    steer_top: float = 0.0  # the dash: where its steering bar goes; 0: none
+    scale: float = 1.0  # what the dash and the Pit stop were placed at (FITTED)
+
+
+# The rev colours, from the first cell to the last, as in the concepts.
+REV_COLOURS = ((0xFF, 0xD0, 0x00), (0xFF, 0x7A, 0x00), (0xFF, 0x1F, 0x2D))
+
+
+def rev_colour(share):
+    """'#rrggbb' of the rev colours at `share` (0 to 1) of the way."""
+    at = min(max(share, 0.0), 1.0) * (len(REV_COLOURS) - 1)
+    index = min(int(at), len(REV_COLOURS) - 2)
+    parts = zip(REV_COLOURS[index], REV_COLOURS[index + 1])
+    return '#' + ''.join(f'{round(a + (b - a) * (at - index)):02x}' for a, b in parts)
+
+
+def card(layout, rows, scale, measure, sample=(), width=None, end=0, steer=False):
+    """The Card of `rows` (styles.turbo_rows) at `scale`, at least as wide as `sample`'s needs, so a value that
+    changes moves nothing; `width`: the box's, where that is more. `end`: room kept at a banner's right end for the
+    winner's flag, as a share of its height. `steer`: the dash with room for the steering bar."""
+    made = _CARDS.get(layout, _single)
+
+    def wide(text, size):
+        return measure(steady_text(text), size) if text else 0
+
+    if layout == TURBO_BANNER:
+        return _banner(rows, scale, wide, sample, width, end)
+    if layout == TURBO_DASH:
+        return _dash(rows, scale, width, steer, bool(_named(sample or rows).get('GEAR')))
+    return made(rows, scale, wide, sample, width)
+
+
+def card_size(section, scale, measure=None):
+    """(width, height) of the card for `section` (laid out) at `scale`; without `measure` only the height counts."""
+    sample = section.samples[0]
+    made = card(
+        section.layout,
+        sample,
+        scale,
+        measure or (lambda text, size: 0),
+        sample,
+        None,
+        section.end,
+        section.steer,
+    )
+    return made.width, made.height
+
+
+FITTED = (TURBO_DASH, TURBO_STOP)  # drawn as large as their box, its text too
+
+
+def card_for_box(section, rows, width, height, font, measure, end=0):
+    """The Card of `rows` as `section` (laid out) draws it in a box `width` x `height` at text size `font`; with no
+    text size of its own (None), as large as the box allows."""
+    sample = section.samples[0]
+    if section.layout in FITTED:  # drawings, not text: as large as the box allows, whatever the text size
+        usual = card_size(section, 8.0, measure)  # large, so whole pixels do not matter
+        scale = 8.0 * min(width / usual[0], height / usual[1])
+    elif font is not None:
+        scale = font_scale(font)
+    else:
+        usual = card_size(section, 1.0, measure)
+        scale = min(width / max(usual[0], 1), height / max(usual[1], 1))
+    return card(section.layout, rows, scale, measure, sample, width, end, section.steer)
+
+
+def _sizes(scale, *sizes):
+    return tuple(max(6, round(size * scale)) for size in sizes)
+
+
+def _note_colour(row):
+    return NOTE_COLOUR if row.tail_color == 'text' else row.tail_color
+
+
+def _single(rows, scale, wide, sample, width):
+    """A label, its value large, a note and a bar; more rows (who drafts you) as small lines under them."""
+    label, value, note = _sizes(scale, LABEL, VALUE, NOTE)
+    pad, top, gap = PAD * scale, TOP * scale, GAP * scale
+    needed = LEAST_WIDTH * scale - 2 * pad
+    for index, row in enumerate(sample or rows):
+        parts = ((row.text, note),) if index else ((row.text, label), (row.right, value), (row.tail, note))
+        # The lines under a Draft card (the event's limits) may be drawn smaller, not make it twice as wide.
+        share = 0.7 if index else 1.0
+        needed = max(needed, *(share * wide(text, size) for text, size in parts))
+    width = width or needed + 2 * pad
+    room = width - 2 * pad
+    texts, bars = [], []
+    first = top + label * CAP_SHARE
+    second = first + gap + value * CAP_SHARE
+    third = second + gap + note * CAP_SHARE
+    bar = third + gap
+    foot = bar + BAR * scale
+    if rows:
+        row = rows[0]
+        texts.append(Text(row.text, pad, first, label, room=room))
+        texts.append(Text(row.right, pad, second, value, row.right_color, room=room))
+        if row.tail:
+            texts.append(Text(row.tail, pad, third, note, _note_colour(row), room=room))
+        if row.level:
+            bars.append(Cells(pad, bar, room, BAR * scale, row.level[0], row.level[1]))
+    for index in range(1, max(len(sample), len(rows))):
+        foot += gap + note * CAP_SHARE
+        if index < len(rows) and rows[index].text:
+            row = rows[index]
+            colour = NOTE_COLOUR if row.color == 'text' else row.color
+            texts.append(Text(row.text, pad, foot, note, colour, room=room))
+    return Card(round(width), round(foot + top), tuple(texts), tuple(bars))
+
+
+def _clock(rows, scale, wide, sample, width):
+    (value,) = _sizes(scale, VALUE)
+    pad, top = 2 * PAD * scale, TOP * 1.2 * scale
+    needed = max((wide(row.right or row.text, value) for row in (*sample, *rows)), default=0)
+    width = width or needed + 2 * pad
+    texts = tuple(
+        Text(
+            row.right or row.text, width / 2, top + value * CAP_SHARE, value, row.color, 'centre', width - pad
+        )
+        for row in rows[:1]
+    )
+    return Card(round(width), round(2 * top + value * CAP_SHARE), texts)
+
+
+def _tiles(rows, scale, wide, sample, width):
+    """Each row a tile, its label over its value; a row with only a tail is the line under them."""
+    label, value, note = _sizes(scale, LABEL, VALUE, NOTE)
+    pad, top, gap, apart = PAD * scale, TOP * scale, GAP * scale, TILES_APART * scale
+    tiles, least = ([row for row in found if not row.tail] for found in (rows, sample))
+    notes = [row for row in rows if row.tail]
+
+    def tile_width(row):
+        return max(wide(row.text, label), wide(row.right, value))
+
+    usual = [tile_width(row) for row in least]
+    needed = sum(usual) + apart * max(len(usual) - 1, 0)
+    width = width or needed + 2 * pad
+    first = top + label * CAP_SHARE
+    second = first + gap + value * CAP_SHARE
+    third = second + gap + note * CAP_SHARE
+    texts, left = [], pad
+    widths = [max(tile_width(row), usual[i] if i < len(usual) else 0) for i, row in enumerate(tiles)]
+    total = sum(widths) + apart * max(len(widths) - 1, 0)
+    room = width - 2 * pad
+    share = min(1.0, room / total) if total else 1.0  # more tiles than the sample's: each a little smaller
+    spread = max(0.0, room - total) / max(len(widths) - 1, 1)  # a wider box: the tiles spread over it
+    for row, tile in zip(tiles, widths):
+        space = tile * share
+        if row.right:
+            texts.append(Text(row.text, left, first, label, LABEL_COLOUR, room=space))
+            texts.append(Text(row.right, left, second, value, row.color, room=space))
+        else:  # words only: Waiting for TSU
+            texts.append(Text(row.text, left, second, value, row.color, room=space))
+        left += space + apart * share + spread
+    for row in notes[:1]:
+        texts.append(Text(row.tail, pad, third, note, _note_colour(row), room=room))
+    return Card(round(width), round(third + top), tuple(texts))
+
+
+def _heading(text, scale):
+    """(the heading, where what is under its line begins)."""
+    (size,) = _sizes(scale, TITLE)
+    baseline = TOP * scale + size * CAP_SHARE
+    return Text(text, PAD * scale, baseline, size), heading_line(baseline, size)[1] + 1.3 * GAP * scale
+
+
+def heading_line(baseline, size):
+    """(upper, lower): the heights of a heading's stepped line, for its text `size` on `baseline`."""
+    return baseline + 0.14 * size, baseline + 0.66 * size
+
+
+def _laps(rows, scale, wide, sample, width):
+    """The running lap large at the left, the best and the last at the right, the sectors across the foot."""
+    label, now, lap = _sizes(scale, LABEL, NOW, LAP)
+    pad, gap = PAD * scale, GAP * scale
+    running, best, last = (*rows, None, None, None)[:3]
+    found = tuple(sample) or tuple(rows)
+    needed = 2 * pad
+    if len(found) == 3:
+        beside = max(wide(found[1].right, lap), wide(found[2].right, lap))
+        needed += wide(found[0].right, now) + 2 * COLUMNS_APART * scale + beside
+    width = width or needed
+    heading, top = _heading('MY LAPS', scale)
+    right = width - pad
+    texts = []
+    first = top + label * CAP_SHARE
+    lines = [first, first + gap * 0.8 + lap * CAP_SHARE]
+    lines.append(lines[1] + gap * 1.2 + label * CAP_SHARE)
+    lines.append(lines[2] + gap * 0.8 + lap * CAP_SHARE)
+    side = width * 0.45 - pad
+    if running is not None:
+        texts.append(Text(running.text, pad, first, label, LABEL_COLOUR))
+        place = first + gap + now * CAP_SHARE
+        texts.append(Text(running.right, pad, place, now, running.right_color, room=width * 0.6 - pad))
+    for row, (name, time) in ((best, lines[:2]), (last, lines[2:])):
+        if row is not None:
+            texts.append(Text(row.text, right, name, label, LABEL_COLOUR, 'right'))
+            texts.append(Text(row.right, right, time, lap, row.right_color, 'right', side))
+    bar = lines[3] + 1.4 * gap
+    names = bar + SECTOR_BAR * scale + 0.7 * gap + label * CAP_SHARE
+    sectors = (pad, bar, width - 2 * pad, SECTOR_BAR * scale)
+    return Card(
+        round(width),
+        round(names + TOP * scale),
+        tuple(texts),
+        heading=heading,
+        sectors=sectors,
+        sector_text=(names, label),
+    )
+
+
+PARTS = ('FUEL', 'TO FINISH', 'TIRES', 'HEALTH')  # Vehicle status, from its top left to its bottom right
+LEFT_PARTS = PARTS[:2]  # at the left of the car, the others at its right
+
+
+def _sides(rows):
+    """Vehicle status's rows at the left and at the right of the car: the fuel at the left, the tires and the health
+    at the right; where one side would have none, shared out."""
+    rows = sorted(rows, key=lambda row: PARTS.index(row.text) if row.text in PARTS else len(PARTS))
+    left = [row for row in rows if row.text in LEFT_PARTS]
+    right = [row for row in rows if row.text not in LEFT_PARTS]
+    if not left and len(right) > 1:
+        left, right = right[:1], right[1:]
+    if not right and len(left) > 1:
+        left, right = left[:1], left[1:]
+    return left, right
+
+
+def _car(rows, scale, wide, sample, width):
+    """The fuel at the left, the tires and the health at the right, the car from above between them, a bar for the
+    tires beside each of its wheels."""
+    label, value, note = _sizes(scale, LABEL, VALUE, NOTE)
+    pad, gap, bar = PAD * scale, GAP * scale, BAR * scale
+    heading, top = _heading('CAR', scale)
+    sides = _sides(rows)
+    usual = _sides(sample or rows)
+    steps = (label * CAP_SHARE, gap * 0.8 + value * CAP_SHARE, gap * 0.8 + note * CAP_SHARE, gap * 0.8)
+    part = sum(steps) + bar
+    count = max(1, *(len(side) for side in usual))
+    tall = count * part + (count - 1) * 1.6 * gap
+    column = 0.0
+    for row in (*usual[0], *usual[1]):
+        # A long note (the laps and the fuel saved) may be drawn a little smaller, not widen the whole card.
+        column = max(column, wide(row.text, label), wide(row.right, value), 0.8 * wide(row.tail, note))
+    beside = (TIRE_BAR + TIRE_GAP) * scale
+    car_width = tall * CAR_SHAPE
+    middle = car_width + 2 * beside + 2 * COLUMNS_APART * scale
+    width = width or 2 * column + middle + 2 * pad
+    column = (width - middle) / 2 - pad
+    texts, bars = [], []
+    for side, align, x, left in (
+        (sides[0], 'left', pad, pad),
+        (sides[1], 'right', width - pad, width - pad - column),
+    ):
+        y = top
+        for row in side:
+            lines = [y + sum(steps[: index + 1]) for index in range(4)]
+            texts.append(Text(row.text, x, lines[0], label, LABEL_COLOUR, align, column))
+            texts.append(Text(row.right, x, lines[1], value, row.right_color, align, column))
+            if row.tail:
+                texts.append(Text(row.tail, x, lines[2], note, _note_colour(row), align, column))
+            if row.level:
+                bars.append(Cells(left, lines[3], column, bar, row.level[0], row.level[1]))
+            y += part + 1.6 * gap
+    levels = {row.text: row.level[:2] for row in rows if row.level}
+    body = next((row.body for row in rows if row.body is not None), None)
+    place = CarPlace(
+        ((width - car_width) / 2, top, car_width, tall),
+        body,
+        levels.get('TIRES'),
+        levels['HEALTH'][1] if 'HEALTH' in levels else '',
+    )
+    return Card(
+        round(width), round(top + tall + TOP * scale), tuple(texts), tuple(bars), heading=heading, car=place
+    )
+
+
+def _banner(rows, scale, wide, sample, width, end):
+    """A block of colour with a word in it (Row.band_label on Row.band), the news large beside it and a small line
+    under that; a penalty's bar in that line's place, more reports of a yellow flag under it."""
+    label, big, small = _sizes(scale, BANNER_LABEL, BANNER_BIG, BANNER_SMALL)
+    pad, top, gap = PAD * scale, TOP * scale, GAP * scale
+    height = 2 * top + big * CAP_SHARE + gap + small * CAP_SHARE
+    step = gap * 0.8 + small * CAP_SHARE
+    slant = height * BANNER_SLANT
+
+    def block_right(row):
+        return pad + wide(row.band_label, label) + 0.8 * pad + slant
+
+    needed = 0
+    for row in (*sample[:1], *rows[:1]) if not width else ():
+        texts = [wide(row.text, big), wide(row.tail, small)]
+        texts += [wide(extra.text, small) for extra in (*sample[1:], *rows[1:])]
+        needed = max(needed, block_right(row) + 1.6 * pad + max(texts))
+    width = width or needed + end * height
+    if not rows:
+        return Card(round(width), round(height))
+    row, more = rows[0], [extra for extra in rows[1:] if extra.text]
+    height += step * len(more)
+    left = block_right(row) + pad * 0.6
+    room = width - left - pad - end * height
+    needs = wide(row.text, big)
+    if needs > room > 0:  # a narrow box: the news smaller, the small line never larger than it
+        big = max(6, int(big * room / needs))
+        small = min(small, max(6, round(big * 0.75)))
+    texts, bars = [], []
+    under = row.tail or row.level
+    both = big * CAP_SHARE + gap + small * CAP_SHARE + step * len(more)
+    top = (height - both) / 2
+    first = top + big * CAP_SHARE if under else (height + big * CAP_SHARE) / 2
+    texts.append(Text(row.text, left, first, big, row.color, room=room))
+    second = top + big * CAP_SHARE + gap + small * CAP_SHARE
+    if row.level:
+        bars.append(Cells(left, second - BAR * scale, room, BAR * scale, row.level[0], row.level[1]))
+    elif row.tail:
+        texts.append(Text(row.tail, left, second, small, _note_colour(row), room=room))
+    for index, extra in enumerate(more, 1):
+        texts.append(Text(extra.text, left, second + index * step, small, NOTE_COLOUR, room=room))
+    ink = row.band_ink or '#ffffff'
+    texts.append(Text(row.band_label, pad, (height + label * CAP_SHARE) / 2, label, ink))
+    return Card(
+        round(width),
+        round(height),
+        tuple(texts),
+        tuple(bars),
+        block=Block(block_right(row), slant, row.band, ink),
+    )
+
+
+def _named(rows):
+    return {row.text: row for row in rows}
+
+
+# The dash (Speed and pedals), measured off its concept, in pixels at scale 1: the gear in a ring of the revs, the revs
+# again as a row of blocks, the speed, the pedals and the fuel along the foot.
+DASH_WIDTH, DASH_HEIGHT = 429, 158
+DASH_GEARLESS = 148, 26  # how much narrower and lower it is without the gear and the revs
+DASH_LAP = 150  # the running lap beside the speed, in a box with this much width to spare
+DASH_STEER = 14  # the steering bar's room under it
+DASH_BLOCKS, DASH_RING, DASH_PEDAL = 14, 12, 8  # their cells
+DASH_LINE = '#5b6380'  # the thin lines between its parts
+
+
+def _dash(rows, scale, width, steer, geared):
+    found = _named(rows)
+    left, up = (0, 0) if geared else DASH_GEARLESS
+    needed = (DASH_WIDTH - left) * scale
+    width = width or needed
+    spare = width / scale - (DASH_WIDTH - left)
+    lap = found.get('LAP')
+    wide_lap = lap is not None and spare >= DASH_LAP
+    texts, shapes = [], []
+    label, speed, gear, foot = _sizes(scale, 12, 54, 44, 14 if geared else 11)
+
+    def at(x, y):
+        return (x - left) * scale, (y - up) * scale
+
+    def text(words, x, baseline, size, color='text', align='left', room=0.0):
+        texts.append(Text(words, *at(x, baseline), size, color, align, room * scale))
+
+    def line(x):
+        shapes.append(Box(*at(x, 42), max(1.0, scale), 70 * scale, DASH_LINE))
+
+    end = 414 + spare  # its right edge, inside
+    if geared:
+        shapes.append(Dial(*at(78, 79), 61 * scale, 13 * scale, DASH_RING))
+        shapes.append(Slants(*at(150, 14), (end - 150) * scale, 16 * scale, DASH_BLOCKS, 'revs'))
+        row = found.get('GEAR')
+        text('GEAR', 78, 59, label, align='centre')
+        if row is not None:
+            text(row.right, 78, 98, gear, row.right_color, 'centre', 80)
+    row = next((row for name, row in found.items() if name in SPEED_UNITS), None)
+    if row is not None:
+        text(row.text, 158, 52, label)
+        text(row.right, 282, 104, speed, row.right_color, 'right', 124)
+    x = 295
+    if wide_lap:
+        line(x)
+        text('LAP', x + 10, 52, label)
+        text(lap.right, x + DASH_LAP - 8, 102, _sizes(scale, 34)[0], lap.right_color, 'right', DASH_LAP - 18)
+        x += DASH_LAP
+    line(x)
+    start = x + 12
+    for name, value, colour, baseline in (
+        ('THROTTLE', 'throttle', 'ahead', 52),
+        ('BRAKE', 'brake', 'behind', 88),
+    ):
+        text(name, start, baseline, label)
+        where = at(start, baseline + 5)
+        shapes.append(Slants(*where, (end - start) * scale, 13 * scale, DASH_PEDAL, value, colour))
+    _dash_foot(found, texts, width, (140 - up) * scale, foot, scale, shown=wide_lap)
+    height = (DASH_HEIGHT - up + (DASH_STEER if steer else 0)) * scale
+    top = (DASH_HEIGHT - up - 8) * scale if steer else 0.0
+    return Card(round(width), round(height), tuple(texts), shapes=tuple(shapes), steer_top=top, scale=scale)
+
+
+SPEED_UNITS = ('KM/H', 'MPH')
+
+
+def _dash_foot(found, texts, width, baseline, size, scale, shown):
+    """The line along the dash's foot: the fuel, its laps and the laps to spare at the finish; the running lap where the
+    event has no fuel. Each in a third of the width, so a number that changes moves nothing."""
+    fuel, finish, lap = found.get('FUEL'), found.get('FINISH'), found.get('LAP')
+    parts = []
+    if fuel is not None:
+        parts.append(('FUEL', fuel.right, fuel.right_color))
+        if fuel.tail:
+            parts.append(('', fuel.tail, 'text'))
+        if finish is not None:
+            parts.append(('FINISH', finish.right, finish.right_color))
+    elif lap is not None and not shown:
+        parts.append(('LAP', lap.right, lap.right_color))
+    for index, (name, value, colour) in enumerate(parts):
+        middle = width / 2 + (index - (len(parts) - 1) / 2) * min(128 * scale, width / 3.2)
+        if not name:
+            texts.append(Text(value, middle, baseline, size, colour, 'centre'))
+            continue
+        texts.append(Text(name, middle, baseline, size, 'style' if name == 'FINISH' else 'text', 'right'))
+        texts.append(Text(value, middle + 5 * scale, baseline, size, colour))
+
+
+# The Pit stop (large), measured off its concept: the picture's pixels, its panel's corner at (0, 0).
+STOP_WIDTH, STOP_HEIGHT = 1520, 1600
+STOP_SCALE = 1 / 2.8  # its pixels to ours at scale 1
+STOP_LEFT, STOP_RIGHT = 44, 1476
+STOP_CELLS = 20
+
+
+def _stop(rows, scale, wide, sample, width):
+    found = _named(rows)
+    width = width or STOP_WIDTH * STOP_SCALE * scale
+    k = STOP_SCALE * scale
+    shift = (width - STOP_WIDTH * k) / 2  # a wider box: the car in the middle, the sides at its edges
+    texts, bars, shapes = [], [], []
+    head = found.get('PIT STOP')
+    sizes = {name: max(6, round(size * k)) for name, size in STOP_SIZES.items()}
+
+    def x_of(x):
+        return x * k + (0 if x < 420 else 2 * shift if x > 1100 else shift)
+
+    def text(words, x, baseline, size, color='text', align='left', room=375):
+        if words:
+            texts.append(Text(words, x_of(x), baseline * k, sizes[size], color, align, room * k + shift))
+
+    for name, x, align, value, at, size in (
+        ('FUEL', STOP_LEFT, 'left', 268, (178, 326), 'large'),
+        ('TO FINISH', STOP_LEFT, 'left', 528, (458, 583), 'middle'),
+        ('HEALTH', STOP_RIGHT, 'right', 268, (178, 326), 'large'),
+        ('TIRES', STOP_RIGHT, 'right', 528, (458, 583), 'middle'),
+    ):
+        row = found.get(name)
+        if row is None:
+            continue
+        text(name, x, at[0], 'label', LABEL_COLOUR, align)
+        text(row.right, x, value, size, row.right_color, align)
+        text(row.tail, x, at[1], 'note', _note_colour(row), align)
+    for name, x in (('FUEL', 444), ('HEALTH', 1036)):
+        row = found.get(name)
+        if row is not None and row.level:
+            bars.append(Cells(x_of(x), 140 * k, 40 * k, 850 * k, row.level[0], row.level[1], across=False))
+    choices = [row for row in rows if row.tyre]
+    if choices:
+        text('NEXT TIRES', STOP_LEFT, 733, 'label', LABEL_COLOUR)
+    tall = 68 if len(choices) <= 3 else 228 / len(choices) - 10
+    for index, row in enumerate(choices):
+        y = 760 + index * (tall + 12)
+        picked = bool(row.own)
+        box = (STOP_LEFT * k, y * k, 368 * k, tall * k)
+        shapes.append(
+            Box(
+                *box,
+                TURBO_PICKED if picked else CHOICE,
+                TURBO_PICKED if picked else '',
+                0.22 if picked else 0.6,
+            )
+        )
+        ring = min(44, tall * 0.7)
+        shapes.append(
+            Mark((STOP_LEFT + 20) * k, (y + (tall - ring) / 2) * k, ring * k, row.tyre, row.tyre_color)
+        )
+        baseline = (y + tall / 2) * k + sizes['choice'] * CAP_SHARE / 2
+        colour = 'text' if picked else LABEL_COLOUR
+        texts.append(Text(row.text, (STOP_LEFT + 82) * k, baseline, sizes['choice'], 'text', 'left', 150 * k))
+        texts.append(
+            Text(row.right, (STOP_LEFT + 348) * k, baseline, sizes['choice'], colour, 'right', 125 * k)
+        )
+    hint = next((row for row in rows if row.text == 'HINT'), None)
+    if hint is not None:
+        text(hint.right, 760, 1047, 'label', LABEL_COLOUR, 'centre', 1200)
+    lane = found.get('LANE')
+    if lane is not None:
+        _stop_lane(lane.right, texts, shapes, width, k, sizes['label'])
+    stood = found.get('STOPPED')
+    for row, baseline, under, small, size, color in (
+        (head, 1278, 1350, 'entry to exit', 'huge', 'text'),
+        (stood, 1474, 1516, 'standing in the box', 'stood', TURBO_PICKED),
+    ):
+        if row is None:
+            continue
+        text('PIT TIME' if row is head else row.text, STOP_LEFT, baseline, 'part', room=600)
+        text(small, STOP_LEFT, baseline + 48, 'label', LABEL_COLOUR, room=600)
+        text(row.right, STOP_RIGHT, under, size, color, 'right', 700)
+    if stood is not None:
+        shapes.append(
+            Box(STOP_LEFT * k, 1404 * k, width - 2 * STOP_LEFT * k, max(1.0, 2 * k), DASH_LINE, opacity=0.7)
+        )
+    if head is not None:
+        texts.append(
+            Text(head.tail, width - STOP_LEFT * k, 50 * k, sizes['status'], head.tail_color, 'right', 800 * k)
+        )
+    levels = {row.text: row.level[:2] for row in rows if row.level}
+    car_place = CarPlace(
+        ((width - 406 * k) / 2, 135 * k, 406 * k, 865 * k),
+        next((row.body for row in rows if row.body is not None), None),
+        levels.get('TIRES'),
+        levels['HEALTH'][1] if 'HEALTH' in levels else '',
+    )
+    heading = Text('PIT STOP', STOP_LEFT * k, 64 * k, sizes['title'])
+    return Card(
+        round(width),
+        round(STOP_HEIGHT * k),
+        tuple(texts),
+        tuple(bars),
+        heading=heading,
+        car=car_place,
+        shapes=tuple(shapes),
+        scale=scale,
+    )
+
+
+STOP_SIZES = {
+    'title': 46, 'status': 44, 'label': 32, 'note': 36, 'large': 90, 'middle': 68,
+    'choice': 31, 'part': 42, 'huge': 168, 'stood': 106,
+}  # fmt: skip
+TURBO_PICKED = '#ffd000'  # the tires picked, the part of the pit lane the car is in, the time stopped
+CHOICE = '#161b30'  # behind a compound that is not picked
+LANE_PARTS = (('entry', 0.0, 0.226), ('box', 0.226, 0.762), ('exit', 0.762, 1.0))  # of the pit lane's line
+
+
+def _stop_lane(where, texts, shapes, width, k, size):
+    """The pit lane as a line, the part the car is in thick and yellow."""
+    left, room = STOP_LEFT * k, width - 2 * STOP_LEFT * k
+    shapes.append(Box(left, 1088 * k, room, 12 * k, '#ffffff'))
+    for name, start, end in LANE_PARTS:
+        if name == where:
+            shapes.append(Box(left + start * room, 1080 * k, (end - start) * room, 28 * k, TURBO_PICKED))
+    for words, x, align in (
+        ('Pit entry', left, 'left'),
+        ('In the box', width / 2, 'centre'),
+        ('Pit exit', left + room, 'right'),
+    ):
+        texts.append(Text(words, x, 1150 * k, size, LABEL_COLOUR, align))
+
+
+_CARDS = {TURBO_STOP: _stop, TURBO_TILES: _tiles, TURBO_CLOCK: _clock, TURBO_LAPS: _laps, TURBO_CAR: _car}

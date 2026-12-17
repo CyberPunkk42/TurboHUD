@@ -335,6 +335,7 @@ def preview_state(folder=None, gear=True, classes=False, steering=False):
         gear=5 if gear else None,  # read only with its option on (LapReader.read_gear)
         revs=0.72 if gear else None,
         steering=0.35 if steering else None,  # read only with its option on (LapReader.read_steering)
+        body=17,  # Hypercar
     )
     return race.LapState(
         clock=round(clock * UNIT),
@@ -373,7 +374,6 @@ def preview_pit_stop(state):
         compounds=(('Soft', round(worn * 0.4)), ('Medium', round(worn * 0.7)), ('Hard', worn)),
         refuel_rate=state.car.fuel_tank / 20,
         repair_rate=0.05,
-        body=17,  # Hypercar
     )
     return replace(state, players=players, car=car)
 
@@ -479,7 +479,9 @@ def preview_sections(
     if not sections.get('points'):
         sections['points'] = preview_points(state)
     if not sections.get('pitstop'):
-        sections['pitstop'] = race.pit_stop_rows(preview_pit_stop(state))
+        stopped = preview_pit_stop(state)
+        sections['pitstop'] = race.pit_stop_rows(stopped)
+        sections['pitlane'] = race.pit_lane_row(stopped)
     sections.setdefault('blue', 1.0)
     if not sections.get('blueflag'):
         sections['blueflag'] = [

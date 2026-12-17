@@ -328,11 +328,12 @@ hides the HUD. Other Linux desktops cannot tell, and the option is not offered t
 
 ## HUD styles
 
-A section is drawn in one of five styles (`core/styles.py`): **Classic**, TurboHUD's own look, or
+A section is drawn in one of six styles (`core/styles.py`): **Classic**, TurboHUD's own look, or
 the modern **Broadcast**, **Cockpit** and **Minimal**, from the concepts the user chose on
-2026-12-06, and **Broadcast Pro** (`broadcast2`, 2026-12-10, the "Apex Slash" concept). A style
+2026-12-06, **Broadcast Pro** (`broadcast2`, 2026-12-10, the "Apex Slash" concept), and **Turbo** (`turbo`,
+2026-12-16). A style
 changes how a section is drawn, never what it shows or how the race is read, so
-every section has all five with no code of its own. A `Style` is data: its font (shipped in
+every section has all six with no code of its own. A `Style` is data: its font (shipped in
 `assets/fonts`), the panel behind the section (colour, corners, edge), how text stands out (the
 outline, none on a panel, or a faint one as a shadow), its bars (`classic`, `segments`, `pill`,
 `line`), Broadcast's heading strip and its accent. `Settings.hud_style` is the global one and
@@ -355,6 +356,14 @@ Classic's `BACKDROP` and the group tints where they are painted, the styles' pan
 Cockpit's edge), from `styles.PALETTES` or the player's mix; a block carrying white text uses
 `styles.readable_fill` of the accent, a second panel colour `styles.second_panel`. Presets keep them
 (`Settings.preset_colours`) and layout files (`style_colours`, `presets.file_colours`).
+
+Turbo's cards are placed by `core/turbo.py` (`card`: every text, bar and block for a box of a given width, so the box
+is sized by the same numbers it is drawn by) and drawn by `hud/turbo.py`. `styles.turbo_contents` gives each section
+the rows its card needs from the others (the lap and place, the Standings' heading), and the window draws them in
+`_paint_turbo_card`, and the lists' bands and lines in `_paint_turbo_marks`. A `Row.heading` takes `hud.HEADING_ROOM`
+more below it for the stepped line. The dash (`TURBO_DASH`) and the Pit stop (`TURBO_STOP`) are drawings: placed at the
+largest scale their box allows, whatever the text size (`turbo.FITTED`), with `Card.shapes` for the rev ring, slanted cells
+and compound marks.
 
 Some sections have a layout of their own in a style (`styles.LAYOUTS`): the Minimal Vehicle status
 and speed, and the Cockpit Vehicle status as one panel of ring gauges, side by side or one under
@@ -735,9 +744,10 @@ turbohud/
                         is (beside the app, or the settings folder; Applications on the Mac)
     fonts.py            the player's own fonts: the customization/fonts folder and its files,
                         after the shipped ones (assets/fonts)
-    styles.py           the HUD styles (Classic, Broadcast, Cockpit, Minimal, Broadcast Pro): each a font, panel,
+    styles.py           the HUD styles (Classic, Broadcast, Cockpit, Minimal, Broadcast Pro, Turbo): each a font, panel,
 
                         text edge and bar look, and the geometry of their bars
+    turbo.py            where everything goes on a card of the Turbo style
     il2cpp.py           finds the game's classes and fields by name
     menu_themes.py      the 12 colour themes of the move-mode panel (its Theme page), each a main
                         colour and an accent, the palette worked out from them; Settings.menu_theme
@@ -777,6 +787,7 @@ turbohud/
                         section drawn in its own font or the global one (`using`), its
                         colour map (`colours`, `shaded`: hud.COLOUR_BLIND) and its HUD style
                         (`styled`: bars, tire rings, the delta bar)
+  hud/turbo.py          the Turbo style's panel, cards, headings, delta bar and radar face
   overlay/
     window.py           the section windows (drawings: blue flag, delta bar, radar, track
                         map), the one-window canvas (Mac), the grid and the move-mode panel:
