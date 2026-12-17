@@ -122,6 +122,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **The Pit stop's other layouts** (`feature/pit-stop-layouts`): a whole stop with **Turbo layout** on **Strip**, and one in
+  the Cockpit style, in an event with compounds and one without.
 - **The Turbo speedometers** (`feature/turbo-speedometers`): move mode, Speed and pedals' card: each **Turbo dial** on the
   track (the needle smooth, the numbers right for a fast car), **Dial colours** with a set and with your own three.
 - **The Turbo style** (`feature/turbo-style`): Look page, HUD style Turbo, its sections placed (it starts with the clocks
@@ -129,7 +131,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
   status, the banners, the radar's sectors beside a car, the lists with your row lit; the dash (gear, revs, pedals, fuel) and
   the large Pit stop through a whole stop (its boxes made larger: it is a tall card). The concepts' dark cards need a Tint
   strength of about 50. Then a palette, the tint at 0 and 100, and the Mac and Linux (its font). After it: backlog 21, the
-  Pit stop's other two layouts.
+  pedal graph.
 - **The car in the Pit stop section** (`feature/pit-stop-car`): seen right in four races by the user (2026-12-16); an online
   race with other cars is what is left.
 - **Fuel and tire laps** (`fix/compounds-and-wear`): the laps on Fuel, Tires and the Pit stop box come after the second

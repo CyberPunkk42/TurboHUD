@@ -62,12 +62,12 @@ running TurboHUD: **Quit it and update**). Later, the icon's menu has
    opens there and at that size next time. On **Sections**, switch a section on to
    show it, and click its name to see its options beside the list: its group (**Ungroup** **A** to
    **G** and **Ungroup all** below; **Ctrl+click** several sections on the screen, then **Group selected** or
-   **Ctrl+G** groups them, **Ungroup selected** or **Ctrl+Shift+G** ungroups them), centring, tint, text in the middle, what Vehicle status **Shows**, the Clock as **Analogue**, the speed's **Turbo dial** (dash, segments, needle, double ring, rising bars) and **Dial colours**, text size, line spacing and **Font** (its own, or
+   **Ctrl+G** groups them, **Ungroup selected** or **Ctrl+Shift+G** ungroups them), centring, tint, text in the middle, what Vehicle status **Shows**, the Clock as **Analogue**, the speed's **Turbo dial** (dash, segments, needle, double ring, rising bars) and **Dial colours**, the Pit stop's **Turbo layout** (large, strip), text size, line spacing and **Font** (its own, or
    **global**: the **Global font** on the **Look** page changes every such section at once; **Add
    font...** and **Fonts folder...** beside it add your own fonts). Its **Style** gives a section
    its own HUD style (Classic, Broadcast, Cockpit, Minimal, Broadcast Pro or Turbo), so you can mix them (in Cockpit, Vehicle
    status, Fuel, Tire wear and Health are ring gauges; Vehicle status's go one under another with **Vehicle status gauges one under another** in
-   Vehicle status's card; the delta bar is three pills, My laps a card with its sectors, the speed
+   Vehicle status's card; the Pit stop is a card with its values in rings round your car, the delta bar is three pills, My laps a card with its sectors, the speed
    a gearbox card, the Standings and the yellow flag sit under a head bar with the flag, the banners have their
    title on a coloured box and the lap, delta and clock are cards with a label over each number); **Global style**
    sets every section on global at once, and each global style keeps its own layout (a style not

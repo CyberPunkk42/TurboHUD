@@ -1654,6 +1654,17 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.analogue_clock.setChecked(False)
         self.assertEqual(got, [False])
 
+    def test_the_pit_stop_has_its_turbo_layouts(self):
+        panel = self.panel()
+        said = []
+        panel.pit_layout_changed.connect(said.append)
+        panel.set_pit_layout('strip')
+        self.assertEqual(
+            (panel.pit_layout.currentText(), said), ('Strip', [])
+        )  # set by the app: not said back
+        panel.pit_layout.setCurrentIndex(panel.pit_layout.findData('large'))
+        self.assertEqual(said, ['large'])
+
     def test_the_speed_section_has_the_turbo_dials_and_their_colours(self):
         # Asked for by the user on 2026-12-17: the concept's speedometers, their colours the player's to choose.
         panel = self.panel()

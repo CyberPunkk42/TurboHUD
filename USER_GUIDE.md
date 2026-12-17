@@ -362,6 +362,8 @@ the shape of the body it has in TSU, in plain silver, without your livery. Besid
 normal steering; TurboHUD shows what you picked and changes nothing in the game. In a replay or while spectating
 the box shows the stop of the car you watch. A car left standing in the pits for over a minute has no Pit stop box.
 
+In the **Cockpit** and **Turbo** styles the Pit stop is a card round your car instead of rows (section 6, the HUD styles).
+
 **Slipstream**
 Driving close behind another car, you are in its slipstream (draft): less air resistance, so
 more speed on the straights, but also less downforce, so less grip in the corners. The
@@ -715,6 +717,9 @@ under them, in the theme's accent colour, the preset the layout is in now (see *
       light up with the speed.
 
     The dials go to 280 km/h (180 mph). Once your car goes faster, the numbers go further (420, then 560 km/h).
+  - **Turbo layout** (Pit stop only): its card in the Turbo style; its box is fitted to the one picked at once.
+    - **Large**: a tall card round your car, with the pit lane's line.
+    - **Strip**: low and wide, your car on its side with the bars beside it.
   - **Dial colours** (Speed and pedals only): what the Turbo dial's cells, ring and needle are lit in, from the first
     cell to the last: **Turbo** (yellow to red), **Ice**, **Acid**, **Neon**, **Mono**, or **Your own**: pick the
     **First**, the **Middle** and the **Last** colour below it. The throttle stays green and the brake red.
@@ -977,7 +982,9 @@ the mph, the tints, the grid and the Auto director.
     (a green flag has only its box). The head bar has two lines: the kind of event and the lap on the first, the
     time left and the leader's lap on a second line under it, the flag's box covering both, so the words stay large
     however narrow the Standings are. Each position is on a square badge, white (yours
-    yellow), or in the driver's class colour in a race of several classes, every badge the same size, and your own row is lit yellow in a rounded band as tall as the row, your name in its middle (in Nearby cars only your badge and name are yellow). **Vehicle status** is one panel of ring gauges side by side, one for each of Health, Tires,
+    yellow), or in the driver's class colour in a race of several classes, every badge the same size, and your own row is lit yellow in a rounded band as tall as the row, your name in its middle (in Nearby cars only your badge and name are yellow). The **Pit stop** is a card round your car:
+    fuel, tires and health in rings, with the seconds left under each, the fuel to spare at the finish, the compounds with
+    the one picked framed, **PIT TIME** from entry to exit and **STOPPED** while standing in the box. **Vehicle status** is one panel of ring gauges side by side, one for each of Health, Tires,
     Fuel and fuel to finish that the event has: a ring that fills round as far as the bar would (in
     the bar's colour), the value inside it, the name and what follows the value (laps, damage, fuel
     to spare) below; fuel to finish has no ring, its number big and "laps" below. With **Vehicle status
@@ -1085,7 +1092,10 @@ the mph, the tints, the grid and the Auto director.
     car large in the middle, a bar for the fuel at its left and for the health at its right, the tires beside its wheels,
     and each value with its seconds left; the compounds, the one picked framed; a line with where you are (pit entry, in
     the box, pit exit); and the two times, **PIT TIME** from entry to exit and **STOPPED** while standing in the box. At
-    the top right, what is left to wait for, then **DONE**. Both are as large as their box allows: drag a corner of
+    the top right, what is left to wait for, then **DONE**. With **Turbo layout** on its card set to **Strip** it is low
+    and wide instead: the car on its side, fuel, tires and health one under another beside it, the two times at the
+    right, and along the foot the compounds (their letter and the laps a new set lasts) and the fuel to spare at the
+    finish; it has no line for the pit lane. Both are as large as their box allows: drag a corner of
     the box, or change **Size px**, which fits the box to them.
 
   In a style with a panel (Broadcast, Cockpit, Broadcast Pro, Turbo) the **Standings**' panel ends after its last

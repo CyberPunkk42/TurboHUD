@@ -1482,6 +1482,7 @@ def run(args, folder):
         window.gauges_stacked = settings.gauges_stacked
         window.analogue = settings.analogue_clock and name == 'localtime'
         window.speedometer = settings.speedometer
+        window.pit_layout = settings.pit_layout
         window.rev_colours = rev_colours_of(settings.rev_palette, settings.rev_own)
         if is_text_section(window.section):
             window.own_font = saved.font if saved else None
@@ -2358,17 +2359,27 @@ def run(args, folder):
         box fitted at once, as each has a shape of its own."""
         nonlocal settings
         settings = replace(settings, speedometer=key)
-        window = windows.get('speed')
+        turbo_layout_changed('speed', 'speedometer', key)
+        log.info('turbo dial: %s', key)
+
+    def set_pit_layout(key):
+        """The Pit stop's layout in the Turbo style (its card in the move-mode panel), its box fitted at once too."""
+        nonlocal settings
+        settings = replace(settings, pit_layout=key)
+        turbo_layout_changed('pitstop', 'pit_layout', key)
+        log.info('turbo pit stop: %s', key)
+
+    def turbo_layout_changed(name, option, key):
+        window = windows.get(name)
         if window is not None:
             laid = window.laid
-            window.speedometer = key
+            setattr(window, option, key)
             if window.laid != laid:  # in the Turbo style
                 box = fitted(window)
-                resize_sections({'speed': box})
-                fitted_by_itself({'speed': box})
+                resize_sections({name: box})
+                fitted_by_itself({name: box})
             window.update()
         save()
-        log.info('turbo dial: %s', key)
 
     def set_rev_colours(palette, own):
         """The colours it is lit in: a set's, or the player's own three."""
@@ -4443,6 +4454,8 @@ def run(args, folder):
     panel.analogue_clock_changed.connect(set_analogue_clock)
     panel.set_speedometer(settings.speedometer, settings.rev_palette, settings.rev_own)
     panel.speedometer_changed.connect(set_speedometer)
+    panel.set_pit_layout(settings.pit_layout)
+    panel.pit_layout_changed.connect(set_pit_layout)
     panel.rev_colours_changed.connect(set_rev_colours)
     for name, window in windows.items():
         panel.set_wanted(name, window.wanted)

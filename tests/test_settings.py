@@ -863,6 +863,16 @@ class CarStatusPartsTests(unittest.TestCase):
 
 
 class AnalogueClockSettingTests(unittest.TestCase):
+    def test_the_turbo_pit_stop_layout_is_kept(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'settings.json'
+            self.assertEqual(s.Settings().pit_layout, 'large')
+            s.save_settings(path, s.Settings(pit_layout='strip'))
+            self.assertEqual(s.load_settings(path).pit_layout, 'strip')
+            for wrong in ('x', 3, ['strip']):
+                path.write_text(json.dumps({'pit_layout': wrong}))
+                self.assertEqual(s.load_settings(path).pit_layout, 'large')
+
     def test_the_turbo_speedometer_and_its_colours_are_kept(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'settings.json'
