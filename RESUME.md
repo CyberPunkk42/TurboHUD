@@ -124,6 +124,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 ## To try next (most recent first)
 - **The Pit stop's other layouts** (`feature/pit-stop-layouts`): a whole stop with **Turbo layout** on **Strip**, and one in
   the Cockpit style, in an event with compounds and one without.
+- **The Pedal graph** (`feature/pedal-graph`): turn it on on the Sections page, a race: both pedals move as you press them,
+  the 10 seconds scroll without a hitch; a replay paused (it stands still) and the camera on another driver (it starts again).
 - **Pedals and fuel on the Turbo dials** (`feature/turbo-dials-pedals`): each **Turbo dial** but the dash in a race: the
   pedals move, the fuel reads under it, the Needle has the gear; **Pedals and fuel** off: the plain dial. A dial in a box
   sized before is drawn smaller to fit the fuel: drag a corner.
@@ -134,7 +136,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
   status, the banners, the radar's sectors beside a car, the lists with your row lit; the dash (gear, revs, pedals, fuel) and
   the large Pit stop through a whole stop (its boxes made larger: it is a tall card). The concepts' dark cards need a Tint
   strength of about 50. Then a palette, the tint at 0 and 100, and the Mac and Linux (its font). After it: backlog 21, the
-  pedal graph.
+  line with each car's place.
 - **The car in the Pit stop section** (`feature/pit-stop-car`): seen right in four races by the user (2026-12-16); an online
   race with other cars is what is left.
 - **Fuel and tire laps** (`fix/compounds-and-wear`): the laps on Fuel, Tires and the Pit stop box come after the second

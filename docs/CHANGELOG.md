@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-17: The Pedal graph (`feature/pedal-graph`, backlog 21, its fifth step, from the concept the user chose): a new
+  section, off at first: the throttle (a green line) and the brake (a red dashed one) over the last 10 seconds, in every
+  HUD style, with a heading in Turbo. It goes by the race's clock, so a paused replay stands still, and starts again for
+  another driver. No new reads of the game: the pedals are those of Speed and pedals. A section that is a drawing can now
+  start off with a place of its own. Checked: tests; drawn and looked at in the six styles, at two sizes and in move mode.
+  Not yet: in TSU, on the Mac and Linux.
 - 2026-12-17: The pedals and the fuel on every Turbo dial (`feature/turbo-dials-pedals`, backlog 21; asked for by the
   user): Segments and the Needle have the throttle and the brake as arcs inside them, the Rising bars as rows of cells, and
   all four the fuel, its laps and the laps to spare under them (the Double ring had its pedals); the running lap there in

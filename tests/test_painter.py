@@ -1944,7 +1944,7 @@ class MovePanelPresetTests(unittest.TestCase):
 
         self.assertEqual(inked(20, (200, 80)), inked(20, (400, 300)))  # a bigger box: no bigger text
         self.assertGreater(inked(30, (400, 300)), inked(20, (400, 300)) * 1.5)
-        drawn = {'deltabar', 'trackmap', 'radar', 'blueflag', 'compass'}
+        drawn = {'deltabar', 'trackmap', 'radar', 'blueflag', 'pedalgraph', 'compass'}
         by_text = {s.name for s in RACE_SECTIONS if SectionWindow(Native(), Theme(), s).text}
         self.assertEqual(by_text, {s.name for s in RACE_SECTIONS} - drawn)
 
@@ -2250,7 +2250,7 @@ class MovePanelPresetTests(unittest.TestCase):
         }  # a background is its own
         offered = {s.name for s in RACE_SECTIONS}
         self.assertEqual(
-            set(panel.tints), tinted | ({'trackmap', 'compass', 'radar'} & offered)
+            set(panel.tints), tinted | ({'trackmap', 'compass', 'radar', 'pedalgraph'} & offered)
         )  # the compass: its disc; the radar: its Cockpit face (2026-12-12)
         panel.tints['trackmap'].setChecked(True)
         self.assertEqual(got.pop(), ('trackmap', True))

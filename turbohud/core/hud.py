@@ -692,7 +692,8 @@ TINTED_DRAWINGS = (
     'map',
     'compass',
     'radar',
-)  # drawings with a Tint option (the map's and compass's on at first)
+    'pedals',
+)  # drawings with a Tint option (all but the radar's on at first)
 
 
 def has_tint(section):
@@ -707,7 +708,7 @@ def default_tint(section, backdrop=False):
     before it had the option, and the compass its dark disc; a text section follows `backdrop`
     (Settings.backdrop); so does the radar's Cockpit face (a player, 2026-12-12: the radar without its box, its face
     optional)."""
-    return True if section.drawing in ('map', 'compass') else backdrop
+    return True if section.drawing in TINTED_DRAWINGS and section.drawing != 'radar' else backdrop
 
 
 def text_can_centre(section):
@@ -1025,6 +1026,14 @@ EVERY_RACE_SECTION = (
         tip='The track from above: you, the leader, and the cars just ahead and behind',
     ),
     Section(
+        'pedalgraph',
+        'Pedal graph',
+        (),
+        bar=(300, 136),
+        drawing='pedals',
+        tip='Your throttle and brake over the last 10 seconds',
+    ),
+    Section(
         'compass',
         'Compass',
         (),
@@ -1043,7 +1052,8 @@ RACE_SECTIONS = tuple(section for section in EVERY_RACE_SECTION if section.name 
 # Fuel, Fuel to finish, Tire wear and Health sections do, so it is one to turn on instead of them.
 # Session points too (2026-12-11): it shows only in sessions of several events, so it is one to turn on.
 # Pit stop (2026-12-16): a large box, so the player turns it on and places it where there is room.
-OFF_AT_FIRST = frozenset({'carstatus', 'points', 'pitstop'})
+# The pedal graph (2026-12-17): more than most players need on the screen.
+OFF_AT_FIRST = frozenset({'carstatus', 'points', 'pitstop', 'pedalgraph'})
 OFF_AT_FIRST_AT = {'points': 'players'}  # where one starts, hidden (app.in_fuels_place): else at Fuel's place
 
 
@@ -1155,7 +1165,10 @@ def legacy_bar(level, kind):
 # 2026-11-11); a section not named here comes under the last.
 PANEL_CATEGORIES = (
     ('Timing', ('lap', 'current', 'delta', 'deltabar', 'times', 'laptimes')),
-    ('Car', ('carstatus', 'fuel', 'fuelfinish', 'tires', 'health', 'pitstop', 'draft', 'speed')),
+    (
+        'Car',
+        ('carstatus', 'fuel', 'fuelfinish', 'tires', 'health', 'pitstop', 'draft', 'speed', 'pedalgraph'),
+    ),
     (
         'Race',
         (
@@ -2958,6 +2971,11 @@ def drawing_place(section, size, screen, margin=LAYOUT_MARGIN):
         width, height = size
         x, y, screen_width, screen_height = screen
         return (x + (screen_width - width) // 2, y + round(screen_height * RADAR_DOWN), width, height)
+    if section.drawing == 'pedals':  # at the right edge, below where the track map goes
+        width, height = size
+        x, y, screen_width, screen_height = screen
+        down = min(round(screen_height * PEDALS_DOWN), screen_height - margin - height)
+        return (x + screen_width - margin - width, y + down, width, height)
     if section.drawing == 'compass':  # at the right edge, above where the track map starts
         width, height = size
         x, y, screen_width, screen_height = screen
@@ -2965,6 +2983,7 @@ def drawing_place(section, size, screen, margin=LAYOUT_MARGIN):
     return top_centre(size, screen)
 
 
+PEDALS_DOWN = 0.7  # the pedal graph's first place: this share of the screen down, at its right edge
 COMPASS_DOWN = 0.12  # the compass's first place: this share of the screen down, at its right edge
 COMPASS_TEXT_SHARE = 0.17  # the compass's readout (047° NE): this share of its box's height, above the dial
 COMPASS_INSET = 2  # pixels between the dial and its box

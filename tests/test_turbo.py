@@ -374,6 +374,21 @@ class DrawnTurboTests(unittest.TestCase):
         self.assertAlmostEqual(at(315), 0.75)  # a dial to 420
         self.assertAlmostEqual(at(210), 0.5)  # it stays
 
+    def test_the_pedal_graph_is_drawn_in_every_style_and_empty_without_the_pedals(self):
+        from turbohud.core.pedalgraph import PEDALS_SAMPLE
+
+        for style in ('turbo', 'classic', 'broadcast', 'cockpit', 'minimal', 'broadcast2'):
+            with self.subTest(style=style):
+                window = self.window('pedalgraph')
+                window.hud_style = style
+                window.show_content([])
+                image = self.image(window)
+                self.assertEqual(image.pixelColor(150, 70).alpha(), 0)  # locked, no car: nothing
+                window.show_content(PEDALS_SAMPLE)
+                self.assertGreater(self.image(window).pixelColor(150, 70).alpha(), 0)
+                window.backdrop = False
+                self.assertEqual(self.image(window).pixelColor(150, 2).alpha(), 0)  # the lines alone
+
     def test_the_pedals_and_the_fuel_can_be_left_out_of_a_dial(self):
         window = self.window('speed')
         dash = window.laid
