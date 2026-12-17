@@ -220,8 +220,8 @@ class Card:
     shapes: tuple = ()  # Slants, Dial, Arc, Needle, Rising, Box and Mark, under the texts
     steer_top: float = 0.0  # the dash: where its steering bar goes; 0: none
     scale: float = 1.0  # what the dash and the Pit stop were placed at (FITTED)
-    face: tuple = ()  # (x, y, radius) of a round dark face instead of the panel; ('plain',): a panel with
-    # square corners; ('style',): the style's own, round and with its border (Cockpit)
+    face: tuple = ()  # (x, y, radius) of a round dark face instead of the panel, and (top, height) of a plate
+    # under it where it has one; ('plain',): a panel with square corners; ('style',): the style's own, round and with its border (Cockpit)
 
 
 # The rev colours, the first, the middle and the last cell's, as in the concepts (others: core.speedometers).
@@ -253,7 +253,10 @@ def card(layout, rows, scale, measure, sample=(), width=None, end=0, steer=False
     if layout in TURBO_SPEEDS:
         from turbohud.core.speedometers import place  # it is made of this module's parts
 
-        return place(layout, rows, scale, width, steer, geared)
+        extras = 'FUEL' in _named(
+            sample or rows
+        )  # left out of the sample with the option off (SectionWindow.laid)
+        return place(layout, rows, scale, width, steer, geared, extras)
     if layout in PIT_STOPS and layout != TURBO_STOP:
         from turbohud.core import pitstops
 

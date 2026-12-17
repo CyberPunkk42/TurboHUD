@@ -282,6 +282,9 @@ class Settings:
     # Speed and pedals in the Turbo style (the user, 2026-12-17): which speedometer (core.speedometers.SPEEDOMETERS), and
     # the colours its cells are lit in: a set's key, or 'own' for the three of rev_own.
     speedometer: str = DEFAULT_SPEEDOMETER
+    dial_extras: bool = (
+        True  # the pedals and the fuel on its dials other than the dash, which always has them
+    )
     rev_palette: str = DEFAULT_REV_PALETTE
     rev_own: tuple = DEFAULT_REV_COLOURS
     pit_layout: str = DEFAULT_PIT_LAYOUT  # the Pit stop's in the Turbo style (core.pitstops.PIT_LAYOUTS)
@@ -861,6 +864,7 @@ def load_settings(path):
         gauges_stacked=data.get('gauges_stacked') is True,
         analogue_clock=data.get('analogue_clock') is True,
         speedometer=speedometer_value(data.get('speedometer')),
+        dial_extras=data.get('dial_extras') is not False,
         rev_palette=rev_palette_value(data.get('rev_palette')),
         rev_own=_rev_own(data.get('rev_own')),
         pit_layout=pit_layout_value(data.get('pit_layout')),
@@ -956,6 +960,7 @@ def save_settings(path, settings):
         'gauges_stacked': settings.gauges_stacked,
         'analogue_clock': settings.analogue_clock,
         'speedometer': settings.speedometer,
+        'dial_extras': settings.dial_extras,
         'rev_palette': settings.rev_palette,
         'rev_own': list(settings.rev_own),
         'pit_layout': settings.pit_layout,

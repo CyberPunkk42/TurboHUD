@@ -1482,6 +1482,7 @@ def run(args, folder):
         window.gauges_stacked = settings.gauges_stacked
         window.analogue = settings.analogue_clock and name == 'localtime'
         window.speedometer = settings.speedometer
+        window.dial_extras = settings.dial_extras
         window.pit_layout = settings.pit_layout
         window.rev_colours = rev_colours_of(settings.rev_palette, settings.rev_own)
         if is_text_section(window.section):
@@ -2361,6 +2362,13 @@ def run(args, folder):
         settings = replace(settings, speedometer=key)
         turbo_layout_changed('speed', 'speedometer', key)
         log.info('turbo dial: %s', key)
+
+    def set_dial_extras(on):
+        """The pedals and the fuel on its dials other than the dash (the user, 2026-12-17)."""
+        nonlocal settings
+        settings = replace(settings, dial_extras=on)
+        turbo_layout_changed('speed', 'dial_extras', on)
+        log.info('turbo dial: pedals and fuel %s', 'on' if on else 'off')
 
     def set_pit_layout(key):
         """The Pit stop's layout in the Turbo style (its card in the move-mode panel), its box fitted at once too."""
@@ -4454,6 +4462,8 @@ def run(args, folder):
     panel.analogue_clock_changed.connect(set_analogue_clock)
     panel.set_speedometer(settings.speedometer, settings.rev_palette, settings.rev_own)
     panel.speedometer_changed.connect(set_speedometer)
+    panel.set_dial_extras(settings.dial_extras)
+    panel.dial_extras_changed.connect(set_dial_extras)
     panel.set_pit_layout(settings.pit_layout)
     panel.pit_layout_changed.connect(set_pit_layout)
     panel.rev_colours_changed.connect(set_rev_colours)

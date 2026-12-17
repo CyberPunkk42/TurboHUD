@@ -710,13 +710,18 @@ under them, in the theme's accent colour, the preset the layout is in now (see *
     drag a corner, or change **Size px**.
     - **Dash**: the gear, the speed, the pedals and the fuel in one panel.
     - **Segments**: a round dial of cells that fill up with the speed, the speed and the gear in the middle.
-    - **Needle**: a round dial with numbers, a needle and the speed under it; it has no gear.
+    - **Needle**: a round dial with numbers, a needle, and the gear and the speed under its middle.
     - **Double ring**: the speed as the outer ring; inside it the throttle fills up in green at the left and the brake
       in red at the right; the speed and the gear in the middle.
     - **Rising bars**: bars that light up with the revs, over the speed and the gear; without **Gear and revs** they
       light up with the speed.
 
-    The dials go to 280 km/h (180 mph). Once your car goes faster, the numbers go further (420, then 560 km/h).
+    With **Gear and revs** off, none of them shows the gear. The dials go to 280 km/h (180 mph).
+    Once your car goes faster, the numbers go further (420, then 560 km/h).
+  - **Pedals and fuel** (Speed and pedals only): on the round dials and the rising bars, the throttle (green) and the brake
+    (red), and under them the fuel left, the laps it lasts and the laps to spare at the finish; in an event without fuel
+    your running lap is there instead. On at first; off, they are plain speedometers (the double ring keeps its pedals).
+    The **Dash** always has both.
   - **Turbo layout** (Pit stop only): its card in the Turbo style; its box is fitted to the one picked at once.
     - **Large**: a tall card round your car, with the pit lane's line.
     - **Strip**: low and wide, your car on its side with the bars beside it.
@@ -1085,7 +1090,7 @@ the mph, the tints, the grid and the Auto director.
     **Radar** is a round face with a red ring, your car in yellow, and a sector lit toward a car beside you: yellow
     while it is close ahead or behind, red while it is alongside; the dark face is its **Tint**. The **Track map** is a
     white road, with its **Tint** on under the heading TRACK, each car's place in its dot. **Speed and pedals** is a
-    dash (or a round dial or rising bars, with **Turbo dial** on its card; **Dial colours** beside it): the speed large under KM/H or MPH, throttle and brake as slanted cells, and at the foot the fuel left, the laps
+    dash (or a round dial or rising bars, with **Turbo dial** on its card; **Pedals and fuel** and **Dial colours** beside it): the speed large under KM/H or MPH, throttle and brake as slanted cells, and at the foot the fuel left, the laps
     it lasts and the fuel to spare at the finish. With **Gear and revs** on it also has the gear in a ring and a row of
     cells over the speed, both filling from yellow to red with the revs. Your running lap is at the foot where there is
     no fuel to show; with the gear on, a box made wider has it large beside the speed instead. The **Pit stop** has your

@@ -124,6 +124,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
 ## To try next (most recent first)
 - **The Pit stop's other layouts** (`feature/pit-stop-layouts`): a whole stop with **Turbo layout** on **Strip**, and one in
   the Cockpit style, in an event with compounds and one without.
+- **Pedals and fuel on the Turbo dials** (`feature/turbo-dials-pedals`): each **Turbo dial** but the dash in a race: the
+  pedals move, the fuel reads under it, the Needle has the gear; **Pedals and fuel** off: the plain dial. A dial in a box
+  sized before is drawn smaller to fit the fuel: drag a corner.
 - **The Turbo speedometers** (`feature/turbo-speedometers`): move mode, Speed and pedals' card: each **Turbo dial** on the
   track (the needle smooth, the numbers right for a fast car), **Dial colours** with a set and with your own three.
 - **The Turbo style** (`feature/turbo-style`): Look page, HUD style Turbo, its sections placed (it starts with the clocks

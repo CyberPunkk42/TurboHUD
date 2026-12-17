@@ -179,13 +179,16 @@ def draw_card(
     elif len(card.face) == 1:
         painter.fillRect(rect, QColor(*style.panel))
     else:
-        x, y, radius = card.face
+        x, y, radius, *plate = card.face
         painter.save()
         painter.setRenderHint(QPainter.Antialiasing)
         painter.setPen(Qt.NoPen)
         painter.setBrush(QColor(*style.panel))
         painter.drawEllipse(QPointF(x, y + down), radius, radius)
         painter.restore()
+        if plate:  # the fuel's, under a dial
+            top, tall = plate
+            painter.fillRect(QRectF(x - radius, top + down, 2 * radius, tall), QColor(*style.panel))
     if card.block is not None:
         _block(painter, card.block, rect, style, scale)
     painter.save()

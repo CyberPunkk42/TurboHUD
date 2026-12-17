@@ -450,6 +450,9 @@ SECTORS_SAMPLE = Sectors(
     ('#c77dff', '#5ee07a', None), times=('24.1', '27.8', '')
 )  # the sector bars in move mode
 PIT_LAYOUT_TIP = 'The Pit stop in the Turbo style: a tall card, or a low and wide strip'
+DIAL_EXTRAS_TIP = (
+    'The throttle, the brake and the fuel on the round dials and the rising bars; the dash always has them'
+)
 DIAL_TIP = 'The speedometer in the Turbo style: the dash, a round dial or rising bars'
 DIAL_COLOURS_TIP = (
     'What its cells, ring and needle are lit in, from the first to the last, in the Turbo style'
@@ -833,6 +836,9 @@ class SectionWindow(QWidget):
         # Speed and pedals in the Turbo style: its speedometer and the colours it is lit in (Settings.speedometer,
         # rev_palette); the fastest it has gone, (unit, speed), for a dial's numbers.
         self.speedometer = DEFAULT_SPEEDOMETER
+        self.dial_extras = (
+            True  # the pedals and the fuel on it (Settings.dial_extras); the dash always has them
+        )
         self.pit_layout = DEFAULT_PIT_LAYOUT  # the Pit stop's in the Turbo style (Settings.pit_layout)
         self.rev_colours = DEFAULT_REV_COLOURS
         self._fastest = ('', 0)
@@ -956,8 +962,11 @@ class SectionWindow(QWidget):
                 layout = SPEEDOMETERS[self.speedometer][1]
             elif layout == TURBO_STOP:
                 layout = PIT_LAYOUTS[self.pit_layout][1]
+        made = laid_out(self.section, layout)
+        if layout in TURBO_SPEEDS and layout != TURBO_DASH and not self.dial_extras:
+            made = replace(made, samples=(tuple(row for row in made.samples[0] if row.text != 'FUEL'),))
         return replace(
-            laid_out(self.section, layout),
+            made,
             extra=self.extra_height,  # the height added by hand (SectionPlace.extra_height)
             extra_width=self.extra_width,  # and the width (SectionPlace.extra_width)
             set_width=self.set_width,  # the box's size set by hand (SectionPlace.set_width, set_height)
@@ -4789,6 +4798,7 @@ class MovePanel(QWidget):
 
     analogue_clock_changed = Signal(bool)  # the Clock as a round face (Settings.analogue_clock)
     pit_layout_changed = Signal(str)  # the Pit stop's in the Turbo style (Settings.pit_layout)
+    dial_extras_changed = Signal(bool)  # the pedals and the fuel on its dials (Settings.dial_extras)
     speedometer_changed = Signal(str)  # Speed and pedals' in the Turbo style (Settings.speedometer)
     rev_colours_changed = Signal(str, tuple)  # its colours: the set's key, the player's own three
     text_centred_changed = Signal(str, bool)  # section name, its text in the middle of its box
@@ -5262,6 +5272,14 @@ class MovePanel(QWidget):
             choice.blockSignals(False)
         self._show_rev_own()
 
+    def set_dial_extras(self, on):
+        """Tick Pedals and fuel on Speed and pedals' card, saying nothing back."""
+        box = getattr(self, 'dial_extras', None)
+        if box is not None:
+            box.blockSignals(True)
+            box.setChecked(on)
+            box.blockSignals(False)
+
     def set_pit_layout(self, key):
         """Show the Pit stop's Turbo layout on its card, saying nothing back."""
         box = getattr(self, 'pit_layout', None)
@@ -5309,6 +5327,10 @@ class MovePanel(QWidget):
         self.speedometer.currentIndexChanged.connect(
             lambda index: self.speedometer_changed.emit(self.speedometer.itemData(index))
         )
+        self.dial_extras = readable_tick(QCheckBox())
+        self.dial_extras.setToolTip(DIAL_EXTRAS_TIP)
+        self.dial_extras.setChecked(True)
+        self.dial_extras.toggled.connect(self.dial_extras_changed)
         self.rev_palette = QComboBox()
         self.rev_palette.setSizeAdjustPolicy(QComboBox.AdjustToContents)
         self.rev_palette.setToolTip(DIAL_COLOURS_TIP)
@@ -5342,7 +5364,11 @@ class MovePanel(QWidget):
         column.addWidget(self.rev_palette, 0, Qt.AlignLeft)
         column.addWidget(self.rev_own_rows)
         self._show_rev_own()
-        return [('Turbo dial', DIAL_TIP, self.speedometer), ('Dial colours', DIAL_COLOURS_TIP, both)]
+        return [
+            ('Turbo dial', DIAL_TIP, self.speedometer),
+            ('Pedals and fuel', DIAL_EXTRAS_TIP, self.dial_extras),
+            ('Dial colours', DIAL_COLOURS_TIP, both),
+        ]
 
     def _detail(self, section):
         """The options of `section`, shown beside the list while it is picked: its HUD style, group and
