@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-18: Fixed (`fix/penalty-blue-frame`, asked for by the user; both found while checking the documents): the Penalties
+  box no longer gets a blue frame while a blue flag is out (`flagstack.blue_shown` gave the flag to every section; now only
+  to the two flags, the yellow one's frame still an option), and the Fastest lap section's hint no longer ends with a
+  developers' note. Checked: tests for both. Not yet: in TSU.
 - 2026-12-18: The documents checked against the app as it is, and new pictures (`docs/match-the-app`, asked for by the user).
   Corrected in the guides: when the radar's side lights up red or yellow in Turbo and Cockpit (it was not explained), its
   arrow only for cars behind, what **Tint** does in the styles with a panel, no Section options page any more, Broadcast
