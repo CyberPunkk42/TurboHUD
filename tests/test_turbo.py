@@ -141,13 +141,50 @@ def section_laid(name):
 
 
 class TurboCardTests(unittest.TestCase):
-    def test_a_wide_dash_shows_the_running_lap_too(self):
-        made, rows = section_laid('speed'), contents('speed')
-        usual = turbo.card_size(made, 1.0, wide)
-        small = turbo.card_for_box(made, rows, *usual, 16, wide)
-        self.assertNotIn('LAP', [text.text for text in small.texts])
-        large = turbo.card_for_box(made, rows, usual[0] * 2, usual[1], 16, wide)
-        self.assertIn('LAP', [text.text for text in large.texts])
+    def test_every_dash_has_the_lap_the_pedals_and_the_fuel_at_any_width(self):
+        # Reported by the user on 2026-12-18: the lap showed only in a widened box, the pedals were not the concept's.
+        rows = contents('speed')
+        for key, (_name, layout, _tip) in speedometers.SPEEDOMETERS.items():
+            if layout not in hud.TURBO_DASHES:
+                continue
+            for gear, share in itertools.product((True, False), (1, 2)):
+                with self.subTest(dash=key, gear=gear, share=share):
+                    made = styles.laid_out(hud.speed_section(section('speed'), gear=gear), layout)
+                    given = [row for row in rows if gear or row.text != 'GEAR']
+                    usual = turbo.card_size(made, 1.0, wide)
+                    card = turbo.card_for_box(made, given, usual[0] * share, usual[1], 16, wide)
+                    shown = [text.text for text in card.texts]
+                    lap = next(row.right for row in rows if row.text == 'LAP')
+                    for words in ('LAP', lap, 'THROTTLE', 'BRAKE', 'FUEL', 'FINISH'):
+                        self.assertIn(words, shown)
+                    pedals = [shape.value for shape in card.shapes if isinstance(shape, turbo.Pedal)]
+                    self.assertEqual(pedals, ['throttle', 'brake'])
+                    for text in card.texts:
+                        self.assertTrue(0 <= text.x <= card.width and 0 < text.baseline < card.height, text)
+
+    def test_the_dash_takes_another_dial_in_the_gear_rings_place(self):
+        # Asked for by the user on 2026-12-18: the dials to swap inside the dash.
+        kinds = {
+            'dash': turbo.Dial,
+            'dash-needle': turbo.Needle,
+            'dash-rings': turbo.Arc,
+            'dash-rising': turbo.Rising,
+        }
+        sizes = set()
+        for key, kind in kinds.items():
+            card = turbo.card(speedometers.SPEEDOMETERS[key][1], contents('speed'), 1.0, wide)
+            self.assertTrue(any(isinstance(shape, kind) for shape in card.shapes), key)
+            self.assertEqual(any(isinstance(shape, turbo.Dial) for shape in card.shapes), key == 'dash')
+            self.assertEqual([text.text for text in card.texts].count('154'), 1, key)  # the speed once
+            sizes.add((card.width, card.height))
+        self.assertEqual(len(sizes), 1)  # swapped without a change of the box
+
+    def test_the_dash_without_fuel_has_no_empty_foot_line(self):
+        rows = [row for row in contents('speed') if row.text not in ('FUEL', 'FINISH')]
+        full, less = (turbo.card(hud.TURBO_DASH, r, 1.0, wide) for r in (contents('speed'), rows))
+        self.assertEqual(full.height, less.height)
+        lines = [[s for s in card.shapes if isinstance(s, turbo.Box)] for card in (full, less)]
+        self.assertEqual(len(lines[0]), len(lines[1]) + 1)
 
     def test_the_dash_and_the_pit_stop_fit_any_box(self):
         for name in ('speed', 'pitstop'):
@@ -216,7 +253,7 @@ class TurboCardTests(unittest.TestCase):
         sample = styles.TURBO_DASH_SAMPLE
         plain = tuple(row for row in sample if row.text != 'FUEL')  # the option off
         for key, (_name, layout, _tip) in speedometers.SPEEDOMETERS.items():
-            if key == 'dash':
+            if layout in hud.TURBO_DASHES:
                 continue
             with self.subTest(speedometer=key):
                 full = turbo.card(layout, rows, 1.0, wide, sample)
@@ -398,7 +435,9 @@ class DrawnTurboTests(unittest.TestCase):
         dash = window.laid
         window.dial_extras = False
         self.assertEqual(window.laid, dash)  # the dash always has them
-        window.speedometer = 'segments'
+        window.speedometer = 'dash-rings'
+        self.assertEqual(turbo.card_size(window.laid, 1.0), turbo.card_size(dash, 1.0))
+        window.speedometer = 'needle'
         less = turbo.card_size(window.laid, 1.0)
         window.dial_extras = True
         self.assertGreater(turbo.card_size(window.laid, 1.0)[1], less[1])

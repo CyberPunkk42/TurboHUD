@@ -1673,7 +1673,7 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.rev_colours_changed.connect(lambda palette, own: colours.append((palette, own)))
         own = ('#ffffff', '#ff7a00', '#ff1f2d')
         panel.set_speedometer('needle', 'ice', own)
-        self.assertEqual(panel.speedometer.currentText(), 'Needle')
+        self.assertEqual(panel.speedometer.currentText(), 'Needle alone')
         self.assertEqual(panel.rev_palette.currentText(), 'Ice')
         self.assertTrue(panel.rev_own_rows.isHidden())
         self.assertEqual((dials, colours), ([], []))  # set by the app: nothing said back

@@ -884,7 +884,7 @@ class AnalogueClockSettingTests(unittest.TestCase):
             self.assertEqual((kept.speedometer, kept.rev_palette, kept.rev_own), ('rising', 'own', mine))
             self.assertFalse(kept.dial_extras)
             path.write_text(
-                json.dumps({'speedometer': 'x', 'rev_palette': 3, 'rev_own': ['#ffffff', 'red', 1]})
+                json.dumps({'speedometer': 'segments', 'rev_palette': 3, 'rev_own': ['#ffffff', 'red', 1]})
             )
             kept = s.load_settings(path)
             self.assertEqual((kept.speedometer, kept.rev_palette), ('dash', 'turbo'))

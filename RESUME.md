@@ -122,13 +122,16 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **The Turbo dash as its concept** (`feature/turbo-dash-dials`): a race: the lap always beside the speed, the throttle and
+  the brake as rising bars with their percentage; **Turbo dial** swaps the dial in it. On the Mac every Turbo section is
+  now in its own wide letters: look at each once more, its box may need a drag. A dash sized before: drag a corner.
 - **The Pit stop's other layouts** (`feature/pit-stop-layouts`): a whole stop with **Turbo layout** on **Strip**, and one in
   the Cockpit style, in an event with compounds and one without.
 - **The Lap line** (`feature/lap-line`): turn it on on the Sections page, a race: each dot moves evenly and passes Start as
   the car crosses the line, the places right, a lapped car blue; its box dragged wider; a replay, spectating, hotlapping.
 - **The Pedal graph** (`feature/pedal-graph`): turn it on on the Sections page, a race: both pedals move as you press them,
   the 10 seconds scroll without a hitch; a replay paused (it stands still) and the camera on another driver (it starts again).
-- **Pedals and fuel on the Turbo dials** (`feature/turbo-dials-pedals`): each **Turbo dial** but the dash in a race: the
+- **Pedals and fuel on the Turbo dials** (`feature/turbo-dials-pedals`): each **Turbo dial** that is **alone** in a race: the
   pedals move, the fuel reads under it, the Needle has the gear; **Pedals and fuel** off: the plain dial. A dial in a box
   sized before is drawn smaller to fit the fuel: drag a corner.
 - **The Turbo speedometers** (`feature/turbo-speedometers`): move mode, Speed and pedals' card: each **Turbo dial** on the
