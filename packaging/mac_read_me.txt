@@ -40,7 +40,9 @@ what TurboHUD is waiting for.
 USE
 - Ctrl+Shift+L, or the menu bar icon: move mode. Drag and resize the sections, and tick off the
   ones you do not want. Press it again to go back to the game.
-- Ctrl+Shift+1, 2, 3: load a saved layout (presets).
+- Ctrl+Shift+1 to 5: load a saved layout (presets).
+- Ctrl+Shift+S: the standings' narrow view.
+- Ctrl+Shift+D: the auto director: while you spectate or watch a replay, the camera follows the battles.
 - Ctrl+Shift+Q, or the menu bar icon: quit.
 
 

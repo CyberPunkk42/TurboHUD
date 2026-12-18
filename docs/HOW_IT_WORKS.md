@@ -7,7 +7,7 @@ does (and does not do) to the game, to your RAM and to your system; then, for de
 is built with Python and Qt, how it is built and shipped, the rules for the overlay and where
 everything is in the code.
 
-State: 2026-11-15. Live race data works on Linux (the native TSU build), on macOS (TSU in
+Live race data works on Linux (the native TSU build), on macOS (TSU in
 CrossOver; see "On macOS" below) and on Windows (see "On Windows" below). The rest of this
 document describes Linux where they differ.
 
@@ -34,20 +34,20 @@ off. On Linux and Windows each section keeps its own window for now.
 | Vehicle status | health, tires, fuel and fuel to finish in one box, a level bar under each of the first three (`Row.level`, `hud.row_bars`); only the rows the event has (`race.car_status_rows`), its tint ending below the last (`hud.tint_height`) and its box refitted to them (`app.fit_car_status`, `hud.car_status_section`: the samples of the kinds shown, the width kept); likewise the Standings' box is as tall as the rows shown (`app.fit_standings_rows`, `hud.first_rows`: the first that many sample rows, the width as it is; a corner drag in move mode sizes the text by them); off at first (`hud.OFF_AT_FIRST`), at Fuel's place |
 | Pit stop | off at first; from the pit lane's entry until the pit times go (`race.pit_stop_rows`): the time in the pits, the seconds until fuel (and enough of it to finish), tires and repairs are done, from TSU's own rates (`LapReader._pit_rates`: `FuelSettings.fuelPerEvenPitTick` and `fuelPerOddPitTick`, `CarStateUpdater.m_pitHitPointRegenerationPerTick`), and the compounds (`TireWearSettings.compound1Name` on) with the laps a new set lasts. TSU picks the compound by steering in the box; TurboHUD only shows `tireCompoundAndChangeTicks`. At its left the car from above (`Section.car`), by its body (`VehicleModel.m_vehicleModelType`, `LapReader._body`): never shipped, drawn once from the player's own game files (`tsu/gamecars.py`) |
 | Slipstream | how strong the slipstream is (of the event's most), with a bar; the downforce it costs; the event's drafting at the start ("Up to -10% drag, -80% downforce, 30 m, 20°": the most it takes off the air resistance and the downforce, how far behind a car it reaches and how far off its line), then the last lap's time in a slipstream; who drafts you |
-| Speed and pedals | km/h or mph, yellow while coasting; brake and throttle bars beside it (brake left, throttle right; in the Cockpit dial, arcs inside the gear's ring, `painter.draw_pedal_arcs`); as options the gear and rev lights, and a steering bar below |
+| Speed and pedals | km/h or mph, yellow while coasting; brake and throttle bars beside it (brake left, throttle right; in the Cockpit dial, arcs inside the gear's ring, `painter.draw_pedal_arcs`); as options the gear and rev lights, and a steering bar below; in Turbo a dash or a dial alone (HUD styles, below) |
 | Pedal graph | off at first; the throttle and the brake over the last 10 s of the race's clock (`core/pedalgraph.py`), so a paused replay stands still; a drawing (`hud/graphs.py`) in every style |
 | Nearby cars | the leader, then the car ahead of and the car behind you on the track (3 of each with its short list off): position, flag, name, PIT with its timers, clan tag (or class and place in it), tire, and the live gap to you (or +1 L for laps), DNF, DSQ or AFK in the gap's place |
 | Session points | in a session of several events, where the drivers stand in its points if the event running ended now (`core/session.py`: TSU's totals plus each place's points by the event's own table, the fastest lap's to a scorer; ties by TSU's rank): the leader, the drivers just above and below you and you, with points, this event's in green and the gap to you (`race.session_rows`). Read from `TS.SessionStats` on full reads while shown (`LapReader._session_standings`: the controller from the race controller's `m_gameGUI.m_controller`, else hosting `Services.m_activeServer.m_listener`); off at first, at Nearby cars' place (`hud.OFF_AT_FIRST_AT`) |
 | Standings | (the Points column: in a session of several events, a finished driver's session total and this event's points, `core.session.finish_points`, placed after the name by `hud.points_right`; room only where the event is such a session, `StandingsRoom` and `race._with_points`) every driver in race order (by class, under class lines, in a multi-class race) with place and name, and as chosen: flag, clan tag or class, overall place, lap, gap to the leader (of the class), tire (with the option Tire wear on the compound rings, its ring lit as far round as the car's tires left: `PlayerState.tires_left`, VehicleState.tireWear against the compound's limit, read once a second with the slow state, drawn by `painter.draw_tyre`), fuel (the Fuel column, off at first: `PlayerState.fuel_left`, VehicleState.fuelConsumption against the event's tank, read with the slow state; an upright bar at the tire column's end, the column wider by `hud.fuel_room`, drawn by `painter.draw_fuel`; no room in an event without fuel, `race.StandingsRoom`), best lap (the race's fastest in purple) and last lap, or CUT, JUMP, DNF (TSU's Retired flag on the car, `VehicleState.disabled`), DSQ (its Disqualified flag) or AFK (under 10 km/h for over a minute). A pit stop: PIT and the pit-lane time in the Gap, the time standing in the Last lap (`race._pit_columns`). A narrow view with its own columns, switched by Ctrl+Shift+S. Each column keeps room for its widest text; the clan tag and overall place only where the drivers need them (`race.StandingsRoom`, only wider within an event), so nothing jumps. Overtake arrows (an option, on by default): a driver whose place in the held order (`race.Standings`) changed has `Row.arrow`, from `core.arrows.PositionArrows` (no arrows when a driver comes or goes); the painter turns the number over to the arrow and back in the number's own box (`painter.turned_position`, `draw_arrow`; the Cockpit badge in `draw_position`), and the window draws itself every 16 ms only while one turns (`SectionWindow._turn`), the app's frames being 50 ms |
 | Blue flag | a blue card that fades in when a car about to lap you is within 2 s, with that car's place and driver |
 | Yellow flag | a car off the track, slow, stopped, spun, the wrong way or put back in your sector or the next, by sector and driver; CAR STOPPED AHEAD or WRONG WAY AHEAD for one up to 5 s ahead on the road |
-| Penalties | SHORTCUT with the seconds TSU slows you for a shortcut, and the share left as the row's level (`race.shortcut_rows`: the seconds against `RaceState.shortcut_seconds`), drawn as a bar along the orange box's bottom (`SectionWindow._paint_drain`); JUMP START for a false start. In Broadcast and Cockpit a graphic of its own (`hud.PENALTY_LAYOUTS`, sized by `hud.penalty_box`, drawn by `painter.draw_penalty`): Broadcast's slab with a PENALTY block and a draining bar, Cockpit's card with a countdown ring |
+| Penalties | SHORTCUT with the seconds TSU slows you for a shortcut, and the share left as the row's level (`race.shortcut_rows`: the seconds against `RaceState.shortcut_seconds`), drawn as a bar along the orange box's bottom (`SectionWindow._paint_drain`); JUMP START for a false start. In every style but Classic and Minimal a graphic of its own (`hud.PENALTY_LAYOUTS`, sized by `hud.penalty_box`, drawn by `painter.draw_penalty`): Broadcast's slab with a PENALTY block and a draining bar, Cockpit's card with a countdown ring |
 | Race leader | a grey banner (`LEADER_GREY`) for 6 s, fading in and out over 0.67 s (`LEADER_FADE`): "New Race Leader - name" once a new driver has led for 5 s (not the player's own car while driving: `leader_banner`), "Final Lap - name" with the leader's as the final lap begins (`race.final_lap_began`: the leader on the last lap, or the time up, as every car then finishes the lap it is on; an option), "Race Winner - name" on a black banner with a waving checkered flag (the user's picture, `assets/resources/banner_winner.png`) as the winner finishes; from the standings' order, with no read of its own |
 | Battle | only while watching (a replay, or spectating): "Battle for P<n>" and "name vs name" on the same banner, when a car within 1 s of the one ahead has gained 0.1 s over 3 s or sits within 0.4 s, for 2 s, or "Group around name" and the drivers behind for 3 cars or more each within 1 s of the one ahead; not in the opening lap; one at a time, the highest place, 6 s (in Broadcast and Broadcast Pro a pair live while it fights, with its gap, then the overtake until the passer is 0.5 s ahead), the same two not again for a minute; from the standings' order and live gaps, with no read of its own |
 | Watched driver | only while watching: "Watching" and "P<n>  name" on the same banner each time the camera turns to another driver and stays on them for 1 s, or at once with no fade in with **Show the watched driver at once**; with **Keep the watched driver shown** (on by default, `WatchedDriver.stays`) up for as long as the camera follows the driver, fading out once it turns away (in a replay the replay camera's driver, `_followed`; spectating the one the spectator camera follows, `spectated_driver`: the cockpit view's camera, `m_targetChooser.m_target`); 6 s, at once in place of one showing, the same driver not again until the camera turned away; no place in an arena event |
 | Compass (built, not offered yet: `hud.COMPASS_AVAILABLE`) | your car's heading (`compass_view`: its `forward`, else its velocity) in whole degrees clockwise from north: by default from the track's sun (`sun_north`: TSU's `LocationProperties.sunDirection`, read once an event with the track's name, is where the sun sets, so north is it + 90°), with a small sun by the readout; with **Compass north from the sun** off, up on the track map (+z; the map never turns a track): a dial that turns under a fixed red needle and line, and "047° NE"; the needle and N sky blue with the colour-blind option |
 | Lap line | off at first; each car's place on the lap (`race.lap_line`: `track_progress` in checkpoints, made a share of the lap by the distance between them, `core/lapline.py`); a drawing (`hud/graphs.py`) in every style |
-| Radar | your car and the cars around you, when one is within 0.5 s behind, beside or ahead: red beside, yellow closing in, grey not counting, a class colour for another class, arrows for cars past its edge; the slipstream behind cars ahead and the car you draft outlined; cars at their real size, zoomed in on the closest car, to 3.5 car lengths at the closest (cars further behind arrows at its edge), out quickly and in gently; every car's position read in one request at the end of a read, so all are of the same moment; by default only in cockpit cameras |
+| Radar | your car and the cars around you, when one is within 0.5 s behind, beside or ahead: red beside, yellow closing in, grey not counting, a class colour for another class, arrows for cars behind past its edge; in Cockpit and Turbo the side of the nearest car beside you lit, red alongside and yellow just ahead or behind (`race.RadarBands`); the slipstream behind cars ahead and the car you draft outlined; cars at their real size, zoomed in on the closest car, to 3.5 car lengths at the closest (cars further behind arrows at its edge), out quickly and in gently; every car's position read in one request at the end of a read, so all are of the same moment; by default only in cockpit cameras |
 | Track map | the track from above, with you, the race leader (gold), the next car ahead (red), the next car behind (green), backmarkers between you and the car ahead (small, bluish), and as an option the other cars (faint grey) |
 | Clock | your computer's clock, once TSU runs |
 | Time since start | how long TurboHUD has run; only on a system TurboHUD cannot read TSU on, instead of the race sections |
@@ -304,7 +304,7 @@ windows: move mode's place labels are one window each, titled with their section
 when they shared one title a label opening again was taken for another (2026-12-05).
 
 Shortcuts: Wayland lets no program catch keys meant for another window, so while TurboHUD
-runs it adds Ctrl+Shift+L, Q, S and 1 to 5 to Hyprland's live keys (`hyprctl eval` with
+runs it adds Ctrl+Shift+L, Q, S, D and 1 to 5 to Hyprland's live keys (`hyprctl eval` with
 `hl.bind`, on older Hyprland `hyprctl keyword bindd`), each running the command below. It
 first looks at `hyprctl binds` and leaves every key something else has (Ctrl+Shift+F12 for
 move mode where Ctrl+Shift+L is taken). Its binds are labelled "TurboHUD shortcut", and it
@@ -349,8 +349,9 @@ its sections. A preset with another style keeps the layout left first; Undo and 
 else its style's, else the global one), measures in that font so the box fits, and draws inside
 `painter.styled(style)`, which the bar, tire, delta bar functions read. Drawings with a look of
 their own: the delta bar (three layouts), the banners (`_paint_styled_banner`) and the track map's
-square and road; the radar, the compass and the blue flag are the same in every style. A panel
-style's box is its own: such a section takes no Tint and no group tint. The tint strength (Settings >
+square and road; the compass is the same in every style, the blue flag in all but Turbo, and the radar in all but Cockpit and
+Turbo. A panel style's box is its own: such a section takes no Tint and no group tint (but the track map, the
+Pedal graph, the Lap line and the radar's face, `hud.has_tint`, keep theirs in every style). The tint strength (Settings >
 Look > Tint strength, `Settings.tint_strength`, since 2026-12-06) scales every tint's alpha (`styles.tinted`):
 Classic's `BACKDROP` and the group tints where they are painted, the styles' panels in `styles.style_of`
 (so every use of `Style.panel` follows); 50 is as made, 0 clear, 100 solid. Each style's colours (2026-12-10,
@@ -752,7 +753,6 @@ turbohud/
     fonts.py            the player's own fonts: the customization/fonts folder and its files,
                         after the shipped ones (assets/fonts)
     styles.py           the HUD styles (Classic, Broadcast, Cockpit, Minimal, Broadcast Pro, Turbo): each a font, panel,
-
                         text edge and bar look, and the geometry of their bars
     turbo.py            where everything goes on a card of the Turbo style
     pitstops.py         the Pit stop's strip (Turbo) and its Cockpit card
@@ -769,8 +769,15 @@ turbohud/
     flags.py            TSU's flags as country codes
     flagstack.py        the yellow flag alone where both are in one spot (a blue frame: option)
     leader.py           the race leader banner: when a new leader, the final lap or the winner shows, and its fade
+    fastest.py          the fastest lap banner: when a lap beats the race's fastest, and its fade
+    arrows.py           the overtake arrows: which drivers' places changed, and the turn's timing
+    codes.py            three-letter driver codes, the player's own from TurboMetrics' list first
+    session.py          a session's points standings if the event running ended now
     battle.py           the battle warning while watching (Race Director mode): which two cars, when
     watched.py          the watched driver's banner while watching (Race Director mode): who, and when
+    director.py         the auto director (Race Director mode): which car TSU's camera is turned to, and the keys
+    front.py            whether the HUD shows: hidden while another program than TSU is in front
+    game_watch.py       whether TSU has quit, for Quit TurboHUD when TSU quits
     class_registry.py   the car classes a clan tag can name, and their colours
     stalls.py           short freezes of the whole HUD and slow garbage collections, for the log
     memory.py           TurboHUD's own memory for the log: the total, its parts (Python, the C heap,
@@ -814,10 +821,12 @@ turbohud/
                         gives a top-level window whose layout has a height for its width that
                         height whenever TurboHUD resizes it
     settings_window.py  tabs Look, Colours, Sections and Race (text colours, sizes, options,
-                        warning times, reads a second), taken in as pages of the panel
-                        (MovePanel.adopt_settings; embed hides what the panel has itself)
+                        warning times, reads a second), taken in as pages of the panel, each
+                        section's options on its card there (MovePanel.adopt_settings; embed
+                        hides what the panel has itself)
     layouts_window.py   presets (named, the one in use), Load by itself, layout files and the
                         design screen: the panel's Layouts page (embed)
+    dialogs.py          file and message windows that open above TurboHUD's own
     class_sheet.py      the list of car classes, opened from the settings
     install_window.py   the install window: menu entry, Start TSU with TurboHUD, start at login, the Steam
                         launch option

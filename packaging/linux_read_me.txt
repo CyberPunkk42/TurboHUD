@@ -18,8 +18,8 @@ INSTALL
    managers start no program with a double-click):
        ~/TurboHUD/TurboHUD
 3. The install window opens. Install copies TurboHUD to ~/.local/share/TurboHUD, adds it to
-   your app menu, can start it when you log in, and starts the installed copy. It also shows
-   the line for Steam below, with a Copy button. You can then delete the unpacked folder.
+   your app menu and can start it when you log in; then start TurboHUD from your app menu. It
+   also shows the line for Steam below, with a Copy button. You can then delete the unpacked folder.
    Run from here (or closing the window) skips installing; TurboHUD then runs from the
    unpacked folder, and asks again next time unless you ticked Don't ask again.
    Started again once installed, the download simply starts the installed TurboHUD.
@@ -58,7 +58,8 @@ USE
 On Hyprland (Omarchy and others), while TurboHUD runs:
     Ctrl+Shift+L       move mode on or off: drag and resize the sections, tick off the
                        ones you do not want (Ctrl+Shift+F12 if your setup has Ctrl+Shift+L)
-    Ctrl+Shift+1, 2, 3 load a saved layout
+    Ctrl+Shift+1 to 5  load a saved layout
+    Ctrl+Shift+S       the standings' narrow view
     Ctrl+Shift+Q       quit
 TurboHUD adds these keys to Hyprland only where nothing else uses them, takes them away when
 it quits, and changes none of your Hyprland files.

@@ -471,9 +471,9 @@ edge to make it longer: the cars spread out and keep their size. **Tint** is the
 
 **Radar**
 The cars around you, seen from above, so you know where they are without looking round:
-your car in the middle, heading up; what is above the middle line is ahead of you, below it
+your car in the middle (white, in Turbo yellow), heading up; what is above the middle line is ahead of you, below it
 behind. The cars are drawn at their real size, so cars that touch on the radar touch in the
-game. It shows up to six car lengths ahead and behind, and zooms in on the car closest to you
+game. It shows up to five or six car lengths ahead and behind, and zooms in on the car closest to you
 (down to about three and a half car lengths), so the room between you and it is easy to see. It
 stays there as long as that car is the closest, whatever comes and goes further away: a car
 further behind shows as an arrow at the bottom edge. It zooms out quickly and in slowly, never
@@ -488,14 +488,27 @@ What you see on it:
 
 | On the radar | Means |
 |---|---|
-| Light grey car in the middle | You |
+| White car in the middle (yellow in Turbo) | You |
 | **Red** car | Right beside you, or less than 0.1 s behind: no room there |
 | **Yellow** car | Closing in, within the time set (0.5 s by default) |
 | **Grey** car | Near but no danger: far to the side (another part of the track) or further off |
 | Car filled in a **class colour** (blue, green, purple or pink) | In a race with classes, a car of another class than yours; red or yellow round it when it is close, as above |
 | **Cyan cone** behind a car ahead | Its slipstream, as far and as wide as the event has it; brighter while you are in it |
 | **Cyan outline** round a car ahead | The car whose slipstream you are in now |
-| **Arrow** at the top or bottom edge | A car that already counts but is further away than the radar shows, ahead or behind: coloured as a car would be, fainter the further off it is |
+| **Arrow** at the bottom edge | A car behind you that is further away than the radar shows: coloured as a car would be, fainter the further off it is. A car ahead beyond the radar is not shown |
+| **Lit sector** (Turbo) or **band** (Cockpit) to your left or right | The nearest car on that side: **red** while it is alongside, **yellow** while it is just ahead or behind (below) |
+
+**When a side lights up (Turbo and Cockpit).** Turbo lights the sector of its round face on the side the car is on;
+Cockpit draws a band across to the middle line. Both follow the same rules, on each side for the nearest car there:
+- **Red**: the car is alongside, some part of it level with some part of yours. Turning in now means contact.
+- **Yellow**: it is just ahead or just behind, with less than about half a car length between its one end and your
+  other. A moment more and it is alongside.
+- **Nothing**: the car is in line with you (ahead or right behind, less than about a car's width to the side), further
+  ahead or behind than that, or more than 8 m to the side. It still shows as a car on the radar.
+
+Once lit, a side stays lit until the car is about a car length clear of yours, and 0.4 seconds more, so it does not
+blink. The car it is lit for is drawn white, as the colour is on the side now (a car of another class keeps its class
+colour).
 
 The cones can be turned off with **Slipstream cones on the radar**, and Cockpit's face, lines and bands with
 **Cockpit radar: bands and lines**. By default the radar
@@ -555,10 +568,9 @@ before TurboHUD was looking (started or switched on mid-race): only a lap that b
 shows. In a race or a hotlapping session, also while watching or spectating; not in the arena
 modes. In the **Broadcast** style it is the TV pill: **FASTEST LAP** in a purple block, then the
 driver and the time in the middle of the rest of the pill (as in every Cockpit banner after its title box), its box
-exactly as large as the pill; in **Broadcast Pro** FASTEST LAP is on a slanted purple block; the
-other styles draw it as their other banners, with a purple accent. Its
-
-first place is in the middle, below the Battle banner. Switch it off on the panel's Sections page if you do not want it.
+exactly as large as the pill; in **Broadcast Pro** FASTEST LAP is on a dark slab outlined in purple; the
+other styles draw it as their other banners, with a purple accent. It starts in the middle, below the
+Battle banner. Switch it off on the panel's Sections page if you do not want it.
 
 **Battle**
 The first part of a Race Director mode: only while you watch, in a replay or spectating, never
@@ -702,9 +714,10 @@ under them, in the theme's accent colour, the preset the layout is in now (see *
     Undo takes each back. On the design screen the numbers are on the screen size being designed for (and stop
     at its frame).
   - **Tint**: a light tint behind this section's text while locked; for the track map, its
-    dark square; for the radar, a dark face behind it in the Cockpit style (off at first: only its dots and
-    lines over the road).
-  - **Tint %**: how strong this section's tint is, and its Broadcast or Cockpit panel. With **Global**
+    dark square; for the radar, a dark face behind it in the Cockpit and Turbo styles (off at first: only its
+    lines, and Cockpit's dots, over the road). A section that has its style's own panel keeps it, whatever its Tint
+    (section 6, the HUD styles).
+  - **Tint %**: how strong this section's tint is, and its style's panel. With **Global**
     ticked (the default) it follows the **Tint strength** slider on the **Look** page; untick it and
     drag its own slider, or type a number in the box beside it (0 clear, 50 as made, 100 solid): each
     follows the other. Kept with its place, in every preset. Sections in a group under one tint share
@@ -961,8 +974,8 @@ that font as their own, so the layout looks as it was made, and your global font
 
 ## 6. The settings
 
-The settings are pages of the move-mode panel (section 4): **Look**, **Colours**, **Section
-options** and **Race**, each with its options under headings. **Settings…** in the icon's menu (or
+The settings are pages of the move-mode panel (section 4): **Look**, **Colours** and **Race**, each with its
+options under headings; each section's own options are on its card on the **Sections** page. **Settings…** in the icon's menu (or
 `TurboHUD --settings`) starts move mode with the panel on its **Look** page. "Settings > Race" in this
 guide means the panel's Race page. **Options** in the icon's menu (section 2) has a few of these too, those for the whole HUD:
 the mph, the tints, the grid and the Auto director.
@@ -1108,7 +1121,8 @@ the mph, the tints, the grid and the Auto director.
     BLUE), then the driver large and what happened under it. The **Delta bar** has the delta large at its left and
     slanted cells at its right, lit to the right in green while you gain and to the left in red while you lose. The
     **Radar** is a round face with a red ring, your car in yellow, and a sector lit toward a car beside you: yellow
-    while it is close ahead or behind, red while it is alongside; the dark face is its **Tint**. The **Track map** is a
+    while it is close ahead or behind, red while it is alongside (section 3, **Radar**, has the exact rules); the dark face
+    is its **Tint**, off at first. The **Track map** is a
     white road, with its **Tint** on under the heading TRACK, each car's place in its dot. **Speed and pedals** is a
     dash: the speed large under KM/H or MPH, your running lap beside it, the throttle and the brake as four rising bars
     each with their percentage, and at the foot the fuel left, the laps it lasts and the laps to spare at the finish. With
@@ -1137,9 +1151,11 @@ the mph, the tints, the grid and the Auto director.
   sizes, line spacing, groups and presets. **Mid text** on Vehicle status keeps its rows centred as in
   Classic in the Minimal look, and centres the cards in Cockpit.
 
-  A style draws its box always, in move mode too, so a section's **Tint** does nothing in
-  Broadcast, Cockpit, Broadcast Pro and Turbo, and such a section is never under a group's tint. The compass looks
-  the same in every style, the blue flag too except in Turbo, and the radar except in Cockpit and Turbo. A section's own **Font** wins over its style's.
+  Broadcast, Cockpit, Broadcast Pro and Turbo draw a section's panel always, in move mode too, so there its **Tint**
+  switch does nothing and the section is never under a group's tint; **Tint %** still sets how strong the panel is. The
+  switch works in every style for the **Track map** (its square), the **Pedal graph** and the **Lap line** (their panel), and
+  for the **Radar**'s face in Cockpit and Turbo. The blue flag looks the same in every style except Turbo, and the radar in
+  every style except Cockpit and Turbo. A section's own **Font** wins over its style's.
   A layout file you export keeps each section's style (sections on global get the global one), and
   each preset keeps its sections' styles and the global one.
 
@@ -1390,7 +1406,7 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   again, passing by a car shown in the last minute. A pace or safety car is never shown.
 
   At the finish: from about 30 seconds before the leader crosses the line, a battle on screen stays for as
-  long as its fight lasts (no 45-second limit then), else it goes to the battle of the highest place, and
+  long as its fight lasts (also with no swap of places in 30 seconds), else it goes to the battle of the highest place, and
   with no battle at all to the leader. From about 7 seconds out it goes to the leader, whatever else is
   happening. Once the leader is over the line it stays on them about 1.6 seconds, then goes to a battle,
   wherever it is; with none, to a car that is about 7 seconds or less from its own finish (the nearest),
@@ -1585,7 +1601,7 @@ own windows above the game, without a frame and without taking the keyboard focu
 shortcuts while it runs (section 7); your Hyprland files are not changed. On X11 Qt keeps it on top.
 On other Wayland desktops (KDE, GNOME ...) TurboHUD runs through XWayland, where those desktops keep
 a window on top (not yet tried there; `TURBOHUD_PLATFORM=wayland` keeps Wayland). Where the desktop
-has no tray, TurboHUD starts in move mode, so **Close** quits it.
+has no tray, TurboHUD starts in move mode, so **Quit TurboHUD** on its panel quits it.
 
 To have a key of your own for a command (section 7), bind it in your desktop's key settings
 yourself, on a combination that is still free (on Hyprland `hyprctl binds` lists the taken ones).

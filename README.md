@@ -5,17 +5,21 @@ click through, and shows what matters while you race. It works with TSU's Fullsc
 
 ![TurboHUD's Race layout on a 5120x1440 screen](docs/screenshots/presets/preset-4-race.png)
 
-**What it shows:** lap times and the delta to your best lap, fuel, tires, car health, the
-slipstream, speed with pedal bars, the cars near you with their gaps, the standings, the points of a cup as they stand live, yellow and blue
-flags, a radar, a track map, and banners for a new race leader, the final lap, the winner, a new fastest lap and, while watching, a
-battle, in six looks to mix as you like (Classic, Broadcast, Cockpit, Minimal, Broadcast Pro and Turbo), each in ready-made motorsport or neon palettes or colours of your own.
- It works offline, in hotlaps and Custom races, online (as a guest, a host or a spectator)
+**What it shows:** lap times and the delta to your best lap, fuel, tires, car health, your pit stop with
+the seconds left and your car from above, the slipstream, speed with pedal bars, a graph of your
+pedals, the cars near you with their gaps, the standings, the points of a cup as they stand live, yellow
+and blue flags, a radar, a track map, every car on a line from start to finish, and banners for a new race
+leader, the final lap, the winner, a new fastest lap and, while watching, a battle and the driver shown.
+All of it comes in six looks to mix as you like: Classic, Broadcast, Cockpit, Minimal, Broadcast Pro and
+Turbo, the last five in ready-made motorsport or neon palettes or colours of your own.
+
+It works offline, in hotlaps and Custom races, online (as a guest, a host or a spectator)
 and in TSU's replays, on **Windows**, **macOS** (TSU in CrossOver, Apple silicon) and **Linux** (TSU's
 native version). It only reads the game: it never changes it, sends nothing to other players or
-servers, and gives no control over the car (its key presses, each an option: on Windows and the Mac, Space, once a
-race or replay, to hide TSU's own HUD; and on Windows and the Mac, while spectating or in a replay, with the Auto director on, TSU's keys for the next
-and previous car, to turn the camera to the battles; in a replay, a left click to close TSU's replay
-control bar, which takes those keys).
+servers, and gives no control over the car. The few keys it presses in TSU are options, on Windows and the
+Mac only: Space, once a race or replay, to hide TSU's own HUD; and, with the Auto director on while you
+spectate or watch a replay, the keys for the next and previous car. In a replay it may also click once to
+close TSU's replay control bar, which takes those keys.
 
 ## Download
 
@@ -45,9 +49,10 @@ installed, as Python and Qt are inside.
   double-click).
 
 The first start opens the **install window**: **Install** puts TurboHUD where programs go, adds it
-to the Start menu or app menu, can start TSU with it (one click for both, and TurboHUD quits with the
-game) or start it when you log in, and starts it. **Run from here** skips
-that. A newer download updates it the same way (asking first to quit a running TurboHUD), and **Uninstall TurboHUD…** in its menu removes it.
+to the Start menu or app menu, and can start TSU with it (one click for both, and TurboHUD quits with the
+game) or start it when you log in. Nothing starts by itself after that: start TurboHUD from its menu
+entry (on the Mac, from Applications). **Run from here** skips
+installing. A newer download updates it the same way (asking first to quit a running TurboHUD), and **Uninstall TurboHUD…** in its menu removes it.
 TurboHUD is not signed with a paid certificate yet, which is why Windows and macOS ask once.
 
 **Live race data:** on Windows and macOS there is nothing to set up. On Linux, TSU has to be started
@@ -64,7 +69,7 @@ once TSU runs, and the race sections when a race starts.
 | **Ctrl+Shift+L** | Move mode: drag, size and arrange the sections, show or hide them |
 | **Ctrl+Shift+1** to **5** | Load one of five layouts |
 | **Ctrl+Shift+S** | The standings' narrow view |
-| **Ctrl+Shift+D** | The auto director: while spectating, the camera follows the battles (Windows and the Mac) |
+| **Ctrl+Shift+D** | The auto director: while spectating or in a replay, the camera follows the battles (Windows and the Mac) |
 | **Ctrl+Shift+Q** | Quit |
 
 The keys work on Windows, macOS and Hyprland (for example Omarchy); on other Linux desktops use
@@ -78,7 +83,7 @@ the icon's menu (**Settings…**, **Options**, **Move mode**).
   what to do when AMD Software takes Ctrl+Shift+L.
 - [USER_GUIDE.md](USER_GUIDE.md): every section, menu item, button and option, live race data on
   each system, and where TurboHUD keeps its files.
-- Pictures of every section, window and layout: [docs/screenshots](docs/screenshots).
+- Pictures of the sections, TurboHUD's window and the five starting layouts: [docs/screenshots](docs/screenshots).
 
 Both guides are in every download too (`Quick Start.txt`, `User Guide.txt`).
 

@@ -6,6 +6,18 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-18: The documents checked against the app as it is, and new pictures (`docs/match-the-app`, asked for by the user).
+  Corrected in the guides: when the radar's side lights up red or yellow in Turbo and Cockpit (it was not explained), its
+  arrow only for cars behind, what **Tint** does in the styles with a panel, no Section options page any more, Broadcast
+  Pro's fastest lap, the director's 30 seconds (a 45-second limit was still named), the Battle banner without "Possible
+  Overtake", and that Install starts nothing by itself (README and the Linux read-me said it did). README names the Pit
+  stop, the Pedal graph and the Lap line; the read-mes the five presets' keys and the narrow view. HOW_IT_WORKS: eight
+  files missing from the code map, Ctrl+Shift+D on Hyprland, which sections look the same in every style. RESUME is down
+  from 492 lines to about a page: its history was all in this file; small checks not yet done by hand went to backlog 14.
+  Backlog: finished steps out of items 8, 16, 20 and 21; item 22 new, two small things found in the app. `docs/screenshots`
+  drawn anew by the app itself, off-screen with settings of its own: the presets, the window's pages and the sections in
+  Classic, with the five sections that had no picture; the Pit stop's without the car, which is the game's. Checked: tests;
+  the pictures looked at. The app's code is unchanged.
 - 2026-12-18: Turbo's text edges and the last of the Pit stop's concept (`feature/turbo-edge-and-stop`, backlog 21; asked for
   by the user). The clearer a Turbo panel's tint, the stronger a dark edge round its text (`painter.panel_edge`), none on
   a solid one, as in the concepts. The large Pit stop's pit lane line fills up, the box as far as the stop is done (how far

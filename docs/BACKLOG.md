@@ -122,17 +122,12 @@ section in a replay, switching drivers, pausing, the end; a recording watched af
 session, opened from the list and again. On the Mac: whether CrossOver's files get an access time when TSU
 opens a recording, and teaching the Rust reader several values a search pass (a replay costs a second pass).
 
-## 8. Race Director mode (agreed 2026-11-16, next once the user says go)
-Only while watching (a recording, or spectating live), never while driving; inside TurboHUD, kept light.
-Built: (1) the battle warning (`turbohud/core/battle.py`), to see in a replay and spectating and tune
-(`BATTLE_*`); (2) the watched driver's banner in a replay (`turbohud/core/watched.py`), to see; (3) the
-banner while spectating, from the camera TSU's cockpit view is read from (`spectated_driver`): not yet seen
-live, the log says whether it reads; (4) a Spectating kind of event for the presets (Layouts > Load by
-itself), to see. All seen working by the user in replays and spectating (2026-11-28). (5) The auto director
-(`turbohud/core/director.py`, 2026-12-06): the camera turned to the battles with TSU's keys, while
-spectating or in a replay; tried in AI races and a multi-class replay (builds .96-.105); on the Mac too since
-2026-12-07, seen working there (2026-12-10). What is left: tune the parts (`SHOT_*`, `BATTLE_OVER`, `BATTLE_MOST`, `POSITION_HELD`,
-`HOT_GAP`, `HOT_LEAST`, `FIGHT_GAP`, `RECENT`, `FRONT_HOLD`, `HANDS_OFF`, the finish's `FINISH_*`) from what the user sees; the Tint strength slider logs every step.
+## 8. Race Director mode: tuning
+Only while watching (a recording, or spectating live), never while driving; kept light. All parts are built and seen
+working by the user: the Battle and Watched driver banners, the Spectating presets, the auto director (Windows and the
+Mac). Left: tune them from what the user sees (`BATTLE_*` in `turbohud/core/battle.py`; in `turbohud/core/director.py`
+`SHOT_*`, `BATTLE_OVER`, `NO_SWAP`, `POSITION_HELD`, `HOT_GAP`, `HOT_LEAST`, `RECENT`, `FRONT_HOLD`, `HANDS_OFF` and the
+finish's `FINISH_*`). The battle limits of 2026-12-11 are not yet seen in TSU.
 
 ## 10. TurboHUD's memory grows on Linux (found 2026-11-20)
 189 to 542 MB in 18 min of racing. Found: the drawn-text images (capped at 64 MB, as meant) and the text
@@ -155,6 +150,20 @@ Each one's details are in its changelog entry.
   default there).
 - **Linux**: the window count probe over TSU on Hyprland (item 1c); the log's slow-frame lines only for real
   hitches (150 ms and more).
+- **Small changes to look and window, not confirmed by hand** (from RESUME.md, 2026-12-18; one glance each, the branch
+  name finds its changelog entry): `chore/standings-draw-speed`, `feature/banner-text-centred`,
+  `feature/car-status-parts`, `feature/cockpit-dial-scale`, `feature/cockpit-ideas`, `feature/cockpit-single-gauges`,
+  `feature/draining-bars`, `feature/gear-white-to-red`, `feature/menu-mockup-look`, `feature/menu-themes`,
+  `feature/one-window`, `feature/panel-fold`, `feature/section-tint-strength`, `feature/standings-position-arrows`,
+  `feature/tint-one-percent`, `feature/ungroup-by-letter`, `fix/borders-off`, `fix/broadcast-pro-clock-label`,
+  `fix/broadcast2-details`, `fix/card-scroll`, `fix/class-gap`, `fix/class-gap-fit`, `fix/cockpit-dot-clockwise`,
+  `fix/cockpit-tyre-dot`, `fix/design-label-outside-frame`, `fix/gear-centre`, `fix/group-badge-in-list`,
+  `fix/group-letter-gap`, `fix/header-strip-centre`, `fix/kept-room-on-preset`, `fix/list-bottom-room`,
+  `fix/list-room-more`, `fix/match-group-undo`, `fix/my-laps-before-race`, `fix/nearby-no-own-band`, `fix/panel-size`,
+  `fix/preset-hud-style`, `fix/preview-standings-room`, `fix/sections-show-everything`, `fix/sector-bars-stretch`,
+  `fix/show-switch-selects-section`, `fix/square-selection-frame`, `fix/standings-head-with-codes`,
+  `fix/tint-slider-overlap`, `fix/tyre-letter-centre`, `fix/vehicle-status-items-per-preset`,
+  `fix/winner-preview-wording`.
 - **Not yet seen**: a Single Player event and Custom races on the Mac and Linux; a replay after a race in the
   same session; the delta bar red on a slow loss; the HUD at once when TSU's log says an event runs; yellow
   flags (`YELLOW_*` in `race.py`); a broken track map mending after a clean lap; a purple sector turning green;
@@ -168,10 +177,10 @@ Each one's details are in its changelog entry.
   at about 20 s (else: only the cap; or a search-now shortcut).
 
 ## 16. Session points standings: to see in a real cup
-- Built (`feature/session-points`, 2026-12-11): the Session points section. Still to see in a session of several
-  events, online and hosting: the rows, the green points of the event running, and that the green part goes as
-  the event ends. The tie rule TSU uses is not known (TurboHUD keeps TSU's rank for equal points). Later perhaps a
-  full list (every driver) as an option, and Broadcast and Cockpit looks of their own.
+The Session points section and the Standings' Points column are built. To see in a session of several events, online and
+hosting: the rows, the green points of the event running, and that the green part goes as the event ends. The tie rule
+TSU uses is not known (TurboHUD keeps TSU's rank for equal points). Later perhaps a full list (every driver) as an
+option, and Broadcast and Cockpit looks of their own.
 
 ## 18. Team and arena events (the user, 2026-12-11, in an online Soccer event)
 Sections for team events and arena modes, in this order (after item 16). TSU has (read live in a Soccer event):
@@ -205,23 +214,18 @@ kind first, as for item 16 (Soccer is done).
   writes. Names in chat are other players': shown on screen only, never logged or written to a file.
 
 ## 20. Pit stop: to see in TSU
-- Built (`feature/pit-stop-box`, 2026-12-16) from the game's names, not yet seen in a race with several compounds: does
-  **picked** follow the steering at once; the names' order (the log's `tires: named`); the countdowns against TSU's own
-  gauges. Known from recordings: fuel and tires run together, and another compound picked during a change costs no time.
+Built from the game's names; not yet seen in a race with several compounds: does **picked** follow the steering at once;
+the names' order (the log's `tires: named`); the countdowns against TSU's own gauges.
 
-## 21. The Turbo style, and the car in the Pit stop section (the user, 2026-12-16, from concepts they chose)
-Turbo: a new HUD style for every section (dark cut panels, red rails, yellow to red segments, wide slanted numbers), its
-tint from clear to solid as the other styles'. All the concepts are kept, as choices (the pictures are on the owner's Mac, in
-`samples/turbo-style/`). One branch each, in this order:
-1. **The car's shape**: built (`feature/pit-stop-car`), seen right in four races by the user (2026-12-16). The livery
-   later (the user).
-2. **Turbo** for all the sections there are, with the dash and the large Pit stop: built (`feature/turbo-style`), for the
-   user to compare with the concepts and to see in TSU.
-3. **Speedometers**: built (`feature/turbo-speedometers`, then in the dash: `feature/turbo-dash-dials`), to see in TSU: how
-   far the dials need to go (280 km/h now).
-4. **The Pit stop section**'s other two layouts (strip, Cockpit's): built (`feature/pit-stop-layouts`), to see in a race.
-5. New sections: the Pedal graph (`feature/pedal-graph`) and the Lap line (`feature/lap-line`): built, to see in TSU.
-- Later: the livery on the car. It can be read (`experiments/tsu_livery_probe.py`); to solve: 20 s a drawing, 66 MB of decals.
+## 21. The Turbo style: to see in TSU
+Everything from the concepts is built (the pictures are on the owner's Mac, in `samples/turbo-style/`). Left:
+- The user compares it with the concepts in TSU, on each system (`RESUME.md`, To try next).
+- How far the dials need to go (280 km/h now, further once the car has been faster).
+
+## 22. Small things found while checking the documents (2026-12-18)
+- Classic and Minimal's Penalties box gets a thick blue frame while a blue flag is out, wherever it is placed
+  (`flagstack.blue_shown` returns the blue flag for every section but the two flags). Meant, or only for the flags?
+- The Fastest lap section's hint in the panel ends with "(asked for on 2026-12-06)", a note that is not for players.
 
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.
