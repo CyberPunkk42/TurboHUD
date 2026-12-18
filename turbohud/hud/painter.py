@@ -122,6 +122,18 @@ def load_font_files(paths):
     return dict(sorted(families.items(), key=lambda item: item[0].lower()))
 
 
+# A shipped font the systems name differently: Windows leaves the width out of Saira Expanded's family, macOS keeps it.
+# Asked for as Saira alone, the Mac drew the whole Turbo style in its own font (found on 2026-12-18).
+OTHER_NAMES = {'Saira': 'Saira Expanded'}
+
+
+def known_family(family):
+    """`family` as this system names it, of the font files loaded (load_font_files)."""
+    other = OTHER_NAMES.get(family)
+    names = {name for found in _loaded.values() for name in found}
+    return other if other in names and family not in names else family
+
+
 def forget_fonts():
     """Forget every text measured and drawn, by font: a family asked for before its file was loaded was
     measured in Qt's stand-in font, wider or narrower (seen by the user on 2026-12-06: the Broadcast
@@ -477,6 +489,7 @@ def _hud_font(size, family):
     italic = family.endswith(ITALIC)
     if italic:
         family = family[: -len(ITALIC)]
+    family = known_family(family)
     font = QFont()
     font.setItalic(italic)
 

@@ -282,9 +282,7 @@ class Settings:
     # Speed and pedals in the Turbo style (the user, 2026-12-17): which speedometer (core.speedometers.SPEEDOMETERS), and
     # the colours its cells are lit in: a set's key, or 'own' for the three of rev_own.
     speedometer: str = DEFAULT_SPEEDOMETER
-    dial_extras: bool = (
-        True  # the pedals and the fuel on its dials other than the dash, which always has them
-    )
+    dial_extras: bool = True  # the pedals and the fuel on a dial alone; the dash always has them
     rev_palette: str = DEFAULT_REV_PALETTE
     rev_own: tuple = DEFAULT_REV_COLOURS
     pit_layout: str = DEFAULT_PIT_LAYOUT  # the Pit stop's in the Turbo style (core.pitstops.PIT_LAYOUTS)

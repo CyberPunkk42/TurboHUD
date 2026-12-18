@@ -365,8 +365,8 @@ the rows its card needs from the others (the lap and place, the Standings' headi
 `_paint_turbo_card`, and the lists' bands and lines in `_paint_turbo_marks`. A `Row.heading` takes `hud.HEADING_ROOM`
 more below it for the stepped line. The dash (`TURBO_DASH`) and the Pit stop (`TURBO_STOP`) are drawings: placed at the
 largest scale their box allows, whatever the text size (`turbo.FITTED`), with `Card.shapes` for the rev ring, slanted cells
-and compound marks. Speed and pedals' other speedometers (`Settings.speedometer`, `SectionWindow.speedometer`) are in
-`core/speedometers.py` with the colour sets (`rev_palette`, `rev_own`): each a layout of `hud.TURBO_SPEEDS` that takes the
+and compound marks. `Settings.speedometer` (`SectionWindow.speedometer`) picks the dial in the dash (`hud.TURBO_DASHES`, placed
+by `speedometers.dash_dial`) or one alone; those are in `core/speedometers.py` with the colour sets (`rev_palette`, `rev_own`): each a layout of `hud.TURBO_SPEEDS` that takes the
 dash's rows. A round one has `Card.face` instead of the panel; a dial's last number follows the fastest the car has been.
 The Pit stop's strip (`TURBO_STRIP`, `Settings.pit_layout`) and the Cockpit style's card (`COCKPIT_STOP`) are placed the same
 way in `core/pitstops.py`, from the rows `styles.turbo_contents` makes; the Cockpit one is drawn in that style's panel

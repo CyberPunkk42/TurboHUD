@@ -6,6 +6,15 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-18: The Turbo dash as its concept, and Turbo's letters on the Mac (`feature/turbo-dash-dials`, backlog 21; the user:
+  still not all as the concept). The dash is measured off the concept again: the running lap always beside the speed (it
+  came only in a widened box), the throttle and the brake as four rising bars each with their percentage, the fuel along
+  the foot; without the concept's TurboHUD label and stripes (the user). **Turbo dial** now swaps the dial inside the dash
+  (gear ring, needle, double ring, rising bars), or shows one alone as before; Segments is gone, as it was the gear ring
+  again (the user). And macOS calls the style's font "Saira Expanded", Windows "Saira": asked for by the Windows name, the
+  Mac drew the whole Turbo style in its own system font (`painter.known_family`). Checked: tests, one that each style's
+  font is the one drawn; every dash drawn on the Mac and looked at beside the concept, also without the gear, without fuel
+  and in a wide box. Not yet: the app started with it, in TSU, on Windows and Linux.
 - 2026-12-18: Fixed (`fix/vehicle-status-car`): Turbo's Vehicle status had its car and the tire bars beside its
   wheels only in the pit area, because the car's body was read there only. It is now read on the track too. Checked:
   the tests, among them the Pit stop reader's, which now expects the body outside the pits.

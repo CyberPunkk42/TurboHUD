@@ -98,6 +98,7 @@ from turbohud.core.hud import (
     TURBO_BANNER,
     TURBO_CARDS,
     TURBO_DASH,
+    TURBO_DASHES,
     TURBO_SPEEDS,
     TURBO_STOP,
     WINNER_BLACK_FROM,
@@ -461,10 +462,8 @@ SECTORS_SAMPLE = Sectors(
     ('#c77dff', '#5ee07a', None), times=('24.1', '27.8', '')
 )  # the sector bars in move mode
 PIT_LAYOUT_TIP = 'The Pit stop in the Turbo style: a tall card, or a low and wide strip'
-DIAL_EXTRAS_TIP = (
-    'The throttle, the brake and the fuel on the round dials and the rising bars; the dash always has them'
-)
-DIAL_TIP = 'The speedometer in the Turbo style: the dash, a round dial or rising bars'
+DIAL_EXTRAS_TIP = 'The throttle, the brake and the fuel on a dial shown alone; the dash always has them'
+DIAL_TIP = 'The speedometer in the Turbo style: the dash with the dial you like in it, or a dial alone'
 DIAL_COLOURS_TIP = (
     'What its cells, ring and needle are lit in, from the first to the last, in the Turbo style'
 )
@@ -974,7 +973,7 @@ class SectionWindow(QWidget):
             elif layout == TURBO_STOP:
                 layout = PIT_LAYOUTS[self.pit_layout][1]
         made = laid_out(self.section, layout)
-        if layout in TURBO_SPEEDS and layout != TURBO_DASH and not self.dial_extras:
+        if layout in TURBO_SPEEDS and layout not in TURBO_DASHES and not self.dial_extras:
             made = replace(made, samples=(tuple(row for row in made.samples[0] if row.text != 'FUEL'),))
         return replace(
             made,

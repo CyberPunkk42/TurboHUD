@@ -17,7 +17,7 @@ from turbohud.core.hud import (
     TURBO_BANNER,
     TURBO_CAR,
     TURBO_CLOCK,
-    TURBO_DASH,
+    TURBO_DASHES,
     TURBO_LAPS,
     TURBO_SPEEDS,
     TURBO_STOP,
@@ -109,6 +109,22 @@ class Slants:
     count: int
     value: str
     color: str = ''
+    lean: float = 0.28  # how far each leans, as a share of its height
+    grow: float = 0.0  # each of the last four is this much taller than the one before it
+
+
+@dataclass(frozen=True)
+class Pedal:
+    """A pedal on the dash: four slanted bars, each taller than the one before it, lit as far as `value` ('throttle' or
+    'brake') says in `color`, and how far in percent under them, its middle at `x`."""
+
+    x: float
+    y: float
+    size: float  # its pixels for one of the concept's
+    value: str
+    color: str
+    baseline: float
+    text: int
 
 
 @dataclass(frozen=True)
@@ -248,8 +264,8 @@ def card(layout, rows, scale, measure, sample=(), width=None, end=0, steer=False
 
     if layout == TURBO_BANNER:
         return _banner(rows, scale, wide, sample, width, end)
-    if layout == TURBO_DASH:
-        return _dash(rows, scale, width, steer, geared)
+    if layout in TURBO_DASHES:
+        return _dash(layout, rows, scale, wide, width, steer, geared)
     if layout in TURBO_SPEEDS:
         from turbohud.core.speedometers import place  # it is made of this module's parts
 
@@ -564,92 +580,116 @@ def _named(rows):
     return {row.text: row for row in rows}
 
 
-# The dash (Speed and pedals), measured off its concept, in pixels at scale 1: the gear in a ring of the revs, the revs
-# again as a row of blocks, the speed, the pedals and the fuel along the foot.
-DASH_WIDTH, DASH_HEIGHT = 429, 158
-DASH_GEARLESS = 148, 26  # how much narrower and lower it is without the gear and the revs
-DASH_LAP = 150  # the running lap beside the speed, in a box with this much width to spare
-DASH_STEER = 14  # the steering bar's room under it
-DASH_BLOCKS, DASH_RING, DASH_PEDAL = 14, 12, 8  # their cells
+# The dash (Speed and pedals), measured off its concept in the concept's pixels: a dial at the left (the gear in a ring of
+# the revs, or one of core.speedometers), beside it the revs as a row of cells, the speed, the running lap and the pedals,
+# and the fuel along the foot. The concept's heading is left out (the user, 2026-12-18).
+DASH_WIDTH, DASH_HEIGHT = 1320, 368
+DASH_SCALE = 1 / 2.2  # its pixels to ours at scale 1
+DASH_ZONES = 336  # where the parts beside the dial begin; a wider box stretches them from here
+DASH_DIAL = 169, 154, 126  # the dial's middle and radius
+DASH_REVS = 66  # how much higher the parts sit without the gear, so without the row of cells
+DASH_FUEL_LESS = 24  # everything this much lower in an event without fuel: its foot is empty
+DASH_STEER = 14  # the steering bar's room under it, at scale 1
+DASH_BLOCKS, DASH_RING = 14, 12  # their cells
 DASH_LINE = '#5b6380'  # the thin lines between its parts
-
-
-def _dash(rows, scale, width, steer, geared):
-    found = _named(rows)
-    left, up = (0, 0) if geared else DASH_GEARLESS
-    needed = (DASH_WIDTH - left) * scale
-    width = width or needed
-    spare = width / scale - (DASH_WIDTH - left)
-    lap = found.get('LAP')
-    wide_lap = lap is not None and spare >= DASH_LAP
-    texts, shapes = [], []
-    label, speed, gear, foot = _sizes(scale, 12, 54, 44, 14 if geared else 11)
-
-    def at(x, y):
-        return (x - left) * scale, (y - up) * scale
-
-    def text(words, x, baseline, size, color='text', align='left', room=0.0):
-        texts.append(Text(words, *at(x, baseline), size, color, align, room * scale))
-
-    def line(x):
-        shapes.append(Box(*at(x, 42), max(1.0, scale), 70 * scale, DASH_LINE))
-
-    end = 414 + spare  # its right edge, inside
-    if geared:
-        shapes.append(Dial(*at(78, 79), 61 * scale, 13 * scale, DASH_RING))
-        shapes.append(Slants(*at(150, 14), (end - 150) * scale, 16 * scale, DASH_BLOCKS, 'revs'))
-        row = found.get('GEAR')
-        text('GEAR', 78, 59, label, align='centre')
-        if row is not None:
-            text(row.right, 78, 98, gear, row.right_color, 'centre', 80)
-    row = next((row for name, row in found.items() if name in SPEED_UNITS), None)
-    if row is not None:
-        text(row.text, 158, 52, label)
-        text(row.right, 282, 104, speed, row.right_color, 'right', 124)
-    x = 295
-    if wide_lap:
-        line(x)
-        text('LAP', x + 10, 52, label)
-        text(lap.right, x + DASH_LAP - 8, 102, _sizes(scale, 34)[0], lap.right_color, 'right', DASH_LAP - 18)
-        x += DASH_LAP
-    line(x)
-    start = x + 12
-    for name, value, colour, baseline in (
-        ('THROTTLE', 'throttle', 'ahead', 52),
-        ('BRAKE', 'brake', 'behind', 88),
-    ):
-        text(name, start, baseline, label)
-        where = at(start, baseline + 5)
-        shapes.append(Slants(*where, (end - start) * scale, 13 * scale, DASH_PEDAL, value, colour))
-    _dash_foot(found, texts, width, (140 - up) * scale, foot, scale, shown=wide_lap)
-    height = (DASH_HEIGHT - up + (DASH_STEER if steer else 0)) * scale
-    top = (DASH_HEIGHT - up - 8) * scale if steer else 0.0
-    return Card(round(width), round(height), tuple(texts), shapes=tuple(shapes), steer_top=top, scale=scale)
-
-
+DASH_FOOT_LINE = '#3a4358'
 SPEED_UNITS = ('KM/H', 'MPH')
 
 
-def _dash_foot(found, texts, width, baseline, size, scale, shown):
-    """The line along the dash's foot: the fuel, its laps and the laps to spare at the finish; the running lap where the
-    event has no fuel. Each in a third of the width, so a number that changes moves nothing."""
-    fuel, finish, lap = found.get('FUEL'), found.get('FINISH'), found.get('LAP')
-    parts = []
-    if fuel is not None:
-        parts.append(('FUEL', fuel.right, fuel.right_color))
-        if fuel.tail:
-            parts.append(('', fuel.tail, 'text'))
-        if finish is not None:
-            parts.append(('FINISH', finish.right, finish.right_color))
-    elif lap is not None and not shown:
-        parts.append(('LAP', lap.right, lap.right_color))
-    for index, (name, value, colour) in enumerate(parts):
-        middle = width / 2 + (index - (len(parts) - 1) / 2) * min(128 * scale, width / 3.2)
-        if not name:
-            texts.append(Text(value, middle, baseline, size, colour, 'centre'))
-            continue
-        texts.append(Text(name, middle, baseline, size, 'style' if name == 'FINISH' else 'text', 'right'))
-        texts.append(Text(value, middle + 5 * scale, baseline, size, colour))
+def _dash(layout, rows, scale, wide, width, steer, geared):
+    from turbohud.core.speedometers import dash_dial  # it is made of this module's parts
+
+    found = _named(rows)
+    k = DASH_SCALE * scale
+    ring = layout == TURBO_DASHES[0]
+    cut = DASH_ZONES - 12 if ring and not geared else 0  # no gear, no ring: the parts beside it alone
+    usual = DASH_WIDTH - cut
+    width = width or usual * k
+    stretch = max(1.0, (width / k + cut - DASH_ZONES) / (DASH_WIDTH - DASH_ZONES))
+    down = 0 if 'FUEL' in found else DASH_FUEL_LESS
+    up = 0 if geared else DASH_REVS if ring else DASH_REVS / 2
+    low = DASH_REVS if ring and not geared else 0  # how much lower the whole dash is
+    texts, shapes = [], []
+
+    def x_of(x):
+        return (DASH_ZONES + (x - DASH_ZONES) * stretch - cut) * k
+
+    def text(words, x, baseline, size, color='text', align='left', room=0.0):
+        size = max(5, round(size * k))
+        texts.append(Text(words, x_of(x), (baseline - up + down) * k, size, color, align, room * stretch * k))
+
+    if ring and geared:
+        x, y, radius = DASH_DIAL
+        y = (y + down) * k
+        shapes.append(Dial(x * k, y, radius * k, 26 * k, DASH_RING, 'revs', 228, 276, 2))
+        texts.append(Text('GEAR', x * k, y - 41 * k, max(5, round(20 * k)), 'text', 'centre'))
+        row = found.get('GEAR')
+        if row is not None:
+            size = max(5, round(84 * k))
+            texts.append(Text(row.right, x * k, y + 36 * k, size, row.right_color, 'centre', 150 * k))
+    elif not ring:
+        x, y, radius = DASH_DIAL
+        more = dash_dial(layout, rows, x * k, (y + down) * k, radius * k, geared)
+        texts += more[0]
+        shapes += more[1]
+    if geared:
+        cells = (DASH_BLOCKS * 67.5 * stretch + 6) * k
+        shapes.append(
+            Slants(x_of(350), (30 + down) * k, cells, 38 * k, DASH_BLOCKS, 'revs', '', 0.16, 2.5 * k)
+        )
+    for x in (336, 652, 1010, 1156)[1 if cut else 0 :]:
+        shapes.append(Box(x_of(x), (102 - up + down) * k, max(1.0, 2 * k), 158 * k, DASH_LINE))
+    row = next((row for name, row in found.items() if name in SPEED_UNITS), None)
+    if row is not None:
+        text(row.text, 360, 122, 24)
+        text(row.right, 632, 235, 112, row.right_color, 'right', 280)
+    lap = found.get('LAP')
+    text('LAP', 676, 122, 24)
+    if lap is not None:
+        text(lap.right, 830, 223, 88, lap.right_color, 'centre', 330)
+    for name, x, value, colour in (
+        ('THROTTLE', 1083, 'throttle', 'ahead'),
+        ('BRAKE', 1228, 'brake', 'behind'),
+    ):
+        text(name, x, 120, 18, align='centre', room=134)
+        at = (134 - up + down) * k, k, value, colour, (250 - up + down) * k
+        shapes.append(Pedal(x_of(x), *at, max(5, round(28 * k))))
+    if not down:
+        shapes.append(Box(24 * k, (288 - low) * k, width - 48 * k, max(1.0, k), DASH_FOOT_LINE))
+        _dash_foot(found, texts, wide, width, (333 - low) * k, k)
+    tall = (DASH_HEIGHT - low) * k
+    return Card(
+        round(width),
+        round(tall + (DASH_STEER * scale if steer else 0)),
+        tuple(texts),
+        shapes=tuple(shapes),
+        steer_top=tall - 8 * scale if steer else 0.0,
+        scale=scale,
+    )
+
+
+def _dash_foot(found, texts, wide, width, baseline, k):
+    """The line along the dash's foot, in its middle: the fuel, its laps and the laps to spare at the finish."""
+    fuel, finish = found['FUEL'], found.get('FINISH')
+    parts = [(('FUEL', 'text'), (fuel.right, fuel.right_color))]
+    if fuel.tail:
+        parts.append(((fuel.tail, 'text'),))
+    if finish is not None:
+        laps = (('LAPS', 'text'),) if finish.right[-1:].isdigit() else ()
+        parts.append((('FINISH', 'style'), (finish.right, finish.right_color), *laps))
+    for size in (28 * k, 28 * k * 0.8, 28 * k * 0.65):  # long words: smaller, inside the panel
+        size = max(5, round(size))
+        apart, space = 1.93 * size, 0.32 * size
+        widths = [sum(wide(words, size) + space for words, _colour in part) - space for part in parts]
+        whole = sum(widths) + apart * (len(parts) - 1)
+        if whole <= width - 48 * k:
+            break
+    x = (width - whole) / 2
+    for part in parts:
+        for words, colour in part:
+            texts.append(Text(words, x, baseline, size, colour))
+            x += wide(words, size) + space
+        x += apart - space
 
 
 # The Pit stop (large), measured off its concept: the picture's pixels, its panel's corner at (0, 0).

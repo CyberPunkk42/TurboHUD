@@ -230,6 +230,18 @@ class PainterTests(unittest.TestCase):
         ):
             self.assertTrue(any(f.startswith(family) for f in families), (family, families))
 
+    def test_every_styles_font_is_drawn_in_its_own_letters_on_this_system(self):
+        # Found on 2026-12-18: macOS calls Saira 'Saira Expanded', so the Turbo style was drawn in the Mac's own font.
+        from PySide6.QtGui import QFontInfo
+
+        from turbohud.core.styles import STYLES
+
+        families = self.painter.load_font_files(fonts.font_files(SHIPPED))
+        for style in STYLES.values():
+            for family in filter(None, (style.family, style.numbers)):
+                with self.subTest(style=style.name, family=family), self.painter.using(family):
+                    self.assertIn(QFontInfo(self.painter.hud_font(20)).family(), families)
+
     def test_the_minus_sign_is_as_wide_as_the_plus_in_the_styles_fonts(self):
         # The user (2026-12-07): the fuel finish label jumped as its sign went from plus to minus. With the minus
         # sign (race.MINUS) the text after the sign keeps its place; a hyphen is far narrower.
@@ -239,7 +251,7 @@ class PainterTests(unittest.TestCase):
 
         self.painter.load_font_files(fonts.font_files(SHIPPED))
         for family in ('Barlow Condensed', 'Inter', 'Rajdhani', 'Saira'):
-            font = QFont(family)
+            font = QFont(self.painter.known_family(family))
             font.setPixelSize(100)
             metrics = QFontMetricsF(font)
             plus = metrics.horizontalAdvance('Finish +1.4 laps')

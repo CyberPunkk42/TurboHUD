@@ -19,8 +19,10 @@ from turbohud.core.turbo import (
     Gauge,
     Mark,
     Needle,
+    Pedal,
     Rising,
     Slants,
+    Text,
     heading_line,
     rev_colour,
 )
@@ -250,19 +252,22 @@ def _shape(painter, shape, theme, values):
                 painter.fillRect(bar, _rev(index, shape.count, colours))
     elif isinstance(shape, Slants):
         lit = min(max(values.get(shape.value) or 0.0, 0.0), 1.0) * shape.count
-        lean = shape.height * 0.28
+        lean = shape.height * shape.lean
         each = (shape.width - lean) / shape.count
         for index in range(shape.count):
             x = shape.x + index * each
-            cell = slanted_path(x, shape.y, x + each * 0.9 + lean, shape.y + shape.height, lean, lean)
+            tall = shape.height + shape.grow * max(0, index - (shape.count - 5))
+            cell = slanted_path(x, shape.y, x + each * 0.9 + lean, shape.y + tall, lean, lean)
             painter.fillPath(cell, QColor(*CELL_OFF))
             share = min(max(lit - index, 0.0), 1.0)
             if share:
                 colour = pick_colour(theme, shape.color) if shape.color else _rev(index, shape.count, colours)
                 painter.save()
-                painter.setClipRect(QRectF(x, shape.y, (each * 0.9 + lean) * share, shape.height))
+                painter.setClipRect(QRectF(x, shape.y, (each * 0.9 + lean) * share, tall))
                 painter.fillPath(cell, colour)
                 painter.restore()
+    elif isinstance(shape, Pedal):
+        _pedal(painter, shape, values.get(shape.value), theme)
     elif isinstance(shape, Gauge):
         middle = shape.radius - shape.thick / 2
         ring = QRectF(shape.x - middle, shape.y - middle, 2 * middle, 2 * middle)
@@ -300,6 +305,28 @@ def _shape(painter, shape, theme, values):
         painter.setPen(QPen(QColor(shape.edge), 1.5) if shape.edge else Qt.NoPen)
         painter.setBrush(colour)
         painter.drawRoundedRect(box, shape.radius, shape.radius)
+
+
+def _pedal(painter, pedal, share, theme):
+    """A pedal's four bars, the first darker and the last lighter, as the concept's, and its percentage."""
+    k, lit = pedal.size, min(max(share or 0.0, 0.0), 1.0)
+    colour = pick_colour(theme, pedal.color)
+    for index in range(4):
+        x, top = pedal.x + (index * 26 - 52) * k, pedal.y - index * 15 * k
+        points = ((4, top + 56 * k), (27, top + 43 * k), (23, pedal.y + 78 * k), (0, pedal.y + 78 * k))
+        bar = QPainterPath()
+        bar.addPolygon(QPolygonF([QPointF(x + right * k, y) for right, y in points]))
+        bar.closeSubpath()
+        painter.fillPath(bar, QColor(*CELL_OFF))
+        part = min(max(lit * 4 - index, 0.0), 1.0)
+        if part:
+            painter.save()
+            painter.setClipRect(QRectF(x, pedal.y - 10 * k, 27 * k * part, 100 * k))
+            painter.fillPath(bar, colour.darker(130 - index * 10) if index < 3 else colour.lighter(112))
+            painter.restore()
+    if share is not None:
+        text = Text(f'{lit * 100:.0f}%', pedal.x, pedal.baseline, pedal.text, 'text', 'centre')
+        _text(painter, text, theme)
 
 
 def _rev(index, count, colours):

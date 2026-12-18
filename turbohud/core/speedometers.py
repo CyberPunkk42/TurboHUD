@@ -1,5 +1,5 @@
-"""The Turbo style's other speedometers beside its dash (the user, 2026-12-17, from a concept they chose): round dials of
-segments, with a needle or with two rings, and rising bars; and the colour sets they and the dash are lit in. Where each
+"""The Turbo style's other speedometers (the user, 2026-12-17, from a concept they chose): a round dial with a needle, one
+with two rings, and rising bars, each in the dash in the gear ring's place or alone; and the colour sets they are lit in. Where each
 part goes, as turbohud.core.turbo; drawn by turbohud.hud.turbo. No Qt here.
 
 The places are measured off the concept: its pixels, each dial's middle at (0, 0).
@@ -11,10 +11,12 @@ from dataclasses import replace
 from turbohud.core.hud import (
     CAP_SHARE,
     TURBO_DASH,
+    TURBO_DASH_NEEDLE,
+    TURBO_DASH_RINGS,
+    TURBO_DASH_RISING,
     TURBO_NEEDLE,
     TURBO_RINGS,
     TURBO_RISING,
-    TURBO_SEGMENTS,
 )
 from turbohud.core.turbo import (
     DASH_STEER,
@@ -22,7 +24,6 @@ from turbohud.core.turbo import (
     SPEED_UNITS,
     Arc,
     Card,
-    Dial,
     Needle,
     Rising,
     Slants,
@@ -31,16 +32,30 @@ from turbohud.core.turbo import (
 
 # The choices (Settings.speedometer): key -> (its name, its layout, what it looks like).
 SPEEDOMETERS = {
-    'dash': ('Dash', TURBO_DASH, 'The gear in a ring of the revs, the speed, the pedals and the fuel'),
-    'segments': ('Segments', TURBO_SEGMENTS, 'A round dial of cells that fill up with the speed'),
-    'needle': ('Needle', TURBO_NEEDLE, 'A round dial with numbers and a needle, the gear under its hub'),
+    'dash': (
+        'Dash, gear ring',
+        TURBO_DASH,
+        'The gear in a ring of the revs; beside it the speed, the lap, the pedals and the fuel',
+    ),
+    'dash-needle': ('Dash, needle', TURBO_DASH_NEEDLE, 'The dash with a needle for the speed at its left'),
+    'dash-rings': (
+        'Dash, double ring',
+        TURBO_DASH_RINGS,
+        'The dash with the speed and the pedals as two rings at its left',
+    ),
+    'dash-rising': ('Dash, rising bars', TURBO_DASH_RISING, 'The dash with rising bars at its left'),
+    'needle': (
+        'Needle alone',
+        TURBO_NEEDLE,
+        'A round dial with numbers and a needle, the gear under its hub',
+    ),
     'rings': (
-        'Double ring',
+        'Double ring alone',
         TURBO_RINGS,
         'The speed as a ring, the throttle and the brake as a ring inside it',
     ),
     'rising': (
-        'Rising bars',
+        'Rising bars alone',
         TURBO_RISING,
         'Bars that rise with the revs, or with the speed without the gear',
     ),
@@ -134,31 +149,13 @@ def place(layout, rows, scale, width, steer, geared, extras=False):
     def arc(radius, thick, start, sweep, value='', color=''):
         shapes.append(Arc(middle, RADIUS * k, radius * k, thick * k, start, sweep, value, color))
 
-    def pedals(radius, thick, start, sweep):
-        """The throttle up the left side and the brake up the right one, `start` degrees from the dial's right."""
-        for first, turn, value, colour in (
-            (start, sweep, 'throttle', 'ahead'),
-            (180 - start, -sweep, 'brake', 'behind'),
-        ):
-            arc(radius, thick, first, turn)
-            arc(radius, thick, first, turn, value, colour)
-
     unit = next((name for name in SPEED_UNITS if name in found), SPEED_UNITS[0])
     speed, gear = found.get(unit), found.get('GEAR')
     small = unit.lower()
-    if layout == TURBO_SEGMENTS:
-        shapes.append(Dial(middle, RADIUS * k, 213 * k, 41 * k, 28, 'speed', 225, 270, 2.6))
-        if extras:
-            pedals(164, 12, 225, 132)
-        if speed is not None:
-            text(speed.right, 0, 37, 82, speed.right_color, 270 if extras else 300)
-        text(small, 0, 85, 20, LABEL_COLOUR)
-        if gear is not None:
-            text(gear.right, 0, 178, 48, 'rev')
-    elif layout == TURBO_NEEDLE:
+    if layout == TURBO_NEEDLE:
         _needle_face(text, arc, dial_top(unit, float(found['TOP'].right) if 'TOP' in found else 0))
         if extras:
-            pedals(114, 10, 200, 98)
+            _pedals(arc, 114, 10, 200, 98)
         if gear is not None:  # between the hub and the speed, where the needle never points
             text(gear.right, 0, 78, 40, 'rev')
         if speed is not None:
@@ -168,9 +165,7 @@ def place(layout, rows, scale, width, steer, geared, extras=False):
             Needle(middle, RADIUS * k, 178 * k, 20 * k, NEEDLE_START, NEEDLE_SWEEP, *_ticks(unit, found, k))
         )
     else:
-        arc(216, 26, 225, 270)
-        arc(216, 26, 225, 270, 'speed', 'rev')
-        pedals(180, 25, 225, 132)
+        _rings(arc)
         if speed is not None:
             text(speed.right, 0, 5, 67, speed.right_color, 270)
         text(small, 0, 51, 20, LABEL_COLOUR)
@@ -195,17 +190,70 @@ def place(layout, rows, scale, width, steer, geared, extras=False):
     )
 
 
+def _pedals(arc, radius, thick, start, sweep):
+    """The throttle up the left side and the brake up the right one, `start` degrees from the dial's right."""
+    for first, turn, value, colour in (
+        (start, sweep, 'throttle', 'ahead'),
+        (180 - start, -sweep, 'brake', 'behind'),
+    ):
+        arc(radius, thick, first, turn)
+        arc(radius, thick, first, turn, value, colour)
+
+
+def _rings(arc):
+    """The double ring: the speed, and inside it the pedals."""
+    arc(216, 26, 225, 270)
+    arc(216, 26, 225, 270, 'speed', 'rev')
+    _pedals(arc, 180, 25, 225, 132)
+
+
+def dash_dial(layout, rows, x, y, radius, geared):
+    """([Text], [shape]) of the dial in the dash's gear ring's place, its middle at (x, y): no speed in it, which the
+    dash has beside it, so the gear is larger (the user, 2026-12-18: the dials to swap inside the dash)."""
+    found = {row.text: row for row in rows}
+    k = radius / 222
+    texts, shapes = [], []
+
+    def text(words, right, baseline, cap, color='text', room=0.0, align='centre'):
+        size = max(5, round(cap / CAP_SHARE * k))
+        texts.append(Text(words, x + right * k, y + baseline * k, size, color, align, room * k))
+
+    def arc(radius, thick, start, sweep, value='', color=''):
+        shapes.append(Arc(x, y, radius * k, thick * k, start, sweep, value, color))
+
+    gear = found.get('GEAR')
+    if layout == TURBO_DASH_RISING:
+        tall = 250 if geared else 400
+        shapes.append(Rising(x - 215 * k, y - 200 * k, 430 * k, tall * k, 16, 'revs' if geared else 'speed'))
+        if gear is not None:
+            text('GEAR', -215, 185, 30, align='left')
+            text(gear.right, 215, 185, 100, gear.right_color, 150, 'right')
+        return texts, shapes
+    if layout == TURBO_DASH_RINGS:
+        _rings(arc)
+        if gear is not None:
+            text('GEAR', 0, -62, 26)
+            text(gear.right, 0, 70, 106, gear.right_color, 200)
+        return texts, shapes
+    unit = next((name for name in SPEED_UNITS if name in found), SPEED_UNITS[0])
+    _needle_face(text, arc, dial_top(unit, float(found['TOP'].right) if 'TOP' in found else 0), 25, 146)
+    if gear is not None:
+        text(gear.right, 0, 150, 76, gear.right_color, 130)
+    shapes.append(Needle(x, y, 178 * k, 20 * k, NEEDLE_START, NEEDLE_SWEEP, *_ticks(unit, found, k)))
+    return texts, shapes
+
+
 NEEDLE_START, NEEDLE_SWEEP = 220, 260  # the needle's way: degrees, from the lower left clockwise
 
 
-def _needle_face(text, arc, top):
-    """The needle dial's rim, its last part in the last colour, and its numbers."""
+def _needle_face(text, arc, top, cap=22, at=158):
+    """The needle dial's rim, its last part in the last colour, and its numbers, their capitals `cap` tall, `at` from its middle."""
     last, step = top
     arc(222, 10, NEEDLE_START, NEEDLE_SWEEP)
     arc(222, 10, NEEDLE_START - RED_FROM * NEEDLE_SWEEP, (1 - RED_FROM) * NEEDLE_SWEEP, 'whole', 'rev-last')
     for number in range(0, last + 1, step):
         angle = math.radians(NEEDLE_START - number / last * NEEDLE_SWEEP)
-        text(str(number), 158 * math.cos(angle), -158 * math.sin(angle) + 11, 22)
+        text(str(number), at * math.cos(angle), -at * math.sin(angle) + cap / 2, cap)
 
 
 def _ticks(unit, found, k):
@@ -217,7 +265,7 @@ def _ticks(unit, found, k):
 
 def _fuel_lines(found, texts, left, right, top, height, k):
     """The fuel, the laps it lasts and the laps to spare at the finish, in two lines in the middle of `height`; the
-    running lap where the event has no fuel, as at the dash's foot. How many lines there are."""
+    running lap where the event has no fuel. How many lines there are."""
     fuel, finish, lap = found.get('FUEL'), found.get('FINISH'), found.get('LAP')
     lines = []
     if fuel is not None:

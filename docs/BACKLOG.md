@@ -217,8 +217,8 @@ tint from clear to solid as the other styles'. All the concepts are kept, as cho
    later (the user).
 2. **Turbo** for all the sections there are, with the dash and the large Pit stop: built (`feature/turbo-style`), for the
    user to compare with the concepts and to see in TSU.
-3. **Speedometers**: built (`feature/turbo-speedometers`), to see in TSU: how far the dials need to go (280 km/h now), and
-   whether segments should show the speed, as now, or the revs.
+3. **Speedometers**: built (`feature/turbo-speedometers`, then in the dash: `feature/turbo-dash-dials`), to see in TSU: how
+   far the dials need to go (280 km/h now).
 4. **The Pit stop section**'s other two layouts (strip, Cockpit's): built (`feature/pit-stop-layouts`), to see in a race.
 5. New sections: the Pedal graph (`feature/pedal-graph`) and the Lap line (`feature/lap-line`): built, to see in TSU.
 - Later: the livery on the car. It can be read (`experiments/tsu_livery_probe.py`); to solve: 20 s a drawing, 66 MB of decals.
