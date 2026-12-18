@@ -29,7 +29,26 @@ sys.path.insert(0, str(ROOT))
 from turbohud.core.il2cpp import SIMPLE_TYPES, NotFound, ReadError
 
 # TS.VehicleModelType's names in the metadata's order. Its values are taken to count from 0 in that order.
-MODELS = ['Sport1', 'Sport2', 'Civilian1', 'Sedan1', 'Drifter', 'Super1', 'Super2', 'HeavyFormula', 'Formula', 'Muscle1', 'Muscle2', 'Muscle3', 'Super3', 'Super4', 'Super5', 'Sport3', 'SmallFormula', 'Hypercar']
+MODELS = [
+    'Sport1',
+    'Sport2',
+    'Civilian1',
+    'Sedan1',
+    'Drifter',
+    'Super1',
+    'Super2',
+    'HeavyFormula',
+    'Formula',
+    'Muscle1',
+    'Muscle2',
+    'Muscle3',
+    'Super3',
+    'Super4',
+    'Super5',
+    'Sport3',
+    'SmallFormula',
+    'Hypercar',
+]
 SAVED = ROOT / 'samples' / 'livery_probe.json'
 COMMANDS_MOST = 20000  # more than this is no livery
 PRIVATE = {'exportId'}  # the player's Steam ID: neither shown nor saved
