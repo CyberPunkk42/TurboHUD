@@ -171,7 +171,15 @@ def _cockpit(rows, scale, width):
     head, stood = found.get('PIT STOP'), found.get('STOPPED')
     made.text('PIT STOP', COCKPIT_LEFT, 68, 'title')
     if head is not None:
-        made.text(head.tail.lower(), COCKPIT_RIGHT, 68, 'title', head.tail_color, 'right', 480)
+        made.text(
+            head.tail if head.tail == 'GO' else head.tail.lower(),
+            COCKPIT_RIGHT,
+            68,
+            'title',
+            head.tail_color,
+            'right',
+            480,
+        )
     for name, x, y in (('FUEL', 146, 230), ('HEALTH', 734, 230), ('TIRES', 146, 554)):
         row = found.get(name)
         if row is None:

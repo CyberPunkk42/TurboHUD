@@ -9,7 +9,7 @@ A card is made from rows laid out for it (turbohud.core.styles.turbo_rows) in on
 Its height never asks for a text's width, so hud.tight_height can measure it without a font.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from turbohud.core.hud import (
     CAP_SHARE,
@@ -59,6 +59,9 @@ class Text:
     align: str = 'left'  # 'left', 'centre' or 'right'
     room: float = 0.0  # drawn smaller where it is wider than this; 0: never
     numbers: bool = False  # in the style's own font for numbers (Style.numbers)
+    edge: bool = (
+        True  # with a dark edge where the panel is see-through; a banner's word on its block has none
+    )
 
 
 @dataclass(frozen=True)
@@ -85,6 +88,9 @@ class CarPlace:
     glow: str = ''
     across: bool = False  # on its side, its nose to the right
     pill: bool = False  # the tires' bars with round ends (Cockpit)
+    repair: float | None = (
+        None  # being repaired: its health (0 to 1), how far up the car the repair's line is
+    )
 
 
 @dataclass(frozen=True)
@@ -566,7 +572,7 @@ def _banner(rows, scale, wide, sample, width, end):
     for index, extra in enumerate(more, 1):
         texts.append(Text(extra.text, left, second + index * step, small, NOTE_COLOUR, room=room))
     ink = row.band_ink or '#ffffff'
-    texts.append(Text(row.band_label, pad, (height + label * CAP_SHARE) / 2, label, ink))
+    texts.append(Text(row.band_label, pad, (height + label * CAP_SHARE) / 2, label, ink, edge=False))
     return Card(
         round(width),
         round(height),
@@ -762,7 +768,8 @@ def _stop(rows, scale, wide, sample, width):
         text(hint.right, 760, 1047, 'label', LABEL_COLOUR, 'centre', 1200)
     lane = found.get('LANE')
     if lane is not None:
-        _stop_lane(lane.right, texts, shapes, width, k, sizes['label'])
+        done = lane.level[0] if lane.level else 1.0
+        _stop_lane(lane.right, done, texts, shapes, width, k, sizes['label'])
     stood = found.get('STOPPED')
     for row, baseline, under, small, size, color in (
         (head, 1278, 1350, 'entry to exit', 'huge', 'text'),
@@ -788,6 +795,10 @@ def _stop(rows, scale, wide, sample, width):
         levels.get('TIRES'),
         levels['HEALTH'][1] if 'HEALTH' in levels else '',
     )
+    health = found.get('HEALTH')
+    in_box = lane is not None and lane.right == 'box'
+    if in_box and health is not None and health.level and health.tail.startswith('repaired in'):
+        car_place = replace(car_place, repair=health.level[0])
     heading = Text('PIT STOP', STOP_LEFT * k, 64 * k, sizes['title'])
     return Card(
         round(width),
@@ -807,16 +818,24 @@ STOP_SIZES = {
 }  # fmt: skip
 TURBO_PICKED = '#ffd000'  # the tires picked, the part of the pit lane the car is in, the time stopped
 CHOICE = '#161b30'  # behind a compound that is not picked
+LANE_AHEAD, LANE_BOX = '#232a3a', '#4a3c00'  # not yet driven, and the box before the stop
 LANE_PARTS = (('entry', 0.0, 0.226), ('box', 0.226, 0.762), ('exit', 0.762, 1.0))  # of the pit lane's line
 
 
-def _stop_lane(where, texts, shapes, width, k, size):
-    """The pit lane as a line, the part the car is in thick and yellow."""
+def _stop_lane(where, done, texts, shapes, width, k, size):
+    """The pit lane as a line that fills up: dark ahead of the car, white behind it, the box thick and yellow as far as
+    the stop is `done` (0 to 1). How far along the way in or out the car is TSU does not say: that part fills at once."""
     left, room = STOP_LEFT * k, width - 2 * STOP_LEFT * k
-    shapes.append(Box(left, 1088 * k, room, 12 * k, '#ffffff'))
-    for name, start, end in LANE_PARTS:
-        if name == where:
-            shapes.append(Box(left + start * room, 1080 * k, (end - start) * room, 28 * k, TURBO_PICKED))
+    at = [name for name, _start, _end in LANE_PARTS].index(where)
+    for index, (name, start, end) in enumerate(LANE_PARTS):
+        x, wide = left + start * room, (end - start) * room
+        top, tall = (1080, 28) if name == 'box' else (1088, 12)
+        shapes.append(Box(x, top * k, wide, tall * k, LANE_BOX if name == 'box' else LANE_AHEAD))
+        share = min(max(done, 0.0), 1.0) if name == 'box' and index == at else float(index <= at)
+        if share:
+            shapes.append(
+                Box(x, top * k, wide * share, tall * k, TURBO_PICKED if name == 'box' else '#ffffff')
+            )
     for words, x, align in (
         ('Pit entry', left, 'left'),
         ('In the box', width / 2, 'centre'),

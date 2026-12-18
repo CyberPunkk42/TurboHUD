@@ -132,6 +132,10 @@ class TurboRowTests(unittest.TestCase):
         rows = {row.text: row for row in contents('pitstop', given)}
         self.assertEqual(rows['PIT STOP'].tail, 'DONE')
         self.assertEqual((rows['FUEL'].tail, rows['TIRES'].tail), ('full', 'changed'))
+        given['pitlane'] = [
+            Row('box', 'small', right='10.0')
+        ]  # all done, still in the box: as in the concept
+        self.assertEqual(contents('pitstop', given)[0].tail, 'GO')
         given['pitlane'] = [Row('entry', 'small', right='0.0')]  # nothing to wait for, not stopped yet
         self.assertEqual(contents('pitstop', given)[0].tail, 'READY')
 
@@ -211,6 +215,33 @@ class TurboCardTests(unittest.TestCase):
                     marks = [shape for shape in card.shapes if isinstance(shape, turbo.Mark)]
                     self.assertEqual([mark.letter for mark in marks], [row.tyre for row in rows if row.tyre])
                     self.assertTrue(card.car.body)
+
+    def test_the_pit_lanes_line_fills_up_and_a_repair_shows_on_the_car(self):
+        # Asked for by the user on 2026-12-18: the last of the Pit stop's concept.
+        def placed(where, stood, status, health='  repaired in 4.0s'):
+            given = {
+                'pitstop': [
+                    Row('Pit stop 9.1s', 'title', tail=status),
+                    Row('Health 60%', 'medium', tail=health, level=(0.6, 'lift', 'health')),
+                ],
+                'pitlane': [Row(where, 'small', right=stood)],
+            }
+            return turbo.card(hud.TURBO_STOP, contents('pitstop', given), 1.0, wide)
+
+        def filled(card, colour):
+            return [shape.width for shape in card.shapes if getattr(shape, 'color', '') == colour]
+
+        box = placed('box', '2.0', '  ready in 6.0s')
+        whole = filled(box, turbo.LANE_BOX)[0]
+        self.assertAlmostEqual(filled(box, turbo.TURBO_PICKED)[0], whole / 4)  # 2 of 8 seconds
+        self.assertEqual(len(filled(box, '#ffffff')), 1)  # the way in is behind it, the way out not
+        self.assertEqual(box.car.repair, 0.6)
+        entry = placed('entry', '0.0', '  needs 6.0s')
+        self.assertEqual((filled(entry, turbo.TURBO_PICKED), entry.car.repair), ([], None))
+        leaving = placed('exit', '8.0', '  stopped 8.0s', '')
+        self.assertEqual(len(filled(leaving, '#ffffff')), 2)
+        self.assertAlmostEqual(filled(leaving, turbo.TURBO_PICKED)[0], whole)
+        self.assertIsNone(leaving.car.repair)
 
     def test_the_strip_stays_as_it_is_when_the_compounds_go(self):
         rows = contents('pitstop')
@@ -565,6 +596,26 @@ class DrawnTurboTests(unittest.TestCase):
     def test_the_red_and_the_purple_change_in_colour_blind_friendly_colours(self):
         self.assertEqual(hud.shade(styles.STYLES['turbo'].accent, hud.COLOUR_BLIND), '#0072b2')
         self.assertEqual(hud.shade(styles.TURBO_PURPLE, hud.COLOUR_BLIND), '#cc79a7')
+
+    def test_text_has_a_dark_edge_where_the_panel_is_see_through(self):
+        # Asked for by the user on 2026-12-18, as in the concepts: readable on a bright track at a low tint.
+        from turbohud.hud.painter import CLEAR, panel_edge
+
+        alphas = [panel_edge(styles.style_of(None, 'turbo', tint)).alpha() for tint in (0, 25, 50, 100)]
+        self.assertEqual((alphas[0], alphas[-1]), (255, 0))
+        self.assertEqual(alphas, sorted(alphas, reverse=True))
+        self.assertEqual(panel_edge(styles.style_of(None, 'turbo', 100), False).alpha(), 255)  # no panel
+        self.assertEqual(panel_edge(styles.style_of(None, 'cockpit', 0)), CLEAR)
+        for name in ('fuel', 'laptimes', 'carstatus', 'speed'):
+            with self.subTest(section=name):
+                image = self.image(self.window(name, tint=0))
+                dark = sum(
+                    1
+                    for x in range(image.width())
+                    for y in range(image.height())
+                    if image.pixelColor(x, y).alpha() > 200 and image.pixelColor(x, y).lightness() < 20
+                )
+                self.assertGreater(dark, 50)
 
     def test_the_tint_strength_goes_from_clear_to_solid(self):
         for name in ('fuel', 'laptimes', 'deltabar', 'trackmap', 'radar'):

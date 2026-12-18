@@ -916,7 +916,10 @@ def _turbo_stop(contents):
     head, *rest = contents['pitstop']
     status, colour = head.tail.strip(), head.tail_color
     if status == 'ready' or status.startswith('stopped'):
-        status, colour = 'DONE' if contents.get('pitlane', [head])[0].right != '0.0' else 'READY', 'ahead'
+        lane = contents.get('pitlane', [head])[0]
+        # Nothing left to wait for: GO while still in the box, as in the concept, DONE once out of it.
+        done = 'GO' if status == 'ready' and lane.text == 'box' else 'DONE'
+        status, colour = done if lane.right != '0.0' else 'READY', 'ahead'
     rows = [
         Row(
             'PIT STOP',
@@ -928,7 +931,14 @@ def _turbo_stop(contents):
     ]
     rows[0] = replace(rows[0], body=head.body)
     for lane in contents.get('pitlane', []):
-        rows += [Row('STOPPED', 'medium', right=lane.right), Row('LANE', 'medium', right=lane.text)]
+        # How far the stop is: the seconds stood still of those and the ones left ('ready in 7.6s').
+        left = re.search(r'ready in ([\d.]+)s', head.tail)
+        stood = float(lane.right or 0)
+        share = stood / (stood + float(left[1])) if left and stood + float(left[1]) > 0 else 1.0
+        rows += [
+            Row('STOPPED', 'medium', right=lane.right),
+            Row('LANE', 'medium', right=lane.text, level=(share, 'lift')),
+        ]
     for row in rest:
         if row.tyre:
             laps = row.middle.lstrip('~')

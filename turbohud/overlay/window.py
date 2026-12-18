@@ -300,6 +300,7 @@ from turbohud.hud.painter import (
     load_font_files,
     measures,
     outlined_text,
+    panel_edge,
     pick_colour,
     rail_path,
     shaded,
@@ -1737,7 +1738,8 @@ class SectionWindow(QWidget):
             theme = dataclasses.replace(theme, outline_color=SHADOW_OUTLINE)
         elif (section.background or style.text == 'plain') and rows:
             # On a solid box the text needs no dark edge: on the yellow flag it smudged the letters.
-            theme = dataclasses.replace(theme, outline_color='#00000000')
+            edge = panel_edge(style)  # Turbo's, where its tint is see-through
+            theme = dataclasses.replace(theme, outline_color=f'{edge.name()}{edge.alpha():02x}')
         # The usual content's columns are made room for too, so they stay put (draw_hud).
         reserve = self._reserve(section, scale) if self.rows else ()
         if section.pedals:
@@ -2095,6 +2097,8 @@ class SectionWindow(QWidget):
             halves[-1] = (
                 middles[-1] - bands[-1][0]
             )  # the last row as tall as the others: there is room under it
+        edge = panel_edge(self.style)
+        edge_hex = f'{edge.name()}{edge.alpha():02x}'
         strip_half = min((half for row, half in zip(rows, halves) if row.badge), default=0.0) - 1
         painter.save()
         painter.setRenderHint(QPainter.Antialiasing)
@@ -2127,6 +2131,7 @@ class SectionWindow(QWidget):
                 line.baseline + down,
                 line.size,
                 row.badge,
+                outline=None if row.own else edge_hex,
                 arrow=row.arrow,
                 since=row.arrow_since,
                 ink=QColor(TURBO_INK) if row.own else QColor(self.theme.text_color),
@@ -2138,10 +2143,11 @@ class SectionWindow(QWidget):
         part of its line."""
         size = max(6, round(line.size * 0.92))
         baseline = line.baseline + down - line.size * 0.12
+        edge = panel_edge(self.style)
         for text, colour in ((row.right, row.right_color), (row.tail.strip(), row.tail_color)):
             if text:
                 right -= text_advance(text, size)
-                outlined_text(painter, right, baseline, text, size, pick_colour(self.theme, colour), CLEAR)
+                outlined_text(painter, right, baseline, text, size, pick_colour(self.theme, colour), edge)
                 right -= size * 0.8
 
     def _paint_header(self, painter, rows, scale, down, width=None):
@@ -3594,7 +3600,9 @@ class SectionWindow(QWidget):
         turbo.draw_panel(painter, box, self.style, scale)
         size = max(6, round(TURBO_TITLE * scale))
         left, baseline = box.left() + MARGIN * scale, box.top() + MARGIN * scale * 0.8 + cap_height(size)
-        outlined_text(painter, left, baseline, 'TRACK', size, QColor(self.theme.text_color), CLEAR)
+        outlined_text(
+            painter, left, baseline, 'TRACK', size, QColor(self.theme.text_color), panel_edge(self.style)
+        )
         end = left + text_advance('TRACK', size)
         right = box.right() - MARGIN * scale
         turbo.draw_heading_line(painter, left, end, right, baseline, size, self.style.accent)
@@ -3658,6 +3666,7 @@ class SectionWindow(QWidget):
             self.theme,
             'PEDALS' if turbo_style else '',
             self.style.accent,
+            self.backdrop,
         )
         self._paint_drawing_border(painter)
 

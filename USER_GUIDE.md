@@ -1116,9 +1116,10 @@ the mph, the tints, the grid and the Auto director.
     with the revs. **Turbo dial** on its card puts another dial in the ring's place, or shows a dial alone; **Dial
     colours** are beside it. The **Pit stop** has your
     car large in the middle, a bar for the fuel at its left and for the health at its right, the tires beside its wheels,
-    and each value with its seconds left; the compounds, the one picked framed; a line with where you are (pit entry, in
-    the box, pit exit); and the two times, **PIT TIME** from entry to exit and **STOPPED** while standing in the box. At
-    the top right, what is left to wait for, then **DONE**. With **Turbo layout** on its card set to **Strip** it is low
+    and each value with its seconds left; while your car is repaired, a green line glows across it, as far up as its
+    health; the compounds, the one picked framed; a line for the pit lane that fills up as you go (pit entry, in the box,
+    pit exit), the box in yellow as far as the stop is done; and the two times, **PIT TIME** from entry to exit and **STOPPED** while standing in the box. At
+    the top right, what is left to wait for, then **GO** while you are still in the box, and **DONE** once you are out of it. With **Turbo layout** on its card set to **Strip** it is low
     and wide instead: the car on its side, fuel, tires and health one under another beside it, the two times at the
     right, and along the foot the compounds (their letter and the laps a new set lasts) and the fuel to spare at the
     finish; it has no line for the pit lane. Both are as large as their box allows: drag a corner of

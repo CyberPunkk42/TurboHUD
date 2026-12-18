@@ -38,6 +38,7 @@ from turbohud.hud.painter import (
     draw_car,
     draw_cells,
     outlined_text,
+    panel_edge,
     pick_colour,
     shaded,
     slanted_path,
@@ -155,7 +156,8 @@ def _text(painter, item, theme, opacity=1.0, as_drawn=False):
     name, _at, share = color.partition('@')  # 'text@0.40': faded in that far (the leader's lap)
     painter.save()
     painter.setOpacity(painter.opacity() * opacity * (float(share) if share else 1.0))
-    outlined_text(painter, x, item.baseline, item.text, size, pick_colour(theme, name), CLEAR)
+    edge = panel_edge(current_style()) if item.edge else CLEAR
+    outlined_text(painter, x, item.baseline, item.text, size, pick_colour(theme, name), edge)
     painter.restore()
 
 
@@ -291,7 +293,15 @@ def _shape(painter, shape, theme, values):
         with using(TURBO_TYRE_LETTER):
             left = shape.x + (shape.size - text_advance(shape.letter, size)) / 2
             baseline = shape.y + (shape.size + cap_height(size)) / 2
-            outlined_text(painter, left, baseline, shape.letter, size, pick_colour(theme, 'text'), CLEAR)
+            outlined_text(
+                painter,
+                left,
+                baseline,
+                shape.letter,
+                size,
+                pick_colour(theme, 'text'),
+                panel_edge(current_style()),
+            )
     else:
         box, colour = QRectF(shape.x, shape.y, shape.width, shape.height), QColor(shape.color)
         colour.setAlphaF(shape.opacity)
@@ -409,7 +419,9 @@ def _names(painter, text, theme, gap_colour):
     size = text.size if not text.room or whole <= text.room else math.floor(text.size * text.room / whole)
     x = text.x
     for part, colour in ((ahead, text.color), (gap, gap_colour), (behind, text.color)):
-        outlined_text(painter, x, text.baseline, part, size, pick_colour(theme, colour), CLEAR)
+        outlined_text(
+            painter, x, text.baseline, part, size, pick_colour(theme, colour), panel_edge(current_style())
+        )
         x += text_advance(steady_text(part) + '  ', size)
 
 
@@ -434,6 +446,8 @@ def _car(painter, place, theme, scale):
     if place.glow:
         car_glow(painter, box, place.body, pick_colour(theme, place.glow))
     draw_car(painter, box, place.body)
+    if place.repair is not None:
+        _repair(painter, box, place.repair, pick_colour(theme, 'ahead'))
     if place.tires is None:
         return
     fill, colour = place.tires
@@ -449,6 +463,20 @@ def _car(painter, place, theme, scale):
             painter.setClipRect(QRectF(x, y + tall - lit, wide, lit))
             painter.fillPath(bar, pick_colour(theme, colour))
             painter.restore()
+
+
+def _repair(painter, box, share, colour):
+    """The repair's line: a glowing line across the car, as far up it as its health."""
+    y = box.bottom() - min(max(share, 0.0), 1.0) * box.height()
+    left, wide = box.left() - box.width() * 0.04, box.width() * 1.08
+    tall = box.height() * 0.035
+    for part, alpha in ((1.0, 30), (0.65, 55), (0.35, 95)):
+        colour.setAlpha(alpha)
+        half = tall * part
+        painter.fillRect(QRectF(left - half, y - half, wide + 2 * half, 2 * half), colour)
+    colour.setAlpha(255)
+    line = max(1.5, box.height() * 0.007)
+    painter.fillRect(QRectF(left, y - line / 2, wide, line), colour)
 
 
 def _sectors(painter, card, sectors, theme):
@@ -468,7 +496,9 @@ def _sectors(painter, card, sectors, theme):
                 timed if text_advance(timed, size) < each * 0.95 else name
             )  # many sectors: their names alone
         middle = left + each / 2 - text_advance(name, size) / 2
-        outlined_text(painter, middle, baseline, name, size, pick_colour(theme, 'text'), CLEAR)
+        outlined_text(
+            painter, middle, baseline, name, size, pick_colour(theme, 'text'), panel_edge(current_style())
+        )
 
 
 def draw_delta(painter, width, height, fill, trend, text, theme, style, scale):
@@ -485,7 +515,7 @@ def draw_delta(painter, width, height, fill, trend, text, theme, style, scale):
         size = max(6, math.floor(size * room / wide))
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing)
-    outlined_text(painter, pad, (height + cap_height(size)) / 2, text, size, colour, CLEAR)
+    outlined_text(painter, pad, (height + cap_height(size)) / 2, text, size, colour, panel_edge(style))
     left, right = width * DELTA_TEXT + pad * 0.5, width - pad
     tall = min(height * 0.42, (right - left) * 0.32)
     top = (height - tall) / 2
