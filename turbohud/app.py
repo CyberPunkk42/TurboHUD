@@ -1469,6 +1469,11 @@ def run(args, folder):
         window.section = replace(car_status_section(base, kinds), spacing=window.section.spacing)
         window.kinds = None
 
+    def keeps_height(window):
+        """Whether a saved box may stay taller than its content: not My laps without its sector bars, whose box may
+        have been saved with them."""
+        return window.sector_bars or not window.section.sectors
+
     for name, window in windows.items():
         saved = settings.sections.get(name)
         place = (saved.x, saved.y, saved.width, saved.height) if saved else defaults[name]
@@ -1487,6 +1492,7 @@ def run(args, folder):
         window.text_centred = saved.text_centred if saved else False
         window.gauges_stacked = settings.gauges_stacked
         window.analogue = settings.analogue_clock and name == 'localtime'
+        window.sector_bars = settings.sector_bars
         window.speedometer = settings.speedometer
         window.dial_extras = settings.dial_extras
         window.pit_layout = settings.pit_layout
@@ -1511,7 +1517,8 @@ def run(args, folder):
             # A snug section (the standings) is as wide as its columns need, no more: its columns
             # sit after the names whatever the box's width, so more would only be empty room.
             snug = window.section.snug
-            place = text_box(window.laid, place, window.font, window.measure, window.ink, not snug, True)
+            tall = keeps_height(window)
+            place = text_box(window.laid, place, window.font, window.measure, window.ink, not snug, tall)
         place = fit_on_screens(place, screens)
         window.setGeometry(*place)
         window.backdrop = saved.tint if saved else default_tint(window.section, settings.backdrop)
@@ -1522,7 +1529,6 @@ def run(args, folder):
         window.colour_blind = colour_blind_for(name, *chosen)
         window.legacy = legacy_for(name, *chosen, settings.legacy_colours)
         window.compass_sun = settings.compass_sun
-        window.sector_bars = settings.sector_bars
         window.screens = screens  # move mode shows its place counted on the screen it is on
         window.show_on_top()
         window.set_wanted(saved.visible if saved else name not in OFF_AT_FIRST)
@@ -1972,7 +1978,10 @@ def run(args, folder):
                     'sector_bars',
                     'Sector bars in My laps',
                     settings.sector_bars,
-                    'One bar per stretch between checkpoints: purple, green or dark yellow',
+                    (
+                        'One bar per stretch between checkpoints: purple, green or dark yellow. Off: the box is'
+                        ' as much shorter'
+                    ),
                 )
             )
         if any(section.name == 'yellowflag' for section in layout):
@@ -2407,13 +2416,21 @@ def run(args, folder):
         log.info('turbo dial colours: %s', ' '.join(own) if palette == OWN_PALETTE else palette)
 
     def set_sector_bars(shown):
+        """My laps' sector bars on or off, its box as tall as what it then shows (the user, 2026-12-19); its width
+        and the room added by hand stay."""
         nonlocal settings
         settings = replace(settings, sector_bars=shown)
         show_option('sector_bars', shown)
         for window in windows.values():
             window.sector_bars = shown
-            if window.section.sectors:
-                window.update()
+        window = windows.get('times')
+        if window is not None:
+            box = text_box(
+                window.laid, tuple(window.placement()), window.font, window.measure, window.ink, True, False
+            )
+            resize_sections({'times': box})
+            fitted_by_itself({'times': box})
+            window.update()
         save()
         log.info('sector bars %s', 'on' if shown else 'off')
 
@@ -3797,7 +3814,8 @@ def run(args, folder):
                 window.own_family = place.family
                 window.section = replace(window.section, spacing=place.spacing)
                 panel.set_family(name, place.family)
-                fixed = text_box(window.laid, box, window.font, window.measure, window.ink)
+                tall = keeps_height(window)
+                fixed = text_box(window.laid, box, window.font, window.measure, window.ink, True, tall)
                 if fixed != box:
                     move_window(window, fixed, settle=True)
                     mover.known[name] = fixed

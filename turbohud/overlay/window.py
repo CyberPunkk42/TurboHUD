@@ -156,6 +156,7 @@ from turbohud.core.hud import (
     ring_box,
     row_bars,
     sector_bars,
+    sectors_room,
     speed_parts,
     speed_row_box,
     steady_rows,
@@ -167,6 +168,7 @@ from turbohud.core.hud import (
     tight_height,
     tiles_box,
     tint_height,
+    without_sectors,
 )
 from turbohud.core.lapline import LAP_LINE_SAMPLE, LapLineView
 from turbohud.core.leader import NEW_LEADER, WINNER
@@ -976,13 +978,25 @@ class SectionWindow(QWidget):
         made = laid_out(self.section, layout)
         if layout in TURBO_SPEEDS and layout not in TURBO_DASHES and not self.dial_extras:
             made = replace(made, samples=(tuple(row for row in made.samples[0] if row.text != 'FUEL'),))
+        set_height = self.set_height
+        if (
+            made.sectors and not self.sector_bars
+        ):  # turned off: the box without their room (the user, 2026-12-19)
+            if set_height:
+                set_height = max(1, set_height - self._sectors_room(made))
+            made = without_sectors(made)
         return replace(
             made,
             extra=self.extra_height,  # the height added by hand (SectionPlace.extra_height)
             extra_width=self.extra_width,  # and the width (SectionPlace.extra_width)
             set_width=self.set_width,  # the box's size set by hand (SectionPlace.set_width, set_height)
-            set_height=self.set_height,
+            set_height=set_height,
         )
+
+    def _sectors_room(self, made):
+        """The height its sector bars take. Its height set by hand (set_height) is kept as with them, also when set
+        without: the box is shorter by just their room, and as it was once they are on again."""
+        return sectors_room(made, self._car_scale(), self.ink)
 
     @property
     def family(self):
@@ -1324,8 +1338,11 @@ class SectionWindow(QWidget):
                 3
             ]
             self.extra_height = max(0, height - needed)
-            self.set_height = max(height, needed)
-            laid = replace(content, set_height=self.set_height)
+            laid = replace(content, set_height=max(height, needed))
+            self.set_height = laid.set_height
+            if self.section.sectors and not self.sector_bars:
+                whole = laid_out(self.section, laid.layout)
+                self.set_height += self._sectors_room(whole)  # kept as with the bars
         else:
             # The width over what its content needs (asked for by the user on 2026-12-09), kept the same way, its
             # content drawn at its own width in the middle; the width itself kept as set (2026-12-10).
@@ -1781,8 +1798,6 @@ class SectionWindow(QWidget):
             level = self.level or (None if self.locked else sample)
             if self.legacy and level is not None and not isinstance(level, Sectors):
                 level = legacy_bar(level, section.name)  # TSU's colour for fuel, tires or health
-            if section.sectors and not self.sector_bars:
-                level = None  # turned off: the room stays, so the text keeps its size
             if level is not None:
                 content_height = content_size(rows, scale, text_width, section.spacing)[1]
                 # Between the pedal bars where the section has them (the speed's rev lights).
@@ -2756,11 +2771,11 @@ class SectionWindow(QWidget):
     def _paint_laps(self, painter, rows, section):
         """The Cockpit My laps card (hud.laps_box, painter.draw_laps) as large as the box's height allows, as wide as
         the box; its sectors as the race has them (in move mode a sample), none with Sector bars off."""
-        sample = laps_box(1.0)
+        sample = laps_box(1.0, section.sectors)
         scale = (
             min(self._piece_height() / sample.height, self.width() / sample.width) if sample.height else 1.0
         )
-        box = laps_box(scale)
+        box = laps_box(scale, section.sectors)
         level = self.level if isinstance(self.level, Sectors) else (None if self.locked else SECTORS_SAMPLE)
         sectors = level.colours if level is not None and self.sector_bars else ()
         draw_laps(painter, box, rows, sectors, self.theme, self.width())

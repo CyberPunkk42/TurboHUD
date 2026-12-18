@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-19: My laps' box without its sector bars (`feature/my-laps-box-without-bars`, asked for by the user): with
+  **Sector bars in My laps** off, the box is shorter by the room they took, in every HUD style, the text as large as
+  before; until now that room stayed empty (`hud.without_sectors`, `SectionWindow.laid`). A height set by hand is kept as
+  with the bars (`hud.sectors_room`), so it shrinks by just their room and is back with them, and a preset saved with the
+  taller box comes fitted too. Checked: tests in every style (the box, a height set by hand, an edge dragged); pictures of
+  each style with and without the bars. Not yet: switched in the running app, in TSU, on the Mac and Linux.
 - 2026-12-18: The auto director after a test in an online race, spectating (`fix/director-live-race`, both asked for by the
   user). **Presets**: a recording takes the Recording preset and a live race spectated, AI or online, the Spectating one,
   with the auto director on as well as off; until now the director brought the Recording one to both

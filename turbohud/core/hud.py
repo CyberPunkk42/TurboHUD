@@ -1415,7 +1415,7 @@ def base_size(section, scale, measure):
     if section.layout in PENALTY_LAYOUTS:
         return penalty_size(section, scale, measure)
     if section.layout == LAPS_LAYOUT:
-        box = laps_box(scale)
+        box = laps_box(scale, section.sectors)
         return round(box.width), round(box.height)
     if section.layout in TILES_LAYOUTS:
         return tiles_size(section, scale)
@@ -2105,11 +2105,12 @@ class LapsBox:
     half: float  # a half's width: a name and its time
     gap: float
     baselines: tuple  # the two lines of laps
-    sectors: tuple  # (top, height) of the sector blocks
+    sectors: tuple  # (top, height) of the sector blocks; () without them
 
 
-def laps_box(scale):
-    """The LapsBox at `scale` (its size needs no text widths: the times are as wide as their slot)."""
+def laps_box(scale, sectors=True):
+    """The LapsBox at `scale` (its size needs no text widths: the times are as wide as their slot); without
+    `sectors` (Sector bars in My laps off) it ends below the laps."""
     size = max(6, Sizes.for_scale(scale).medium)
     pad = size * 0.85
     half = size * (LAPS_NAME + LAPS_TIME)
@@ -2117,9 +2118,16 @@ def laps_box(scale):
     first = pad + size * 0.72
     second = first + size * LAPS_LINE
     top = second + size * 0.75
-    height = round(top + size * 2.1)
+    height = round(top + size * 2.1 if sectors else second + pad)
     return LapsBox(
-        round(2 * pad + 2 * half + gap), height, size, pad, half, gap, (first, second), (top, height - top)
+        round(2 * pad + 2 * half + gap),
+        height,
+        size,
+        pad,
+        half,
+        gap,
+        (first, second),
+        (top, height - top) if sectors else (),
     )
 
 
@@ -2324,13 +2332,23 @@ def sector_bars(width, content_height, scale, count):
     return bars
 
 
+def without_sectors(section):
+    """My laps without its sector bars (the option off): no room for them either (the user, 2026-12-19)."""
+    return replace(section, level=False, sectors=False)
+
+
+def sectors_room(section, scale, ink):
+    """How much taller a section's box is for its sector bars, as its style draws them."""
+    return tight_height(section, scale, ink) - tight_height(without_sectors(section), scale, ink)
+
+
 def sector_bar_place(section, place, scale, ink):
     """`place` (x, y, width, height) of a section saved before it had sector bars (layout
     5): taller by their room, so that its text stays the same size."""
     if not section.sectors:
         return place
     x, y, width, height = place
-    old = tight_height(replace(section, level=False, sectors=False), scale, ink)
+    old = tight_height(without_sectors(section), scale, ink)
     return x, y, width, round(height / old * tight_height(section, scale, ink))
 
 
@@ -2458,7 +2476,7 @@ def tight_height(section, scale, ink):
     if section.layout in PENALTY_LAYOUTS:
         return penalty_size(section, scale, None)[1]
     if section.layout == LAPS_LAYOUT:
-        return round(laps_box(scale).height)
+        return round(laps_box(scale, section.sectors).height)
     if section.layout in TILES_LAYOUTS:
         return tiles_size(section, scale)[1]
     if section.layout in TURBO_CARDS:

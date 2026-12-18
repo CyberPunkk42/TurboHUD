@@ -258,10 +258,11 @@ def rev_colour(share, colours=REV_COLOURS):
     return '#' + ''.join(f'{round(a + (b - a) * (at - index)):02x}' for a, b in parts)
 
 
-def card(layout, rows, scale, measure, sample=(), width=None, end=0, steer=False):
+def card(layout, rows, scale, measure, sample=(), width=None, end=0, steer=False, sectors=True):
     """The Card of `rows` (styles.turbo_rows) at `scale`, at least as wide as `sample`'s needs, so a value that
     changes moves nothing; `width`: the box's, where that is more. `end`: room kept at a banner's right end for the
-    winner's flag, as a share of its height. `steer`: the dash with room for the steering bar."""
+    winner's flag, as a share of its height. `steer`: the dash with room for the steering bar.
+    `sectors`: My laps with room for its sector bars."""
     made = _CARDS.get(layout, _single)
     geared = layout in TURBO_SPEEDS and 'GEAR' in _named(sample or rows)
 
@@ -283,6 +284,8 @@ def card(layout, rows, scale, measure, sample=(), width=None, end=0, steer=False
         from turbohud.core import pitstops
 
         return pitstops.place(layout, rows, scale, width)
+    if made is _laps:
+        return _laps(rows, scale, wide, sample, width, sectors)
     return made(rows, scale, wide, sample, width)
 
 
@@ -298,6 +301,7 @@ def card_size(section, scale, measure=None):
         None,
         section.end,
         section.steer,
+        section.sectors,
     )
     return made.width, made.height
 
@@ -317,7 +321,7 @@ def card_for_box(section, rows, width, height, font, measure, end=0):
     else:
         usual = card_size(section, 1.0, measure)
         scale = min(width / max(usual[0], 1), height / max(usual[1], 1))
-    return card(section.layout, rows, scale, measure, sample, width, end, section.steer)
+    return card(section.layout, rows, scale, measure, sample, width, end, section.steer, section.sectors)
 
 
 def _sizes(scale, *sizes):
@@ -424,8 +428,9 @@ def heading_line(baseline, size):
     return baseline + 0.14 * size, baseline + 0.66 * size
 
 
-def _laps(rows, scale, wide, sample, width):
-    """The running lap large at the left, the best and the last at the right, the sectors across the foot."""
+def _laps(rows, scale, wide, sample, width, sectors=True):
+    """The running lap large at the left, the best and the last at the right, the sectors across the foot (none, nor
+    room for them, without `sectors`)."""
     label, now, lap = _sizes(scale, LABEL, NOW, LAP)
     pad, gap = PAD * scale, GAP * scale
     running, best, last = (*rows, None, None, None)[:3]
@@ -451,15 +456,17 @@ def _laps(rows, scale, wide, sample, width):
         if row is not None:
             texts.append(Text(row.text, right, name, label, LABEL_COLOUR, 'right'))
             texts.append(Text(row.right, right, time, lap, row.right_color, 'right', side))
+    if not sectors:
+        return Card(round(width), round(lines[3] + TOP * scale), tuple(texts), heading=heading)
     bar = lines[3] + 1.4 * gap
     names = bar + SECTOR_BAR * scale + 0.7 * gap + label * CAP_SHARE
-    sectors = (pad, bar, width - 2 * pad, SECTOR_BAR * scale)
+    blocks = (pad, bar, width - 2 * pad, SECTOR_BAR * scale)
     return Card(
         round(width),
         round(names + TOP * scale),
         tuple(texts),
         heading=heading,
-        sectors=sectors,
+        sectors=blocks,
         sector_text=(names, label),
     )
 
