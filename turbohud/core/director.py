@@ -17,6 +17,9 @@ replay controls may take the keys), it waits KEY_RETRY seconds and tries again, 
 "Next" goes one place down the race order and "previous" one place up, so it presses towards the
 target in the race order (the places between them); a car missing from the order (out of the race) falls
 back on the order seen after its presses. One press at a time, PRESS_GAP apart, each one checked.
+A car is left for another after IGNORED_MOST presses in a row that do not move the camera (an online race spectated
+on 2026-12-18: 11 s on a car about to drop out). The same at the next car: the keys are not taken at all, so
+it waits KEY_RETRY seconds and no car is held against.
 
 A move past COVER_FROM cars or more is made behind a black cover TurboHUD fades in over TSU (`cover`; the
 app draws it, overlay.window.CoverWindow): TSU shows every car it passes for an instant, which the user found
@@ -84,6 +87,7 @@ FRONT_HOLD = 3.0  # seconds a car must hold the front of a group before the came
 RECENT = 60.0  # seconds after a car's shot in which the round of the field passes it by
 PRESS_GAP = 0.35  # seconds between two presses
 PRESS_WAIT = 1.0  # seconds a known key's press is waited on before it is taken as missed
+IGNORED_MOST = 3  # presses in a row that do not move the camera before the car is left for another
 KEY_CHECK = 1.5  # seconds for the camera to turn after a press before the key is taken as not working
 LATE_TURN = 2.0  # seconds after a press of its own in which a turn of the camera is taken as its own
 HANDS_OFF = 30.0  # seconds left alone after the player turned the camera themselves
@@ -144,6 +148,8 @@ class AutoDirector:
         self._hands_off_until = None
         self._last_press_at = None
         self._presses = 0  # presses towards the target: too many and it is taken as out of reach
+        self._ignored = 0  # presses in a row that did not move the camera, towards this target
+        self._stuck_on = None  # the car last left for that, until the camera moves again
         self._heading = None  # 'next' or 'previous': the way chosen for the target, kept until it is reached
         self._expected = 0  # the presses by which the target should be reached on that way
         self._order = ()  # the drivers' names in race order (Battles.order), the way TSU's keys go
@@ -289,6 +295,7 @@ class AutoDirector:
             return False
         at, key, way, before = self._pressed
         if followed is not None and followed != before:
+            self._ignored, self._stuck_on = 0, None
             (self._after if way == 'next' else self._before)[before] = followed
             if not self.keys_known:
                 self.keys_known = True
@@ -302,8 +309,9 @@ class AutoDirector:
         if now - at < (PRESS_WAIT if self.keys_known else KEY_CHECK):
             return True
         if self.keys_known:
-            self._pressed = None  # one press not taken: pressed again
-            return False
+            self._pressed = None  # one press not taken: pressed again, IGNORED_MOST times
+            self._ignored += 1
+            return self._ignored >= IGNORED_MOST and self._leave_stuck(now)
         self._pressed = None
         self._pair += 1
         if self._pair >= len(self.keys):
@@ -315,6 +323,24 @@ class AutoDirector:
             return True
         log.info('auto director: %s did not turn the camera; trying %s', key, self.keys[self._pair][0])
         return False
+
+    def _leave_stuck(self, now):
+        """The target's presses do not move the camera: on to another car; True if the one before it did not move it
+        either, so the keys are not taken at all: wait, and hold it against neither car."""
+        if self._target is None:
+            return False
+        name, before = self._target[0], self._stuck_on
+        self._target, self._shot_since, self._ignored = None, None, 0
+        if before is None:
+            log.info('auto director: %s not reached, the camera does not move: on to another', name)
+            self._unreached[name] = now
+            self._stuck_on = name
+            return False
+        log.info('auto director: the camera does not move: again in %d s', KEY_RETRY)
+        self._unreached.pop(before, None)
+        self._stuck_on = None
+        self.given_up, self._retry_at = True, now + KEY_RETRY
+        return True
 
     def _waiting(self, why):
         """Say once in the log why the presses wait (`why`), or that they go on (None) after a wait: a camera that
@@ -604,7 +630,7 @@ class AutoDirector:
         return min(down, len(order) - down)
 
     def _set(self, target, hot=False):
-        self._target, self._shot_since, self._presses = target, None, 0
+        self._target, self._shot_since, self._presses, self._ignored = target, None, 0, 0
         self._heading, self._covered, self._calm_since = None, False, None
         self._hot, self._place, self._swap = hot, None, None
         log.info('auto director: to %s (%s)', target[0], target[1])

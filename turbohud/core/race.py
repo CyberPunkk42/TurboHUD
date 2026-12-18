@@ -3287,11 +3287,6 @@ def event_mode(state):
         return 'recording'
     if state.spectating:
         return 'spectating'
-    return driven_mode(state)
-
-
-def driven_mode(state):
-    """The kind of event `state` is, watched or driven: 'hotlapping', 'special' or 'race'."""
     if state.hotlapping:
         return 'hotlapping'
     if not state.on_a_track:
@@ -3299,41 +3294,28 @@ def driven_mode(state):
     return 'race'
 
 
-# The mode of an event watched with the auto director on: this and the event's kind ('directed race'). A layout to
-# watch by, so the Recording one first (asked for by the user on 2026-12-15; SessionPresets.preset).
-DIRECTED = 'directed '
-
-
 class EventModes:
     """Tells once when an event begins whose mode (event_mode) differs from the last one told:
     the preset for it then loads (asked for by players on 2026-11-15). So a section moved during
     an event stays through the next ones of the same mode, and a replay that was rewound (TSU
     rebuilds it for a moment) does not count as a new one. An event already running when TurboHUD
-    starts counts. A mode read late (an arena's, after the first look) is told when it is known.
-    With the auto director on, an event watched is a mode of its own (DIRECTED), so switching it on or off
-    while watching is told as well."""
+    starts counts. A mode read late (an arena's, after the first look) is told when it is known."""
 
     def __init__(self):
         self._told = None  # the mode told last
-        self._kind = None  # its event_mode
-        self.switched = False  # whether the one told last came from the director alone, not a new event
 
     def reset(self):
         """A new session: its first event is told whatever its mode."""
-        self._told = self._kind = None
+        self._told = None
 
-    def began(self, snapshot, now, directed=False):
-        """The new event's mode, or None. `directed`: the auto director is on."""
+    def began(self, snapshot, now):
+        """The new event's mode, or None."""
         if not on_grid(snapshot, now):
             return None
-        mode = kind = event_mode(snapshot.state)
-        if directed and kind in WATCH_MODES:
-            mode = DIRECTED + driven_mode(snapshot.state)
+        mode = event_mode(snapshot.state)
         if mode == self._told:
             return None
-        told = self._told or ''
-        self.switched = kind == self._kind and mode.startswith(DIRECTED) != told.startswith(DIRECTED)
-        self._told, self._kind = mode, kind
+        self._told = mode
         return mode
 
 
@@ -3350,8 +3332,7 @@ class SessionPresets:
     preset 5 by hand at every event). A recording or spectating (WATCH_MODES) with a Load by itself
     choice always takes that one: a preset loaded by hand there is for that event only. Without one
     they take the one loaded by hand there this session, else the race's choice, else none (the
-    layout stays). With the auto director on (DIRECTED) they take the Recording choice, else the one loaded
-    by hand there, else Spectating's, the one for the event's own kind or the race's. A session is over once TSU has had no session at all (its menu, or no TSU) for
+    layout stays). A session is over once TSU has had no session at all (its menu, or no TSU) for
     SESSION_GAP seconds; between its events TSU sets the next race up."""
 
     def __init__(self, gap=SESSION_GAP):
@@ -3367,8 +3348,7 @@ class SessionPresets:
         """A preset loaded by hand: kept for the kind of event this session is in; the kind, or None
         when it is only loaded: outside a session (in TSU's menu), or in a recording or spectating
         whose Load by itself choice (`usual`, the settings' auto_presets) wins."""
-        mode = 'recording' if (self.mode or '').startswith(DIRECTED) else self.mode
-        if mode is None or (mode in WATCH_MODES and mode in (usual or {})):
+        if self.mode is None or (self.mode in WATCH_MODES and self.mode in (usual or {})):
             return None
         self.chosen[self.mode] = number
         return self.mode
@@ -3377,11 +3357,6 @@ class SessionPresets:
         """The preset for an event of `mode`, from `usual` (the settings' auto_presets) and what was
         chosen by hand this session (the class's order); None for none. Also whether it was chosen
         by hand."""
-        if mode.startswith(DIRECTED):
-            if 'recording' not in usual and mode in self.chosen:
-                return self.chosen[mode], True
-            order = ('recording', 'spectating', mode.removeprefix(DIRECTED), 'race')
-            return next((usual[kind] for kind in order if kind in usual), None), False
         if mode in WATCH_MODES and mode in usual:
             return usual[mode], False
         if mode in self.chosen:

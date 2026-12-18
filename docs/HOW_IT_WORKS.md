@@ -499,7 +499,8 @@ special; the mode from the logic's `m_eventSettings.m_eventMode`, or from the lo
 as `TS.SoccerLogic`: `race.logic_mode`) loads, once a kind changes (`race.EventModes`): the player's Load by itself choice, or the one they
 loaded by hand during an event of that kind this session (`race.SessionPresets`). A recording or spectating
 (`race.WATCH_MODES`) with a Load by itself choice always takes it, one loaded by hand there being for that event
-only; without one, the one loaded by hand there this session, else the race's choice, else none. A session is
+only; without one, the one loaded by hand there this session, else the race's choice, else none. The auto director
+changes nothing in this (the user, 2026-12-18). A session is
 over once TSU has had none for 5 s (its menu); the next starts with the Load by itself choices again.
 
 It writes nothing into the game's folders and changes nothing in the system.
