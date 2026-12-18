@@ -966,7 +966,7 @@ EVERY_RACE_SECTION = (
         ),
         background=BANNER_BACK,
         banner=True,
-        tip='A driver beating the fastest lap of the race, with the time (asked for on 2026-12-06)',
+        tip='A driver beating the fastest lap of the race, with the time',
     ),
     Section(
         'battle',

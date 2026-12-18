@@ -22,9 +22,10 @@ def combined(yellow_place, blue_place, yellow_out, blue_out):
 
 def blue_shown(name, blue, together, frame):
     """The blue flag's opacity `blue` as section `name` draws it, or None: the blue flag's own card unless the
-    yellow box stands for both (`together`), and the yellow box's frame then, with the option on (`frame`)."""
+    yellow box stands for both (`together`), and the yellow box's frame then, with the option on (`frame`). No other
+    section has it: the Penalties box got a blue frame with every blue flag (the user, 2026-12-18)."""
     if name == 'blueflag':
         return None if together else blue
     if name == 'yellowflag':
         return blue if together and frame else None
-    return blue
+    return None

@@ -35,6 +35,22 @@ class CombinedTests(unittest.TestCase):
             self.assertIsNone(blue_shown('yellowflag', 0.5, False, frame))
             self.assertEqual(blue_shown('blueflag', 0.5, False, frame), 0.5)
 
+    def test_no_other_section_gets_the_blue_flag(self):
+        # The Penalties box had a blue frame whenever a blue flag was out (the user, 2026-12-18).
+        from turbohud.core.hud import RACE_SECTIONS
+
+        others = {section.name for section in RACE_SECTIONS} - {'blueflag', 'yellowflag'}
+        self.assertIn('shortcut', others)
+        for name in others:
+            for together in (False, True):
+                self.assertIsNone(blue_shown(name, 0.5, together, True), name)
+
+    def test_no_hint_holds_a_note_for_developers(self):
+        from turbohud.core.hud import CLOCK_SECTIONS, RACE_SECTIONS
+
+        for section in RACE_SECTIONS + CLOCK_SECTIONS:
+            self.assertNotRegex(section.tip, r'asked for|\d{4}-\d{2}-\d{2}', section.name)
+
 
 class BlueFrameTests(unittest.TestCase):
     @classmethod

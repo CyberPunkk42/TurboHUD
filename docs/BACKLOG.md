@@ -222,11 +222,6 @@ Everything from the concepts is built (the pictures are on the owner's Mac, in `
 - The user compares it with the concepts in TSU, on each system (`RESUME.md`, To try next).
 - How far the dials need to go (280 km/h now, further once the car has been faster).
 
-## 22. Small things found while checking the documents (2026-12-18)
-- Classic and Minimal's Penalties box gets a thick blue frame while a blue flag is out, wherever it is placed
-  (`flagstack.blue_shown` returns the blue flag for every section but the two flags). Meant, or only for the flags?
-- The Fastest lap section's hint in the panel ends with "(asked for on 2026-12-06)", a note that is not for players.
-
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.
 - **Championship standings typed in, over several weeks** (a player, 2026-12-11, beside item 16): a file of each
