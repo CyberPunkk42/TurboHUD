@@ -6,6 +6,15 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-18: The auto director after a test in an online race, spectating (`fix/director-live-race`, both asked for by the
+  user). **Presets**: a recording takes the Recording preset and a live race spectated, AI or online, the Spectating one,
+  with the auto director on as well as off; until now the director brought the Recording one to both
+  (`feature/director-layout`, taken out again, `race.DIRECTED` with it), and switching it on or off changes no preset.
+  **A car it cannot reach**: left for another after 3 presses in a row that do not move the camera
+  (`director.IGNORED_MOST`), about 3 seconds; in that race it pressed for 11 s for a car that dropped out just after. If the
+  next car's presses do not move it either, the keys are not taken at all: it waits 5 s and leaves neither car out.
+  Seen in that race (Windows, 2026.12.18.01): the preset, TSU's HUD hidden and Shift+5 by themselves as it began, the
+  camera changed, 10 of 11 moves reached their car. Checked: tests. Not yet: these two changes in TSU.
 - 2026-12-18: Fixed (`fix/penalty-blue-frame`, asked for by the user; both found while checking the documents): the Penalties
   box no longer gets a blue frame while a blue flag is out (`flagstack.blue_shown` gave the flag to every section; now only
   to the two flags, the yellow one's frame still an option), and the Fastest lap section's hint no longer ends with a

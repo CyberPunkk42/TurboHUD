@@ -899,13 +899,8 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
   for that one only, and the next recording or spectated event starts in the preset chosen
   here again. With **Off** for them, they keep the preset you loaded yourself during one this
   session; before you have, they take the **Race** preset (with that **Off** too, the layout
-  stays as it is).
-
-  **With the Auto director on** (section 6), a recording and an event you spectate both take the
-  **Recording** preset. Where none is chosen, or the chosen one is empty, they take the first there is of:
-  **Spectating**, the one for the kind of event (**Hotlapping**, **Special event** or **Race**), then
-  **Race**. Switching the Auto director on or off while you watch changes the preset at once (not in move
-  mode); if that preset is already in use, nothing moves.
+  stays as it is). The **Auto director** (section 6) changes nothing in this: on or off, a recording takes the
+  **Recording** preset and a live race you spectate, AI or online, the **Spectating** one.
 
   The **Race** preset is also the default layout: TurboHUD starts in it, whatever layout it had
   when it was last quit. With Race on **Off** (or its preset empty), it starts as it was left.
@@ -1428,8 +1423,7 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   while TSU is the
   program in front and only while TSU's own HUD is hidden (**Hide TSU's own HUD** does that). Turn
   the camera yourself and it leaves it alone for 30 seconds. Switch it on and off quickly with
-  **Ctrl+Shift+D** or under **Options** in the icon's menu. While it is on and you watch, TurboHUD uses your
-  **Recording** preset where you have chosen one (**Load by itself**, section 4). With **Keep the watched driver shown**
+  **Ctrl+Shift+D** or under **Options** in the icon's menu. With **Keep the watched driver shown**
   the Watched driver banner names each car it turns to. Handy for leaving an AI race running on a
   stream or a second screen.
 - **Short hints:** on by default (not on Hyprland, where a window that opens would take the keyboard from TSU).

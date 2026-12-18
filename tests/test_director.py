@@ -274,6 +274,48 @@ class DirectorTest(unittest.TestCase):
             dark += 0.1 if self.director.cover else 0.0
         self.assertLessEqual(dark, d.COVER_MOST + 0.2)
 
+    def stuck(self, blocked):
+        """Bravo on screen, the keys known, then a battle of Charlie's; `blocked(target)`: TSU takes no key."""
+        battles = FakeBattles(held=[(1, ('Alpha', 'Bravo'))])
+        self.run_for(3.0, battles)
+        self.assertEqual(self.tsu.on, 'Bravo')
+        turn = self.tsu.press
+
+        def press(key):
+            if blocked(self.director._target[0]):
+                self.tsu.pressed.append(key)
+                return True
+            return turn(key)
+
+        self.director.press = press
+        self.director._target, self.director._shot_since = None, None
+        self.tsu.pressed.clear()
+        battles._held = [(2, ('Bravo', 'Charlie'))]
+        return battles
+
+    def test_a_car_the_camera_does_not_move_to_is_left_after_a_few_presses(self):
+        # An online race spectated on 2026-12-18: 11 s of presses for a car about to drop out.
+        battles = self.stuck(lambda target: target == 'Charlie')
+        with self.assertLogs('turbohud.core.director', 'INFO') as said:
+            self.run_for(d.IGNORED_MOST * d.PRESS_WAIT + 2.0, battles, start=10.0)
+        self.assertIn('Charlie not reached', '\n'.join(said.output))
+        self.assertEqual(self.tsu.pressed[: d.IGNORED_MOST], ['down'] * d.IGNORED_MOST)
+        self.assertNotIn(self.tsu.on, ('Bravo', 'Charlie'))  # on another car within a few seconds
+        self.assertFalse(self.director.given_up)
+
+    def test_keys_not_taken_at_all_are_tried_again_later_and_no_car_is_left_out(self):
+        self.held_back = True
+        battles = self.stuck(lambda target: self.held_back)
+        with self.assertLogs('turbohud.core.director', 'INFO') as said:
+            self.run_for(2 * d.IGNORED_MOST * (d.PRESS_WAIT + 0.1) + 1.0, battles, start=10.0)
+        self.assertIn('again in', '\n'.join(said.output))
+        self.assertTrue(self.director.given_up)
+        self.assertEqual(len(self.tsu.pressed), 2 * d.IGNORED_MOST)  # two cars tried, then a rest
+        self.assertEqual(self.director._unreached, {})
+        self.held_back = False
+        self.run_for(d.KEY_RETRY + 4.0, battles, start=18.0)
+        self.assertEqual(self.tsu.on, 'Charlie')
+
     def test_goes_the_shorter_way_round_once_it_knows_the_order(self):
         battles = FakeBattles(held=[(4, ('Delta', 'Echo'))])
         self.run_for(14.0, battles)  # Alpha to Echo: 4 presses of down, learning the order

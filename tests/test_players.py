@@ -2221,24 +2221,6 @@ class EventModeTests(unittest.TestCase):
         self.assertEqual(modes.began(self.snapshot(spectating=True, moved_at=1.0), 1.0), 'spectating')
         self.assertEqual(modes.began(self.snapshot(moved_at=2.0), 2.0), 'race')
 
-    def test_the_auto_director_makes_an_event_watched_a_mode_of_its_own(self):
-        # Asked for by the user on 2026-12-15: with the auto director on, the Recording layout.
-        modes = race.EventModes()
-        self.assertEqual(modes.began(self.snapshot(spectating=True, moved_at=1.0), 1.0), 'spectating')
-        self.assertFalse(modes.switched)
-        watched = self.snapshot(spectating=True, moved_at=2.0)
-        self.assertEqual(modes.began(watched, 2.0, directed=True), 'directed race')  # switched on
-        self.assertTrue(modes.switched)
-        self.assertIsNone(modes.began(watched, 2.0, directed=True))
-        self.assertEqual(modes.began(watched, 2.0), 'spectating')  # and off
-        self.assertTrue(modes.switched)
-        lapping = self.snapshot(replay=True, hotlapping=True, moved_at=3.0)
-        self.assertEqual(modes.began(lapping, 3.0, directed=True), 'directed hotlapping')
-        self.assertFalse(modes.switched)  # another event
-        self.assertEqual(
-            modes.began(self.snapshot(moved_at=4.0), 4.0, directed=True), 'race'
-        )  # driving: no matter
-
     def test_not_while_the_clock_stands(self):
         modes = race.EventModes()
         self.assertIsNone(modes.began(self.snapshot(moved_at=0.0), race.STILL_SECONDS + 5))
@@ -2290,27 +2272,6 @@ class SessionPresetTests(unittest.TestCase):
         self.assertEqual(
             race.SessionPresets().preset('recording', {}), (None, False)
         )  # none at all: the layout stays
-
-    def test_with_the_auto_director_the_recording_one_else_what_fits_the_event(self):
-        session = race.SessionPresets()
-        for mode, usual, number in (
-            ('directed race', self.usual, 1),
-            ('directed hotlapping', {'spectating': 2, 'race': 4, 'hotlapping': 3}, 2),
-            ('directed hotlapping', {'race': 4, 'hotlapping': 3}, 3),
-            ('directed race', {'race': 4, 'hotlapping': 3}, 4),
-            ('directed special', {'race': 4, 'hotlapping': 3}, 4),
-            ('directed race', {'hotlapping': 3}, None),  # the layout stays
-        ):
-            with self.subTest(mode=mode, usual=usual):
-                self.assertEqual(session.preset(mode, usual), (number, False))
-
-    def test_with_the_auto_director_one_by_hand_stays_only_without_a_recording_one(self):
-        session = race.SessionPresets()
-        session.began('directed race')
-        self.assertIsNone(session.by_hand(5, self.usual))
-        self.assertEqual(session.preset('directed race', self.usual), (1, False))
-        self.assertEqual(session.by_hand(5, {'race': 4}), 'directed race')
-        self.assertEqual(session.preset('directed race', {'race': 4}), (5, True))
 
     def test_the_driven_kinds_keep_the_one_by_hand_over_load_by_itself(self):
         session = race.SessionPresets()

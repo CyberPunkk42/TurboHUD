@@ -30,7 +30,7 @@ for the branch name).
      `feature/pit-stop-layouts`); online with other cars (`feature/pit-stop-car`); a long refuelling
      (`fix/tire-change-done`); laps and compound letters after a stop (`fix/compounds-and-wear`).
    - The Lap line and the Pedal graph, also in a replay and spectating (`feature/lap-line`, `feature/pedal-graph`).
-   - Short hints (`feature/hints`), the director's own preset (`feature/director-layout`), a controller button for the narrow
+   - Short hints (`feature/hints`), a controller button for the narrow
      view and the Steam Controller on Windows (`feature/controller-button`).
    - Final Lap at the same moment as TSU's own message (`feature/final-lap`), the blue flag's card
      (`feature/blue-flag-card`), tire wear and fuel in Nearby cars (`feature/nearby-fuel`), Nearby cars in the lead
@@ -49,6 +49,8 @@ for the branch name).
      (`fix/hide-tsu-hud-in-races`); the HUD hidden after Alt+Tab (`feature/hide-when-tsu-not-in-front`).
    - A session of several events: points coming in and Session points (`feature/standings-points`,
      `feature/points-animation`, `feature/session-points`); a Soccer event without a map (`fix/soccer-map`).
+   - The auto director in a live race: the Spectating preset by itself (Recording in a replay), and a car it cannot reach
+     left after 3 presses (`fix/director-live-race`).
 3. **In a replay**
    - The auto director: shorter battle shots (`fix/director-battle-shots`), the finish (`feature/director-finish`), Shift+5 on
      Windows (`fix/shift-5-held`); live battles (`feature/battle-live`) and the place in class
