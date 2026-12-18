@@ -49,6 +49,7 @@ for the branch name).
      (`fix/hide-tsu-hud-in-races`); the HUD hidden after Alt+Tab (`feature/hide-when-tsu-not-in-front`).
    - A session of several events: points coming in and Session points (`feature/standings-points`,
      `feature/points-animation`, `feature/session-points`); a Soccer event without a map (`fix/soccer-map`).
+   - My laps with its sector bars off and on again, also after loading a preset (`feature/my-laps-box-without-bars`).
    - The auto director in a live race: the Spectating preset by itself (Recording in a replay), and a car it cannot reach
      left after 3 presses (`fix/director-live-race`).
 3. **In a replay**

@@ -919,6 +919,49 @@ class RedrawTests(unittest.TestCase):
         self.assertGreater(purple_pixels(True), 20)
         self.assertEqual(purple_pixels(False), 0)
 
+    def test_my_laps_box_is_shorter_without_its_sector_bars(self):
+        # Asked for by the user on 2026-12-19, in every style: the box fits what is left, the text as large as before.
+        from turbohud.core.hud import RACE_SECTIONS, text_box
+        from turbohud.core.settings import Theme
+        from turbohud.core.styles import STYLES
+        from turbohud.overlay.window import SectionWindow
+
+        class Native:
+            def raise_window(self, window):
+                return 'test'
+
+        def box(window, place=(10, 20, 0, 0)):
+            return text_box(window.laid, place, window.font, window.measure, window.ink, True, False)
+
+        for style in STYLES:
+            with self.subTest(style=style):
+                window = SectionWindow(Native(), Theme(), next(s for s in RACE_SECTIONS if s.name == 'times'))
+                self.addCleanup(window.close)
+                window.hud_style, window.font = style, 16
+                whole = box(window)
+                window.sector_bars = False
+                short = box(window, whole)
+                self.assertEqual(short[:3], whole[:3])  # its corner and its width stay
+                self.assertLess(short[3], whole[3])
+                bars = whole[3] - short[3]
+                window.set_locked(True)
+                window.setGeometry(*short)
+                window.show_content([])
+                window.grab()  # drawn without them
+                # A height set by hand with the bars: shorter by just their room, and back with them.
+                window.set_height = whole[3] + 30
+                self.assertEqual(box(window)[3], whole[3] + 30 - bars)
+                window.set_height = whole[3]  # no room added: it fits the content
+                self.assertEqual(box(window)[3], short[3])
+                # An edge dragged without the bars stays where it was let go, and has their room once they are back.
+                window.set_height = 0
+                window.set_locked(False)
+                dragged = window._text_box(('bottom',), short, 0, 25)
+                self.assertEqual(dragged[3], short[3] + 25)
+                self.assertEqual(box(window)[3], short[3] + 25)
+                window.sector_bars = True
+                self.assertEqual(box(window)[3], whole[3] + 25)
+
     def test_car_status_tint_ends_below_its_last_row(self):
         from turbohud.core.hud import RACE_SECTIONS, Row, text_box
         from turbohud.core.settings import Theme

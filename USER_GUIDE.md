@@ -1302,7 +1302,8 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   green, then yellow and red when low. Only in events with fuel. Either can be on without the other.
 
 **My laps**
-- **Sector bars in My laps:** the small coloured bars, one per sector.
+- **Sector bars in My laps:** the small coloured bars, one per sector. Switched off, the box gets shorter by the room
+  they took, in every HUD style, with the text as large as before; switched on, it is as tall again.
 
 **Speed and pedals**
 - **Gear and revs in the speed section:** the gear above the speed and rev lights below it.

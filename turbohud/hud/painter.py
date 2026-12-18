@@ -2608,9 +2608,10 @@ def draw_laps(painter, box, rows, sectors, theme, width):
     painter.setBrush(QColor(*style.panel))
     painter.drawPath(card)
     painter.setPen(Qt.NoPen)
-    top, tall = box.sectors
-    painter.fillRect(QRectF(0, top, width, 1), QColor(*SECTOR_LINE))
-    colours = list(sectors or ())
+    colours = list(sectors or ()) if box.sectors else []
+    if box.sectors:
+        top, tall = box.sectors
+        painter.fillRect(QRectF(0, top, width, 1), QColor(*SECTOR_LINE))
     if colours:
         painter.setClipPath(card)  # the blocks' outer corners as round as the card's
         each = width / len(colours)
