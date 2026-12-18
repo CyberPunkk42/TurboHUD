@@ -122,6 +122,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   (draft release with all three, published by the user).
 
 ## To try next (most recent first)
+- **Text edges and the Pit stop's last details** (`feature/turbo-edge-and-stop`): Turbo with the tint at 0 and at 25 on a
+  bright track: a dark edge round the letters. A stop with damage: the green line climbs the car, the pit lane's line
+  fills up, **GO** when all is done in the box, **DONE** on the way out.
 - **The Turbo dash as its concept** (`feature/turbo-dash-dials`): a race: the lap always beside the speed, the throttle and
   the brake as rising bars with their percentage; **Turbo dial** swaps the dial in it. On the Mac every Turbo section is
   now in its own wide letters: look at each once more, its box may need a drag. A dash sized before: drag a corner.

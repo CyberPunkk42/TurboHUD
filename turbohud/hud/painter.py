@@ -229,6 +229,20 @@ TURBO_SHADES = {
 _styles = []  # the styles `styled` set, innermost last; none: Classic
 
 
+PANEL_EDGE = (5, 7, 14)  # the dark edge round the Turbo style's text where its panel is see-through
+PANEL_CLEAR = 0.45  # it is whole once this much of the panel is clear, as in the concepts
+
+
+def panel_edge(style, shown=True):
+    """The dark edge (a QColor) of text on the Turbo style's panel: none on a solid one, stronger the clearer its tint,
+    whole without a panel (`shown` False), so it stays readable on a bright track (the user, 2026-12-18, as in the
+    concepts). CLEAR in the other styles."""
+    if style.name != TURBO:
+        return CLEAR
+    solid = style.panel[3] / 255 if shown and style.panel else 0.0
+    return QColor(*PANEL_EDGE, round(255 * min(1.0, (1 - solid) / PANEL_CLEAR)))
+
+
 class styled:
     """`with styled(style):` draws bars, tire rings and the delta bar in a section's HUD style
     (turbohud.core.styles, asked for by the user on 2026-12-06). They nest."""
@@ -1479,7 +1493,10 @@ def draw_hud(
         ring_end = tyre_end - fuel_room(placed) if tyre_end is not None else None  # the fuel bars after it
     else:
         columns_start = None
+    usual_outline = outline
     for line in lines:
+        # Dark letters on the player's own band (Turbo): no dark edge there.
+        outline = CLEAR if line.color == TURBO_INK else usual_outline
         text_x = centred_x(line, width, margin) if (centre or line.centred) and width is not None else x
         if (
             line.rule and rules

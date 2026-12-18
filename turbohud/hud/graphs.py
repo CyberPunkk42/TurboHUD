@@ -8,7 +8,16 @@ from PySide6.QtGui import QColor, QPainter, QPen, QPolygonF
 from turbohud.core.hud import CAP_SHARE
 from turbohud.core.pedalgraph import SPAN
 from turbohud.core.turbo import LABEL_COLOUR
-from turbohud.hud.painter import CLEAR, cap_height, outlined_text, pick_colour, shaded, text_advance
+from turbohud.hud.painter import (
+    CLEAR,
+    cap_height,
+    current_style,
+    outlined_text,
+    panel_edge,
+    pick_colour,
+    shaded,
+    text_advance,
+)
 from turbohud.hud.turbo import DOT_EDGE, draw_heading_line
 
 PEDALS_WIDTH, PEDALS_HEIGHT = 300, 136  # its box at scale 1 (hud.EVERY_RACE_SECTION)
@@ -17,9 +26,10 @@ SIDE = 15.5  # at its sides
 GRID = (110, 120, 148, 90)
 
 
-def draw_pedals(painter, width, height, view, theme, heading='', accent=''):
+def draw_pedals(painter, width, height, view, theme, heading='', accent='', panel=True):
     """The pedal graph in a box `width` x `height`, the newest at the right: the throttle a line, the brake a dashed one,
-    so they are told apart without their colours too. `heading`: over it, on the style's stepped line in `accent`."""
+    so they are told apart without their colours too. `heading`: over it, on the style's stepped line in `accent`. `panel`: there is one behind it."""
+    edge = panel_edge(current_style(), panel)
     usual = PEDALS_HEIGHT if heading else PEDALS_HEIGHT - HEADING_ROOM
     scale = min(width / PEDALS_WIDTH, height / usual)
     left, right = SIDE * scale, width - SIDE * scale
@@ -31,7 +41,7 @@ def draw_pedals(painter, width, height, view, theme, heading='', accent=''):
     painter.setRenderHint(QPainter.Antialiasing)
     if heading:
         tall = max(6, round(17 * scale))
-        outlined_text(painter, left, 23 * scale, heading, tall, pick_colour(theme, 'text'), CLEAR)
+        outlined_text(painter, left, 23 * scale, heading, tall, pick_colour(theme, 'text'), edge)
         end = left + text_advance(heading, tall)
         draw_heading_line(painter, left, end, right, 23 * scale, tall, accent)
     for share in (0, 0.5, 1):
@@ -52,7 +62,7 @@ def draw_pedals(painter, width, height, view, theme, heading='', accent=''):
         painter.setPen(pen)
         painter.setBrush(Qt.NoBrush)
         painter.drawPolyline(QPolygonF(points))
-    outline = CLEAR if heading else QColor(theme.outline_color[:7])
+    outline = edge if heading else QColor(theme.outline_color[:7])
     x = left
     for text, colour in (('Throttle', 'ahead'), ('Brake', 'behind')):
         outlined_text(painter, x, words, text, size, pick_colour(theme, colour), outline)
@@ -82,7 +92,7 @@ def draw_lap_line(painter, width, height, view, theme, plain=False):
     painter.fillRect(QRectF(left, y - thick / 2, right - left, thick), QColor(LINE_COLOUR))
     mark = 16 * scale
     painter.fillRect(QRectF(left - thick / 2, y - mark / 2, thick, mark), pick_colour(theme, 'text'))
-    outline = CLEAR if plain else QColor(theme.outline_color[:7])
+    outline = panel_edge(current_style()) if plain else QColor(theme.outline_color[:7])
     words = y + 27 * scale
     outlined_text(painter, left, words, 'Start', size, QColor(LABEL_COLOUR), outline)
     finish = right - text_advance('Finish', size)
