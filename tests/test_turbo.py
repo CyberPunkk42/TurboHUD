@@ -9,7 +9,7 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 
-from turbohud.core import hud, pitstops, speedometers, styles, turbo
+from turbohud.core import hud, pitstops, rev_colours, styles, turbo
 from turbohud.core.hud import EVERY_RACE_SECTION, Row
 from turbohud.core.preview import preview_sections
 
@@ -145,43 +145,25 @@ def section_laid(name):
 
 
 class TurboCardTests(unittest.TestCase):
-    def test_every_dash_has_the_lap_the_pedals_and_the_fuel_at_any_width(self):
+    def test_the_dash_has_the_lap_the_pedals_and_the_fuel_at_any_width(self):
         # Reported by the user on 2026-12-18: the lap showed only in a widened box, the pedals were not the concept's.
         rows = contents('speed')
-        for key, (_name, layout, _tip) in speedometers.SPEEDOMETERS.items():
-            if layout not in hud.TURBO_DASHES:
-                continue
-            for gear, share in itertools.product((True, False), (1, 2)):
-                with self.subTest(dash=key, gear=gear, share=share):
-                    made = styles.laid_out(hud.speed_section(section('speed'), gear=gear), layout)
-                    given = [row for row in rows if gear or row.text != 'GEAR']
-                    usual = turbo.card_size(made, 1.0, wide)
-                    card = turbo.card_for_box(made, given, usual[0] * share, usual[1], 16, wide)
-                    shown = [text.text for text in card.texts]
-                    lap = next(row.right for row in rows if row.text == 'LAP')
-                    for words in ('LAP', lap, 'THROTTLE', 'BRAKE', 'FUEL', 'FINISH'):
-                        self.assertIn(words, shown)
-                    pedals = [shape.value for shape in card.shapes if isinstance(shape, turbo.Pedal)]
-                    self.assertEqual(pedals, ['throttle', 'brake'])
-                    for text in card.texts:
-                        self.assertTrue(0 <= text.x <= card.width and 0 < text.baseline < card.height, text)
-
-    def test_the_dash_takes_another_dial_in_the_gear_rings_place(self):
-        # Asked for by the user on 2026-12-18: the dials to swap inside the dash.
-        kinds = {
-            'dash': turbo.Dial,
-            'dash-needle': turbo.Needle,
-            'dash-rings': turbo.Arc,
-            'dash-rising': turbo.Rising,
-        }
-        sizes = set()
-        for key, kind in kinds.items():
-            card = turbo.card(speedometers.SPEEDOMETERS[key][1], contents('speed'), 1.0, wide)
-            self.assertTrue(any(isinstance(shape, kind) for shape in card.shapes), key)
-            self.assertEqual(any(isinstance(shape, turbo.Dial) for shape in card.shapes), key == 'dash')
-            self.assertEqual([text.text for text in card.texts].count('154'), 1, key)  # the speed once
-            sizes.add((card.width, card.height))
-        self.assertEqual(len(sizes), 1)  # swapped without a change of the box
+        for gear, share in itertools.product((True, False), (1, 2)):
+            with self.subTest(gear=gear, share=share):
+                made = styles.laid_out(hud.speed_section(section('speed'), gear=gear), hud.TURBO_DASH)
+                given = [row for row in rows if gear or row.text != 'GEAR']
+                usual = turbo.card_size(made, 1.0, wide)
+                card = turbo.card_for_box(made, given, usual[0] * share, usual[1], 16, wide)
+                shown = [text.text for text in card.texts]
+                lap = next(row.right for row in rows if row.text == 'LAP')
+                for words in ('LAP', lap, 'THROTTLE', 'BRAKE', 'FUEL', 'FINISH'):
+                    self.assertIn(words, shown)
+                self.assertEqual(shown.count('154'), 1)  # the speed once
+                self.assertEqual(any(isinstance(shape, turbo.Dial) for shape in card.shapes), gear)
+                pedals = [shape.value for shape in card.shapes if isinstance(shape, turbo.Pedal)]
+                self.assertEqual(pedals, ['throttle', 'brake'])
+                for text in card.texts:
+                    self.assertTrue(0 <= text.x <= card.width and 0 < text.baseline < card.height, text)
 
     def test_the_dash_without_fuel_has_no_empty_foot_line(self):
         rows = [row for row in contents('speed') if row.text not in ('FUEL', 'FINISH')]
@@ -264,67 +246,26 @@ class TurboCardTests(unittest.TestCase):
             self.assertIn(words, shown)
         self.assertEqual([shape.fill for shape in card.shapes if isinstance(shape, turbo.Gauge)], [1.0, 0.86])
 
-    def test_every_speedometer_fits_any_box_with_and_without_the_gear(self):
-        for key, (_name, layout, _tip) in speedometers.SPEEDOMETERS.items():
-            for gear in (True, False):
-                made = styles.laid_out(hud.speed_section(section('speed'), gear=gear, steering=True), layout)
-                rows = [row for row in contents('speed') if gear or row.text != 'GEAR']
-                for size in ((260, 200), (900, 200), (300, 700)):
-                    with self.subTest(speedometer=key, gear=gear, size=size):
-                        card = turbo.card_for_box(made, rows, *size, 30, wide)
-                        self.assertLessEqual(card.width, size[0] + 1)
-                        self.assertLessEqual(card.height, size[1] + 1)
-                        self.assertIn('154', [text.text for text in card.texts])
-                        self.assertEqual('5' in [text.text for text in card.texts], gear)
-                        self.assertGreater(card.steer_top, 0)
-
-    def test_every_speedometer_has_the_pedals_and_the_fuel(self):
-        # Asked for by the user on 2026-12-17: the dials as the dash, which had them alone.
-        rows = contents('speed')
-        sample = styles.TURBO_DASH_SAMPLE
-        plain = tuple(row for row in sample if row.text != 'FUEL')  # the option off
-        for key, (_name, layout, _tip) in speedometers.SPEEDOMETERS.items():
-            if layout in hud.TURBO_DASHES:
-                continue
-            with self.subTest(speedometer=key):
-                full = turbo.card(layout, rows, 1.0, wide, sample)
-                values = [getattr(shape, 'value', '') for shape in full.shapes]
-                self.assertEqual((values.count('throttle'), values.count('brake')), (1, 1))
-                shown = [text.text for text in full.texts]
-                self.assertIn('FUEL', shown)
-                self.assertIn('FINISH', shown)
-                less = turbo.card(layout, rows, 1.0, wide, plain)
-                self.assertLess(less.height, full.height)
-                self.assertNotIn('FUEL', [text.text for text in less.texts])
-                pedals = any(getattr(shape, 'value', '') == 'throttle' for shape in less.shapes)
-                self.assertEqual(pedals, key == 'rings')  # its inner ring is the pedals either way
-                no_fuel = [row for row in rows if row.text not in ('FUEL', 'FINISH')]
-                no_fuel = [row for row in no_fuel if row.text != 'LAP'] + [
-                    Row('LAP', 'medium', right='0:47.2')
-                ]
-                lap = turbo.card(layout, no_fuel, 1.0, wide, sample)
-                self.assertEqual(lap.height, full.height)  # an event without fuel: the running lap there
-                self.assertIn('0:47.2', [text.text for text in lap.texts])
-
-    def test_a_dial_goes_as_far_as_the_car_needs(self):
-        self.assertEqual(speedometers.dial_top('KM/H', 154), (280, 40))
-        self.assertEqual(speedometers.dial_top('KM/H', 281), (420, 60))
-        self.assertEqual(speedometers.dial_top('MPH', 100), (180, 30))
-        self.assertEqual(speedometers.dial_top('MPH', 999), (360, 60))
-        for tops in speedometers.DIAL_TOPS.values():
-            self.assertTrue(all(last % step == 0 for last, step in tops))  # its last number is at its end
-
-    def test_the_rising_bars_show_the_revs_or_without_the_gear_the_speed(self):
-        for gear, value in ((True, 'revs'), (False, 'speed')):
-            made = styles.laid_out(hud.speed_section(section('speed'), gear=gear), hud.TURBO_RISING)
-            card = turbo.card_for_box(made, contents('speed'), 300, 240, 16, wide)
-            self.assertEqual(card.shapes[0].value, value)
+    def test_the_dash_fits_any_box_with_and_without_the_gear(self):
+        for gear in (True, False):
+            made = styles.laid_out(
+                hud.speed_section(section('speed'), gear=gear, steering=True), hud.TURBO_DASH
+            )
+            rows = [row for row in contents('speed') if gear or row.text != 'GEAR']
+            for size in ((260, 200), (900, 200), (300, 700)):
+                with self.subTest(gear=gear, size=size):
+                    card = turbo.card_for_box(made, rows, *size, 30, wide)
+                    self.assertLessEqual(card.width, size[0] + 1)
+                    self.assertLessEqual(card.height, size[1] + 1)
+                    self.assertIn('154', [text.text for text in card.texts])
+                    self.assertEqual('5' in [text.text for text in card.texts], gear)
+                    self.assertGreater(card.steer_top, 0)
 
     def test_the_rev_colours_go_from_yellow_to_red(self):
         self.assertEqual([turbo.rev_colour(x) for x in (0, 0.5, 1)], ['#ffd000', '#ff7a00', '#ff1f2d'])
-        for _name, colours in speedometers.REV_PALETTES.values():
+        for _name, colours in rev_colours.REV_PALETTES.values():
             self.assertEqual(tuple(turbo.rev_colour(x, colours) for x in (0, 0.5, 1)), colours)
-        self.assertEqual(speedometers.DEFAULT_REV_COLOURS, turbo.REV_COLOURS)
+        self.assertEqual(rev_colours.DEFAULT_REV_COLOURS, turbo.REV_COLOURS)
 
     def test_a_narrow_banners_name_is_never_smaller_than_the_line_under_it(self):
         row = styles.turbo_blue_row(['P1', 'A Driver With A Long Name'])
@@ -431,18 +372,6 @@ class DrawnTurboTests(unittest.TestCase):
         window.hud_style = 'broadcast'
         self.assertNotIn(window.laid.layout, hud.PIT_STOPS)
 
-    def test_a_dial_keeps_its_numbers_once_the_car_went_faster(self):
-        window = self.window('speed')
-        window.speedometer = 'needle'
-        self.assertEqual(window.laid.layout, hud.TURBO_NEEDLE)
-
-        def at(speed):
-            return window._dial_top([Row('KM/H', 'medium', right=str(speed))])[0]
-
-        self.assertAlmostEqual(at(140), 0.5)
-        self.assertAlmostEqual(at(315), 0.75)  # a dial to 420
-        self.assertAlmostEqual(at(210), 0.5)  # it stays
-
     def test_the_pedal_graph_and_the_lap_line_are_drawn_in_every_style_and_empty_without_a_race(self):
         from turbohud.core.lapline import LAP_LINE_SAMPLE
         from turbohud.core.pedalgraph import PEDALS_SAMPLE
@@ -461,35 +390,20 @@ class DrawnTurboTests(unittest.TestCase):
                 window.backdrop = False
                 self.assertEqual(self.image(window).pixelColor(150, 2).alpha(), 0)  # the lines alone
 
-    def test_the_pedals_and_the_fuel_can_be_left_out_of_a_dial(self):
-        window = self.window('speed')
-        dash = window.laid
-        window.dial_extras = False
-        self.assertEqual(window.laid, dash)  # the dash always has them
-        window.speedometer = 'dash-rings'
-        self.assertEqual(turbo.card_size(window.laid, 1.0), turbo.card_size(dash, 1.0))
-        window.speedometer = 'needle'
-        less = turbo.card_size(window.laid, 1.0)
-        window.dial_extras = True
-        self.assertGreater(turbo.card_size(window.laid, 1.0)[1], less[1])
-
-    def test_every_speedometer_is_drawn_in_the_chosen_colours(self):
+    def test_the_dash_is_drawn_in_the_chosen_colours(self):
         from PySide6.QtGui import QColor
 
-        for key in speedometers.SPEEDOMETERS:
-            with self.subTest(speedometer=key):
-                window = self.window('speed')
-                window.speedometer, window.rev_colours = key, ('#12fe34', '#12fe34', '#12fe34')
-                x, y, width, height = hud.text_box(window.laid, (0, 0, 0, 0), 16, window.measure, window.ink)
-                window.setGeometry(x, y, width, height)
-                image = self.image(window)
-                wanted = QColor('#12fe34').rgb()
-                lit = sum(
-                    image.pixelColor(x, y).rgb() == wanted
-                    for x in range(0, image.width(), 2)
-                    for y in range(0, image.height(), 2)
-                )
-                self.assertGreater(lit, 40)
+        window = self.window('speed')
+        window.rev_colours = ('#12fe34', '#12fe34', '#12fe34')
+        window.setGeometry(*hud.text_box(window.laid, (0, 0, 0, 0), 16, window.measure, window.ink))
+        image = self.image(window)
+        wanted = QColor('#12fe34').rgb()
+        lit = sum(
+            image.pixelColor(x, y).rgb() == wanted
+            for x in range(0, image.width(), 2)
+            for y in range(0, image.height(), 2)
+        )
+        self.assertGreater(lit, 40)
 
     def test_the_yellow_flag_fills_its_box_with_its_text_in_the_middle(self):
         # Reported by the user on 2026-12-17: dragged taller, its text fell out of its panel; and the panel ended above

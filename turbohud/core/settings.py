@@ -16,13 +16,7 @@ from turbohud.core.class_registry import CLASS_TAGS, MAX_CLASS_TAG, class_tag
 from turbohud.core.hints import HINTS
 from turbohud.core.menu_themes import DEFAULT_MENU_THEME, menu_theme_key
 from turbohud.core.pitstops import DEFAULT_PIT_LAYOUT, pit_layout_value
-from turbohud.core.speedometers import (
-    DEFAULT_REV_COLOURS,
-    DEFAULT_REV_PALETTE,
-    DEFAULT_SPEEDOMETER,
-    rev_palette_value,
-    speedometer_value,
-)
+from turbohud.core.rev_colours import DEFAULT_REV_COLOURS, DEFAULT_REV_PALETTE, rev_palette_value
 from turbohud.core.styles import (
     CLASSIC,
     STYLE_NAMES,
@@ -279,10 +273,8 @@ class Settings:
 
     # The Clock as a round face with hands (asked for by the user on 2026-12-09, Analogue on its card); off: digits.
     analogue_clock: bool = False
-    # Speed and pedals in the Turbo style (the user, 2026-12-17): which speedometer (core.speedometers.SPEEDOMETERS), and
-    # the colours its cells are lit in: a set's key, or 'own' for the three of rev_own.
-    speedometer: str = DEFAULT_SPEEDOMETER
-    dial_extras: bool = True  # the pedals and the fuel on a dial alone; the dash always has them
+    # The colours the Turbo style's dash is lit in with the revs (the user, 2026-12-17): a set's key
+    # (core.rev_colours), or 'own' for the three of rev_own.
     rev_palette: str = DEFAULT_REV_PALETTE
     rev_own: tuple = DEFAULT_REV_COLOURS
     pit_layout: str = DEFAULT_PIT_LAYOUT  # the Pit stop's in the Turbo style (core.pitstops.PIT_LAYOUTS)
@@ -861,8 +853,6 @@ def load_settings(path):
         watched_stays=data.get('watched_stays') is not False,
         gauges_stacked=data.get('gauges_stacked') is True,
         analogue_clock=data.get('analogue_clock') is True,
-        speedometer=speedometer_value(data.get('speedometer')),
-        dial_extras=data.get('dial_extras') is not False,
         rev_palette=rev_palette_value(data.get('rev_palette')),
         rev_own=_rev_own(data.get('rev_own')),
         pit_layout=pit_layout_value(data.get('pit_layout')),
@@ -957,8 +947,6 @@ def save_settings(path, settings):
         'watched_stays': settings.watched_stays,
         'gauges_stacked': settings.gauges_stacked,
         'analogue_clock': settings.analogue_clock,
-        'speedometer': settings.speedometer,
-        'dial_extras': settings.dial_extras,
         'rev_palette': settings.rev_palette,
         'rev_own': list(settings.rev_own),
         'pit_layout': settings.pit_layout,

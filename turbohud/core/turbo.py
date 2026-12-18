@@ -17,9 +17,8 @@ from turbohud.core.hud import (
     TURBO_BANNER,
     TURBO_CAR,
     TURBO_CLOCK,
-    TURBO_DASHES,
+    TURBO_DASH,
     TURBO_LAPS,
-    TURBO_SPEEDS,
     TURBO_STOP,
     TURBO_TILES,
     font_scale,
@@ -150,48 +149,6 @@ class Dial:
 
 
 @dataclass(frozen=True)
-class Arc:
-    """A part of a ring in one piece: `sweep` degrees from `start`, clockwise (under 0 the other way), lit as far as
-    `value` says ('whole': all of it) in `color`; without a value the dark ring under it."""
-
-    x: float
-    y: float
-    radius: float
-    thick: float
-    start: float
-    sweep: float
-    value: str = ''
-    color: str = ''
-
-
-@dataclass(frozen=True)
-class Needle:
-    """A speedometer's needle and its ticks: `count` spaces between them along its way, every `each` a long one."""
-
-    x: float
-    y: float
-    length: float
-    hub: float  # the radius of the disc in its middle
-    start: float
-    sweep: float
-    count: int
-    each: int
-    ticks: float  # the ticks' outer radius
-
-
-@dataclass(frozen=True)
-class Rising:
-    """`count` bars, each taller than the one before it, lit and coloured as Slants."""
-
-    x: float
-    y: float
-    width: float
-    height: float
-    count: int
-    value: str
-
-
-@dataclass(frozen=True)
 class Box:
     """A filled box, or a line where it is thin; `edge`: the colour of a line round it."""
 
@@ -242,11 +199,10 @@ class Card:
     shapes: tuple = ()  # Slants, Dial, Arc, Needle, Rising, Box and Mark, under the texts
     steer_top: float = 0.0  # the dash: where its steering bar goes; 0: none
     scale: float = 1.0  # what the dash and the Pit stop were placed at (FITTED)
-    face: tuple = ()  # (x, y, radius) of a round dark face instead of the panel, and (top, height) of a plate
-    # under it where it has one; ('plain',): a panel with square corners; ('style',): the style's own, round and with its border (Cockpit)
+    face: tuple = ()  # ('style',): the style's own panel, round and with its border (Cockpit), not Turbo's
 
 
-# The rev colours, the first, the middle and the last cell's, as in the concepts (others: core.speedometers).
+# The rev colours, the first, the middle and the last cell's, as in the concepts (others: core.rev_colours).
 REV_COLOURS = ('#ffd000', '#ff7a00', '#ff1f2d')
 
 
@@ -264,22 +220,14 @@ def card(layout, rows, scale, measure, sample=(), width=None, end=0, steer=False
     winner's flag, as a share of its height. `steer`: the dash with room for the steering bar.
     `sectors`: My laps with room for its sector bars."""
     made = _CARDS.get(layout, _single)
-    geared = layout in TURBO_SPEEDS and 'GEAR' in _named(sample or rows)
 
     def wide(text, size):
         return measure(steady_text(text), size) if text else 0
 
     if layout == TURBO_BANNER:
         return _banner(rows, scale, wide, sample, width, end)
-    if layout in TURBO_DASHES:
-        return _dash(layout, rows, scale, wide, width, steer, geared)
-    if layout in TURBO_SPEEDS:
-        from turbohud.core.speedometers import place  # it is made of this module's parts
-
-        extras = 'FUEL' in _named(
-            sample or rows
-        )  # left out of the sample with the option off (SectionWindow.laid)
-        return place(layout, rows, scale, width, steer, geared, extras)
+    if layout == TURBO_DASH:
+        return _dash(rows, scale, wide, width, steer, 'GEAR' in _named(sample or rows))
     if layout in PIT_STOPS and layout != TURBO_STOP:
         from turbohud.core import pitstops
 
@@ -306,7 +254,7 @@ def card_size(section, scale, measure=None):
     return made.width, made.height
 
 
-FITTED = (*TURBO_SPEEDS, *PIT_STOPS)  # drawn as large as their box, its text too
+FITTED = (TURBO_DASH, *PIT_STOPS)  # drawn as large as their box, its text too
 
 
 def card_for_box(section, rows, width, height, font, measure, end=0):
@@ -594,7 +542,7 @@ def _named(rows):
 
 
 # The dash (Speed and pedals), measured off its concept in the concept's pixels: a dial at the left (the gear in a ring of
-# the revs, or one of core.speedometers), beside it the revs as a row of cells, the speed, the running lap and the pedals,
+# the revs), beside it the revs as a row of cells, the speed, the running lap and the pedals,
 # and the fuel along the foot. The concept's heading is left out (the user, 2026-12-18).
 DASH_WIDTH, DASH_HEIGHT = 1320, 368
 DASH_SCALE = 1 / 2.2  # its pixels to ours at scale 1
@@ -609,19 +557,15 @@ DASH_FOOT_LINE = '#3a4358'
 SPEED_UNITS = ('KM/H', 'MPH')
 
 
-def _dash(layout, rows, scale, wide, width, steer, geared):
-    from turbohud.core.speedometers import dash_dial  # it is made of this module's parts
-
+def _dash(rows, scale, wide, width, steer, geared):
     found = _named(rows)
     k = DASH_SCALE * scale
-    ring = layout == TURBO_DASHES[0]
-    cut = DASH_ZONES - 12 if ring and not geared else 0  # no gear, no ring: the parts beside it alone
+    cut = 0 if geared else DASH_ZONES - 12  # no gear, no ring: the parts beside it alone
     usual = DASH_WIDTH - cut
     width = width or usual * k
     stretch = max(1.0, (width / k + cut - DASH_ZONES) / (DASH_WIDTH - DASH_ZONES))
     down = 0 if 'FUEL' in found else DASH_FUEL_LESS
-    up = 0 if geared else DASH_REVS if ring else DASH_REVS / 2
-    low = DASH_REVS if ring and not geared else 0  # how much lower the whole dash is
+    up = 0 if geared else DASH_REVS  # the whole dash that much lower too
     texts, shapes = [], []
 
     def x_of(x):
@@ -631,7 +575,7 @@ def _dash(layout, rows, scale, wide, width, steer, geared):
         size = max(5, round(size * k))
         texts.append(Text(words, x_of(x), (baseline - up + down) * k, size, color, align, room * stretch * k))
 
-    if ring and geared:
+    if geared:
         x, y, radius = DASH_DIAL
         y = (y + down) * k
         shapes.append(Dial(x * k, y, radius * k, 26 * k, DASH_RING, 'revs', 228, 276, 2))
@@ -640,12 +584,6 @@ def _dash(layout, rows, scale, wide, width, steer, geared):
         if row is not None:
             size = max(5, round(84 * k))
             texts.append(Text(row.right, x * k, y + 36 * k, size, row.right_color, 'centre', 150 * k))
-    elif not ring:
-        x, y, radius = DASH_DIAL
-        more = dash_dial(layout, rows, x * k, (y + down) * k, radius * k, geared)
-        texts += more[0]
-        shapes += more[1]
-    if geared:
         cells = (DASH_BLOCKS * 67.5 * stretch + 6) * k
         shapes.append(
             Slants(x_of(350), (30 + down) * k, cells, 38 * k, DASH_BLOCKS, 'revs', '', 0.16, 2.5 * k)
@@ -668,9 +606,9 @@ def _dash(layout, rows, scale, wide, width, steer, geared):
         at = (134 - up + down) * k, k, value, colour, (250 - up + down) * k
         shapes.append(Pedal(x_of(x), *at, max(5, round(28 * k))))
     if not down:
-        shapes.append(Box(24 * k, (288 - low) * k, width - 48 * k, max(1.0, k), DASH_FOOT_LINE))
-        _dash_foot(found, texts, wide, width, (333 - low) * k, k)
-    tall = (DASH_HEIGHT - low) * k
+        shapes.append(Box(24 * k, (288 - up) * k, width - 48 * k, max(1.0, k), DASH_FOOT_LINE))
+        _dash_foot(found, texts, wide, width, (333 - up) * k, k)
+    tall = (DASH_HEIGHT - up) * k
     return Card(
         round(width),
         round(tall + (DASH_STEER * scale if steer else 0)),
