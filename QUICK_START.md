@@ -2,8 +2,8 @@
 
 TurboHUD is an overlay for Turbo Sliders Unlimited: lap times, standings, the cars around you,
 fuel, tires, a track map, a radar, flags and more, on top of the running game. It only reads
-the game; it never changes it (on Windows and the Mac it presses Space once a race to hide TSU's own HUD, and on
-on Windows and the Mac, while spectating or in a replay with the Auto director on, the keys for the next car; both options). Every part is explained in detail in `User Guide.txt`; it is free
+the game; it never changes it (on Windows and the Mac it presses Space once a race to hide TSU's own HUD, and, while
+spectating or in a replay with the Auto director on, the keys for the next car; both options). Every part is explained in detail in `User Guide.txt`; it is free
 software under the GNU GPL version 3 (`License.txt`, `Notice.txt`): TurboHUD by CyberPunkk42.
 
 ## 1. Install
@@ -26,10 +26,11 @@ launch option in Steam: the install window shows it with a **Copy** button, `Tur
 --launch-option` prints it, and `Read Me First.txt` says where it goes.
 
 **Installing it (Windows, Linux, Mac):** the first start from the unpacked folder (or the disk
-image) opens the install window. **Install** copies TurboHUD where programs go (a bar shows the copy, then where TurboHUD is installed, with **Open folder**), adds it to the
-Start menu (Windows) or your app menu (Linux), with **Start TSU with TurboHUD** starts the game with it (one
-click for both; TurboHUD quits when you close the game), can start it when you log in, and **Close** closes it (nothing starts
-by itself: start TurboHUD from the Start menu or app menu when you want); your settings stay. **Run from here** (or closing the window) skips it. Once installed, starting the download
+image) opens the install window. **Install** copies TurboHUD where programs go and adds it to the Start menu
+(Windows) or your app menu (Linux); your settings stay. Two options there: **Start TSU with TurboHUD** (one click for
+both, and TurboHUD quits when you close the game) and a start when you log in. Then the window says where TurboHUD is
+installed (**Open folder**), and **Close** ends it: nothing starts by itself, so start TurboHUD from the Start menu or app
+menu. **Run from here** (or closing the window) skips installing. Once installed, starting the download
 again simply starts the installed TurboHUD (a newer download offers **Update**, first asking to quit a
 running TurboHUD: **Quit it and update**). Later, the icon's menu has
 **Install TurboHUD…**, and an installed TurboHUD has **Uninstall TurboHUD…** there (also `TurboHUD
@@ -55,7 +56,7 @@ running TurboHUD: **Quit it and update**). Later, the icon's menu has
    and outside a race every section shows a made-up race at Laguna Seca, so you see it filled.
 2. Drag a section (it stays wholly on its screen), or click it and nudge it with the arrow keys (Shift: 10 px). A corner sizes
    its text, an edge sets the box's height or width, kept as set, the content in the middle.
- While it moves, a label shows its X and Y on its screen and its size; its card's **X**, **Y**, **W** and **H** boxes
+   While it moves, a label shows its X and Y on its screen and its size; its card's **X**, **Y**, **W** and **H** boxes
    show them too, and you can type them.
 3. The panel is one window with pages in a list at its left (its colours: the **Theme** page, 12 neon
    themes, the one picked kept); drag it aside by its background or size it by its corner grip, and it
@@ -152,19 +153,19 @@ Hover over a section's name in the move-mode panel for a short explanation.
 - **Session points** (off at first): in a session of several events, where you stand in its points if this
   event ended now, by the host's own points table: the leader, the drivers just above and below you, the points between you.
 - **Track map**: the track learnt from where the cars drive, with you and the cars near you.
-- **Radar**: cars close to you, seen from above: red beside you, yellow closing in.
+- **Radar**: cars close to you, seen from above: red beside you, yellow closing in. In Turbo and Cockpit the side a car
+  is on lights up: red while it is alongside, yellow while it is just ahead or behind.
 - **Blue flag**: a faster car about to lap you, with its place and driver.
 - **Yellow flag**: an incident in your sector or the next, who and what.
 - **Penalties**: SHORTCUT with the seconds left and a bar draining as it runs out, or JUMP START
   (Broadcast, Cockpit, Broadcast Pro and Turbo with a look of their own).
-
 - **Race leader**: a banner for 6 s, "New Race Leader - name" once another driver has kept the
   lead for 5 s (none for your own car), "Final Lap" as it begins (in a timed race as the time runs out), and "Race Winner - name" with a waving checkered flag as the winner finishes
   (the **🏁** in the Race leader's options in move mode shows the winner's).
 - **Fastest lap**: a banner for 6 s, "Fastest Lap - name" and the time in purple, when a driver
   beats the race's fastest lap so far (not the first laps).
-- **Battle**: only while watching a replay or spectating, a banner "Battle for P3 / Possible
-  Overtake / name vs name" when a car closes in on the one ahead or sits right behind it, or
+- **Battle**: only while watching a replay or spectating, a banner "Battle for P3 / name vs
+  name" when a car closes in on the one ahead or sits right behind it, or
   "Group around name" for three cars or more within a second of each other; not in the opening lap. In a race of
   several classes "Battle for P1 in GT3" and "Battle for P9 overall" in turn.
 - **Watched driver**: in a replay and spectating, a banner "Watching / P3 name" each time the camera turns
