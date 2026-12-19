@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-19: TSU's camera while watching (`feature/watch-camera`, asked for by the user): on the Race page a **Spectating
+  camera** and a **Recording camera**, each a key of TSU's, 0 to 9 alone or with Shift, chosen by pressing it. TurboHUD
+  presses it once as the player begins to spectate or a replay begins, with the auto director on or off, and leaves the
+  camera alone after that (`core/watch_camera.py`, taken out of `core/director.py`). With none chosen all is as before: Shift+5
+  with the auto director on, else nothing. In no preset or layout file. Windows and the Mac. Checked: tests. Not yet: in
+  TSU, and the director with another camera than Shift+5.
 - 2026-12-19: Race progress shows whenever it is switched on (`feature/race-progress-always`, asked for by the user), also
   while the Standings have the lap and the time left on their top line; since 2026-12-06 it was empty then, in every style
   but Classic (`app.lap_in_standings`, gone). Layouts with both on, the shipped ones too, now show both: switch Race

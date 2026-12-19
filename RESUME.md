@@ -23,6 +23,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - TSU's camera while watching: a key each for spectating and recordings, also without the auto director, a plain number
+     and one with Shift; the auto director with another camera than Shift+5 (`feature/watch-camera`).
    - Turbo: the style in a race with the tint at 0, 25 and 100 (`feature/turbo-style`, `feature/turbo-edge-and-stop`), the
      dash and the four other speedometers, also at Tint % 0, and a section's Turbo colours through a preset and a
      restart (`feature/turbo-dash-dials`, `feature/turbo-speedometers-2`). On the Mac

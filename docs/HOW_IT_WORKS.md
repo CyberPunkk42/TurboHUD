@@ -687,6 +687,13 @@ Accessibility permission, asked for as the option is on; the black cover is rais
 there (`place_below`). TSU's window is the front process's largest at any level (CrossOver's full screen is at
 level 26). While it holds its presses the director says why once in the log (`_waiting`). On Linux the key turns the option but nothing presses keys (no `press_key`).
 
+**TSU's camera while watching** (since 2026-12-19, `core/watch_camera.py`, Windows and the Mac): the key chosen for spectating or
+for recordings (`Settings.spectating_camera`, `recording_camera`; `CAMERA_KEYS`, 0 to 9 alone or with Shift) is pressed once as
+each begins, with the director on or off; none chosen, `DIRECTOR_KEY` (Shift+5) with the director on. It waits as the director
+does (TSU in front, its HUD and replay controls gone, the replay not paused) and goes before the director's keys. General
+settings, never in a preset or a layout file. The settings window takes the key by its place on the keyboard
+(`settings_window.camera_key`), as it is pressed. Whether TSU changed its camera is not read.
+
 PyInstaller builds only for the system it runs on. Releases on GitHub (since 2026-12-05) come
 from the GitHub Actions workflow (`.github/workflows/build.yml`): a tag `vYYYY.MM.DD[.N]` on `main`,
 pushed only once the user agrees, builds and smoke-tests TurboHUD on GitHub's Windows, macOS and
@@ -780,6 +787,7 @@ turbohud/
     battle.py           the battle warning while watching (Race Director mode): which two cars, when
     watched.py          the watched driver's banner while watching (Race Director mode): who, and when
     director.py         the auto director (Race Director mode): which car TSU's camera is turned to, and the keys
+    watch_camera.py     TSU's camera key pressed once as spectating or a replay begins
     front.py            whether the HUD shows: hidden while another program than TSU is in front
     game_watch.py       whether TSU has quit, for Quit TurboHUD when TSU quits
     class_registry.py   the car classes a clan tag can name, and their colours

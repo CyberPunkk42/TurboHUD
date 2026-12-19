@@ -48,9 +48,10 @@ ARROW_FLAGS = 0x00200000 | 0x00800000
 KEY_SHIFT = 0x38  # kVK_Shift
 FLAG_SHIFT = 0x00020000  # kCGEventFlagMaskShift
 FLAGS_CHANGED = 12  # kCGEventFlagsChanged: how a modifier key's press reaches an app
-# Keys pressed with a modifier, by name: (the modifier's key code, its flag, the key's code). Shift+5 is TSU's
-# camera for the auto director (the user, 2026-12-07); kVK_ANSI_5 is 0x17.
-KEY_CHORDS = {'shift+5': (KEY_SHIFT, FLAG_SHIFT, 0x17)}
+# TSU's camera keys (core.watch_camera): the number row by key code (kVK_ANSI_0 ...), alone or with Shift; a chord
+# is (the modifier's key code, its flag, the key's code).
+DIGIT_KEYS = dict(zip('0123456789', (0x1D, 0x12, 0x13, 0x14, 0x15, 0x17, 0x16, 0x1A, 0x1C, 0x19)))
+KEY_CHORDS = {f'shift+{digit}': (KEY_SHIFT, FLAG_SHIFT, code) for digit, code in DIGIT_KEYS.items()}
 # Seconds between a chord's events, as a hand holds Shift: sent at once, TSU (a frame each 16 ms) saw Shift up again
 # by its next frame and took a plain 5 (the user's replay on build .5, 2026-12-07). The arrows go at once: they worked.
 CHORD_STEP = 0.04
@@ -181,7 +182,7 @@ quartz.CFNumberGetValue.argtypes = [c_void_p, c_int32, c_void_p]
 
 
 def key_events(name):
-    """The key events for key `name` (ARROW_KEYS, or a chord of KEY_CHORDS) pressed and let go, in order:
+    """The key events for key `name` (ARROW_KEYS, DIGIT_KEYS, or a chord of KEY_CHORDS) pressed and let go, in order:
     (key code, down, flags, as a modifier's change). A chord's modifier goes down first and up last, as a
     modifier key does (a flags change), the key between with the modifier's flag."""
     if name in KEY_CHORDS:
@@ -192,6 +193,8 @@ def key_events(name):
             (key, False, flag, False),
             (modifier, False, 0, True),
         ]
+    if name in DIGIT_KEYS:
+        return [(DIGIT_KEYS[name], True, 0, False), (DIGIT_KEYS[name], False, 0, False)]
     key = ARROW_KEYS[name]
     return [(key, True, ARROW_FLAGS, False), (key, False, ARROW_FLAGS, False)]
 
@@ -302,9 +305,9 @@ class Native:
         return True
 
     def press_key(self, name):
-        """Press and let go of an arrow key by name (ARROW_KEYS), or keys together (KEY_CHORDS, Shift+5), as the
-        keyboard would: to TSU in front, the auto director's keys for the next and previous car and its camera
-        (core.director). Only with the Accessibility permission, as press_space; False without it."""
+        """Press and let go of an arrow key by name (ARROW_KEYS), or a camera key (DIGIT_KEYS, KEY_CHORDS), as the
+        keyboard would: to TSU in front, the auto director's keys for the next and previous car (core.director)
+        and TSU's camera (core.watch_camera). Only with the Accessibility permission, as press_space; False without it."""
         if not self.key_access():
             log.info('%s not pressed: TurboHUD has no Accessibility permission', name)
             return False

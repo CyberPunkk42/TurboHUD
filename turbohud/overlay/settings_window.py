@@ -6,9 +6,10 @@ applies at once and is saved by the app.
 """
 
 import logging
+import sys
 from dataclasses import replace
 
-from PySide6.QtCore import QRectF, Qt, Signal
+from PySide6.QtCore import QEvent, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QPalette, QPen
 from PySide6.QtWidgets import (
     QButtonGroup,
@@ -29,6 +30,7 @@ from PySide6.QtWidgets import (
 from turbohud.core.hud import LEGACY_BARS, beside
 from turbohud.core.settings import BLUE_SECONDS, RADAR_SECONDS, READS_PER_SECOND, Theme
 from turbohud.core.styles import CLASSIC, STYLE_TIPS, STYLES, TINT_DEFAULT, TINT_STEP
+from turbohud.core.watch_camera import key_label
 
 log = logging.getLogger(__name__)
 
@@ -141,6 +143,23 @@ KEY_ACCESS_TIP = (
     'Opens System Settings at Privacy & Security > Accessibility and shows TurboHUD in Finder: drag it into the'
     ' list (an old TurboHUD there removed with – first), switch it on, then start TurboHUD again'
 )
+# TSU's camera while watching (asked for by the user on 2026-12-19): (which, label, when it is pressed)
+CAMERA_HEADING = "TSU's camera while watching"
+CAMERA_ROWS = (
+    ('spectating', 'Spectating camera', 'as you begin to spectate a race'),
+    ('recording', 'Recording camera', 'as a recording (replay) begins'),
+)
+CAMERA_TIP = (
+    "TurboHUD presses this key of TSU's once {when}, then leaves the camera to you: 0 to 9, alone or with Shift."
+    ' None: nothing is pressed, but for Shift+5 with the Auto director on. The same in every layout'
+)
+CAMERA_WAITING = 'Press 0-9 or Shift+0-9…'
+# The number row by its place on the keyboard, as TurboHUD presses it: Shift+5 is no 5 to Qt on most layouts.
+DIGIT_SCANS = {0x02 + (digit - 1) % 10: digit for digit in range(10)}  # Windows' scan codes
+DIGIT_CODES = {
+    code: digit  # the Mac's key codes (kVK_ANSI_0 ...)
+    for digit, code in enumerate((0x1D, 0x12, 0x13, 0x14, 0x15, 0x17, 0x16, 0x1A, 0x1C, 0x19))
+}
 KEY_ACCESS_KEYS = ('hide_tsu_hud', 'auto_director')  # the options that need it
 SIZE_STEP = 1.1  # Bigger: 10 % larger; Smaller: the same back
 SECTIONS_PER_ROW = 3  # the Colours tab's section ticks in a row
@@ -198,6 +217,68 @@ def _qcolor(text):
     if len(text) == 9:
         color.setAlpha(int(text[7:], 16))
     return color
+
+
+def camera_key(event, platform=sys.platform):
+    """The camera key (core.watch_camera.CAMERA_KEYS) a key press stands for, or None."""
+    modifiers = event.modifiers()
+    if modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier | Qt.KeypadModifier):
+        return None
+    digit = None
+    if platform == 'win32':
+        digit = DIGIT_SCANS.get(event.nativeScanCode())
+    elif platform == 'darwin':
+        digit = DIGIT_CODES.get(event.nativeVirtualKey())
+    if digit is None and Qt.Key_0 <= event.key() <= Qt.Key_9:
+        digit = int(event.key()) - int(Qt.Key_0)
+    if digit is None:
+        return None
+    return f'shift+{digit}' if modifiers & Qt.ShiftModifier else str(digit)
+
+
+class CameraKeyButton(QPushButton):
+    """Set…: clicked, it waits for a camera key on the keyboard; Escape, another click or a click elsewhere
+    ends the wait."""
+
+    caught = Signal(str)
+
+    def __init__(self):
+        super().__init__(BUTTON_SET)
+        self.setCheckable(True)
+        self.setStyleSheet(READS_BUTTON)
+        self.setFocusPolicy(Qt.StrongFocus)  # on the Mac a button takes no focus by itself
+        self.toggled.connect(self._waits)
+
+    def _waits(self, waiting):
+        self.setText(CAMERA_WAITING if waiting else BUTTON_SET)
+        if waiting:
+            self.setFocus()
+
+    def event(self, event):
+        if event.type() == QEvent.ShortcutOverride and self.isChecked():
+            event.accept()  # the key is for here, not a shortcut of the window's
+            return True
+        return super().event(event)
+
+    def keyPressEvent(self, event):
+        if not self.isChecked():
+            super().keyPressEvent(event)
+            return
+        if event.key() == Qt.Key_Escape:
+            self.setChecked(False)
+            return
+        key = camera_key(event)
+        if key is not None:
+            self.setChecked(False)
+            self.caught.emit(key)
+
+    def focusOutEvent(self, event):
+        self.setChecked(False)
+        super().focusOutEvent(event)
+
+    def hideEvent(self, event):
+        self.setChecked(False)
+        super().hideEvent(event)
 
 
 class Swatch(QPushButton):
@@ -262,6 +343,7 @@ class SettingsWindow(QWidget):
     add_font_requested = Signal()  # Add font...: pick a font file, copied into customization/fonts
     narrow_button_wanted = Signal(bool)  # the next controller button pressed is the one; False: no longer
     narrow_button_cleared = Signal()
+    camera_chosen = Signal(str, str)  # 'spectating' or 'recording', the camera key ('' for none)
     closed = Signal()
 
     focusable = True  # it takes clicks on its buttons
@@ -279,11 +361,13 @@ class SettingsWindow(QWidget):
         hud_style=CLASSIC,
         tint_strength=TINT_DEFAULT,
         narrow_button=None,
+        cameras=None,
     ):
         """`options` are tick boxes for the whole HUD: (key, label, on, tooltip) each; a
         change says its key through option_changed. `colours`: (mode, chosen sections, [(name, label)
         of each section that can have colour-blind friendly colours]) for the Colours tab, or None. `narrow_button`:
-        the name of the controller button for the narrow view, '' for none; None where no controller is read."""
+        the name of the controller button for the narrow view, '' for none; None where no controller is read.
+        `cameras`: the camera keys for spectating and for recordings ('' for none), or None where no key can be pressed."""
         super().__init__(None, flags)
         self.native = native
         self.flags = flags
@@ -503,7 +587,7 @@ class SettingsWindow(QWidget):
             if key not in self.options and key != 'radar_cockpit_only' and key not in app_keys
         ]
         self.read_buttons = {}
-        if rest or app_keys or reads_per_second is not None:
+        if rest or app_keys or reads_per_second is not None or cameras is not None:
             race = self._tab('Race', 'How often the race is read, when TurboHUD quits, and any other option')
             if reads_per_second is not None:
                 race.addWidget(self._heading('Reading the race'))
@@ -513,6 +597,9 @@ class SettingsWindow(QWidget):
                 self._boxes(race, listed, app_keys)
                 if getattr(native, 'show_key_access', None) and any(k in app_keys for k in KEY_ACCESS_KEYS):
                     race.addLayout(self._key_access_row(native))
+            if cameras is not None:
+                race.addWidget(self._heading(CAMERA_HEADING))
+                self._camera_key_rows(race, cameras)
             if rest:
                 race.addWidget(self._heading('More'))
                 self._boxes(race, listed, rest)
@@ -756,6 +843,40 @@ class SettingsWindow(QWidget):
         self.narrow_button_set.setChecked(False)
         self.narrow_button_set.setText(BUTTON_SET)
         self.narrow_button_clear.setEnabled(bool(name))
+
+    def _camera_key_rows(self, column, keys):
+        """TSU's camera key for spectating and for recordings: its name, Set… and Clear each."""
+        self.camera_keys = {}  # 'spectating' or 'recording' -> (the key's label, Set…, Clear)
+        grid = QGridLayout()
+        for row, ((which, label, when), key) in enumerate(zip(CAMERA_ROWS, keys)):
+            tip = CAMERA_TIP.format(when=when)
+            name, chosen, choose, clear = (
+                QLabel(label + ':'),
+                QLabel(),
+                CameraKeyButton(),
+                QPushButton(BUTTON_CLEAR),
+            )
+            clear.setStyleSheet(READS_BUTTON)
+            for widget in (name, chosen, choose):
+                widget.setToolTip(tip)
+            clear.setToolTip('No camera key of your own')
+            choose.caught.connect(lambda key, which=which: self._camera_chosen(which, key))
+            clear.clicked.connect(lambda _checked=False, which=which: self._camera_chosen(which, ''))
+            for place, widget in enumerate((name, chosen, choose, clear)):
+                grid.addWidget(widget, row, place)
+            self.camera_keys[which] = (chosen, choose, clear)
+            self._show_camera(which, key)
+        grid.setColumnStretch(4, 1)
+        column.addLayout(grid)
+
+    def _camera_chosen(self, which, key):
+        self._show_camera(which, key)
+        self.camera_chosen.emit(which, key)
+
+    def _show_camera(self, which, key):
+        chosen, _choose, clear = self.camera_keys[which]
+        chosen.setText(key_label(key) or BUTTON_NONE)
+        clear.setEnabled(bool(key))
 
     def _reads_row(self, chosen):
         """Buttons rather than a drop-down, whose list would be one more window."""
