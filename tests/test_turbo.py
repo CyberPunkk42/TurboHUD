@@ -291,6 +291,18 @@ class TurboCardTests(unittest.TestCase):
                     told = {shape.value for shape in card.shapes if isinstance(shape, turbo.Reading)}
                     self.assertEqual(told, {'throttle', 'brake', *(('revs',) if gear else ())})
 
+    def test_every_speedometer_has_the_fuel_along_its_foot_where_there_is_fuel(self):
+        # Asked for by the user on 2026-12-19, as Touring has it.
+        less = [row for row in contents('speed') if row.text not in ('FUEL', 'FINISH')]
+        for key, (_name, layout, _tip) in speedometers.SPEEDOMETERS.items():
+            with self.subTest(speedometer=key):
+                full, without = (turbo.card(layout, rows, 1.0, wide) for rows in (contents('speed'), less))
+                words = [text.text for text in full.texts]
+                self.assertTrue({'FUEL', '62.0%', 'FINISH'} <= set(words))
+                self.assertNotIn('FUEL', [text.text for text in without.texts])
+                if key != 'touring':
+                    self.assertLess(without.height, full.height)
+
     def test_virtuals_speed_dial_fills_up_to_its_top(self):
         def lit(unit, speed):
             rows = [Row(unit, 'medium', right=speed)]

@@ -6,7 +6,22 @@ the concepts' TurboHUD label. TSU gives the engine's pitch, no RPM: the revs are
 """
 
 from turbohud.core.hud import TURBO_DASH, TURBO_FORMULA, TURBO_HYPERCAR, TURBO_RALLY, TURBO_VIRTUAL
-from turbohud.core.turbo import SPEED_UNITS, Card, Dial, Level, Line, Reading, Rising, Slants, Text, Ticks
+from turbohud.core.turbo import (
+    DASH_FOOT_LINE,
+    DASH_SCALE,
+    SPEED_UNITS,
+    Box,
+    Card,
+    Dial,
+    Level,
+    Line,
+    Reading,
+    Rising,
+    Slants,
+    Text,
+    Ticks,
+    fuel_line,
+)
 
 # For the player to choose (Settings.speedometer): key -> (name, layout, what it is).
 SPEEDOMETERS = {
@@ -25,6 +40,7 @@ DEFAULT_SPEEDOMETER = 'touring'
 WIDTH = 1640  # the concepts' panels, in their pixels
 SCALE = 600 / WIDTH  # to ours at scale 1: as wide as the dash
 HEIGHTS = {TURBO_FORMULA: 400, TURBO_RALLY: 400, TURBO_HYPERCAR: 400, TURBO_VIRTUAL: 430}
+FUEL_ROOM = 36  # the fuel's line under it, at scale 1, as the dash's; none in an event without fuel
 STEER_ROOM = 18  # the steering bar's under it, at scale 1
 QUIET = '#9aa0ac'  # the thin lines between the parts
 DIAL_TOPS = {'KM/H': 300, 'MPH': 190}  # the speed that fills Virtual's speed dial
@@ -41,9 +57,9 @@ class _Drawing:
     """What is placed, from the concept's pixels, in the middle of a box wider than it."""
 
     def __init__(self, rows, scale, width, usual):
-        found = {row.text: row for row in rows}
-        self.gear = found.get('GEAR')
-        self.speed = next((row for name, row in found.items() if name in SPEED_UNITS), None)
+        self.found = {row.text: row for row in rows}
+        self.gear = self.found.get('GEAR')
+        self.speed = next((row for name, row in self.found.items() if name in SPEED_UNITS), None)
         self.k = SCALE * scale
         self.width = width or usual * self.k
         self.left = (self.width - usual * self.k) / 2
@@ -93,7 +109,7 @@ class _Drawing:
         self.line((x, y), (right, y), color=QUIET, thick=3, fade=(0.1, 0.1))
 
 
-def place(layout, rows, scale, width, steer, geared):
+def place(layout, rows, scale, width, wide, steer, geared):
     """The Card of the dash's `rows` as `layout`; `geared`: with the gear and the revs (the option Gear and revs)."""
     usual = WIDTH
     if not geared:
@@ -101,6 +117,12 @@ def place(layout, rows, scale, width, steer, geared):
     drawing = _Drawing(rows, scale, width, usual)
     _PLACED[layout](drawing, geared)
     tall = HEIGHTS[layout] * drawing.k
+    if 'FUEL' in drawing.found:  # else the card is that much shorter, in the middle of its box
+        edge = 11 * scale
+        line = drawing.width - 2 * edge, max(1.0, DASH_SCALE * scale)
+        drawing.shapes.append(Box(edge, tall, *line, DASH_FOOT_LINE))
+        fuel_line(drawing.found, drawing.texts, wide, drawing.width, tall + 21 * scale, DASH_SCALE * scale)
+        tall += FUEL_ROOM * scale
     return Card(
         round(drawing.width),
         round(tall + (STEER_ROOM * scale if steer else 0)),

@@ -300,7 +300,7 @@ def card(layout, rows, scale, measure, sample=(), width=None, end=0, steer=False
     if layout in TURBO_SPEEDS:
         from turbohud.core import speedometers
 
-        return speedometers.place(layout, rows, scale, width, steer, 'GEAR' in _named(sample or rows))
+        return speedometers.place(layout, rows, scale, width, wide, steer, 'GEAR' in _named(sample or rows))
     if layout in PIT_STOPS and layout != TURBO_STOP:
         from turbohud.core import pitstops
 
@@ -680,7 +680,7 @@ def _dash(rows, scale, wide, width, steer, geared):
         shapes.append(Pedal(x_of(x), *at, max(5, round(28 * k))))
     if not down:
         shapes.append(Box(24 * k, (288 - up) * k, width - 48 * k, max(1.0, k), DASH_FOOT_LINE))
-        _dash_foot(found, texts, wide, width, (333 - up) * k, k)
+        fuel_line(found, texts, wide, width, (333 - up) * k, k)
     tall = (DASH_HEIGHT - up) * k
     return Card(
         round(width),
@@ -692,8 +692,8 @@ def _dash(rows, scale, wide, width, steer, geared):
     )
 
 
-def _dash_foot(found, texts, wide, width, baseline, k):
-    """The line along the dash's foot, in its middle: the fuel, its laps and the laps to spare at the finish."""
+def fuel_line(found, texts, wide, width, baseline, k):
+    """The line along a speedometer's foot, in its middle (`k`: the dash's pixels to ours): the fuel, its laps and the laps to spare at the finish."""
     fuel, finish = found['FUEL'], found.get('FINISH')
     parts = [(('FUEL', 'text'), (fuel.right, fuel.right_color))]
     if fuel.tail:

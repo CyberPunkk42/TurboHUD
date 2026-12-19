@@ -747,7 +747,8 @@ under them, in the theme's accent colour, the preset the layout is in now (see *
     - **Hypercar**: the gear under an arc of the revs, the speed at its left and the pedals at its right.
     - **Virtual**: a round dial for the speed (full at 300 km/h or 190 mph) and one for the revs, the gear between them.
 
-    The revs are in percent: TSU has no RPM to read. With **Gear and revs** off they show the speed and the pedals alone.
+    In an event with fuel, all five have the fuel left, the laps it lasts and the laps to spare at the finish along the
+    foot. In the last four the revs are in percent: TSU has no RPM to read. With **Gear and revs** off they show the speed and the pedals alone.
   - **Turbo layout** (Pit stop only): its card in the Turbo style; its box is fitted to the one picked at once.
     - **Large**: a tall card round your car, with the pit lane's line.
     - **Strip**: low and wide, your car on its side with the bars beside it.
