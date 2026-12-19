@@ -98,6 +98,7 @@ from turbohud.core.hud import (
     TURBO_BANNER,
     TURBO_CARDS,
     TURBO_DASH,
+    TURBO_SPEEDS,
     TURBO_STOP,
     WINNER_BLACK_FROM,
     WINNER_FLAG_FROM,
@@ -190,8 +191,16 @@ from turbohud.core.race import (
     radar_side_blips,
     rev_lights,
 )
-from turbohud.core.rev_colours import DEFAULT_REV_COLOURS, OWN_PALETTE, REV_PALETTES, REV_SWATCHES
+from turbohud.core.rev_colours import (
+    DEFAULT_REV_COLOURS,
+    OWN_PALETTE,
+    REV_PALETTES,
+    REV_SWATCHES,
+    SET_LINES,
+    section_scheme,
+)
 from turbohud.core.settings import GROUPS
+from turbohud.core.speedometers import DEFAULT_SPEEDOMETER, SPEEDOMETERS
 from turbohud.core.styles import (
     ACCENT_SWATCHES,
     BADGE_ROOM,
@@ -228,6 +237,7 @@ from turbohud.core.styles import (
     TURBO_LEADER,
     TURBO_PURPLE,
     TURBO_YELLOW,
+    coloured,
     has_heading,
     laid_out,
     laid_out_rows,
@@ -455,8 +465,10 @@ SECTORS_SAMPLE = Sectors(
     ('#c77dff', '#5ee07a', None), times=('24.1', '27.8', '')
 )  # the sector bars in move mode
 PIT_LAYOUT_TIP = 'The Pit stop in the Turbo style: a tall card, or a low and wide strip'
-DIAL_COLOURS_TIP = (
-    'What the gear ring and the row of cells are lit in, from the first to the last, in the Turbo style'
+DIAL_COLOURS_TIP = 'What the revs are lit in, from the first to the last, in the Turbo style; its highlight and lines go with them'
+SPEEDOMETER_TIP = 'The speedometer in the Turbo style. At Tint % 0 it has no background'
+SECTION_COLOURS_TIP = (
+    "This section's highlight and lines in the Turbo style: Global (the Look page's), a set, or your own"
 )
 REV_ICON = 36, 14  # a colour set's three colours beside its name, in pixels
 REVS_SAMPLE = Sectors(rev_lights(0.75))  # the gear's rev lights in move mode
@@ -806,6 +818,7 @@ class SectionWindow(QWidget):
     def __init__(self, native, theme, section):
         super().__init__(None, window_flags())
         self.native = native
+        self.own_colours = None  # its own in the Turbo style (SectionPlace.colours); None: the style's
         self.theme = theme
         self.section = section
         self.rows = []
@@ -835,7 +848,8 @@ class SectionWindow(QWidget):
         # The Clock as a round face with hands, in every style (Settings.analogue_clock; the app sets it).
         self.analogue = False
         self.pit_layout = DEFAULT_PIT_LAYOUT  # the Pit stop's in the Turbo style (Settings.pit_layout)
-        self.rev_colours = DEFAULT_REV_COLOURS  # what the Turbo dash is lit in (Settings.rev_palette)
+        self.speedometer = DEFAULT_SPEEDOMETER  # the speed's in the Turbo style (Settings.speedometer)
+        self.rev_colours = DEFAULT_REV_COLOURS  # what it is lit in (Settings.rev_palette)
         self.delta_view = None  # the delta bar's content (a DeltaBarView)
         self.banner = None  # the race leader banner's core.leader.Banner while it shows
         self.preview_winner = False  # move mode shows the race winner's banner (the panel's 🏁)
@@ -938,11 +952,26 @@ class SectionWindow(QWidget):
     def style(self):
         """The Style it is drawn in: its own, else the global one (turbohud.core.styles)."""
         style = style_of(self.own_style, self.hud_style, self.tint_level)
+        scheme = section_scheme(self.own_colours)
+        if scheme and style.name == TURBO:
+            style = coloured(style, scheme[1])
         if style.edge and not (self.borders if self.own_border is None else self.own_border):
             style = replace(style, edge=(), framed=False)  # no border (asked for by the user on 2026-12-12)
         if style.name == BROADCAST2 and self.section.name == 'speed':
             return plain_shaped(style)  # its lower bar a plain rectangle, upright (styles.plain_shaped)
         return style
+
+    @property
+    def theme(self):
+        """The Theme it is drawn in: the app's, with the highlight of its own colours in the Turbo style."""
+        scheme = section_scheme(self.own_colours)
+        if scheme and style_of(self.own_style, self.hud_style).name == TURBO:
+            return replace(self._theme, accent_color=scheme[0])
+        return self._theme
+
+    @theme.setter
+    def theme(self, theme):
+        self._theme = theme
 
     @property
     def laid(self):
@@ -954,6 +983,8 @@ class SectionWindow(QWidget):
             layout = layout_of(self.style.name, self.section.name, self.text_centred, self.gauges_stacked)
             if layout == TURBO_STOP:
                 layout = PIT_LAYOUTS[self.pit_layout][1]
+            elif layout == TURBO_DASH:
+                layout = SPEEDOMETERS[self.speedometer][1]
         made = laid_out(self.section, layout)
         set_height = self.set_height
         if (
@@ -2014,7 +2045,7 @@ class SectionWindow(QWidget):
         )
         sectors = level if isinstance(level, Sectors) and self.sector_bars else None
         values = {}
-        if section.layout == TURBO_DASH:
+        if section.layout in TURBO_SPEEDS:
             pedals = self.pedals or ((None, None) if self.locked else PEDALS_SAMPLE)
             revs = self.level if self.locked or self.level is not None else REVS_SAMPLE
             values = {
@@ -4808,6 +4839,81 @@ class WheelScrolls(QObject):
         return True
 
 
+def swatch_rows(parts, picked):
+    """(a widget, its buttons by part): a row of colours (REV_SWATCHES) for each of `parts`; a click calls
+    picked(which part, '#rrggbb')."""
+    widget = QWidget()
+    rows = QGridLayout(widget)
+    rows.setContentsMargins(0, 0, 0, 0)
+    rows.setHorizontalSpacing(2)
+    swatches = []
+    for part, words in enumerate(parts):
+        name = QLabel(words)
+        name.setProperty('menu_role', 'muted')
+        rows.addWidget(name, part, 0)
+        buttons = []
+        for column, colour in enumerate(REV_SWATCHES, start=1):
+            button = Swatch(colour)
+            button.clicked.connect(lambda _checked=False, part=part, colour=colour: picked(part, colour))
+            rows.addWidget(button, part, column)
+            buttons.append(button)
+        swatches.append(buttons)
+    return widget, swatches
+
+
+class SectionColours(QWidget):
+    """A section's own colours in the Turbo style (SectionPlace.colours; the user, 2026-12-19): Global, a set of
+    rev_colours.REV_PALETTES, or the player's own highlight and lines."""
+
+    changed = Signal(object)  # a set's key, the player's own two, or None: Global
+
+    def __init__(self):
+        super().__init__()
+        self.own = [DEFAULT_REV_COLOURS[0], SET_LINES['turbo']]
+        self.column = QVBoxLayout(self)
+        self.column.setContentsMargins(0, 0, 0, 0)
+        self.box = QComboBox()
+        self.box.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+        self.box.setToolTip(SECTION_COLOURS_TIP)
+        self.box.setIconSize(QSize(*REV_ICON))
+        self.box.addItem('Global', '')
+        for key, (name, three) in REV_PALETTES.items():
+            self.box.addItem(rev_icon(three), name, key)
+        self.box.addItem('Your own', OWN_PALETTE)
+        self.box.currentIndexChanged.connect(lambda _index: self._picked())
+        self.column.addWidget(self.box, 0, Qt.AlignLeft)
+        self.rows, self.swatches = None, ()  # made once Your own is picked: every section has this list
+
+    def show_colours(self, colours):
+        """Show `colours` as `changed` gives them, saying nothing back."""
+        own = isinstance(colours, tuple)
+        if own:
+            self.own = list(colours)
+        self.box.blockSignals(True)
+        self.box.setCurrentIndex(self.box.findData(OWN_PALETTE if own else colours or ''))
+        self.box.blockSignals(False)
+        self._show_own()
+
+    def _show_own(self):
+        own = self.box.currentData() == OWN_PALETTE
+        if own and self.rows is None:
+            self.rows, self.swatches = swatch_rows(('Highlight', 'Lines'), self._picked)
+            self.column.addWidget(self.rows)
+        if self.rows is not None:
+            self.rows.setVisible(own)
+        for part, buttons in enumerate(self.swatches):
+            for button in buttons:
+                button.chosen = button.color == self.own[part]
+                button.update()
+
+    def _picked(self, part=None, colour=''):
+        if part is not None:
+            self.own[part] = colour
+        self._show_own()
+        key = self.box.currentData()
+        self.changed.emit(tuple(self.own) if key == OWN_PALETTE else key or None)
+
+
 class MovePanel(QWidget):
     """TurboHUD's one window, shown in move mode (asked for by the user on 2026-12-08: the move-mode panel,
     the settings window and the layouts window were three windows, a lot to take in): its pages in a list
@@ -4852,9 +4958,13 @@ class MovePanel(QWidget):
 
     analogue_clock_changed = Signal(bool)  # the Clock as a round face (Settings.analogue_clock)
     pit_layout_changed = Signal(str)  # the Pit stop's in the Turbo style (Settings.pit_layout)
+    speedometer_changed = Signal(str)  # the speed's in the Turbo style (Settings.speedometer)
+    section_colours_changed = Signal(
+        str, object
+    )  # section name, its own Turbo colours (SectionPlace.colours)
     rev_colours_changed = Signal(
         str, tuple
-    )  # the Turbo dash's colours: the set's key, the player's own three
+    )  # the Turbo speedometer's colours: the set's key, the player's own three
     text_centred_changed = Signal(str, bool)  # section name, its text in the middle of its box
     winner_preview_changed = Signal(bool)  # the race leader banner's 🏁: the winner's banner in move mode
     font_size_changed = Signal(str, int)  # section name, its own text size in pixels; 0: the global one
@@ -4922,6 +5032,7 @@ class MovePanel(QWidget):
         self.families = {}  # section name -> its font list
         self.styles = {}  # section name -> its style list
         self.borders = {}  # section name -> its border list (Global, On, Off)
+        self.section_colours = {}  # section name -> its SectionColours
         self._fonts = ({}, '')  # the fonts offered and the global one (set_fonts)
         self.pages = {}  # a page's key -> its widget in the stack
         self.sized_by_hand = tuple(size) if size else None  # dragged by its corner grip (fit_height keeps it)
@@ -5333,6 +5444,28 @@ class MovePanel(QWidget):
             box.setCurrentIndex(max(box.findData(key), 0))
             box.blockSignals(False)
 
+    def set_speedometer(self, key):
+        """Show the speed's Turbo speedometer on its card, saying nothing back."""
+        _show_data(getattr(self, 'speedometer', None), key)
+
+    def _speedometer_line(self):
+        self.speedometer = QComboBox()
+        self.speedometer.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+        self.speedometer.setToolTip(SPEEDOMETER_TIP)
+        for key, (name, _layout, tip) in SPEEDOMETERS.items():
+            self.speedometer.addItem(name, key)
+            self.speedometer.setItemData(self.speedometer.count() - 1, tip, Qt.ToolTipRole)
+        self.speedometer.currentIndexChanged.connect(
+            lambda index: self.speedometer_changed.emit(self.speedometer.itemData(index))
+        )
+        return 'Speedometer', SPEEDOMETER_TIP, self.speedometer
+
+    def set_section_colours(self, name, colours):
+        """Show a section's own Turbo colours on its card, saying nothing back."""
+        box = self.section_colours.get(name)
+        if box is not None:
+            box.show_colours(colours)
+
     def _pit_layout_line(self):
         self.pit_layout = QComboBox()
         self.pit_layout.setSizeAdjustPolicy(QComboBox.AdjustToContents)
@@ -5362,7 +5495,7 @@ class MovePanel(QWidget):
         self.rev_colours_changed.emit(self.rev_palette.currentData(), tuple(self._rev_own))
 
     def _rev_colours_line(self):
-        """The colours of the Turbo style's dash, for Speed and pedals' card (the user, 2026-12-17)."""
+        """The colours of the Turbo style's speedometer, for Speed and pedals' card (the user, 2026-12-17)."""
         self.rev_palette = QComboBox()
         self.rev_palette.setSizeAdjustPolicy(QComboBox.AdjustToContents)
         self.rev_palette.setToolTip(DIAL_COLOURS_TIP)
@@ -5372,24 +5505,7 @@ class MovePanel(QWidget):
         self.rev_palette.addItem('Your own', OWN_PALETTE)
         self.rev_palette.currentIndexChanged.connect(lambda _index: self._rev_picked())
         self._rev_own = list(DEFAULT_REV_COLOURS)
-        self.rev_own_rows = QWidget()
-        rows = QGridLayout(self.rev_own_rows)
-        rows.setContentsMargins(0, 0, 0, 0)
-        rows.setHorizontalSpacing(2)
-        self.rev_swatches = []
-        for part, words in enumerate(('First', 'Middle', 'Last')):
-            name = QLabel(words)
-            name.setProperty('menu_role', 'muted')
-            rows.addWidget(name, part, 0)
-            buttons = []
-            for column, colour in enumerate(REV_SWATCHES, start=1):
-                button = Swatch(colour)
-                button.clicked.connect(
-                    lambda _checked=False, part=part, colour=colour: self._rev_picked(part, colour)
-                )
-                rows.addWidget(button, part, column)
-                buttons.append(button)
-            self.rev_swatches.append(buttons)
+        self.rev_own_rows, self.rev_swatches = swatch_rows(('First', 'Middle', 'Last'), self._rev_picked)
         both = QWidget()
         column = QVBoxLayout(both)
         column.setContentsMargins(0, 0, 0, 0)
@@ -5534,7 +5650,15 @@ class MovePanel(QWidget):
         if section.name == 'carstatus':
             lines.append(self._status_parts_line())
         if section.name == 'speed':
+            lines.append(self._speedometer_line())
             lines.append(self._rev_colours_line())
+        else:
+            own = SectionColours()
+            own.changed.connect(
+                lambda value, name=section.name: self.section_colours_changed.emit(name, value)
+            )
+            self.section_colours[section.name] = own
+            lines.append(('Turbo colours', SECTION_COLOURS_TIP, own))
         if section.name == 'pitstop':
             lines.append(self._pit_layout_line())
         if section.name == 'localtime':

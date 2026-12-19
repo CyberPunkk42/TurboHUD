@@ -366,7 +366,11 @@ the rows its card needs from the others (the lap and place, the Standings' headi
 `_paint_turbo_card`, and the lists' bands and lines in `_paint_turbo_marks`. A `Row.heading` takes `hud.HEADING_ROOM`
 more below it for the stepped line. The dash (`TURBO_DASH`) and the Pit stop (`TURBO_STOP`) are drawings: placed at the
 largest scale their box allows, whatever the text size (`turbo.FITTED`), with `Card.shapes` for the rev ring, slanted cells
-and compound marks. The dash's colour sets are in `core/rev_colours.py` (`Settings.rev_palette`, `rev_own`).
+and compound marks. `Settings.speedometer` picks the dash
+or one of `core/speedometers.py` (`hud.TURBO_SPEEDS`), placed from the dash's rows; their `Card.face` `('bare',)` leaves
+the red line out, so tint 0 is clear. The colour sets are in `core/rev_colours.py`: the speedometer's (`Settings.rev_palette`,
+`rev_own`) and each other section's own (`SectionPlace.colours`, `SectionWindow.own_colours`: its `theme`'s highlight and its
+`style`'s accent, in Turbo alone).
 The Pit stop's strip (`TURBO_STRIP`, `Settings.pit_layout`) and the Cockpit style's card (`COCKPIT_STOP`) are placed the same
 way in `core/pitstops.py`, from the rows `styles.turbo_contents` makes; the Cockpit one is drawn in that style's panel
 (`Card.face` `('style',)`) with its numbers in `Style.numbers`.
@@ -757,7 +761,8 @@ turbohud/
     pitstops.py         the Pit stop's strip (Turbo) and its Cockpit card
     lapline.py          how far round the lap each checkpoint is, for the Lap line
     pedalgraph.py       the pedals' last seconds, for the Pedal graph
-    rev_colours.py      the colours the Turbo style's dash is lit in with the revs
+    rev_colours.py      the Turbo style's colour sets: its speedometer's, and any section's
+    speedometers.py     the Turbo style's speedometers beside its dash
     il2cpp.py           finds the game's classes and fields by name
     menu_themes.py      the 12 colour themes of the move-mode panel (its Theme page), each a main
                         colour and an accent, the palette worked out from them; Settings.menu_theme

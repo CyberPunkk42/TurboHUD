@@ -1708,6 +1708,39 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.pit_layout.setCurrentIndex(panel.pit_layout.findData('large'))
         self.assertEqual(said, ['large'])
 
+    def test_the_speed_section_has_its_turbo_speedometers(self):
+        panel = self.panel()
+        said = []
+        panel.speedometer_changed.connect(said.append)
+        panel.set_speedometer('hypercar')
+        self.assertEqual(
+            (panel.speedometer.currentText(), said), ('Hypercar', [])
+        )  # set by the app: not said back
+        panel.speedometer.setCurrentIndex(panel.speedometer.findData('virtual'))
+        self.assertEqual(said, ['virtual'])
+
+    def test_every_other_section_has_its_turbo_colours(self):
+        # Asked for by the user on 2026-12-19; Speed and pedals has Dial colours.
+        panel = self.panel()
+        self.assertEqual(set(panel.section_colours), set(panel.details) - {'speed'})
+        said = []
+        panel.section_colours_changed.connect(lambda name, colours: said.append((name, colours)))
+        picker = panel.section_colours['fuel']
+        panel.set_section_colours('fuel', 'neon')
+        self.assertEqual((picker.box.currentText(), said), ('Neon', []))  # set by the app: not said back
+        self.assertIsNone(picker.rows)
+        picker.box.setCurrentIndex(picker.box.findData('own'))
+        self.assertFalse(picker.rows.isHidden())
+        next(button for button in picker.swatches[1] if button.color == '#2f5bff').click()
+        picker.box.setCurrentIndex(0)
+        self.assertTrue(picker.rows.isHidden())
+        first = '#ffd000'
+        self.assertEqual(said, [('fuel', (first, '#ff1f2d')), ('fuel', (first, '#2f5bff')), ('fuel', None)])
+        panel.set_section_colours('fuel', ('#ffffff', '#a06bff'))
+        self.assertEqual(
+            [b.color for row in picker.swatches for b in row if b.chosen], ['#ffffff', '#a06bff']
+        )
+
     def test_the_speed_section_has_the_turbo_dashs_colours(self):
         # Asked for by the user on 2026-12-17, the player's to choose; since 2026-12-19 the dash alone, no other dials.
         panel = self.panel()

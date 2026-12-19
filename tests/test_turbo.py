@@ -9,7 +9,7 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 
-from turbohud.core import hud, pitstops, rev_colours, styles, turbo
+from turbohud.core import hud, pitstops, rev_colours, speedometers, styles, turbo
 from turbohud.core.hud import EVERY_RACE_SECTION, Row
 from turbohud.core.preview import preview_sections
 
@@ -261,6 +261,56 @@ class TurboCardTests(unittest.TestCase):
                     self.assertEqual('5' in [text.text for text in card.texts], gear)
                     self.assertGreater(card.steer_top, 0)
 
+    def test_every_speedometer_fits_any_box_with_and_without_the_gear(self):
+        # Asked for by the user on 2026-12-19, from four concepts.
+        for (key, (_name, layout, _tip)), gear in itertools.product(
+            speedometers.SPEEDOMETERS.items(), (True, False)
+        ):
+            made = styles.laid_out(hud.speed_section(section('speed'), gear=gear, steering=True), layout)
+            rows = made.samples[0]
+            for size in ((300, 90), (600, 160), (1200, 160), (400, 600)):
+                with self.subTest(speedometer=key, gear=gear, size=size):
+                    card = turbo.card_for_box(made, rows, *size, 16, wide)
+                    self.assertLessEqual(card.width, size[0] + 1)
+                    self.assertLessEqual(card.height, size[1] + 1)
+                    self.assertLess(card.steer_top, card.height)
+                    words = [text.text for text in card.texts]
+                    self.assertIn('154', words)
+                    self.assertEqual('4' in words, gear)
+                    for text in card.texts:
+                        self.assertTrue(0 <= text.x <= card.width and 0 < text.baseline <= card.height)
+
+    def test_the_new_speedometers_have_the_pedals_and_the_revs_in_percent(self):
+        for key in ('formula', 'rally', 'hypercar', 'virtual'):
+            for gear in (True, False):
+                with self.subTest(speedometer=key, gear=gear):
+                    made = styles.laid_out(
+                        hud.speed_section(section('speed'), gear=gear), speedometers.SPEEDOMETERS[key][1]
+                    )
+                    card = turbo.card(made.layout, made.samples[0], 1.0, wide, made.samples[0])
+                    told = {shape.value for shape in card.shapes if isinstance(shape, turbo.Reading)}
+                    self.assertEqual(told, {'throttle', 'brake', *(('revs',) if gear else ())})
+
+    def test_virtuals_speed_dial_fills_up_to_its_top(self):
+        def lit(unit, speed):
+            rows = [Row(unit, 'medium', right=speed)]
+            card = turbo.card(hud.TURBO_VIRTUAL, rows, 1.0, wide)
+            return next(shape.share for shape in card.shapes if isinstance(shape, turbo.Dial))
+
+        self.assertEqual([lit('KM/H', '150'), lit('MPH', '95'), lit('KM/H', '-')], [0.5, 0.5, 0.0])
+
+    def test_a_sections_colours_from_a_file(self):
+        value = rev_colours.section_colours_value
+        self.assertEqual(value('ice'), 'ice')
+        self.assertEqual(value(['#FF3EA5', '#2ee06a']), ('#ff3ea5', '#2ee06a'))
+        for wrong in (None, 'own', '', 3, ['#ff3ea5'], ['red', '#2ee06a'], [['a'], 1], {}):
+            self.assertIsNone(value(wrong))
+        self.assertEqual(set(rev_colours.SET_LINES), set(rev_colours.REV_PALETTES))
+        self.assertIsNone(rev_colours.section_scheme(None))
+        self.assertEqual(rev_colours.section_scheme('ice'), ('#b8f3ff', '#35b6ff'))
+        self.assertIsNone(rev_colours.speed_colours('turbo', ()))  # the style's, as before
+        self.assertEqual(rev_colours.speed_colours('own', ('#1', '#2', '#3')), ('#1', '#2'))
+
     def test_the_rev_colours_go_from_yellow_to_red(self):
         self.assertEqual([turbo.rev_colour(x) for x in (0, 0.5, 1)], ['#ffd000', '#ff7a00', '#ff1f2d'])
         for _name, colours in rev_colours.REV_PALETTES.values():
@@ -404,6 +454,49 @@ class DrawnTurboTests(unittest.TestCase):
             for y in range(0, image.height(), 2)
         )
         self.assertGreater(lit, 40)
+
+    def speedometer(self, key, tint=None):
+        window = self.window('speed', tint=tint)
+        window.speedometer = key
+        window.setGeometry(*hud.text_box(window.laid, (0, 0, 0, 0), 16, window.measure, window.ink))
+        return window
+
+    def test_the_new_speedometers_have_no_background_at_tint_0(self):
+        # Asked for by the user on 2026-12-19: completely see-through, so not even the panel's red line.
+        for key in ('formula', 'rally', 'hypercar', 'virtual'):
+            with self.subTest(speedometer=key):
+                window = self.speedometer(key, tint=0)
+                image = self.image(window)
+                across, foot = range(0, window.width(), 3), range(window.height() - 4, window.height())
+                self.assertEqual({image.pixelColor(x, y).alpha() for x in across for y in foot}, {0})
+                window.tint_level = 100
+                middle = self.image(window).pixelColor(window.width() // 2, window.height() - 3)
+                self.assertEqual(middle.alpha(), 255)
+
+    def test_the_speedometer_is_the_turbo_styles_alone(self):
+        window = self.speedometer('hypercar')
+        self.assertEqual(window.laid.layout, hud.TURBO_HYPERCAR)
+        window.hud_style = 'cockpit'
+        self.assertEqual(window.laid.layout, styles.COCKPIT_RING)
+
+    def test_every_section_has_its_own_colours_in_turbo_alone(self):
+        # Asked for by the user on 2026-12-19: the dash's colour sets for every section.
+        window = self.window('players')
+        usual = window.theme.accent_color, window.style.accent
+        window.own_colours = 'ice'
+        self.assertEqual((window.theme.accent_color, window.style.accent), ('#b8f3ff', '#35b6ff'))
+        image = self.image(window)
+        seen = {
+            image.pixelColor(x, y).name() for x in range(0, image.width(), 5) for y in range(image.height())
+        }
+        self.assertIn('#b8f3ff', seen)  # the player's own row
+        self.assertIn('#35b6ff', seen)  # the lines
+        self.assertNotIn('#ff1f2d', seen)
+        window.hud_style = 'cockpit'
+        self.assertEqual(window.theme.accent_color, usual[0])
+        self.assertNotEqual(window.style.accent, '#35b6ff')
+        window.hud_style, window.own_colours = 'turbo', None
+        self.assertEqual((window.theme.accent_color, window.style.accent), usual)
 
     def test_the_yellow_flag_fills_its_box_with_its_text_in_the_middle(self):
         # Reported by the user on 2026-12-17: dragged taller, its text fell out of its panel; and the panel ended above

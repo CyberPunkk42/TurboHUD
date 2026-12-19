@@ -19,6 +19,7 @@ from turbohud.core.hud import (
     TURBO_CLOCK,
     TURBO_DASH,
     TURBO_LAPS,
+    TURBO_SPEEDS,
     TURBO_STOP,
     TURBO_TILES,
     font_scale,
@@ -146,6 +147,72 @@ class Dial:
     start: float = 227
     sweep: float = 276
     gap: float = 2.4
+    share: float | None = None  # how far it is lit, where that is known as it is placed, not as it is drawn
+
+
+@dataclass(frozen=True)
+class Rising:
+    """A row of slanted bars on the line `y`, from `low` to `high` tall, lit as Slants in the rev colours."""
+
+    x: float
+    y: float
+    width: float
+    low: float
+    high: float
+    count: int
+    value: str
+    lean: float = 0.28
+
+
+@dataclass(frozen=True)
+class Level:
+    """A plain bar with round corners, lit from its left as far as `value` says when drawn."""
+
+    x: float
+    y: float
+    width: float
+    height: float
+    value: str
+    color: str
+    radius: float
+
+
+@dataclass(frozen=True)
+class Reading:
+    """How far `value` is when drawn, in percent; nothing where it is not known."""
+
+    value: str
+    x: float
+    baseline: float
+    size: int
+    align: str
+    room: float = 0.0
+
+
+@dataclass(frozen=True)
+class Line:
+    """A line through `points` ((x, y), ...), fading in and out over `fade` of its way; 'style': the accent."""
+
+    points: tuple
+    thick: float
+    color: str = 'style'
+    fade: tuple = (0.0, 0.0)
+
+
+@dataclass(frozen=True)
+class Ticks:
+    """`count` short lines inside the radius, spread over `sweep` degrees from `start` clockwise; `ring`: with a thin
+    line round them."""
+
+    x: float
+    y: float
+    radius: float
+    length: float
+    count: int
+    start: float
+    sweep: float
+    thick: float
+    ring: bool = False
 
 
 @dataclass(frozen=True)
@@ -196,10 +263,12 @@ class Card:
     sector_text: tuple = ()  # (baseline, size) of those names
     car: CarPlace | None = None
     block: Block | None = None
-    shapes: tuple = ()  # Slants, Dial, Arc, Needle, Rising, Box and Mark, under the texts
+    shapes: tuple = ()  # Slants, Dial, Rising, Level, Reading, Line, Ticks, Box and Mark, under the texts
     steer_top: float = 0.0  # the dash: where its steering bar goes; 0: none
     scale: float = 1.0  # what the dash and the Pit stop were placed at (FITTED)
-    face: tuple = ()  # ('style',): the style's own panel, round and with its border (Cockpit), not Turbo's
+    # ('style',): the style's own panel, round and with its border (Cockpit), not Turbo's; ('bare',): Turbo's without
+    # its red line, so nothing is left of it at tint 0.
+    face: tuple = ()
 
 
 # The rev colours, the first, the middle and the last cell's, as in the concepts (others: core.rev_colours).
@@ -228,6 +297,10 @@ def card(layout, rows, scale, measure, sample=(), width=None, end=0, steer=False
         return _banner(rows, scale, wide, sample, width, end)
     if layout == TURBO_DASH:
         return _dash(rows, scale, wide, width, steer, 'GEAR' in _named(sample or rows))
+    if layout in TURBO_SPEEDS:
+        from turbohud.core import speedometers
+
+        return speedometers.place(layout, rows, scale, width, steer, 'GEAR' in _named(sample or rows))
     if layout in PIT_STOPS and layout != TURBO_STOP:
         from turbohud.core import pitstops
 
@@ -254,7 +327,7 @@ def card_size(section, scale, measure=None):
     return made.width, made.height
 
 
-FITTED = (TURBO_DASH, *PIT_STOPS)  # drawn as large as their box, its text too
+FITTED = (*TURBO_SPEEDS, *PIT_STOPS)  # drawn as large as their box, its text too
 
 
 def card_for_box(section, rows, width, height, font, measure, end=0):

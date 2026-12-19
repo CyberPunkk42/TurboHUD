@@ -734,11 +734,25 @@ under them, in the theme's accent colour, the preset the layout is in now (see *
   - **Analogue** (Clock only): the clock as a round face with an hour and a minute hand instead of
     digits, in every style; its box becomes square at once (**Size px** or a corner drag sizes it).
     With **Tint** on, a dark disc behind it.
+  - **Turbo colours** (every section but Speed and pedals, which has **Dial colours**): this section's colours in the
+    Turbo style. **Global** (the default) follows the Look page; **Turbo**, **Ice**, **Acid**, **Neon** and **Mono** are
+    the same sets as the speedometer's; with **Your own** you pick the **Highlight** (your own row, your place) and the
+    **Lines** (the line round the panel, under a heading, a banner's block) below it. Colours with a meaning (gaining
+    green, losing red, purple for the fastest, the flags) stay. Presets and layout files keep it.
+  - **Speedometer** (Speed and pedals only): which one the Turbo style shows; its box is fitted to it at once. Set
+    **Tint %** to 0 and the last four have no background at all, only the drawing over the game.
+    - **Touring** (the default): the dash, with the gear in a ring of the revs, the speed, your running lap, the pedals and the fuel.
+    - **Formula**: the gear in the middle under a row of lights, the revs at its left, the speed at its right.
+    - **Rally**: the gear over the speed, and the revs as bars that rise.
+    - **Hypercar**: the gear under an arc of the revs, the speed at its left and the pedals at its right.
+    - **Virtual**: a round dial for the speed (full at 300 km/h or 190 mph) and one for the revs, the gear between them.
+
+    The revs are in percent: TSU has no RPM to read. With **Gear and revs** off they show the speed and the pedals alone.
   - **Turbo layout** (Pit stop only): its card in the Turbo style; its box is fitted to the one picked at once.
     - **Large**: a tall card round your car, with the pit lane's line.
     - **Strip**: low and wide, your car on its side with the bars beside it.
-  - **Dial colours** (Speed and pedals only): what the Turbo style's dash lights its gear ring and its row of cells in,
-    from the first cell to the last: **Turbo** (yellow to red), **Ice**, **Acid**, **Neon**, **Mono**, or **Your own**: pick the
+  - **Dial colours** (Speed and pedals only): what the Turbo style's speedometer lights the revs in, from the
+    first cell to the last; its lines and highlight go with them (with **Turbo** they follow the Look page): **Turbo** (yellow to red), **Ice**, **Acid**, **Neon**, **Mono**, or **Your own**: pick the
     **First**, the **Middle** and the **Last** colour below it. The throttle stays green and the brake red.
   - **Size px**: this section's text size in pixels, or **global** to follow the global size.
     Flags, tire rings and bars grow with it.
@@ -1101,7 +1115,7 @@ the mph, the tints, the grid and the Auto director.
     dash: the speed large under KM/H or MPH, your running lap beside it, the throttle and the brake as four rising bars
     each with their percentage, and at the foot the fuel left, the laps it lasts and the laps to spare at the finish. With
     **Gear and revs** on it also has the gear in a ring and a row of cells over the speed, both filling from yellow to red
-    with the revs, or in the **Dial colours** chosen on its card. The dash is as large as its box allows: drag a corner, or
+    with the revs, or in the **Dial colours** chosen on its card. **Speedometer** on its card has four others. Each is as large as its box allows: drag a corner, or
     change **Size px**. The **Pit stop** has your
     car large in the middle, a bar for the fuel at its left and for the health at its right, the tires beside its wheels,
     and each value with its seconds left; while your car is repaired, a green line glows across it, as far up as its
