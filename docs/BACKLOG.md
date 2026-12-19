@@ -127,7 +127,8 @@ Only while watching (a recording, or spectating live), never while driving; kept
 working by the user: the Battle and Watched driver banners, the Spectating presets, the auto director (Windows and the
 Mac). Left: tune them from what the user sees (`BATTLE_*` in `turbohud/core/battle.py`; in `turbohud/core/director.py`
 `SHOT_*`, `BATTLE_OVER`, `NO_SWAP`, `POSITION_HELD`, `HOT_GAP`, `HOT_LEAST`, `RECENT`, `FRONT_HOLD`, `HANDS_OFF` and the
-finish's `FINISH_*`). The battle limits of 2026-12-11 are not yet seen in TSU.
+finish's `FINISH_*`). The battle limits of 2026-12-11 are not yet seen in TSU, nor the camera keys for spectating and
+recordings (`turbohud/core/watch_camera.py`, 2026-12-19). On Linux nothing presses TSU's keys yet.
 
 ## 10. TurboHUD's memory grows on Linux (found 2026-11-20)
 189 to 542 MB in 18 min of racing. Found: the drawn-text images (capped at 64 MB, as meant) and the text

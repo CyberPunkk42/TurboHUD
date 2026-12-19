@@ -30,10 +30,10 @@ class WatchCameraTest(unittest.TestCase):
             self.pressed.append(key)
         return self.allowed
 
-    def run_for(self, at, spectating='3', recording='shift+7', directing=False, seconds=1.0):
+    def run_for(self, at, spectating='3', recording='shift+7', seconds=1.0):
         for _ in range(int(seconds * 10)):
             self.now += 0.1
-            self.camera.update(at, spectating, recording, directing, self.now)
+            self.camera.update(at, spectating, recording, self.now)
 
     def test_each_kind_its_own_key_once(self):
         self.run_for(SPECTATING, seconds=60)
@@ -47,19 +47,9 @@ class WatchCameraTest(unittest.TestCase):
 
     def test_nothing_while_driving_or_with_no_key(self):
         self.run_for(DRIVING)
-        self.run_for(SPECTATING, spectating='')
-        self.run_for(REPLAY, recording='')
+        self.run_for(SPECTATING, spectating=w.NO_CAMERA)
+        self.run_for(REPLAY, recording=w.NO_CAMERA)
         self.assertEqual(self.pressed, [])
-
-    def test_the_director_begins_with_shift_5_where_no_key_is_chosen(self):
-        self.run_for(SPECTATING, spectating='', directing=True)
-        self.run_for(REPLAY, directing=True)
-        self.assertEqual(self.pressed, ['shift+5', 'shift+7'])
-
-    def test_the_director_switched_on_and_off_leaves_a_chosen_camera(self):
-        for directing in (False, True, False, True):
-            self.run_for(SPECTATING, directing=directing)
-        self.assertEqual(self.pressed, ['3'])
 
     def test_another_key_chosen_while_watching(self):
         self.run_for(SPECTATING)
@@ -92,20 +82,23 @@ class WatchCameraTest(unittest.TestCase):
     def test_nothing_where_the_system_presses_no_keys(self):
         camera = w.WatchCamera(None, None)
         self.assertFalse(camera.available)
-        self.assertIsNone(camera.update(SPECTATING, '3', '', True, 1.0))
+        self.assertIsNone(camera.update(SPECTATING, '3', '4', 1.0))
 
 
 class CameraSettingsTest(unittest.TestCase):
     def test_kept_and_only_camera_keys(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'settings.json'
-            self.assertEqual((Settings().spectating_camera, Settings().recording_camera), ('', ''))
+            # The user (2026-12-19): Shift+5 until the player chooses; cleared, none.
+            self.assertEqual((Settings().spectating_camera, Settings().recording_camera), ('shift+5',) * 2)
+            save_settings(path, Settings(spectating_camera=w.NO_CAMERA))
+            self.assertEqual(load_settings(path).spectating_camera, w.NO_CAMERA)
             save_settings(path, Settings(spectating_camera='0', recording_camera='shift+9'))
             kept = load_settings(path)
             self.assertEqual((kept.spectating_camera, kept.recording_camera), ('0', 'shift+9'))
-            for wrong in ('10', 'shift+', 'up', 5, None, ['5']):
+            for wrong in ('', '10', 'shift+', 'up', 5, None, ['5']):
                 path.write_text(json.dumps({'spectating_camera': wrong}), encoding='utf-8')
-                self.assertEqual(load_settings(path).spectating_camera, '')
+                self.assertEqual(load_settings(path).spectating_camera, 'shift+5')
 
 
 class CameraKeysTest(unittest.TestCase):

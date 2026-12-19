@@ -8,8 +8,9 @@ TurboHUD is an overlay for Turbo Sliders Unlimited (TSU). It sits on top of the 
 game, lets every click through to it, and only reads the game: it never changes it, sends
 nothing to other players or servers, and gives no control over the car. The keys it presses: on
 Windows and the Mac, Space, once a race, to hide TSU's own HUD (**Hide TSU's own HUD**, which you can turn
-off), and on Windows and the Mac, while you spectate or watch a replay with **Auto director: the camera follows the battles** on (off by
-default), TSU's keys for the next and previous car. In a replay on Windows and the Mac it may also click the left mouse
+off); as you begin to spectate or a replay begins, once the key of TSU's camera you want for it (**TSU's camera while
+watching**, Shift+5 at first; **Clear** for none); and, while you spectate or watch a replay with **Auto director: the
+camera follows the battles** on (off by default), TSU's keys for the next and previous car. In a replay on Windows and the Mac it may also click the left mouse
 button once in TSU, to close TSU's replay control bar (pause, play, fast forward), which takes the keys while it
 shows.
 
@@ -1368,22 +1369,22 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   Press Space to bring TSU's HUD back: TurboHUD leaves it for the rest of that race and hides it again
   in the next. If TSU's HUD still shows after the press (say you gave Space another job in TSU's controls), TurboHUD
   presses once more, then leaves that event alone and tries again in the next. Nothing of TSU's settings is changed. On the Mac, macOS lets
-  TurboHUD press a key or click only with the Accessibility permission: with this option or the **Auto
-  director** on, TurboHUD asks for it as it starts (macOS shows its own window). Allow TurboHUD in System Settings > Privacy & Security >
-  Accessibility, then quit TurboHUD and start it again. Without it TSU's HUD stays, the auto director
-  cannot turn the camera, and the first time a key is refused TurboHUD says so in a notice from its menu bar
+  TurboHUD press a key or click only with the Accessibility permission: with this option, the **Auto
+  director** or a camera under **TSU's camera while watching** on, TurboHUD asks for it as it starts (macOS shows its own window). Allow TurboHUD in System Settings > Privacy & Security >
+  Accessibility, then quit TurboHUD and start it again. Without it TSU's HUD stays, TurboHUD
+  cannot choose or turn TSU's camera, and the first time a key is refused TurboHUD says so in a notice from its menu bar
   icon (**TurboHUD cannot press keys in TSU**, once a session; its tooltip keeps saying it; click the notice to
   open Accessibility), and in the log (`Space not pressed: TurboHUD has no Accessibility permission`). After an
   update macOS may ask again, and an entry already there may no longer count for the new TurboHUD: remove
   **TurboHUD** from the list with **–**, add it again with **+** (from Applications), switch it on, then start
-  TurboHUD again. Under these two options the Race page has **Accessibility settings** (the Mac only), and beside
+  TurboHUD again. Under these options the Race page has **Accessibility settings** (the Mac only), and beside
   it whether TurboHUD's keys are allowed (**Keys for TSU: allowed** or **not allowed yet**, as TurboHUD started):
   it opens System Settings at Privacy & Security > Accessibility and shows TurboHUD in Finder, to drag into the
   list. It only opens them: you allow TurboHUD there, TurboHUD changes nothing.
 - **Auto director: the camera follows the battles:** off by default, on Windows and the Mac (on the Mac with the
   Accessibility permission, as for **Hide TSU's own HUD** above; until it is given, nothing is pressed). While
   you spectate a race or watch a replay, TurboHUD works the camera for you, like a TV director. As it begins it
-  presses Shift+5 once, for TSU's camera it works best with, or the camera key you chose under **TSU's camera while
+  presses Shift+5 once, for TSU's camera it works best with, or the camera key you chose instead under **TSU's camera while
   watching** below (a camera you choose after that is kept). It turns to
   the battle of the highest place, wherever it is on the track (shown from the car attacking; a group of three or
   more from the car at its front, and from a car that passes it once it has held that place a few seconds), and
@@ -1424,14 +1425,15 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   stream or a second screen.
 - **TSU's camera while watching** (Windows and the Mac): the camera TSU shows as you begin to watch, so you need not
   choose it each time. **Spectating camera** is for races you spectate, **Recording camera** for recordings (replays).
-  Click **Set…** and press the key TSU has that camera on, **0** to **9**, alone or with Shift, in the number row (not
-  the number pad); Escape, or **Set…** again, leaves it as it was, and **Clear** takes it away. TurboHUD then presses that
-  key once as you begin to spectate or the recording begins, with the Auto director on or off, and leaves the camera to
-  you after that, until the next one. **None** (at first): nothing is pressed, but for Shift+5 with the Auto director on.
-  It never presses while you drive, and it waits while a replay is paused, until TSU is the program in front and until
-  TSU's own HUD and replay controls are gone (**Hide TSU's own HUD** does that). The two belong to no layout: loading a
-  preset or a layout file never changes them. On the Mac they need the Accessibility permission, as **Hide TSU's own
-  HUD** does.
+  Click **Set…** and press the key TSU has that camera on, **0** to **9**, alone or with Shift, in the number row above
+  the letters, not on the number pad. Ctrl+Shift with a number does not work here: those are TurboHUD's own shortcuts
+  (Ctrl+Shift+1 to 5 load the layout presets). Escape, or **Set…** again, leaves it as it was. TurboHUD presses that
+  key once as you begin to spectate or the recording begins, with the Auto director on or off, and leaves the camera
+  to you after that, until the next one. Both are **Shift+5** until you choose another; **Clear** sets **None**, and
+  then nothing is pressed. It never presses while you drive, and it waits while a replay is paused, until TSU is the
+  program in front and until TSU's own HUD and replay controls are gone (**Hide TSU's own HUD** does that). The two
+  belong to no layout: loading a preset or a layout file never changes them. On the Mac they need the Accessibility
+  permission, as **Hide TSU's own HUD** does.
 - **Short hints:** on by default (not on Hyprland, where a window that opens would take the keyboard from TSU).
   A line at the top middle of the screen for 6 seconds, only when it helps:
   - **TSU's own HUD is on. Press Space to hide it.** when TSU's HUD was hidden during an event and is brought up.

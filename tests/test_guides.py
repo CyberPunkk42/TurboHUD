@@ -204,7 +204,9 @@ class UserGuideWindowTests(GuideTestCase):
         from turbohud.overlay.settings_window import SettingsWindow
         from turbohud.overlay.window import window_flags
 
-        window = SettingsWindow(self.Native(), window_flags(), Theme(), reads_per_second=20, cameras=('', ''))
+        window = SettingsWindow(
+            self.Native(), window_flags(), Theme(), reads_per_second=20, cameras=('none', 'shift+5')
+        )
         names = self.names(window)
         self.assertIn('car classes', names)
         self.assertIn('recording camera', names)

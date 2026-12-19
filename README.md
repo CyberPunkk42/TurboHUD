@@ -17,9 +17,9 @@ It works offline, in hotlaps and Custom races, online (as a guest, a host or a s
 and in TSU's replays, on **Windows**, **macOS** (TSU in CrossOver, Apple silicon) and **Linux** (TSU's
 native version). It only reads the game: it never changes it, sends nothing to other players or
 servers, and gives no control over the car. The few keys it presses in TSU are options, on Windows and the
-Mac only: Space, once a race or replay, to hide TSU's own HUD; and, with the Auto director on while you
-spectate or watch a replay, the keys for the next and previous car; and, as you begin to watch, the key of the
-camera you chose for it (Shift+5 with the Auto director on and none chosen). In a replay it may also click once to
+Mac only: Space, once a race or replay, to hide TSU's own HUD; as you begin to spectate or a replay begins,
+once the key of the TSU camera you want for it (Shift+5 at first); and, with the Auto director on while you
+spectate or watch a replay, the keys for the next and previous car. In a replay it may also click once to
 close TSU's replay control bar, which takes those keys.
 
 ## Download

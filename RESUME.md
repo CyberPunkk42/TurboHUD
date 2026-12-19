@@ -15,7 +15,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   with its own layout and colours; Turbo has five speedometers, colour sets for each section, two Pit stop layouts and the car from above.
 - **Layouts**: five named presets, one per kind of event by itself, shipped layouts and starting presets for six screen
   sizes, layout files, a design screen.
-- **While watching**: the Battle and Watched driver banners, and the auto director (Windows and the Mac).
+- **While watching**: the Battle and Watched driver banners, the auto director, and a TSU camera each for
+  spectating and recordings, Shift+5 at first (both Windows and the Mac).
 - **Releases**: the last is v2026.12.12.3; everything since is on `main` only. A `v...` tag builds all three systems
   on GitHub and drafts the release (ask the owner before pushing one); the app installs and updates itself.
 
@@ -23,8 +24,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
-   - TSU's camera while watching: a key each for spectating and recordings, also without the auto director, a plain number
-     and one with Shift; the auto director with another camera than Shift+5 (`feature/watch-camera`).
+   - TSU's camera while watching: Shift+5 by itself with nothing chosen and the auto director off, a plain number and one
+     with Shift, **Clear** for none, the auto director with another camera (`feature/watch-camera`, `fix/camera-key-tooltip`).
+     On the Mac also its key tests (`tests/test_watch_camera.py`).
    - Turbo: the style in a race with the tint at 0, 25 and 100 (`feature/turbo-style`, `feature/turbo-edge-and-stop`), the
      dash and the four other speedometers, also at Tint % 0, and a section's Turbo colours through a preset and a
      restart (`feature/turbo-dash-dials`, `feature/turbo-speedometers-2`). On the Mac

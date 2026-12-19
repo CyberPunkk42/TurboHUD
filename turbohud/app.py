@@ -69,7 +69,7 @@ from turbohud.core.settings import (
     style_switch,
     without_preset,
 )
-from turbohud.core.watch_camera import WatchCamera, key_label
+from turbohud.core.watch_camera import NO_CAMERA, WatchCamera, key_label
 
 FRAME_MS = 50  # redraw interval, also what checks a race for a late read (hud.FramePacer)
 BUTTON_MS = 20  # how often the controller button for the narrow view is looked for, where one is chosen
@@ -1094,8 +1094,8 @@ def run(args, folder):
             and (
                 settings.hide_tsu_hud
                 or settings.auto_director
-                or settings.spectating_camera
-                or settings.recording_camera
+                or settings.spectating_camera != NO_CAMERA
+                or settings.recording_camera != NO_CAMERA
             )
         ):
             given = ask()
@@ -2294,12 +2294,12 @@ def run(args, folder):
             ask_key_access()  # the Mac: its keys need the Accessibility permission
 
     def set_watch_camera(which, key):
-        """TSU's camera key for `which` ('spectating' or 'recording'), '' for none; in no preset or layout."""
+        """TSU's camera key for `which` ('spectating' or 'recording'), NO_CAMERA for none; in no preset or layout."""
         nonlocal settings
         settings = replace(settings, **{f'{which}_camera': key})
         save()
-        log.info('%s camera: %s', which, key_label(key) or 'none')
-        if key:
+        log.info('%s camera: %s', which, key_label(key))
+        if key != NO_CAMERA:
             ask_key_access()  # the Mac: its key needs the Accessibility permission
 
     def set_hints(on):
@@ -4666,7 +4666,6 @@ def run(args, folder):
                 snapshot.state if racing else None,
                 settings.spectating_camera,
                 settings.recording_camera,
-                settings.auto_director,
                 moment,
             )
             if camera is None:  # one key at a time: the camera first, the director's a frame on

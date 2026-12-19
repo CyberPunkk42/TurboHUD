@@ -202,12 +202,14 @@ class SettingsWindowTests(unittest.TestCase):
         from turbohud.overlay.settings_window import BUTTON_SET, CAMERA_WAITING
 
         self.assertFalse(hasattr(self.window(reads_per_second=10), 'camera_keys'))  # no key can be pressed
-        window = self.window(cameras=('', 'shift+5'))
+        window = self.window(cameras=('none', 'shift+5'))
         got = []
         window.camera_chosen.connect(lambda *choice: got.append(choice))
         chosen, choose, clear = window.camera_keys['spectating']
         self.assertEqual((chosen.text(), clear.isEnabled()), ('None', False))
         self.assertEqual(window.camera_keys['recording'][0].text(), 'Shift+5')
+        for said in ('number row', 'not the number pad', 'Ctrl+Shift'):  # asked for by the user on 2026-12-19
+            self.assertIn(said, choose.toolTip())
         self.press_key(choose, Qt.Key_7)  # not waiting: nothing
         choose.click()
         self.assertEqual(choose.text(), CAMERA_WAITING)
@@ -220,7 +222,7 @@ class SettingsWindowTests(unittest.TestCase):
         self.press_key(choose, Qt.Key_Escape)  # kept as it was
         self.assertEqual((len(got), choose.isChecked(), chosen.text()), (1, False, 'Shift+7'))
         clear.click()
-        self.assertEqual((got[-1], chosen.text()), (('spectating', ''), 'None'))
+        self.assertEqual((got[-1], chosen.text()), (('spectating', 'none'), 'None'))
 
     def test_a_camera_key_goes_by_its_place_on_the_keyboard(self):
         # Shift+5 is % to Qt on a US keyboard; plain 5 is ( on a French one.
@@ -237,6 +239,8 @@ class SettingsWindowTests(unittest.TestCase):
         self.assertEqual(camera_key(event(Qt.Key_0, Qt.NoModifier, scan=0x0B), 'win32'), '0')
         self.assertEqual(camera_key(event(Qt.Key_Percent, Qt.ShiftModifier, code=0x17), 'darwin'), 'shift+5')
         self.assertIsNone(camera_key(event(Qt.Key_5, Qt.ControlModifier, scan=0x06), 'win32'))
+        both = Qt.ControlModifier | Qt.ShiftModifier  # TurboHUD's own: the layout presets
+        self.assertIsNone(camera_key(event(Qt.Key_Percent, both, scan=0x06), 'win32'))
         self.assertIsNone(camera_key(event(Qt.Key_5, Qt.KeypadModifier, scan=0x4C), 'win32'))
 
     def test_the_class_columns_say_what_they_show(self):
