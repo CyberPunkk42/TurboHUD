@@ -2466,7 +2466,9 @@ class MovePanelPresetTests(unittest.TestCase):
         panel = self.panel()
         panel.fit_height(800)
         self.assertLess(panel.height(), 800)
-        self.assertLess(panel.width(), 900)  # Rajdhani and the mockup's wider page list (2026-12-09)
+        # Rajdhani and the mockup's wider page list (2026-12-09). The Mac's controls make it about 15 px wider: 896 px
+        # on Windows was 911 there, seen only in the release's build (2026-12-19).
+        self.assertLess(panel.width(), 900 if sys.platform == 'darwin' else 885)
         self.assertFalse(hasattr(panel, 'mph'))  # the options for the whole HUD are on the settings' pages
 
     def test_the_panel_fits_a_small_screen(self):
