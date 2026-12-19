@@ -8,7 +8,7 @@ from dataclasses import replace
 from functools import lru_cache
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen, QPolygonF
+from PySide6.QtGui import QColor, QImage, QLinearGradient, QPainter, QPainterPath, QPen, QPolygonF
 
 from turbohud.core.hud import steady_text
 from turbohud.core.styles import readable_fill
@@ -16,10 +16,15 @@ from turbohud.core.turbo import (
     REV_COLOURS,
     Dial,
     Gauge,
+    Level,
+    Line,
     Mark,
     Pedal,
+    Reading,
+    Rising,
     Slants,
     Text,
+    Ticks,
     heading_line,
     rev_colour,
 )
@@ -49,6 +54,7 @@ SEPARATOR = (58, 66, 88, 150)  # the thin line between a list's rows
 DELTA_CELLS = 14  # the delta bar's cells, half on each side of its middle
 DELTA_TEXT = 0.42  # its number's room, as a share of its width
 DOT_EDGE = (8, 10, 16, 255)  # round a car on the map
+TICK = (235, 238, 245, 210)  # a speedometer's ticks and the thin line round them
 RADAR_RING = (170, 178, 200, 150)  # the radar's inner ring
 
 
@@ -176,7 +182,8 @@ def draw_card(
         painter.drawRoundedRect(rect.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius)
         painter.restore()
     else:
-        draw_panel(painter, rect, style, scale)
+        bare = card.face == ('bare',)
+        draw_panel(painter, rect, replace(style, rail=0.0) if bare else style, scale)
     if card.block is not None:
         _block(painter, card.block, rect, style, scale)
     painter.save()
@@ -211,7 +218,8 @@ def _shape(painter, shape, theme, values):
     colours = values.get('colours') or REV_COLOURS
     painter.setPen(Qt.NoPen)
     if isinstance(shape, Dial):
-        _dial(painter, shape, values.get(shape.value) or 0.0, colours)
+        share = values.get(shape.value) if shape.share is None else shape.share
+        _dial(painter, shape, share or 0.0, colours)
     elif isinstance(shape, Slants):
         lit = min(max(values.get(shape.value) or 0.0, 0.0), 1.0) * shape.count
         lean = shape.height * shape.lean
@@ -228,6 +236,20 @@ def _shape(painter, shape, theme, values):
                 painter.setClipRect(QRectF(x, shape.y, (each * 0.9 + lean) * share, tall))
                 painter.fillPath(cell, colour)
                 painter.restore()
+    elif isinstance(shape, Rising):
+        _rising(painter, shape, values.get(shape.value) or 0.0, colours)
+    elif isinstance(shape, Level):
+        _level(painter, shape, values.get(shape.value) or 0.0, theme)
+    elif isinstance(shape, Reading):
+        share = values.get(shape.value)
+        if share is not None:
+            words = f'{min(max(share, 0.0), 1.0) * 100:.0f}%'
+            place = Text(words, shape.x, shape.baseline, shape.size, 'text', shape.align, shape.room)
+            _text(painter, place, theme)
+    elif isinstance(shape, Line):
+        _line(painter, shape)
+    elif isinstance(shape, Ticks):
+        _ticks(painter, shape)
     elif isinstance(shape, Pedal):
         _pedal(painter, shape, values.get(shape.value), theme)
     elif isinstance(shape, Gauge):
@@ -297,6 +319,71 @@ def _pedal(painter, pedal, share, theme):
     if share is not None:
         text = Text(f'{lit * 100:.0f}%', pedal.x, pedal.baseline, pedal.text, 'text', 'centre')
         _text(painter, text, theme)
+
+
+def _rising(painter, bars, share, colours):
+    """A row of slanted bars, each taller than the one before it."""
+    lit = min(max(share, 0.0), 1.0) * bars.count
+    each = (bars.width - bars.high * bars.lean) / bars.count
+    for index in range(bars.count):
+        tall = bars.low + (bars.high - bars.low) * index / max(bars.count - 1, 1)
+        x, lean = bars.x + index * each, tall * bars.lean
+        bar = slanted_path(x, bars.y - tall, x + each * 0.8 + lean, bars.y, lean, lean)
+        painter.fillPath(bar, QColor(*CELL_OFF))
+        part = min(max(lit - index, 0.0), 1.0)
+        if part:
+            painter.save()
+            painter.setClipRect(QRectF(x, bars.y - tall, (each * 0.8 + lean) * part, tall))
+            painter.fillPath(bar, _rev(index, bars.count, colours))
+            painter.restore()
+
+
+def _level(painter, bar, share, theme):
+    path = QPainterPath()
+    path.addRoundedRect(QRectF(bar.x, bar.y, bar.width, bar.height), bar.radius, bar.radius)
+    painter.fillPath(path, QColor(*CELL_OFF))
+    share = min(max(share, 0.0), 1.0)
+    if share:
+        painter.save()
+        painter.setClipRect(QRectF(bar.x, bar.y, bar.width * share, bar.height))
+        painter.fillPath(path, pick_colour(theme, bar.color))
+        painter.restore()
+
+
+def _line(painter, line):
+    """A line through its points, its ends fading out along the way from the first to the last."""
+    colour = QColor(shaded(current_style().accent) if line.color == 'style' else line.color)
+    clear = QColor(colour)
+    clear.setAlpha(0)
+    first, last = line.fade
+    brush = QLinearGradient(QPointF(*line.points[0]), QPointF(*line.points[-1]))
+    brush.setColorAt(0, clear if first else colour)
+    brush.setColorAt(first, colour)
+    brush.setColorAt(1 - last, colour)
+    brush.setColorAt(1, clear if last else colour)
+    pen = QPen(brush, line.thick)
+    pen.setCapStyle(Qt.FlatCap)
+    pen.setJoinStyle(Qt.MiterJoin)
+    painter.setBrush(Qt.NoBrush)
+    painter.setPen(pen)
+    painter.drawPolyline(QPolygonF([QPointF(*point) for point in line.points]))
+
+
+def _ticks(painter, ticks):
+    painter.setBrush(Qt.NoBrush)
+    painter.setPen(QPen(QColor(*TICK), max(1.0, ticks.thick)))
+    if ticks.ring:
+        radius = ticks.radius
+        ring = QRectF(ticks.x - radius, ticks.y - radius, 2 * radius, 2 * radius)
+        painter.drawArc(ring, round(ticks.start * 16), -round(ticks.sweep * 16))
+    inner = ticks.radius - ticks.length
+    for index in range(ticks.count):
+        angle = math.radians(ticks.start - ticks.sweep * index / max(ticks.count - 1, 1))
+        across, up = math.cos(angle), math.sin(angle)
+        painter.drawLine(
+            QPointF(ticks.x + ticks.radius * across, ticks.y - ticks.radius * up),
+            QPointF(ticks.x + inner * across, ticks.y - inner * up),
+        )
 
 
 def _rev(index, count, colours):

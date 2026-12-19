@@ -1940,6 +1940,11 @@ TURBO_BANNER = 'turbo-banner'  # every banner, the Yellow flag and the Penalties
 TURBO_DASH = (
     'turbo-dash'  # Speed and pedals: the gear in a ring of the revs, the speed, the pedals and the fuel
 )
+TURBO_FORMULA = 'turbo-formula'  # the speedometers to choose instead (core.speedometers)
+TURBO_RALLY = 'turbo-rally'
+TURBO_HYPERCAR = 'turbo-hypercar'
+TURBO_VIRTUAL = 'turbo-virtual'
+TURBO_SPEEDS = (TURBO_DASH, TURBO_FORMULA, TURBO_RALLY, TURBO_HYPERCAR, TURBO_VIRTUAL)
 TURBO_STOP = 'turbo-stop'  # the Pit stop round the car, with the pit time
 TURBO_STRIP = 'turbo-strip'  # the same low and wide (core.pitstops)
 COCKPIT_STOP = 'cockpit-stop'  # the Cockpit style's, its values in rings; placed as a Turbo card
@@ -1951,7 +1956,7 @@ TURBO_CARDS = (
     TURBO_LAPS,
     TURBO_CAR,
     TURBO_BANNER,
-    TURBO_DASH,
+    *TURBO_SPEEDS,
     *PIT_STOPS,
 )
 GRAPHIC_LAYOUTS = (

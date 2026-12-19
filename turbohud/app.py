@@ -937,7 +937,7 @@ def run(args, folder):
         typed_place,
     )
     from turbohud.core.hud import players_section as nearby_section
-    from turbohud.core.rev_colours import OWN_PALETTE, rev_colours_of
+    from turbohud.core.rev_colours import OWN_PALETTE, rev_colours_of, speed_colours
     from turbohud.core.styles import (
         BROADCAST2_BAR,
         BROADCAST_BAR,
@@ -1494,6 +1494,10 @@ def run(args, folder):
         window.analogue = settings.analogue_clock and name == 'localtime'
         window.sector_bars = settings.sector_bars
         window.pit_layout = settings.pit_layout
+        window.speedometer = settings.speedometer
+        window.own_colours = saved.colours if saved else None  # in the Turbo style; None: the style's
+        if name == 'speed':
+            window.own_colours = speed_colours(settings.rev_palette, settings.rev_own)
         window.rev_colours = rev_colours_of(settings.rev_palette, settings.rev_own)
         if is_text_section(window.section):
             window.own_font = saved.font if saved else None
@@ -1574,6 +1578,7 @@ def run(args, folder):
             set_width=getattr(window, 'set_width', 0),
             set_height=getattr(window, 'set_height', 0),
             parts=settings.car_status_parts if window is windows.get('carstatus') else None,
+            colours=None if window is windows.get('speed') else window.own_colours,  # its: rev_palette
         )
 
     def all_tinted():
@@ -2375,6 +2380,14 @@ def run(args, folder):
         turbo_layout_changed('pitstop', 'pit_layout', key)
         log.info('turbo pit stop: %s', key)
 
+    def set_speedometer(key):
+        """Speed and pedals' speedometer in the Turbo style (its card in the move-mode panel; the user, 2026-12-19), its
+        box fitted at once too."""
+        nonlocal settings
+        settings = replace(settings, speedometer=key)
+        turbo_layout_changed('speed', 'speedometer', key)
+        log.info('turbo speedometer: %s', key)
+
     def turbo_layout_changed(name, option, key):
         window = windows.get(name)
         if window is not None:
@@ -2388,12 +2401,13 @@ def run(args, folder):
         save()
 
     def set_rev_colours(palette, own):
-        """The colours the Turbo dash is lit in: a set's, or the player's own three."""
+        """The colours of the Turbo speedometer: a set's, or the player's own three."""
         nonlocal settings
         settings = replace(settings, rev_palette=palette, rev_own=own)
         window = windows.get('speed')
         if window is not None:
             window.rev_colours = rev_colours_of(palette, own)
+            window.own_colours = speed_colours(palette, own)
             window.update()
         save()
         log.info('turbo dial colours: %s', ' '.join(own) if palette == OWN_PALETTE else palette)
@@ -3438,6 +3452,16 @@ def run(args, folder):
         save()
         log.info('section %s: border %s', name, 'global' if border is None else 'on' if border else 'off')
 
+    @undoable
+    def set_section_colours(name, colours):
+        """A section's own colours in the Turbo style, from its card in the move-mode panel (the user, 2026-12-19): a
+        set's key, the player's own two, or None for the style's."""
+        window = windows[name]
+        window.own_colours = colours
+        window.update()
+        save()
+        log.info('section %s: turbo colours %s', name, colours or 'global')
+
     def set_borders(on):
         """The border round every section's panel, from the Look page (each section's own choice kept)."""
         nonlocal settings
@@ -3784,6 +3808,9 @@ def run(args, folder):
             window.backdrop = place.tint
             window.own_style = place.style
             window.own_border = place.border
+            if name != 'speed':  # it has Settings.rev_palette
+                window.own_colours = place.colours
+                panel.set_section_colours(name, place.colours)
             window.extra_height = place.extra_height  # added again by the next fit to the race's rows
             window.tint_level = place.tint_strength
             window.extra_width = place.extra_width
@@ -4429,6 +4456,8 @@ def run(args, folder):
     for name, window in windows.items():
         panel.set_style(name, window.own_style)
         panel.set_border(name, window.own_border)
+        panel.set_section_colours(name, window.own_colours)
+    panel.section_colours_changed.connect(set_section_colours)
     panel.style_changed.connect(set_section_style)
     panel.border_changed.connect(set_section_border)
     panel.global_style_changed.connect(set_hud_style)
@@ -4456,6 +4485,8 @@ def run(args, folder):
     panel.set_analogue_clock(settings.analogue_clock)
     panel.analogue_clock_changed.connect(set_analogue_clock)
     panel.set_rev_colours(settings.rev_palette, settings.rev_own)
+    panel.set_speedometer(settings.speedometer)
+    panel.speedometer_changed.connect(set_speedometer)
     panel.set_pit_layout(settings.pit_layout)
     panel.pit_layout_changed.connect(set_pit_layout)
     panel.rev_colours_changed.connect(set_rev_colours)

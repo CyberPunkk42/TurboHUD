@@ -63,7 +63,7 @@ running TurboHUD: **Quit it and update**). Later, the icon's menu has
    opens there and at that size next time. On **Sections**, switch a section on to
    show it, and click its name to see its options beside the list: its group (**Ungroup** **A** to
    **G** and **Ungroup all** below; **Ctrl+click** several sections on the screen, then **Group selected** or
-   **Ctrl+G** groups them, **Ungroup selected** or **Ctrl+Shift+G** ungroups them), centring, tint, text in the middle, what Vehicle status **Shows**, the Clock as **Analogue**, the speed's **Dial colours** in Turbo, the Pit stop's **Turbo layout** (large, strip), text size, line spacing and **Font** (its own, or
+   **Ctrl+G** groups them, **Ungroup selected** or **Ctrl+Shift+G** ungroups them), centring, tint, text in the middle, what Vehicle status **Shows**, the Clock as **Analogue**, in Turbo each section's **Turbo colours** and the speed's **Speedometer** (Touring, Formula, Rally, Hypercar, Virtual) and **Dial colours**, the Pit stop's **Turbo layout** (large, strip), text size, line spacing and **Font** (its own, or
    **global**: the **Global font** on the **Look** page changes every such section at once; **Add
    font...** and **Fonts folder...** beside it add your own fonts). Its **Style** gives a section
    its own HUD style (Classic, Broadcast, Cockpit, Minimal, Broadcast Pro or Turbo), so you can mix them (in Cockpit, Vehicle
@@ -139,7 +139,7 @@ Hover over a section's name in the move-mode panel for a short explanation.
 - **Slipstream**: how much you are in someone's slipstream, who is in yours, and the event's
   drafting limits at the start.
 - **Speed and pedals**: speed, throttle and brake, and as options gear and rev lights, and a
-  steering bar below the speed (in the Turbo style a dash, with the fuel too).
+  steering bar below the speed (in the Turbo style a dash, with the fuel too, or one of four other speedometers).
 - **Pedal graph** (off at first): your throttle (green) and brake (red, dashed) over the last 10 seconds.
 
 **Race**

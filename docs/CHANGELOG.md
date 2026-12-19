@@ -6,6 +6,16 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-19: Four more Turbo speedometers, and colours for every Turbo section (`feature/turbo-speedometers-2`, asked for
+  by the user, from concepts they chose). **Speedometer** on Speed and pedals' card: Touring (the dash), Formula, Rally,
+  Hypercar or Virtual, the user's names (`core/speedometers.py`), in the **Dial colours**, which now colour its lines and
+  highlight too (the Turbo set leaves those to the Look page, as before). The four have no red line round the panel, so with Tint % at 0
+  nothing is left behind them. Not as in the concepts: the revs are in percent, as TSU gives the engine's pitch and no RPM,
+  and the TurboHUD label is left out, as it was from the dash. In an event with fuel they have
+  the fuel and the laps to spare at the finish along the foot, as Touring. **Turbo colours** on every other section's card: Global, the
+  same five sets, or the player's own highlight and lines, kept in presets and layout files (`SectionPlace.colours`).
+  Colours with a meaning stay. Checked: tests; every speedometer drawn with and without the gear and the steering bar, at
+  tint 50 and 0, and six sections in each set, looked at. Not yet: in TSU, on the Mac and Linux.
 - 2026-12-19: Turbo's Speed and pedals is the dash alone (`feature/turbo-dash-only`, the user: the other dials said the same
   things twice). The needle, the double ring and the rising bars are gone, in the dash and on their own, and with them the
   options **Turbo dial** and **Pedals and fuel** (`feature/turbo-speedometers`, `feature/turbo-dials-pedals`, the dials of

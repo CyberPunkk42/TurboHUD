@@ -863,6 +863,29 @@ class CarStatusPartsTests(unittest.TestCase):
 
 
 class AnalogueClockSettingTests(unittest.TestCase):
+    def test_the_speedometer_and_each_sections_turbo_colours_are_kept(self):
+        # Asked for by the user on 2026-12-19; a layout file keeps a section's colours too.
+        from turbohud.core import presets
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'settings.json'
+            places = {
+                'fuel': s.SectionPlace(0, 0, 200, 80, colours='ice'),
+                'times': s.SectionPlace(0, 90, 300, 150, colours=('#ff3ea5', '#2ee06a')),
+                'lap': s.SectionPlace(0, 300, 300, 80),
+            }
+            s.save_settings(path, s.Settings(speedometer='rally', sections=places))
+            kept = s.load_settings(path)
+            self.assertEqual(kept.speedometer, 'rally')
+            layout = Path(folder) / 'layout.json'
+            presets.save_file(layout, places, (1920, 1080), 16)
+            for found in (kept.sections, presets.load_file(layout)[1]):
+                self.assertEqual(
+                    [found[name].colours for name in places], ['ice', ('#ff3ea5', '#2ee06a'), None]
+                )
+            path.write_text(json.dumps({'speedometer': 'dash-rings'}), encoding='utf-8')
+            self.assertEqual(s.load_settings(path).speedometer, 'touring')  # one that is gone: the dash
+
     def test_the_turbo_pit_stop_layout_is_kept(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'settings.json'
@@ -886,7 +909,7 @@ class AnalogueClockSettingTests(unittest.TestCase):
             kept = s.load_settings(path)
             self.assertEqual((kept.rev_palette, kept.rev_own), ('own', mine))
             s.save_settings(path, kept)
-            self.assertFalse({'speedometer', 'dial_extras'} & set(json.loads(path.read_text())))
+            self.assertNotIn('dial_extras', json.loads(path.read_text()))
             path.write_text(json.dumps({'rev_palette': 3, 'rev_own': ['#ffffff', 'red', 1]}))
             kept = s.load_settings(path)
             self.assertEqual(kept.rev_palette, 'turbo')

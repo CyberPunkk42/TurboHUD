@@ -16,7 +16,13 @@ from turbohud.core.class_registry import CLASS_TAGS, MAX_CLASS_TAG, class_tag
 from turbohud.core.hints import HINTS
 from turbohud.core.menu_themes import DEFAULT_MENU_THEME, menu_theme_key
 from turbohud.core.pitstops import DEFAULT_PIT_LAYOUT, pit_layout_value
-from turbohud.core.rev_colours import DEFAULT_REV_COLOURS, DEFAULT_REV_PALETTE, rev_palette_value
+from turbohud.core.rev_colours import (
+    DEFAULT_REV_COLOURS,
+    DEFAULT_REV_PALETTE,
+    rev_palette_value,
+    section_colours_value,
+)
+from turbohud.core.speedometers import DEFAULT_SPEEDOMETER, speedometer_value
 from turbohud.core.styles import (
     CLASSIC,
     STYLE_NAMES,
@@ -126,6 +132,9 @@ class SectionPlace:
     # Its border, the line round its panel (asked for by the user on 2026-12-12: some look ugly): True or False its
     # own, None the Look page's (Settings.borders). Only a HUD style with a border draws one (Cockpit).
     border: bool | None = None
+    # Its own colours in the Turbo style (asked for by the user on 2026-12-19): a set's key or the player's own two
+    # (rev_colours.section_colours_value); None: the style's. Speed and pedals has Settings.rev_palette instead.
+    colours: str | tuple | None = None
 
 
 FAMILY_MOST = 100  # the most letters a font family's name has in the settings file
@@ -273,7 +282,9 @@ class Settings:
 
     # The Clock as a round face with hands (asked for by the user on 2026-12-09, Analogue on its card); off: digits.
     analogue_clock: bool = False
-    # The colours the Turbo style's dash is lit in with the revs (the user, 2026-12-17): a set's key
+    # Speed and pedals in the Turbo style (the user, 2026-12-19): a key of core.speedometers.SPEEDOMETERS.
+    speedometer: str = DEFAULT_SPEEDOMETER
+    # The colours the Turbo style's speedometer is lit in with the revs (the user, 2026-12-17): a set's key
     # (core.rev_colours), or 'own' for the three of rev_own.
     rev_palette: str = DEFAULT_REV_PALETTE
     rev_own: tuple = DEFAULT_REV_COLOURS
@@ -600,6 +611,7 @@ def _sections(data, tint=False):
             set_height=_extra_height(entry.get('set_height')),
             parts=_place_parts(entry.get('parts')),
             border=entry.get('border') if isinstance(entry.get('border'), bool) else None,
+            colours=section_colours_value(entry.get('colours')),
         )
     return places
 
@@ -804,6 +816,7 @@ def _section_data(sections):
             **({'set_height': place.set_height} if place.set_height else {}),
             **({'parts': list(place.parts)} if place.parts is not None else {}),
             **({'border': place.border} if place.border is not None else {}),
+            **({'colours': place.colours} if place.colours is not None else {}),
         }
         for name, place in sections.items()
     }
@@ -853,6 +866,7 @@ def load_settings(path):
         watched_stays=data.get('watched_stays') is not False,
         gauges_stacked=data.get('gauges_stacked') is True,
         analogue_clock=data.get('analogue_clock') is True,
+        speedometer=speedometer_value(data.get('speedometer')),
         rev_palette=rev_palette_value(data.get('rev_palette')),
         rev_own=_rev_own(data.get('rev_own')),
         pit_layout=pit_layout_value(data.get('pit_layout')),
@@ -947,6 +961,7 @@ def save_settings(path, settings):
         'watched_stays': settings.watched_stays,
         'gauges_stacked': settings.gauges_stacked,
         'analogue_clock': settings.analogue_clock,
+        'speedometer': settings.speedometer,
         'rev_palette': settings.rev_palette,
         'rev_own': list(settings.rev_own),
         'pit_layout': settings.pit_layout,
