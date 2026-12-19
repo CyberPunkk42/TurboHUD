@@ -104,7 +104,7 @@ slipstream cones, Cockpit's bands and lines or the plain radar, how soon it show
 highest-placed battle and stays with it until a driver gets 0.5 s away, a pass sticks or 30 s pass with no swap, and goes at once to cars 0.1 s apart, else through the field from the top class down;
 at the finish a battle or the leader from 30 s out, the leader from 7 s, then a battle or the cars about to finish;
 starts with TSU's Shift+5 camera, or the one you chose below; off by default; also **Ctrl+Shift+D** and the icon's menu),
-**TSU's camera while watching** (Windows and the Mac: a **Spectating camera** and a **Recording camera**, 0 to 9 or Shift+0 to 9, pressed once as you begin to spectate or a replay begins, also without the Auto director; the same in every layout),
+**TSU's camera while watching** (Windows and the Mac: a **Spectating camera** and a **Recording camera**, 0 to 9 or Shift+0 to 9 in the number row, not the number pad, pressed once as you begin to spectate or a replay begins, also without the Auto director; the same in every layout),
 **Quit TurboHUD when TSU quits** (off by default), and the options for the whole HUD also under **Options** in the icon's menu (a section's own are on its card). **Car classes** lists the
 class codes you can put in your clan tag; **About** shows your version.
 

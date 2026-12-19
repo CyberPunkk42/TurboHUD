@@ -1424,8 +1424,9 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   stream or a second screen.
 - **TSU's camera while watching** (Windows and the Mac): the camera TSU shows as you begin to watch, so you need not
   choose it each time. **Spectating camera** is for races you spectate, **Recording camera** for recordings (replays).
-  Click **Set…** and press the key TSU has that camera on, **0** to **9**, alone or with Shift, in the number row (not
-  the number pad); Escape, or **Set…** again, leaves it as it was, and **Clear** takes it away. TurboHUD then presses that
+  Click **Set…** and press the key TSU has that camera on, **0** to **9**, alone or with Shift, in the number row above
+  the letters, not on the number pad. Ctrl+Shift with a number does not work here: those are TurboHUD's own shortcuts
+  (Ctrl+Shift+1 to 5 load the layout presets). Escape, or **Set…** again, leaves it as it was, and **Clear** takes it away. TurboHUD then presses that
   key once as you begin to spectate or the recording begins, with the Auto director on or off, and leaves the camera to
   you after that, until the next one. **None** (at first): nothing is pressed, but for Shift+5 with the Auto director on.
   It never presses while you drive, and it waits while a replay is paused, until TSU is the program in front and until

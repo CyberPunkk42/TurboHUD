@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-19: The tooltips of the **Spectating camera** and the **Recording camera** say to use the number row, not the number pad,
+  and that Ctrl+Shift with a number does not work there, being TurboHUD's own shortcuts (`fix/camera-key-tooltip`, asked for
+  by the user); the guides too. Checked: tests.
 - 2026-12-19: TSU's camera while watching (`feature/watch-camera`, asked for by the user): on the Race page a **Spectating
   camera** and a **Recording camera**, each a key of TSU's, 0 to 9 alone or with Shift, chosen by pressing it. TurboHUD
   presses it once as the player begins to spectate or a replay begins, with the auto director on or off, and leaves the

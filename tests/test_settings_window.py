@@ -208,6 +208,8 @@ class SettingsWindowTests(unittest.TestCase):
         chosen, choose, clear = window.camera_keys['spectating']
         self.assertEqual((chosen.text(), clear.isEnabled()), ('None', False))
         self.assertEqual(window.camera_keys['recording'][0].text(), 'Shift+5')
+        for said in ('number row', 'not the number pad', 'Ctrl+Shift'):  # asked for by the user on 2026-12-19
+            self.assertIn(said, choose.toolTip())
         self.press_key(choose, Qt.Key_7)  # not waiting: nothing
         choose.click()
         self.assertEqual(choose.text(), CAMERA_WAITING)
@@ -237,6 +239,8 @@ class SettingsWindowTests(unittest.TestCase):
         self.assertEqual(camera_key(event(Qt.Key_0, Qt.NoModifier, scan=0x0B), 'win32'), '0')
         self.assertEqual(camera_key(event(Qt.Key_Percent, Qt.ShiftModifier, code=0x17), 'darwin'), 'shift+5')
         self.assertIsNone(camera_key(event(Qt.Key_5, Qt.ControlModifier, scan=0x06), 'win32'))
+        both = Qt.ControlModifier | Qt.ShiftModifier  # TurboHUD's own: the layout presets
+        self.assertIsNone(camera_key(event(Qt.Key_Percent, both, scan=0x06), 'win32'))
         self.assertIsNone(camera_key(event(Qt.Key_5, Qt.KeypadModifier, scan=0x4C), 'win32'))
 
     def test_the_class_columns_say_what_they_show(self):

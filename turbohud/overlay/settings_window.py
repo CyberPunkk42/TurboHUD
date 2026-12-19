@@ -150,8 +150,11 @@ CAMERA_ROWS = (
     ('recording', 'Recording camera', 'as a recording (replay) begins'),
 )
 CAMERA_TIP = (
-    "TurboHUD presses this key of TSU's once {when}, then leaves the camera to you: 0 to 9, alone or with Shift."
-    ' None: nothing is pressed, but for Shift+5 with the Auto director on. The same in every layout'
+    "TurboHUD presses this key of TSU's once {when}, then leaves the camera to you.\n"
+    'Use the number row above the letters, not the number pad: 0 to 9, alone or with Shift.\n'
+    "Ctrl+Shift with a number does not work here: those are TurboHUD's own shortcuts (Ctrl+Shift+1 to 5 load the"
+    ' layout presets).\n'
+    'None: nothing is pressed, but for Shift+5 with the Auto director on. The same in every layout'
 )
 CAMERA_WAITING = 'Press 0-9 or Shift+0-9…'
 # The number row by its place on the keyboard, as TurboHUD presses it: Shift+5 is no 5 to Qt on most layouts.
