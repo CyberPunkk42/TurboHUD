@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-19: Move mode's window as narrow as before the Turbo colours (`fix/card-labels-width`): the labels **Turbo colours** and
+  **Turbo layout** on the sections' cards are on two lines. On one they had made the window 22 px wider on Windows, and on the Mac
+  wider than its test allows (911 px, at most 900), so the build of v2026.12.19.6 failed there and no release was drafted.
+  Checked: every test on Windows, where the limit is now lower, so it shows there too; a picture. Not yet: the Mac's build.
 - 2026-12-19: The **Spectating camera** and the **Recording camera** are Shift+5 until the player chooses (`fix/camera-key-tooltip`,
   asked for by the user), with the auto director on or off; until now only with it on. **Clear** now means no key at all, also
   with the director on (`watch_camera.NO_CAMERA`). The documents say so wherever they name the keys TurboHUD presses or the Mac's permission.

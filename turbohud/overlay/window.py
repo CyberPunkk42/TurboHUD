@@ -5476,7 +5476,7 @@ class MovePanel(QWidget):
         self.pit_layout.currentIndexChanged.connect(
             lambda index: self.pit_layout_changed.emit(self.pit_layout.itemData(index))
         )
-        return 'Turbo layout', PIT_LAYOUT_TIP, self.pit_layout
+        return 'Turbo\nlayout', PIT_LAYOUT_TIP, self.pit_layout
 
     def _show_rev_own(self):
         """The player's own three colours: their rows only while Your own is chosen, the ones in use ringed."""
@@ -5658,7 +5658,8 @@ class MovePanel(QWidget):
                 lambda value, name=section.name: self.section_colours_changed.emit(name, value)
             )
             self.section_colours[section.name] = own
-            lines.append(('Turbo colours', SECTION_COLOURS_TIP, own))
+            # On two lines: on one it was the widest label by far, and made every card and the window wider.
+            lines.append(('Turbo\ncolours', SECTION_COLOURS_TIP, own))
         if section.name == 'pitstop':
             lines.append(self._pit_layout_line())
         if section.name == 'localtime':
