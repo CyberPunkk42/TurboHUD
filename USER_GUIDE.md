@@ -186,8 +186,8 @@ leader starts a new lap that you are not on yet, "Leader 4" fades in at its end,
 "Final lap" as the final lap begins (see **Race leader**). Before a race it may say what TurboHUD
 is waiting for. Spectating, it says "Spectating" with the lap of the car the camera follows (the
 leader's while TurboHUD cannot tell which car that is). In the Broadcast, Cockpit, Minimal,
-Broadcast Pro and Turbo styles the **Standings** show this on their top line instead ("LAP 10/15" at the left,
-"7:14 LEFT" at the right), and Race progress stays empty while the Standings are on.
+Broadcast Pro and Turbo styles the **Standings** show this on their top line too ("LAP 10/15" at the left,
+"7:14 LEFT" at the right); switch Race progress off on the **Sections** page if you don't want it twice.
 
 **Current lap**
 The time of the lap you are driving, counting up, in white. When you cross the line, it

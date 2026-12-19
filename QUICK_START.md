@@ -113,7 +113,7 @@ Hover over a section's name in the move-mode panel for a short explanation.
 
 **Timing**
 - **Race progress**: your lap, the time left in a timed race, the leader's lap (in the Broadcast,
-  Cockpit, Minimal, Broadcast Pro and Turbo styles on top of the Standings instead).
+  Cockpit, Minimal, Broadcast Pro and Turbo styles the Standings have it on top too).
 - **Current lap**: the time of the lap you are driving (white); for 6 s after the line, the lap
   just done: purple fastest, green your best, yellow slower.
 - **Delta to best** and **Delta bar**: ahead (green) or behind (red) your best lap, live.
