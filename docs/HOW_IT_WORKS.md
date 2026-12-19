@@ -645,7 +645,7 @@ Space as the keyboard's with Quartz (`CGEventCreateKeyboardEvent`, `kVK_Space`, 
 to the app in front, TSU in CrossOver; `tsu_in_front` is the frontmost app when its command line runs TSU.exe
 (`core.front.front_is_tsu`). macOS posts it only for an app with the Accessibility permission:
 `CGPreflightPostEventAccess` checks it, and `ask_key_access` (`CGRequestPostEventAccess`) has the system ask
-the player once TurboHUD starts with the option on, or as it is turned on, never on the grid; without it a press
+the player once TurboHUD starts with the option, the auto director or a camera for watching on, or as one is turned on, never on the grid; without it a press
 fails and the hider gives up for the session. Linux has no `press_space` yet, and no option.
 
 **Auto director** (since 2026-12-06, `core/director.py`, Windows and the Mac, off by default): while spectating
@@ -681,7 +681,7 @@ or named so) are never a shot. A pair is shown from its attacker, a group of thr
 On and off also by Ctrl+Shift+D (`HOTKEY_DIRECTOR` on Windows and the Mac, a Hyprland bind running
 `--director`, the control socket's `director`) and the tray's Options menu. Windows sends the keys and click by
 `SendInput`; the Mac (since 2026-12-07) by Quartz events (`overlay.macos`: the arrows with a real arrow's flags,
-Shift as a modifier's change around the 5, the click only inside TSU's own window, found in
+Shift as a modifier's change around a camera key's number, the click only inside TSU's own window, found in
 `CGWindowListCopyWindowInfo` by the front app's process, so it never lands in another app), with the
 Accessibility permission, asked for as the option is on; the black cover is raised to TurboHUD's window level
 there (`place_below`). TSU's window is the front process's largest at any level (CrossOver's full screen is at

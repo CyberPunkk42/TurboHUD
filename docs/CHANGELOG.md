@@ -8,7 +8,8 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 
 - 2026-12-19: The **Spectating camera** and the **Recording camera** are Shift+5 until the player chooses (`fix/camera-key-tooltip`,
   asked for by the user), with the auto director on or off; until now only with it on. **Clear** now means no key at all, also
-  with the director on (`watch_camera.NO_CAMERA`). Checked: tests. Not yet: in TSU.
+  with the director on (`watch_camera.NO_CAMERA`). The documents say so wherever they name the keys TurboHUD presses or the Mac's permission.
+  Checked: tests; the app started without errors. Not yet: in TSU, on the Mac.
 - 2026-12-19: The tooltips of the **Spectating camera** and the **Recording camera** say to use the number row, not the number pad,
   and that Ctrl+Shift with a number does not work there, being TurboHUD's own shortcuts (`fix/camera-key-tooltip`, asked for
   by the user); the guides too. Checked: tests.
