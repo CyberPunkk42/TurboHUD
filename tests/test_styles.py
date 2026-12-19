@@ -159,19 +159,6 @@ class LayoutTests(unittest.TestCase):
         self.assertLess(0.36 + painter.BADGE_SIDE / 2, RULE_MIDDLE)
         self.assertEqual(styles.layout_of('classic', 'laptimes'), '')
 
-    def test_race_progress_shows_nothing_while_the_styled_standings_show_the_lap(self):
-        from types import SimpleNamespace
-
-        from turbohud.app import lap_in_standings
-
-        def standings(layout, wanted=True):
-            return {'laptimes': SimpleNamespace(wanted=wanted, laid=SimpleNamespace(layout=layout))}
-
-        self.assertTrue(lap_in_standings(standings(styles.COCKPIT_LIST)))
-        self.assertFalse(lap_in_standings(standings('')))  # Classic: Race progress as before
-        self.assertFalse(lap_in_standings(standings(styles.MINIMAL_LIST, wanted=False)))  # Standings off
-        self.assertFalse(lap_in_standings({}))
-
     def test_a_cockpit_car_status_box_is_its_panel_of_gauges_its_corner_kept(self):
         from turbohud.core.hud import GAUGES_STACKED, text_box
 

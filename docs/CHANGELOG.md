@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-19: Race progress shows whenever it is switched on (`feature/race-progress-always`, asked for by the user), also
+  while the Standings have the lap and the time left on their top line; since 2026-12-06 it was empty then, in every style
+  but Classic (`app.lap_in_standings`, gone). Layouts with both on, the shipped ones too, now show both: switch Race
+  progress off where it is not wanted. Checked: tests; the app started without errors. Not yet: in TSU.
 - 2026-12-19: Four more Turbo speedometers, and colours for every Turbo section (`feature/turbo-speedometers-2`, asked for
   by the user, from concepts they chose). **Speedometer** on Speed and pedals' card: Touring (the dash), Formula, Rally,
   Hypercar or Virtual, the user's names (`core/speedometers.py`), in the **Dial colours**, which now colour its lines and
