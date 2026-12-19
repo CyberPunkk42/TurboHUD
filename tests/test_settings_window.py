@@ -202,7 +202,7 @@ class SettingsWindowTests(unittest.TestCase):
         from turbohud.overlay.settings_window import BUTTON_SET, CAMERA_WAITING
 
         self.assertFalse(hasattr(self.window(reads_per_second=10), 'camera_keys'))  # no key can be pressed
-        window = self.window(cameras=('', 'shift+5'))
+        window = self.window(cameras=('none', 'shift+5'))
         got = []
         window.camera_chosen.connect(lambda *choice: got.append(choice))
         chosen, choose, clear = window.camera_keys['spectating']
@@ -222,7 +222,7 @@ class SettingsWindowTests(unittest.TestCase):
         self.press_key(choose, Qt.Key_Escape)  # kept as it was
         self.assertEqual((len(got), choose.isChecked(), chosen.text()), (1, False, 'Shift+7'))
         clear.click()
-        self.assertEqual((got[-1], chosen.text()), (('spectating', ''), 'None'))
+        self.assertEqual((got[-1], chosen.text()), (('spectating', 'none'), 'None'))
 
     def test_a_camera_key_goes_by_its_place_on_the_keyboard(self):
         # Shift+5 is % to Qt on a US keyboard; plain 5 is ( on a French one.

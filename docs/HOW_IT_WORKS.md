@@ -689,7 +689,7 @@ level 26). While it holds its presses the director says why once in the log (`_w
 
 **TSU's camera while watching** (since 2026-12-19, `core/watch_camera.py`, Windows and the Mac): the key chosen for spectating or
 for recordings (`Settings.spectating_camera`, `recording_camera`; `CAMERA_KEYS`, 0 to 9 alone or with Shift) is pressed once as
-each begins, with the director on or off; none chosen, `DIRECTOR_KEY` (Shift+5) with the director on. It waits as the director
+each begins, with the director on or off; `DEFAULT_CAMERA` (Shift+5) until the player chooses, nothing once cleared (`NO_CAMERA`). It waits as the director
 does (TSU in front, its HUD and replay controls gone, the replay not paused) and goes before the director's keys. General
 settings, never in a preset or a layout file. The settings window takes the key by its place on the keyboard
 (`settings_window.camera_key`), as it is pressed. Whether TSU changed its camera is not read.

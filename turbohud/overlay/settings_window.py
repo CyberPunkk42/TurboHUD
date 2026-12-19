@@ -30,7 +30,7 @@ from PySide6.QtWidgets import (
 from turbohud.core.hud import LEGACY_BARS, beside
 from turbohud.core.settings import BLUE_SECONDS, RADAR_SECONDS, READS_PER_SECOND, Theme
 from turbohud.core.styles import CLASSIC, STYLE_TIPS, STYLES, TINT_DEFAULT, TINT_STEP
-from turbohud.core.watch_camera import key_label
+from turbohud.core.watch_camera import NO_CAMERA, key_label
 
 log = logging.getLogger(__name__)
 
@@ -154,7 +154,7 @@ CAMERA_TIP = (
     'Use the number row above the letters, not the number pad: 0 to 9, alone or with Shift.\n'
     "Ctrl+Shift with a number does not work here: those are TurboHUD's own shortcuts (Ctrl+Shift+1 to 5 load the"
     ' layout presets).\n'
-    'None: nothing is pressed, but for Shift+5 with the Auto director on. The same in every layout'
+    'Shift+5 until you choose another; Clear: nothing is pressed. The same in every layout'
 )
 CAMERA_WAITING = 'Press 0-9 or Shift+0-9…'
 # The number row by its place on the keyboard, as TurboHUD presses it: Shift+5 is no 5 to Qt on most layouts.
@@ -346,7 +346,7 @@ class SettingsWindow(QWidget):
     add_font_requested = Signal()  # Add font...: pick a font file, copied into customization/fonts
     narrow_button_wanted = Signal(bool)  # the next controller button pressed is the one; False: no longer
     narrow_button_cleared = Signal()
-    camera_chosen = Signal(str, str)  # 'spectating' or 'recording', the camera key ('' for none)
+    camera_chosen = Signal(str, str)  # 'spectating' or 'recording', the camera key or NO_CAMERA
     closed = Signal()
 
     focusable = True  # it takes clicks on its buttons
@@ -370,7 +370,7 @@ class SettingsWindow(QWidget):
         change says its key through option_changed. `colours`: (mode, chosen sections, [(name, label)
         of each section that can have colour-blind friendly colours]) for the Colours tab, or None. `narrow_button`:
         the name of the controller button for the narrow view, '' for none; None where no controller is read.
-        `cameras`: the camera keys for spectating and for recordings ('' for none), or None where no key can be pressed."""
+        `cameras`: the camera keys for spectating and for recordings (or NO_CAMERA), or None where no key can be pressed."""
         super().__init__(None, flags)
         self.native = native
         self.flags = flags
@@ -862,9 +862,9 @@ class SettingsWindow(QWidget):
             clear.setStyleSheet(READS_BUTTON)
             for widget in (name, chosen, choose):
                 widget.setToolTip(tip)
-            clear.setToolTip('No camera key of your own')
+            clear.setToolTip('TurboHUD presses no camera key')
             choose.caught.connect(lambda key, which=which: self._camera_chosen(which, key))
-            clear.clicked.connect(lambda _checked=False, which=which: self._camera_chosen(which, ''))
+            clear.clicked.connect(lambda _checked=False, which=which: self._camera_chosen(which, NO_CAMERA))
             for place, widget in enumerate((name, chosen, choose, clear)):
                 grid.addWidget(widget, row, place)
             self.camera_keys[which] = (chosen, choose, clear)
@@ -878,8 +878,8 @@ class SettingsWindow(QWidget):
 
     def _show_camera(self, which, key):
         chosen, _choose, clear = self.camera_keys[which]
-        chosen.setText(key_label(key) or BUTTON_NONE)
-        clear.setEnabled(bool(key))
+        chosen.setText(key_label(key))
+        clear.setEnabled(key != NO_CAMERA)
 
     def _reads_row(self, chosen):
         """Buttons rather than a drop-down, whose list would be one more window."""

@@ -33,7 +33,7 @@ from turbohud.core.styles import (
     style_value,
     tint_value,
 )
-from turbohud.core.watch_camera import CAMERA_KEYS
+from turbohud.core.watch_camera import CAMERA_KEYS, DEFAULT_CAMERA, NO_CAMERA
 
 COLOUR_BLIND_MODES = ('off', 'all', 'chosen')  # Settings.colour_blind (hud.COLOUR_BLIND_MODES)
 
@@ -305,9 +305,9 @@ class Settings:
     # (core.director, asked for by the user on 2026-12-06); off at first.
     auto_director: bool = False
     # TSU's camera key pressed once as the player begins to spectate, and as a recording begins (core.watch_camera.
-    # CAMERA_KEYS, asked for by the user on 2026-12-19); '' for none. Never in a preset or a layout file.
-    spectating_camera: str = ''
-    recording_camera: str = ''
+    # CAMERA_KEYS, asked for by the user on 2026-12-19); NO_CAMERA for none. Never in a preset or a layout file.
+    spectating_camera: str = DEFAULT_CAMERA
+    recording_camera: str = DEFAULT_CAMERA
     # Short hints over the game (core.hints, asked for by the user on 2026-12-15), and those no longer needed.
     hints: bool = True
     hints_known: tuple = ()
@@ -637,8 +637,8 @@ def _button(value):
 
 
 def _camera_key(value):
-    """A camera key from the file (core.watch_camera.CAMERA_KEYS); '' for anything else."""
-    return value if isinstance(value, str) and value in CAMERA_KEYS else ''
+    """A camera key from the file (core.watch_camera.CAMERA_KEYS) or NO_CAMERA; DEFAULT_CAMERA for anything else."""
+    return value if isinstance(value, str) and value in (*CAMERA_KEYS, NO_CAMERA) else DEFAULT_CAMERA
 
 
 def _hints_known(value):
