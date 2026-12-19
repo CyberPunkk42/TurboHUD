@@ -188,6 +188,57 @@ class SettingsWindowTests(unittest.TestCase):
         window.narrow_button_clear.click()
         self.assertEqual(cleared, [True])
 
+    def press_key(self, button, key, scan=0, code=0, shift=False):
+        from PySide6.QtCore import QEvent, Qt
+        from PySide6.QtGui import QKeyEvent
+
+        modifiers = Qt.ShiftModifier if shift else Qt.NoModifier
+        self.app.sendEvent(button, QKeyEvent(QEvent.KeyPress, key, modifiers, scan, code, 0, ''))
+
+    def test_tsus_camera_for_spectating_and_for_recordings(self):
+        # Asked for by the user on 2026-12-19: 0 to 9 or Shift+0 to 9, chosen by pressing it.
+        from PySide6.QtCore import Qt
+
+        from turbohud.overlay.settings_window import BUTTON_SET, CAMERA_WAITING
+
+        self.assertFalse(hasattr(self.window(reads_per_second=10), 'camera_keys'))  # no key can be pressed
+        window = self.window(cameras=('', 'shift+5'))
+        got = []
+        window.camera_chosen.connect(lambda *choice: got.append(choice))
+        chosen, choose, clear = window.camera_keys['spectating']
+        self.assertEqual((chosen.text(), clear.isEnabled()), ('None', False))
+        self.assertEqual(window.camera_keys['recording'][0].text(), 'Shift+5')
+        self.press_key(choose, Qt.Key_7)  # not waiting: nothing
+        choose.click()
+        self.assertEqual(choose.text(), CAMERA_WAITING)
+        self.press_key(choose, Qt.Key_A)  # no camera key: still waiting
+        self.assertEqual((got, choose.isChecked()), ([], True))
+        self.press_key(choose, Qt.Key_7, shift=True)
+        self.assertEqual((got, chosen.text()), ([('spectating', 'shift+7')], 'Shift+7'))
+        self.assertEqual(choose.text(), BUTTON_SET)
+        choose.click()
+        self.press_key(choose, Qt.Key_Escape)  # kept as it was
+        self.assertEqual((len(got), choose.isChecked(), chosen.text()), (1, False, 'Shift+7'))
+        clear.click()
+        self.assertEqual((got[-1], chosen.text()), (('spectating', ''), 'None'))
+
+    def test_a_camera_key_goes_by_its_place_on_the_keyboard(self):
+        # Shift+5 is % to Qt on a US keyboard; plain 5 is ( on a French one.
+        from PySide6.QtCore import QEvent, Qt
+        from PySide6.QtGui import QKeyEvent
+
+        from turbohud.overlay.settings_window import camera_key
+
+        def event(key, modifiers, scan=0, code=0):
+            return QKeyEvent(QEvent.KeyPress, key, modifiers, scan, code, 0, '')
+
+        self.assertEqual(camera_key(event(Qt.Key_Percent, Qt.ShiftModifier, scan=0x06), 'win32'), 'shift+5')
+        self.assertEqual(camera_key(event(Qt.Key_ParenLeft, Qt.NoModifier, scan=0x06), 'win32'), '5')
+        self.assertEqual(camera_key(event(Qt.Key_0, Qt.NoModifier, scan=0x0B), 'win32'), '0')
+        self.assertEqual(camera_key(event(Qt.Key_Percent, Qt.ShiftModifier, code=0x17), 'darwin'), 'shift+5')
+        self.assertIsNone(camera_key(event(Qt.Key_5, Qt.ControlModifier, scan=0x06), 'win32'))
+        self.assertIsNone(camera_key(event(Qt.Key_5, Qt.KeypadModifier, scan=0x4C), 'win32'))
+
     def test_the_class_columns_say_what_they_show(self):
         sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
         from turbohud.app import LAP_COLUMN_OPTIONS

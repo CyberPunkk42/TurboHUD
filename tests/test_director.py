@@ -29,13 +29,9 @@ class FakeTsu:
         self.on = on
         self.order = list(CARS)
         self.pressed = []
-        self.cameras = []  # the camera key (director.CAMERA_KEY), kept apart from the car keys
         self.front = True
 
     def press(self, key):
-        if key == d.CAMERA_KEY:
-            self.cameras.append(key)
-            return True
         self.pressed.append(key)
         index = self.order.index(self.on)
         if key == self.next_key:
@@ -132,17 +128,6 @@ class DirectorTest(unittest.TestCase):
         allowed[0] = True
         self.run_for(d.KEY_RETRY + 4, battles, start=2.1)
         self.assertEqual(self.tsu.on, 'Bravo')
-
-    def test_shift_5_not_sent_is_tried_again(self):
-        # The Mac without the Accessibility permission (the user's replay on build .4, 2026-12-07).
-        allowed = [False]
-        self.director = AutoDirector(lambda key: allowed[0] and self.tsu.press(key), lambda: self.tsu.front)
-        battles = FakeBattles(held=[(1, ('Alpha', 'Bravo'))])
-        self.run_for(1.0, battles)
-        self.assertEqual(self.tsu.cameras, [])
-        allowed[0] = True
-        self.run_for(d.KEY_RETRY + 2, battles, start=1.1)
-        self.assertEqual(self.tsu.cameras, [d.CAMERA_KEY])
 
     def test_says_once_why_it_waits(self):
         battles = FakeBattles(held=[(1, ('Alpha', 'Bravo'))])
@@ -535,15 +520,6 @@ class DirectorTest(unittest.TestCase):
         self.run_for(20.0, battles, start=5.1)
         self.assertEqual(self.tsu.on, 'Bravo')  # and kept while it fights (within NO_SWAP)
 
-    def test_its_camera_key_once_as_it_begins(self):
-        # The user (2026-12-07): the director starts with TSU's Shift+5 camera.
-        battles = FakeBattles(held=[(1, ('Alpha', 'Bravo'))])
-        self.run_for(20.0, battles)
-        self.assertEqual(self.tsu.cameras, [d.CAMERA_KEY])  # once
-        self.director.update(True, None, battles, 21.0)  # out of the event
-        self.run_for(2.0, battles, start=22.0)
-        self.assertEqual(self.tsu.cameras, [d.CAMERA_KEY] * 2)  # again in the next
-
     def test_never_the_pace_car(self):
         # The user's replay (2026-12-06): PACECAR 1 was taken for P1.
         battles = FakeBattles(order=('PACECAR 1', 'Bravo', 'Charlie', 'Delta', 'Echo'))
@@ -614,7 +590,6 @@ class DirectorTest(unittest.TestCase):
         self.assertEqual(len(clicks), 2)  # again once BAR_CLICK_GAP is over
         self.run_for(3.0, battles, start=2.2, replay=True, spectating=False, controls=False)
         self.assertEqual((len(clicks), self.tsu.on), (2, 'Bravo'))  # gone: the keys
-        self.assertEqual(self.tsu.cameras, [d.CAMERA_KEY])  # its camera only once the bar was gone
 
     def test_never_without_the_option_tsu_in_front_its_hud_hidden_a_replay_paused_or_driving(self):
         battles = FakeBattles(held=[(1, ('Alpha', 'Bravo'))])

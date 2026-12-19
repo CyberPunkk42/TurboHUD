@@ -69,6 +69,7 @@ from turbohud.core.settings import (
     style_switch,
     without_preset,
 )
+from turbohud.core.watch_camera import WatchCamera, key_label
 
 FRAME_MS = 50  # redraw interval, also what checks a race for a late read (hud.FramePacer)
 BUTTON_MS = 20  # how often the controller button for the narrow view is looked for, where one is chosen
@@ -1083,11 +1084,20 @@ def run(args, folder):
     )
 
     def ask_key_access():
-        """The Mac: macOS posts TurboHUD's Space, the auto director's keys and its click only with the Accessibility
-        permission. Asked for as either option is on, at the start or when turned on, so that the system's window
+        """The Mac: macOS posts TurboHUD's keys (Space, the auto director's, the camera's) and its click only with the Accessibility
+        permission. Asked for as any of these is on, at the start or when turned on, so that the system's window
         does not come on the grid."""
         ask = getattr(native, 'ask_key_access', None)
-        if ask is not None and live is not None and (settings.hide_tsu_hud or settings.auto_director):
+        if (
+            ask is not None
+            and live is not None
+            and (
+                settings.hide_tsu_hud
+                or settings.auto_director
+                or settings.spectating_camera
+                or settings.recording_camera
+            )
+        ):
             given = ask()
             log.info('key presses for TSU: Accessibility permission %s', 'given' if given else 'asked for')
 
@@ -1098,6 +1108,8 @@ def run(args, folder):
         getattr(native, 'tsu_in_front', None),
         click=key_access.wrap(getattr(native, 'click', None)),
     )
+    # TSU's camera as the player begins to spectate or a recording begins (core.watch_camera).
+    watch_camera = WatchCamera(director.press, director.tsu_in_front)
     cover_window = (
         None  # the director's black cover over TSU (overlay.window.CoverWindow), made when first needed
     )
@@ -2281,6 +2293,15 @@ def run(args, folder):
         if on:
             ask_key_access()  # the Mac: its keys need the Accessibility permission
 
+    def set_watch_camera(which, key):
+        """TSU's camera key for `which` ('spectating' or 'recording'), '' for none; in no preset or layout."""
+        nonlocal settings
+        settings = replace(settings, **{f'{which}_camera': key})
+        save()
+        log.info('%s camera: %s', which, key_label(key) or 'none')
+        if key:
+            ask_key_access()  # the Mac: its key needs the Accessibility permission
+
     def set_hints(on):
         """Short hints on or off; on again, those no longer needed show once more."""
         nonlocal settings
@@ -3225,6 +3246,11 @@ def run(args, folder):
                 hud_style=settings.hud_style,
                 tint_strength=settings.tint_strength,
                 narrow_button=None if narrow_button is None else button_label(settings.narrow_button),
+                cameras=(
+                    (settings.spectating_camera, settings.recording_camera)
+                    if live is not None and watch_camera.available
+                    else None
+                ),
             )
             setters = {
                 'mph': set_mph,
@@ -3283,6 +3309,7 @@ def run(args, folder):
             if narrow_button is not None:
                 settings_window.narrow_button_wanted.connect(want_narrow_button)
                 settings_window.narrow_button_cleared.connect(lambda: set_narrow_button(''))
+            settings_window.camera_chosen.connect(set_watch_camera)
             settings_window.about_requested.connect(lambda: show_about(panel))
             settings_window.key_access_requested.connect(show_key_access)
             settings_window.font_chosen.connect(set_font_family)
@@ -4635,7 +4662,15 @@ def run(args, folder):
             racing = snapshot.status == RACING
             moment = time.monotonic()
             native_hud.update(settings.hide_tsu_hud, snapshot.state, on_grid(snapshot, moment), moment)
-            director.update(settings.auto_director and racing, snapshot.state, battles, moment)
+            camera = watch_camera.update(
+                snapshot.state if racing else None,
+                settings.spectating_camera,
+                settings.recording_camera,
+                settings.auto_director,
+                moment,
+            )
+            if camera is None:  # one key at a time: the camera first, the director's a frame on
+                director.update(settings.auto_director and racing, snapshot.state, battles, moment)
             step_cover(moment)
             step_hints(snapshot, moment)
             due, fresh = pacer.due(snapshot.read_at, racing, time.monotonic())

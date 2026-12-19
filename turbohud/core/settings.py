@@ -33,6 +33,7 @@ from turbohud.core.styles import (
     style_value,
     tint_value,
 )
+from turbohud.core.watch_camera import CAMERA_KEYS
 
 COLOUR_BLIND_MODES = ('off', 'all', 'chosen')  # Settings.colour_blind (hud.COLOUR_BLIND_MODES)
 
@@ -303,6 +304,10 @@ class Settings:
     # While spectating, TurboHUD turns TSU's camera to the battles with TSU's keys for the next and previous car
     # (core.director, asked for by the user on 2026-12-06); off at first.
     auto_director: bool = False
+    # TSU's camera key pressed once as the player begins to spectate, and as a recording begins (core.watch_camera.
+    # CAMERA_KEYS, asked for by the user on 2026-12-19); '' for none. Never in a preset or a layout file.
+    spectating_camera: str = ''
+    recording_camera: str = ''
     # Short hints over the game (core.hints, asked for by the user on 2026-12-15), and those no longer needed.
     hints: bool = True
     hints_known: tuple = ()
@@ -631,6 +636,11 @@ def _button(value):
     return value if isinstance(value, str) and re.fullmatch(r'(steam|xbox|js):[\w -]{1,20}', value) else ''
 
 
+def _camera_key(value):
+    """A camera key from the file (core.watch_camera.CAMERA_KEYS); '' for anything else."""
+    return value if isinstance(value, str) and value in CAMERA_KEYS else ''
+
+
 def _hints_known(value):
     """The hints no longer needed, from the file (core.hints.HINTS)."""
     return tuple(name for name in HINTS if name in value) if isinstance(value, list) else ()
@@ -880,6 +890,8 @@ def load_settings(path):
         hints=data.get('hints') is not False,
         hints_known=_hints_known(data.get('hints_known')),
         auto_director=data.get('auto_director') is True,
+        spectating_camera=_camera_key(data.get('spectating_camera')),
+        recording_camera=_camera_key(data.get('recording_camera')),
         hide_behind=data['hide_behind']
         if isinstance(data.get('hide_behind'), bool)
         else hide_behind_default(),
@@ -975,6 +987,8 @@ def save_settings(path, settings):
         'hints': settings.hints,
         'hints_known': list(settings.hints_known),
         'auto_director': settings.auto_director,
+        'spectating_camera': settings.spectating_camera,
+        'recording_camera': settings.recording_camera,
         'hide_behind': settings.hide_behind,
         'ask_install': settings.ask_install,
         'start_message': settings.start_message,

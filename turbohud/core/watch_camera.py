@@ -1,0 +1,80 @@
+"""TSU's camera while watching (asked for by the user on 2026-12-19): the player chooses a camera key for spectating
+and one for recordings (replays), and TurboHUD presses it once as each begins. Never part of a layout: presets and
+layout files do not hold it.
+
+TSU's cameras are on the keys 0 to 9, alone or with Shift (CAMERA_KEYS). With no key chosen, the auto director
+(core.director) still begins with DIRECTOR_KEY, TSU's camera the user wants for it (2026-12-07); without the director
+nothing is pressed. A camera chosen by hand afterwards is left as it is: the key is pressed again only in the next
+event or replay, or once another key is chosen.
+
+It presses only where it is safe, as the auto director does: spectating or in a replay (never while driving, nor
+while the replay stands paused), TSU in front, its own HUD and its replay control bar not showing (they take keys).
+Whether TSU changed its camera is not checked. No Qt here.
+"""
+
+import logging
+
+log = logging.getLogger(__name__)
+
+CAMERA_KEYS = tuple(f'{shift}{digit}' for shift in ('', 'shift+') for digit in range(10))
+DIRECTOR_KEY = 'shift+5'
+KEY_RETRY = 5.0  # seconds before a key that could not be sent is tried again
+
+
+def key_label(key):
+    """A camera key as the player reads it: 'Shift+5'."""
+    return key.replace('shift+', 'Shift+')
+
+
+class WatchCamera:
+    """Presses the player's camera key once as they begin to watch; `update` each frame."""
+
+    def __init__(self, press, tsu_in_front):
+        self.press = press  # press(key name) -> True if it went out; None where the system cannot
+        self.tsu_in_front = tsu_in_front
+        self._done = None  # (in a replay, the key) pressed in this event or replay
+        self._retry_at = None  # a key not sent: when to try it again
+        self._waiting_for = None  # why it holds its press, as last logged
+
+    @property
+    def available(self):
+        return self.press is not None and self.tsu_in_front is not None
+
+    def update(self, state, spectating, recording, directing, now):
+        """`state`: the race (LapState) or None; `spectating`, `recording`: the keys chosen, '' for none;
+        `directing`: the auto director is on; `now`: time.monotonic(). Returns the key pressed, or None."""
+        if not self.available:
+            return None
+        replay = bool(getattr(state, 'replay', False))
+        watching = replay or bool(getattr(state, 'spectating', False))
+        key = (recording if replay else spectating) or (DIRECTOR_KEY if directing else '')
+        if not watching or not key:
+            self._done = self._retry_at = self._waiting_for = None  # pressed again when it next begins
+            return None
+        if self._done == (replay, key) or getattr(state, 'paused', False):
+            return None
+        why = self._held_by(state, replay)
+        if why != self._waiting_for:
+            self._waiting_for = why
+            if why is not None:
+                log.info('camera for watching: %s waits: %s', key_label(key), why)
+        if why is not None or (self._retry_at is not None and now < self._retry_at):
+            return None
+        if not self.press(key):
+            # On the Mac, no Accessibility permission yet: again in a moment, once it may be given.
+            self._retry_at = now + KEY_RETRY
+            log.info('camera for watching: %s could not be pressed: again in %d s', key_label(key), KEY_RETRY)
+            return None
+        self._done, self._retry_at = (replay, key), None
+        log.info('camera for watching: %s pressed (%s)', key_label(key), 'replay' if replay else 'spectating')
+        return key
+
+    def _held_by(self, state, replay):
+        """What keeps the key from reaching TSU's camera now, or None."""
+        if getattr(state, 'native_hud', None) is True:
+            return "TSU's own HUD shows"
+        if replay and getattr(state, 'replay_controls', None) is True:
+            return "TSU's replay controls show"
+        if self.tsu_in_front() is not True:
+            return 'TSU is not in front'
+        return None

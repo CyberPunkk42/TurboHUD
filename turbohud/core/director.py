@@ -61,8 +61,7 @@ the highest place, else the leader; from FINISH_LEADER the leader, whatever else
 on them, then a battle, wherever it is; with none, the car nearest its own finish within FINISH_NEAR, until it is in
 (finished cars are out of TSU's next and previous, so the camera can only stay on one, not go to it).
 
-As it begins in an event or a replay it presses Shift+5 once (CAMERA_KEY), TSU's camera the user wants for it
-(2026-12-07); a camera chosen by hand after that is left as it is.
+TSU's camera it begins with (the player's, else Shift+5) is pressed by core.watch_camera.
 
 The system's Native presses the keys (`press_key`, by name) and tells whether TSU is in front; on a system
 without them nothing is pressed. No Qt here.
@@ -100,7 +99,6 @@ NOT_SHOWN_NAME = re.compile(r'^\W*(pace|safety)\s*car\b', re.IGNORECASE)  # or b
 KEY_PAIRS = (('down', 'up'),)  # (next car, previous car): TSU's keys, spectating and in a replay
 BAR_CLICK_GAP = 2.0  # seconds between clicks on TSU's replay control bar: it reads closed about a read later
 REPLAY_KEY_PAIRS = KEY_PAIRS  # never Right in a replay: it fast-forwards it while TSU's replay controls show
-CAMERA_KEY = 'shift+5'  # TSU's camera for the director, pressed once as it begins (the user, 2026-12-07)
 KEY_RETRY = 5.0  # seconds before the keys are tried again where they did not turn the camera
 # The finish (the user, 2026-12-08), by the leader's seconds to the line (race.seconds_to_finish): from FINISH_WATCH
 # a battle shown stays while its fight lasts, else the highest battle, else the leader; from FINISH_LEADER the
@@ -130,8 +128,6 @@ class AutoDirector:
         self._before = {}  # with its "previous" key
         self._replay = None  # whether the keys were learned in a replay (True) or spectating (False)
         self._retry_at = None  # in a replay with no key found: when to try the keys again
-        self._camera_set = False  # CAMERA_KEY pressed in this event or replay
-        self._camera_retry_at = None  # CAMERA_KEY not sent: when to try it again
         self._waiting_for = None  # why it holds its presses, as last logged (_waiting)
         self.reset()
 
@@ -190,8 +186,6 @@ class AutoDirector:
         replay = bool(getattr(state, 'replay', False)) if state is not None else False
         watching = state is not None and (replay or getattr(state, 'spectating', False))
         if not wanted or not watching or getattr(state, 'paused', False):
-            if not wanted or not watching:
-                self._camera_set = False  # pressed again in the next event, or once turned on again
             if self._target is not None:
                 self.reset()
             return None
@@ -208,23 +202,6 @@ class AutoDirector:
         if self._hands_off_until is not None and now < self._hands_off_until:
             return None
         self._hands_off_until = None
-        # Not while TSU's replay control bar shows: it would take the key (clicked away below first).
-        bar = replay and getattr(state, 'replay_controls', None) is True
-        if (
-            not self._camera_set
-            and not bar
-            and (self._camera_retry_at is None or now >= self._camera_retry_at)
-            and getattr(state, 'native_hud', None) is not True
-            and self.tsu_in_front() is True
-        ):
-            self._camera_set = True
-            if self.press(CAMERA_KEY):
-                self._camera_retry_at = None
-                log.info('auto director: %s pressed for its camera', CAMERA_KEY)
-                return CAMERA_KEY
-            # Not sent (on the Mac, no Accessibility permission yet): again in a moment.
-            self._camera_set, self._camera_retry_at = False, now + KEY_RETRY
-            log.info('auto director: %s could not be pressed: again in %d s', CAMERA_KEY, KEY_RETRY)
         self._choose(followed, battles, now, state)
         if self._target is None or followed is None or followed == self._target[0]:
             return None
