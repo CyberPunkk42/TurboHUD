@@ -12,7 +12,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
 - **Sections**: 28, listed in `docs/HOW_IT_WORKS.md`. Off at first: Vehicle status, Pit stop, Pedal graph, Lap line and
   Session points. A compass is built but hidden (backlog 13).
 - **Looks**: six HUD styles (Classic, Broadcast, Cockpit, Minimal, Broadcast Pro, Turbo), for all or per section, each
-  with its own layout and colours; Turbo has its own dials, two Pit stop layouts and the car from above.
+  with its own layout and colours; Turbo has a dash for the speed, two Pit stop layouts and the car from above.
 - **Layouts**: five named presets, one per kind of event by itself, shipped layouts and starting presets for six screen
   sizes, layout files, a design screen.
 - **While watching**: the Battle and Watched driver banners, and the auto director (Windows and the Mac).
@@ -24,7 +24,7 @@ Built and tested, not yet seen by the user in TSU. What to look for is in each o
 for the branch name).
 1. **Newest**
    - Turbo: the style in a race with the tint at 0, 25 and 100 (`feature/turbo-style`, `feature/turbo-edge-and-stop`), the
-     dash and its dials (`feature/turbo-dash-dials`, `feature/turbo-speedometers`, `feature/turbo-dials-pedals`). On the Mac
+     dash, the only speedometer now (`feature/turbo-dash-dials`, `feature/turbo-dash-only`). On the Mac
      its letters are new: each section once more.
    - The Pit stop: a whole stop with damage and several compounds, in every layout (`feature/pit-stop-box`,
      `feature/pit-stop-layouts`); online with other cars (`feature/pit-stop-car`); a long refuelling

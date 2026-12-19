@@ -34,7 +34,7 @@ off. On Linux and Windows each section keeps its own window for now.
 | Vehicle status | health, tires, fuel and fuel to finish in one box, a level bar under each of the first three (`Row.level`, `hud.row_bars`); only the rows the event has (`race.car_status_rows`), its tint ending below the last (`hud.tint_height`) and its box refitted to them (`app.fit_car_status`, `hud.car_status_section`: the samples of the kinds shown, the width kept); likewise the Standings' box is as tall as the rows shown (`app.fit_standings_rows`, `hud.first_rows`: the first that many sample rows, the width as it is; a corner drag in move mode sizes the text by them); off at first (`hud.OFF_AT_FIRST`), at Fuel's place |
 | Pit stop | off at first; from the pit lane's entry until the pit times go (`race.pit_stop_rows`): the time in the pits, the seconds until fuel (and enough of it to finish), tires and repairs are done, from TSU's own rates (`LapReader._pit_rates`: `FuelSettings.fuelPerEvenPitTick` and `fuelPerOddPitTick`, `CarStateUpdater.m_pitHitPointRegenerationPerTick`), and the compounds (`TireWearSettings.compound1Name` on) with the laps a new set lasts. TSU picks the compound by steering in the box; TurboHUD only shows `tireCompoundAndChangeTicks`. At its left the car from above (`Section.car`), by its body (`VehicleModel.m_vehicleModelType`, `LapReader._body`): never shipped, drawn once from the player's own game files (`tsu/gamecars.py`) |
 | Slipstream | how strong the slipstream is (of the event's most), with a bar; the downforce it costs; the event's drafting at the start ("Up to -10% drag, -80% downforce, 30 m, 20°": the most it takes off the air resistance and the downforce, how far behind a car it reaches and how far off its line), then the last lap's time in a slipstream; who drafts you |
-| Speed and pedals | km/h or mph, yellow while coasting; brake and throttle bars beside it (brake left, throttle right; in the Cockpit dial, arcs inside the gear's ring, `painter.draw_pedal_arcs`); as options the gear and rev lights, and a steering bar below; in Turbo a dash or a dial alone (HUD styles, below) |
+| Speed and pedals | km/h or mph, yellow while coasting; brake and throttle bars beside it (brake left, throttle right; in the Cockpit dial, arcs inside the gear's ring, `painter.draw_pedal_arcs`); as options the gear and rev lights, and a steering bar below; in Turbo a dash (HUD styles, below) |
 | Pedal graph | off at first; the throttle and the brake over the last 10 s of the race's clock (`core/pedalgraph.py`), so a paused replay stands still; a drawing (`hud/graphs.py`) in every style |
 | Nearby cars | the leader, then the car ahead of and the car behind you on the track (3 of each with its short list off): position, flag, name, PIT with its timers, clan tag (or class and place in it), tire, and the live gap to you (or +1 L for laps), DNF, DSQ or AFK in the gap's place |
 | Session points | in a session of several events, where the drivers stand in its points if the event running ended now (`core/session.py`: TSU's totals plus each place's points by the event's own table, the fastest lap's to a scorer; ties by TSU's rank): the leader, the drivers just above and below you and you, with points, this event's in green and the gap to you (`race.session_rows`). Read from `TS.SessionStats` on full reads while shown (`LapReader._session_standings`: the controller from the race controller's `m_gameGUI.m_controller`, else hosting `Services.m_activeServer.m_listener`); off at first, at Nearby cars' place (`hud.OFF_AT_FIRST_AT`) |
@@ -366,9 +366,7 @@ the rows its card needs from the others (the lap and place, the Standings' headi
 `_paint_turbo_card`, and the lists' bands and lines in `_paint_turbo_marks`. A `Row.heading` takes `hud.HEADING_ROOM`
 more below it for the stepped line. The dash (`TURBO_DASH`) and the Pit stop (`TURBO_STOP`) are drawings: placed at the
 largest scale their box allows, whatever the text size (`turbo.FITTED`), with `Card.shapes` for the rev ring, slanted cells
-and compound marks. `Settings.speedometer` (`SectionWindow.speedometer`) picks the dial in the dash (`hud.TURBO_DASHES`, placed
-by `speedometers.dash_dial`) or one alone; those are in `core/speedometers.py` with the colour sets (`rev_palette`, `rev_own`): each a layout of `hud.TURBO_SPEEDS` that takes the
-dash's rows. A round one has `Card.face` instead of the panel; a dial's last number follows the fastest the car has been.
+and compound marks. The dash's colour sets are in `core/rev_colours.py` (`Settings.rev_palette`, `rev_own`).
 The Pit stop's strip (`TURBO_STRIP`, `Settings.pit_layout`) and the Cockpit style's card (`COCKPIT_STOP`) are placed the same
 way in `core/pitstops.py`, from the rows `styles.turbo_contents` makes; the Cockpit one is drawn in that style's panel
 (`Card.face` `('style',)`) with its numbers in `Style.numbers`.
@@ -759,7 +757,7 @@ turbohud/
     pitstops.py         the Pit stop's strip (Turbo) and its Cockpit card
     lapline.py          how far round the lap each checkpoint is, for the Lap line
     pedalgraph.py       the pedals' last seconds, for the Pedal graph
-    speedometers.py     the Turbo style's other speedometers, and the colours they are lit in
+    rev_colours.py      the colours the Turbo style's dash is lit in with the revs
     il2cpp.py           finds the game's classes and fields by name
     menu_themes.py      the 12 colour themes of the move-mode panel (its Theme page), each a main
                         colour and an accent, the palette worked out from them; Settings.menu_theme

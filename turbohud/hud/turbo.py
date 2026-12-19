@@ -14,13 +14,10 @@ from turbohud.core.hud import steady_text
 from turbohud.core.styles import readable_fill
 from turbohud.core.turbo import (
     REV_COLOURS,
-    Arc,
     Dial,
     Gauge,
     Mark,
-    Needle,
     Pedal,
-    Rising,
     Slants,
     Text,
     heading_line,
@@ -166,7 +163,7 @@ def draw_card(
 ):
     """A turbo.Card: its panel, `height` tall (the box's, where room was added by hand: what is on it `down` in it), its
     block, bars, car and texts. `sectors`: My laps' (hud.Sectors). `gap_colour`: a live
-    battle's gap, between the two names, in this colour. `values`: how far the dash's cells are lit ({'revs', 'speed', 'throttle', 'brake'}:
+    battle's gap, between the two names, in this colour. `values`: how far the dash's cells are lit ({'revs', 'throttle', 'brake'}:
     0 to 1), and the 'colours' they are lit in (the first, the middle and the last)."""
     rect = QRectF(0, 0, card.width, height or card.height)
     values = values or {}
@@ -178,21 +175,8 @@ def draw_card(
         painter.setBrush(QColor(*style.panel))
         painter.drawRoundedRect(rect.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius)
         painter.restore()
-    elif not card.face:
-        draw_panel(painter, rect, style, scale)
-    elif len(card.face) == 1:
-        painter.fillRect(rect, QColor(*style.panel))
     else:
-        x, y, radius, *plate = card.face
-        painter.save()
-        painter.setRenderHint(QPainter.Antialiasing)
-        painter.setPen(Qt.NoPen)
-        painter.setBrush(QColor(*style.panel))
-        painter.drawEllipse(QPointF(x, y + down), radius, radius)
-        painter.restore()
-        if plate:  # the fuel's, under a dial
-            top, tall = plate
-            painter.fillRect(QRectF(x - radius, top + down, 2 * radius, tall), QColor(*style.panel))
+        draw_panel(painter, rect, style, scale)
     if card.block is not None:
         _block(painter, card.block, rect, style, scale)
     painter.save()
@@ -218,8 +202,6 @@ def draw_card(
         if gap_colour and not index and text.text.count('  ') >= 2:
             _names(painter, text, theme, gap_colour)
         else:
-            if text.color == 'rev':
-                text = replace(text, color=(values.get('colours') or REV_COLOURS)[0])
             _text(painter, text, theme)
     painter.restore()
 
@@ -230,28 +212,6 @@ def _shape(painter, shape, theme, values):
     painter.setPen(Qt.NoPen)
     if isinstance(shape, Dial):
         _dial(painter, shape, values.get(shape.value) or 0.0, colours)
-    elif isinstance(shape, Arc):
-        share = (
-            min(max(values.get(shape.value) or 0.0, 0.0), 1.0) if shape.value not in ('', 'whole') else 1.0
-        )
-        if share:
-            lit = rev_named(shape.color, colours)
-            colour = pick_colour(theme, lit) if shape.value else QColor(*RING_OFF)
-            path = _ring_part(shape, shape.start, shape.sweep * share)
-            painter.fillPath(path, colour)
-    elif isinstance(shape, Needle):
-        _needle(painter, shape, values.get('speed') or 0.0, theme, colours)
-    elif isinstance(shape, Rising):
-        lit = min(max(values.get(shape.value) or 0.0, 0.0), 1.0) * shape.count
-        each = shape.width / (shape.count - 0.27)
-        for index in range(shape.count):
-            tall = shape.height * (0.35 + 0.65 * index / (shape.count - 1))
-            bar = QRectF(shape.x + index * each, shape.y + shape.height - tall, each * 0.73, tall)
-            painter.fillRect(bar, QColor(*CELL_OFF))
-            part = min(max(lit - index, 0.0), 1.0)
-            if part:
-                bar.setWidth(bar.width() * part)
-                painter.fillRect(bar, _rev(index, shape.count, colours))
     elif isinstance(shape, Slants):
         lit = min(max(values.get(shape.value) or 0.0, 0.0), 1.0) * shape.count
         lean = shape.height * shape.lean
@@ -343,16 +303,8 @@ def _rev(index, count, colours):
     return QColor(rev_colour(index / max(count - 1, 1), colours))
 
 
-def rev_named(name, colours):
-    """`name`, or for 'rev' the first of the rev colours and for 'rev-last' the last."""
-    return {'rev': colours[0], 'rev-last': colours[-1]}.get(name, name)
-
-
-RING_OFF = (43, 51, 70, 255)  # a ring in one piece, not lit
-
-
 def _ring_part(ring, start, turn):
-    """The path of `turn` degrees of `ring` (an Arc or a Dial) from `start`, clockwise (under 0 the other way)."""
+    """The path of `turn` degrees of `ring` (a Dial) from `start`, clockwise."""
     inner = ring.radius - ring.thick
     outer_box = QRectF(ring.x - ring.radius, ring.y - ring.radius, 2 * ring.radius, 2 * ring.radius)
     inner_box = QRectF(ring.x - inner, ring.y - inner, 2 * inner, 2 * inner)
@@ -362,33 +314,6 @@ def _ring_part(ring, start, turn):
     path.arcTo(inner_box, start - turn, turn)
     path.closeSubpath()
     return path
-
-
-def _needle(painter, dial, share, theme, colours):
-    """A speedometer's ticks and its needle at `share` of its way."""
-    white = pick_colour(theme, 'text')
-    for index in range(dial.count + 1):
-        angle = math.radians(dial.start - dial.sweep * index / dial.count)
-        long = index % dial.each == 0
-        inner = dial.ticks * (0.88 if long else 0.94)
-        along = QPointF(math.cos(angle), -math.sin(angle))
-        pen = QPen(white, dial.ticks * (0.024 if long else 0.014))
-        pen.setCapStyle(Qt.FlatCap)
-        painter.setPen(pen)
-        middle = QPointF(dial.x, dial.y)
-        painter.drawLine(middle + along * inner, middle + along * dial.ticks)
-    painter.save()
-    painter.translate(dial.x, dial.y)
-    painter.rotate(-(dial.start - dial.sweep * min(max(share, 0.0), 1.0)))
-    wide = dial.hub * 0.42
-    path = QPainterPath()
-    points = ((-dial.hub * 1.15, -wide), (0, -wide), (dial.length, -wide * 0.22))
-    path.addPolygon(QPolygonF([QPointF(x, y) for x, y in (*points, *((x, -y) for x, y in reversed(points)))]))
-    path.closeSubpath()
-    path.setFillRule(Qt.WindingFill)
-    path.addEllipse(QPointF(0, 0), dial.hub, dial.hub)
-    painter.fillPath(path, QColor(colours[0]))
-    painter.restore()
 
 
 def _dial(painter, dial, share, colours):

@@ -98,8 +98,6 @@ from turbohud.core.hud import (
     TURBO_BANNER,
     TURBO_CARDS,
     TURBO_DASH,
-    TURBO_DASHES,
-    TURBO_SPEEDS,
     TURBO_STOP,
     WINNER_BLACK_FROM,
     WINNER_FLAG_FROM,
@@ -192,16 +190,8 @@ from turbohud.core.race import (
     radar_side_blips,
     rev_lights,
 )
+from turbohud.core.rev_colours import DEFAULT_REV_COLOURS, OWN_PALETTE, REV_PALETTES, REV_SWATCHES
 from turbohud.core.settings import GROUPS
-from turbohud.core.speedometers import (
-    DEFAULT_REV_COLOURS,
-    DEFAULT_SPEEDOMETER,
-    OWN_PALETTE,
-    REV_PALETTES,
-    REV_SWATCHES,
-    SPEEDOMETERS,
-    dial_top,
-)
 from turbohud.core.styles import (
     ACCENT_SWATCHES,
     BADGE_ROOM,
@@ -255,7 +245,7 @@ from turbohud.core.styles import (
     turbo_blue_row,
 )
 from turbohud.core.trackmap import MapDot, TrackMapView, map_transform, outline_from_path, road_width
-from turbohud.core.turbo import FITTED, SPEED_UNITS, card, card_for_box
+from turbohud.core.turbo import FITTED, card, card_for_box
 from turbohud.core.turbo import TITLE as TURBO_TITLE
 from turbohud.hud import turbo
 from turbohud.hud.graphs import (
@@ -465,10 +455,8 @@ SECTORS_SAMPLE = Sectors(
     ('#c77dff', '#5ee07a', None), times=('24.1', '27.8', '')
 )  # the sector bars in move mode
 PIT_LAYOUT_TIP = 'The Pit stop in the Turbo style: a tall card, or a low and wide strip'
-DIAL_EXTRAS_TIP = 'The throttle, the brake and the fuel on a dial shown alone; the dash always has them'
-DIAL_TIP = 'The speedometer in the Turbo style: the dash with the dial you like in it, or a dial alone'
 DIAL_COLOURS_TIP = (
-    'What its cells, ring and needle are lit in, from the first to the last, in the Turbo style'
+    'What the gear ring and the row of cells are lit in, from the first to the last, in the Turbo style'
 )
 REV_ICON = 36, 14  # a colour set's three colours beside its name, in pixels
 REVS_SAMPLE = Sectors(rev_lights(0.75))  # the gear's rev lights in move mode
@@ -846,15 +834,8 @@ class SectionWindow(QWidget):
         self.tint_level = None
         # The Clock as a round face with hands, in every style (Settings.analogue_clock; the app sets it).
         self.analogue = False
-        # Speed and pedals in the Turbo style: its speedometer and the colours it is lit in (Settings.speedometer,
-        # rev_palette); the fastest it has gone, (unit, speed), for a dial's numbers.
-        self.speedometer = DEFAULT_SPEEDOMETER
-        self.dial_extras = (
-            True  # the pedals and the fuel on it (Settings.dial_extras); the dash always has them
-        )
         self.pit_layout = DEFAULT_PIT_LAYOUT  # the Pit stop's in the Turbo style (Settings.pit_layout)
-        self.rev_colours = DEFAULT_REV_COLOURS
-        self._fastest = ('', 0)
+        self.rev_colours = DEFAULT_REV_COLOURS  # what the Turbo dash is lit in (Settings.rev_palette)
         self.delta_view = None  # the delta bar's content (a DeltaBarView)
         self.banner = None  # the race leader banner's core.leader.Banner while it shows
         self.preview_winner = False  # move mode shows the race winner's banner (the panel's 🏁)
@@ -971,13 +952,9 @@ class SectionWindow(QWidget):
             layout = ANALOGUE_CLOCK  # its face, whatever the style
         else:
             layout = layout_of(self.style.name, self.section.name, self.text_centred, self.gauges_stacked)
-            if layout == TURBO_DASH:
-                layout = SPEEDOMETERS[self.speedometer][1]
-            elif layout == TURBO_STOP:
+            if layout == TURBO_STOP:
                 layout = PIT_LAYOUTS[self.pit_layout][1]
         made = laid_out(self.section, layout)
-        if layout in TURBO_SPEEDS and layout not in TURBO_DASHES and not self.dial_extras:
-            made = replace(made, samples=(tuple(row for row in made.samples[0] if row.text != 'FUEL'),))
         set_height = self.set_height
         if (
             made.sectors and not self.sector_bars
@@ -2037,13 +2014,11 @@ class SectionWindow(QWidget):
         )
         sectors = level if isinstance(level, Sectors) and self.sector_bars else None
         values = {}
-        if section.layout in TURBO_SPEEDS:
+        if section.layout == TURBO_DASH:
             pedals = self.pedals or ((None, None) if self.locked else PEDALS_SAMPLE)
             revs = self.level if self.locked or self.level is not None else REVS_SAMPLE
-            top, rows = self._dial_top(rows)
             values = {
                 'revs': rev_level(revs),
-                'speed': top,
                 'throttle': pedals[0],
                 'brake': pedals[1],
                 'colours': self.rev_colours,
@@ -2080,18 +2055,6 @@ class SectionWindow(QWidget):
         if self.opacity is not None and not section.banner and self.section.background:
             self._paint_blue_frame(painter, scale)
         painter.restore()
-
-    def _dial_top(self, rows):
-        """(how far round its dial the speed is, 0 to 1; the rows with the dial's last number): a dial goes far enough for
-        the fastest it has been (speedometers.dial_top), so its numbers do not go back and forth."""
-        row = next((row for row in rows if row.text in SPEED_UNITS), None)
-        if row is None or not row.right.isdigit():
-            return 0.0, rows
-        speed = int(row.right)
-        unit, fastest = self._fastest
-        self._fastest = (row.text, max(speed, fastest) if unit == row.text else speed)
-        last = dial_top(*self._fastest)[0]
-        return min(speed / last, 1.0), [*rows, replace(row, text='TOP', right=str(last))]
 
     def _paint_turbo_marks(self, painter, rows, scale, down, width=None):
         """The Turbo style's marks on a list or the Pit stop: the stepped line under its heading (Row.heading), a thin
@@ -4889,9 +4852,9 @@ class MovePanel(QWidget):
 
     analogue_clock_changed = Signal(bool)  # the Clock as a round face (Settings.analogue_clock)
     pit_layout_changed = Signal(str)  # the Pit stop's in the Turbo style (Settings.pit_layout)
-    dial_extras_changed = Signal(bool)  # the pedals and the fuel on its dials (Settings.dial_extras)
-    speedometer_changed = Signal(str)  # Speed and pedals' in the Turbo style (Settings.speedometer)
-    rev_colours_changed = Signal(str, tuple)  # its colours: the set's key, the player's own three
+    rev_colours_changed = Signal(
+        str, tuple
+    )  # the Turbo dash's colours: the set's key, the player's own three
     text_centred_changed = Signal(str, bool)  # section name, its text in the middle of its box
     winner_preview_changed = Signal(bool)  # the race leader banner's 🏁: the winner's banner in move mode
     font_size_changed = Signal(str, int)  # section name, its own text size in pixels; 0: the global one
@@ -5351,25 +5314,16 @@ class MovePanel(QWidget):
             box.setChecked(on)
             box.blockSignals(False)
 
-    def set_speedometer(self, key, palette, own):
-        """Show the Turbo speedometer and its colours on Speed and pedals' card, saying nothing back."""
-        box = getattr(self, 'speedometer', None)
+    def set_rev_colours(self, palette, own):
+        """Show the Turbo dash's colours on Speed and pedals' card, saying nothing back."""
+        box = getattr(self, 'rev_palette', None)
         if box is None:
             return
         self._rev_own = list(own)
-        for choice, value in ((box, key), (self.rev_palette, palette)):
-            choice.blockSignals(True)
-            choice.setCurrentIndex(max(choice.findData(value), 0))
-            choice.blockSignals(False)
+        box.blockSignals(True)
+        box.setCurrentIndex(max(box.findData(palette), 0))
+        box.blockSignals(False)
         self._show_rev_own()
-
-    def set_dial_extras(self, on):
-        """Tick Pedals and fuel on Speed and pedals' card, saying nothing back."""
-        box = getattr(self, 'dial_extras', None)
-        if box is not None:
-            box.blockSignals(True)
-            box.setChecked(on)
-            box.blockSignals(False)
 
     def set_pit_layout(self, key):
         """Show the Pit stop's Turbo layout on its card, saying nothing back."""
@@ -5407,21 +5361,8 @@ class MovePanel(QWidget):
         self._show_rev_own()
         self.rev_colours_changed.emit(self.rev_palette.currentData(), tuple(self._rev_own))
 
-    def _speedometer_lines(self):
-        """The Turbo style's speedometer and its colours, for Speed and pedals' card (the user, 2026-12-17)."""
-        self.speedometer = QComboBox()
-        self.speedometer.setSizeAdjustPolicy(QComboBox.AdjustToContents)
-        self.speedometer.setToolTip(DIAL_TIP)
-        for key, (name, _layout, tip) in SPEEDOMETERS.items():
-            self.speedometer.addItem(name, key)
-            self.speedometer.setItemData(self.speedometer.count() - 1, tip, Qt.ToolTipRole)
-        self.speedometer.currentIndexChanged.connect(
-            lambda index: self.speedometer_changed.emit(self.speedometer.itemData(index))
-        )
-        self.dial_extras = readable_tick(QCheckBox())
-        self.dial_extras.setToolTip(DIAL_EXTRAS_TIP)
-        self.dial_extras.setChecked(True)
-        self.dial_extras.toggled.connect(self.dial_extras_changed)
+    def _rev_colours_line(self):
+        """The colours of the Turbo style's dash, for Speed and pedals' card (the user, 2026-12-17)."""
         self.rev_palette = QComboBox()
         self.rev_palette.setSizeAdjustPolicy(QComboBox.AdjustToContents)
         self.rev_palette.setToolTip(DIAL_COLOURS_TIP)
@@ -5455,11 +5396,7 @@ class MovePanel(QWidget):
         column.addWidget(self.rev_palette, 0, Qt.AlignLeft)
         column.addWidget(self.rev_own_rows)
         self._show_rev_own()
-        return [
-            ('Turbo dial', DIAL_TIP, self.speedometer),
-            ('Pedals and fuel', DIAL_EXTRAS_TIP, self.dial_extras),
-            ('Dial colours', DIAL_COLOURS_TIP, both),
-        ]
+        return 'Dial colours', DIAL_COLOURS_TIP, both
 
     def _detail(self, section):
         """The options of `section`, shown beside the list while it is picked: its HUD style, group and
@@ -5597,7 +5534,7 @@ class MovePanel(QWidget):
         if section.name == 'carstatus':
             lines.append(self._status_parts_line())
         if section.name == 'speed':
-            lines.extend(self._speedometer_lines())
+            lines.append(self._rev_colours_line())
         if section.name == 'pitstop':
             lines.append(self._pit_layout_line())
         if section.name == 'localtime':

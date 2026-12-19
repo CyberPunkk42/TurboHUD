@@ -734,32 +734,11 @@ under them, in the theme's accent colour, the preset the layout is in now (see *
   - **Analogue** (Clock only): the clock as a round face with an hour and a minute hand instead of
     digits, in every style; its box becomes square at once (**Size px** or a corner drag sizes it).
     With **Tint** on, a dark disc behind it.
-  - **Turbo dial** (Speed and pedals only): its speedometer in the Turbo style; the other styles have their own. Its box
-    is fitted to the one picked at once (never smaller than you dragged it), and the dial is as large as the box allows:
-    drag a corner, or change **Size px**.
-    - **Dash, gear ring**: one panel with the gear in a ring of the revs at its left; beside it a row of cells for the
-      revs, the speed, your running lap, the throttle and the brake (four rising bars each, with their percentage), and
-      along the foot the fuel left, the laps it lasts and the laps to spare at the finish.
-    - **Dash, needle**, **Dash, double ring**, **Dash, rising bars**: the same dash with another dial in the gear
-      ring's place: a needle for the speed, the speed and the pedals as two rings, or bars that rise with the revs. Each
-      has the gear in it, and all four are the same size.
-    - **Needle alone**: only the dial: numbers, a needle, and the gear and the speed under its middle.
-    - **Double ring alone**: the speed as the outer ring; inside it the throttle fills up in green at the left and the
-      brake in red at the right; the speed and the gear in the middle.
-    - **Rising bars alone**: bars that light up with the revs, over the speed and the gear; without **Gear and revs**
-      they light up with the speed.
-
-    With **Gear and revs** off, none of them shows the gear, and the dash has no row of cells (nor the gear ring). The
-    dials go to 280 km/h (180 mph). Once your car goes faster, the numbers go further (420, then 560 km/h).
-  - **Pedals and fuel** (Speed and pedals only): on a dial shown alone, the throttle (green) and the brake
-    (red), and under it the fuel left, the laps it lasts and the laps to spare at the finish; in an event without fuel
-    your running lap is there instead. On at first; off, they are plain speedometers (the double ring keeps its pedals).
-    The dash always has both.
   - **Turbo layout** (Pit stop only): its card in the Turbo style; its box is fitted to the one picked at once.
     - **Large**: a tall card round your car, with the pit lane's line.
     - **Strip**: low and wide, your car on its side with the bars beside it.
-  - **Dial colours** (Speed and pedals only): what the Turbo dial's cells, ring and needle are lit in, from the first
-    cell to the last: **Turbo** (yellow to red), **Ice**, **Acid**, **Neon**, **Mono**, or **Your own**: pick the
+  - **Dial colours** (Speed and pedals only): what the Turbo style's dash lights its gear ring and its row of cells in,
+    from the first cell to the last: **Turbo** (yellow to red), **Ice**, **Acid**, **Neon**, **Mono**, or **Your own**: pick the
     **First**, the **Middle** and the **Last** colour below it. The throttle stays green and the brake red.
   - **Size px**: this section's text size in pixels, or **global** to follow the global size.
     Flags, tire rings and bars grow with it.
@@ -1122,8 +1101,8 @@ the mph, the tints, the grid and the Auto director.
     dash: the speed large under KM/H or MPH, your running lap beside it, the throttle and the brake as four rising bars
     each with their percentage, and at the foot the fuel left, the laps it lasts and the laps to spare at the finish. With
     **Gear and revs** on it also has the gear in a ring and a row of cells over the speed, both filling from yellow to red
-    with the revs. **Turbo dial** on its card puts another dial in the ring's place, or shows a dial alone; **Dial
-    colours** are beside it. The **Pit stop** has your
+    with the revs, or in the **Dial colours** chosen on its card. The dash is as large as its box allows: drag a corner, or
+    change **Size px**. The **Pit stop** has your
     car large in the middle, a bar for the fuel at its left and for the health at its right, the tires beside its wheels,
     and each value with its seconds left; while your car is repaired, a green line glows across it, as far up as its
     health; the compounds, the one picked framed; a line for the pit lane that fills up as you go (pit entry, in the box,

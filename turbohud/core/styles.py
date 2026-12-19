@@ -62,7 +62,6 @@ from turbohud.core.hud import (
     TURBO_CLOCK,
     TURBO_DASH,
     TURBO_LAPS,
-    TURBO_SPEEDS,
     TURBO_STOP,
     TURBO_TILES,
     Row,
@@ -983,7 +982,7 @@ TURBO_LAID = {
     TURBO_LAPS: _turbo_laps,
     TURBO_CAR: _turbo_car,
     TURBO_BANNER: _turbo_banner,
-    **dict.fromkeys(TURBO_SPEEDS, list),  # rows made ready (turbo_contents)
+    TURBO_DASH: list,  # rows made ready (turbo_contents)
     **dict.fromkeys(PIT_STOPS, list),
     **dict.fromkeys(TURBO_LISTS, _turbo_list),
 }
@@ -1000,7 +999,7 @@ def turbo_contents(contents, name, layout):
         return _turbo_lap_times(contents)
     if not rows:
         return rows
-    if layout in TURBO_SPEEDS:
+    if layout == TURBO_DASH:
         return _turbo_speed(contents)
     if layout in PIT_STOPS:
         return _turbo_stop(contents)
@@ -1436,7 +1435,7 @@ def laid_out(section, layout):
         TURBO_LISTS[0],
         *TURBO_NAMES,
         TURBO_BANNER,
-        *TURBO_SPEEDS,
+        TURBO_DASH,
         *PIT_STOPS,
     ):
         return _turbo_section(section, samples, layout)
@@ -1466,7 +1465,7 @@ def _turbo_section(section, samples, layout):
     if layout in TURBO_CARDS:
         if section.name == 'lap':
             samples = ((*_turbo_tiles([Row('Lap 13/13  -  21:00 left', 'title'), PLACE_SAMPLE]),),)
-        elif layout in TURBO_SPEEDS:
+        elif layout == TURBO_DASH:
             geared = any(row.style == 'big' for row in section.samples[0])
             samples = (TURBO_DASH_SAMPLE if geared else TURBO_DASH_SAMPLE[1:],)
         elif layout in PIT_STOPS:

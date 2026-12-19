@@ -873,22 +873,23 @@ class AnalogueClockSettingTests(unittest.TestCase):
                 path.write_text(json.dumps({'pit_layout': wrong}))
                 self.assertEqual(s.load_settings(path).pit_layout, 'large')
 
-    def test_the_turbo_speedometer_and_its_colours_are_kept(self):
+    def test_the_turbo_dashs_colours_are_kept_and_the_dials_gone(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'settings.json'
             mine = ('#ffffff', '#35b6ff', '#ff1f2d')
-            s.save_settings(
-                path, s.Settings(speedometer='rising', dial_extras=False, rev_palette='own', rev_own=mine)
-            )
+            s.save_settings(path, s.Settings(rev_palette='own', rev_own=mine))
             kept = s.load_settings(path)
-            self.assertEqual((kept.speedometer, kept.rev_palette, kept.rev_own), ('rising', 'own', mine))
-            self.assertFalse(kept.dial_extras)
-            path.write_text(
-                json.dumps({'speedometer': 'segments', 'rev_palette': 3, 'rev_own': ['#ffffff', 'red', 1]})
-            )
+            self.assertEqual((kept.rev_palette, kept.rev_own), ('own', mine))
+            # A file from before 2026-12-19, with a dial of its own: read without it, and saved without it.
+            old = {**json.loads(path.read_text()), 'speedometer': 'needle', 'dial_extras': False}
+            path.write_text(json.dumps(old))
             kept = s.load_settings(path)
-            self.assertEqual((kept.speedometer, kept.rev_palette), ('dash', 'turbo'))
-            self.assertTrue(kept.dial_extras)
+            self.assertEqual((kept.rev_palette, kept.rev_own), ('own', mine))
+            s.save_settings(path, kept)
+            self.assertFalse({'speedometer', 'dial_extras'} & set(json.loads(path.read_text())))
+            path.write_text(json.dumps({'rev_palette': 3, 'rev_own': ['#ffffff', 'red', 1]}))
+            kept = s.load_settings(path)
+            self.assertEqual(kept.rev_palette, 'turbo')
             self.assertEqual(kept.rev_own, ('#ffffff', '#ff7a00', '#ff1f2d'))
 
     def test_off_at_first_and_kept(self):

@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-19: Turbo's Speed and pedals is the dash alone (`feature/turbo-dash-only`, the user: the other dials said the same
+  things twice). The needle, the double ring and the rising bars are gone, in the dash and on their own, and with them the
+  options **Turbo dial** and **Pedals and fuel** (`feature/turbo-speedometers`, `feature/turbo-dials-pedals`, the dials of
+  `feature/turbo-dash-dials`). The dash with its gear ring and **Dial colours** stay as they were; settings with another
+  dial open with the dash, its box fitted. Checked: tests; the dash drawn as before, pixel for pixel. Not yet: in TSU.
 - 2026-12-19: My laps' box without its sector bars (`feature/my-laps-box-without-bars`, asked for by the user): with
   **Sector bars in My laps** off, the box is shorter by the room they took, in every HUD style, the text as large as
   before; until now that room stayed empty (`hud.without_sectors`, `SectionWindow.laid`). A height set by hand is kept as
