@@ -498,6 +498,43 @@ class CachedReader:
                 self._game_reads() - calls if self._game_reads else None,
             )
 
+    def want_names(self, wanted):
+        """Whether the race reads also look up where the names above the cars are read (LapReader.car_names)."""
+        self.reader.wants_names = wanted
+
+    def car_names(self):
+        """LapReader.car_names() between two race reads, with the cars and the camera of one frame of the game's
+        (carnames.FRAME_WAIT): read just after the view has changed or, with a still camera, once the cars stay put."""
+        from turbohud.core import carnames  # not at the top: bottle_reader.py has this module alone
+
+        if self._new_frame(carnames.FRAME_WAIT, carnames.FRAME_POLL):
+            return self._names_now()
+        found = self._names_now()
+        for _try in range(carnames.SETTLED_TRIES):
+            time.sleep(carnames.SETTLED)
+            before, found = found, self._names_now()
+            if before is None or found is None or before.cars == found.cars:
+                break
+        return found
+
+    def _names_now(self):
+        self.cache.clear('names')
+        self.cache.prefetch()
+        return self.reader.car_names()
+
+    def _new_frame(self, wait, poll):
+        """Wait up to `wait` seconds for the camera's view to change, looking every `poll`; False where it does not."""
+        until, before = time.perf_counter() + wait, None
+        while True:
+            self.cache.clear('view')
+            view = self.reader.names_view()
+            if view is not None and before is not None and view != before:
+                return True
+            before = view or before
+            if time.perf_counter() >= until:
+                return False
+            time.sleep(poll)
+
     def own_wheels(self, fresh=True):
         """LapReader.own_wheels() between two race reads: a trip or two to the game. Not `fresh`: from the
         pages of the race read just made."""

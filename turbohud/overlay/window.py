@@ -75,6 +75,7 @@ from PySide6.QtWidgets import (
 )
 
 from turbohud.core.arrows import ARROW_SECONDS, POINTS_SECONDS, turning
+from turbohud.core.carnames import STILL, Chooser
 from turbohud.core.hud import (
     ANALOGUE_CLOCK,
     BANNER_SHADE,
@@ -309,6 +310,7 @@ from turbohud.hud.painter import (
     slanted_path,
     styled,
     text_advance,
+    text_image,
     text_ink,
     text_width,
     using,
@@ -4316,6 +4318,89 @@ class HintWindow(QWidget):
         painter.end()
 
 
+class NameWindow(QWidget):
+    """One driver's name above their car: the letters with a thin outline and nothing behind them."""
+
+    def __init__(self, native):
+        super().__init__(None, window_flags())
+        self.native = native
+        self.image = None
+        self.setWindowTitle('TurboHUD - Car Name')
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.setAttribute(Qt.WA_ShowWithoutActivating)
+        self.setWindowFlag(Qt.WindowTransparentForInput, True)
+        self.setWindowFlag(Qt.WindowDoesNotAcceptFocus, True)
+
+    def show_image(self, image, size):
+        if image is not self.image:
+            self.image = image
+            self.resize(*size)
+            self.update()
+
+    def paintEvent(self, _event):
+        if self.image is not None:
+            painter = QPainter(self)
+            painter.setCompositionMode(QPainter.CompositionMode_Source)
+            painter.drawImage(0, 0, self.image)
+            painter.end()
+
+
+class CarNames:
+    """The names above the cars (core.carnames): a small window for each name shown. Measured on the user's PC on
+    2026-12-20 with 20 names moving 60 times a second: 3.2 % of the GPU for a window each and 8.4 % for one window over
+    the screen, and fewer names cost less."""
+
+    def __init__(self, native):
+        self.native = native
+        self.chooser = Chooser()
+        self.windows = {}  # name -> its NameWindow on the screen
+        self.spare = []  # NameWindows no name has now
+
+    def _image(self, name, height, ratio):
+        size = max(round(height * NAME_TEXT_SHARE), NAME_TEXT_LEAST)
+        return text_image(name, size, NAME_COLOUR, NAME_OUTLINE, ratio)[0]
+
+    def show(self, read, area, cockpit, ratio):
+        """The names of `read` (carnames.NamesRead) over `area`, TSU's picture in Qt's pixels; None for either: none."""
+        if read is None or area is None:
+            self.hide()
+            return
+        left, top, width, height = area
+
+        def measure(name):
+            image = self._image(name, height, ratio)
+            return math.ceil(image.width() / ratio), math.ceil(image.height() / ratio)
+
+        names = self.chooser.choose(read, (width, height), cockpit, measure)
+        wanted = {name for name, _x, _y in names}
+        for name in [name for name in self.windows if name not in wanted]:
+            window = self.windows.pop(name)
+            window.hide()
+            self.spare.append(window)
+        for name, x, y in names:
+            window = self.windows.get(name)
+            if window is None:
+                window = self.windows[name] = self.spare.pop() if self.spare else NameWindow(self.native)
+            window.show_image(self._image(name, height, ratio), measure(name))
+            x, y = left + x, top + y
+            if not window.isVisible() or max(abs(x - window.x()), abs(y - window.y())) > STILL:
+                window.move(round(x), round(y))
+            if not window.isVisible():
+                window.show()
+                self.native.raise_window(window)
+
+    def hide(self):
+        for window in self.windows.values():
+            window.hide()
+            self.spare.append(window)
+        self.windows = {}
+        self.chooser.shown = frozenset()
+
+
+NAME_TEXT_SHARE = 1 / 75  # a name's text, as a share of the picture's height
+NAME_TEXT_LEAST = 12  # pixels
+NAME_COLOUR = QColor('white').rgba()
+NAME_OUTLINE = QColor(0, 0, 0, 220).rgba()
 MOVE_BADGE = 'MOVE MODE'
 DESIGN_LABEL_PX = 18  # the design frame's label
 DESIGN_LABEL_ROOM = DESIGN_LABEL_PX + 12  # the strip above or below the frame the label takes

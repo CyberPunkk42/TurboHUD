@@ -34,6 +34,7 @@ import typing
 import zlib
 from dataclasses import dataclass
 
+from turbohud.core import carnames
 from turbohud.core.battle import GROUP, class_title
 from turbohud.core.class_registry import CATEGORIES, CLASS_TAGS, class_colors, class_tag, paler, shown_code
 from turbohud.core.fastest import TITLE as FASTEST_TITLE
@@ -917,6 +918,15 @@ class LapReader:
         self._sun = None  # the track's sunDirection (_read_sun), read with its name
         self._hotlapping_for, self._hotlapping = None, False  # see _hotlapping_event
         self._camera_logged = 'unread'  # the camera view last logged (cockpit_camera)
+        self.wants_names = False  # the names above the cars are on (car_names)
+        self._name_spots = (
+            None  # (the native camera, [(name, own, the car's native transform, m_statsNewPosition)])
+        )
+        self._names_logged = 'unread'  # how the names' read went, last logged
+        self._names_kept, self._names_missed = (
+            None,
+            0,
+        )  # the last good read, and the reads without a camera since
         self._controls_logged = (
             'unread'  # TSU's replay controls shown or hidden, last logged (replay_controls)
         )
@@ -1636,6 +1646,10 @@ class LapReader:
         self._full = True if self._planned is None else self._planned  # unplanned: a full read
         self._planned = None
         state = self._read_race()
+        if not self.wants_names:
+            self._name_spots = None
+        elif self._full or self._name_spots is None:
+            self._find_names()
         if self._replay is None:
             return state
         # The driver the replay camera follows (the local player), for the auto director as while spectating.
@@ -1954,6 +1968,112 @@ class LapReader:
             self._native_logged = shown
             log.info("TSU's own HUD: %s", {True: 'shown', False: 'hidden'}.get(shown, 'not read'))
         return shown
+
+    def _native(self, role, obj):
+        """Unity's own object behind one of its script objects (UnityEngine.Object.m_CachedPtr)."""
+        return self._ref(role, obj, 'm_CachedPtr')
+
+    def _find_names(self):
+        """Where car_names reads: the race camera's Unity camera (TS.RaceCamera.m_camera, of the camera cockpit_camera
+        reads) and each car's transform (TS.VehicleState.transform), with the drivers' names. Looked up with the
+        full reads, about once a second; cars out of the race are left out."""
+        il, memory = self.il, self.il.memory
+        self._name_spots = None
+        try:
+            audio = self._ref('event controller', self._listener, 'm_audio')
+            cameras = self._ref('audio', audio, 'm_raceCameras')
+            race_camera = next(c for c in il.list_items(self._ref('race cameras', cameras, 'm_cameras')) if c)
+            camera = self._native('unity camera', self._ref('race camera', race_camera, 'm_camera'))
+            players = il.list_items(self._ref('state', self._state, 'players'))
+        except (NotFound, OSError, StopIteration) as error:
+            self._say_names(f'no camera ({error or type(error).__name__})')
+            return
+        spots = []
+        for player in players:
+            if not player:
+                continue
+            try:
+                profile = il.ref(self._ref('player', player, 'm_playerInfo'), 'm_profile')
+                name = self._string(memory.u64(profile + self._offset('profile', profile, 'm_name')))
+                vehicle = self._ref('player', player, 'm_vehicle')
+                state = self._ref('vehicle', vehicle, 'm_state')
+                if memory.u8(state + self._offset('vstate', state, 'disabled')):
+                    continue
+                transform = self._native('unity transform', self._ref('vstate', state, 'transform'))
+                stats = vehicle + self._offset('vehicle', vehicle, 'm_statsNewPosition')
+            except (NotFound, OSError):
+                continue
+            spots.append((name, player == self._player, transform, stats))
+        self._name_spots = camera, spots
+
+    def names_view(self):
+        """The camera's view now, to tell a new frame by (CachedReader.car_names); None where there is none to read, and
+        for the moment it is bare (carnames.blank)."""
+        if self._name_spots is None:
+            return None
+        view = self.il.memory.read(self._name_spots[0] + carnames.CAMERA_MATRICES, carnames.VIEW_SIZE)
+        return None if carnames.blank(struct.unpack('<16f', view)) else view
+
+    def car_names(self):
+        """The camera and every car's place as the game draws them now (carnames.NamesRead), for the names above the
+        cars; None where they cannot be read. Read many times a second, so from the places _find_names found."""
+        if self._name_spots is None:
+            return None
+        camera, spots = self._name_spots
+        read = self.il.memory.read
+        try:
+            matrices = carnames.read_camera(read, camera)
+        except OSError:
+            matrices = None
+        if matrices is None and self._names_kept is not None and self._names_missed < carnames.HELD_MOST:
+            self._names_missed += 1
+            return (
+                self._names_kept
+            )  # Unity is drawing with the camera (carnames.blank): the next read has it again
+        if matrices is None:
+            self._names_kept = None
+            self._say_names("the camera's matrices are not where they were in TSU's Unity 2021.3.27")
+            return None
+        cars, own_stats = [], None
+        for name, own, transform, stats in spots:
+            try:
+                place = carnames.read_place(read, transform)
+            except OSError:
+                continue
+            if place is not None:
+                cars.append(carnames.NamedCar(name, own, place))
+                own_stats = stats if own else own_stats
+        found = carnames.NamesRead(*matrices, tuple(cars))
+        self._names_kept, self._names_missed = found, 0
+        if cars and self._names_logged != 'read':
+            self._say_names('read', self._names_facts(found, own_stats))
+        return found
+
+    def _names_facts(self, found, stats):
+        """For the log, to tell from a race whether the places are right: where one's own car is in the picture (near the
+        middle in most cameras) and how far that is from where the race itself has the car (next to nothing)."""
+        own = next((car.place for car in found.cars if car.own), None)
+        if own is None:
+            return f'{len(found.cars)} cars, none your own'
+        at = carnames.on_screen(own, found.view, found.projection, (100, 100))
+        where = (
+            'behind the camera' if at is None else f'{at[0]:.0f}% across and {at[1]:.0f}% down the picture'
+        )
+        try:
+            place = struct.unpack('<3f', self.il.memory.read(stats, 12))
+        except OSError:
+            place = (0.0, 0.0, 0.0)
+        apart = (
+            f'{math.dist(place, own):.1f} from its race position'
+            if any(place)
+            else 'no race position to compare'
+        )
+        return f'{len(found.cars)} cars; your own {where}, {apart}'
+
+    def _say_names(self, how, facts=''):
+        if how != self._names_logged:
+            self._names_logged = how
+            log.info('names above the cars: %s%s', how, f' ({facts})' if facts else '')
 
     def _items(self, items):
         """The references in a List<T> or a T[] (an array: its length at ARRAY_LENGTH)."""

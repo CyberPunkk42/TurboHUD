@@ -181,6 +181,10 @@ user32.SendInput.restype = wintypes.UINT
 
 user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
 user32.GetWindowRect.restype = wintypes.BOOL
+user32.GetClientRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+user32.GetClientRect.restype = wintypes.BOOL
+user32.ClientToScreen.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.POINT)]
+user32.ClientToScreen.restype = wintypes.BOOL
 user32.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
 user32.GetCursorPos.restype = wintypes.BOOL
 user32.SetCursorPos.argtypes = [ctypes.c_int, ctypes.c_int]
@@ -338,6 +342,19 @@ class Native:
                 self.programs.clear()
             self.programs[key] = program_of(pid.value)
         return front_answer(pid.value, os.getpid(), self.programs.get(key))
+
+    def game_area(self):
+        """Where TSU's picture is on the desktop, (x, y, width, height) in pixels, for the names above the cars
+        (core.carnames); None while TSU is not the program in front."""
+        if self.tsu_in_front() is not True:
+            return None
+        hwnd = user32.GetForegroundWindow()
+        rect, corner = wintypes.RECT(), wintypes.POINT(0, 0)
+        if not user32.GetClientRect(hwnd, ctypes.byref(rect)) or not user32.ClientToScreen(
+            hwnd, ctypes.byref(corner)
+        ):
+            return None
+        return (corner.x, corner.y, rect.right, rect.bottom) if rect.right > 0 and rect.bottom > 0 else None
 
     def tsu_in_front(self):
         """Whether TSU itself is the program in front (not TurboHUD's own windows): where a key press

@@ -6,6 +6,29 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-20: The names above the cars no longer jump while driving (`feature/car-names`, reported by the user). In each frame
+  TSU puts the cars at a raw physics place, then at the smooth one it draws, and the camera follows about 1.3 ms later; read in
+  between, a name was off. They are now read in step with TSU's frames, just after the camera's view has changed
+  (`CachedReader.car_names`), or with a still camera once the cars stay put. Measured while the user drove, outside cameras,
+  5120x1440, any moment against in step: shake of one's own name over 3 pixels in 7.5% of the updates against none (the
+  worst 1%: 12.7 against 0.04 pixels), of the others 14.7% against 3.4%; about 60 updates a second in both. Not yet: the
+  cockpit view, a replay, online.
+- 2026-12-20: The names above the cars no longer shake while the car stands still (`feature/car-names`, reported by the user
+  from the first try in TSU; height, size and TSU's smoothness were right). Two causes in a recording of 1825 reads: TSU shifts
+  its projection by up to 0.06 pixels each frame for its anti-aliasing, which moved a name between two pixels, and for a
+  moment Unity's camera holds a bare view (2 reads), which threw names about 350 pixels off. The shift is left out, the names stay put
+  through such a moment, and a window moves only for more than rounding. Checked: tests, and the recording played through
+  the new code: no move; the user: calm.
+- 2026-12-20: **Names above the cars**, an option on the Race page, off by default, Windows only (`feature/car-names`, asked
+  for by the user: TSU's own come only with its whole HUD, unreadable under TurboHUD's). White letters with a thin outline
+  and nothing behind them (the user: they must not block the view with 19 cars ahead): the nearest 3 cars in view from the
+  driver's seat, the nearest 10 in the other cameras, none over a nearer car's name. Placed from Unity's own camera and the
+  cars' transforms, read about 60 times a second (`core/carnames.py`; how in `docs/HOW_IT_WORKS.md`, how found in
+  `experiments/README.md`, with `experiments/tsu_camera_probe.py`). Off, nothing more is read and no window is made. Checked:
+  tests (the projection, Unity's memory laid out as in its DLL, the choice, the reads between race reads, the windows);
+  measured with 20 made-up cars moving on the user's PC: 5% of a core for TurboHUD from the driver's seat, 10% outside; the app
+  run with made-up cars (59 updates a second, none left on the screen after). In TSU the probe reads the camera and all
+  20 cars right. Not yet: the names over TSU, whether they keep steady on the cars, and what it costs the game.
 - 2026-12-20: The documents brought up to date for v2026.12.20 (`docs/release-2026-12-20`, asked for by the user): the README
   names the rumble; the README and both guides say that the key that hides TSU's HUD can be the player's own; `RESUME.md` has the
   last release and the controllers; the backlog's CrossOver trial no longer counts smooth pedals as a gain, as the Mac has them.
