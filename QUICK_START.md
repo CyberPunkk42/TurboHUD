@@ -54,7 +54,8 @@ running TurboHUD: **Quit it and update**). Later, the icon's menu has
 
 1. Press **Ctrl+Shift+L** (or **Move mode** in the icon's menu). A grid helps line things up,
    and outside a race every section shows a made-up race at Laguna Seca, so you see it filled.
-2. Drag a section (it stays wholly on its screen), or click it and nudge it with the arrow keys (Shift: 10 px). A corner sizes
+2. HUD on the wrong monitor? On the **Layouts** page, **Show the HUD on:** moves it and all presets to another.
+   Drag a section (it stays wholly on its screen), or click it and nudge it with the arrow keys (Shift: 10 px). A corner sizes
    its text, an edge sets the box's height or width, kept as set, the content in the middle.
    While it moves, a label shows its X and Y on its screen and its size; its card's **X**, **Y**, **W** and **H** boxes
    show them too, and you can type them.

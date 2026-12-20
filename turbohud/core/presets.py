@@ -23,7 +23,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import NamedTuple
 
-from turbohud.core.hud import FONT_SIZES, is_text_section, text_box
+from turbohud.core.hud import FONT_SIZES, is_text_section, screen_of, text_box
 from turbohud.core.settings import SectionPlace, _font, _sections, _spacing, font_family_value
 from turbohud.core.styles import CLASSIC, style_colours_data, style_colours_value
 
@@ -521,6 +521,36 @@ def fitted_to(places, from_size, size, sections, measure, ink):
     return on_screen(places, size)
 
 
+def on_monitor(places, screens, target, sections, measure, ink, font_size):
+    """`places` {name: SectionPlace} on the desktop's `screens` all put on the screen `target` (x, y, width, height):
+    those on each other screen keep their spots on it, fitted to the target's size (fit_layout, spread_out) where it
+    differs; those already there stay as they are. Fitted, a text section in the global `font_size` gets a text size
+    of its own."""
+    target = tuple(target)
+    by_screen = {}
+    for name, place in places.items():
+        source = tuple(screen_of((place.x, place.y, place.width, place.height), screens) or target)
+        by_screen.setdefault(source, {})[name] = place
+    moved = {}
+    for source, found in by_screen.items():
+        if source == target:
+            moved.update(found)
+            continue
+        made = relative(found, source)
+        laid = made
+        if source[2:] != target[2:]:
+            made = {
+                name: replace(place, font=font_size)
+                if place.font is None and name in sections and is_text_section(sections[name])
+                else place
+                for name, place in made.items()
+            }
+            laid = on_screen(fit_layout(made, source[2:], target[2:], sections, measure, ink), target[2:])
+            laid = spread_out(laid, made, target[2:])
+        moved.update(absolute(on_screen(laid, target[2:]), target))
+    return {name: moved[name] for name in places}
+
+
 def into_frame(places, frame, scale):
     """`places` (from the designed screen's top left) shown in `frame` at `scale`: positions,
     sizes and text sizes scaled (text at least the smallest size)."""
@@ -762,6 +792,7 @@ __all__ = [
     'load_file',
     'move_old_customization',
     'nearest',
+    'on_monitor',
     'on_screen',
     'out_of_frame',
     'preset_data',

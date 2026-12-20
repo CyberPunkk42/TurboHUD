@@ -1437,7 +1437,9 @@ def run(args, folder):
     if canvas is None and getattr(native, 'group_tint_windows', False):
         group_tints = GroupTints(native, list(windows.values()))
     first = {name: window.base for name, window in windows.items()}
-    screen = main_screen(screens)
+    # The screen the HUD was left on, so what is placed at a start goes there too; on a first start the largest.
+    placed = [(p.x, p.y, p.width, p.height) for p in settings.sections.values() if p.visible]
+    screen = grid_screen(screens, placed, main_screen(screens))
     own_folder = layout_presets.custom_folder(settings_dir())
     # TurboHUD's own layouts beside the player's, to see and start from (asked for by the user on
     # 2026-11-15); they never replace a placed layout (start_layout).
@@ -1730,7 +1732,7 @@ def run(args, folder):
             history.resume(layout_state())
             show_history(history.current)
             relearn_available()
-            panel.set_own_screen(busiest_screen()[2:])  # Design for: this screen's size first
+            show_hud_screen()  # Design for: this screen's size first
             panel.show_at(*panel_spot())
             log.info('move mode: panel %s', native.activate(panel))
 
@@ -3062,7 +3064,11 @@ def run(args, folder):
             return
         places = {name: tuple(place) for name, place in placements().items() if windows[name].wanted}
         settled = {name: place for name, place in places.items() if still.get(name) == place}
-        still = places
+        still = {**places, **pull_onto_screens(places, settled, screens)}
+
+    def pull_onto_screens(places, settled, onto):
+        """The sections of `places` {name: box} that stick out of the screens `onto` moved wholly onto them, a group
+        as one; only those whose boxes are all in `settled`. The boxes moved to, {name: box}."""
         units = {}  # a group's sections together, every other section on its own
         for name in places:
             units.setdefault(windows[name].group or f' {name}', []).append(name)
@@ -3074,16 +3080,16 @@ def run(args, folder):
             top = min(settled[name][1] for name in names)
             right = max(settled[name][0] + settled[name][2] for name in names)
             bottom = max(settled[name][1] + settled[name][3] for name in names)
-            x, y, _w, _h = kept_on_screen((left, top, right - left, bottom - top), screens)
+            x, y, _w, _h = kept_on_screen((left, top, right - left, bottom - top), onto)
             if (x, y) != (left, top):
                 for name in names:
                     bx, by, bw, bh = settled[name]
                     boxes[name] = (bx + x - left, by + y - top, bw, bh)
         if boxes:
             resize_sections(boxes)
-            still = {**still, **boxes}
             for name, box in boxes.items():
                 log.info('section %s: moved back onto its screen, to %s', name, box)
+        return boxes
 
     def follow_groups(now):
         """Move mode: move the rest of a group along with the section being dragged; once
@@ -3973,6 +3979,56 @@ def run(args, folder):
         write_settings()
         log.info('layout: %s', what)
 
+    # The monitors as the Layouts page numbers them: from left to right, then from the top.
+    monitors = sorted(
+        {s.geometry().getRect(): s.model() or s.name() for s in QGuiApplication.screens()}.items()
+    )
+    hud_screen = None  # the screen the Layouts page shows the HUD on
+
+    def show_hud_screen(found=None):
+        """The monitor the HUD is on (`found`, else busiest_screen) on the Layouts page."""
+        nonlocal hud_screen
+        hud_screen = found or busiest_screen()
+        panel.set_own_screen(hud_screen[2:])
+        panel.set_current_screen([place for place, _name in monitors].index(hud_screen))
+
+    def follow_hud_screen():
+        """Move mode: the HUD on another monitor than before (moved there, dragged, Undo): the page and the grid
+        with it, once no mouse button is held."""
+        if QGuiApplication.mouseButtons() == Qt.NoButton and busiest_screen() != hud_screen:
+            show_hud_screen()
+            show_grid(True)
+
+    @undoable
+    def move_to_monitor(index):
+        """The whole HUD and every preset on the monitor chosen on the Layouts page (a player's HUD came up on the
+        wrong one, 2026-12-20). The presets too: they keep places on the desktop, so loading one, also by itself as a
+        race begins, would take the HUD back."""
+        nonlocal settings
+        if design is not None:
+            return
+        target, _name = monitors[index]
+        known = {section.name: section for section in layout}
+
+        def moved(places):
+            return layout_presets.on_monitor(
+                places, screens, target, known, text_width, text_ink, settings.font_size
+            )
+
+        places = moved(layout_state()[0])
+        kept = {number: moved(preset) for number, preset in settings.presets.items()}
+        # The panel's own place forgotten: it opens beside the sections the next time.
+        settings = replace(settings, presets=kept, panel_place=None)
+        apply_places(places)
+        settings = replace(settings, sections={**settings.sections, **places})
+        # A box its content needs larger than the fit made it: onto the screen now, in the same step for Undo.
+        boxes = {name: mover.known[name] for name in places if windows[name].wanted}
+        pull_onto_screens(boxes, boxes, [target])
+        write_settings()
+        show_hud_screen(target)  # at once: an Undo before the next look is then seen as a move back
+        show_grid(True)
+        log.info('the HUD and %d presets moved to the monitor at %s', len(kept), target)
+
     def screen_default():
         """The shipped layout for the screen the sections are on."""
         target = busiest_screen()
@@ -4543,6 +4599,8 @@ def run(args, folder):
     panel.undo_requested.connect(undo)
     panel.redo_requested.connect(redo)
     panel.screen_default_requested.connect(screen_default)
+    panel.set_screens(monitors)
+    panel.screen_chosen.connect(move_to_monitor)
     panel.export_requested.connect(export_layout)
     panel.import_requested.connect(import_layout)
     panel.design_requested.connect(design_start)
@@ -4821,6 +4879,7 @@ def run(args, folder):
                 keep_in_frame()
             else:
                 keep_on_screens()
+                follow_hud_screen()
             state = layout_state()
             show_moved_places(state[0])
             if panel is not None:  # each card's X, Y, W and H follow the sections

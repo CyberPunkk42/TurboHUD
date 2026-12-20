@@ -645,7 +645,8 @@ A name too long for its room ends in "…": in **Nearby cars** a car's pit times
 from its name while they show, and no name ever runs into the next column.
 
 **On the screen**
-- **Drag** a section to move it anywhere, also to another screen.
+- **Drag** a section to move it anywhere, also to another screen (the whole HUD at once:
+  **Show the HUD on:** on the **Layouts** page, section 4).
   A section left partly past a screen's edge goes back wholly onto that screen once you let go (a
   group as one, keeping its shape).
 - **Click** a section to select it (a frame in the highlight colour), then **nudge** it with
@@ -900,7 +901,12 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
 
   The **Race** preset is also the default layout: TurboHUD starts in it, whatever layout it had
   when it was last quit. With Race on **Off** (or its preset empty), it starts as it was left.
-- **Files and screens**: **Load screen default** is TurboHUD's layout for this screen's size
+- **Files and screens**: **Show the HUD on:** (only with more than one monitor) has a button for each monitor,
+  numbered from left to right; the lit one is where the HUD is. Click the one you play on: every section and all
+  five presets move there, fitted to its size where it differs; one step for **Undo**. If you dragged the
+  sections there yourself, click the lit one once, so the presets follow. A monitor connected while
+  TurboHUD runs is listed after a restart.
+  **Load screen default** is TurboHUD's layout for this screen's size
   (your own for that size first, see section 5). **Export…** saves the layout to a file, to
   share or keep. **Import…** loads one, fitted to this screen if it was made for another.
 - **Design**: **Design for:** picks a screen size, this screen's first, marked "(this

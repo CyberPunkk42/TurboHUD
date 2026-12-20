@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-20: A choice of monitor (`feature/choose-monitor`, reported by a player: the HUD came up on the wrong monitor, with no
+  option to change it). A first start takes the largest monitor, and presets keep places on the desktop, so also after
+  dragging every section across, loading one took the HUD back. Now **Show the HUD on:** on the Layouts page, with more than
+  one monitor, moves every section and all presets to the one clicked, fitted where its size differs
+  (`presets.on_monitor`); one step for Undo. At later starts, new sections and a layout file of the player's own go to the monitor
+  the HUD is on, not the largest. Checked: tests; the app itself on two off-screen monitors, of the same and of different sizes
+  (the move, Undo, Redo, loading presets, a restart). Not yet: real monitors, TSU, Linux, the Mac.
 - 2026-12-20: The controller rumbles on curbs and terrain (`feature/controller-rumble`, asked for by the user): finely on
   curbs, strongly on terrain, more with speed and with more wheels on it. Off by default: **Rumble on curbs and
   terrain** on the Race page, with a strength and **Try it**. TSU has no rumble of its own. Xbox-style, PlayStation, Switch

@@ -229,6 +229,27 @@ class LayoutsWindowTests(unittest.TestCase):
         self.assertEqual(got, [('spectating', 3)])
         self.assertTrue(window.auto_buttons['recording'][1].isChecked())  # the replay's stays
 
+    def test_a_button_for_each_monitor_where_there_is_more_than_one(self):
+        window = self.window()
+        got = []
+        window.screen_chosen.connect(got.append)
+        window.set_screens([((0, 0, 2560, 1440), 'A')])
+        self.assertTrue(window.screen_row.isHidden())
+        window.set_screens([((-1920, 0, 1920, 1080), 'B'), ((0, 0, 2560, 1440), 'A')])
+        self.assertFalse(window.screen_row.isHidden())
+        self.assertEqual([b.text() for b in window.screen_buttons], ['1: 1920x1080', '2: 2560x1440'])
+        self.assertIn('(B)', window.screen_buttons[0].toolTip())
+        window.set_current_screen(1)
+        self.assertTrue(window.screen_buttons[1].isChecked())
+        self.assertEqual(got, [])
+        window.screen_buttons[0].click()
+        window.screen_buttons[0].click()  # the one it is on: brings what is elsewhere, presets too
+        self.assertEqual(got, [0, 0])
+        window.set_designing(True)
+        self.assertFalse(window.screen_buttons[1].isEnabled())
+        window.set_designing(False)
+        self.assertTrue(window.screen_buttons[1].isEnabled())
+
     def test_every_word_button_is_wide_enough_for_its_word(self):
         # As in the panel (reported by the user on 2026-11-11: macOS cut "Delete" short).
         from PySide6.QtWidgets import QPushButton

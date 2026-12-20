@@ -4946,6 +4946,7 @@ class MovePanel(QWidget):
     undo_requested = Signal()
     redo_requested = Signal()  # forward again after Undo (asked for by the user on 2026-11-13)
     screen_default_requested = Signal()  # the shipped layout for this screen
+    screen_chosen = Signal(int)  # the monitor to move the HUD to (LayoutsWindow.set_screens)
     export_requested = Signal()  # the layout to a file, to share
     import_requested = Signal()  # a layout from a file, fitted to this screen
     design_requested = Signal(int, int)  # the design screen for this size (width, height)
@@ -5116,6 +5117,7 @@ class MovePanel(QWidget):
             'preset_renamed',
             'auto_preset_changed',
             'screen_default_requested',
+            'screen_chosen',
             'export_requested',
             'import_requested',
             'design_requested',
@@ -6477,6 +6479,12 @@ class MovePanel(QWidget):
 
     def set_own_screen(self, size):
         self.layouts.set_own_screen(size)
+
+    def set_screens(self, screens):
+        self.layouts.set_screens(screens)
+
+    def set_current_screen(self, index):
+        self.layouts.set_current_screen(index)
 
     def set_relearn_available(self, available):
         """Relearn map works only while a track is known (in a race)."""

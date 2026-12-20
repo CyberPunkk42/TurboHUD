@@ -48,6 +48,8 @@ MODE_TIPS = {
 
 
 DESIGN_LOAD = 'Load design…'
+SCREEN_LABEL = 'Show the HUD on:'
+SCREENS_A_LINE = 3  # monitor buttons side by side, so the page grows no wider
 
 
 class LayoutsWindow(QWidget):
@@ -61,6 +63,7 @@ class LayoutsWindow(QWidget):
     preset_renamed = Signal(int, str)  # the preset's number, its name ('' for none)
     auto_preset_changed = Signal(str, int)  # an event mode (EVENT_MODES), the preset (OFF: none)
     screen_default_requested = Signal()
+    screen_chosen = Signal(int)  # a monitor to move the HUD to: its place in set_screens' list
     export_requested = Signal()
     import_requested = Signal()
     design_requested = Signal(int, int)  # width, height
@@ -164,6 +167,20 @@ class LayoutsWindow(QWidget):
         outer.addLayout(modes)
 
         outer.addWidget(self._heading('Files and screens'))
+        # Which monitor the HUD is on (a player's HUD came up on the one they do not play on, 2026-12-20): a button
+        # for each, only where there is more than one (set_screens).
+        self.screen_row = QWidget()
+        self.screen_grid = QGridLayout(self.screen_row)
+        self.screen_grid.setContentsMargins(0, 0, 0, 0)
+        self.screen_grid.setHorizontalSpacing(4)
+        self.screen_grid.setVerticalSpacing(3)
+        self.screen_grid.addWidget(QLabel(SCREEN_LABEL), 0, 0)
+        self.screen_grid.setColumnStretch(SCREENS_A_LINE + 1, 1)
+        self.screen_group = QButtonGroup(self)
+        self.screen_group.idClicked.connect(self.screen_chosen)
+        self.screen_buttons = []
+        self.screen_row.hide()
+        outer.addWidget(self.screen_row)
         files = QHBoxLayout()
         self.layout_buttons = {}
         for text, tip, signal in (
@@ -322,6 +339,31 @@ class LayoutsWindow(QWidget):
         self.design_cancel.setEnabled(designing)
         for text in ('Load screen default', 'Import…'):
             self.layout_buttons[text].setEnabled(not designing)
+        self.screen_row.setEnabled(not designing)
+
+    def set_screens(self, screens):
+        """A button for each of the desktop's `screens` ((x, y, width, height), name), in their order; none shown
+        where there is only one."""
+        for button in self.screen_buttons:
+            self.screen_group.removeButton(button)
+            button.deleteLater()
+        self.screen_buttons = []
+        for index, ((_x, _y, width, height), name) in enumerate(screens):
+            button = QPushButton(f'{index + 1}: {width}x{height}')
+            button.setCheckable(True)
+            button.setStyleSheet(READS_BUTTON)
+            button.setToolTip(
+                f'Move the whole HUD and all presets to this monitor ({name}), fitted to its size; one step for Undo.'
+                ' The monitors are numbered from left to right'
+            )
+            self.screen_group.addButton(button, index)
+            self.screen_grid.addWidget(button, index // SCREENS_A_LINE, 1 + index % SCREENS_A_LINE)
+            self.screen_buttons.append(button)
+        self.screen_row.setVisible(len(self.screen_buttons) > 1)
+
+    def set_current_screen(self, index):
+        """Show which monitor the HUD is on, saying nothing back."""
+        self.screen_buttons[index].setChecked(True)  # a button group: the others go off
 
     def set_own_screen(self, size):
         """The Design for list with this screen's `size` (width, height) chosen, so Design shows
