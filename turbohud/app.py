@@ -3,6 +3,7 @@
 import argparse
 import functools
 import logging
+import math
 import os
 import shutil
 import signal
@@ -1143,9 +1144,14 @@ def run(args, folder):
     # The names above the cars (core.carnames), where the system can say where TSU's picture is (Windows).
     car_names = None
     if live is not None and hasattr(native, 'game_area'):
-        from turbohud.overlay.name_windows import CarNames
+        if sys.platform == 'win32':
+            from turbohud.overlay.name_windows import CarNames
 
-        car_names = CarNames(lambda: names_shown())
+            car_names = CarNames(lambda: names_shown())
+        else:  # the Mac
+            from turbohud.overlay.name_canvas import CarNames
+
+            car_names = CarNames(lambda: names_shown(), native)
     standings_room = StandingsRoom()  # what the Standings' optional columns need to know of the drivers
     if live is not None:
         from turbohud.core.arrows import PointsChanges, PositionArrows
@@ -2403,9 +2409,13 @@ def run(args, folder):
         save()
 
     @functools.lru_cache(maxsize=NAME_TAGS_KEPT)
-    def drawn_tag(place, color, name, size, family):
-        image = name_tag(place, color, name, size, family)
-        return Tag(image.width(), image.height(), bytes(image.constBits()))
+    def drawn_tag(place, color, name, size, family, ratio):
+        """A tag for Windows' name windows: its pixels; for the Mac's: the image, sharp at the screen's `ratio`."""
+        image = name_tag(place, color, name, round(size * ratio), family)
+        if sys.platform == 'win32':
+            return Tag(image.width(), image.height(), bytes(image.constBits()))
+        image.setDevicePixelRatio(ratio)
+        return Tag(math.ceil(image.width() / ratio), math.ceil(image.height() / ratio), b'', image)
 
     names_area = (None, None)  # the last read of the names and where TSU's picture was then
 
@@ -2432,7 +2442,7 @@ def run(args, folder):
         )
         family = global_family()
         tags = {
-            name: drawn_tag(place, color, short_name(name), size, family)
+            name: drawn_tag(place, color, short_name(name), size, family, getattr(car_names, 'ratio', 1.0))
             for name, (place, color) in labels.items()
         }
         car_names.set_tags(tags)

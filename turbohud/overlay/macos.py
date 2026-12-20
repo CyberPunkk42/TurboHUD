@@ -25,6 +25,7 @@ from turbohud.overlay import (
 )
 
 WINDOW_LEVEL = 1000  # NSScreenSaverWindowLevel
+GAME_AREA_EVERY = 0.5  # seconds TSU's picture's place is kept (game_area)
 NS_WINDOW_BELOW = -1  # NSWindowOrderingMode: with no window to go by, the back of the level
 NS_ACTIVATION_POLICY_ACCESSORY = 1
 NS_APPLICATION_ACTIVATE_IGNORING_OTHER_APPS = 1 << 1
@@ -326,6 +327,7 @@ class Native:
         self.handler = None
         self.hotkeys = []
         self.games = {}  # process -> whether it runs TSU (game_in_front): ps asked once for each
+        self.area = None  # (TSU's process, when, its picture) as game_area last found it
 
     def game_in_front(self):
         """Whether TSU or TurboHUD is the app in front (core.front): the frontmost app's process, TSU's
@@ -337,6 +339,24 @@ class Native:
         if pid == os.getpid():
             return True
         return self._runs_game(pid)
+
+    def game_area(self):
+        """Where TSU's picture is, (x, y, width, height) in points with the main screen's top left at 0, 0 (as Qt places
+        windows), for the names above the cars (core.carnames); None while TSU is not the app in front. Its largest window
+        (window_bounds), looked up at most every GAME_AREA_EVERY seconds: the list of windows is long to ask for."""
+        pid = self._front_pid()
+        if pid is None or front_is_tsu(pid, os.getpid(), self._runs_game) is not True:
+            return None
+        now = time.monotonic()
+        if self.area is None or self.area[0] != pid or now - self.area[1] >= GAME_AREA_EVERY:
+            bounds = window_bounds(pid)
+            area = (
+                None
+                if bounds is None
+                else (bounds[0], bounds[1], bounds[2] - bounds[0], bounds[3] - bounds[1])
+            )
+            self.area = pid, now, area
+        return self.area[2]
 
     def tsu_in_front(self):
         """Whether TSU itself is the app in front (not TurboHUD): where a key press goes (core.native_hud)."""

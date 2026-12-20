@@ -326,11 +326,13 @@ def strength(away):
 
 @dataclass(frozen=True)
 class Tag:
-    """A driver's name drawn: premultiplied BGRA pixels, row by row from the top."""
+    """A driver's name drawn: premultiplied BGRA pixels, row by row from the top (Windows' windows), or the QImage itself
+    (the Mac's window); `width` and `height` in the picture's own units, pixels or points."""
 
     width: int
     height: int
     pixels: bytes
+    image: object = None
 
 
 class Tags:

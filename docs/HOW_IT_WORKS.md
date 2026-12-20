@@ -652,8 +652,11 @@ layered window of its own (`overlay/name_windows.py`), moved with every refresh 
 windows moved by the app's thread on DwmFlush they moved 46 times a second beside TSU, unevenly (measured 2026-12-20). Between two reads
 a name goes on the way it came over the last three (`Paths`), as TSU draws its cars more often than they are read; `Tags` lets it come and
 go gently and fainter with the distance. The app's thread draws the tags (`painter.name_tag`) with the Standings' place and colour
-(`race.name_labels`). The Mac runs the same UnityPlayer.dll, but there `Native.game_area` (where TSU's picture is) is missing and
-each read costs more, so the option is not offered; Linux has another build of Unity.
+(`race.name_labels`). The Mac (since 2026-12-21, not yet seen there) runs the same UnityPlayer.dll in CrossOver, and the Rust reader in the
+bottle reads the frame the same way (in Wine looking once a millisecond); `macos.Native.game_area` is TSU's largest window
+(`window_bounds`), and the names are painted in one see-through Qt window over it in the app's thread, 120 times a second,
+only where they change (`overlay/name_canvas.py`): AppKit's windows are moved in the main thread only. Linux has another
+build of Unity, so the option is not offered there.
 
 **Hide TSU's own HUD** (since 2026-12-06, `core/native_hud.py`, Windows; the Mac since 2026-12-07): TurboHUD presses Space, TSU's
 own "hide UI" key (or the player's own, see **The player's own keys** below), once an event, as the player would; TSU's memory and files stay untouched. Space runs
@@ -892,6 +895,7 @@ turbohud/
                         launch option
     windows.py          Win32: RegisterHotKey, focus hand-back
     name_windows.py     the names above the cars on Windows: their windows and thread
+    name_canvas.py      the names above the cars on the Mac: one window over TSU's picture
     macos.py            Cocoa: window level above Fullscreen, all Spaces; Carbon hotkeys
     linux.py            Linux: Hyprland or XWayland; shortcuts on Hyprland only
     hyprland.py         asks Hyprland to float, place and pin TurboHUD's own windows, binds its keys

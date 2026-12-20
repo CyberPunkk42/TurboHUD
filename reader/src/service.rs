@@ -73,6 +73,7 @@ pub struct Service<'a> {
     pub event_running: Box<dyn FnMut() -> Option<bool> + 'a>,
     pub share: f64,
     pub batch: usize, // pieces a search reads in one step (memory::SEARCH_BATCH, or 1)
+    pub names_poll: Duration, // the least time between two looks at the camera (names_frame): longer in Wine
     pub sleep: Box<dyn FnMut(Duration) + 'a>,
     search: Option<Search>,
     breaks: HashSet<(u64, u64)>, // gaps a merged read failed across: see read_pages
@@ -99,6 +100,7 @@ impl<'a> Service<'a> {
             event_running,
             share,
             batch: 1,
+            names_poll: Duration::ZERO,
             sleep: Box::new(std::thread::sleep),
             search: None,
             breaks: HashSet::new(),
@@ -183,7 +185,7 @@ impl<'a> Service<'a> {
                 };
                 let pace = names::Pace {
                     wait: seconds("wait", 0.02),
-                    poll: seconds("poll", 0.00025),
+                    poll: seconds("poll", 0.00025).max(self.names_poll),
                     settled: seconds("settled", 0.003),
                     tries: request.get("tries").and_then(Value::as_int).unwrap_or(4).clamp(0, 10) as usize,
                 };

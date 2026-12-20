@@ -78,6 +78,9 @@ fn run() -> i32 {
     );
     if !wine {
         service.batch = SEARCH_BATCH;
+    } else {
+        // In Wine (the Mac) each look at TSU's memory costs more: the camera once a millisecond, not every quarter.
+        service.names_poll = std::time::Duration::from_millis(1);
     }
     match service.serve(&mut source, &mut sink) {
         Ok(()) => 0,
