@@ -646,7 +646,8 @@ a second (`LiveRace._rest_with_names`), in step with TSU's frames: within a fram
 view about 1.3 ms after them, so `CachedReader.car_names` reads just after the view has changed, when all stands still
 until the next frame (with a still camera: once the cars stay put). `Chooser` picks the nearest
 cars and leaves out a name over a nearer one's. Each name is a small window of its own (`window.CarNames`), moved, not
-redrawn. The Mac runs the same UnityPlayer.dll, but there `Native.game_area` (where TSU's picture is) is missing and
+redrawn, with every picture of the screen (`window.PictureClock`: a thread in Windows' DwmFlush, only while names show);
+between two reads it goes on the way it came over the last three (`Paths`), as TSU draws its cars more often than they are read. The Mac runs the same UnityPlayer.dll, but there `Native.game_area` (where TSU's picture is) is missing and
 each read costs more, so the option is not offered; Linux has another build of Unity.
 
 **Hide TSU's own HUD** (since 2026-12-06, `core/native_hud.py`, Windows; the Mac since 2026-12-07): TurboHUD presses Space, TSU's

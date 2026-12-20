@@ -26,8 +26,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
-   - **Names above the cars** (`feature/car-names`, Windows; height, size and TSU's smoothness right, calm with the car
-     still): steady while driving, from the driver's seat most of all, in a replay and online. The log's `names above the cars:` lines say how it went.
+   - **Names above the cars** (`feature/car-names`, `fix/car-names-smooth`, Windows; height, size and one's own
+     name right): the opponents' names smooth, from the driver's seat most of all, in a replay and online; TSU as smooth as before. The log's `names above the cars:` lines say how it went.
    - The Standings' **Leader** row with the **Gap** column off, in both views (`feature/leader-row-always`).
    - The controller's rumble (`feature/controller-rumble`; the Steam Controller on the Mac works, in an AI race):
      **Try it** with each other kind of controller (Xbox-style, PlayStation by

@@ -14,6 +14,7 @@ import logging
 import math
 import sys
 import textwrap
+import threading
 import time
 from dataclasses import replace
 from pathlib import Path
@@ -75,7 +76,7 @@ from PySide6.QtWidgets import (
 )
 
 from turbohud.core.arrows import ARROW_SECONDS, POINTS_SECONDS, turning
-from turbohud.core.carnames import STILL, Chooser
+from turbohud.core.carnames import STILL, Chooser, Paths
 from turbohud.core.hud import (
     ANALOGUE_CLOCK,
     BANNER_SHADE,
@@ -4345,6 +4346,53 @@ class NameWindow(QWidget):
             painter.end()
 
 
+class PictureClock(QObject):
+    """Says `picture` for each picture of the screen while it runs, for what moves with the game (CarNames). `wait` waits for
+    the next one (Native.wait_for_picture), in a thread of its own; one not yet dealt with (`done`) is not said again."""
+
+    picture = Signal()
+
+    def __init__(self, wait):
+        super().__init__()
+        self._wait = wait
+        self._running, self._free, self._ended = threading.Event(), threading.Event(), False
+        self._free.set()
+        self._thread = threading.Thread(target=self._run, name='picture-clock', daemon=True)
+        self._thread.start()
+
+    def set_running(self, running):
+        if running:
+            self._running.set()
+        else:
+            self._running.clear()
+
+    def done(self):
+        self._free.set()
+
+    def stop(self):
+        self._ended = True
+        self._running.set()
+        self._thread.join(timeout=1)
+
+    def _run(self):
+        while True:
+            self._running.wait()
+            if self._ended:
+                return
+            began = time.perf_counter()
+            if not self._wait() or time.perf_counter() - began < PICTURE_LEAST:
+                time.sleep(
+                    PICTURE_EVERY
+                )  # no compositor to wait for, or it did not wait: never round and round
+            if self._running.is_set() and not self._ended and self._free.is_set():
+                self._free.clear()
+                self.picture.emit()
+
+
+PICTURE_LEAST = 0.0005  # seconds: a wait shorter than this was none
+PICTURE_EVERY = 0.008
+
+
 class CarNames:
     """The names above the cars (core.carnames): a small window for each name shown. Measured on the user's PC on
     2026-12-20 with 20 names moving 60 times a second: 3.2 % of the GPU for a window each and 8.4 % for one window over
@@ -4352,7 +4400,7 @@ class CarNames:
 
     def __init__(self, native):
         self.native = native
-        self.chooser = Chooser()
+        self.chooser, self.paths = Chooser(), Paths()
         self.windows = {}  # name -> its NameWindow on the screen
         self.spare = []  # NameWindows no name has now
 
@@ -4360,8 +4408,9 @@ class CarNames:
         size = max(round(height * NAME_TEXT_SHARE), NAME_TEXT_LEAST)
         return text_image(name, size, NAME_COLOUR, NAME_OUTLINE, ratio)[0]
 
-    def show(self, read, area, cockpit, ratio):
-        """The names of `read` (carnames.NamesRead) over `area`, TSU's picture in Qt's pixels; None for either: none."""
+    def show(self, read, area, cockpit, ratio, now):
+        """The names of `read` (carnames.NamesRead) over `area`, TSU's picture in Qt's pixels, where they are at `now`
+        (time.perf_counter); None for either: none. Called for each picture of the screen, also without a new read."""
         if read is None or area is None:
             self.hide()
             return
@@ -4371,18 +4420,22 @@ class CarNames:
             image = self._image(name, height, ratio)
             return math.ceil(image.width() / ratio), math.ceil(image.height() / ratio)
 
-        names = self.chooser.choose(read, (width, height), cockpit, measure)
-        wanted = {name for name, _x, _y in names}
-        for name in [name for name in self.windows if name not in wanted]:
-            window = self.windows.pop(name)
-            window.hide()
-            self.spare.append(window)
-        for name, x, y in names:
-            window = self.windows.get(name)
-            if window is None:
-                window = self.windows[name] = self.spare.pop() if self.spare else NameWindow(self.native)
-            window.show_image(self._image(name, height, ratio), measure(name))
-            x, y = left + x, top + y
+        spots = self.paths.take(read, (width, height))
+        if spots is not None:
+            wanted = {}
+            for spot in self.chooser.choose(spots, (width, height), cockpit, measure):
+                wanted[spot.name] = measure(spot.name)
+            for name in [name for name in self.windows if name not in wanted]:
+                window = self.windows.pop(name)
+                window.hide()
+                self.spare.append(window)
+            for name, size in wanted.items():
+                if name not in self.windows:
+                    self.windows[name] = self.spare.pop() if self.spare else NameWindow(self.native)
+                self.windows[name].show_image(self._image(name, height, ratio), size)
+        for name, window in self.windows.items():
+            x, y = self.paths.place(name, now)
+            x, y = left + x - window.width() / 2, top + y - window.height()
             if not window.isVisible() or max(abs(x - window.x()), abs(y - window.y())) > STILL:
                 window.move(round(x), round(y))
             if not window.isVisible():
@@ -4394,7 +4447,7 @@ class CarNames:
             window.hide()
             self.spare.append(window)
         self.windows = {}
-        self.chooser.shown = frozenset()
+        self.chooser, self.paths = Chooser(), Paths()
 
 
 NAME_TEXT_SHARE = 1 / 75  # a name's text, as a share of the picture's height

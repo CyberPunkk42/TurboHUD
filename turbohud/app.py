@@ -994,6 +994,7 @@ def run(args, folder):
         HintWindow,
         HudCanvases,
         MovePanel,
+        PictureClock,
         SectionWindow,
         design_label,
         free_hidden,
@@ -1137,11 +1138,13 @@ def run(args, folder):
     hint_window = None  # overlay.window.HintWindow, made when first needed
     # The names above the cars (core.carnames), where the system can say where TSU's picture is (Windows).
     car_names = CarNames(native) if live is not None and hasattr(native, 'game_area') else None
-
-    class NameReads(QObject):
-        arrived = Signal()
-
-    name_reads = NameReads()
+    names_clock = PictureClock(native.wait_for_picture) if car_names is not None else None
+    names_place = (
+        None,
+        None,
+        False,
+        1.0,
+    )  # what step_names shows: the read, TSU's picture, the cockpit, the ratio
     standings_room = StandingsRoom()  # what the Standings' optional columns need to know of the drivers
     if live is not None:
         from turbohud.core.arrows import PointsChanges, PositionArrows
@@ -2395,27 +2398,37 @@ def run(args, folder):
         rumble.feel.strength = strength
         save()
 
+    def names_read():
+        """After each read of the names, in the reading thread: the clock moves them, or they go."""
+        shown = live.names() is not None
+        names_clock.set_running(shown)
+        if not shown:
+            names_clock.picture.emit()
+
     def step_names():
-        """The names above the cars where the camera and the cars were just read (from the reading thread's signal)."""
-        if car_names is None:
-            return
+        """The names above the cars where they are now, for each picture of the screen (names_clock)."""
+        nonlocal names_place
         read = live.names() if settings.car_names and locked and not front.veiled else None
-        area = native.game_area() if read is not None else None
-        ratio = 1.0
-        if area is not None:
-            screens_now = QGuiApplication.screens()
-            found = [(*s.geometry().getRect(), s.devicePixelRatio()) for s in screens_now]
-            ratio = next((s[4] for s in found if logical_area(area, [s]) is not None), 1.0)
-            area = logical_area(area, found)
-        state = live.snapshot().state
-        car_names.show(read, area, state is not None and state.cockpit is True, ratio)
+        if read is None:
+            names_place = (None, None, False, 1.0)
+        elif read is not names_place[0]:  # where TSU's picture is: looked up once a read
+            area, ratio = native.game_area(), 1.0
+            if area is not None:
+                found = [(*s.geometry().getRect(), s.devicePixelRatio()) for s in QGuiApplication.screens()]
+                ratio = next((s[4] for s in found if logical_area(area, [s]) is not None), 1.0)
+                area = logical_area(area, found)
+            state = live.snapshot().state
+            names_place = (read, area, state is not None and state.cockpit is True, ratio)
+        car_names.show(*names_place, time.perf_counter())
+        names_clock.done()
 
     def apply_car_names():
         """The reading of the camera and the cars, on or off as the option says."""
         if car_names is None:
             return
-        live.on_names = name_reads.arrived.emit if settings.car_names else None
+        live.on_names = names_read if settings.car_names else None
         if not settings.car_names:
+            names_clock.set_running(False)
             car_names.hide()
 
     def set_car_names(on):
@@ -4974,7 +4987,8 @@ def run(args, folder):
         reads = Reads()
         reads.arrived.connect(tick, Qt.QueuedConnection)  # from the reading thread to this one
         live.on_read = reads.arrived.emit
-        name_reads.arrived.connect(step_names, Qt.QueuedConnection)
+        if names_clock is not None:
+            names_clock.picture.connect(step_names, Qt.QueuedConnection)
         apply_car_names()
     signal.signal(signal.SIGINT, lambda *_: app.quit())
     if args.move or not shortcuts and not tray.isVisible():
@@ -4988,6 +5002,8 @@ def run(args, folder):
         live.on_read = None
         live.on_names = None
         live.stop()
+    if names_clock is not None:
+        names_clock.stop()
     if pad is not None:
         pad.stop()
     if rumble is not None:

@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from turbohud.core import carnames
-from turbohud.core.carnames import Chooser, NamedCar, NamesRead
+from turbohud.core.carnames import Chooser, NamedCar, NamesRead, Paths
 from turbohud.core.race import RACING, WAITING_FOR_RACE, Snapshot
 from turbohud.tsu import client
 
@@ -36,12 +36,16 @@ def view(at=(0.0, 0.0, 0.0), pitch=0.0):
     return tuple(v for k in range(3) for v in (rows[0][k], rows[1][k], rows[2][k], 0)) + (*move, 1)
 
 
-def names_read(cars, **camera):
-    return NamesRead(view(**camera), projection(), tuple(cars))
+def names_read(cars, when=1.0, **camera):
+    return NamesRead(view(**camera), projection(), tuple(cars), when)
 
 
 def measure(name):
     return 100, 20
+
+
+def chosen_spots(read, cockpit=False, chooser=None):
+    return (chooser or Chooser()).choose(Paths().take(read, SIZE), SIZE, cockpit, measure)
 
 
 class Memory:
@@ -142,7 +146,7 @@ class UnityMemoryTests(unittest.TestCase):
 
 class ChooserTests(unittest.TestCase):
     def names(self, read, cockpit=False, chooser=None):
-        return [name for name, _x, _y in (chooser or Chooser()).choose(read, SIZE, cockpit, measure)]
+        return [spot.name for spot in chosen_spots(read, cockpit, chooser)]
 
     def test_from_the_drivers_seat_the_nearest_three_ahead(self):
         cars = [NamedCar('Me', True, (0, 0, 0))]
@@ -162,12 +166,11 @@ class ChooserTests(unittest.TestCase):
         queue = [
             NamedCar(f'Car {i}', False, (0, 0, 20 + i)) for i in range(19)
         ]  # nose to tail, straight ahead
-        chooser = Chooser()
-        chosen = chooser.choose(names_read(queue), SIZE, True, measure)
-        self.assertEqual(chosen[0][0], 'Car 0')
-        for i, (_name, x, y) in enumerate(chosen):
-            for _other, x2, y2 in chosen[:i]:
-                self.assertTrue(abs(x - x2) >= 100 or abs(y - y2) >= 20)
+        chosen = chosen_spots(names_read(queue), True)
+        self.assertEqual(chosen[0].name, 'Car 0')
+        for i, spot in enumerate(chosen):
+            for other in chosen[:i]:
+                self.assertTrue(abs(spot.x - other.x) >= 100 or abs(spot.y - other.y) >= 20)
 
     def test_a_name_needs_room_to_appear_and_goes_before_it_touches(self):
         def pair(apart):
@@ -183,15 +186,51 @@ class ChooserTests(unittest.TestCase):
         self.assertEqual(self.names(pair(95), True, chooser), ['Near'])
 
     def test_a_name_sits_above_its_car_and_whole_in_the_picture(self):
-        chooser = Chooser()
         read = names_read([NamedCar('A', False, (0, 0, 20)), NamedCar('Edge', False, (20.2, 0, 20))])
-        ((name, x, y),) = chooser.choose(read, SIZE, False, measure)
-        self.assertEqual((name, x), ('A', 750))
-        self.assertLess(y + 20, 450)
+        (spot,) = chosen_spots(read)
+        self.assertEqual((spot.name, spot.x), ('A', 800))
+        self.assertLess(spot.y, 450)
 
     def test_long_names_are_cut(self):
         self.assertEqual(carnames.short_name('  A   B '), 'A B')
         self.assertEqual(len(carnames.short_name('x' * 40)), carnames.NAME_MOST)
+
+
+class PathsTests(unittest.TestCase):
+    """A name goes on between two reads the way it came, as TSU draws its car (the user, 2026-12-20: the opponents'
+    names jumped)."""
+
+    def taken(self, *places):
+        """Paths after a read every 0.02 s with the car at these x, and each read's x in the picture."""
+        paths, seen = Paths(), []
+        for i, x in enumerate(places):
+            (spot,) = paths.take(names_read([NamedCar('A', False, (x, 0, 20))], 1 + 0.02 * i), SIZE)
+            seen.append(spot.x)
+        return paths, seen
+
+    def test_on_between_two_reads(self):
+        paths, (a, b, c) = self.taken(0.0, 0.1, 0.2)
+        self.assertAlmostEqual(paths.place('A', 1.04)[0], c)
+        self.assertAlmostEqual(paths.place('A', 1.05)[0], c + (c - b) / 2)
+        self.assertAlmostEqual(paths.place('A', 1.06)[0], c + (c - b))
+        self.assertAlmostEqual(
+            paths.place('A', 9.0)[0], c + (c - b) * carnames.AHEAD_MOST / 0.02
+        )  # no new read
+        self.assertAlmostEqual(paths.place('A', 1.0)[0], c)  # never back
+        self.assertLess(a, b)
+
+    def test_a_first_read_stands(self):
+        paths, (a,) = self.taken(0.3)
+        self.assertEqual(paths.place('A', 1.01)[0], a)
+
+    def test_another_camera_is_no_way_to_go_on(self):
+        paths, seen = self.taken(0.0, 0.1, 9.0)
+        self.assertEqual(paths.place('A', 1.06)[0], seen[-1])
+
+    def test_the_same_read_is_taken_once(self):
+        paths, read = Paths(), names_read([NamedCar('A', False, (0, 0, 20))])
+        self.assertIsNotNone(paths.take(read, SIZE))
+        self.assertIsNone(paths.take(read, SIZE))
 
 
 class AreaTests(unittest.TestCase):
@@ -265,7 +304,7 @@ class InStepTests(unittest.TestCase):
                 self.looked += 1
                 return views.pop(0) if len(views) > 1 else views[0]
 
-            def car_names(self):
+            def car_names(self, _at):
                 return reads.pop(0) if len(reads) > 1 else reads[0]
 
         return CachedReader(Reader(), PageCache(lambda _address, size: bytes(size)))
@@ -410,31 +449,64 @@ class WindowTests(unittest.TestCase):
 
     def test_shown_moved_and_hidden(self):
         names = self.names()
-        names.show(names_read([NamedCar('A', False, (0, 0, 20))]), (100, 0, *SIZE), False, 1.0)
+        names.show(names_read([NamedCar('A', False, (0, 0, 20))]), (100, 0, *SIZE), False, 1.0, 1.0)
         window = names.windows['A']
         self.assertTrue(window.isVisible())
         self.assertAlmostEqual(window.x() + window.width() / 2, 900, delta=1)
-        names.show(names_read([NamedCar('A', False, (5, 0, 20))]), (100, 0, *SIZE), False, 1.0)
+        read = names_read([NamedCar('A', False, (5, 0, 20))], 1.02)
+        names.show(read, (100, 0, *SIZE), False, 1.0, 1.02)
         self.assertIs(names.windows['A'], window)
-        self.assertGreater(window.x(), 900)
-        names.show(None, None, False, 1.0)
+        there = window.x()
+        self.assertGreater(there, 900)
+        names.show(read, (100, 0, *SIZE), False, 1.0, 1.03)  # the screen's next picture, no new read
+        self.assertGreater(window.x(), there)
+        names.show(None, None, False, 1.0, 1.04)
         self.assertFalse(window.isVisible())
-        names.show(names_read([NamedCar('B', False, (0, 0, 20))]), (0, 0, *SIZE), False, 1.0)
+        names.show(names_read([NamedCar('B', False, (0, 0, 20))], 1.05), (0, 0, *SIZE), False, 1.0, 1.05)
         self.assertIs(names.windows['B'], window)  # used again
+
+    def test_the_clock_waits_for_what_it_said(self):
+        from PySide6.QtCore import Qt
+
+        from turbohud.overlay.window import PictureClock
+
+        said, waits = [], []
+
+        def wait():
+            waits.append(1)
+            time.sleep(0.001)
+            return True
+
+        def until(wanted):
+            end = time.monotonic() + 5
+            while not wanted() and time.monotonic() < end:
+                time.sleep(0.001)
+            self.assertTrue(wanted())
+
+        clock = PictureClock(wait)
+        clock.picture.connect(lambda: said.append(1), Qt.DirectConnection)
+        self.assertEqual(waits, [])  # nothing to show: it does not even wait
+        clock.set_running(True)
+        until(lambda: len(waits) > 5)
+        self.assertEqual(len(said), 1)  # not dealt with yet
+        clock.done()
+        until(lambda: len(said) == 2)
+        clock.stop()
+        self.assertFalse(clock._thread.is_alive())
 
     def test_a_tiny_shift_moves_no_window(self):
         names = self.names()
         per_unit = 450 / (20 * math.tan(math.radians(30)))
         places = set()
-        for pixels in (0.0, 0.2, 0.0, -0.2, 0.1):
-            read = names_read([NamedCar('A', False, (pixels / per_unit, 0, 20))])
-            names.show(read, (0.5, 0, *SIZE), False, 1.0)
+        for i, pixels in enumerate((0.0, 0.2, 0.0, -0.2, 0.1)):
+            read = names_read([NamedCar('A', False, (pixels / per_unit, 0, 20))], 1 + i)
+            names.show(read, (0.5, 0, *SIZE), False, 1.0, 1 + i)
             places.add(names.windows['A'].x())
         self.assertEqual(len(places), 1)
 
     def test_nothing_behind_the_letters(self):
         names = self.names()
-        names.show(names_read([NamedCar('A I', False, (0, 0, 20))]), (0, 0, 5120, 2880), False, 1.0)
+        names.show(names_read([NamedCar('A I', False, (0, 0, 20))]), (0, 0, 5120, 2880), False, 1.0, 1.0)
         image = names.windows['A I'].image
         clear = sum(
             image.pixelColor(x, y).alpha() == 0 for x in range(image.width()) for y in range(image.height())

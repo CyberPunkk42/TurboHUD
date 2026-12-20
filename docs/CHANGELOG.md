@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-20: The opponents' names above the cars move smoothly (`fix/car-names-smooth`, reported by the user: their own name was
+  steady, the others still jumped). The places read were right (0.002 units off a straight line from frame to frame), but TSU
+  draws about 120 frames a second and a name moved with every second or third: it fell 3 to 12 pixels behind and jumped
+  after its car. A name now moves with every picture of the screen (`window.PictureClock`, Windows' DwmFlush) and between
+  two reads goes on the way it came (`carnames.Paths`). Checked: tests; the user's recorded drive played through the real
+  windows with 19 opponents: jumps against the car over 3 pixels in 14% of the pictures instead of 50%, the median 0.66 pixels
+  instead of 3.0, 15% of a core instead of 12% for the drawing. Not yet: over TSU itself, the cockpit view, a replay, online.
 - 2026-12-20: The names above the cars no longer jump while driving (`feature/car-names`, reported by the user). In each frame
   TSU puts the cars at a raw physics place, then at the smooth one it draws, and the camera follows about 1.3 ms later; read in
   between, a name was off. They are now read in step with TSU's frames, just after the camera's view has changed

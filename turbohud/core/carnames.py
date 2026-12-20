@@ -43,6 +43,10 @@ FRAME_WAIT = 0.02  # seconds to wait for the view to change; longer, and the cam
 FRAME_POLL = 0.001  # seconds between looks at it
 SETTLED = 0.003  # with a still camera: the cars the same for this long are where they are drawn
 SETTLED_TRIES = 4
+PATH_READS = 3  # reads a name's way is taken from
+PATH_GAP = 0.12  # seconds between two reads that end it
+PATH_JUMP = 0.25  # and a way between two reads, as a share of the picture's height, that is no car driving
+AHEAD_MOST = 0.05  # seconds a name goes on without a new read
 HELD_MOST = 15  # reads in a row without a camera before the names go: until then they stay where they were
 STILL = 0.75  # pixels a name must be off its window's place to move it: rounding alone is up to half a pixel
 NAME_MOST = 18  # characters of a name
@@ -62,6 +66,7 @@ class NamesRead:
     view: tuple  # world to camera, 16 floats, column by column
     projection: tuple
     cars: tuple  # of NamedCar
+    at: float = 0.0  # when, as time.perf_counter() gives it
 
 
 def sound_camera(view, projection):
@@ -158,43 +163,94 @@ def _meet(box, other, room):
     )
 
 
-class Chooser:
-    """Which names show, and where, read after read."""
+@dataclass(frozen=True)
+class Spot:
+    """A car's name in the picture."""
+
+    name: str
+    own: bool
+    x: float  # the middle of the name's foot, from the picture's left and top
+    y: float
+    depth: float  # from the camera
+    away: float  # from one's own car, or from the camera where there is none
+
+
+class Paths:
+    """Where the names are between two reads. TSU draws about twice as often as the names are read, so a name standing
+    still in between fell behind its car (3 to 12 pixels, 2026-12-20) and jumped after it; one's own name did not, its car
+    staying where it is in the picture. Read in step with TSU's frames the places are smooth, so a name goes on from
+    the last read the way it came over the last few."""
 
     def __init__(self):
-        self.shown = frozenset()  # the names of the last read shown
+        self._at = None  # when the last read taken was
+        self._paths = {}  # name -> its last reads' (when, x, y), the newest last
 
-    def choose(self, read, size, cockpit, measure):
-        """[(name, left, top)] in a picture of `size`. `cockpit`: the camera sits at the driver, so one's own car
-        has no name and only the nearest few others do. `measure(name)` gives a name's (width, height)."""
+    def take(self, read, size):
+        """The names' Spots in a picture of `size` where `read` is a new one, else None."""
+        if read.at == self._at:
+            return None
+        self._at = read.at
         own = next((car.place for car in read.cars if car.own), None)
         up = (read.view[1], read.view[5], read.view[9])  # up the screen, in the world
-        found = []
+        spots, paths = [], {}
         for car in read.cars:
-            if cockpit and car.own:
-                continue
             name = short_name(car.name)
             at = on_screen([p + LIFT * u for p, u in zip(car.place, up)], read.view, read.projection, size)
             if not name or at is None:
                 continue
-            width, height = measure(name)
-            box = (at[0] - width / 2, at[1] - height, width, height)
+            x, y, depth = at
+            path = self._paths.get(name, ())
+            if path and (
+                read.at - path[-1][0] > PATH_GAP or math.dist(path[-1][1:], (x, y)) > PATH_JUMP * size[1]
+            ):
+                path = ()  # another camera, or the car put elsewhere: not the way it came
+            paths[name] = (*path[1 - PATH_READS :], (read.at, x, y))
+            spots.append(
+                Spot(name, car.own, x, y, depth, depth if own is None else math.dist(car.place, own))
+            )
+        self._paths = paths
+        return spots
+
+    def place(self, name, now):
+        """(x, y) of a name of the last read at `now`."""
+        path = self._paths[name]
+        (first, x1, y1), (last, x2, y2) = path[0], path[-1]
+        if last <= first:
+            return x2, y2
+        share = min(max(now - last, 0.0), AHEAD_MOST) / (last - first)
+        return x2 + (x2 - x1) * share, y2 + (y2 - y1) * share
+
+
+class Chooser:
+    """Which names show, read after read."""
+
+    def __init__(self):
+        self.shown = frozenset()  # the names of the last read shown
+
+    def choose(self, spots, size, cockpit, measure):
+        """The Spots that show in a picture of `size`. `cockpit`: the camera sits at the driver, so one's own car has no
+        name and only the nearest few others do. `measure(name)` gives a name's (width, height)."""
+        found = []
+        for spot in spots:
+            if cockpit and spot.own:
+                continue
+            width, height = measure(spot.name)
+            box = (spot.x - width / 2, spot.y - height, width, height)
             if box[0] < 0 or box[1] < 0 or box[0] + width > size[0] or box[1] + height > size[1]:
                 continue
-            away = at[2] if cockpit or own is None else math.dist(car.place, own)
-            found.append((away, name, box))
-        found.sort()
-        names, boxes = [], []
-        for _away, name, box in found:
-            if len(names) == (COCKPIT_MOST if cockpit else OUTSIDE_MOST):
+            found.append((spot.depth if cockpit else spot.away, spot.name, box, spot))
+        found.sort(key=lambda item: item[:2])
+        chosen, boxes = [], []
+        for _away, name, box, spot in found:
+            if len(chosen) == (COCKPIT_MOST if cockpit else OUTSIDE_MOST):
                 break
             room = 0.0 if name in self.shown else ROOM * box[3]
             if any(_meet(box, other, room) for other in boxes):
                 continue
-            names.append((name, box[0], box[1]))
+            chosen.append(spot)
             boxes.append(box)
-        self.shown = frozenset(name for name, _left, _top in names)
-        return names
+        self.shown = frozenset(spot.name for spot in chosen)
+        return chosen
 
 
 def logical_area(area, screens):
