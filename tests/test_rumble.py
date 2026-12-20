@@ -103,6 +103,7 @@ class FakeSdl:
         self.starts = starts
         self.hints, self.rumbled, self.written, self.opened = {}, [], [], []
         self.names = {}  # a controller's, else 'Pad'
+        self.eightbitdo = False  # whether its HID device is there
         self.mapped = []  # opened as gamepads, for their buttons
         self.ended = False
         self.threads = set()
@@ -164,8 +165,8 @@ class FakeSdl:
     def SDL_JoystickName(self, handle):
         return self.names.get(handle, b'Pad')
 
-    def SDL_JoystickHasRumble(self, _handle):
-        return 1
+    def SDL_JoystickHasRumble(self, handle):
+        return int(self.names.get(handle) != b'8BitDo Ultimate 2 Wireless')
 
     def SDL_JoystickRumble(self, handle, low, high, _lasts):
         self.rumbled.append((handle, low, high))
@@ -192,6 +193,8 @@ class FakeSdl:
             (b'old', 0x1142, 0xFF00),
         ]
         self._devices = [pads.HidInfo(path=p, product=product, page=page) for p, product, page in devices]
+        if self.eightbitdo:
+            self._devices.append(pads.HidInfo(path=b'8bitdo', vendor=0x2DC8, product=0x6012, page=1, usage=5))
         for device, after in zip(self._devices, self._devices[1:]):
             device.next = ctypes.pointer(after)
         return ctypes.pointer(self._devices[0])
@@ -242,6 +245,35 @@ class SdlPadsTests(unittest.TestCase):
         sdl.rumbled.clear()
         found.rumble(1.0, 0.0, 10.1 + pads.USED_SECONDS)
         self.assertEqual(sdl.rumbled, [(1, 0, 0), (2, 0, 0)])
+
+    def test_an_8bitdo_by_its_own_report(self):
+        sdl = FakeSdl({1: [True, [0], [0]], 2: [True, [0], [0]]})
+        sdl.names[1], sdl.eightbitdo = b'8BitDo Ultimate 2 Wireless', True
+        found = pads.SdlPads(sdl)
+        found.look(10.0)
+        found.rumble(0.8, 0.5, 10.0)
+        self.assertEqual((sdl.written, sdl.rumbled), ([], [(2, 0, 0)]))  # neither used yet
+        found.rumble(0.8, 0.5, 10.0, every=True)
+        for tick in range(1, 11):  # the same again every 0.2 s only
+            found.rumble(0.8, 0.5, 10.0 + tick * pads.TICK_SECONDS, every=True)
+        self.assertEqual(sdl.written, [(b'8bitdo', bytes((5, 80, 50, 0, 0)))] * 2)
+        found.rumble(0.0, 0.5, 10.22, every=True)  # changed, but too soon
+        found.rumble(0.0, 0.5, 10.24, every=True)
+        self.assertEqual(sdl.written[2:], [(b'8bitdo', bytes((5, 0, 50, 0, 0)))])
+        found.rumble(0.0, 0.0, 10.25)  # the stop at once, and once
+        found.rumble(0.0, 0.0, 10.27)
+        self.assertEqual(sdl.written[3:], [(b'8bitdo', bytes((5, 0, 0, 0, 0)))])
+        found.rumble(1.0, 1.0, 10.4, every=True)
+        found.close()
+        self.assertEqual(sdl.written[-1][1], bytes((5, 0, 0, 0, 0)))  # never left on
+
+    def test_an_8bitdo_without_its_device(self):
+        sdl = FakeSdl({1: [True, [0], [0]]})
+        sdl.names[1] = b'8BitDo Ultimate 2 Wireless'
+        found = pads.SdlPads(sdl)
+        found.look(10.0)
+        found.rumble(1.0, 1.0, 10.0, every=True)
+        self.assertEqual((sdl.written, sdl.rumbled), ([], [(1, 0xFFFF, 0xFFFF)]))  # as any other
 
     def test_unplugged_and_plugged_in(self):
         sdl = FakeSdl({1: [True, [0], [0]]})

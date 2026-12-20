@@ -77,6 +77,16 @@ STEAM_NAME = 'Steam Controller'  # how SDL's name for it begins; the maker's num
 PAD_AXES = (4, 5, 0)  # SDL_GameControllerAxis: left trigger, right trigger (0 to 32767), left stick across
 PRESSES_KEPT = 32
 
+# 8BitDo's Ultimate 2 Wireless by Bluetooth: SDL has no rumble for it on the Mac, but it takes a report of its own (its
+# number, then four strengths of 0 to 100; every one felt by the user on 2026-12-20).
+EIGHTBITDO_NAME = '8BitDo Ultimate 2 Wireless'
+EIGHTBITDO, EIGHTBITDO_PRODUCT = 0x2DC8, 0x6012
+EIGHTBITDO_REPORT = 5
+EIGHTBITDO_LEAST, EIGHTBITDO_EVERY = (
+    0.04,
+    0.2,
+)  # seconds between two reports: changed strengths, the same again
+
 VALVE = 0x28DE
 STEAM_PRODUCTS = (0x1302, 0x1303, 0x1304, 0x1305)  # cable, Bluetooth, its receivers (turbohud.tsu.steampad)
 VENDOR_PAGE = 0xFF00
@@ -246,6 +256,47 @@ class SdlPad:
         return pressed
 
 
+class EightBitDo:
+    """The rumble of an 8BitDo that SDL cannot make rumble, through its HID device `handle`."""
+
+    STILL = bytes((EIGHTBITDO_REPORT, 0, 0, 0, 0))
+
+    def __init__(self, sdl, handle):
+        self.sdl, self.handle = sdl, handle
+        self._sent, self._at = self.STILL, None  # the last report, and when
+
+    @classmethod
+    def found(cls, sdl):
+        """The first one there is, or None."""
+        path, first = None, sdl.SDL_hid_enumerate(EIGHTBITDO, EIGHTBITDO_PRODUCT)
+        device = first
+        while device and path is None:
+            info = device.contents
+            if (info.vendor, info.product) == (EIGHTBITDO, EIGHTBITDO_PRODUCT):
+                path = info.path
+            device = info.next
+        handle = sdl.SDL_hid_open_path(path, 0) if path else None  # 0: shared
+        if first:
+            sdl.SDL_hid_free_enumeration(first)
+        return cls(sdl, handle) if handle else None
+
+    def rumble(self, low, high, now):
+        report = bytes((EIGHTBITDO_REPORT, round(low * 100), round(high * 100), 0, 0))
+        if report == self.STILL:
+            if self._sent == self.STILL:
+                return
+        elif self._at is not None:
+            wait = EIGHTBITDO_EVERY if report == self._sent else EIGHTBITDO_LEAST
+            if now - self._at < wait - TICK_SECONDS / 2:
+                return
+        self._sent, self._at = report, now
+        self.sdl.SDL_hid_write(self.handle, report, len(report))
+
+    def close(self):
+        self.rumble(*STILL, 0.0)
+        self.sdl.SDL_hid_close(self.handle)
+
+
 class SdlPads:
     """The controllers SDL knows."""
 
@@ -254,6 +305,7 @@ class SdlPads:
         self.pad = pad  # what they do goes there while listening (SdlPad)
         self._mapped = {}  # SDL's number for one listened to -> its handle as a gamepad, all by name
         self._steam = set()  # SDL's numbers of the Steam Controllers among them
+        self._own = {}  # a controller's handle -> its own rumble (EightBitDo), where SDL has none for it
         self._open = {}  # SDL's number for it -> (its handle, Use), or None for one left alone
 
     def look(self, now, listen=False):
@@ -307,7 +359,12 @@ class SdlPads:
             return None
         name = (sdl.SDL_JoystickName(handle) or b'').decode('utf-8', 'replace')
         # Kept open either way: a PlayStation one by Bluetooth can rumble once Steam has set it up.
-        log.info('controller: %s%s', name, '' if sdl.SDL_JoystickHasRumble(handle) else ' (no rumble now)')
+        rumbles = sdl.SDL_JoystickHasRumble(handle)
+        if not rumbles and name.startswith(EIGHTBITDO_NAME):
+            own = EightBitDo.found(sdl)
+            if own is not None:
+                self._own[handle], rumbles = own, True
+        log.info('controller: %s%s', name, '' if rumbles else ' (no rumble now)')
         return handle, Use()
 
     def _state(self, handle):
@@ -323,6 +380,9 @@ class SdlPads:
             if pad is not None:
                 handle, use = pad
                 on = every or use.lately(now)
+                if handle in self._own:
+                    self._own[handle].rumble(*((low, high) if on else STILL), now)
+                    continue
                 levels = (round(low * 0xFFFF), round(high * 0xFFFF)) if on else (0, 0)
                 self.sdl.SDL_JoystickRumble(handle, *levels, LASTS_MS)
 
@@ -330,6 +390,9 @@ class SdlPads:
         self._unmap(number)
         pad = self._open.pop(number)
         if pad is not None:
+            own = self._own.pop(pad[0], None)
+            if own is not None:
+                own.close()
             self.sdl.SDL_JoystickClose(pad[0])
 
     def close(self):

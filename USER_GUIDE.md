@@ -1456,7 +1456,8 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   then terrain, so you can check yours. It is for Xbox-style, PlayStation, Switch Pro and most other controllers that
   can rumble, and the Steam Controller of 2026. Only the controller you drive with rumbles, only while you drive and
   while TSU is in front: not while spectating, in a replay or paused. A PlayStation controller connected by
-  Bluetooth may need Steam Input on for it in Steam; by cable it does not. On Linux your user must be allowed to use the
+  Bluetooth may need Steam Input on for it in Steam; by cable it does not. On the Mac,
+  connect an 8BitDo Ultimate 2 Wireless by Bluetooth. On Linux your user must be allowed to use the
   controller, which Steam's own setup usually sees to. It belongs to no layout. While it is on, TurboHUD reads the game
   more often; if TSU stutters, switch it off.
 - **Short hints:** on by default (not on Hyprland, where a window that opens would take the keyboard from TSU).
