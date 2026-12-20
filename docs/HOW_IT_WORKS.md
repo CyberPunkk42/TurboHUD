@@ -687,6 +687,15 @@ Accessibility permission, asked for as the option is on; the black cover is rais
 there (`place_below`). TSU's window is the front process's largest at any level (CrossOver's full screen is at
 level 26). While it holds its presses the director says why once in the log (`_waiting`). On Linux the key turns the option but nothing presses keys (no `press_key`).
 
+**The player's own keys** (since 2026-12-20, `core/tsu_keys.py`): as watching begins, and before each new try after the keys
+turned nothing, the director reads `keys.json` (Unity's key codes; only read) of the account whose folder has the newest file
+(`LiveRace.tsu_data`, in the bottle on the Mac). TSU names no key there for the next or previous car; Down and Up are both
+the menu's keys (`Navigation.MenuDown`, `MenuUp`) and Player 1's `brake` and `accelerate`, and which of them the camera
+goes by is not known. So it tries the menu's pair, Player 1's, then Down and Up (each once), and keeps the one that turns
+the camera. With TSU's own keys that is Down and Up alone. Never pressed: keys with Ctrl, keys with another use under
+`General`, `Playback` or `Camera`, and any not in `KEY_NAMES` (Left and Right, Space, Enter ...). Letters go by their place
+on a US keyboard.
+
 **TSU's camera while watching** (since 2026-12-19, `core/watch_camera.py`, Windows and the Mac): the key chosen for spectating or
 for recordings (`Settings.spectating_camera`, `recording_camera`; `CAMERA_KEYS`, 0 to 9 alone or with Shift) is pressed once as
 each begins, with the director on or off; `DEFAULT_CAMERA` (Shift+5) until the player chooses, nothing once cleared (`NO_CAMERA`). It waits as the director
@@ -787,6 +796,7 @@ turbohud/
     battle.py           the battle warning while watching (Race Director mode): which two cars, when
     watched.py          the watched driver's banner while watching (Race Director mode): who, and when
     director.py         the auto director (Race Director mode): which car TSU's camera is turned to, and the keys
+    tsu_keys.py         the player's own keys in TSU for the next and previous car, from its keys.json
     watch_camera.py     TSU's camera key pressed once as spectating or a replay begins
     front.py            whether the HUD shows: hidden while another program than TSU is in front
     game_watch.py       whether TSU has quit, for Quit TurboHUD when TSU quits

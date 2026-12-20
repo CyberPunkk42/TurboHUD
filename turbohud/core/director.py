@@ -30,6 +30,10 @@ user's AI race on build .99, 2026-12-06: nine cars flashed past on a one-car mov
 The round of the field passes by the cars shown in the last RECENT seconds: as a battle came and went, the
 camera went to and fro between the same two cars every 12 s (the user's AI race, 2026-12-06).
 
+A player may have other keys in TSU (the user, 2026-12-20): `find_pairs` (core.tsu_keys.CarKeys) gives the pairs
+to try, read from TSU's own settings as watching begins and before each new try. One pair after another until
+one turns the camera; with TSU's own keys that is Down and Up alone.
+
 It presses only where it is safe, as the HUD hider (core.native_hud) does:
 - spectating a race or watching a replay (not driving), the option on; not while the replay stands paused;
 - TSU's own HUD reads as hidden (the user: the keys work only without it), or is not read;
@@ -113,7 +117,9 @@ FINISH_NEAR = 7.0
 class AutoDirector:
     """Turns the spectator camera to the battles; `update` each frame."""
 
-    def __init__(self, press, tsu_in_front, pairs=KEY_PAIRS, replay_pairs=REPLAY_KEY_PAIRS, click=None):
+    def __init__(
+        self, press, tsu_in_front, pairs=KEY_PAIRS, replay_pairs=REPLAY_KEY_PAIRS, click=None, find_pairs=None
+    ):
         self.press = press  # press(key name) -> True if it went out
         self.tsu_in_front = tsu_in_front
         self.click = (
@@ -121,6 +127,8 @@ class AutoDirector:
         )
         self._bar_clicked_at = None  # when the replay control bar was last clicked to close it
         self.spectating_pairs, self.replay_pairs = pairs, replay_pairs
+        self.find_pairs = find_pairs  # () -> the pairs to try, by the player's keys in TSU; None: as given
+        self._keys_read = False  # the player's keys were looked up since they began to watch
         self._pair = 0  # the pair being tried or kept
         self.keys_known = False  # a press of the pair turned the camera
         self.given_up = False  # no pair turned it: nothing more this session
@@ -188,12 +196,18 @@ class AutoDirector:
         if not wanted or not watching or getattr(state, 'paused', False):
             if self._target is not None:
                 self.reset()
+            if not watching:
+                self._keys_read = False  # the player's keys are read again as they next watch
             return None
         if self._replay is not None and self._replay != replay:
             self._learn_afresh()  # from spectating to a replay or back: its keys may differ
+        if not self._keys_read:
+            self._keys_read = True
+            self._look_up_keys()
         self._replay = replay
         if self._retry_at is not None and now >= self._retry_at:
             self._retry_at, self.given_up = None, False
+            self._look_up_keys()  # the player may have changed them since
         if self.given_up or not self.available:
             return None
         followed = getattr(state, 'followed', None)
@@ -334,6 +348,13 @@ class AutoDirector:
     def keys(self):
         """The (next car, previous car) key pairs to try: in a replay never Right, which fast-forwards it."""
         return self.replay_pairs if self._replay else self.spectating_pairs
+
+    def _look_up_keys(self):
+        """Take the player's keys in TSU; changed, they are learned afresh, the shot kept."""
+        pairs = self.find_pairs() if self.find_pairs is not None else None
+        if pairs and (pairs != self.spectating_pairs or pairs != self.replay_pairs):
+            self.spectating_pairs = self.replay_pairs = pairs
+            self._pair, self.keys_known = 0, False
 
     def _learn_afresh(self):
         self._pair, self.keys_known, self.given_up, self._retry_at = 0, False, False, None

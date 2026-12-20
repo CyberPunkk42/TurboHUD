@@ -109,6 +109,37 @@ class DirectorTest(unittest.TestCase):
         self.assertEqual(self.tsu.on, 'Charlie')
         self.assertFalse(self.director.given_up)
 
+    def test_the_players_own_keys_where_down_and_up_turn_nothing(self):
+        self.tsu = FakeTsu(next_key='s', prev_key='w')
+        pairs = (('down', 'up'), ('s', 'w'))
+        self.director = AutoDirector(self.tsu.press, lambda: self.tsu.front, find_pairs=lambda: pairs)
+        battles = FakeBattles(held=[(1, ('Alpha', 'Charlie'))])
+        self.run_for(8.0, battles)
+        self.assertEqual((self.tsu.on, self.tsu.pressed), ('Charlie', ['down', 's', 's']))
+
+    def test_keys_changed_in_tsu_are_found_at_the_next_try(self):
+        self.tsu = FakeTsu(next_key='s', prev_key='w')
+        found = [(('down', 'up'),)]
+        self.director = AutoDirector(self.tsu.press, lambda: self.tsu.front, find_pairs=lambda: found[0])
+        battles = FakeBattles(held=[(1, ('Alpha', 'Bravo'))])
+        self.run_for(3.0, battles)
+        self.assertTrue(self.director.given_up)
+        found[0] = (('s', 'w'),)
+        self.run_for(d.KEY_RETRY + 3, battles, start=3.1)
+        self.assertEqual(self.tsu.on, 'Bravo')
+
+    def test_the_keys_are_read_once_each_time_watching_begins(self):
+        reads = []
+        self.director = AutoDirector(
+            self.tsu.press, lambda: self.tsu.front, find_pairs=lambda: reads.append(1) or (('down', 'up'),)
+        )
+        battles = FakeBattles(held=[(1, ('Alpha', 'Bravo'))])
+        self.run_for(3.0, battles)
+        self.assertEqual(len(reads), 1)
+        self.run_for(1.0, battles, start=3.1, spectating=False)
+        self.run_for(1.0, battles, start=4.2)
+        self.assertEqual(len(reads), 2)
+
     def test_a_key_not_sent_is_tried_again_later(self):
         # The Mac without the Accessibility permission yet: nothing goes out until it is given.
         sent = []

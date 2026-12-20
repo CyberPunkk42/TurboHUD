@@ -3,7 +3,7 @@
 Kept short: the state now and what to do next. Every change, with how it was checked, is in
 `docs/CHANGELOG.md`; open work in `docs/BACKLOG.md`; how it works in `docs/HOW_IT_WORKS.md`.
 
-## Current state (2026-12-19)
+## Current state (2026-12-20)
 - **The app** (`turbohud/`, Python with Qt): a see-through, click-through HUD over TSU, locked or in move mode
   (Ctrl+Shift+L), with a tray icon and one window in move mode (pages Sections, Look, Colours, Race, Layouts, Theme).
 - **Live race data on all three systems**: offline, hotlapping, Custom races, hosting, online as a client or spectator,
@@ -24,6 +24,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - The auto director with accelerate and brake, or the menu's up and down, on other keys in TSU (`fix/director-player-keys`).
    - TSU's camera while watching: Shift+5 by itself with nothing chosen and the auto director off, a plain number and one
      with Shift, **Clear** for none, the auto director with another camera (`feature/watch-camera`, `fix/camera-key-tooltip`).
      On the Mac also its key tests (`tests/test_watch_camera.py`).

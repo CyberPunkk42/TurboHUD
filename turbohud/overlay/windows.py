@@ -90,6 +90,23 @@ ARROW_KEYS = {'left': (0x4B, True), 'right': (0x4D, True), 'up': (0x48, True), '
 SHIFT_SCAN = 0x2A
 DIGIT_KEYS = {str(digit): (0x02 + (digit - 1) % 10, False) for digit in range(10)}
 KEY_CHORDS = {f'shift+{digit}': ((SHIFT_SCAN, False), key) for digit, key in DIGIT_KEYS.items()}
+# The player's own keys for the next and previous car (core.tsu_keys), by their place on a US keyboard.
+PLAYER_KEYS = {
+    **{
+        letter: (first + place, False)
+        for first, row in ((0x10, 'qwertyuiop'), (0x1E, 'asdfghjkl'), (0x2C, 'zxcvbnm'))
+        for place, letter in enumerate(row)
+    },
+    **{
+        f'keypad{digit}': (scan, False)
+        for digit, scan in enumerate((0x52, 0x4F, 0x50, 0x51, 0x4B, 0x4C, 0x4D, 0x47, 0x48, 0x49))
+    },
+    'home': (0x47, True),
+    'end': (0x4F, True),
+    'pageup': (0x49, True),
+    'pagedown': (0x51, True),
+}
+SINGLE_KEYS = {**ARROW_KEYS, **DIGIT_KEYS, **PLAYER_KEYS}
 # Seconds between the steps of a chord: a game reads whether Shift is held when it handles the key, a frame or so
 # later; all sent at once, Shift was up again by then and TSU took only 5 (the user, 2026-12-07).
 CHORD_STEP = 0.06
@@ -334,13 +351,14 @@ class Native:
 
     def press_key(self, name):
         """Press and let go of an arrow key by name (ARROW_KEYS), as the keyboard would: to TSU in front,
-        its keys for the next and previous car while spectating (core.director); or a camera key (core.watch_camera),
+        its keys for the next and previous car while spectating (core.director), or the player's own for
+        them (PLAYER_KEYS); or a camera key (core.watch_camera),
         a digit alone (DIGIT_KEYS) or with Shift (KEY_CHORDS). True if Windows took them all."""
         if name in KEY_CHORDS:
             # Step by step, CHORD_STEP apart, as on the Mac: pressed once as the director begins, so the HUD's short
             # wait is no matter, and a chord not sent is tried again (core.director's KEY_RETRY).
             return send_steps(name, chord_inputs(KEY_CHORDS[name]))
-        scan, extended = ARROW_KEYS[name] if name in ARROW_KEYS else DIGIT_KEYS[name]
+        scan, extended = SINGLE_KEYS[name]
         inputs = key_inputs(scan, extended)
         sent = user32.SendInput(len(inputs), inputs, ctypes.sizeof(INPUT))
         if sent != len(inputs):

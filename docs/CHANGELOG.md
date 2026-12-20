@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-20: The auto director works with the player's own keys (`fix/director-player-keys`, asked for by the user: a player
+  with other keys than the arrows). It pressed only Down and Up; now it reads TSU's `keys.json` and tries the menu's up and
+  down, Player 1's accelerate and brake, then Down and Up, and keeps the pair that turns the camera (`core/tsu_keys.py`). With
+  TSU's own keys nothing changes. Not covered: changed camera keys (Shift+5) and a changed key for hiding TSU's HUD (Space).
+  Checked: tests. Not yet: in TSU with changed keys, on the Mac, on a keyboard that is not QWERTY.
 - 2026-12-19: Move mode's window as narrow as before the Turbo colours (`fix/card-labels-width`): the labels **Turbo colours** and
   **Turbo layout** on the sections' cards are on two lines. On one they had made the window 22 px wider on Windows, and on the Mac
   wider than its test allows (911 px, at most 900), so the build of v2026.12.19.6 failed there and no release was drafted.
