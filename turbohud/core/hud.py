@@ -50,6 +50,9 @@ class Line:
     points_since: float = 0.0  # Row.points_since
 
 
+LEADER_LABEL = 'Leader'  # the Standings' row over the first place: the player's own gap to the leader
+
+
 @dataclass(frozen=True)
 class Row:
     """One line of HUD content, before layout."""
@@ -884,7 +887,7 @@ EVERY_RACE_SECTION = (
                     tyre='M',
                     fuel_left=0.5,  # with the Fuel column on (race._only_columns)
                     overall='P20',  # the overall place, in a multi-class race
-                    # The gap to the leader (a lapped car: +1 L), or a pit stop's PIT and its time
+                    # The gap to the car ahead (a lap behind it: +1 L), or a pit stop's PIT and its time
                     # (race._pit_columns): the widest kept, so a stop moves nothing.
                     lead='PIT 00.0' if n == 11 else '+00.000',
                     lead_color='text',  # never the purple of the name above it

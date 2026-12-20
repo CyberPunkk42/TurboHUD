@@ -24,10 +24,10 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
-   - The Standings going over into the narrow view and back, in a race (`feature/smooth-narrow-standings`).
+   - The Standings' gaps to the car ahead and the **Leader** row on top, in a race (`feature/standings-interval-gaps`).
    - The controller's rumble (`feature/controller-rumble`; the Steam Controller on the Mac works, in an AI race):
      **Try it** with each other kind of controller (Xbox-style, PlayStation by
-     cable and Bluetooth, Switch Pro), the 8BitDo on the Mac in a race (`feature/8bitdo-rumble-mac`), then curbs and terrain in a race; whether TSU runs as smoothly with it
+     cable and Bluetooth, Switch Pro), then curbs and terrain in a race; whether TSU runs as smoothly with it
      on, most of all on the Mac; that TSU still hears the controller as before.
    - No blue flag in a race with Ghost Mode or Equal Ghosts, and still one in a normal race (`fix/no-blue-flag-in-ghost-races`).
    - Hiding TSU's HUD and TSU's camera while watching, with other keys for them in TSU (`fix/camera-and-hud-player-keys`).

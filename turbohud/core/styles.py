@@ -47,6 +47,7 @@ from turbohud.core.hud import (
     LAP_SLOT,
     LAPS_LAYOUT,
     LEADER2_LAYOUT,
+    LEADER_LABEL,
     LEADER_LAYOUT,
     PENALTY_LAYOUTS,
     PIT_STOPS,
@@ -859,6 +860,8 @@ def _turbo_list(rows):
             continue
         if not position_part(row.text):  # the column names
             quiet = {name: LABEL_COLOUR for name in ('color', 'middle_color', 'right_color', 'lead_color')}
+            if row.text == LEADER_LABEL:  # the player's own gap to the leader stays bright
+                del quiet['lead_color']
             laid.append(replace(row, **quiet))
             continue
         row = _list_row(replace(row, own=row.own or row.color == 'accent'), 1, TURBO_LIST)

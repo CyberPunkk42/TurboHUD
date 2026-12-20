@@ -93,10 +93,10 @@ class StandingsCodesTests(unittest.TestCase):
     def test_each_driver_by_their_code_with_the_option(self):
         players = [driver('Lea Sun', local=True), driver('Anna Kovac')]
         plain = race.lap_times_rows(players, players, 70_000)
-        self.assertIn('Lea Sun', plain[1].text)
+        self.assertIn('Lea Sun', plain[2].text)
         named = race.lap_times_rows(players, players, 70_000, codes={'Lea Sun': 'SUN', 'Anna Kovac': 'KOV'})
-        self.assertEqual([row.text.split('. ', 1)[1] for row in named[1:]], ['SUN', 'KOV'])
-        self.assertEqual(named[1].color, plain[1].color)  # yours still in the highlight
+        self.assertEqual([row.text.split('. ', 1)[1] for row in named[2:]], ['SUN', 'KOV'])
+        self.assertEqual(named[2].color, plain[2].color)  # yours still in the highlight
 
     def test_race_sections_name_them_through_the_reader(self):
         state = race.LapState(
@@ -109,7 +109,7 @@ class StandingsCodesTests(unittest.TestCase):
         )
         snapshot = race.Snapshot(race.RACING, state, True, 100.0, moved_at=100.0)
         rows = race.race_sections(snapshot, 100.0, driver_codes=codes.DriverCodes())['laptimes']
-        self.assertEqual({row.text.split('. ', 1)[1] for row in rows[1:]}, {'SUN', 'KOV'})
+        self.assertEqual({row.text.split('. ', 1)[1] for row in rows[2:]}, {'SUN', 'KOV'})
 
     def test_the_box_has_room_for_a_code_not_a_whole_name(self):
         from turbohud.core.hud import RACE_SECTIONS
@@ -228,7 +228,7 @@ class NearbyCodesTests(unittest.TestCase):
         snapshot = race.Snapshot(race.RACING, state, True, 100.0, moved_at=100.0)
         coded = race.race_sections(snapshot, 100.0, nearby_codes=codes.DriverCodes())
         self.assertEqual({row.text.split('. ', 1)[1] for row in coded['players'] if row.text}, {'SUN', 'KOV'})
-        self.assertIn('Lea Sun', coded['laptimes'][1].text)  # the Standings keep their own option
+        self.assertIn('Lea Sun', coded['laptimes'][2].text)  # the Standings keep their own option
 
     def test_the_box_has_room_for_a_code(self):
         base = next(s for s in hud.RACE_SECTIONS if s.name == 'players')

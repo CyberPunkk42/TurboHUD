@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-20: The Standings' Gap is to the car ahead (`feature/standings-interval-gaps`, asked for by the user), no longer to
+  the leader: in the class in a race with classes, and past a car out of the race. A **Leader** row over the first place
+  has the player's own gap to the leader (`-` while leading, so the list stays where it is); only with the Gap column, and
+  with a car of the player's in the race. The box is one row taller. The user tried the smooth narrow view and the 8BitDo's
+  rumble in TSU: both work.
 - 2026-12-20: The Standings go over smoothly into their narrow view and back (`feature/smooth-narrow-standings`, asked for
   by the user), in a quarter of a second, until now at once: one picture gives way to the other, the right edge glides, and the
   names slide where the flags come or go (`SectionWindow.blend`). The box and the settings change at once as before. On Windows and

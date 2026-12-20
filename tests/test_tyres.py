@@ -263,7 +263,7 @@ class FuelColumnTests(unittest.TestCase):
 
         def sample_fuel(columns, used=None):
             made = race.standings_section(section, columns, used=used)
-            return {row.fuel_left for row in made.samples[0][1:]}
+            return {row.fuel_left for row in made.samples[0] if '. ' in row.text}
 
         self.assertEqual(sample_fuel(s.LAP_COLUMNS), {0.5})
         self.assertEqual(sample_fuel(s.LAP_COLUMNS_AT_FIRST), {None})
