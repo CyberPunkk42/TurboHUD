@@ -645,9 +645,12 @@ says so and no names show. The pointers are looked up with the full race reads, 
 a second (`LiveRace._rest_with_names`), in step with TSU's frames: within a frame the cars move first, twice, and the camera's
 view about 1.3 ms after them, so `CachedReader.car_names` reads just after the view has changed, when all stands still
 until the next frame (with a still camera: once the cars stay put). `Chooser` picks the nearest
-cars and leaves out a name over a nearer one's. Each name is a small window of its own (`window.CarNames`), moved, not
-redrawn, with every picture of the screen (`window.PictureClock`: a thread in Windows' DwmFlush, only while names show);
-between two reads it goes on the way it came over the last three (`Paths`), as TSU draws its cars more often than they are read. The Mac runs the same UnityPlayer.dll, but there `Native.game_area` (where TSU's picture is) is missing and
+cars and leaves out a name over a nearer one's. Each name is a small
+layered window of its own (`overlay/name_windows.py`), moved with every refresh of the screen in a thread that touches no Qt: as Qt
+windows moved by the app's thread on DwmFlush they moved 46 times a second beside TSU, unevenly (measured 2026-12-20). Between two reads
+a name goes on the way it came over the last three (`Paths`), as TSU draws its cars more often than they are read; `Tags` lets it come and
+go gently and fainter with the distance. The app's thread draws the tags (`painter.name_tag`) with the Standings' place and colour
+(`race.name_labels`). The Mac runs the same UnityPlayer.dll, but there `Native.game_area` (where TSU's picture is) is missing and
 each read costs more, so the option is not offered; Linux has another build of Unity.
 
 **Hide TSU's own HUD** (since 2026-12-06, `core/native_hud.py`, Windows; the Mac since 2026-12-07): TurboHUD presses Space, TSU's
@@ -886,6 +889,7 @@ turbohud/
     install_window.py   the install window: menu entry, Start TSU with TurboHUD, start at login, the Steam
                         launch option
     windows.py          Win32: RegisterHotKey, focus hand-back
+    name_windows.py     the names above the cars on Windows: their windows and thread
     macos.py            Cocoa: window level above Fullscreen, all Spaces; Carbon hotkeys
     linux.py            Linux: Hyprland or XWayland; shortcuts on Hyprland only
     hyprland.py         asks Hyprland to float, place and pin TurboHUD's own windows, binds its keys

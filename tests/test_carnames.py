@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from turbohud.core import carnames
-from turbohud.core.carnames import Chooser, NamedCar, NamesRead, Paths
+from turbohud.core.carnames import Chooser, NamedCar, NamesRead, Paths, Tag, Tags
 from turbohud.core.race import RACING, WAITING_FOR_RACE, Snapshot
 from turbohud.tsu import client
 
@@ -233,12 +233,95 @@ class PathsTests(unittest.TestCase):
         self.assertIsNone(paths.take(read, SIZE))
 
 
-class AreaTests(unittest.TestCase):
-    def test_the_picture_in_qts_pixels(self):
-        screens = [(0, 0, 5120, 1440, 1.0), (5120, 0, 1280, 720, 2.0)]
-        self.assertEqual(carnames.logical_area((0, 0, 5120, 1440), screens), (0, 0, 5120, 1440))
-        self.assertEqual(carnames.logical_area((5220, 100, 1000, 800), screens), (5170, 50, 500, 400))
-        self.assertIsNone(carnames.logical_area((-4000, 0, 100, 100), screens))
+def tag(width=100, height=20):
+    return Tag(width, height, bytes(4 * width * height))
+
+
+class TagsTests(unittest.TestCase):
+    """The names from picture to picture."""
+
+    AREA = (100, 0, *SIZE)
+
+    def cars(self, *places, when=1.0):
+        """You at the first place, the others at the rest."""
+        return names_read([NamedCar('ABCDEFGH'[i], i == 0, place) for i, place in enumerate(places)], when)
+
+    def test_it_comes_and_goes_gently(self):
+        tags, drawn = Tags(), {'A': tag()}
+        read = self.cars((0, 0, 20))
+        self.assertEqual(tags.step(read, self.AREA, False, drawn, 1.0)['A'][3], 0.0)
+        half = tags.step(read, self.AREA, False, drawn, 1.0 + carnames.FADE / 2)['A']
+        self.assertAlmostEqual(half[3], 0.5)
+        self.assertEqual(half[1], 100 + 800 - 50)
+        self.assertEqual(tags.step(read, self.AREA, False, drawn, 2.0)['A'][3], 1.0)
+        cockpit = self.cars((0, 0, 20), when=2.1)  # one's own name does not show there
+        leaving = tags.step(cockpit, self.AREA, True, drawn, 2.0 + carnames.FADE / 2)
+        self.assertAlmostEqual(leaving['A'][3], 0.5)
+        self.assertEqual(tags.step(cockpit, self.AREA, True, drawn, 3.0), {})
+
+    def test_fainter_the_farther_from_your_car(self):
+        far = 20 + (carnames.FULL_TO + carnames.GONE_AT) / 2
+        read = self.cars((0, 0, 20), (10, 0, 30), (-60, 0, far), (90, 0, 20 + carnames.GONE_AT + 5))
+        tags, drawn = Tags(), {name: tag() for name in 'ABCD'}
+        tags.step(read, self.AREA, False, drawn, 1.0)
+        shown = tags.step(read, self.AREA, False, drawn, 2.0)
+        self.assertEqual(shown['A'][3], 1.0)
+        self.assertEqual(shown['B'][3], 1.0)
+        self.assertTrue(0.2 < shown['C'][3] < 0.6)
+        self.assertNotIn('D', shown)
+
+    def test_up_and_down_moves_nothing_sideways(self):
+        """Its middle halfway between two pixels, as the user's own name was (2026-12-20)."""
+        tags, drawn, across, down = Tags(), {'A': tag(width=101)}, set(), set()
+        for i in range(60):
+            read = self.cars(((-1) ** i * 1e-5, 0.02 * i, 20), when=1 + 0.02 * i)
+            _tag, x, y, _share = tags.step(read, self.AREA, False, drawn, 1 + 0.02 * i)['A']
+            across.add(x)
+            down.add(y)
+        self.assertEqual(len(across), 1)
+        self.assertGreater(len(down), 10)
+
+    def test_it_goes_on_between_two_reads(self):
+        tags, drawn = Tags(), {'A': tag()}
+        for i in range(3):
+            read = self.cars((0.1 * i, 0, 20), when=1 + 0.02 * i)
+            at_read = tags.step(read, self.AREA, False, drawn, 1 + 0.02 * i)['A'][1]
+        self.assertGreater(tags.step(read, self.AREA, False, drawn, 1.06)['A'][1], at_read)
+
+    def test_no_tag_no_name(self):
+        self.assertEqual(Tags().step(self.cars((0, 0, 20)), self.AREA, False, {}, 1.0), {})
+
+    def test_two_cars_level_keep_who_shows(self):
+        chooser, shown = Chooser(), set()
+        for i in range(10):
+            wave = 0.5 * (-1) ** i
+            read = self.cars((0, 0, 20), (2, 0, 60 + wave), (2.5, 0, 60 - wave), when=1 + i)
+            shown.add(frozenset(s.name for s in chosen_spots(read, False, chooser)) - {'A'})
+        self.assertEqual(len(shown), 1)
+
+
+class LabelTests(unittest.TestCase):
+    def test_place_and_team_colour_as_the_standings(self):
+        from types import SimpleNamespace as Player
+
+        from turbohud.core.race import name_labels, team_colors
+
+        players = [Player(name=n, tag=t, car='x') for n, t in (('A', 'FTR'), ('B', ''), ('C', 'ftr'))]
+        labels = name_labels(players, ('C', 'A', 'B'))
+        team = team_colors(players)[id(players[0])]
+        self.assertEqual(labels, {'C': (1, team), 'A': (2, team), 'B': (3, '')})
+        self.assertEqual(name_labels(players, ('C', 'A', 'B'), team_tags=False)['C'], (1, ''))
+
+    def test_place_and_colour_of_the_class(self):
+        from types import SimpleNamespace as Player
+
+        from turbohud.core.race import name_labels
+
+        players = [Player(name=n, tag=t, car=t) for n, t in (('A', 'GT3'), ('B', 'GT4'), ('C', 'GT4'))]
+        labels = name_labels(players, ('A', 'B', 'C'), ('GT3', 'GT4'))
+        self.assertEqual([labels[name][0] for name in 'ABC'], [1, 1, 2])
+        self.assertEqual(labels['B'][1], labels['C'][1])
+        self.assertNotEqual(labels['A'][1], labels['B'][1])
 
 
 class ReadsBetweenTests(unittest.TestCase):
@@ -438,83 +521,76 @@ class WindowTests(unittest.TestCase):
 
         cls.app = QApplication.instance() or QApplication([])
 
-    def names(self):
-        from turbohud.overlay.window import CarNames
+    def test_the_tag(self):
+        from PySide6.QtGui import QColor
 
-        class Native:
-            def raise_window(self, window):
-                pass
+        from turbohud.hud.painter import name_tag
 
-        return CarNames(Native())
+        image = name_tag(3, '#ff0000', 'A I', 40, '')
+        pixels = [image.pixelColor(x, y) for x in range(image.width()) for y in range(image.height())]
+        self.assertIn(QColor('#ff0000'), pixels)  # the team's line
+        self.assertIn(QColor('white'), pixels)
+        self.assertGreater(sum(p.alpha() == 0 for p in pixels), 0.2 * len(pixels))  # nothing behind it
+        self.assertNotIn(QColor('#ff0000'), self.colours(name_tag(None, '#ff0000', 'A I', 40, '')))
+        self.assertGreater(image.width(), name_tag(None, '', 'A I', 40, '').width())
 
-    def test_shown_moved_and_hidden(self):
-        names = self.names()
-        names.show(names_read([NamedCar('A', False, (0, 0, 20))]), (100, 0, *SIZE), False, 1.0, 1.0)
-        window = names.windows['A']
-        self.assertTrue(window.isVisible())
-        self.assertAlmostEqual(window.x() + window.width() / 2, 900, delta=1)
-        read = names_read([NamedCar('A', False, (5, 0, 20))], 1.02)
-        names.show(read, (100, 0, *SIZE), False, 1.0, 1.02)
-        self.assertIs(names.windows['A'], window)
-        there = window.x()
-        self.assertGreater(there, 900)
-        names.show(read, (100, 0, *SIZE), False, 1.0, 1.03)  # the screen's next picture, no new read
-        self.assertGreater(window.x(), there)
-        names.show(None, None, False, 1.0, 1.04)
-        self.assertFalse(window.isVisible())
-        names.show(names_read([NamedCar('B', False, (0, 0, 20))], 1.05), (0, 0, *SIZE), False, 1.0, 1.05)
-        self.assertIs(names.windows['B'], window)  # used again
+    def colours(self, image):
+        return [image.pixelColor(x, y) for x in range(image.width()) for y in range(image.height())]
 
-    def test_the_clock_waits_for_what_it_said(self):
-        from PySide6.QtCore import Qt
 
-        from turbohud.overlay.window import PictureClock
+@unittest.skipUnless(sys.platform == 'win32' and importlib.util.find_spec('PySide6'), 'Windows only')
+class NameWindowTests(unittest.TestCase):
+    """The real windows in their own thread, off the screen and clear, so nothing shows while the tests run."""
 
-        said, waits = [], []
+    def test_shown_moved_and_gone(self):
+        import ctypes
+        from ctypes import wintypes
 
-        def wait():
-            waits.append(1)
-            time.sleep(0.001)
-            return True
+        from turbohud.overlay.name_windows import TITLE, CarNames, user32
+
+        def rects():
+            found, buffer = [], ctypes.create_unicode_buffer(64)
+
+            def each(hwnd, _):
+                pid, rect = wintypes.DWORD(), wintypes.RECT()
+                user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+                user32.GetWindowTextW(wintypes.HWND(hwnd), buffer, 64)
+                if (
+                    pid.value == os.getpid()
+                    and buffer.value == TITLE
+                    and user32.IsWindowVisible(wintypes.HWND(hwnd))
+                ):
+                    user32.GetWindowRect(wintypes.HWND(hwnd), ctypes.byref(rect))
+                    found.append((rect.left, rect.right - rect.left, rect.bottom - rect.top))
+                return True
+
+            user32.EnumWindows(ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)(each), 0)
+            return found
 
         def until(wanted):
             end = time.monotonic() + 5
             while not wanted() and time.monotonic() < end:
-                time.sleep(0.001)
-            self.assertTrue(wanted())
+                time.sleep(0.002)
+            self.assertTrue(wanted(), rects())
 
-        clock = PictureClock(wait)
-        clock.picture.connect(lambda: said.append(1), Qt.DirectConnection)
-        self.assertEqual(waits, [])  # nothing to show: it does not even wait
-        clock.set_running(True)
-        until(lambda: len(waits) > 5)
-        self.assertEqual(len(said), 1)  # not dealt with yet
-        clock.done()
-        until(lambda: len(said) == 2)
-        clock.stop()
-        self.assertFalse(clock._thread.is_alive())
-
-    def test_a_tiny_shift_moves_no_window(self):
-        names = self.names()
-        per_unit = 450 / (20 * math.tan(math.radians(30)))
-        places = set()
-        for i, pixels in enumerate((0.0, 0.2, 0.0, -0.2, 0.1)):
-            read = names_read([NamedCar('A', False, (pixels / per_unit, 0, 20))], 1 + i)
-            names.show(read, (0.5, 0, *SIZE), False, 1.0, 1 + i)
-            places.add(names.windows['A'].x())
-        self.assertEqual(len(places), 1)
-
-    def test_nothing_behind_the_letters(self):
-        names = self.names()
-        names.show(names_read([NamedCar('A I', False, (0, 0, 20))]), (0, 0, 5120, 2880), False, 1.0, 1.0)
-        image = names.windows['A I'].image
-        clear = sum(
-            image.pixelColor(x, y).alpha() == 0 for x in range(image.width()) for y in range(image.height())
-        )
-        self.assertGreater(clear, 0.2 * image.width() * image.height())
-        self.assertEqual(
-            image.pixelColor(image.width() // 2 - 1, 0).alpha(), 0
-        )  # the room between the letters
+        area, now = (-30000, -30000, *SIZE), {'read': None}
+        names = CarNames(lambda: now['read'] and (now['read'], area, False))
+        names.set_tags({'A': tag()})
+        names.set_on(True)
+        self.addCleanup(names.stop)
+        now['read'] = names_read([NamedCar('A', True, (0, 0, 20))], 1.0)
+        until(lambda: rects() == [(-30000 + 800 - 50, 100, 20)])
+        self.assertEqual(names.height, SIZE[1])
+        now['read'] = names_read([NamedCar('A', True, (3, 0, 20))], 2.0)
+        until(lambda: rects() and rects()[0][0] > -30000 + 800)
+        now['read'] = None
+        until(lambda: rects() == [])
+        now['read'] = names_read([NamedCar('A', True, (0, 0, 20))], 3.0)
+        until(lambda: len(rects()) == 1)
+        names.set_on(False)
+        until(lambda: rects() == [])
+        names.stop()
+        self.assertFalse(names._thread.is_alive())
 
 
 if __name__ == '__main__':

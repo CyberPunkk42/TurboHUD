@@ -637,6 +637,55 @@ def _filled_image(text, size, color, outline, ratio):
     return image, left, top
 
 
+NAME_TAG_LINE = 'white'  # the line of a driver without a team
+
+
+def name_tag(place, color, name, size, family):
+    """A driver's tag above their car (core.carnames) as an image, at `size` pixels: the place, a line as high as the
+    letters in the team's `color` ('' without one), and the name. Each has a thin dark outline and nothing behind it, so
+    it blocks no view (the user, 2026-12-20). `place` None: the name alone."""
+    white, dark = QColor('white'), QColor(0, 0, 0, 220)
+    metrics, edge = _metrics(size, family), outline_width(size)
+    high = metrics.capHeight() or 0.7 * size
+    parts, x = [], 0.0  # (shape, its outline, colour)
+    gap, line = 0.3 * size, max(2.0, round(0.16 * size))
+
+    def letters(text):
+        nonlocal x
+        shape, around = _path(text, size, family), _outline(text, size, family)
+        parts.append((shape.translated(x, 0), around.translated(x, 0), white))
+        x += _advance(text, size, family)
+
+    if place is not None:
+        letters(str(place))
+        x += gap
+        bar, around = QPainterPath(), QPainterPath()
+        bar.addRect(QRectF(x, -high, line, high))
+        around.addRect(QRectF(x, -high, line, high).adjusted(-edge / 2, -edge / 2, edge / 2, edge / 2))
+        parts.append((bar, around, QColor(color or NAME_TAG_LINE)))
+        x += line + gap
+    letters(name)
+    box = QRectF()
+    for _shape, around, _color in parts:
+        box = box.united(around.boundingRect())
+    left, top = math.floor(box.left()), math.floor(-metrics.ascent())
+    image = QImage(
+        max(1, math.ceil(box.right()) - left),
+        max(1, math.ceil(metrics.descent()) - top),
+        QImage.Format_ARGB32_Premultiplied,
+    )
+    image.fill(0)
+    painter = QPainter(image)
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.translate(-left, -top)
+    for _shape, around, _color in parts:
+        painter.fillPath(around, dark)
+    for shape, _around, shape_color in parts:
+        painter.fillPath(shape, shape_color)
+    painter.end()
+    return image
+
+
 # Running times and gaps change every frame, and each new one took about 0.9 ms to fill at 2x
 # (0.6 ms of it the outline): 17 a frame in the lap times and the player list, about 12 ms a
 # frame in the tester's log (2026-11-12). Such texts are put together from images of their

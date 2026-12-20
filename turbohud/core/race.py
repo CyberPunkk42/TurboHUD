@@ -6101,6 +6101,26 @@ def team_colors(players, classes=None):
     return colors
 
 
+def name_labels(players, order=None, class_tags=(), team_tags=True):
+    """{name: (place, colour or '')} for the names above the cars (core.carnames), as the Standings have them: the place
+    (in the class in a multi-class race), and the class's colour, else the clan's with `team_tags`. `order`: the names
+    in the order the Standings show; None: the race's."""
+    ranks = {name: rank for rank, name in enumerate(order or ())}
+    if len(ranks) == len(players) and all(player.name in ranks for player in players):
+        ordered = sorted(players, key=lambda player: ranks[player.name])
+    else:
+        ordered = list(ranked(players))
+    classes = car_classes(ordered, class_tags)
+    if classes:
+        ordered, places = by_class(ordered, classes)
+        by_name = class_colors(set(classes.values()) - {OTHER_CLASS})
+        colors = {key: by_name.get(group, '') for key, group in classes.items()}
+    else:
+        places = {id(player): place for place, player in enumerate(ordered, start=1)}
+        colors = team_colors(ordered) if team_tags else {}
+    return {player.name: (places[id(player)], colors.get(id(player), '')) for player in ordered}
+
+
 def _tag_column(player, group, colors, clan_tags, show_class=True, team=''):
     """The tag column's text and colour for `player` of class `group` (None outside a
     multi-class race): see lap_times_rows. Without `show_class` (its column turned off, asked

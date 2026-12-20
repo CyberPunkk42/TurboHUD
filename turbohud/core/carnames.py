@@ -9,7 +9,7 @@ Transform.position read. A TSU built with another Unity may have them elsewhere:
 names are drawn rather than names in the wrong place.
 
 The names never block the view (the user, 2026-12-20): letters with a thin outline and nothing behind them, only the
-cars nearest to you, and no name over a nearer car's name (`Chooser`).
+cars nearest to you, fainter the farther away, and no name over a nearer car's name (`Chooser`, `Tags`).
 
 No Qt here, and no game: `read(address, size)` gives the bytes.
 """
@@ -49,6 +49,15 @@ PATH_JUMP = 0.25  # and a way between two reads, as a share of the picture's hei
 AHEAD_MOST = 0.05  # seconds a name goes on without a new read
 HELD_MOST = 15  # reads in a row without a camera before the names go: until then they stay where they were
 STILL = 0.75  # pixels a name must be off its window's place to move it: rounding alone is up to half a pixel
+# How much of a name shows by how far its car is from yours, in the world's units: whole up to FULL_TO, then less and less,
+# none from GONE_AT on (the user, 2026-12-20: "the further the cars are ahead the more transparent it becomes"). In a race
+# of 20 that day the others were 58 (the nearest tenth) to 436 units away, 238 in the middle: 6 seconds at racing speed.
+FULL_TO = 50.0
+GONE_AT = 450.0
+FADE = 0.25  # seconds a name takes to come or go: on their drive names popped up or away 3 times a second, and flickered
+KEPT_SHARE = (
+    0.85  # a name shown counts as this much nearer, so two cars side by side do not swap theirs to and fro
+)
 NAME_MOST = 18  # characters of a name
 
 
@@ -194,9 +203,9 @@ class Paths:
         up = (read.view[1], read.view[5], read.view[9])  # up the screen, in the world
         spots, paths = [], {}
         for car in read.cars:
-            name = short_name(car.name)
+            name = car.name
             at = on_screen([p + LIFT * u for p, u in zip(car.place, up)], read.view, read.projection, size)
-            if not name or at is None:
+            if not name.strip() or at is None:
                 continue
             x, y, depth = at
             path = self._paths.get(name, ())
@@ -229,16 +238,18 @@ class Chooser:
 
     def choose(self, spots, size, cockpit, measure):
         """The Spots that show in a picture of `size`. `cockpit`: the camera sits at the driver, so one's own car has no
-        name and only the nearest few others do. `measure(name)` gives a name's (width, height)."""
+        name and only the nearest few others do. `measure(name)` gives a name's (width, height), None without one."""
         found = []
         for spot in spots:
-            if cockpit and spot.own:
+            measured = None if cockpit and spot.own or spot.away >= GONE_AT else measure(spot.name)
+            if measured is None:
                 continue
-            width, height = measure(spot.name)
+            width, height = measured
             box = (spot.x - width / 2, spot.y - height, width, height)
             if box[0] < 0 or box[1] < 0 or box[0] + width > size[0] or box[1] + height > size[1]:
                 continue
-            found.append((spot.depth if cockpit else spot.away, spot.name, box, spot))
+            away = spot.depth if cockpit else spot.away
+            found.append((away * (KEPT_SHARE if spot.name in self.shown else 1.0), spot.name, box, spot))
         found.sort(key=lambda item: item[:2])
         chosen, boxes = [], []
         for _away, name, box, spot in found:
@@ -253,12 +264,60 @@ class Chooser:
         return chosen
 
 
-def logical_area(area, screens):
-    """The game's picture (x, y, width, height), in the system's pixels, as Qt counts: `screens` are Qt's, as
-    (x, y, width, height, ratio), each screen's corner the same in both. None where it is on none of them."""
-    x, y, width, height = area
-    middle = x + width / 2, y + height / 2
-    for left, top, across, down, ratio in screens:
-        if left <= middle[0] < left + across * ratio and top <= middle[1] < top + down * ratio:
-            return left + (x - left) / ratio, top + (y - top) / ratio, width / ratio, height / ratio
-    return None
+def strength(away):
+    """How much of a name shows, 0 to 1, with its car `away` from one's own."""
+    return min(max((GONE_AT - away) / (GONE_AT - FULL_TO), 0.0), 1.0)
+
+
+@dataclass(frozen=True)
+class Tag:
+    """A driver's name drawn: premultiplied BGRA pixels, row by row from the top."""
+
+    width: int
+    height: int
+    pixels: bytes
+
+
+class Tags:
+    """The names on the screen from picture to picture: where each is, coming and going gently."""
+
+    def __init__(self):
+        self._paths, self._chooser = Paths(), Chooser()
+        self._spots = {}  # name -> its Spot in the last read
+        self._shares = {}  # name on the screen -> how far it has come, 0 to 1
+        self._places = {}  # and where its window is
+        self._at = None
+
+    def step(self, read, area, cockpit, tags, now):
+        """{name: (Tag, x, y, share)} at `now` (time.perf_counter): each window's top left on the desktop, in pixels, and
+        how much of it shows. `area`: the game's picture there; `tags`: {name: Tag}."""
+        left, top, width, height = area
+
+        def measure(name):
+            tag = tags.get(name)
+            return None if tag is None else (tag.width, tag.height)
+
+        spots = self._paths.take(read, (width, height))
+        if spots is not None:
+            self._spots = {spot.name: spot for spot in spots}
+            self._chooser.choose(spots, (width, height), cockpit, measure)
+        change = 0.0 if self._at is None else max(now - self._at, 0.0) / FADE
+        self._at, shown, shares, places = now, {}, {}, {}
+        for name in self._shares.keys() | self._chooser.shown:
+            spot, tag = self._spots.get(name), tags.get(name)
+            if spot is None or tag is None:
+                continue  # its car has left the picture
+            wanted = name in self._chooser.shown
+            share = min(max(self._shares.get(name, 0.0) + (change if wanted else -change), 0.0), 1.0)
+            if share <= 0.0 and not wanted:
+                continue
+            x, y = self._paths.place(name, now)
+            x, y = left + x - tag.width / 2, top + y - tag.height
+            before = self._places.get(name, (x, y))
+            # Each way for itself: with both rounded anew, a name going up or down also went a pixel to and fro sideways
+            # (3 times a second on the user's own car, 2026-12-20).
+            x, y = (old if abs(new - old) <= STILL else new for new, old in zip((x, y), before))
+            places[name], shares[name] = (round(x), round(y)), share
+            shown[name] = (tag, *places[name], share * strength(spot.away))
+        self._shares, self._places = shares, places
+        return shown

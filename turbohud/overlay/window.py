@@ -14,7 +14,6 @@ import logging
 import math
 import sys
 import textwrap
-import threading
 import time
 from dataclasses import replace
 from pathlib import Path
@@ -76,7 +75,6 @@ from PySide6.QtWidgets import (
 )
 
 from turbohud.core.arrows import ARROW_SECONDS, POINTS_SECONDS, turning
-from turbohud.core.carnames import STILL, Chooser, Paths
 from turbohud.core.hud import (
     ANALOGUE_CLOCK,
     BANNER_SHADE,
@@ -311,7 +309,6 @@ from turbohud.hud.painter import (
     slanted_path,
     styled,
     text_advance,
-    text_image,
     text_ink,
     text_width,
     using,
@@ -4319,141 +4316,6 @@ class HintWindow(QWidget):
         painter.end()
 
 
-class NameWindow(QWidget):
-    """One driver's name above their car: the letters with a thin outline and nothing behind them."""
-
-    def __init__(self, native):
-        super().__init__(None, window_flags())
-        self.native = native
-        self.image = None
-        self.setWindowTitle('TurboHUD - Car Name')
-        self.setAttribute(Qt.WA_TranslucentBackground)
-        self.setAttribute(Qt.WA_ShowWithoutActivating)
-        self.setWindowFlag(Qt.WindowTransparentForInput, True)
-        self.setWindowFlag(Qt.WindowDoesNotAcceptFocus, True)
-
-    def show_image(self, image, size):
-        if image is not self.image:
-            self.image = image
-            self.resize(*size)
-            self.update()
-
-    def paintEvent(self, _event):
-        if self.image is not None:
-            painter = QPainter(self)
-            painter.setCompositionMode(QPainter.CompositionMode_Source)
-            painter.drawImage(0, 0, self.image)
-            painter.end()
-
-
-class PictureClock(QObject):
-    """Says `picture` for each picture of the screen while it runs, for what moves with the game (CarNames). `wait` waits for
-    the next one (Native.wait_for_picture), in a thread of its own; one not yet dealt with (`done`) is not said again."""
-
-    picture = Signal()
-
-    def __init__(self, wait):
-        super().__init__()
-        self._wait = wait
-        self._running, self._free, self._ended = threading.Event(), threading.Event(), False
-        self._free.set()
-        self._thread = threading.Thread(target=self._run, name='picture-clock', daemon=True)
-        self._thread.start()
-
-    def set_running(self, running):
-        if running:
-            self._running.set()
-        else:
-            self._running.clear()
-
-    def done(self):
-        self._free.set()
-
-    def stop(self):
-        self._ended = True
-        self._running.set()
-        self._thread.join(timeout=1)
-
-    def _run(self):
-        while True:
-            self._running.wait()
-            if self._ended:
-                return
-            began = time.perf_counter()
-            if not self._wait() or time.perf_counter() - began < PICTURE_LEAST:
-                time.sleep(
-                    PICTURE_EVERY
-                )  # no compositor to wait for, or it did not wait: never round and round
-            if self._running.is_set() and not self._ended and self._free.is_set():
-                self._free.clear()
-                self.picture.emit()
-
-
-PICTURE_LEAST = 0.0005  # seconds: a wait shorter than this was none
-PICTURE_EVERY = 0.008
-
-
-class CarNames:
-    """The names above the cars (core.carnames): a small window for each name shown. Measured on the user's PC on
-    2026-12-20 with 20 names moving 60 times a second: 3.2 % of the GPU for a window each and 8.4 % for one window over
-    the screen, and fewer names cost less."""
-
-    def __init__(self, native):
-        self.native = native
-        self.chooser, self.paths = Chooser(), Paths()
-        self.windows = {}  # name -> its NameWindow on the screen
-        self.spare = []  # NameWindows no name has now
-
-    def _image(self, name, height, ratio):
-        size = max(round(height * NAME_TEXT_SHARE), NAME_TEXT_LEAST)
-        return text_image(name, size, NAME_COLOUR, NAME_OUTLINE, ratio)[0]
-
-    def show(self, read, area, cockpit, ratio, now):
-        """The names of `read` (carnames.NamesRead) over `area`, TSU's picture in Qt's pixels, where they are at `now`
-        (time.perf_counter); None for either: none. Called for each picture of the screen, also without a new read."""
-        if read is None or area is None:
-            self.hide()
-            return
-        left, top, width, height = area
-
-        def measure(name):
-            image = self._image(name, height, ratio)
-            return math.ceil(image.width() / ratio), math.ceil(image.height() / ratio)
-
-        spots = self.paths.take(read, (width, height))
-        if spots is not None:
-            wanted = {}
-            for spot in self.chooser.choose(spots, (width, height), cockpit, measure):
-                wanted[spot.name] = measure(spot.name)
-            for name in [name for name in self.windows if name not in wanted]:
-                window = self.windows.pop(name)
-                window.hide()
-                self.spare.append(window)
-            for name, size in wanted.items():
-                if name not in self.windows:
-                    self.windows[name] = self.spare.pop() if self.spare else NameWindow(self.native)
-                self.windows[name].show_image(self._image(name, height, ratio), size)
-        for name, window in self.windows.items():
-            x, y = self.paths.place(name, now)
-            x, y = left + x - window.width() / 2, top + y - window.height()
-            if not window.isVisible() or max(abs(x - window.x()), abs(y - window.y())) > STILL:
-                window.move(round(x), round(y))
-            if not window.isVisible():
-                window.show()
-                self.native.raise_window(window)
-
-    def hide(self):
-        for window in self.windows.values():
-            window.hide()
-            self.spare.append(window)
-        self.windows = {}
-        self.chooser, self.paths = Chooser(), Paths()
-
-
-NAME_TEXT_SHARE = 1 / 75  # a name's text, as a share of the picture's height
-NAME_TEXT_LEAST = 12  # pixels
-NAME_COLOUR = QColor('white').rgba()
-NAME_OUTLINE = QColor(0, 0, 0, 220).rgba()
 MOVE_BADGE = 'MOVE MODE'
 DESIGN_LABEL_PX = 18  # the design frame's label
 DESIGN_LABEL_ROOM = DESIGN_LABEL_PX + 12  # the strip above or below the frame the label takes

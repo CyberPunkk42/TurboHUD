@@ -1,6 +1,7 @@
 """Starting TurboHUD: settings, log, the overlay window, shortcuts and the tray icon."""
 
 import argparse
+import functools
 import logging
 import os
 import shutil
@@ -14,7 +15,7 @@ from pathlib import Path
 
 from turbohud import __version__
 from turbohud.core import stalls
-from turbohud.core.carnames import logical_area
+from turbohud.core.carnames import Tag, short_name
 from turbohud.core.codes import FILE as CODES_FILE
 from turbohud.core.codes import DriverCodes, turbometrics_folder
 from turbohud.core.director import FADE as DIRECTOR_FADE
@@ -149,6 +150,9 @@ STANDINGS_ARROWS_LABEL = 'Overtake arrows in the Standings and Nearby cars'
 TEAM_TAGS_LABEL = 'Team colours from clan tags'  # the option, in the settings window (2026-12-12)
 DRIVER_CODES_LABEL = 'Three-letter names in the Standings (F1 style)'  # the option, in the settings window
 AUTO_DIRECTOR_LABEL = 'Auto director: the camera follows the battles'  # the option, in the Race tab
+NAME_TEXT_SHARE = 1 / 75  # a name above a car: its letters' size, as a share of TSU's picture's height
+NAME_TEXT_LEAST = 12  # pixels
+NAME_TAGS_KEPT = 200  # drawn names kept
 CAR_NAMES_LABEL = 'Names above the cars'  # the option, on the Race page
 HINTS_LABEL = 'Short hints'  # the option, in the Race tab
 # What each hint says (core.hints); {key} TSU's key for it, or the shortcut for the auto director.
@@ -963,7 +967,9 @@ def run(args, folder):
     )
     from turbohud.hud.painter import (
         cached_images,
+        global_family,
         load_font_files,
+        name_tag,
         set_family,
         text_ink,
         text_width,
@@ -986,7 +992,6 @@ def run(args, folder):
     from turbohud.overlay.settings_window import SettingsWindow
     from turbohud.overlay.window import (
         DESIGN_LABEL_ROOM,
-        CarNames,
         CoverWindow,
         DesignFrame,
         GridWindow,
@@ -994,7 +999,6 @@ def run(args, folder):
         HintWindow,
         HudCanvases,
         MovePanel,
-        PictureClock,
         SectionWindow,
         design_label,
         free_hidden,
@@ -1137,14 +1141,11 @@ def run(args, folder):
     hint_said = (None, '')  # the hint on screen and its text: TSU's key is looked up once a hint
     hint_window = None  # overlay.window.HintWindow, made when first needed
     # The names above the cars (core.carnames), where the system can say where TSU's picture is (Windows).
-    car_names = CarNames(native) if live is not None and hasattr(native, 'game_area') else None
-    names_clock = PictureClock(native.wait_for_picture) if car_names is not None else None
-    names_place = (
-        None,
-        None,
-        False,
-        1.0,
-    )  # what step_names shows: the read, TSU's picture, the cockpit, the ratio
+    car_names = None
+    if live is not None and hasattr(native, 'game_area'):
+        from turbohud.overlay.name_windows import CarNames
+
+        car_names = CarNames(lambda: names_shown())
     standings_room = StandingsRoom()  # what the Standings' optional columns need to know of the drivers
     if live is not None:
         from turbohud.core.arrows import PointsChanges, PositionArrows
@@ -1164,6 +1165,7 @@ def run(args, folder):
             Standings,
             SteeringValues,
             YellowFlags,
+            name_labels,
             on_grid,
             race_sections,
             standings_section,
@@ -1317,6 +1319,8 @@ def run(args, folder):
                 tyre_wear=settings.tyre_wear,
                 nearby_tyre_wear=settings.nearby_tyre_wear,
             )
+            if car_names is not None and settings.car_names:
+                tag_cars(snapshot.state.players)
             if not settings.yellow_flags:
                 yellow_flags.reset()  # turned on again, it starts afresh
             if pad is not None and 'pedals' in current:
@@ -2398,38 +2402,45 @@ def run(args, folder):
         rumble.feel.strength = strength
         save()
 
-    def names_read():
-        """After each read of the names, in the reading thread: the clock moves them, or they go."""
-        shown = live.names() is not None
-        names_clock.set_running(shown)
-        if not shown:
-            names_clock.picture.emit()
+    @functools.lru_cache(maxsize=NAME_TAGS_KEPT)
+    def drawn_tag(place, color, name, size, family):
+        image = name_tag(place, color, name, size, family)
+        return Tag(image.width(), image.height(), bytes(image.constBits()))
 
-    def step_names():
-        """The names above the cars where they are now, for each picture of the screen (names_clock)."""
-        nonlocal names_place
+    names_area = (None, None)  # the last read of the names and where TSU's picture was then
+
+    def names_shown():
+        """What car_names shows now, asked in its thread: (read, TSU's picture, the cockpit), or None."""
+        nonlocal names_area
         read = live.names() if settings.car_names and locked and not front.veiled else None
         if read is None:
-            names_place = (None, None, False, 1.0)
-        elif read is not names_place[0]:  # where TSU's picture is: looked up once a read
-            area, ratio = native.game_area(), 1.0
-            if area is not None:
-                found = [(*s.geometry().getRect(), s.devicePixelRatio()) for s in QGuiApplication.screens()]
-                ratio = next((s[4] for s in found if logical_area(area, [s]) is not None), 1.0)
-                area = logical_area(area, found)
-            state = live.snapshot().state
-            names_place = (read, area, state is not None and state.cockpit is True, ratio)
-        car_names.show(*names_place, time.perf_counter())
-        names_clock.done()
+            return None
+        if read is not names_area[0]:  # looked up once a read
+            names_area = (read, native.game_area())
+        state, area = live.snapshot().state, names_area[1]
+        return None if area is None else (read, area, state is not None and state.cockpit is True)
+
+    def tag_cars(players):
+        """Each driver's tag above their car, drawn anew when their place or the picture's size has changed."""
+        if car_names.height is None:
+            return
+        size = max(round(car_names.height * NAME_TEXT_SHARE), NAME_TEXT_LEAST)
+        labels = name_labels(
+            players, standings.shown, settings.class_tags if settings.classes else (), settings.team_tags
+        )
+        family = global_family()
+        tags = {
+            name: drawn_tag(place, color, short_name(name), size, family)
+            for name, (place, color) in labels.items()
+        }
+        car_names.set_tags(tags)
 
     def apply_car_names():
         """The reading of the camera and the cars, on or off as the option says."""
         if car_names is None:
             return
-        live.on_names = names_read if settings.car_names else None
-        if not settings.car_names:
-            names_clock.set_running(False)
-            car_names.hide()
+        live.on_names = (lambda: None) if settings.car_names else None  # any at all: the names are read
+        car_names.set_on(settings.car_names)
 
     def set_car_names(on):
         nonlocal settings
@@ -4987,8 +4998,6 @@ def run(args, folder):
         reads = Reads()
         reads.arrived.connect(tick, Qt.QueuedConnection)  # from the reading thread to this one
         live.on_read = reads.arrived.emit
-        if names_clock is not None:
-            names_clock.picture.connect(step_names, Qt.QueuedConnection)
         apply_car_names()
     signal.signal(signal.SIGINT, lambda *_: app.quit())
     if args.move or not shortcuts and not tray.isVisible():
@@ -5002,8 +5011,8 @@ def run(args, folder):
         live.on_read = None
         live.on_names = None
         live.stop()
-    if names_clock is not None:
-        names_clock.stop()
+    if car_names is not None:
+        car_names.stop()
     if pad is not None:
         pad.stop()
     if rumble is not None:

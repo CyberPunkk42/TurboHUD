@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-20: The names above the cars show the **place** and a line in the **team's colour** before the name, get fainter the
+  farther the car is, come and go gently, and no longer flicker (`fix/car-names-smooth`, asked for and reported by the user,
+  after a video another player sent). Recorded on the user's drive: one's own name went a pixel to and fro sideways (each move up or
+  down rounded it anew; now each way for itself), the opponents' windows moved 46 times a second, unevenly, where the test without TSU
+  had 119, and names popped up or away 110 times in 35 s. They are now windows of their own thread, paced by the screen's refresh
+  (`overlay/name_windows.py`), with the place and colour of the Standings (`race.name_labels`). Checked: tests; that drive
+  played through both: moves against the car over 3 pixels 9% instead of 54%, the median 1.0 instead of 3.4 pixels, 119 moves a
+  second with the app's thread kept busy, none sideways for one's own, none popping. Not yet: over TSU, the cockpit view, a replay, online.
 - 2026-12-20: The opponents' names above the cars move smoothly (`fix/car-names-smooth`, reported by the user: their own name was
   steady, the others still jumped). The places read were right (0.002 units off a straight line from frame to frame), but TSU
   draws about 120 frames a second and a name moved with every second or third: it fell 3 to 12 pixels behind and jumped

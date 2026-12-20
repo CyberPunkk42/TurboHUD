@@ -40,8 +40,6 @@ MOST_WINDOWS = 100_000  # a walk down the window order stops here, whatever happ
 
 log = logging.getLogger(__name__)
 user32 = ctypes.WinDLL('user32', use_last_error=True)
-dwmapi = ctypes.WinDLL('dwmapi')
-dwmapi.DwmFlush.restype = ctypes.c_long
 user32.RegisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int, wintypes.UINT, wintypes.UINT]
 user32.UnregisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int]
 user32.GetForegroundWindow.restype = wintypes.HWND
@@ -344,11 +342,6 @@ class Native:
                 self.programs.clear()
             self.programs[key] = program_of(pid.value)
         return front_answer(pid.value, os.getpid(), self.programs.get(key))
-
-    def wait_for_picture(self):
-        """Wait until Windows has put its next picture together (the desktop's compositor, at the screen's own rate:
-        8.16 to 8.51 ms at 120 Hz on 2026-12-20): what moves right after is in the one that follows. False: no such wait."""
-        return dwmapi.DwmFlush() == 0
 
     def game_area(self):
         """Where TSU's picture is on the desktop, (x, y, width, height) in pixels, for the names above the cars
