@@ -1291,7 +1291,7 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   On Windows it can be an Xbox-style controller or the Steam Controller of 2026 (its back buttons L4, L5,
   R4 and R5 too), on Linux any gamepad, its buttons shown by number. The triggers and the Steam button
   cannot be chosen. On the Mac it can be most controllers, the Steam Controller too, their buttons named as on an
-  Xbox-style one (A is a PlayStation controller's Cross).
+  Xbox-style one (A is a PlayStation controller's Cross) and shown as **Y (controller)**.
 
 **Nearby cars**
 - **Nearby cars: only the leader and the cars next to you:** on by default: the leader, the car ahead, you and the car

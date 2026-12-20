@@ -229,9 +229,10 @@ class Pads:
 
 
 def button_label(button):
-    """What the settings call a button ('steam:L4', 'xbox:LB', 'js:5'), '' for none."""
+    """What the settings call a button ('steam:L4', 'xbox:LB', 'js:5', 'pad:Y'), '' for none."""
     kind, _colon, name = button.partition(':')
-    return {'steam': f'{name} (Steam Controller)', 'js': f'Button {name}'}.get(kind, name)
+    labels = {'steam': f'{name} (Steam Controller)', 'js': f'Button {name}', 'pad': f'{name} (controller)'}
+    return labels.get(kind, name)  # a letter alone was overlooked on the Mac (the user, 2026-12-20)
 
 
 class NarrowButton:

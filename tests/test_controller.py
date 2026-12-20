@@ -114,8 +114,8 @@ class PressTests(unittest.TestCase):
         self.assertFalse(button.busy)
 
     def test_names_for_the_settings(self):
-        names = [controller.button_label(b) for b in ('steam:L4', 'xbox:LB', 'js:5', '')]
-        self.assertEqual(names, ['L4 (Steam Controller)', 'LB', 'Button 5', ''])
+        names = [controller.button_label(b) for b in ('steam:L4', 'xbox:LB', 'js:5', 'pad:Y', '')]
+        self.assertEqual(names, ['L4 (Steam Controller)', 'LB', 'Button 5', 'Y (controller)', ''])
 
     def test_two_pads_as_one(self):
         xbox, steam = FakePad(), FakePad((0.25, 0.0), -0.5)

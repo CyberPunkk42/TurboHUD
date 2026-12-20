@@ -9,10 +9,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 - 2026-12-20: A controller button for the narrow view on the Mac too (`feature/controller-button-mac`, asked for by the
   user). **Controller button for the narrow view** is on the Standings' card there as on Windows and Linux; the buttons come
   through SDL 2, on the rumble's thread, which runs with the rumble off as well, only while a button is chosen or waited for.
+  The chosen one is shown as **Y (controller)**: the letter alone was overlooked (the user).
   The triggers and the stick are still not read there. Seen on the Mac: the rumble works on the Steam Controller (the
   user), through SDL as a gamepad; its own report is not used there, as macOS lists its channels as mice. Checked:
-  every test; the app on the Mac with a button saved and the rumble off finds the Steam Controller. Not yet: a press, in
-  TSU or out of it; which of the Steam Controller's back buttons SDL knows; other controllers.
+  every test; the app on the Mac with a button saved and the rumble off finds the Steam Controller; its Y chosen
+  and saved by the user. Not yet: the press in TSU; which of the Steam Controller's back buttons SDL knows; other controllers.
 - 2026-12-20: A choice of monitor (`feature/choose-monitor`, reported by a player: the HUD came up on the wrong monitor, with no
   option to change it). A first start takes the largest monitor, and presets keep places on the desktop, so also after
   dragging every section across, loading one took the HUD back. Now **Show the HUD on:** on the Layouts page, with more than
