@@ -224,6 +224,20 @@ class SettingsWindowTests(unittest.TestCase):
         clear.click()
         self.assertEqual((got[-1], chosen.text()), (('spectating', 'none'), 'None'))
 
+    def test_the_controllers_rumble(self):
+        # Asked for by the user on 2026-12-20.
+        self.assertFalse(hasattr(self.window(reads_per_second=10), 'rumble_slider'))  # no library for it
+        window = self.window(options=[('rumble', 'Rumble', False, '')], rumble_strength=60)
+        got = []
+        window.rumble_changed.connect(got.append)
+        window.rumble_tried.connect(lambda: got.append('try'))
+        self.assertFalse(window.rumble_try.isEnabled())  # off: nothing to try
+        window.set_option('rumble', True)
+        self.assertTrue(window.options['rumble'].isChecked())
+        window.rumble_try.click()
+        window.rumble_slider.setValue(80)
+        self.assertEqual((got, window.rumble_label.text()), (['try', 80], '80%'))
+
     def test_a_camera_key_goes_by_its_place_on_the_keyboard(self):
         # Shift+5 is % to Qt on a US keyboard; plain 5 is ( on a French one.
         from PySide6.QtCore import QEvent, Qt

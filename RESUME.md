@@ -24,6 +24,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - The controller's rumble (`feature/controller-rumble`): **Try it** with each kind of controller (Xbox-style, PlayStation by
+     cable and Bluetooth, Switch Pro, Steam), then curbs and terrain in a race; whether TSU runs as smoothly with it
+     on, most of all on the Mac; that TSU still hears the controller as before.
    - No blue flag in a race with Ghost Mode or Equal Ghosts, and still one in a normal race (`fix/no-blue-flag-in-ghost-races`).
    - Hiding TSU's HUD and TSU's camera while watching, with other keys for them in TSU (`fix/camera-and-hud-player-keys`).
    - The auto director with accelerate and brake, or the menu's up and down, on other keys in TSU (`fix/director-player-keys`).

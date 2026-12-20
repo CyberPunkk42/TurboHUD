@@ -154,6 +154,7 @@ HINT_TEXTS = {
     'tsu_hud': "TSU's own HUD is on. Press {key} to hide it.",
     'director': 'Auto director is off. {key}: the camera follows the battles.',
 }
+RUMBLE_LABEL = 'Rumble on curbs and terrain'  # the option, on the Race page
 HIDE_TSU_HUD_LABEL = "Hide TSU's own HUD"  # the option, in the settings window's Race tab
 START_AT_LOGIN_LABEL = 'Start TurboHUD when I log in'  # the option, in the settings window's Race tab
 INSTALL_LABEL = 'Install TurboHUD…'  # the tray menu, for the built app run from elsewhere
@@ -1058,6 +1059,7 @@ def run(args, folder):
         else:
             started_tsu = start_tsu(install.system(), lambda link: QDesktopServices.openUrl(QUrl(link)))
     pad = None
+    rumble = None  # the controllers' motors (turbohud.tsu.rumble)
     narrow_button = None  # the controller button for the Standings' narrow view, where a controller is read
     button_timer = QTimer()  # looks for its presses (watch_narrow_button)
     track_map = None  # the live race's TrackMap, for Relearn
@@ -1181,8 +1183,13 @@ def run(args, folder):
             from turbohud.tsu.controller import NarrowButton, button_label
 
             narrow_button = NarrowButton(pad, settings.narrow_button)
+        from turbohud.core.rumble import Feel
         from turbohud.core.trackmap import TrackMap
+        from turbohud.tsu.rumble import Rumble
 
+        rumble = Rumble(Feel(settings.rumble_strength))
+        if not rumble.available:
+            log.info('rumble: no SDL library')
         standings = Standings()
         radar = Radar()
         delta_bar = DeltaBar()
@@ -2194,6 +2201,15 @@ def run(args, folder):
                     ),
                 )
             )
+        if rumble is not None and rumble.available:
+            listed.append(
+                (
+                    'rumble',
+                    RUMBLE_LABEL,
+                    settings.rumble,
+                    'Your controller rumbles finely on curbs and strongly on terrain, more the faster you drive',
+                )
+            )
         if hints_possible:
             listed.append(
                 (
@@ -2324,6 +2340,29 @@ def run(args, folder):
         show_option('hints', on)
         save()
         log.info('short hints %s', 'on' if on else 'off')
+
+    def apply_rumble():
+        """The controllers' motors, and the reading of the wheels for them, on or off as the option says."""
+        if rumble is None:
+            return
+        on = settings.rumble and live is not None and rumble.available
+        if live is not None:
+            live.on_wheels = rumble.feel.feed if on else None
+        rumble.set_on(on)
+
+    def set_rumble(on):
+        nonlocal settings
+        settings = replace(settings, rumble=on)
+        show_option('rumble', on)
+        save()
+        log.info('controller rumble %s', 'on' if on else 'off')
+        apply_rumble()
+
+    def set_rumble_strength(strength):
+        nonlocal settings
+        settings = replace(settings, rumble_strength=strength)
+        rumble.feel.strength = strength
+        save()
 
     def set_hide_tsu_hud(on):
         nonlocal settings
@@ -3264,6 +3303,9 @@ def run(args, folder):
                     if live is not None and watch_camera.available
                     else None
                 ),
+                rumble_strength=(
+                    settings.rumble_strength if rumble is not None and rumble.available else None
+                ),
             )
             setters = {
                 'mph': set_mph,
@@ -3291,6 +3333,7 @@ def run(args, folder):
                 'hide_behind': set_hide_behind,
                 'auto_director': set_auto_director,
                 'hide_tsu_hud': set_hide_tsu_hud,
+                'rumble': set_rumble,
                 'hints': set_hints,
                 'start_message': set_start_message,
                 'start_at_login': set_start_at_login,
@@ -3323,6 +3366,9 @@ def run(args, folder):
                 settings_window.narrow_button_wanted.connect(want_narrow_button)
                 settings_window.narrow_button_cleared.connect(lambda: set_narrow_button(''))
             settings_window.camera_chosen.connect(set_watch_camera)
+            if rumble is not None:
+                settings_window.rumble_changed.connect(set_rumble_strength)
+                settings_window.rumble_tried.connect(rumble.try_out)
             settings_window.about_requested.connect(lambda: show_about(panel))
             settings_window.key_access_requested.connect(show_key_access)
             settings_window.font_chosen.connect(set_font_family)
@@ -4607,6 +4653,8 @@ def run(args, folder):
     apply_reads()
 
     front = FrontWatch(getattr(native, 'game_in_front', None))
+    rumble_front = FrontWatch(getattr(native, 'game_in_front', None))  # no rumble behind another program
+    apply_rumble()
 
     def step_cover(now):
         """The director's black cover a frame on: in while it moves the camera past several cars, out after."""
@@ -4667,6 +4715,8 @@ def run(args, folder):
         if game_cars and not cars_used:
             cars_used = True
             show_cars(game_cars[0])
+        if rumble is not None and rumble_front.update(rumble.on, True, time.monotonic()):
+            rumble.feel.quiet = rumble_front.veiled
         racing, fresh = False, True
         if live is not None:
             snapshot = live.snapshot()
@@ -4815,6 +4865,8 @@ def run(args, folder):
         live.stop()
     if pad is not None:
         pad.stop()
+    if rumble is not None:
+        rumble.set_on(False)
     native.unregister_hotkeys()
     tray.hide()
     log.info('done')

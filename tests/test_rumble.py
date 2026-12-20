@@ -1,0 +1,333 @@
+"""The controller's rumble on curbs and terrain, with a stand-in for SDL's library."""
+
+import ctypes
+import struct
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from turbohud.core import rumble as core
+from turbohud.core.race import RACING, Snapshot
+from turbohud.core.settings import Settings, load_settings, save_settings
+from turbohud.tsu import client
+from turbohud.tsu import rumble as pads
+
+TRACK, CURB, TERRAIN, PLASTIC = 13, 17, 18, 24
+
+
+class MotorsTests(unittest.TestCase):
+    def test_a_curb_is_fine_and_terrain_strong(self):
+        low, high = core.motors(30.0, (CURB, CURB, TRACK, TRACK))
+        self.assertEqual(low, 0.0)
+        self.assertGreater(high, 0.0)
+        terrain = core.motors(30.0, (TERRAIN, TERRAIN, TRACK, TRACK))
+        self.assertGreater(terrain[0], high)
+        self.assertEqual(
+            core.motors(30.0, (PLASTIC, TRACK, TRACK, TRACK)), core.motors(30.0, (CURB, TRACK, TRACK, TRACK))
+        )
+
+    def test_nothing_on_the_track_in_the_air_standing_or_not_read(self):
+        for speed, layers in (
+            (30.0, (TRACK,) * 4),
+            (30.0, (None,) * 4),
+            (0.5, (TERRAIN,) * 4),
+            (None, (TERRAIN,) * 4),
+            (30.0, None),
+        ):
+            self.assertEqual(core.motors(speed, layers), core.STILL)
+
+    def test_stronger_with_speed_and_wheels_and_never_over_full(self):
+        slow, fast = core.motors(5.0, (TERRAIN,) * 4), core.motors(35.0, (TERRAIN,) * 4)
+        one = core.motors(35.0, (TERRAIN, TRACK, TRACK, TRACK))
+        self.assertLess(slow[0], fast[0])
+        self.assertLess(one[0], fast[0])
+        self.assertLessEqual(max(core.motors(500.0, (TERRAIN,) * 4)), 1.0)
+        self.assertGreater(core.motors(-5.0, (TERRAIN,) * 4)[0], 0.0)  # backwards too
+
+    def test_the_strength_from_the_file(self):
+        for value, strength in ((60, 60), (0, 10), (500, 100), ('x', 60), (True, 60), (None, 60)):
+            self.assertEqual(core.strength_value(value), strength)
+
+
+class SettingsTests(unittest.TestCase):
+    def test_off_at_first_and_kept(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'settings.json'
+            self.assertEqual((Settings().rumble, Settings().rumble_strength), (False, 60))
+            save_settings(path, Settings(rumble=True, rumble_strength=85))
+            kept = load_settings(path)
+            self.assertEqual((kept.rumble, kept.rumble_strength), (True, 85))
+
+
+class FeelTests(unittest.TestCase):
+    def setUp(self):
+        self.now = 100.0
+        self.feel = core.Feel(50, clock=lambda: self.now)
+
+    def test_half_the_strength(self):
+        self.assertEqual(self.feel.levels(), core.STILL)
+        self.feel.feed(30.0, (TERRAIN,) * 4)
+        self.assertAlmostEqual(self.feel.levels()[0], core.motors(30.0, (TERRAIN,) * 4)[0] / 2)
+
+    def test_a_touch_is_held_for_a_moment(self):
+        self.feel.feed(30.0, (CURB, TRACK, TRACK, TRACK))
+        self.now += 0.04
+        self.feel.feed(30.0, (TRACK,) * 4)
+        self.assertNotEqual(self.feel.levels(), core.STILL)
+        self.now += core.HOLD_SECONDS
+        self.feel.feed(30.0, (TRACK,) * 4)
+        self.assertEqual(self.feel.levels(), core.STILL)
+
+    def test_it_stops_without_news_and_behind_another_program(self):
+        self.feel.feed(30.0, (TERRAIN,) * 4)
+        self.feel.quiet = True
+        self.assertEqual(self.feel.levels(), core.STILL)
+        self.feel.quiet = False
+        self.assertNotEqual(self.feel.levels(), core.STILL)
+        self.now += core.FRESH_SECONDS + 0.1
+        self.assertEqual(self.feel.levels(), core.STILL)
+
+
+class FakeSdl:
+    """`joysticks` {number: [is a gamepad, buttons, axes]}, `steam` {path: reports waiting}; what was sent is in
+    `rumbled` and `written`."""
+
+    def __init__(self, joysticks=None, steam=None, starts=True):
+        self.joysticks = joysticks or {}
+        self.steam = steam or {}
+        self.starts = starts
+        self.hints, self.rumbled, self.written, self.opened = {}, [], [], []
+        self.ended = False
+        self.threads = set()
+        self._devices = None
+
+    def SDL_SetHint(self, name, value):
+        self.hints[name.decode()] = value.decode()
+
+    def SDL_SetMainReady(self):
+        pass
+
+    def SDL_Init(self, _flags):
+        self.threads.add(threading.get_ident())
+        return 0 if self.starts else -1
+
+    def SDL_Quit(self):
+        self.ended = True
+
+    def SDL_GetError(self):
+        return b'why'
+
+    def SDL_FlushEvents(self, _first, _last):
+        pass
+
+    def SDL_JoystickUpdate(self):
+        self.threads.add(threading.get_ident())
+
+    def SDL_NumJoysticks(self):
+        return len(self.joysticks)
+
+    def SDL_JoystickGetDeviceInstanceID(self, index):
+        return list(self.joysticks)[index]
+
+    def SDL_IsGameController(self, index):
+        return int(list(self.joysticks.values())[index][0])
+
+    def SDL_JoystickOpen(self, index):
+        self.opened.append(list(self.joysticks)[index])
+        return self.opened[-1]
+
+    def SDL_JoystickClose(self, handle):
+        self.opened.remove(handle)
+
+    def SDL_JoystickName(self, _handle):
+        return b'Pad'
+
+    def SDL_JoystickHasRumble(self, _handle):
+        return 1
+
+    def SDL_JoystickRumble(self, handle, low, high, _lasts):
+        self.rumbled.append((handle, low, high))
+        return 0
+
+    def SDL_JoystickNumAxes(self, handle):
+        return len(self.joysticks[handle][2])
+
+    def SDL_JoystickNumButtons(self, handle):
+        return len(self.joysticks[handle][1])
+
+    def SDL_JoystickNumHats(self, _handle):
+        return 0
+
+    def SDL_JoystickGetAxis(self, handle, i):
+        return self.joysticks[handle][2][i]
+
+    def SDL_JoystickGetButton(self, handle, i):
+        return self.joysticks[handle][1][i]
+
+    def SDL_hid_enumerate(self, _vendor, _product):
+        devices = [(path, 0x1304, 0xFF00) for path in self.steam] + [
+            (b'mouse', 0x1304, 1),
+            (b'old', 0x1142, 0xFF00),
+        ]
+        self._devices = [pads.HidInfo(path=p, product=product, page=page) for p, product, page in devices]
+        for device, after in zip(self._devices, self._devices[1:]):
+            device.next = ctypes.pointer(after)
+        return ctypes.pointer(self._devices[0])
+
+    def SDL_hid_free_enumeration(self, _devices):
+        pass
+
+    def SDL_hid_open_path(self, path, exclusive):
+        assert not exclusive
+        return path
+
+    def SDL_hid_set_nonblocking(self, _handle, _on):
+        return 0
+
+    def SDL_hid_read(self, handle, buffer, _size):
+        reports = self.steam[handle]
+        if reports is None:
+            return -1
+        if not reports:
+            return 0
+        data = reports.pop(0)
+        buffer[: len(data)] = data
+        return len(data)
+
+    def SDL_hid_write(self, handle, data, size):
+        self.written.append((handle, data[:size]))
+        return size
+
+    def SDL_hid_close(self, _handle):
+        pass
+
+
+def steam_state(buttons=0, throttle=0):
+    return struct.pack('<BBI3h', 0x42, 7, buttons, 0, throttle, 0).ljust(54, b'\0')
+
+
+class SdlPadsTests(unittest.TestCase):
+    def test_only_a_controller_used_lately_rumbles(self):
+        sdl = FakeSdl({1: [True, [0], [0, 100]], 2: [True, [0], [0, 0]], 3: [False, [0], [0]]})
+        found = pads.SdlPads(sdl)
+        found.look(10.0)
+        self.assertEqual(sdl.opened, [1, 2])  # not the wheel
+        sdl.joysticks[1][2][1] = 20_000  # the throttle
+        sdl.joysticks[2][2][1] = 300  # jitter
+        found.look(10.1)
+        found.rumble(1.0, 0.5, 10.1)
+        self.assertEqual(sdl.rumbled, [(1, 0xFFFF, 32768), (2, 0, 0)])
+        sdl.rumbled.clear()
+        found.rumble(1.0, 0.0, 10.1 + pads.USED_SECONDS)
+        self.assertEqual(sdl.rumbled, [(1, 0, 0), (2, 0, 0)])
+
+    def test_unplugged_and_plugged_in(self):
+        sdl = FakeSdl({1: [True, [0], [0]]})
+        found = pads.SdlPads(sdl)
+        found.look(10.0)
+        sdl.joysticks = {2: [True, [0], [0]]}
+        found.look(10.1)
+        self.assertEqual(sdl.opened, [2])
+
+
+class SteamPadsTests(unittest.TestCase):
+    def test_the_report(self):
+        report = pads.steam_report(1.0, 0.5)
+        self.assertEqual(len(report), 10)
+        self.assertEqual(report, bytes([0x80, 0, 0, 0, 0xFF, 0xFF, 0, 0x00, 0x80, 0]))
+
+    def test_only_a_controller_that_is_on_is_sent_anything_every_40_ms(self):
+        sdl = FakeSdl(steam={b'a': [steam_state()], b'b': []})
+        found = pads.SteamPads(sdl)
+        found.look(10.0)
+        found.rumble(0.5, 0.5, 10.0)
+        self.assertEqual(sdl.written, [])  # on, but not used yet
+        sdl.steam[b'a'].append(steam_state(throttle=30_000))
+        found.look(10.1)
+        for tick in range(5):
+            found.rumble(0.5, 0.5, 10.1 + tick * pads.TICK_SECONDS)
+        self.assertEqual([handle for handle, _data in sdl.written], [b'a'] * 3)
+        found.rumble(0.0, 0.0, 10.19)
+        self.assertEqual(sdl.written[-1], (b'a', pads.steam_report(0, 0)))  # the stop at once
+
+    def test_unplugged(self):
+        sdl = FakeSdl(steam={b'a': [steam_state()]})
+        found = pads.SteamPads(sdl)
+        found.look(10.0)
+        sdl.steam[b'a'] = None
+        found.look(10.1)
+        sdl.steam[b'a'] = [steam_state()]
+        found.look(10.0 + pads.STEAM_LOOK_SECONDS)
+        found.rumble(0.5, 0.5, 10.0 + pads.STEAM_LOOK_SECONDS, every=True)
+        self.assertEqual(len(sdl.written), 1)
+
+
+class RumbleTests(unittest.TestCase):
+    def wait(self, until):
+        end = time.monotonic() + 10
+        while not until() and time.monotonic() < end:
+            time.sleep(0.005)
+        self.assertTrue(until())
+
+    def test_try_it_then_off(self):
+        sdl = FakeSdl({1: [True, [0], [0]]})
+        rumble = pads.Rumble(core.Feel(100), Path('sdl'), lambda _path: sdl, system='win32')
+        self.assertFalse(rumble.on)
+        rumble.set_on(True)
+        rumble.try_out()
+        self.wait(lambda: any(low == 0 and high for _pad, low, high in sdl.rumbled))
+        self.wait(lambda: any(low for _pad, low, _high in sdl.rumbled))
+        rumble.set_on(False)
+        self.assertEqual(sdl.rumbled[-1], (1, 0, 0))
+        self.assertTrue(sdl.ended)
+        self.assertEqual((sdl.opened, rumble.on), ([], False))
+        self.assertEqual(len(sdl.threads), 1)  # all of SDL on one thread
+        self.assertEqual(sdl.hints['SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS'], '1')
+
+    def test_without_sdl(self):
+        rumble = pads.Rumble(core.Feel(), Path('sdl'), lambda _path: FakeSdl(starts=False))
+        with self.assertLogs('turbohud.tsu.rumble', 'WARNING'):
+            rumble.set_on(True)
+            rumble.set_on(False)
+        self.assertIsNone(pads.library_path(bundle='/nonexistent'))
+
+    def test_the_real_library_loads(self):
+        path = pads.library_path()
+        self.assertIsNotNone(path, 'pysdl2-dll is not installed (requirements.txt)')
+        pads.load_sdl(path)  # every call is there
+
+
+class WheelsBetweenReadsTests(unittest.TestCase):
+    def test_the_wheels_are_read_while_the_race_runs(self):
+        class Reader:
+            def __init__(self):
+                self.fresh = []
+
+            def own_wheels(self, fresh):
+                self.fresh.append(fresh)
+                return 30.0, (CURB,) * 4
+
+        live, fed = client.LiveRace(connect=None), []
+        reader = live._reader = Reader()
+        live._set(Snapshot(RACING, None, True, 0.0))
+        live._rest(0.01)
+        self.assertEqual(reader.fresh, [])  # the option is off
+        live.on_wheels = lambda *wheels: fed.append(wheels)
+        began = time.monotonic()
+        live._rest(0.15)
+        self.assertGreaterEqual(time.monotonic() - began, 0.14)
+        self.assertEqual(reader.fresh[:2], [False, True])
+        self.assertEqual(fed[0], (30.0, (CURB,) * 4))
+        reader.fresh.clear()
+        live._set(Snapshot(RACING, None, False, 0.0))  # paused
+        live._rest(0.01)
+        self.assertEqual(reader.fresh, [])
+
+
+if __name__ == '__main__':
+    unittest.main()

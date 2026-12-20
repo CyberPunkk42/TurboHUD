@@ -1,3 +1,4 @@
 # What TurboHUD needs to run; the run_turbohud scripts install it into .buildtools/venv.
 PySide6-Essentials==6.11.2
+pysdl2-dll==2.32.10  # SDL's library file, for the controller's rumble (turbohud/tsu/rumble.py)
 texture2ddecoder==1.0.6  # unpacks TSU's own flag images (turbohud/tsu/gameflags.py)

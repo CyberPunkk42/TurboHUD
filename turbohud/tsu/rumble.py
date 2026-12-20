@@ -1,0 +1,394 @@
+"""Rumble in the player's controller (turbohud.core.rumble says how strong), on Windows, macOS and Linux.
+
+Through SDL 2 (zlib licence), the library games use for controllers, for Xbox-style, PlayStation, Switch Pro and
+other ones. Only its library file is used, from the package pysdl2-dll, not its window or sound. It does not know
+the Steam Controller of 2026: that one gets its own rumble report (SDL 3's SDL_hidapi_steam_triton.c,
+steam/controller_structs.h), sent through SDL's access to HID devices.
+
+Everything SDL does is on one thread, which runs only while the option is on. Controllers are opened shared, beside
+Steam and the game. Only a controller that was used lately rumbles, not one that lies on the table.
+"""
+
+import ctypes
+import importlib.util
+import logging
+import struct
+import sys
+import threading
+import time
+from pathlib import Path
+
+from turbohud.core.rumble import STILL
+
+log = logging.getLogger(__name__)
+
+PACKAGE = 'sdl2dll'  # pysdl2-dll's module; never imported: it only holds the files
+FOLDER = 'sdl'  # where the built app has the library (tools/build_app.py)
+LIBRARIES = {'win32': 'SDL2.dll', 'darwin': 'SDL2.framework/Versions/A/SDL2', 'linux': 'libSDL2-2.0.so'}
+
+INIT_GAMECONTROLLER = 0x2000  # brings the joysticks with it
+HINTS = {
+    'SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS': '1',  # TSU is in front, not TurboHUD
+    'SDL_JOYSTICK_THREAD': '1',  # Windows: its messages on a thread of SDL's own, not Qt's
+    'SDL_NO_SIGNAL_HANDLERS': '1',
+    'SDL_TIMER_RESOLUTION': '0',  # leave Windows' timer as it is
+    'SDL_JOYSTICK_HIDAPI_PS5_PLAYER_LED': '0',
+    'SDL_JOYSTICK_HIDAPI_SWITCH_PLAYER_LED': '0',
+    # Not set: SDL_JOYSTICK_HIDAPI_PS4_RUMBLE and _PS5_RUMBLE. They make a PlayStation controller rumble by Bluetooth,
+    # but also change its reports until it is switched off, and a game that reads them the old way loses it. Where
+    # Steam has changed them already, SDL sees it and it rumbles.
+}
+WINDOWS_HINTS = {  # Xbox-style ones through XInput alone, as turbohud.tsu.xinput reads them
+    'SDL_JOYSTICK_RAWINPUT': '0',
+    'SDL_JOYSTICK_HIDAPI_XBOX': '0',
+}
+AXIS_USED = 8000  # of 32767: how far a stick or trigger must move to count as used (not its jitter)
+USED_SECONDS = 30.0
+TICK_SECONDS = 0.02
+REST_SECONDS = 0.1  # between two looks while nothing is felt
+LASTS_MS = 250  # SDL stops the motors after this unless told again
+TRY_SECONDS = 0.9  # each half of try_out()
+TRY_CURB, TRY_TERRAIN = (0.0, 0.5), (0.8, 0.5)
+
+VALVE = 0x28DE
+STEAM_PRODUCTS = (0x1302, 0x1303, 0x1304, 0x1305)  # cable, Bluetooth, its receivers (turbohud.tsu.steampad)
+VENDOR_PAGE = 0xFF00
+STEAM_STATES = (0x42, 0x45, 0x47)
+STEAM_STATE = struct.Struct(
+    '<BBI3h'
+)  # report, count, buttons, left trigger, right trigger, left stick across
+STEAM_EVERY = 0.04  # the controller stops by itself after about 50 ms
+STEAM_LOOK_SECONDS = 5.0
+STEAM_ON_SECONDS = 1.0  # it reports all the time while it is on
+STEAM_READS = 64  # reports taken at once, at most
+
+
+def library_path(bundle=None, system=sys.platform):
+    """SDL's library: in the built app, else in the installed package; None where there is none."""
+    name = LIBRARIES.get('linux' if system.startswith('linux') else system)
+    if name is None:
+        return None
+    bundle = getattr(sys, '_MEIPASS', None) if bundle is None else bundle
+    if bundle:
+        path = Path(bundle) / FOLDER / Path(name).name
+    else:
+        spec = importlib.util.find_spec(PACKAGE)
+        if spec is None or not spec.submodule_search_locations:
+            return None
+        path = Path(next(iter(spec.submodule_search_locations))) / 'dll' / name
+    return path if path.is_file() else None
+
+
+def steam_report(low, high):
+    """The Steam Controller's rumble report: its number, kind, intensity, then (speed, gain) left and right."""
+    return struct.pack('<BBHHbHb', 0x80, 0, 0, round(low * 0xFFFF), 0, round(high * 0xFFFF), 0)
+
+
+class HidInfo(ctypes.Structure):
+    """SDL_hid_device_info."""
+
+
+HidInfo._fields_ = [
+    ('path', ctypes.c_char_p),
+    ('vendor', ctypes.c_ushort),
+    ('product', ctypes.c_ushort),
+    ('serial', ctypes.c_void_p),
+    ('release', ctypes.c_ushort),
+    ('maker', ctypes.c_void_p),
+    ('name', ctypes.c_void_p),
+    ('page', ctypes.c_ushort),
+    ('usage', ctypes.c_ushort),
+    ('interface', ctypes.c_int),
+    ('interface_class', ctypes.c_int),
+    ('interface_subclass', ctypes.c_int),
+    ('interface_protocol', ctypes.c_int),
+    ('next', ctypes.POINTER(HidInfo)),
+]
+
+
+def load_sdl(path):
+    """SDL's library with the types of the calls used here."""
+    sdl = ctypes.CDLL(str(path))
+    integer, pointer, text, size = ctypes.c_int, ctypes.c_void_p, ctypes.c_char_p, ctypes.c_size_t
+    u8, u16, u32 = ctypes.c_uint8, ctypes.c_uint16, ctypes.c_uint32
+    devices = ctypes.POINTER(HidInfo)
+    for name, result, *arguments in (
+        ('SDL_SetHint', integer, text, text),
+        ('SDL_SetMainReady', None),
+        ('SDL_Init', integer, u32),
+        ('SDL_Quit', None),
+        ('SDL_GetError', text),
+        ('SDL_FlushEvents', None, u32, u32),
+        ('SDL_JoystickUpdate', None),
+        ('SDL_NumJoysticks', integer),
+        ('SDL_IsGameController', integer, integer),
+        ('SDL_JoystickGetDeviceInstanceID', ctypes.c_int32, integer),
+        ('SDL_JoystickOpen', pointer, integer),
+        ('SDL_JoystickClose', None, pointer),
+        ('SDL_JoystickName', text, pointer),
+        ('SDL_JoystickHasRumble', integer, pointer),
+        ('SDL_JoystickRumble', integer, pointer, u16, u16, u32),
+        ('SDL_JoystickNumAxes', integer, pointer),
+        ('SDL_JoystickNumButtons', integer, pointer),
+        ('SDL_JoystickNumHats', integer, pointer),
+        ('SDL_JoystickGetAxis', ctypes.c_int16, pointer, integer),
+        ('SDL_JoystickGetButton', u8, pointer, integer),
+        ('SDL_JoystickGetHat', u8, pointer, integer),
+        ('SDL_hid_enumerate', devices, u16, u16),
+        ('SDL_hid_free_enumeration', None, devices),
+        ('SDL_hid_open_path', pointer, text, integer),
+        ('SDL_hid_set_nonblocking', integer, pointer, integer),
+        ('SDL_hid_read', integer, pointer, text, size),
+        ('SDL_hid_write', integer, pointer, text, size),
+        ('SDL_hid_close', None, pointer),
+    ):
+        call = getattr(sdl, name)
+        call.restype, call.argtypes = result, arguments
+    return sdl
+
+
+class Use:
+    """When a controller was last used: a button, or a stick or trigger moved further than its jitter."""
+
+    def __init__(self):
+        self.at = None
+        self._buttons = self._axes = None
+
+    def look(self, buttons, axes, now):
+        if self._axes is None:
+            self._buttons, self._axes = buttons, axes  # as it was found: not used yet
+            return
+        moved = any(abs(a - b) >= AXIS_USED for a, b in zip(axes, self._axes))
+        if moved or buttons != self._buttons:
+            self._buttons, self._axes, self.at = buttons, axes, now
+
+    def lately(self, now):
+        return self.at is not None and now - self.at < USED_SECONDS
+
+
+class SdlPads:
+    """The controllers SDL knows."""
+
+    def __init__(self, sdl):
+        self.sdl = sdl
+        self._open = {}  # SDL's number for it -> (its handle, Use), or None for one left alone
+
+    def look(self, now):
+        sdl = self.sdl
+        sdl.SDL_JoystickUpdate()
+        sdl.SDL_FlushEvents(0, 0xFFFF)  # nobody reads them
+        there = {sdl.SDL_JoystickGetDeviceInstanceID(i): i for i in range(sdl.SDL_NumJoysticks())}
+        for number in [n for n in self._open if n not in there]:
+            self._close(number)
+        for number, index in there.items():
+            if number not in self._open and number >= 0:
+                self._open[number] = self._opened(index)
+        for pad in self._open.values():
+            if pad is not None:
+                handle, use = pad
+                use.look(*self._state(handle), now)
+
+    def _opened(self, index):
+        sdl = self.sdl
+        if not sdl.SDL_IsGameController(index):
+            return None  # a wheel keeps its force feedback for the game
+        handle = sdl.SDL_JoystickOpen(index)
+        if not handle:
+            return None
+        name = (sdl.SDL_JoystickName(handle) or b'').decode('utf-8', 'replace')
+        # Kept open either way: a PlayStation one by Bluetooth can rumble once Steam has set it up.
+        log.info('rumble: %s%s', name, '' if sdl.SDL_JoystickHasRumble(handle) else ' (no rumble now)')
+        return handle, Use()
+
+    def _state(self, handle):
+        sdl = self.sdl
+        buttons = [sdl.SDL_JoystickGetButton(handle, i) for i in range(sdl.SDL_JoystickNumButtons(handle))]
+        buttons += [sdl.SDL_JoystickGetHat(handle, i) for i in range(sdl.SDL_JoystickNumHats(handle))]
+        axes = [sdl.SDL_JoystickGetAxis(handle, i) for i in range(sdl.SDL_JoystickNumAxes(handle))]
+        return buttons, axes
+
+    def rumble(self, low, high, now, every=False):
+        """Drive the controllers used lately (`every`: all of them), and stop the others."""
+        for pad in self._open.values():
+            if pad is not None:
+                handle, use = pad
+                on = every or use.lately(now)
+                levels = (round(low * 0xFFFF), round(high * 0xFFFF)) if on else (0, 0)
+                self.sdl.SDL_JoystickRumble(handle, *levels, LASTS_MS)
+
+    def _close(self, number):
+        pad = self._open.pop(number)
+        if pad is not None:
+            self.sdl.SDL_JoystickClose(pad[0])
+
+    def close(self):
+        for number in list(self._open):
+            self._close(number)
+
+
+class SteamPads:
+    """The Steam Controller of 2026. Its receiver has a channel for each controller: only one that reports, a
+    controller that is on, is ever sent anything."""
+
+    def __init__(self, sdl):
+        self.sdl = sdl
+        self._paths = None
+        self._channels = []  # [handle, Use, when it last reported]
+        self._next_look = self._next_send = 0.0
+        self._buffer = ctypes.create_string_buffer(64)
+
+    def _found(self):
+        found, first = [], self.sdl.SDL_hid_enumerate(VALVE, 0)
+        device = first
+        while device:
+            info = device.contents
+            # Linux may give no usage page (0): there the reports tell.
+            if info.product in STEAM_PRODUCTS and (not info.page or info.page >= VENDOR_PAGE):
+                found.append(info.path)
+            device = info.next
+        if first:
+            self.sdl.SDL_hid_free_enumeration(first)
+        return sorted(found)
+
+    def _on(self, channel, now):
+        return channel[2] is not None and now - channel[2] < STEAM_ON_SECONDS
+
+    def look(self, now):
+        if now >= self._next_look and not any(self._on(channel, now) for channel in self._channels):
+            self._next_look = now + STEAM_LOOK_SECONDS
+            paths = self._found()
+            if paths != self._paths:
+                self.close()
+                self._paths = paths
+                for path in paths:
+                    handle = self.sdl.SDL_hid_open_path(path, 0)  # 0: shared
+                    if handle:
+                        self.sdl.SDL_hid_set_nonblocking(handle, 1)
+                        self._channels.append([handle, Use(), None])
+        if not all(self._read(channel, now) for channel in self._channels):
+            self.close()  # unplugged: opened anew at a later look
+
+    def _read(self, channel, now):
+        """Take what the channel has sent; False once it is gone."""
+        handle, use, heard = channel
+        latest = None
+        for _ in range(STEAM_READS):
+            size = self.sdl.SDL_hid_read(handle, self._buffer, len(self._buffer))
+            if size < 0:
+                return False
+            if not size:
+                break
+            data = self._buffer.raw
+            if size >= STEAM_STATE.size and data[0] in STEAM_STATES:
+                latest = STEAM_STATE.unpack_from(data)
+        if latest is not None:
+            if heard is None:
+                log.info('rumble: a Steam Controller')
+            channel[2] = now
+            use.look(latest[2], latest[3:], now)
+        return True
+
+    def rumble(self, low, high, now, every=False):
+        if not (low or high):
+            self._next_send = 0.0  # a stop goes out at once
+        elif now < self._next_send:
+            return
+        else:
+            self._next_send = now + STEAM_EVERY - TICK_SECONDS / 2  # at the tick nearest to it
+        report = steam_report(low, high)
+        for channel in self._channels:
+            handle, use, _heard = channel
+            if self._on(channel, now) and (every or use.lately(now)):
+                self.sdl.SDL_hid_write(handle, report, len(report))
+
+    def close(self):
+        for handle, _use, _heard in self._channels:
+            self.sdl.SDL_hid_close(handle)
+        self._channels, self._paths = [], None
+
+
+class Rumble:
+    """The controllers' motors, following `feel` (turbohud.core.rumble.Feel) while switched on."""
+
+    def __init__(self, feel, path=None, load=load_sdl, clock=time.monotonic, system=sys.platform):
+        self.feel = feel
+        self.path = library_path() if path is None else path
+        self._load = load
+        self._clock = clock
+        self._system = system
+        self._stop = None  # the running thread's Event
+        self._thread = None
+        self._try_from = None
+
+    @property
+    def available(self):
+        return self.path is not None
+
+    @property
+    def on(self):
+        return self._thread is not None
+
+    def set_on(self, on):
+        if on == self.on or on and not self.available:
+            return
+        if on:
+            self._stop = threading.Event()
+            self._thread = threading.Thread(
+                target=self._run, args=(self._stop,), name='turbohud-rumble', daemon=True
+            )
+            self._thread.start()
+            return
+        self._stop.set()
+        self._thread.join(timeout=2)
+        self._thread = None
+
+    def try_out(self):
+        """Let every controller feel a curb, then terrain, for a moment each."""
+        self._try_from = self._clock()
+
+    def _wanted(self, now):
+        """(low, high, whether in every controller) now."""
+        started = self._try_from
+        if started is not None:
+            if now - started < 2 * TRY_SECONDS:
+                low, high = TRY_CURB if now - started < TRY_SECONDS else TRY_TERRAIN
+                return low * self.feel.strength / 100, high * self.feel.strength / 100, True
+            self._try_from = None
+        return *self.feel.levels(), False
+
+    def _run(self, stop):
+        sdl = None
+        try:
+            sdl = self._load(self.path)
+            for name, value in {**HINTS, **(WINDOWS_HINTS if self._system == 'win32' else {})}.items():
+                sdl.SDL_SetHint(name.encode(), value.encode())
+            sdl.SDL_SetMainReady()
+            if sdl.SDL_Init(INIT_GAMECONTROLLER) != 0:
+                log.warning('rumble: SDL does not start (%s)', sdl.SDL_GetError())
+                return
+            self._drive(stop, (SdlPads(sdl), SteamPads(sdl)))
+        except Exception:  # without it the HUD goes on
+            log.exception('rumble: the controllers cannot be reached')
+        finally:
+            if sdl is not None:
+                sdl.SDL_Quit()
+
+    def _drive(self, stop, pads):
+        felt, looked = False, None
+        try:
+            while not stop.is_set():
+                now = self._clock()
+                low, high, every = self._wanted(now)
+                feels = (low, high) != STILL
+                if feels or felt or looked is None or now - looked >= REST_SECONDS:
+                    looked = now
+                    for pad in pads:
+                        pad.look(now)
+                        if feels or felt:  # once more as it ends: stop, in every one
+                            pad.rumble(low, high, now, every or not feels)
+                felt = feels
+                stop.wait(TICK_SECONDS)
+        finally:
+            for pad in pads:
+                pad.rumble(*STILL, self._clock(), True)
+                pad.close()

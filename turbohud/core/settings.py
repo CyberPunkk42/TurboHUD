@@ -22,6 +22,7 @@ from turbohud.core.rev_colours import (
     rev_palette_value,
     section_colours_value,
 )
+from turbohud.core.rumble import STRENGTH_DEFAULT, strength_value
 from turbohud.core.speedometers import DEFAULT_SPEEDOMETER, speedometer_value
 from turbohud.core.styles import (
     CLASSIC,
@@ -308,6 +309,10 @@ class Settings:
     # CAMERA_KEYS, asked for by the user on 2026-12-19); NO_CAMERA for none. Never in a preset or a layout file.
     spectating_camera: str = DEFAULT_CAMERA
     recording_camera: str = DEFAULT_CAMERA
+    # The controller rumbles on curbs and terrain (core.rumble, asked for by the user on 2026-12-20), and how strongly,
+    # in percent. Off by default. Never in a preset or a layout file.
+    rumble: bool = False
+    rumble_strength: int = STRENGTH_DEFAULT
     # Short hints over the game (core.hints, asked for by the user on 2026-12-15), and those no longer needed.
     hints: bool = True
     hints_known: tuple = ()
@@ -892,6 +897,8 @@ def load_settings(path):
         auto_director=data.get('auto_director') is True,
         spectating_camera=_camera_key(data.get('spectating_camera')),
         recording_camera=_camera_key(data.get('recording_camera')),
+        rumble=data.get('rumble') is True,
+        rumble_strength=strength_value(data.get('rumble_strength')),
         hide_behind=data['hide_behind']
         if isinstance(data.get('hide_behind'), bool)
         else hide_behind_default(),
@@ -989,6 +996,8 @@ def save_settings(path, settings):
         'auto_director': settings.auto_director,
         'spectating_camera': settings.spectating_camera,
         'recording_camera': settings.recording_camera,
+        'rumble': settings.rumble,
+        'rumble_strength': settings.rumble_strength,
         'hide_behind': settings.hide_behind,
         'ask_install': settings.ask_install,
         'start_message': settings.start_message,

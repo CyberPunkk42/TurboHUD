@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-20: The controller rumbles on curbs and terrain (`feature/controller-rumble`, asked for by the user): finely on
+  curbs, strongly on terrain, more with speed and with more wheels on it. Off by default: **Rumble on curbs and
+  terrain** on the Race page, with a strength and **Try it**. TSU has no rumble of its own. Xbox-style, PlayStation, Switch
+  Pro and other controllers through SDL 2 (new in `requirements.txt`; only its library file ships: 1.6 MB on Windows, 2.3 MB on
+  Linux, 3.1 MB on the Mac, unpacked), the Steam Controller with its own report (`tsu/rumble.py`). While it is on, the player's own
+  wheels are read every 0.04 s between the race reads. Checked: tests with a stand-in for SDL; on Windows the real library
+  starts and stops, the Steam Controller's receiver opens, and a built app has the library and starts with the option on.
+  Not yet: a rumble felt in any controller, TSU, Linux, the Mac.
 - 2026-12-20: No blue flag in a ghosted race (`fix/no-blue-flag-in-ghost-races`, asked for by the user): the cars drive through
   each other, so nobody is in the way. Read once an event from `TS.EventSettings.race.contactRules`: Ghost Mode (2) and Equal
   Ghosts (3), the numbers from the names' order in the game and from saved events; the log says `contact rules: ...`. Where it is not

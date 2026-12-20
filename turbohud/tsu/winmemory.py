@@ -498,6 +498,14 @@ class CachedReader:
                 self._game_reads() - calls if self._game_reads else None,
             )
 
+    def own_wheels(self, fresh=True):
+        """LapReader.own_wheels() between two race reads: a trip or two to the game. Not `fresh`: from the
+        pages of the race read just made."""
+        if fresh:
+            self.cache.clear('wheels')
+            self.cache.prefetch()
+        return self.reader.own_wheels()
+
 
 def connect(name='TSU.exe'):
     """(race reader, open process) on the running TSU, read as a Windows program; the

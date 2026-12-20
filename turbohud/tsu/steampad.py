@@ -3,8 +3,8 @@
 XInput (turbohud.tsu.xinput) does not show it: Steam makes it an Xbox-style controller only for the games Steam
 starts. This listens to the reports the controller sends anyway (vendor 28DE; by its receiver, by cable or by
 Bluetooth). Each channel is opened for reading only and shared, so Steam and the game keep the controller, and
-nothing is ever sent to it. Tried by the user with its receiver on 2026-12-15, Steam running (experiments/README.md,
-`steam_controller_probe.py`).
+this sends nothing to it (its rumble: turbohud.tsu.rumble). Tried by the user with its receiver on 2026-12-15, Steam
+running (experiments/README.md, `steam_controller_probe.py`).
 
 The reports' layout is the one SDL's driver describes (SDL_hidapi_steam_triton.c, steam/controller_structs.h).
 """
