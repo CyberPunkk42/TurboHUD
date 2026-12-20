@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-20: Smooth pedal and steering bars on the Mac (`feature/mac-smooth-pedals`, asked for by the user): they follow the
+  controller's triggers and left stick, as on Windows and Linux, the Pedal graph too, and no longer move in TSU's thirds.
+  Through SDL 2 on the rumble's thread, which now runs all the time on the Mac and looks every 20 ms: about 8% of one core
+  in a test program with the Steam Controller on, most of it SDL taking in its reports. Checked: every test; the app started
+  without errors; the Steam Controller's triggers and stick beside its own reports, through their whole range. Not yet:
+  the bars in TSU, other controllers. On the same branch, asked for by the user: the Steam Controller's buttons have their
+  own names on the Mac, as on Windows (**L4 (Steam Controller)**, until now Paddle 2); one chosen before has to be set once
+  more. Checked: tests; the user pressed every button, and all but the two touchpads' clicks come through, which SDL does not give.
 - 2026-12-20: A controller button for the narrow view on the Mac too (`feature/controller-button-mac`, asked for by the
   user). **Controller button for the narrow view** is on the Standings' card there as on Windows and Linux; the buttons come
   through SDL 2, on the rumble's thread, which runs with the rumble off as well, only while a button is chosen or waited for.

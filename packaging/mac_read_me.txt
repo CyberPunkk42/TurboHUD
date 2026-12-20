@@ -59,7 +59,6 @@ bottle's name in place of Steam:
 
 
 WHAT IS NOT FINISHED
-- The throttle and brake bars move in TSU's steps (thirds) on the Mac.
 - Spectating, and races with many real players, have had little testing.
 
 

@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from turbohud.core import rumble as core
 from turbohud.core.race import RACING, Snapshot
 from turbohud.core.settings import Settings, load_settings, save_settings
-from turbohud.tsu import client
+from turbohud.tsu import client, steampad
 from turbohud.tsu import rumble as pads
 
 TRACK, CURB, TERRAIN, PLASTIC = 13, 17, 18, 24
@@ -102,6 +102,7 @@ class FakeSdl:
         self.steam = steam or {}
         self.starts = starts
         self.hints, self.rumbled, self.written, self.opened = {}, [], [], []
+        self.names = {}  # a controller's, else 'Pad'
         self.mapped = []  # opened as gamepads, for their buttons
         self.ended = False
         self.threads = set()
@@ -149,6 +150,10 @@ class FakeSdl:
         buttons = self.joysticks[handle][1]
         return buttons[button] if button < len(buttons) else 0
 
+    def SDL_GameControllerGetAxis(self, handle, axis):
+        axes = self.joysticks[handle][2]
+        return axes[axis] if axis < len(axes) else 0
+
     def SDL_JoystickOpen(self, index):
         self.opened.append(list(self.joysticks)[index])
         return self.opened[-1]
@@ -156,8 +161,8 @@ class FakeSdl:
     def SDL_JoystickClose(self, handle):
         self.opened.remove(handle)
 
-    def SDL_JoystickName(self, _handle):
-        return b'Pad'
+    def SDL_JoystickName(self, handle):
+        return self.names.get(handle, b'Pad')
 
     def SDL_JoystickHasRumble(self, _handle):
         return 1
@@ -247,28 +252,70 @@ class SdlPadsTests(unittest.TestCase):
         self.assertEqual(sdl.opened, [2])
 
 
-class ButtonsTests(unittest.TestCase):
+class SdlPadTests(unittest.TestCase):
     def test_a_press_once_and_none_held_from_before(self):
         sdl = FakeSdl({1: [True, [1, 0, 0, 0, 0, 0], [0]], 2: [False, [0], [0]]})
-        buttons = pads.Buttons()
-        known = pads.SdlPads(sdl, buttons)
+        pad = pads.SdlPad()
+        known = pads.SdlPads(sdl, pad)
         known.look(0.0, True)
-        self.assertEqual((sdl.mapped, buttons.pressed()), ([1], []))  # A held as it was found; no wheel
+        self.assertEqual((sdl.mapped, pad.pressed()), ([1], []))  # A held as it was found; no wheel
         sdl.joysticks[1][1][1] = sdl.joysticks[1][1][5] = 1
         known.look(0.1, True)
         known.look(0.2, True)
-        self.assertEqual(buttons.pressed(), ['pad:B'])  # once, and not the guide button
-        self.assertEqual(buttons.pressed(), [])
+        self.assertEqual(pad.pressed(), ['pad:B'])  # once, and not the guide button
+        self.assertEqual(pad.pressed(), [])
         sdl.joysticks[1][1][1] = 0
         known.look(0.3, True)
         sdl.joysticks[1][1][1] = 1
         known.look(0.4, True)
-        self.assertEqual(buttons.pressed(), ['pad:B'])
+        self.assertEqual(pad.pressed(), ['pad:B'])
+
+    def test_the_triggers_and_the_stick_finely(self):
+        sdl = FakeSdl({1: [True, [0], [0] * 6], 2: [True, [0], [0] * 6]})
+        pad = pads.SdlPad()
+        known = pads.SdlPads(sdl, pad)
+        self.assertEqual((pad.pedals(), pad.steering()), (None, None))  # no controller: TSU's own values
+        known.look(0.0, True)
+        self.assertEqual((pad.pedals(), pad.steering()), ((0.0, 0.0), 0.0))
+        sdl.joysticks[2][2][:] = [-32768, 0, 0, 0, 3277, 16384]
+        known.look(0.1, True)
+        throttle, brake = pad.pedals()
+        self.assertAlmostEqual(throttle, 0.5, places=3)  # the right trigger
+        self.assertAlmostEqual(brake, 0.1, places=3)
+        self.assertEqual(pad.steering(), -1.0)
+        del sdl.joysticks[2]
+        known.look(0.2, True)
+        self.assertEqual((pad.pedals(), pad.steering()), ((0.0, 0.0), 0.0))  # the other one's
+        known.look(0.3)
+        self.assertIsNone(pad.pedals())
+
+    def test_a_steam_controllers_own_names(self):
+        sdl = FakeSdl({1: [True, [0] * 21, [0]], 2: [True, [0] * 21, [0]]})
+        sdl.names[1] = b'Steam Controller Puck'
+        pad = pads.SdlPad()
+        known = pads.SdlPads(sdl, pad)
+        known.look(0.0, True)
+        for button in (3, 9, 17, 20):
+            sdl.joysticks[1][1][button] = sdl.joysticks[2][1][button] = 1
+        known.look(0.1, True)
+        self.assertEqual(
+            pad.pressed(),
+            ['steam:Y', 'steam:L1', 'steam:L4', 'pad:Y', 'pad:LB', 'pad:Paddle 2', 'pad:Touchpad'],
+        )
+        windows = set(steampad.BUTTONS.values()) - {'Left pad', 'Right pad'}
+        self.assertEqual(set(pads.STEAM_BUTTONS.values()), windows)  # so a setting means the same there
+
+    def test_presses_nobody_asks_for_do_not_pile_up(self):
+        pad = pads.SdlPad()
+        for _ in range(200):
+            pad.feed(1, frozenset(), (0, 0, 0))
+            pad.feed(1, frozenset({0}), (0, 0, 0))
+        self.assertEqual(len(pad.pressed()), pads.PRESSES_KEPT)
 
     def test_not_listened_to_and_unplugged(self):
         sdl = FakeSdl({1: [True, [0, 0], [0]]})
-        buttons = pads.Buttons()
-        known = pads.SdlPads(sdl, buttons)
+        pad = pads.SdlPad()
+        known = pads.SdlPads(sdl, pad)
         known.look(0.0)
         self.assertEqual(sdl.mapped, [])
         known.look(0.1, True)
@@ -276,7 +323,7 @@ class ButtonsTests(unittest.TestCase):
         self.assertEqual(sdl.mapped, [])
         sdl.joysticks[1][1][0] = 1
         known.look(0.3, True)  # held as the listening began again
-        self.assertEqual(buttons.pressed(), [])
+        self.assertEqual(pad.pressed(), [])
         sdl.joysticks.clear()
         known.look(0.4, True)
         self.assertEqual((sdl.mapped, sdl.opened), ([], []))
@@ -342,10 +389,10 @@ class RumbleTests(unittest.TestCase):
         rumble.listen(True)
         self.assertFalse(rumble.on)
         self.wait(lambda: sdl.mapped)
-        self.wait(lambda: rumble.buttons._held)
+        self.wait(lambda: rumble.pad._held)
         sdl.joysticks[1][1][1] = 1
         pressed = []
-        self.wait(lambda: pressed.extend(rumble.buttons.pressed()) or pressed)
+        self.wait(lambda: pressed.extend(rumble.pad.pressed()) or pressed)
         self.assertEqual(pressed, ['pad:B'])
         self.assertFalse(any(low or high for _pad, low, high in sdl.rumbled))
         rumble.set_on(True)  # both, on the same thread

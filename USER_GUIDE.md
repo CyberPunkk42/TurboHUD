@@ -399,11 +399,10 @@ speed section**, a bar below all that shows your steering: its white marker sits
 while you drive straight and swings left or right as far as you steer, to the end of the bar
 at full lock, and goes back to the middle the moment you let go.
 
-TSU itself moves throttle, brake and steering in steps of a third. On Windows and Linux,
+TSU itself moves throttle, brake and steering in steps of a third.
 TurboHUD also reads your controller directly (on Windows an Xbox-style one or the Steam Controller
-of 2026), so the bars follow its triggers and the marker its left stick smoothly; with the keyboard,
-or a controller TurboHUD can't see, they move in TSU's steps. On the Mac the bars always move in
-TSU's steps.
+of 2026, on the Mac most controllers), so the bars follow its triggers and the marker its left stick smoothly; with the keyboard,
+or a controller TurboHUD can't see, they move in TSU's steps.
 
 ### Race
 
@@ -1290,8 +1289,9 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   always). TurboHUD only listens: the game gets the press too, so choose a button that does nothing in TSU.
   On Windows it can be an Xbox-style controller or the Steam Controller of 2026 (its back buttons L4, L5,
   R4 and R5 too), on Linux any gamepad, its buttons shown by number. The triggers and the Steam button
-  cannot be chosen. On the Mac it can be most controllers, the Steam Controller too, their buttons named as on an
-  Xbox-style one (A is a PlayStation controller's Cross) and shown as **Y (controller)**.
+  cannot be chosen. On the Mac it can be most controllers, their buttons named as on an Xbox-style one
+  (A is a PlayStation controller's Cross) and shown as **Y (controller)**, and the Steam Controller with its own names,
+  as **L4 (Steam Controller)**, but not its touchpads.
 
 **Nearby cars**
 - **Nearby cars: only the leader and the cars next to you:** on by default: the leader, the car ahead, you and the car
@@ -1609,8 +1609,6 @@ option. Start TSU in CrossOver and TurboHUD, in either order; online, finding th
   one Mac where this was tried, TSU stuttered on the default and ran well on D3DMetal. TurboHUD only
   reads this setting: while it is anything else, `turbohud.log` and the icon's text say so.
 - If TSU's bottle cannot be told apart from others, set `TURBOHUD_BOTTLE` to its name.
-- The throttle, brake and steering bars move in TSU's own steps (thirds) on the Mac, as the
-  controller's triggers and stick are read only on Windows and Linux.
 - The reader's errors are in `bottle_reader.log`, next to `turbohud.log`.
 
 **Windows.** Windows lets a program read another of the same user, so there is no launch option:

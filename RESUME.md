@@ -78,6 +78,8 @@ for the branch name).
    - The design screen (`feature/import-into-design`, `fix/design-grid-in-frame`, `fix/lock-after-design`), deleting a preset
      (`fix/delete-preset-clears-all`), a first start at 1920x1080 and 2560x1440 (`feature/starting-presets-per-size`).
 5. **On the Mac**
+   - The pedal and steering bars and the Pedal graph following the controller smoothly, TSU running as smoothly as before
+     (`feature/mac-smooth-pedals`).
    - No shadow round the sections (`fix/mac-no-window-shadow`); resizing by hand, with a log (backlog 3); memory after move
      mode (`fix/hidden-window-surfaces`); the black cover (`fix/mac-director-cover`); Hide TSU's own HUD, the Accessibility
      notice and button (`fix/key-access-warning`, `feature/open-accessibility-settings`); Start TSU with TurboHUD.
