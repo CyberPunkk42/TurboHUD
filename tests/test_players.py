@@ -755,6 +755,24 @@ class BlueFlagTests(unittest.TestCase):
 
 
 class BlueFlagSectionTests(unittest.TestCase):
+    def test_no_flag_in_a_ghosted_race(self):
+        # The user (2026-12-20): ghosts drive through each other, so nobody is in the way.
+        me = player('Me', [lap(0), lap(400_000, 10_000, 3)], local=True)
+        fast = player('Fast', [lap(0, 40_000), lap(160_000, 40_000), (405_000, 422_000)], laps=2)
+        for ghosted in (False, True):
+            state = race.LapState(
+                clock=425_000,
+                time_limit=0,
+                laps_completed=1,
+                laps_to_finish=5,
+                lap_starts=(0, 400_000),
+                players=(me, fast),
+                ghosted=ghosted,
+            )
+            snapshot = race.Snapshot(status=race.RACING, state=state, read_at=10.0, moved_at=10.0)
+            sections = race.race_sections(snapshot, 10.0)
+            self.assertEqual(('blue' in sections, 'blueflag' in sections), (not ghosted, not ghosted))
+
     def test_race_sections_carry_the_opacity_only_while_a_car_comes(self):
         me = player('Me', [lap(0), lap(400_000, 10_000, 3)], local=True)
         fast = player('Fast', [lap(0, 40_000), lap(160_000, 40_000), (405_000, 422_000)], laps=2)

@@ -76,6 +76,10 @@ TIMES_TICKS, TIMES_NOW, TIMES_LIMIT = 0, 4, 20
 # How far the HUD runs the current lap on by itself between two reads.
 MAX_EXTRAPOLATION = 1.0  # seconds
 
+# TS.ContactRulesType, how cars may touch: Normal 0, Pro Rules 1, Ghost Mode 2, Equal Ghosts 3, Fragile Pro 4, Reverse Pro 5
+# (the names' order in the game's metadata; 0, 2 and 3 seen in saved events, 3 in qualifying, 2026-12-20).
+GHOST_RULES = frozenset({2, 3})
+
 # What the live reader is doing, for Snapshot.status.
 EVEN = 5  # under half a millisecond: shown as 0.000, neither ahead nor behind
 DELTA_PLACES = 2  # the delta to the best lap in hundredths: a third digit changed at every read
@@ -109,6 +113,9 @@ class LapState:
     car: 'CarState | None' = None  # fuel, tires and speed, where the game has them
     players: tuple = ()  # every player in the race (PlayerState), the local one included
     draft: 'DraftSettings | None' = None  # the event's drafting, None where it is off
+    ghosted: bool = (
+        False  # the cars cannot collide (contact_rules: TSU's Ghost Mode, Equal Ghosts); False where not read
+    )
     spectating: bool = False  # the player only watches: no car, the lap counts are the leader's
     on_a_track: bool = True  # a race mode (a circuit, or A to B): False in arena modes, without a map
     shortcut_seconds: float = 0.0  # how long TSU slows a car for a shortcut here (0: not known, or off)
@@ -856,6 +863,7 @@ class LapReader:
         self._fuel_rates = FuelRates()  # every car's fuel use per lap (FuelRates)
         self._listener = None  # the race controller (TS.EventController) of the event state
         self._draft = None  # the event's drafting settings, once read (False: none)
+        self._ghosted = None  # whether the event's cars are ghosts to each other, once read
         self.event_type = None  # the event's (mode, level type), once read
         self._draft_time = {}  # lap index -> race time spent in a slipstream (0.1 ms)
         self._draft_clock = None  # race clock at the read before, for that time
@@ -1193,6 +1201,22 @@ class LapReader:
             except (NotFound, OSError):
                 pass
         return self._draft or None
+
+    def _is_ghosted(self):
+        """Whether the event's cars cannot collide (TS.EventSettings.race.contactRules, GHOST_RULES); False where it
+        is not read. Read once per event."""
+        if self._ghosted is None:
+            self._ghosted = False
+            try:
+                settings = self.il.ref(self._listener, 'm_eventLogic', 'm_eventSettings', 'race')
+                # An enum, whatever its size: its lowest byte.
+                rules = self.il.memory.u8(settings + self._offset('race settings', settings, 'contactRules'))
+            except (NotFound, OSError) as error:
+                log.info('contact rules: not read (%s)', error)
+            else:
+                self._ghosted = rules in GHOST_RULES
+                log.info('contact rules: %s%s', rules, ' (ghosts: no blue flag)' if self._ghosted else '')
+        return self._ghosted
 
     def _online_event_state(self, error):
         """The online race's event state, from the controller found before while it is
@@ -1634,6 +1658,7 @@ class LapReader:
             self._fuel_rates = FuelRates()
             self._recorder_tick, self._recorder_moved = None, 0
             self._draft, self._draft_time, self._draft_clock = None, {}, None
+            self._ghosted = None
             self._grips = {}
             self._fuel_history, self._wear_history, self._fuel_marks, self._types = {}, {}, {}, {}
             self._pit_laps, self._fuel_laps = set(), []
@@ -1706,6 +1731,7 @@ class LapReader:
             players=players,
             position=position,
             draft=self._draft_settings(),
+            ghosted=self._is_ghosted(),
             on_a_track=self._on_a_track(),
             shortcut_seconds=self._shortcut_seconds(state_object),
             compounds=self._compounds_read(),
@@ -3598,7 +3624,9 @@ def race_sections(
             )
             local = next((player.name for player in state.players if player.local), None)
             sections.update(watched_banner(state, order, clock_now(snapshot, now), watched, local))
-        seconds, lapper = lapping_car(state.players, clock_now(snapshot, now), blue_within)
+        seconds = lapper = None
+        if not state.ghosted:  # ghosts drive through each other: nobody to let by (the user, 2026-12-20)
+            seconds, lapper = lapping_car(state.players, clock_now(snapshot, now), blue_within)
         opacity = blue_flag_opacity(seconds, blue_within)
         if opacity is not None:
             sections['blue'] = opacity

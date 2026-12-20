@@ -156,7 +156,7 @@ Hover over a section's name in the move-mode panel for a short explanation.
 - **Track map**: the track learnt from where the cars drive, with you and the cars near you.
 - **Radar**: cars close to you, seen from above: red beside you, yellow closing in. In Turbo and Cockpit the side a car
   is on lights up: red while it is alongside, yellow while it is just ahead or behind.
-- **Blue flag**: a faster car about to lap you, with its place and driver.
+- **Blue flag**: a faster car about to lap you, with its place and driver; not in ghost races.
 - **Yellow flag**: an incident in your sector or the next, who and what.
 - **Penalties**: SHORTCUT with the seconds left and a bar draining as it runs out, or JUMP START
   (Broadcast, Cockpit, Broadcast Pro and Turbo with a look of their own).

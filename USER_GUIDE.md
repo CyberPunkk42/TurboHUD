@@ -521,7 +521,8 @@ mode the preview shows each of these at once.
 A blue card that fades in when a car about to lap you is within 2 seconds behind (faint at
 2 s, fully visible from 0.5 s), and goes once it has passed. It shows who is coming: the car's
 place in the race (**P1**) and the driver's name below it. With more than one car coming, it names
-the nearest. In a box too low for two rows both stand in one. How soon it shows is set under
+the nearest. In a box too low for two rows both stand in one. It never shows in an event where
+the cars cannot touch (TSU's contact rules **Ghost Mode** and **Equal Ghosts**). How soon it shows is set under
 **Settings…**.
 
 **Yellow flag**

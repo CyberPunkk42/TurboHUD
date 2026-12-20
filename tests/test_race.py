@@ -136,6 +136,7 @@ def build(
     draft=False,
     tire_ticks=0,
     event_type=None,
+    contact_rules=None,  # TS.RaceSettings.contactRules, an enum
     logic_only=None,  # an event logic's class name with no m_eventSettings (TS.SoccerLogic, seen 2026-12-11)
     gate_types=None,
     surfaces=None,
@@ -311,9 +312,11 @@ def build(
         g.q(state + 0x80, level)
     if logic_only is not None:
         g.q(controller + 0x70, g.alloc_obj(g.klass('TS', logic_only, [('m_soccerSettings', 0x10, False)])))
-    if draft or event_type is not None:
+    if draft or event_type is not None or contact_rules is not None:
         logic = g.alloc_obj(g.klass('TS', 'RaceLogic', [('m_eventSettings', 0x10, False)]))
         settings_fields = [('drafting', 0x10, False)]
+        if contact_rules is not None:
+            settings_fields.append(('race', 0x28, False))
         if event_type is not None:
             # (mode class name, level type): the mode an object, as in TSU (seen 2026-11-08).
             mode_name, level_type = event_type
@@ -324,6 +327,10 @@ def build(
             mode = g.alloc_obj(g.klass('TS', mode_name, [('m_goal', 0x10, False, 0x08)]))
             g.q(settings + 0x18, mode)
             g.put(settings + 0x20, struct.pack('<i', level_type))
+        if contact_rules is not None:
+            rules = g.alloc_obj(g.klass('TS', 'RaceSettings', [('contactRules', 0x14, False, 0x11)]))
+            g.put(rules + 0x14, struct.pack('<i', contact_rules))
+            g.q(settings + 0x28, rules)
         g.q(logic + 0x10, settings)
         g.q(controller + 0x70, logic)
     if draft:
@@ -984,6 +991,12 @@ class EventTypeTests(unittest.TestCase):
             reader.read()
         self.assertIsNone(reader.event_type)
         self.assertTrue(any('not found; settings fields: drafting' in m for m in logs.output))
+
+    def test_ghosted_by_the_events_contact_rules(self):
+        for rules, ghosted in ((0, False), (1, False), (2, True), (3, True), (4, False), (None, False)):
+            with self.subTest(rules=rules):
+                reader = build([10_000], laps_completed=0, clock=20_000, limit=0, contact_rules=rules)
+                self.assertIs(reader.read().ghosted, ghosted)
 
     def test_without_event_settings_the_race_is_still_read(self):
         reader = build([10_000, 944_595], laps_completed=1, clock=1_000_000, limit=0)
