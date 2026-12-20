@@ -84,6 +84,12 @@ class UserGuideTests(GuideTestCase):
     def test_every_panel_heading(self):
         self.assertMentions(USER_GUIDE, [heading for heading, _names in PANEL_CATEGORIES])
 
+    def test_the_monitor_choice(self):
+        from turbohud.overlay.layouts_window import SCREEN_LABEL
+
+        self.assertMentions(USER_GUIDE, [SCREEN_LABEL])
+        self.assertMentions(QUICK_START, [SCREEN_LABEL])
+
     def test_the_controller_button(self):
         from turbohud.overlay.settings_window import BUTTON_CLEAR, BUTTON_LABEL, BUTTON_SET
 

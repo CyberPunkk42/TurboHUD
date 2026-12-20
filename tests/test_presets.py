@@ -33,6 +33,39 @@ def boxes(places):
     return {name: (p.x, p.y, p.width, p.height) for name, p in places.items() if p.visible}
 
 
+class MonitorTests(unittest.TestCase):
+    """The HUD moved to another monitor (a player's came up on the wrong one, 2026-12-20)."""
+
+    BIG, SMALL, TWIN = (0, 0, 2560, 1440), (-1920, 200, 1920, 1080), (2560, 0, 2560, 1440)
+
+    def moved(self, places, target):
+        screens = [self.BIG, self.SMALL, self.TWIN]
+        return presets.on_monitor(places, screens, target, SECTIONS, measure, ink, 17)
+
+    def test_the_same_size_keeps_every_spot(self):
+        places = {'lap': place(10, 20, 300, 40), 'radar': place(2300, 1200, 240, 240, visible=False)}
+        moved = self.moved(places, self.TWIN)
+        self.assertEqual(moved['lap'], replace(places['lap'], x=2570))
+        self.assertEqual(moved['radar'], replace(places['radar'], x=4860))
+
+    def test_a_smaller_one_gets_it_fitted_and_wholly_on_it(self):
+        places = {'lap': place(10, 20, 300, 40), 'radar': place(2300, 1200, 240, 240)}
+        moved = self.moved(places, self.SMALL)
+        x, y, width, height = self.SMALL
+        for name, (left, top, w, h) in boxes(moved).items():
+            self.assertTrue(x <= left and left + w <= x + width, name)
+            self.assertTrue(y <= top and top + h <= y + height, name)
+        self.assertLess(moved['lap'].font, 17)  # the global text size, scaled with it
+        self.assertLess(moved['radar'].width, 240)
+
+    def test_what_is_there_already_stays(self):
+        places = {'lap': place(-1900, 300, 300, 40), 'radar': place(100, 100, 240, 240)}
+        moved = self.moved(places, self.SMALL)
+        self.assertEqual(moved['lap'], places['lap'])
+        self.assertLess(moved['radar'].x, 0)
+        self.assertEqual(list(moved), list(places))
+
+
 class FileTests(unittest.TestCase):
     def test_a_preset_file_round_trip_with_every_text_size_written_out(self):
         places = {'lap': place(10, 20, 300, 40, font=None), 'radar': place(900, 500, 240, 240)}
