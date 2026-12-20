@@ -35,6 +35,8 @@ NEAREST = 0.5  # cars closer to the camera than this have no name: they fill the
 # Clear space round a name before it appears, as a share of its height. Once shown it stays until it would touch a
 # nearer car's, so names do not flicker.
 ROOM = 0.5
+HELD_MOST = 15  # reads in a row without a camera before the names go: until then they stay where they were
+STILL = 0.75  # pixels a name must be off its window's place to move it: rounding alone is up to half a pixel
 NAME_MOST = 18  # characters of a name
 
 
@@ -76,11 +78,19 @@ def sound_camera(view, projection):
     )
 
 
+def blank(view):
+    """Whether the view is the bare one Unity puts in the camera for a moment while it draws over the whole picture
+    (2 of 1825 reads with the car standing still, 2026-12-20: a name jumped 350 pixels): no turn, at the world's middle."""
+    return not any(view[12:15]) and all(abs(abs(view[i]) - 1.0) < 1e-6 for i in (0, 5, 10))
+
+
 def read_camera(read, camera):
-    """(view, projection) of the native Camera at `camera`, or None where they are not a camera's."""
+    """(view, projection) of the native Camera at `camera`, or None where they are not a camera's. The projection
+    without the shift TSU gives each frame for its anti-aliasing: at most 0.06 pixels, but a name halfway between two
+    pixels went to and fro with it, the car standing still (the user, 2026-12-20)."""
     values = struct.unpack('<32f', read(camera + CAMERA_MATRICES, MATRICES_SIZE))
-    view, projection = values[:16], values[16:]
-    return (view, projection) if sound_camera(view, projection) else None
+    view, projection = values[:16], (*values[16:24], 0.0, 0.0, *values[26:])
+    return (view, projection) if sound_camera(view, projection) and not blank(view) else None
 
 
 def _turned(rotation, point):

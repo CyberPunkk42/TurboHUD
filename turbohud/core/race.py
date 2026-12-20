@@ -923,6 +923,10 @@ class LapReader:
             None  # (the native camera, [(name, own, the car's native transform, m_statsNewPosition)])
         )
         self._names_logged = 'unread'  # how the names' read went, last logged
+        self._names_kept, self._names_missed = (
+            None,
+            0,
+        )  # the last good read, and the reads without a camera since
         self._controls_logged = (
             'unread'  # TSU's replay controls shown or hidden, last logged (replay_controls)
         )
@@ -2013,7 +2017,13 @@ class LapReader:
             matrices = carnames.read_camera(read, camera)
         except OSError:
             matrices = None
+        if matrices is None and self._names_kept is not None and self._names_missed < carnames.HELD_MOST:
+            self._names_missed += 1
+            return (
+                self._names_kept
+            )  # Unity is drawing with the camera (carnames.blank): the next read has it again
         if matrices is None:
+            self._names_kept = None
             self._say_names("the camera's matrices are not where they were in TSU's Unity 2021.3.27")
             return None
         cars, own_stats = [], None
@@ -2026,6 +2036,7 @@ class LapReader:
                 cars.append(carnames.NamedCar(name, own, place))
                 own_stats = stats if own else own_stats
         found = carnames.NamesRead(*matrices, tuple(cars))
+        self._names_kept, self._names_missed = found, 0
         if cars and self._names_logged != 'read':
             self._say_names('read', self._names_facts(found, own_stats))
         return found

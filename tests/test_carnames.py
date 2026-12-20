@@ -101,6 +101,17 @@ class UnityMemoryTests(unittest.TestCase):
         memory.put(0x1000 + carnames.CAMERA_MATRICES, '<32f', *([7.0] * 32))
         self.assertIsNone(carnames.read_camera(memory.read, 0x1000))
 
+    def test_the_blank_view_while_unity_draws(self):
+        memory = Memory()
+        memory.put(0x1000 + carnames.CAMERA_MATRICES, '<32f', *view(), *projection())
+        self.assertIsNone(carnames.read_camera(memory.read, 0x1000))
+
+    def test_the_anti_aliasings_shift_is_left_out(self):
+        memory, shifted = Memory(), list(projection())
+        shifted[8:10] = 0.0001, -0.0001
+        memory.put(0x1000 + carnames.CAMERA_MATRICES, '<32f', *view(at=(1, 2, 3)), *shifted)
+        self.assertEqual(carnames.read_camera(memory.read, 0x1000)[1][8:10], (0.0, 0.0))
+
     def transform(self, index, parents, locals_):
         memory = Memory()
         memory.put(0x1000 + carnames.TRANSFORM_PLACE, '<Qi', 0x2000, index)
@@ -303,6 +314,19 @@ class ReaderTests(unittest.TestCase):
         self.assertIn('50% across and 50% down', logged.output[0])
         self.assertNotIn("'A'", logged.output[0])  # no names in the log
 
+    def test_a_moment_without_a_camera_keeps_the_names(self):
+        reader = self.reader()
+        reader.wants_names = True
+        reader.read()
+        found = reader.car_names()
+        where = reader._name_spots[0] + carnames.CAMERA_MATRICES
+        reader.game.put(where, struct.pack('<32f', *view(), *projection()))
+        for _read in range(carnames.HELD_MOST):
+            self.assertIs(reader.car_names(), found)
+        self.assertIsNone(reader.car_names())  # gone for good
+        reader.game.put(where, struct.pack('<32f', *view(at=(5, 1, 0)), *projection()))
+        self.assertIsNotNone(reader.car_names())
+
     def test_a_car_out_of_the_race_has_no_name(self):
         reader = self.reader()
         reader.game.put(self.vehicle_state + 0x40, b'\x01')
@@ -354,6 +378,16 @@ class WindowTests(unittest.TestCase):
         self.assertFalse(window.isVisible())
         names.show(names_read([NamedCar('B', False, (0, 0, 20))]), (0, 0, *SIZE), False, 1.0)
         self.assertIs(names.windows['B'], window)  # used again
+
+    def test_a_tiny_shift_moves_no_window(self):
+        names = self.names()
+        per_unit = 450 / (20 * math.tan(math.radians(30)))
+        places = set()
+        for pixels in (0.0, 0.2, 0.0, -0.2, 0.1):
+            read = names_read([NamedCar('A', False, (pixels / per_unit, 0, 20))])
+            names.show(read, (0.5, 0, *SIZE), False, 1.0)
+            places.add(names.windows['A'].x())
+        self.assertEqual(len(places), 1)
 
     def test_nothing_behind_the_letters(self):
         names = self.names()

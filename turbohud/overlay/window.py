@@ -75,7 +75,7 @@ from PySide6.QtWidgets import (
 )
 
 from turbohud.core.arrows import ARROW_SECONDS, POINTS_SECONDS, turning
-from turbohud.core.carnames import Chooser
+from turbohud.core.carnames import STILL, Chooser
 from turbohud.core.hud import (
     ANALOGUE_CLOCK,
     BANNER_SHADE,
@@ -4382,7 +4382,9 @@ class CarNames:
             if window is None:
                 window = self.windows[name] = self.spare.pop() if self.spare else NameWindow(self.native)
             window.show_image(self._image(name, height, ratio), measure(name))
-            window.move(round(left + x), round(top + y))
+            x, y = left + x, top + y
+            if not window.isVisible() or max(abs(x - window.x()), abs(y - window.y())) > STILL:
+                window.move(round(x), round(y))
             if not window.isVisible():
                 window.show()
                 self.native.raise_window(window)
