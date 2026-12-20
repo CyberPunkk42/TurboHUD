@@ -282,8 +282,8 @@ before (`Pipe.find_pointers_any`).
   Steam gives its Xbox-style copy only to the games it starts). The button chosen for the
   Standings' narrow view (`controller.NarrowButton`) is looked for every 20 ms, only where one is
   chosen, and counts only with TSU in front. The steering bar shows the
-  stick while it is off the middle, else TSU's own value (a keyboard). On the Mac only the button, through SDL 2
-  on the rumble's thread (`tsu/rumble.py`, `Buttons`), which then runs also with the rumble off.
+  stick while it is off the middle, else TSU's own value (a keyboard). On the Mac all of it comes
+  through SDL 2, every 20 ms on the rumble's thread (`tsu/rumble.py`, `SdlPad`), which runs there with the rumble off too.
 - **Rumble in the controller** (`core/rumble.py`, `tsu/rumble.py`, off by default): the only thing TurboHUD sends to a
   controller. The surfaces under the player's own wheels (the layers Curb and Plastic, or Terrain) give two motors'
   strengths. Between the race reads the reading thread reads those wheels alone every 0.04 s (`LiveRace._rest`), as
@@ -526,8 +526,6 @@ gives no control over the car.
 
 ## Limits and what is not checked yet
 
-- On macOS the throttle, brake and steering bars move in TSU's thirds, as the controller's triggers
-  and stick are read only on Windows (Xbox-style controllers and the Steam Controller) and Linux.
 - In online races where your game is a client (joining someone else's server, or
   hosting with only AI drivers), the game keeps no car positions where the offline
   race has them. TurboHUD takes them from the game's replay recorder instead (TSU
@@ -834,7 +832,7 @@ turbohud/
     controller.py       Linux: the gamepad's triggers, stick and buttons; the narrow view's button
     xinput.py           Windows: the same of an Xbox-style controller
     steampad.py         Windows: the same of the Steam Controller, from its own reports
-    rumble.py           the controllers' motors, and on the Mac their buttons, through SDL 2's library
+    rumble.py           the controllers' motors, and on the Mac what the player does with them, through SDL 2
     winmemory.py        Windows and CrossOver: reading TSU as a Windows program
     bottle.py           macOS: finds TSU's bottle and starts the reader there; Windows:
                         starts the reader beside TSU (LocalReader); asks it over a pipe

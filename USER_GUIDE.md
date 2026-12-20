@@ -399,11 +399,10 @@ speed section**, a bar below all that shows your steering: its white marker sits
 while you drive straight and swings left or right as far as you steer, to the end of the bar
 at full lock, and goes back to the middle the moment you let go.
 
-TSU itself moves throttle, brake and steering in steps of a third. On Windows and Linux,
+TSU itself moves throttle, brake and steering in steps of a third.
 TurboHUD also reads your controller directly (on Windows an Xbox-style one or the Steam Controller
-of 2026), so the bars follow its triggers and the marker its left stick smoothly; with the keyboard,
-or a controller TurboHUD can't see, they move in TSU's steps. On the Mac the bars always move in
-TSU's steps.
+of 2026, on the Mac most controllers), so the bars follow its triggers and the marker its left stick smoothly; with the keyboard,
+or a controller TurboHUD can't see, they move in TSU's steps.
 
 ### Race
 
@@ -1609,8 +1608,6 @@ option. Start TSU in CrossOver and TurboHUD, in either order; online, finding th
   one Mac where this was tried, TSU stuttered on the default and ran well on D3DMetal. TurboHUD only
   reads this setting: while it is anything else, `turbohud.log` and the icon's text say so.
 - If TSU's bottle cannot be told apart from others, set `TURBOHUD_BOTTLE` to its name.
-- The throttle, brake and steering bars move in TSU's own steps (thirds) on the Mac, as the
-  controller's triggers and stick are read only on Windows and Linux.
 - The reader's errors are in `bottle_reader.log`, next to `turbohud.log`.
 
 **Windows.** Windows lets a program read another of the same user, so there is no launch option:
