@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-20: The documents brought up to date for v2026.12.20 (`docs/release-2026-12-20`, asked for by the user): the README
+  names the rumble; the README and both guides say that the key that hides TSU's HUD can be the player's own; `RESUME.md` has the
+  last release and the controllers; the backlog's CrossOver trial no longer counts smooth pedals as a gain, as the Mac has them.
+  Nothing in the app changed.
 - 2026-12-20: The Standings' **Leader** row shows whatever the columns (`feature/leader-row-always`, asked for by the user), in
   the full and the narrow view, only with a car of the player's in the race: with the Gap column off, the time is right
   after the word, and the box has room for it also with driver codes and no column. The user tried the gaps to the

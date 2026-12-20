@@ -19,8 +19,7 @@ where AMD Software has Ctrl+Shift+L), Custom races, one tint per group (off by d
 Asked for by the user (2026-11-09): the Windows build inside TSU's bottle instead of the Mac app with a
 reader there. At best a second mode: a window from inside CrossOver never shows over TSU's Fullscreen
 (tested 2026-10-23; it does windowed and with Fullscreen off).
-- Would gain: one app for Windows and the Mac, no looking for CrossOver and the bottle, no pipe;
-  perhaps the pad's real throttle and brake through XInput. Not faster reads (the Wine server either way).
+- Would gain: one app for Windows and the Mac, no looking for CrossOver and the bottle, no pipe. Not faster reads (the Wine server either way).
 - Would cost: no overlay over Fullscreen; frames (each Wine window is still a Mac window, so it needs the
   one-window canvas); more load on the Wine server TSU uses; soft text on Retina unless the player turns
   on CrossOver's High Resolution Mode (never TurboHUD's choice); Qt 6 under Wine unproven; installing into

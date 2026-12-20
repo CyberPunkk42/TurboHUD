@@ -2,7 +2,7 @@
 
 TurboHUD is an overlay for Turbo Sliders Unlimited: lap times, standings, the cars around you,
 fuel, tires, a track map, a radar, flags and more, on top of the running game. It only reads
-the game; it never changes it (on Windows and the Mac it presses Space once a race to hide TSU's own HUD, once the key of TSU's camera
+the game; it never changes it (on Windows and the Mac it presses Space, or your own key for it in TSU, once a race to hide TSU's own HUD, once the key of TSU's camera
 for watching as you begin to spectate or a replay begins (Shift+5 at first), and, with the Auto director on, the keys for the next car; all options). Every part is explained in detail in `User Guide.txt`; it is free
 software under the GNU GPL version 3 (`License.txt`, `Notice.txt`): TurboHUD by CyberPunkk42.
 

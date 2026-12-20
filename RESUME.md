@@ -16,8 +16,10 @@ Kept short: the state now and what to do next. Every change, with how it was che
 - **Layouts**: five named presets, one per kind of event by itself, shipped layouts and starting presets for six screen
   sizes, layout files, a design screen.
 - **While watching**: the Battle and Watched driver banners, the auto director, and a TSU camera each for
-  spectating and recordings, Shift+5 at first (both Windows and the Mac).
-- **Releases**: the last is v2026.12.12.3; everything since is on `main` only. A `v...` tag builds all three systems
+  spectating and recordings, Shift+5 at first (both Windows and the Mac), with the player's own keys in TSU.
+- **Controllers**: smooth pedal and steering bars and a button for the Standings' narrow view on all three systems; rumble on
+  curbs and terrain, off at first.
+- **Releases**: the last is v2026.12.20. A `v...` tag builds all three systems
   on GitHub and drafts the release (ask the owner before pushing one); the app installs and updates itself.
 
 ## To try next

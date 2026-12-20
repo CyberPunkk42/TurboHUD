@@ -7,12 +7,12 @@ version (install, first start, shortcuts), see `Quick Start.txt`.
 TurboHUD is an overlay for Turbo Sliders Unlimited (TSU). It sits on top of the running
 game, lets every click through to it, and only reads the game: it never changes it, sends
 nothing to other players or servers, and gives no control over the car. The keys it presses: on
-Windows and the Mac, Space, once a race, to hide TSU's own HUD (**Hide TSU's own HUD**, which you can turn
+Windows and the Mac, Space (or the key you gave that job in TSU), once a race, to hide TSU's own HUD (**Hide TSU's own HUD**, which you can turn
 off); as you begin to spectate or a replay begins, once the key of TSU's camera you want for it (**TSU's camera while
 watching**, Shift+5 at first; **Clear** for none); and, while you spectate or watch a replay with **Auto director: the
 camera follows the battles** on (off by default), TSU's keys for the next and previous car. In a replay on Windows and the Mac it may also click the left mouse
 button once in TSU, to close TSU's replay control bar (pause, play, fast forward), which takes the keys while it
-shows.
+shows. To your controller it sends only the rumble, and only with **Rumble on curbs and terrain** on (off by default).
 
 
 ## 1. How TurboHUD works on screen
