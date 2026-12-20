@@ -507,8 +507,9 @@ class CachedReader:
         (carnames.FRAME_WAIT): read just after the view has changed or, with a still camera, once the cars stay put."""
         from turbohud.core import carnames  # not at the top: bottle_reader.py has this module alone
 
-        if self._new_frame(carnames.FRAME_WAIT, carnames.FRAME_POLL):
-            return self._names_now()
+        frame = self._new_frame(carnames.FRAME_WAIT, carnames.FRAME_POLL)
+        if frame is not None:
+            return self._names_now(frame)
         found = self._names_now()
         for _try in range(carnames.SETTLED_TRIES):
             time.sleep(carnames.SETTLED)
@@ -517,22 +518,24 @@ class CachedReader:
                 break
         return found
 
-    def _names_now(self):
+    def _names_now(self, at=None):
         self.cache.clear('names')
         self.cache.prefetch()
-        return self.reader.car_names()
+        return self.reader.car_names(time.perf_counter() if at is None else at)
 
     def _new_frame(self, wait, poll):
-        """Wait up to `wait` seconds for the camera's view to change, looking every `poll`; False where it does not."""
+        """Wait up to `wait` seconds for the camera's view to change, looking every `poll`; when it did
+        (time.perf_counter), or None."""
         until, before = time.perf_counter() + wait, None
         while True:
             self.cache.clear('view')
+            now = time.perf_counter()
             view = self.reader.names_view()
             if view is not None and before is not None and view != before:
-                return True
+                return now
             before = view or before
-            if time.perf_counter() >= until:
-                return False
+            if now >= until:
+                return None
             time.sleep(poll)
 
     def own_wheels(self, fresh=True):

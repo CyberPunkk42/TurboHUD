@@ -2014,9 +2014,9 @@ class LapReader:
         view = self.il.memory.read(self._name_spots[0] + carnames.CAMERA_MATRICES, carnames.VIEW_SIZE)
         return None if carnames.blank(struct.unpack('<16f', view)) else view
 
-    def car_names(self):
+    def car_names(self, at=0.0):
         """The camera and every car's place as the game draws them now (carnames.NamesRead), for the names above the
-        cars; None where they cannot be read. Read many times a second, so from the places _find_names found."""
+        cars; None where they cannot be read. `at`: when (time.perf_counter). Read many times a second, so from the places _find_names found."""
         if self._name_spots is None:
             return None
         camera, spots = self._name_spots
@@ -2043,7 +2043,7 @@ class LapReader:
             if place is not None:
                 cars.append(carnames.NamedCar(name, own, place))
                 own_stats = stats if own else own_stats
-        found = carnames.NamesRead(*matrices, tuple(cars))
+        found = carnames.NamesRead(*matrices, tuple(cars), at)
         self._names_kept, self._names_missed = found, 0
         if cars and self._names_logged != 'read':
             self._say_names('read', self._names_facts(found, own_stats))
@@ -6099,6 +6099,26 @@ def team_colors(players, classes=None):
         taken.add(color)
         colors.update({id(player): color for player in teams[tag]})
     return colors
+
+
+def name_labels(players, order=None, class_tags=(), team_tags=True):
+    """{name: (place, colour or '')} for the names above the cars (core.carnames), as the Standings have them: the place
+    (in the class in a multi-class race), and the class's colour, else the clan's with `team_tags`. `order`: the names
+    in the order the Standings show; None: the race's."""
+    ranks = {name: rank for rank, name in enumerate(order or ())}
+    if len(ranks) == len(players) and all(player.name in ranks for player in players):
+        ordered = sorted(players, key=lambda player: ranks[player.name])
+    else:
+        ordered = list(ranked(players))
+    classes = car_classes(ordered, class_tags)
+    if classes:
+        ordered, places = by_class(ordered, classes)
+        by_name = class_colors(set(classes.values()) - {OTHER_CLASS})
+        colors = {key: by_name.get(group, '') for key, group in classes.items()}
+    else:
+        places = {id(player): place for place, player in enumerate(ordered, start=1)}
+        colors = team_colors(ordered) if team_tags else {}
+    return {player.name: (places[id(player)], colors.get(id(player), '')) for player in ordered}
 
 
 def _tag_column(player, group, colors, clan_tags, show_class=True, team=''):
