@@ -677,11 +677,11 @@ class LayoutTests(unittest.TestCase):
         from turbohud.core.preview import preview_sections
 
         assets = str(Path(__file__).resolve().parents[1] / 'assets')
-        rows = preview_sections(assets, classes=True, class_tags=tuple(CLASS_TAGS))['laptimes'][1:]
+        rows = preview_sections(assets, classes=True, class_tags=tuple(CLASS_TAGS))['laptimes'][2:]
         self.assertEqual(sum(row.own for row in rows), 1)
         self.assertEqual(next(row for row in rows if row.own).color, 'accent')  # as before
         self.assertEqual(len({row.class_color for row in rows}), 2)  # GT3 and GT4
-        single = preview_sections(assets)['laptimes'][1:]
+        single = preview_sections(assets)['laptimes'][2:]
         self.assertEqual({row.class_color for row in single}, {''})
 
     def test_cockpit_car_status_as_gauge_cards_keeps_each_rows_value_colour_note_and_bar(self):

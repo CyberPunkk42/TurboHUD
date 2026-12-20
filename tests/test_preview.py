@@ -37,25 +37,27 @@ class PreviewTests(unittest.TestCase):
         self.assertRegex(title.text, r'^Lap 10/15  -  7:\d\d left$')
         self.assertEqual(title.tail.strip(' ·'), 'Leader 11')
         rows = self.sections['laptimes']
-        self.assertEqual(len(rows), 1 + len(preview.RESULTS))  # a heading and 20 drivers
-        self.assertIn('6. You', rows[1 + preview.LOCAL].text)
+        self.assertEqual(
+            len(rows), 2 + len(preview.RESULTS)
+        )  # a heading, the gap to the leader and 20 drivers
+        self.assertIn('6. You', rows[2 + preview.LOCAL].text)
 
     def test_the_real_races_best_laps(self):
-        rows = self.sections['laptimes'][1:]
+        rows = self.sections['laptimes'][2:]
         for index in range(3):
             best = race.format_time(round(preview.RESULTS[index][1] * race.UNITS_PER_SECOND))
             self.assertEqual(rows[index].middle, best)
 
     def test_only_made_up_names(self):
         names = set(preview.NAMES)
-        for row in self.sections['laptimes'][1:] + self.sections['players']:
+        for row in self.sections['laptimes'][2:] + self.sections['players']:
             shown = row.text.split('. ', 1)[1].removesuffix('…')  # cut short beside a pit time
             self.assertTrue(any(name.startswith(shown) for name in names), shown)
         self.assertEqual(len(names), len(preview.RESULTS))
 
     def test_every_kind_of_entry_the_standings_make_room_for(self):
         # So the columns' room is seen filled (asked for by the user on 2026-11-15).
-        rows = {row.text.split('. ', 1)[1]: row for row in self.sections['laptimes'][1:]}
+        rows = {row.text.split('. ', 1)[1]: row for row in self.sections['laptimes'][2:]}
         pitted = rows[preview.NAMES[preview.PITTED]]
         self.assertEqual((pitted.lead, pitted.right), ('PIT 24.6', '(8.20s)'))  # the Gap's place: 2026-12-04
         self.assertEqual(rows[preview.NAMES[preview.IN_PIT]].lead, 'PIT')
@@ -85,12 +87,12 @@ class PreviewTests(unittest.TestCase):
     def test_without_best_the_fastest_laps_holder_is_purple(self):
         # The fastest lap's holder (its Best lap purple; the 19th, slowed in the pits): its name purple
         # without the Best column, as while watching (asked for by the user on 2026-11-20).
-        with_best = self.sections['laptimes'][1:]
+        with_best = self.sections['laptimes'][2:]
         fastest = [i for i, row in enumerate(with_best) if row.middle_color == race.SESSION_BEST_COLOR]
         self.assertEqual(len(fastest), 1)
         self.assertNotEqual(with_best[fastest[0]].color, race.SESSION_BEST_COLOR)  # Best shows it
         columns = tuple(c for c in race.LAP_COLUMNS if c != 'best')
-        rows = preview.preview_sections(columns=columns)['laptimes'][1:]
+        rows = preview.preview_sections(columns=columns)['laptimes'][2:]
         self.assertEqual([i for i, row in enumerate(rows) if row.color == race.SESSION_BEST_COLOR], fastest)
         self.assertEqual(rows[preview.LOCAL].color, 'accent')  # you, as ever
 
@@ -145,7 +147,8 @@ class StandingsSectionTests(unittest.TestCase):
         from turbohud.core.hud import SAMPLE_FASTEST_COLOR
 
         self.assertEqual(SAMPLE_FASTEST_COLOR, race.SESSION_BEST_COLOR)
-        first, *others = race.standings_section(self.base).samples[0][1:]
+        self.assertEqual(race.standings_section(self.base).samples[0][1].text, 'Leader')
+        first, *others = race.standings_section(self.base).samples[0][2:]
         self.assertEqual(
             (first.middle, first.middle_color, first.color), ('0:00.000', race.SESSION_BEST_COLOR, 'text')
         )
@@ -327,7 +330,7 @@ class NameFieldTests(unittest.TestCase):
 
 
 class StandingsColumnsTests(unittest.TestCase):
-    """Every column but the place and the name can be turned off; the gap to the leader; the class
+    """Every column but the place and the name can be turned off; the gap to the car ahead; the class
     lines without the class column (asked for by the user on 2026-11-15)."""
 
     def sections(self, columns=race.LAP_COLUMNS, classes=False):
@@ -337,15 +340,17 @@ class StandingsColumnsTests(unittest.TestCase):
             columns=columns, classes=classes, class_tags=tuple(Settings().class_tags)
         )
 
-    def test_the_gap_to_the_leader(self):
+    def test_the_gap_to_the_car_ahead(self):
         rows = self.sections()['laptimes']
         self.assertEqual(rows[0].lead, 'Gap')
-        self.assertEqual(rows[1].lead, '')  # the leader
-        self.assertRegex(rows[2].lead, r'^\+\d+\.\d{3}$')
+        self.assertEqual(rows[1].text, 'Leader')  # the player's own gap to the leader
+        self.assertRegex(rows[1].lead, r'^\+\d+\.\d{3}$')
+        self.assertEqual(rows[2].lead, '')  # the leader
+        self.assertRegex(rows[3].lead, r'^\+\d+\.\d{3}$')
         self.assertEqual(rows[-1].lead, '')  # out of the race
         self.assertFalse(any(row.lead for row in self.sections(columns=('best',))['laptimes']))
 
-    def test_with_classes_the_gap_to_the_class_leader(self):
+    def test_with_classes_the_class_leaders_have_no_gap(self):
         rows = self.sections(classes=True)['laptimes'][1:]
         firsts = [row for row in rows if row.rule]
         self.assertEqual([row.lead for row in firsts], ['', ''])  # each class's leader

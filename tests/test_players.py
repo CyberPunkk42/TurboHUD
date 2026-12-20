@@ -3,6 +3,7 @@ import itertools
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -34,7 +35,7 @@ class FlagTests(unittest.TestCase):
         done = player('Done', [lap(0), lap(40_000), lap(85_000, count=1)], laps=2, finished=True)
         racing = player('Racing', [lap(0), lap(42_000, count=3)], laps=1, local=True)
         lap_rows = race.lap_times_rows([done, racing], clock=90_000)
-        self.assertEqual([row.flag for row in lap_rows[1:]], [CHECKERED, 'DE'])  # the Standings
+        self.assertEqual([row.flag for row in lap_rows[2:]], [CHECKERED, 'DE'])  # the Standings
         self.assertEqual(
             race.lap_times_rows([done, racing], clock=90_000, columns=('lap',))[1].flag, ''
         )  # the Flag column off: no flag at all
@@ -346,9 +347,62 @@ class PitStopTests(unittest.TestCase):
         self.assertEqual(len(row.text + row.tail), room)
 
 
+class StandingsGapTests(unittest.TestCase):
+    """Each car's gap to the car ahead, and over the first place the player's own to the leader (asked for by the
+    user on 2026-12-20; before, every gap was to the leader)."""
+
+    def leads(self, players, order=None, **options):
+        rows = race.lap_times_rows(players, order, clock=90_000, **options)
+        return [(row.text.split('. ')[-1], row.lead) for row in rows[1:]]
+
+    @staticmethod
+    def field(local='C'):
+        starts = {'A': 0, 'B': 12_000, 'C': 15_000, 'D': 35_000}  # 0.1 ms: 1.2 s, 0.3 s and 2 s apart
+        return [player(name, [lap(at)], local=name == local) for name, at in starts.items()]
+
+    def test_each_to_the_car_ahead_and_yours_to_the_leader(self):
+        self.assertEqual(
+            self.leads(self.field()),
+            [('Leader', '+1.500'), ('A', ''), ('B', '+1.200'), ('C', '+0.300'), ('D', '+2.000')],
+        )
+
+    def test_in_the_lead_the_row_stays(self):
+        self.assertEqual(self.leads(self.field('A'))[:2], [('Leader', '-'), ('A', '')])
+
+    def test_no_row_without_a_car_of_yours_or_the_gap_column(self):
+        self.assertEqual(self.leads(self.field(None))[0], ('A', ''))
+        self.assertEqual(self.leads(self.field(), columns=('best',))[0], ('A', ''))
+
+    def test_a_car_out_of_the_race_is_passed_over(self):
+        players = self.field()
+        found = dict(self.leads(players, players, retired=frozenset({'B'})))
+        self.assertEqual((found['B'], found['C'], found['Leader']), ('', '+1.500', '+1.500'))
+
+    def test_a_lap_behind_the_car_ahead(self):
+        ahead = player('A', [lap(0), lap(40_000)])
+        behind = player('B', [lap(5_000, count=4)], local=True)
+        self.assertEqual(self.leads([ahead, behind]), [('Leader', '+1 L'), ('A', ''), ('B', '+1 L')])
+
+    def test_each_class_by_itself(self):
+        players = self.field('D')
+        tags = {'A': 'GT3', 'B': 'GT4', 'C': 'GT3', 'D': 'GT4'}
+        with mock.patch.object(
+            race, 'car_classes', lambda order, _tags: {id(p): tags[p.name] for p in order}
+        ):
+            found = dict(self.leads(players, players))
+        self.assertEqual(found, {'Leader': '+2.300', 'A': '', 'C': '+1.500', 'B': '', 'D': '+2.300'})
+
+    def test_the_turbo_style_keeps_your_gap_bright(self):
+        from turbohud.core.styles import LABEL_COLOUR, TURBO_LIST, laid_out_rows
+
+        rows = race.lap_times_rows(self.field(), clock=90_000)
+        row = next(row for row in laid_out_rows(rows, TURBO_LIST) if row.text == 'Leader')
+        self.assertEqual((row.color, row.lead_color), (LABEL_COLOUR, 'accent'))
+
+
 class LapTimesPitAndLapTests(unittest.TestCase):
     def row(self, car, columns=race.LAP_COLUMNS):
-        return race.lap_times_rows([car], clock=50_000, columns=columns)[1]
+        return race.lap_times_rows([car], clock=50_000, columns=columns)[-1]
 
     @staticmethod
     def pitted(stood=12.034, seconds=24.5):
@@ -405,7 +459,7 @@ class LapTimesPitAndLapTests(unittest.TestCase):
     def test_a_penalty_still_wins_over_the_pits(self):
         car = self.pitted()
         rows = race.lap_times_rows([car], clock=50_000, cuts={'Me': 2.4})
-        self.assertEqual((rows[1].right, rows[1].lead), ('CUT 2.4s', ''))
+        self.assertEqual((rows[-1].right, rows[-1].lead), ('CUT 2.4s', ''))
 
     def test_otherwise_as_ever(self):
         row = self.row(player('Me', [lap(0)], laps=0, local=True))
@@ -1310,7 +1364,7 @@ class TwentyDriversTests(unittest.TestCase):
         ]
 
     def test_twenty_drivers_are_all_in_the_lap_times(self):
-        self.assertEqual(len(race.lap_times_rows(self.drivers(20))), 1 + 20)
+        self.assertEqual(len(race.lap_times_rows(self.drivers(20))), 2 + 20)  # with the Leader row
 
     def test_more_show_the_leader_and_those_around_me(self):
         shown = race.shown_players(self.drivers(25), race.MAX_LAP_TIME_ROWS)
@@ -1634,15 +1688,15 @@ class LapTimesTests(unittest.TestCase):
         fresh = player('Fresh', [lap(0, count=2)], laps=0)
         rows = race.lap_times_rows([me, fresh, ahead, done], clock=90_000)
         self.assertEqual((rows[0].text, rows[0].middle, rows[0].right), ('Driver', 'Best', 'Last'))
-        self.assertEqual([r.text for r in rows[1:]], ['1. Done', '2. Ahead', '3. Me', '4. Fresh'])
-        self.assertEqual([r.middle for r in rows[1:]], ['0:02.900', '0:03.900', '0:03.800', '-'])
+        self.assertEqual([r.text for r in rows[2:]], ['1. Done', '2. Ahead', '3. Me', '4. Fresh'])
+        self.assertEqual([r.middle for r in rows[2:]], ['0:02.900', '0:03.900', '0:03.800', '-'])
         # The last lap, not the running one (asked for by the user on 2026-11-12).
-        self.assertEqual([r.right for r in rows[1:]], ['0:02.900', '0:03.900', '0:03.800', '-'])
+        self.assertEqual([r.right for r in rows[2:]], ['0:02.900', '0:03.900', '0:03.800', '-'])
         # The race's fastest lap is purple, as in F1; my name in the accent colour.
         self.assertEqual(
-            [r.middle_color for r in rows[1:]], [race.SESSION_BEST_COLOR, 'text', 'text', 'text']
+            [r.middle_color for r in rows[2:]], [race.SESSION_BEST_COLOR, 'text', 'text', 'text']
         )
-        self.assertEqual(rows[3].color, 'accent')
+        self.assertEqual(rows[4].color, 'accent')
 
     def last_colours(self, *players):
         rows = race.lap_times_rows(list(players), clock=200_000)
@@ -1689,7 +1743,7 @@ class LapTimesTests(unittest.TestCase):
         columns = tuple(c for c in race.LAP_COLUMNS if c != 'best')
         names = self.fastest_names(columns=columns, watching=True)
         # Me has the fastest lap (3.8 s): purple, over the accent of the driver followed.
-        self.assertEqual(names, {'1. Ahead': 'text', '2. Me': race.SESSION_BEST_COLOR})
+        self.assertEqual(names, {'Leader': 'accent', '1. Ahead': 'text', '2. Me': race.SESSION_BEST_COLOR})
 
     def test_the_gap_is_never_purple(self):
         # Asked for by the user on 2026-12-04: the purple is the name's and the lap's, not the gap's.
@@ -1698,7 +1752,9 @@ class LapTimesTests(unittest.TestCase):
         for columns in (('gap', 'current'), race.LAP_COLUMNS):
             rows = race.lap_times_rows([me, ahead], clock=90_000, columns=columns, watching=True)
             gaps = {row.text: row.lead_color for row in rows[1:]}
-            self.assertEqual(gaps, {'1. Ahead': 'text', '2. Me': 'accent'})  # yours in the accent, as before
+            self.assertEqual(
+                gaps, {'Leader': 'accent', '1. Ahead': 'text', '2. Me': 'accent'}
+            )  # yours in the accent, as before
 
     def test_the_fastest_name_only_while_watching_and_without_best(self):
         columns = tuple(c for c in race.LAP_COLUMNS if c != 'best')
@@ -1716,8 +1772,8 @@ class LapTimesTests(unittest.TestCase):
             player(f'P{i}', [lap(0), lap(40_000 + i * 100, count=3)], local=(i == 18)) for i in range(25)
         ]
         rows = race.lap_times_rows(players, clock=50_000)
-        self.assertEqual(len(rows), 1 + race.MAX_LAP_TIME_ROWS)
-        self.assertEqual(rows[1].text, race.numbered(1, 'P0', 25))  # lined up to 25
+        self.assertEqual(len(rows), 2 + race.MAX_LAP_TIME_ROWS)
+        self.assertEqual(rows[2].text, race.numbered(1, 'P0', 25))  # lined up to 25
         self.assertIn('19. P18', [r.text for r in rows])
 
 
@@ -1838,7 +1894,7 @@ class ClassTests(unittest.TestCase):
         ]
         rows = race.lap_times_rows(drivers, clock=2_000_000, class_tags=self.TAGS)
         self.assertEqual(
-            [(row.text, row.rule) for row in rows[1:]],
+            [(row.text, row.rule) for row in rows[2:]],
             [
                 ('1. Proto', 'LMP'),
                 ('2. Proto 2', ''),
@@ -1847,11 +1903,11 @@ class ClassTests(unittest.TestCase):
                 ('1. Me', race.OTHER_CLASS),  # no class tag: last
             ],
         )
-        purple = [row.text for row in rows[1:] if row.middle_color == race.SESSION_BEST_COLOR]
+        purple = [row.text for row in rows[2:] if row.middle_color == race.SESSION_BEST_COLOR]
         self.assertEqual(purple, ['1. Proto', '1. Gt fast', '1. Me'])
         plain = race.lap_times_rows(drivers, clock=2_000_000)
         self.assertEqual([row.rule for row in plain], [''] * len(plain))  # no classes: as before
-        self.assertEqual([row.text for row in plain[1:4]], ['1. Proto', '2. Proto 2', '3. Me'])  # overall
+        self.assertEqual([row.text for row in plain[2:5]], ['1. Proto', '2. Proto 2', '3. Me'])  # overall
 
     def test_the_rule_is_kept_on_the_laid_out_line(self):
         from turbohud.core.hud import hud_lines

@@ -41,6 +41,7 @@ from turbohud.core.flags import row_flag
 from turbohud.core.hud import (
     BANNER_TEXT,
     GEAR_STOPS,
+    LEADER_LABEL,
     NEARBY_SHORT_ROWS,
     OVERTAKE_COLOUR,
     Row,
@@ -5676,11 +5677,22 @@ def lap_times_rows(
             points='Pts' if show_points else '',
         )
     ]
-    # The gap to the leader (asked for by a player, 2026-11-15): of the class in a multi-class
-    # race, as the places are; at the last checkpoint both passed, so it holds still between them.
-    leaders = {}
+    # The gap to the car ahead (asked for by the user on 2026-12-20; to the leader before): in the class in a
+    # multi-class race, as the places are, also where the list leaves that car out; at the last checkpoint both
+    # passed, so it holds still between them.
+    leaders, ahead, last = {}, {}, {}
     for player in order:
-        leaders.setdefault(classes.get(id(player)), player)
+        group = classes.get(id(player))
+        leaders.setdefault(group, player)
+        ahead[id(player)] = last.get(group)
+        if player.name not in retired:
+            last[group] = player
+    mine = next((player for player in order if player.local), None)
+    if mine is not None and 'gap' in columns:
+        # The player's own gap to the leader, over the first place. Also while leading ('-'), so that the list stays
+        # where it is as the lead changes.
+        mine_text = _gap_to(mine, leaders[classes.get(id(mine))], retired) or '-'
+        rows.append(Row(LEADER_LABEL, 'small', 'accent', lead=mine_text, lead_color='accent'))
     last_class = None
     for position, player in shown:
         name = player.name or '?'
@@ -5728,7 +5740,7 @@ def lap_times_rows(
                 rule=rule,
                 rule_color=colors.get(group, '') if rule else '',
                 overall=f'P{overall[id(player)]}' if overall and show_overall else '',
-                lead=_leader_gap(player, leaders[group], retired),
+                lead=_gap_to(player, ahead[id(player)], retired),
                 lead_color='accent' if player.local else 'text',  # never the name's purple
                 own=player.local,
                 class_color=colors.get(group, '') if group is not None else teams.get(id(player), ''),
@@ -5883,6 +5895,9 @@ def standings_section(section, columns=LAP_COLUMNS, clan_tags=True, classes=True
     if 'gap' not in columns and ('best' in columns) != ('current' in columns):
         # One lap column and no Gap: a pit stop's two times there (_pit_columns), its room kept.
         samples = tuple(_with_compact_pit(sample) for sample in samples)
+    if 'gap' in columns:  # room for the player's own gap to the leader, over the first place
+        leader = Row(LEADER_LABEL, 'small', 'accent', lead='+00.000', lead_color='accent')
+        samples = tuple((*sample[:1], leader, *sample[1:]) for sample in samples)
     return dataclasses.replace(section, samples=samples)
 
 
@@ -5924,12 +5939,12 @@ def _class_name(group):
     return group if group == OTHER_CLASS else shown_code(group)
 
 
-def _leader_gap(player, leader, retired=frozenset()):
-    """`player`'s gap to `leader` for the standings: '+12.345' or '+1 L'; nothing for the
-    leader itself, a car out of the race, or before both passed a checkpoint."""
-    if player is leader or player.name in retired:
+def _gap_to(player, other, retired=frozenset()):
+    """`player`'s gap to `other`, a car ahead, for the standings: '+12.345' or '+1 L'; nothing without one
+    (None, or the player itself), for a car out of the race, or before both passed a checkpoint."""
+    if other is None or player is other or player.name in retired:
         return ''
-    return gap_text(gap(player, leader))
+    return gap_text(gap(player, other))
 
 
 TEAM_COLOURS = tuple(

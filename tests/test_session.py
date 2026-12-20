@@ -216,7 +216,7 @@ class StandingsPointsTests(unittest.TestCase):
         self.assertIn('points', used)
         made = race.standings_section(section, race.LAP_COLUMNS, used=used)
         self.assertEqual(made.samples[0][0].points, 'Pts')
-        self.assertEqual(made.samples[0][1].points, race.POINTS_SAMPLE)
+        self.assertEqual(made.samples[0][2].points, race.POINTS_SAMPLE)
         plain = race.StandingsRoom()
         plain.seen(race.standings_facts(self.order, self.order))
         made = race.standings_section(section, race.LAP_COLUMNS, used=plain.used(race.LAP_COLUMNS))
