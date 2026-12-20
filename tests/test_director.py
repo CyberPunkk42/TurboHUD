@@ -746,7 +746,7 @@ class WindowsTest(unittest.TestCase):
     def test_shift_5_held_together(self):
         from turbohud.overlay import windows
 
-        inputs = windows.chord_inputs(windows.KEY_CHORDS['shift+5'])
+        inputs = windows.chord_inputs(windows.chord_keys('shift+5'))
         self.assertEqual(
             [i.u.ki.wScan for i in inputs], [0x2A, 0x06, 0x06, 0x2A]
         )  # Shift down, 5, 5 up, Shift up
@@ -757,7 +757,7 @@ class WindowsTest(unittest.TestCase):
         # The user (2026-12-07): all four sent at once, TSU took only 5 (Shift was up again when it handled it).
         from turbohud.overlay import windows
 
-        steps = list(windows.chord_inputs(windows.KEY_CHORDS['shift+5']))
+        steps = list(windows.chord_inputs(windows.chord_keys('shift+5')))
         sent, slept = [], []
         took = windows.send_steps(
             'shift+5', steps, send=lambda item: sent.append(item.u.ki.wScan) or 1, sleep=slept.append
@@ -770,7 +770,7 @@ class WindowsTest(unittest.TestCase):
         # One event refused: the rest still go (Shift never left held), and False, so the director tries again.
         from turbohud.overlay import windows
 
-        steps = list(windows.chord_inputs(windows.KEY_CHORDS['shift+5']))
+        steps = list(windows.chord_inputs(windows.chord_keys('shift+5')))
         sent = []
 
         def send(item):

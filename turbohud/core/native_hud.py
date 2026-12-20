@@ -19,11 +19,16 @@ anywhere closes it (the user, 2026-12-07: TSU's HUD and the bar stayed in the re
 (LapState.replay_controls) TurboHUD clicks once, as the player would (`click`), and presses Space once it is
 gone, or after BAR_WAIT if it stays. A click on a closed bar would open it, so only while it reads as shown.
 
+A player may have another key for it in TSU (the user, 2026-12-20): `find_key` (core.tsu_keys.PlayerKeys.hud_key) names
+it, and `press_key` presses it in place of Space; None, a key TurboHUD cannot press, leaves that event alone.
+
 The system's Native presses the key (`press_space`) and tells whether TSU is in front (`tsu_in_front`);
 on a system without them nothing is pressed. No Qt here.
 """
 
 import logging
+
+from turbohud.core.tsu_keys import DEFAULT_HUD_KEY, label
 
 log = logging.getLogger(__name__)
 
@@ -36,10 +41,12 @@ BAR_WAIT = 2.0  # seconds after the click for TSU's replay control bar to read c
 class NativeHudHider:
     """Presses Space once an event while TSU's own HUD shows; `update` each frame."""
 
-    def __init__(self, press, tsu_in_front, click=None):
+    def __init__(self, press, tsu_in_front, click=None, press_key=None, find_key=None):
         self.press = press  # sends Space to the window in front; True if it went out
         self.tsu_in_front = tsu_in_front  # True only while TSU itself is in front
         self.click = click  # clicks the left mouse button in the window in front; True if it went out
+        self.press_key = press_key  # press_key(name): the player's own key, where it is not Space
+        self.find_key = find_key if press_key is not None else None  # () -> its name, or None
         self._clicked_at = None  # when the replay control bar was clicked in this event
         self._grid_since = None  # when the event was first seen on the grid
         self._done = False  # this event needs nothing more
@@ -67,18 +74,18 @@ class NativeHudHider:
         shown = state.native_hud
         if self._pressed_at is not None:
             if shown is False:
-                log.info("TSU's own HUD: hidden by TurboHUD (Space shows it again)")
+                log.info("TSU's own HUD: hidden by TurboHUD (the same key shows it again)")
                 self._done = True
             elif now - self._pressed_at >= CHECK_AFTER and state.replay:
                 # In a replay Space may have met TSU's replay controls: only this replay is left alone.
-                log.info("TSU's own HUD: still shown after Space in the replay: not pressed again in it")
+                log.info("TSU's own HUD: still shown after the press in the replay: not pressed again in it")
                 self._done = True
             elif now - self._pressed_at >= CHECK_AFTER and self._presses < PRESS_TRIES:
-                log.info("TSU's own HUD: still shown after Space: pressed again")
+                log.info("TSU's own HUD: still shown after the press: pressed again")
                 self._pressed_at = None  # pressed again below, as the first time
             elif now - self._pressed_at >= CHECK_AFTER:
                 log.info(
-                    "TSU's own HUD: still shown after Space %d times: not pressed again in this event",
+                    "TSU's own HUD: still shown after %d presses: not pressed again in this event",
                     self._presses,
                 )
                 self._done = True
@@ -95,13 +102,18 @@ class NativeHudHider:
             return False  # pressed once TSU is in front again
         if self._bar_in_the_way(state, now):
             return False
-        if not self.press():
-            log.info("TSU's own HUD: Space could not be pressed")
+        key = self.find_key() if self.find_key is not None else DEFAULT_HUD_KEY
+        if key is None:
+            log.info("TSU's own HUD: hidden by no key TurboHUD can press: left as it is in this event")
+            self._done = True
+            return False
+        if not (self.press() if key == DEFAULT_HUD_KEY else self.press_key(key)):
+            log.info("TSU's own HUD: %s could not be pressed", label(key))
             self.given_up, self._done = True, True
             return False
         self._pressed_at = self.last_press = now
         self._presses += 1
-        log.info("TSU's own HUD: Space pressed to hide it")
+        log.info("TSU's own HUD: %s pressed to hide it", label(key))
         return True
 
     def _bar_in_the_way(self, state, now):

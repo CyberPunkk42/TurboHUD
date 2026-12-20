@@ -695,6 +695,11 @@ goes by is not known. So it tries the menu's pair, Player 1's, then Down and Up 
 the camera. With TSU's own keys that is Down and Up alone. Never pressed: keys with Ctrl, keys with another use under
 `General`, `Playback` or `Camera`, and any not in `KEY_NAMES` (Left and Right, Space, Enter ...). Letters go by their place
 on a US keyboard.
+The same file gives the other keys TurboHUD presses (`PlayerKeys`): `General.HideUI` in place of Space, and for a camera key
+`Camera.presets` (`Preset1` to `9`, `PresetSpecial` on 0) with `SpectatorPreset` for Shift. A number that is some camera's
+key stays as the player chose it; one that is none stands for its preset (`camera_key_in`). These have the very job, so any
+key but Escape, Alt and the mouse will do (`ALL_NAMES`), alone or with Ctrl; Ctrl+Shift is TurboHUD's own. Where the file
+is not read: Space, and the camera key as chosen.
 
 **TSU's camera while watching** (since 2026-12-19, `core/watch_camera.py`, Windows and the Mac): the key chosen for spectating or
 for recordings (`Settings.spectating_camera`, `recording_camera`; `CAMERA_KEYS`, 0 to 9 alone or with Shift) is pressed once as
@@ -796,7 +801,7 @@ turbohud/
     battle.py           the battle warning while watching (Race Director mode): which two cars, when
     watched.py          the watched driver's banner while watching (Race Director mode): who, and when
     director.py         the auto director (Race Director mode): which car TSU's camera is turned to, and the keys
-    tsu_keys.py         the player's own keys in TSU for the next and previous car, from its keys.json
+    tsu_keys.py         the player's own keys in TSU for the keys TurboHUD presses, from its keys.json
     watch_camera.py     TSU's camera key pressed once as spectating or a replay begins
     front.py            whether the HUD shows: hidden while another program than TSU is in front
     game_watch.py       whether TSU has quit, for Quit TurboHUD when TSU quits

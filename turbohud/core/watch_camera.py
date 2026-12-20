@@ -9,6 +9,8 @@ event or replay, or once another key is chosen.
 
 It presses only where it is safe, as the auto director does: spectating or in a replay (never while driving, nor
 while the replay stands paused), TSU in front, its own HUD and its replay control bar not showing (they take keys).
+A player may have the cameras on other keys in TSU (the user, 2026-12-20): `find_key` (core.tsu_keys.PlayerKeys
+.camera_key) says which key to press for the one chosen, None where there is none TurboHUD can press.
 Whether TSU changed its camera is not checked. No Qt here.
 """
 
@@ -30,9 +32,12 @@ def key_label(key):
 class WatchCamera:
     """Presses the player's camera key once as they begin to watch; `update` each frame."""
 
-    def __init__(self, press, tsu_in_front):
+    def __init__(self, press, tsu_in_front, find_key=None):
         self.press = press  # press(key name) -> True if it went out; None where the system cannot
         self.tsu_in_front = tsu_in_front
+        self.find_key = find_key or (
+            lambda key: key
+        )  # the camera key chosen -> the player's key in TSU for it
         self._done = None  # (in a replay, the key) pressed in this event or replay
         self._retry_at = None  # a key not sent: when to try it again
         self._waiting_for = None  # why it holds its press, as last logged
@@ -61,14 +66,19 @@ class WatchCamera:
                 log.info('camera for watching: %s waits: %s', key_label(key), why)
         if why is not None or (self._retry_at is not None and now < self._retry_at):
             return None
-        if not self.press(key):
+        own = self.find_key(key)
+        if own is None:
+            log.info('camera for watching: %s is on no key in TSU that TurboHUD can press', key_label(key))
+            self._done = (replay, key)
+            return None
+        if not self.press(own):
             # On the Mac, no Accessibility permission yet: again in a moment, once it may be given.
             self._retry_at = now + KEY_RETRY
             log.info('camera for watching: %s could not be pressed: again in %d s', key_label(key), KEY_RETRY)
             return None
         self._done, self._retry_at = (replay, key), None
-        log.info('camera for watching: %s pressed (%s)', key_label(key), 'replay' if replay else 'spectating')
-        return key
+        log.info('camera for watching: %s pressed (%s)', key_label(own), 'replay' if replay else 'spectating')
+        return own
 
     def _held_by(self, state, replay):
         """What keeps the key from reaching TSU's camera now, or None."""

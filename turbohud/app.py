@@ -69,7 +69,8 @@ from turbohud.core.settings import (
     style_switch,
     without_preset,
 )
-from turbohud.core.tsu_keys import CarKeys
+from turbohud.core.tsu_keys import PlayerKeys
+from turbohud.core.tsu_keys import label as tsu_key_label
 from turbohud.core.watch_camera import NO_CAMERA, WatchCamera, key_label
 
 FRAME_MS = 50  # redraw interval, also what checks a race for a late read (hud.FramePacer)
@@ -148,9 +149,9 @@ TEAM_TAGS_LABEL = 'Team colours from clan tags'  # the option, in the settings w
 DRIVER_CODES_LABEL = 'Three-letter names in the Standings (F1 style)'  # the option, in the settings window
 AUTO_DIRECTOR_LABEL = 'Auto director: the camera follows the battles'  # the option, in the Race tab
 HINTS_LABEL = 'Short hints'  # the option, in the Race tab
-# What each hint says (core.hints); {key} the system's shortcut for the auto director.
+# What each hint says (core.hints); {key} TSU's key for it, or the shortcut for the auto director.
 HINT_TEXTS = {
-    'tsu_hud': "TSU's own HUD is on. Press Space to hide it.",
+    'tsu_hud': "TSU's own HUD is on. Press {key} to hide it.",
     'director': 'Auto director is off. {key}: the camera follows the battles.',
 }
 HIDE_TSU_HUD_LABEL = "Hide TSU's own HUD"  # the option, in the settings window's Race tab
@@ -1082,11 +1083,15 @@ def run(args, folder):
             opener()
 
     key_access = KeyAccessWarning(getattr(native, 'key_access', None), warn_key_access)
-    # Presses Space once an event to hide TSU's own HUD (core.native_hud); only where the system can.
+    # The player's own keys in TSU, for the keys TurboHUD presses there (core.tsu_keys).
+    player_keys = PlayerKeys(live.tsu_data if live is not None else lambda: None)
+    # Presses Space, or the player's own key for it, once an event to hide TSU's own HUD (core.native_hud); only where the system can.
     native_hud = NativeHudHider(
         key_access.wrap(getattr(native, 'press_space', None)),
         getattr(native, 'tsu_in_front', None),
         key_access.wrap(getattr(native, 'click', None)),
+        press_key=key_access.wrap(getattr(native, 'press_key', None)),
+        find_key=player_keys.hud_key,
     )
 
     def ask_key_access():
@@ -1113,16 +1118,17 @@ def run(args, folder):
         key_access.wrap(getattr(native, 'press_key', None)),
         getattr(native, 'tsu_in_front', None),
         click=key_access.wrap(getattr(native, 'click', None)),
-        find_pairs=CarKeys(live.tsu_data) if live is not None else None,
+        find_pairs=player_keys.car_pairs,
     )
     # TSU's camera as the player begins to spectate or a recording begins (core.watch_camera).
-    watch_camera = WatchCamera(director.press, director.tsu_in_front)
+    watch_camera = WatchCamera(director.press, director.tsu_in_front, find_key=player_keys.camera_key)
     cover_window = (
         None  # the director's black cover over TSU (overlay.window.CoverWindow), made when first needed
     )
     hints = Hints(settings.hints_known)
     # Not on Hyprland, where a window that opens takes the focus from TSU.
     hints_possible = live is not None and not getattr(native, 'keeps_labels_open', False)
+    hint_said = (None, '')  # the hint on screen and its text: TSU's key is looked up once a hint
     hint_window = None  # overlay.window.HintWindow, made when first needed
     standings_room = StandingsRoom()  # what the Standings' optional columns need to know of the drivers
     if live is not None:
@@ -2169,8 +2175,8 @@ def run(args, folder):
                     HIDE_TSU_HUD_LABEL,
                     settings.hide_tsu_hud,
                     (
-                        "TurboHUD presses Space once a race to hide TSU's own HUD, only while it shows and"
-                        ' TSU is in front; press Space to bring it back for that race'
+                        "TurboHUD presses Space (or your key for it in TSU) once a race to hide TSU's own HUD, only while it shows and"
+                        ' TSU is in front; press it to bring the HUD back for that race'
                     ),
                 )
             )
@@ -4616,7 +4622,7 @@ def run(args, folder):
 
     def step_hints(snapshot, now):
         """The short hints a frame on (core.hints)."""
-        nonlocal hint_window, settings
+        nonlocal hint_window, hint_said, settings
         if not hints_possible:
             return
         clear = settings.hints and locked and not front.veiled
@@ -4632,8 +4638,13 @@ def run(args, folder):
         primary = QGuiApplication.primaryScreen()
         sections = [tuple(w.placement()) for w in windows.values() if w.wanted]
         screen = grid_screen(screens, sections, primary.geometry().getRect() if primary else None)
-        text = HINT_TEXTS.get(hints.name, '').format(key=DIRECTOR_KEY)
-        hint_window.step(text, hints.level(now), screen)
+        if hints.name != hint_said[0]:
+            key = DIRECTOR_KEY
+            if hints.name == 'tsu_hud':
+                own = player_keys.hud_key()
+                key = tsu_key_label(own) if own is not None else "TSU's Hide UI key"
+            hint_said = (hints.name, HINT_TEXTS.get(hints.name, '').format(key=key))
+        hint_window.step(hint_said[1], hints.level(now), screen)
 
     def tick():
         nonlocal last_seen, shown_status, drawn_before, flags_used, cars_used

@@ -30,7 +30,7 @@ user's AI race on build .99, 2026-12-06: nine cars flashed past on a one-car mov
 The round of the field passes by the cars shown in the last RECENT seconds: as a battle came and went, the
 camera went to and fro between the same two cars every 12 s (the user's AI race, 2026-12-06).
 
-A player may have other keys in TSU (the user, 2026-12-20): `find_pairs` (core.tsu_keys.CarKeys) gives the pairs
+A player may have other keys in TSU (the user, 2026-12-20): `find_pairs` (core.tsu_keys.PlayerKeys) gives the pairs
 to try, read from TSU's own settings as watching begins and before each new try. One pair after another until
 one turns the camera; with TSU's own keys that is Down and Up alone.
 
