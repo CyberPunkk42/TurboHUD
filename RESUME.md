@@ -26,6 +26,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Leader row in the Standings** (`feature/leader-row-option`): off on the Race page, the Leader row and its room go,
+     in both views; on again, back.
    - **Names above the cars on the Mac** (`feature/mac-car-names`, for the Mac tester): the option on the Race page, names
      over TSU in CrossOver, smooth, and whether TSU runs as smoothly; the log's `names above the cars:` lines.
    - **Names above the cars** (Windows; the user saw them smooth driving, from the cockpit and outside, and spectating on

@@ -200,11 +200,15 @@ class OptionTests(unittest.TestCase):
             self.assertFalse(s.load_settings(path).standings_arrows)
             path.write_text(json.dumps({'standings_arrows': 0}))
             self.assertTrue(s.load_settings(path).standings_arrows)  # only false turns it off
+            self.assertTrue(s.load_settings(path).leader_row)
+            s.save_settings(path, s.Settings(leader_row=False))
+            self.assertFalse(s.load_settings(path).leader_row)
 
     def test_in_the_standings_group_of_the_settings_window(self):
         from turbohud.overlay.settings_window import GROUPS
 
         self.assertIn('standings_arrows', GROUPS['standings'])
+        self.assertIn('leader_row', GROUPS['standings'])
 
 
 def qt_app():
