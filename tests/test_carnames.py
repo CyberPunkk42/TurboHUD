@@ -416,6 +416,90 @@ class InStepTests(unittest.TestCase):
         self.assertIsNotNone(cached.car_names())
 
 
+PYTHON_READ = NamesRead((), (), ())  # what Python's own reading gives in RustFrameTests
+
+
+class RustFrameTests(unittest.TestCase):
+    """A frame read in one go by the Rust reader (bottle.Pipe.names_frame), and the way back without it."""
+
+    def cached(self, frame):
+        from turbohud.tsu.winmemory import CachedReader, PageCache
+
+        class Reader:
+            def __init__(self):
+                self.got = []
+
+            def name_targets(self):
+                return 0x900, [0x10, 0x20]
+
+            def names_from(self, raw, places, at):
+                self.got.append((raw, places, at))
+                return 'read'
+
+            def names_view(self):
+                return b'same'
+
+            def car_names(self, _at):
+                return PYTHON_READ
+
+        cached = CachedReader(Reader(), PageCache(lambda _address, size: bytes(size)))
+        cached.names_frame = frame
+        return cached
+
+    def test_the_frame_and_when_it_was_seen(self):
+        asked = []
+
+        def frame(camera, transforms, pace):
+            asked.append((camera, transforms, pace))
+            return b'm' * 128, [(1.0, 2.0, 3.0), None], 12.5
+
+        cached = self.cached(frame)
+        self.assertEqual(cached.car_names(), 'read')
+        self.assertEqual(cached.reader.got, [(b'm' * 128, [(1.0, 2.0, 3.0), None], 12.5)])
+        self.assertEqual(asked[0][:2], (0x900, [0x10, 0x20]))
+        self.assertEqual(asked[0][2][1], carnames.RUST_POLL)
+
+    def test_a_still_camera_is_timed_now(self):
+        cached = self.cached(lambda *_: (b'm' * 128, [None, None], None))
+        before = time.perf_counter()
+        cached.car_names()
+        self.assertGreaterEqual(cached.reader.got[0][2], before)
+
+    def test_no_camera_keeps_the_names_a_while(self):
+        from turbohud.core.il2cpp import ReadError
+
+        def frame(*_):
+            raise ReadError('cannot read 64 bytes')
+
+        cached = self.cached(frame)
+        cached.car_names()
+        self.assertEqual(cached.reader.got[0][:2], (None, [None, None]))
+        self.assertIsNotNone(cached.names_frame)
+
+    def test_an_older_reader_leaves_it_to_python(self):
+        from turbohud.core.il2cpp import ReadError
+
+        def frame(*_):
+            raise ReadError("unknown op 'names_frame'")
+
+        cached = self.cached(frame)
+        with self.assertLogs('turbohud.tsu.winmemory', 'INFO'):
+            self.assertIs(cached.car_names(), PYTHON_READ)
+        self.assertIsNone(cached.names_frame)
+
+    def test_the_pipe_unpacks_the_answer(self):
+        from turbohud.tsu.bottle import Pipe
+
+        pipe = Pipe.__new__(Pipe)
+        payload = b'm' * 128 + struct.pack('<6f', 1, 2, 3, *[float('nan')] * 3)
+        pipe.ask = lambda request: ({'ok': True, 'changed': True, 'age': 0.004}, payload)
+        raw, places, seen = pipe.names_frame(0x900, [0x10, 0x20], (0.02, 0.00025, 0.003, 4))
+        self.assertEqual((raw, places), (b'm' * 128, [(1.0, 2.0, 3.0), None]))
+        self.assertAlmostEqual(seen, time.perf_counter() - 0.004, delta=0.05)
+        pipe.ask = lambda request: ({'ok': True, 'changed': False, 'age': 0.0}, payload)
+        self.assertIsNone(pipe.names_frame(0x900, [0x10, 0x20], (0.02, 0.00025, 0.003, 4))[2])
+
+
 class ReaderTests(unittest.TestCase):
     """From TSU's objects to the names: LapReader over the made-up game of tests/test_race.py."""
 
@@ -491,6 +575,17 @@ class ReaderTests(unittest.TestCase):
         self.assertIsNone(reader.car_names())  # gone for good
         reader.game.put(where, struct.pack('<32f', *view(at=(5, 1, 0)), *projection()))
         self.assertIsNotNone(reader.car_names())
+
+    def test_the_same_from_a_frame_read_in_one_go(self):
+        reader = self.reader()
+        reader.wants_names = True
+        reader.read()
+        camera, transforms = reader.name_targets()
+        raw = reader.il.memory.read(camera + carnames.CAMERA_MATRICES, carnames.MATRICES_SIZE)
+        found = reader.names_from(raw, [(5.0, 1.0, 7.0)], 2.0)
+        self.assertEqual(found.cars, reader.car_names().cars)
+        self.assertEqual(len(transforms), 1)
+        self.assertEqual(reader.names_from(raw, [None], 3.0).cars, ())
 
     def test_a_car_out_of_the_race_has_no_name(self):
         reader = self.reader()

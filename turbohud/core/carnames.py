@@ -41,6 +41,9 @@ ROOM = 0.5
 # to a unit off and jumped. Once the view has changed all stands still until the next frame, so that is when to read.
 FRAME_WAIT = 0.02  # seconds to wait for the view to change; longer, and the camera stands still
 FRAME_POLL = 0.001  # seconds between looks at it
+RUST_POLL = (
+    0.00025  # the same in the Rust reader, a look there costing a few microseconds, not a trip over the pipe
+)
 SETTLED = 0.003  # with a still camera: the cars the same for this long are where they are drawn
 SETTLED_TRIES = 4
 PATH_READS = 3  # reads a name's way is taken from
@@ -110,7 +113,12 @@ def read_camera(read, camera):
     """(view, projection) of the native Camera at `camera`, or None where they are not a camera's. The projection
     without the shift TSU gives each frame for its anti-aliasing: at most 0.06 pixels, but a name halfway between two
     pixels went to and fro with it, the car standing still (the user, 2026-12-20)."""
-    values = struct.unpack('<32f', read(camera + CAMERA_MATRICES, MATRICES_SIZE))
+    return camera_matrices(read(camera + CAMERA_MATRICES, MATRICES_SIZE))
+
+
+def camera_matrices(raw):
+    """read_camera's (view, projection), from the camera's 128 bytes."""
+    values = struct.unpack('<32f', raw)
     view, projection = values[:16], (*values[16:24], 0.0, 0.0, *values[26:])
     return (view, projection) if sound_camera(view, projection) and not blank(view) else None
 

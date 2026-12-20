@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-20: The names above the cars are read by the Rust reader, a frame in one go (`feature/rust-names-reader`, asked for by
+  the user): its new question `names_frame` (`reader/src/names.rs`) looks at the camera's view every quarter of a millisecond in
+  TSU's own memory, notes the moment it changes and reads the camera and every car's place at once, working the places out itself.
+  Python looked over the pipe once a millisecond, a trip each look, and timed the frame as well as its sleep allowed: that time is
+  what a name's way between two reads is worked out from, so the frame's moment now comes from the reader (its age at the answer).
+  A reader without it (an older build, the Python one) leaves it to Python as before, said once in the log. Checked: the reader's
+  tests (50, with the same car places as Python's), TurboHUD's tests. Not yet: in TSU (it was not running).
 - 2026-12-20: The names above the cars show the **place** and a line in the **team's colour** before the name, get fainter the
   farther the car is, come and go gently, and no longer flicker (`fix/car-names-smooth`, asked for and reported by the user,
   after a video another player sent). Recorded on the user's drive: one's own name went a pixel to and fro sideways (each move up or

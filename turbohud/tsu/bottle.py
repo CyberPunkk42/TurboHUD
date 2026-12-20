@@ -16,10 +16,12 @@ and the bottle's settings are only read, to warn about a graphics setting that m
 
 import json
 import logging
+import math
 import os
 import queue
 import re
 import select
+import struct
 import subprocess
 import sys
 import threading
@@ -164,6 +166,9 @@ READ_AHEAD = 64 * 1024  # bytes asked for at a time from the reader in the bottl
 NO_WINDOW = 0x08000000  # Windows' CREATE_NO_WINDOW: the reader opens no console window
 
 
+NAMES_MATRICES = 128  # the camera's two matrices in a names_frame answer
+
+
 class Pipe:
     """Questions to a reader over its standard input and output. Raises ConnectionError
     when it has ended, TimeoutError when it has gone silent, ReadError when it refuses."""
@@ -246,6 +251,23 @@ class Pipe:
         self.in_game += header.get('took', 0.0)
         self.game_reads += 1
         return payload
+
+    def names_frame(self, camera, transforms, pace):
+        """The next frame's camera (128 bytes) and each transform's place (or None), read in one go by the Rust
+        reader (reader/src/names.rs), and when the frame was seen (time.perf_counter), or None with a still camera.
+        `pace`: (wait, poll, settled, tries). ReadError from a reader without it ('unknown op')."""
+        wait, poll, settled, tries = pace
+        request = {'op': 'names_frame', 'camera': camera, 'transforms': list(transforms)}
+        request.update(wait=wait, poll=poll, settled=settled, tries=tries)
+        header, payload = self.ask(request)
+        now = time.perf_counter()
+        if len(payload) != NAMES_MATRICES + 12 * len(transforms):
+            raise ReadError("the names' frame from the reader does not add up")
+        values = struct.unpack(f'<{3 * len(transforms)}f', payload[NAMES_MATRICES:])
+        places = [values[3 * i : 3 * i + 3] for i in range(len(transforms))]
+        places = [None if any(math.isnan(v) for v in place) else place for place in places]
+        seen = now - header.get('age', 0.0) if header.get('changed') else None
+        return payload[:NAMES_MATRICES], places, seen
 
     def read_pages(self, pages):
         """{page number: its 4 KiB} for those of `pages` the reader could read, in one question."""
@@ -530,7 +552,9 @@ class Bottle:
                 recording_opened=RecordingWatch(self.tsu_data(), clock=self.clock).opened,
                 replay_waits=REPLAY_WAITS,
             )
-            return CachedReader(reader, cache, lambda: pipe.in_game, lambda: pipe.game_reads), self
+            reads = CachedReader(reader, cache, lambda: pipe.in_game, lambda: pipe.game_reads)
+            reads.names_frame = pipe.names_frame
+            return reads, self
         except (NotFound, ReadError):
             raise  # the game is loading: the same reader tries again
         except BaseException as error:

@@ -7,7 +7,7 @@
 //! is no port and no secret, and nothing else can ask.
 //!
 //! It can only read: the memory list, bytes (also many pages at once), the game's metadata
-//! file, whether TSU's log says an event runs, and a search that goes on only as far as its
+//! file, whether TSU's log says an event runs, one frame's camera and cars for the names above the cars, and a search that goes on only as far as its
 //! hits are taken. It ends when the pipe closes (TurboHUD quit or was killed) or TSU has
 //! quit. Built by `tools/get_rust.sh`; the pure parts test on any system (`cargo test`).
 
@@ -17,6 +17,7 @@
 mod gamelog;
 mod json;
 mod memory;
+mod names;
 mod service;
 #[cfg(windows)]
 mod win32;

@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 
 use crate::json::{self, object, Value};
 use crate::memory::{metadata_base, read_pages, Found, Process, Search, PAGE};
+use crate::names;
 
 pub const READY: &str = "turbohud-bottle-reader"; // first message: the pipe reaches the reader
 const SHARE_LEAST: f64 = 0.05; // the gentlest pace a search may ask for
@@ -163,6 +164,42 @@ impl<'a> Service<'a> {
                     ("got".into(), Value::List(got)),
                     ("took".into(), Value::Float(took)),
                     ("calls".into(), Value::Int(calls as i128)),
+                ]);
+                Ok((header, payload))
+            }
+            "names_frame" => {
+                // The next frame's camera and cars (names.rs). The answer: the matrices (128 bytes), then for each
+                // transform its place (three f32, NaN where it has none); "age": seconds from the moment the frame
+                // was seen to now, so the one asking can tell when that was on its own clock.
+                let camera = address(request, "camera")?;
+                let list = request.get("transforms").and_then(Value::as_list).ok_or("'transforms'")?;
+                let transforms = list
+                    .iter()
+                    .map(|v| v.as_int().and_then(|n| u64::try_from(n).ok()).ok_or("a transform out of range"))
+                    .collect::<Result<Vec<u64>, _>>()?;
+                let seconds = |key: &str, default: f64| {
+                    let value = request.get(key).and_then(Value::as_float).unwrap_or(default);
+                    Duration::from_secs_f64(value.clamp(0.0, 0.1))
+                };
+                let pace = names::Pace {
+                    wait: seconds("wait", 0.02),
+                    poll: seconds("poll", 0.00025),
+                    settled: seconds("settled", 0.003),
+                    tries: request.get("tries").and_then(Value::as_int).unwrap_or(4).clamp(0, 10) as usize,
+                };
+                let process = self.process;
+                let found = names::frame(&|a, s| process.read(a, s), &mut *self.sleep, camera, &transforms, &pace)
+                    .map_err(|e| e.to_string())?;
+                let mut payload = found.matrices;
+                for place in &found.places {
+                    for value in place.map_or([f64::NAN; 3], |p| p) {
+                        payload.extend_from_slice(&(value as f32).to_le_bytes());
+                    }
+                }
+                let header = Value::Object(vec![
+                    ok(),
+                    ("changed".into(), Value::Bool(found.changed)),
+                    ("age".into(), Value::Float(found.at.elapsed().as_secs_f64())),
                 ]);
                 Ok((header, payload))
             }
@@ -520,6 +557,25 @@ mod tests {
     fn a_search_next_without_a_search_has_no_hit() {
         let process = FakeProcess::new(0x10000, vec![0; 16]);
         assert_eq!(ask(&mut service(&process), r#"{"op": "search_next"}"#).0.get("hit"), Some(&Value::Null));
+    }
+
+    #[test]
+    fn names_frame_answers_the_camera_and_the_places() {
+        let mut data = vec![0u8; 0x200];
+        let view: Vec<u8> = (0..32).flat_map(|i| (i as f32).to_le_bytes()).collect();
+        data[0x5C..0x5C + 128].copy_from_slice(&view);
+        let process = FakeProcess::new(0x10000, data);
+        let mut service = service(&process);
+        service.sleep = Box::new(|_| {});
+        let request = r#"{"op": "names_frame", "camera": 65536, "transforms": [5], "wait": 0, "tries": 0}"#;
+        let (header, payload) = ask(&mut service, request);
+        assert_eq!(header.get("changed"), Some(&Value::Bool(false)));
+        assert!(matches!(header.get("age"), Some(Value::Float(t)) if *t >= 0.0));
+        assert_eq!(&payload[..128], &view[..]);
+        assert_eq!(payload.len(), 128 + 12);
+        assert!(f32::from_le_bytes(payload[128..132].try_into().unwrap()).is_nan()); // no such transform
+        let no_camera = json::parse(br#"{"op": "names_frame", "camera": 5, "transforms": []}"#).unwrap();
+        assert!(service.handle(&no_camera).is_err()); // answered as a failure by serve
     }
 
     #[test]
