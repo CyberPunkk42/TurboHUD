@@ -24,8 +24,6 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
-   - **Show the HUD on:** with two monitors, of the same and of different sizes: the HUD moves, a preset loaded after it
-     stays there, Undo, a restart (`feature/choose-monitor`).
    - The controller's rumble (`feature/controller-rumble`): **Try it** with each kind of controller (Xbox-style, PlayStation by
      cable and Bluetooth, Switch Pro, Steam), then curbs and terrain in a race; whether TSU runs as smoothly with it
      on, most of all on the Mac; that TSU still hears the controller as before.

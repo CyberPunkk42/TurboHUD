@@ -12,7 +12,7 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   one monitor, moves every section and all presets to the one clicked, fitted where its size differs
   (`presets.on_monitor`); one step for Undo. At later starts, new sections and a layout file of the player's own go to the monitor
   the HUD is on, not the largest. Checked: tests; the app itself on two off-screen monitors, of the same and of different sizes
-  (the move, Undo, Redo, loading presets, a restart). Not yet: real monitors, TSU, Linux, the Mac.
+  (the move, Undo, Redo, loading presets, a restart); tried by the user, it works. Not yet: Linux, the Mac.
 - 2026-12-20: The controller rumbles on curbs and terrain (`feature/controller-rumble`, asked for by the user): finely on
   curbs, strongly on terrain, more with speed and with more wheels on it. Off by default: **Rumble on curbs and
   terrain** on the Race page, with a strength and **Try it**. TSU has no rumble of its own. Xbox-style, PlayStation, Switch
