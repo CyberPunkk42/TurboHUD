@@ -734,14 +734,20 @@ class NameWindowTests(unittest.TestCase):
         names.set_tags({'A': tag()})
         names.set_on(True)
         self.addCleanup(names.stop)
-        now['read'] = names_read([NamedCar('A', True, (0, 0, 20))], 1.0)
+        now['read'] = names_read([NamedCar('A', True, (0, 0, 20))], time.perf_counter() + 5)
         until(lambda: rects() == [(-30000 + 800 - 50, 100, 20)])
         self.assertEqual(names.height, SIZE[1])
-        now['read'] = names_read([NamedCar('A', True, (3, 0, 20))], 2.0)
+        now['read'] = names_read([NamedCar('A', True, (3, 0, 20))], time.perf_counter() + 5.1)
         until(lambda: rects() and rects()[0][0] > -30000 + 800)
         now['read'] = None
         until(lambda: rects() == [])
-        now['read'] = names_read([NamedCar('A', True, (0, 0, 20))], 3.0)
+        now['read'] = names_read([NamedCar('A', True, (0, 0, 20))], time.perf_counter() + 6)
+        until(lambda: len(rects()) == 1)
+        now['read'] = names_read(
+            [NamedCar('A', True, (0, 0, 20))], time.perf_counter() - carnames.STALE - 0.1
+        )
+        until(lambda: rects() == [])  # an old read: the reading thread busy elsewhere
+        now['read'] = names_read([NamedCar('A', True, (0, 0, 20))], time.perf_counter() + 5)
         until(lambda: len(rects()) == 1)
         names.set_on(False)
         until(lambda: rects() == [])

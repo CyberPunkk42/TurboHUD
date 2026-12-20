@@ -59,6 +59,9 @@ AHEAD_MOST = 0.05  # seconds a name goes on without a new read, and never farthe
 # A camera that moved farther than this in the world between two reads cut to another place (the spectator's camera to another
 # driver: up to 1039 units in a frame, 2026-12-20; one that follows a car moves about 1 a read): the names start afresh.
 CUT = 15.0
+# Seconds after which the last read is no longer shown: the reading thread busy elsewhere, as while it looked 20 s for a
+# replay after a race (2026-12-20), left the names over TSU's menu. A frame is read 60 times a second.
+STALE = 0.3
 HELD_MOST = 15  # reads in a row without a camera before the names go: until then they stay where they were
 STILL = 0.75  # pixels a name must be off its window's place to move it: rounding alone is up to half a pixel
 # How much of a name shows by how far its car is from yours, in the world's units: whole up to FULL_TO, then less and less,

@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-20: No names over TSU's menu after a race (`feature/rust-names-reader`, reported by the user): the reading thread looked
+  20 s for a replay as the race ended, so nothing told the names they were gone and the last ones stayed. A read older than
+  `carnames.STALE` (0.3 s) is no longer shown. Checked: tests (the real windows go with an old read). Not yet: in TSU.
 - 2026-12-20: Close cars' names stack instead of one being left out (`feature/rust-names-reader`, reported by the user while
   spectating: of two cars battling only one had a name, a car behind them had one). A name that would lie over a nearer car's goes
   up a line (`carnames.LIFTS_MOST`, two at most), keeps its line while it fits, so cars swapping places do not swap lines, comes
