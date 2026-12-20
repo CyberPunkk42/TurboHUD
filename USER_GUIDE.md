@@ -1463,6 +1463,13 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   connect an 8BitDo Ultimate 2 Wireless by Bluetooth. On Linux your user must be allowed to use the
   controller, which Steam's own setup usually sees to. It belongs to no layout. While it is on, TurboHUD reads the game
   more often; if TSU stutters, switch it off.
+- **Names above the cars:** off by default, on Windows only for now. On, each driver's name stands above their car: white
+  letters with a thin dark outline and nothing behind them, so they do not block the view. From the driver's seat the
+  nearest 3 cars in view have one, in the other cameras the nearest 10, your own among them. A name that would lie over
+  a nearer car's name is left out until there is room. A name also shows for a car hidden behind a hill or a building.
+  The names show only while TSU is in front, not in move mode, and they are the same in every layout. TSU's own names
+  come only with its whole HUD, so these work with that hidden. While it is on, TurboHUD reads the game more often; if
+  TSU stutters, switch it off. If no names show at all after an update of TSU, TurboHUD needs an update too.
 - **Short hints:** on by default (not on Hyprland, where a window that opens would take the keyboard from TSU).
   A line at the top middle of the screen for 6 seconds, only when it helps:
   - **TSU's own HUD is on. Press Space to hide it.** when TSU's HUD was hidden during an event and is brought up.

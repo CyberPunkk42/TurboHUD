@@ -219,6 +219,11 @@ the names' order (the log's `tires: named`); the countdowns against TSU's own ga
 Everything from the concepts is built (the pictures are on the owner's Mac, in `samples/turbo-style/`). Left:
 - The user compares it with the concepts in TSU, on each system (`RESUME.md`, To try next).
 
+## 23. Names above the cars: what is left
+Built on 2026-12-20 for Windows (`core/carnames.py`), not yet seen over TSU (`RESUME.md`). Once it looks right there: the
+Mac (the same UnityPlayer.dll; needs where TSU's picture is and the cost of its reads measured), then Linux (another
+build of Unity, so its own offsets).
+
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.
 - **Championship standings typed in, over several weeks** (a player, 2026-12-11, beside item 16): a file of each

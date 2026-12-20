@@ -71,6 +71,7 @@ GROUPS = {
     'app': (
         'hide_behind',
         'hide_tsu_hud',
+        'car_names',
         'auto_director',
         'hints',
         'start_tsu',

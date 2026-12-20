@@ -313,6 +313,9 @@ class Settings:
     # in percent. Off by default. Never in a preset or a layout file.
     rumble: bool = False
     rumble_strength: int = STRENGTH_DEFAULT
+    # Names above the cars (core.carnames, asked for by the user on 2026-12-20). Off by default. Never in a preset or a
+    # layout file.
+    car_names: bool = False
     # Short hints over the game (core.hints, asked for by the user on 2026-12-15), and those no longer needed.
     hints: bool = True
     hints_known: tuple = ()
@@ -895,6 +898,7 @@ def load_settings(path):
         start_tsu=data.get('start_tsu') is True,
         hide_tsu_hud=data.get('hide_tsu_hud') is not False,
         hints=data.get('hints') is not False,
+        car_names=data.get('car_names') is True,
         hints_known=_hints_known(data.get('hints_known')),
         auto_director=data.get('auto_director') is True,
         spectating_camera=_camera_key(data.get('spectating_camera')),
@@ -994,6 +998,7 @@ def save_settings(path, settings):
         'start_tsu': settings.start_tsu,
         'hide_tsu_hud': settings.hide_tsu_hud,
         'hints': settings.hints,
+        'car_names': settings.car_names,
         'hints_known': list(settings.hints_known),
         'auto_director': settings.auto_director,
         'spectating_camera': settings.spectating_camera,

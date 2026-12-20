@@ -6,6 +6,16 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-20: **Names above the cars**, an option on the Race page, off by default, Windows only (`feature/car-names`, asked
+  for by the user: TSU's own come only with its whole HUD, unreadable under TurboHUD's). White letters with a thin outline
+  and nothing behind them (the user: they must not block the view with 19 cars ahead): the nearest 3 cars in view from the
+  driver's seat, the nearest 10 in the other cameras, none over a nearer car's name. Placed from Unity's own camera and the
+  cars' transforms, read about 60 times a second (`core/carnames.py`; how in `docs/HOW_IT_WORKS.md`, how found in
+  `experiments/README.md`, with `experiments/tsu_camera_probe.py`). Off, nothing more is read and no window is made. Checked:
+  tests (the projection, Unity's memory laid out as in its DLL, the choice, the reads between race reads, the windows);
+  measured with 20 made-up cars moving on the user's PC: 5% of a core for TurboHUD from the driver's seat, 10% outside; the app
+  run with made-up cars (59 updates a second, none left on the screen after). Not yet: anything in TSU itself, which was not running: whether the camera and cars read right, whether the names keep
+  steady on the cars, and what it costs the game.
 - 2026-12-20: The documents brought up to date for v2026.12.20 (`docs/release-2026-12-20`, asked for by the user): the README
   names the rumble; the README and both guides say that the key that hides TSU's HUD can be the player's own; `RESUME.md` has the
   last release and the controllers; the backlog's CrossOver trial no longer counts smooth pedals as a gain, as the Mac has them.

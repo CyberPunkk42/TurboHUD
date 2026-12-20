@@ -634,6 +634,19 @@ one whose Steam has TSU (its `appmanifest_1478340.acf` or library folders). Turb
 game has gone (`GameWatch`, as Quit with TSU). Nothing of Steam's or the game's settings is touched; a
 game already running is only brought forward by Steam.
 
+**Names above the cars** (since 2026-12-20, `core/carnames.py`, Windows, off by default, not yet seen over TSU): TSU shows
+names only with its whole HUD, so TurboHUD draws its own. Where a name goes comes from what the game draws with:
+Unity's camera (`TS.RaceCamera.m_camera`) keeps its world-to-camera and projection matrices, and each car's
+`TS.VehicleState.transform` the place it is drawn at, also online, where TSU's race positions are empty. Both are in
+Unity's native objects (`m_CachedPtr`), which have no field names: the offsets were read from TSU's `UnityPlayer.dll`
+(Unity 2021.3.27; `experiments/README.md`). Should a TSU update move them, `sound_camera` finds no camera there, the log
+says so and no names show. The pointers are looked up with the full race reads, once a second
+(`LapReader._find_names`); between the race reads the reading thread reads only the camera and the cars, about 60 times
+a second (`LiveRace._rest_with_names`), all from one moment, so names and cars move together. `Chooser` picks the nearest
+cars and leaves out a name over a nearer one's. Each name is a small window of its own (`window.CarNames`), moved, not
+redrawn. The Mac runs the same UnityPlayer.dll, but there `Native.game_area` (where TSU's picture is) is missing and
+each read costs more, so the option is not offered; Linux has another build of Unity.
+
 **Hide TSU's own HUD** (since 2026-12-06, `core/native_hud.py`, Windows; the Mac since 2026-12-07): TurboHUD presses Space, TSU's
 own "hide UI" key (or the player's own, see **The player's own keys** below), once an event, as the player would; TSU's memory and files stay untouched. Space runs
 `TS.PlayerHUD.ToggleHUDVisibility`, which sets `m_hudVisible` on the ranking list; the reader reads it
@@ -823,6 +836,7 @@ turbohud/
     install.py          installing the built app, its launcher and start at login, uninstalling
     start_game.py       Start TSU with TurboHUD: asks Steam to start the game (the Mac: the bottle's Steam)
     hints.py            the short hints over the game: which, when, and when no longer
+    carnames.py         the names above the cars: Unity's camera and transforms, where a name goes, which show
     native_hud.py       Hide TSU's own HUD: when to press Space, TSU's own key for it (Windows, the Mac)
   tsu/                  the game
     probe.py            Linux: the memory probe (started with TSU by the launch option)

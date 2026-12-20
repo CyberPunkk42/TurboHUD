@@ -28,8 +28,10 @@ READ_SWITCH_INTERVAL = 0.001  # seconds a thread waits for Python's lock before 
 LEAST_WAIT = 0.005  # seconds after a read that took its whole interval, for the game's sake
 READ_INTERVAL = 0.05  # seconds between reads in a race: the live delta updates 20 times a second
 WHEELS_INTERVAL = 0.04  # seconds between reads of the player's wheels alone, for the controller's rumble
+NAMES_INTERVAL = 1 / 60  # seconds between reads of the camera and the cars, for the names above them
 WAIT_INTERVAL = 1.0  # seconds between tries while TSU or a race is not there
 TIMEOUT = 5.0  # seconds before a silent probe counts as gone
+NAME_TIMES = 1800  # reads of the names above the cars between the log's lines on them, about 30 s
 TIMES_EVERY = 30.0  # seconds between the log's lines on how long race reads take
 DETAIL_LOG_EVERY = 10.0  # seconds between lines saying why there is still no race, when that changes
 # What the reader says while a session sets up its race (seen in drives): the race
@@ -208,6 +210,9 @@ class LiveRace:
         self._close = close  # what stays open between connects, to end at stop()
         self.on_read = None  # called from the reading thread after each race read
         self.on_wheels = None  # the same with (speed, layers) of the player's wheels, more often (_rest)
+        self.on_names = None  # the same after each read of the names above the cars (names), many a second
+        self._names = None
+        self._name_times = []  # how long those reads took, for the log
         self._times = ReadTimes(clock, stalls.watch.during if clock is time.monotonic else None)
         self._lock = threading.Lock()
         self._snapshot = Snapshot()
@@ -219,6 +224,10 @@ class LiveRace:
     def snapshot(self):
         with self._lock:
             return self._snapshot
+
+    def names(self):
+        """The camera and the cars (core.carnames.NamesRead) as last read for the names above the cars, or None."""
+        return self._names
 
     def start(self):
         # This thread lets go of Python's lock at every trip to the game's memory. By default
@@ -269,6 +278,9 @@ class LiveRace:
         try:
             if self._reader is None:
                 self._reader, self._conn = self._connect()
+            want_names = getattr(self._reader, 'want_names', None)
+            if want_names is not None:
+                want_names(self.on_names is not None)
             started = self._clock()
             state = self._reader.read()
             if self.snapshot().status == RACING:  # a race's first read also finds the race
@@ -310,8 +322,13 @@ class LiveRace:
             self._rest(wait)
 
     def _rest(self, wait):
-        """Wait for the next race read; with `on_wheels`, reading the player's own wheels meanwhile."""
+        """Wait for the next race read; with `on_wheels`, reading the player's own wheels meanwhile, and with
+        `on_names` where the names above the cars go."""
         until = self._clock() + wait
+        if self.on_names is not None and self.snapshot().status == RACING:
+            self._rest_with_names(until)
+            return
+        self._drop_names()
         fresh = False  # the first time from the race read just made
         snapshot = self.snapshot()
         while self.on_wheels is not None and snapshot.status == RACING and snapshot.running:
@@ -321,6 +338,56 @@ class LiveRace:
                 return
             fresh = True
         self._stop.wait(max(until - self._clock(), 0))
+
+    def _rest_with_names(self, until):
+        """_rest with the names read every NAMES_INTERVAL. Waits with time.sleep: on Windows an Event's wait ends only
+        at a 15.6 ms step of its clock (measured 2026-12-20: 28.6 ms for 16), which would make the names stutter."""
+        wheels_at, fresh = self._clock(), False
+        while not self._stop.is_set():
+            began = self._clock()
+            if self.on_wheels is not None and began >= wheels_at and self.snapshot().running:
+                self._read_wheels(fresh)
+                wheels_at, fresh = began + WHEELS_INTERVAL, True
+            self._read_names()
+            now = self._clock()
+            pause = max(began + NAMES_INTERVAL - now, LEAST_WAIT)
+            if now + pause >= until:
+                if until > now:
+                    time.sleep(until - now)
+                return
+            time.sleep(pause)
+
+    def _read_names(self):
+        read, told = getattr(self._reader, 'car_names', None), self.on_names
+        if read is None or told is None:
+            return
+        began = self._clock()
+        try:
+            self._names = read()
+        except (NotFound, OSError, ValueError, struct.error):
+            self._names = None  # the next race read finds out what is wrong
+        self._name_times.append(self._clock() - began)
+        if len(self._name_times) >= NAME_TIMES:
+            self._log_name_times()
+        told()
+
+    def _log_name_times(self):
+        if self._name_times:
+            log.info(
+                'names above the cars: %d reads, median %.1f ms, slowest %.1f ms',
+                len(self._name_times),
+                statistics.median(self._name_times) * 1000,
+                max(self._name_times) * 1000,
+            )
+        self._name_times = []
+
+    def _drop_names(self):
+        """No race, or the names switched off: none stay on the screen."""
+        if self._names is not None:
+            self._names = None
+            self._log_name_times()
+            if self.on_names is not None:
+                self.on_names()
 
     def _read_wheels(self, fresh):
         """Hand the player's wheels to `on_wheels`; False where there is nothing to read."""

@@ -14,6 +14,7 @@ from pathlib import Path
 
 from turbohud import __version__
 from turbohud.core import stalls
+from turbohud.core.carnames import logical_area
 from turbohud.core.codes import FILE as CODES_FILE
 from turbohud.core.codes import DriverCodes, turbometrics_folder
 from turbohud.core.director import FADE as DIRECTOR_FADE
@@ -148,6 +149,7 @@ STANDINGS_ARROWS_LABEL = 'Overtake arrows in the Standings and Nearby cars'
 TEAM_TAGS_LABEL = 'Team colours from clan tags'  # the option, in the settings window (2026-12-12)
 DRIVER_CODES_LABEL = 'Three-letter names in the Standings (F1 style)'  # the option, in the settings window
 AUTO_DIRECTOR_LABEL = 'Auto director: the camera follows the battles'  # the option, in the Race tab
+CAR_NAMES_LABEL = 'Names above the cars'  # the option, on the Race page
 HINTS_LABEL = 'Short hints'  # the option, in the Race tab
 # What each hint says (core.hints); {key} TSU's key for it, or the shortcut for the auto director.
 HINT_TEXTS = {
@@ -984,6 +986,7 @@ def run(args, folder):
     from turbohud.overlay.settings_window import SettingsWindow
     from turbohud.overlay.window import (
         DESIGN_LABEL_ROOM,
+        CarNames,
         CoverWindow,
         DesignFrame,
         GridWindow,
@@ -1132,6 +1135,13 @@ def run(args, folder):
     hints_possible = live is not None and not getattr(native, 'keeps_labels_open', False)
     hint_said = (None, '')  # the hint on screen and its text: TSU's key is looked up once a hint
     hint_window = None  # overlay.window.HintWindow, made when first needed
+    # The names above the cars (core.carnames), where the system can say where TSU's picture is (Windows).
+    car_names = CarNames(native) if live is not None and hasattr(native, 'game_area') else None
+
+    class NameReads(QObject):
+        arrived = Signal()
+
+    name_reads = NameReads()
     standings_room = StandingsRoom()  # what the Standings' optional columns need to know of the drivers
     if live is not None:
         from turbohud.core.arrows import PointsChanges, PositionArrows
@@ -2195,6 +2205,19 @@ def run(args, folder):
                     ),
                 )
             )
+        if car_names is not None:
+            listed.append(
+                (
+                    'car_names',
+                    CAR_NAMES_LABEL,
+                    settings.car_names,
+                    (
+                        "Each driver's name above their car, with nothing behind the letters: from the driver's seat the"
+                        ' nearest 3 cars in view, in the other cameras the nearest 10. TurboHUD reads the game more'
+                        ' often for it; if TSU stutters, switch it off'
+                    ),
+                )
+            )
         if live is not None and director.available:
             listed.append(
                 (
@@ -2371,6 +2394,37 @@ def run(args, folder):
         settings = replace(settings, rumble_strength=strength)
         rumble.feel.strength = strength
         save()
+
+    def step_names():
+        """The names above the cars where the camera and the cars were just read (from the reading thread's signal)."""
+        if car_names is None:
+            return
+        read = live.names() if settings.car_names and locked and not front.veiled else None
+        area = native.game_area() if read is not None else None
+        ratio = 1.0
+        if area is not None:
+            screens_now = QGuiApplication.screens()
+            found = [(*s.geometry().getRect(), s.devicePixelRatio()) for s in screens_now]
+            ratio = next((s[4] for s in found if logical_area(area, [s]) is not None), 1.0)
+            area = logical_area(area, found)
+        state = live.snapshot().state
+        car_names.show(read, area, state is not None and state.cockpit is True, ratio)
+
+    def apply_car_names():
+        """The reading of the camera and the cars, on or off as the option says."""
+        if car_names is None:
+            return
+        live.on_names = name_reads.arrived.emit if settings.car_names else None
+        if not settings.car_names:
+            car_names.hide()
+
+    def set_car_names(on):
+        nonlocal settings
+        settings = replace(settings, car_names=on)
+        show_option('car_names', on)
+        save()
+        log.info('names above the cars %s', 'on' if on else 'off')
+        apply_car_names()
 
     def set_hide_tsu_hud(on):
         nonlocal settings
@@ -3347,6 +3401,7 @@ def run(args, folder):
                 'hide_behind': set_hide_behind,
                 'auto_director': set_auto_director,
                 'hide_tsu_hud': set_hide_tsu_hud,
+                'car_names': set_car_names,
                 'rumble': set_rumble,
                 'hints': set_hints,
                 'start_message': set_start_message,
@@ -4919,6 +4974,8 @@ def run(args, folder):
         reads = Reads()
         reads.arrived.connect(tick, Qt.QueuedConnection)  # from the reading thread to this one
         live.on_read = reads.arrived.emit
+        name_reads.arrived.connect(step_names, Qt.QueuedConnection)
+        apply_car_names()
     signal.signal(signal.SIGINT, lambda *_: app.quit())
     if args.move or not shortcuts and not tray.isVisible():
         set_locked(False)  # without shortcuts or tray, locked could not be undone
@@ -4929,6 +4986,7 @@ def run(args, folder):
         save()
     if live is not None:
         live.on_read = None
+        live.on_names = None
         live.stop()
     if pad is not None:
         pad.stop()

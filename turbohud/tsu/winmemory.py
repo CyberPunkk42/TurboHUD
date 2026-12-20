@@ -498,6 +498,16 @@ class CachedReader:
                 self._game_reads() - calls if self._game_reads else None,
             )
 
+    def want_names(self, wanted):
+        """Whether the race reads also look up where the names above the cars are read (LapReader.car_names)."""
+        self.reader.wants_names = wanted
+
+    def car_names(self):
+        """LapReader.car_names() between two race reads: about one trip to the game."""
+        self.cache.clear('names')
+        self.cache.prefetch()
+        return self.reader.car_names()
+
     def own_wheels(self, fresh=True):
         """LapReader.own_wheels() between two race reads: a trip or two to the game. Not `fresh`: from the
         pages of the race read just made."""

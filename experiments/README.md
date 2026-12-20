@@ -1009,3 +1009,24 @@ For the Pit stop section with the player's own car from above. From `global-meta
 - **The shapes** are in the player's own `resources.assets` (Unity 2021.3, not compressed): the prefab, found through the
   ResourceManager in `globalgamemanagers`, leads to its meshes (paint, windows, wheels, lights). All 18 drawn from above
   in plain Python and Qt at 440 pixels in 1.9 s on the Windows PC, 640 KB together, so nothing of TSU's needs shipping.
+
+## Unity's camera, for names above the cars (`tsu_camera_probe.py`, 2026-12-20, Windows, offline)
+Question: can TurboHUD tell where each car is in TSU's picture? TSU's script objects keep the camera's settings but not its
+place; Unity has that in its native objects. TSU was not running, so the places were read from its files:
+`UnityPlayer.dll` (2021.3.27) holds a table of script function names (`UnityEngine.Camera::get_worldToCameraMatrix_Injected`)
+and one of their code in the same order, and the disassembled code says what each reads:
+
+| What | Where |
+| --- | --- |
+| a script object's native one | `+0x10` (`m_CachedPtr`) |
+| Camera: world to camera, projection | `+0x5c`, `+0x9c` (4x4 floats, column by column) |
+| Camera: field of view, aspect | `+0x15c`, `+0x4c8` |
+| Transform: its hierarchy, its index in it | `+0x38`, `+0x40` |
+| hierarchy: local places, parents' indices | `+0x18`, `+0x20` (48 bytes a place: translation, rotation, scale) |
+
+Still to run in a race: `.buildtools\venv\Scripts\python.exe -B experiments\tsu_camera_probe.py`. Right when one's own car is
+near the middle of the picture and about 0 from its race position. If the matrices are elsewhere, it says where.
+
+How to draw 20 names moving 60 times a second, measured on the user's PC (5120x1440): a window per name 3.2% of the GPU for
+the compositor and 26% of a core for the probe, one window over the screen 8.4% and 11%. Fewer names cost less only with a
+window each, so each name has its own and at most 10 show.
