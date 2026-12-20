@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-20: No blue flag in a ghosted race (`fix/no-blue-flag-in-ghost-races`, asked for by the user): the cars drive through
+  each other, so nobody is in the way. Read once an event from `TS.EventSettings.race.contactRules`: Ghost Mode (2) and Equal
+  Ghosts (3), the numbers from the names' order in the game and from saved events; the log says `contact rules: ...`. Where it is not
+  read, the flag shows as before. Checked: tests. Not yet: in TSU.
 - 2026-12-20: The auto director works with the player's own keys (`fix/director-player-keys`, asked for by the user: a player
   with other keys than the arrows). It pressed only Down and Up; now it reads TSU's `keys.json` and tries the menu's up and
   down, Player 1's accelerate and brake, then Down and Up, and keeps the pair that turns the camera (`core/tsu_keys.py`). With
