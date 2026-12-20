@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-20: Rumble for the 8BitDo Ultimate 2 Wireless on the Mac (`feature/8bitdo-rumble-mac`, asked for by the user), by
+  Bluetooth: SDL refuses it there, so it gets its own report, five bytes with four strengths. By its USB receiver macOS
+  sees no gamepad in it, so nothing can read it. Seen with it by Bluetooth: its 14 usual buttons, its triggers and its stick
+  come through; its extra buttons have no name in SDL and cannot be chosen. Checked: tests;
+  **Try it**'s curb and terrain on the controller, light and then heavy, felt by the user. Not yet: in TSU.
 - 2026-12-20: Smooth pedal and steering bars on the Mac (`feature/mac-smooth-pedals`, asked for by the user): they follow the
   controller's triggers and left stick, as on Windows and Linux, the Pedal graph too, and no longer move in TSU's thirds.
   Through SDL 2 on the rumble's thread, which now runs all the time on the Mac and looks every 20 ms: about 8% of one core
