@@ -635,7 +635,7 @@ game has gone (`GameWatch`, as Quit with TSU). Nothing of Steam's or the game's 
 game already running is only brought forward by Steam.
 
 **Hide TSU's own HUD** (since 2026-12-06, `core/native_hud.py`, Windows; the Mac since 2026-12-07): TurboHUD presses Space, TSU's
-own "hide UI" key, once an event, as the player would; TSU's memory and files stay untouched. Space runs
+own "hide UI" key (or the player's own, see **The player's own keys** below), once an event, as the player would; TSU's memory and files stay untouched. Space runs
 `TS.PlayerHUD.ToggleHUDVisibility`, which sets `m_hudVisible` on the ranking list; the reader reads it
 (`LapReader.native_hud`, at the full reads) through the race controller's `m_gameGUI.m_gameHUD
 .m_playerHUDs[0].m_rankingListGUI.m_hudVisible` (found in the game's metadata on 2026-12-06) into

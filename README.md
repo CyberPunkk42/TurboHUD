@@ -10,6 +10,7 @@ the seconds left and your car from above, the slipstream, speed with pedal bars,
 pedals, the cars near you with their gaps, the standings, the points of a cup as they stand live, yellow
 and blue flags, a radar, a track map, every car on a line from start to finish, and banners for a new race
 leader, the final lap, the winner, a new fastest lap and, while watching, a battle and the driver shown.
+As an option your controller rumbles on curbs and terrain, which TSU itself does not do.
 All of it comes in six looks to mix as you like: Classic, Broadcast, Cockpit, Minimal, Broadcast Pro and
 Turbo, the last five in ready-made motorsport or neon palettes or colours of your own.
 
@@ -17,7 +18,7 @@ It works offline, in hotlaps and Custom races, online (as a guest, a host or a s
 and in TSU's replays, on **Windows**, **macOS** (TSU in CrossOver, Apple silicon) and **Linux** (TSU's
 native version). It only reads the game: it never changes it, sends nothing to other players or
 servers, and gives no control over the car. The few keys it presses in TSU are options, on Windows and the
-Mac only: Space, once a race or replay, to hide TSU's own HUD; as you begin to spectate or a replay begins,
+Mac only: Space (or your own key for it in TSU), once a race or replay, to hide TSU's own HUD; as you begin to spectate or a replay begins,
 once the key of the TSU camera you want for it (Shift+5 at first); and, with the Auto director on while you
 spectate or watch a replay, the keys for the next and previous car. In a replay it may also click once to
 close TSU's replay control bar, which takes those keys.
