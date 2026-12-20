@@ -69,6 +69,7 @@ from turbohud.core.settings import (
     style_switch,
     without_preset,
 )
+from turbohud.core.tsu_keys import CarKeys
 from turbohud.core.watch_camera import NO_CAMERA, WatchCamera, key_label
 
 FRAME_MS = 50  # redraw interval, also what checks a race for a late read (hud.FramePacer)
@@ -586,7 +587,12 @@ def start_live_race(platform=sys.platform):
         from turbohud.tsu.client import LiveRace
 
         bottle = Bottle()
-        live = LiveRace(connect=bottle.connect, close=bottle.close, warning=lambda: bottle.warning)
+        live = LiveRace(
+            connect=bottle.connect,
+            close=bottle.close,
+            warning=lambda: bottle.warning,
+            tsu_data=bottle.tsu_data,
+        )
         way = 'a reader in the CrossOver bottle'
     elif platform.startswith('linux'):
         from turbohud.tsu.client import LiveRace
@@ -599,12 +605,12 @@ def start_live_race(platform=sys.platform):
 
         if rust_reader().exists():
             reader = LocalReader()
-            live = LiveRace(connect=reader.connect, close=reader.close)
+            live = LiveRace(connect=reader.connect, close=reader.close, tsu_data=reader.tsu_data)
             way = 'the Rust reader'
         else:
             from turbohud.tsu import winmemory
 
-            live = LiveRace(connect=winmemory.connect)
+            live = LiveRace(connect=winmemory.connect, tsu_data=winmemory.tsu_data)
             way = 'TurboHUD itself (the Rust reader is missing: Python)'
     else:
         return None
@@ -1107,6 +1113,7 @@ def run(args, folder):
         key_access.wrap(getattr(native, 'press_key', None)),
         getattr(native, 'tsu_in_front', None),
         click=key_access.wrap(getattr(native, 'click', None)),
+        find_pairs=CarKeys(live.tsu_data) if live is not None else None,
     )
     # TSU's camera as the player begins to spectate or a recording begins (core.watch_camera).
     watch_camera = WatchCamera(director.press, director.tsu_in_front)

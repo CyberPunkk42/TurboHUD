@@ -1410,7 +1410,11 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   wrong car, the rest of the move is made behind the black screen). Each shot lasts at least 12 seconds, so the
   camera does not flick about. It turns the camera with TSU's own keys
   for the next and previous car, as you would: Down and Up (one place down or up the race order), pressing
-  only as often as there are places between the two cars. While TSU's own HUD shows it waits, and its log
+  only as often as there are places between the two cars. If you have other keys in TSU's settings, it finds
+  them by itself: it reads TSU's menu up and down keys and Player 1's accelerate and brake keys, tries them
+  and Down and Up one after another, and keeps the pair that turns the camera. It can use letters, digits, Up, Down, Home, End,
+  Page Up, Page Down and the number pad's digits, without Ctrl, unless the key does something else in TSU while you
+  watch (a camera key, for example). On a keyboard that is not QWERTY a letter may not be found. While TSU's own HUD shows it waits, and its log
   says so once (`auto director: waiting: ...`). If a press does not move the camera (TSU's own HUD
   or its replay controls may have taken it), it tries again a few seconds later. TSU's replay controls take the
   keys while they are on screen (clicking into TSU, for example after switching back to it, opens them), so it

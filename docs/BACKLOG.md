@@ -129,6 +129,8 @@ Mac). Left: tune them from what the user sees (`BATTLE_*` in `turbohud/core/batt
 `SHOT_*`, `BATTLE_OVER`, `NO_SWAP`, `POSITION_HELD`, `HOT_GAP`, `HOT_LEAST`, `RECENT`, `FRONT_HOLD`, `HANDS_OFF` and the
 finish's `FINISH_*`). The battle limits of 2026-12-11 are not yet seen in TSU, nor the camera keys for spectating and
 recordings (`turbohud/core/watch_camera.py`, 2026-12-19). On Linux nothing presses TSU's keys yet.
+The camera keys (Shift+5) and Space are still TSU's own, whatever the player has in `keys.json`; the director's are not
+(`turbohud/core/tsu_keys.py`).
 
 ## 10. TurboHUD's memory grows on Linux (found 2026-11-20)
 189 to 542 MB in 18 min of racing. Found: the drawn-text images (capped at 64 MB, as meant) and the text

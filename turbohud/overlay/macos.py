@@ -52,6 +52,24 @@ FLAGS_CHANGED = 12  # kCGEventFlagsChanged: how a modifier key's press reaches a
 # is (the modifier's key code, its flag, the key's code).
 DIGIT_KEYS = dict(zip('0123456789', (0x1D, 0x12, 0x13, 0x14, 0x15, 0x17, 0x16, 0x1A, 0x1C, 0x19)))
 KEY_CHORDS = {f'shift+{digit}': (KEY_SHIFT, FLAG_SHIFT, code) for digit, code in DIGIT_KEYS.items()}
+# The player's own keys for the next and previous car (core.tsu_keys), by their place on a US keyboard (kVK_ANSI_*),
+# with the flags a real key's events have: the number pad's, the keys beside it.
+FLAG_KEYPAD, FLAG_FN = 0x00200000, 0x00800000
+LETTER_CODES = (
+    *(0x00, 0x0B, 0x08, 0x02, 0x0E, 0x03, 0x05, 0x04, 0x22, 0x26, 0x28, 0x25, 0x2E),  # a to m
+    *(0x2D, 0x1F, 0x23, 0x0C, 0x0F, 0x01, 0x11, 0x20, 0x09, 0x0D, 0x07, 0x10, 0x06),  # n to z
+)
+PLAYER_KEYS = {
+    **{letter: (code, 0) for letter, code in zip('abcdefghijklmnopqrstuvwxyz', LETTER_CODES)},
+    **{
+        f'keypad{digit}': (code, FLAG_KEYPAD)
+        for digit, code in enumerate((0x52, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58, 0x59, 0x5B, 0x5C))
+    },
+    'home': (0x73, FLAG_FN),
+    'end': (0x77, FLAG_FN),
+    'pageup': (0x74, FLAG_FN),
+    'pagedown': (0x79, FLAG_FN),
+}
 # Seconds between a chord's events, as a hand holds Shift: sent at once, TSU (a frame each 16 ms) saw Shift up again
 # by its next frame and took a plain 5 (the user's replay on build .5, 2026-12-07). The arrows go at once: they worked.
 CHORD_STEP = 0.04
@@ -182,7 +200,7 @@ quartz.CFNumberGetValue.argtypes = [c_void_p, c_int32, c_void_p]
 
 
 def key_events(name):
-    """The key events for key `name` (ARROW_KEYS, DIGIT_KEYS, or a chord of KEY_CHORDS) pressed and let go, in order:
+    """The key events for key `name` (ARROW_KEYS, DIGIT_KEYS, PLAYER_KEYS, or a chord of KEY_CHORDS) pressed and let go, in order:
     (key code, down, flags, as a modifier's change). A chord's modifier goes down first and up last, as a
     modifier key does (a flags change), the key between with the modifier's flag."""
     if name in KEY_CHORDS:
@@ -195,6 +213,9 @@ def key_events(name):
         ]
     if name in DIGIT_KEYS:
         return [(DIGIT_KEYS[name], True, 0, False), (DIGIT_KEYS[name], False, 0, False)]
+    if name in PLAYER_KEYS:
+        key, flags = PLAYER_KEYS[name]
+        return [(key, True, flags, False), (key, False, flags, False)]
     key = ARROW_KEYS[name]
     return [(key, True, ARROW_FLAGS, False), (key, False, ARROW_FLAGS, False)]
 
@@ -305,8 +326,8 @@ class Native:
         return True
 
     def press_key(self, name):
-        """Press and let go of an arrow key by name (ARROW_KEYS), or a camera key (DIGIT_KEYS, KEY_CHORDS), as the
-        keyboard would: to TSU in front, the auto director's keys for the next and previous car (core.director)
+        """Press and let go of an arrow key by name (ARROW_KEYS), a player's own key (PLAYER_KEYS) or a camera key
+        (DIGIT_KEYS, KEY_CHORDS), as the keyboard would: to TSU in front, the auto director's keys for the next and previous car (core.director)
         and TSU's camera (core.watch_camera). Only with the Accessibility permission, as press_space; False without it."""
         if not self.key_access():
             log.info('%s not pressed: TurboHUD has no Accessibility permission', name)

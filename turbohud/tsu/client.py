@@ -198,8 +198,9 @@ class ReadTimes:
 class LiveRace:
     """Reads the race in a background thread; `snapshot()` gives the latest result."""
 
-    def __init__(self, connect=connect, clock=time.monotonic, close=None, warning=None):
+    def __init__(self, connect=connect, clock=time.monotonic, close=None, warning=None, tsu_data=None):
         self._connect = connect
+        self.tsu_data = tsu_data or (lambda: None)  # () -> TSU's data folder, or None while not known
         self.warning = warning or (lambda: None)  # what to tell the player, for the tray icon
         self._clock = clock
         self.read_interval = READ_INTERVAL  # seconds between reads in a race; may change at any time
