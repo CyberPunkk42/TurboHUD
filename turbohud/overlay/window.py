@@ -336,6 +336,15 @@ BLUE_FLAG_TEXT_LEAST = 0.75  # its text's opacity at least, however faint the fl
 CHECKER_ROWS = 4  # the race winner's checkered flag: squares down each end of the banner
 CHECKER_LIGHT, CHECKER_DARK = '#f2f2f2', '#111111'
 TURN_MS = 16  # how often an overtake arrow turning over is drawn (about 60 a second)
+BLEND_SECONDS = 0.25  # the Standings' picture going over from one view to the other (SectionWindow.blend)
+
+BLEND_GROUND = 3  # how far from a box's left edge there is only its ground, no text
+
+
+def blend_share(elapsed):
+    """How far a blend is, 0 to 1, `elapsed` seconds after it began: slow at both ends."""
+    share = min(max(elapsed / BLEND_SECONDS, 0.0), 1.0)
+    return share * share * (3 - 2 * share)
 
 
 def _arrow_ages(rows, now):
@@ -908,6 +917,13 @@ class SectionWindow(QWidget):
         self._turn_timer = QTimer(self)
         self._turn_timer.setInterval(TURN_MS)
         self._turn_timer.timeout.connect(self._turn)
+        # Going over from the picture it had to the one it has now (blend): (that picture, its width, the room
+        # its names had before them for flags, since when).
+        self._blend = None
+        self._own_tint = True  # as it was last drawn, for that picture
+        self._blend_timer = QTimer(self)
+        self._blend_timer.setInterval(TURN_MS)
+        self._blend_timer.timeout.connect(self._blend_on)
         # While locked, a HudCanvas may draw this section with every other in one window per
         # screen, and this window stays hidden: 17 windows above the game cost it frames.
         self.canvas = None
@@ -1169,6 +1185,49 @@ class SectionWindow(QWidget):
         elif (points or any(turning(elapsed) for elapsed in arrows)) and self.wanted and not self.veiled:
             self.update()
 
+    def blend(self):
+        """Call before the section's box and columns change: what it shows now goes over into what it shows then,
+        its right edge gliding (the Standings' narrow view; asked for by the user on 2026-12-20). Only the
+        picture: its box is the new one at once. Not in move mode, and not while nothing of it shows."""
+        if not self.locked or not self.wanted or self.veiled or not self.rows:
+            return
+        now = time.monotonic()
+        width = self._blend_width(now)  # in the middle of another one: on from there
+        self._blend = (self._picture(self._own_tint), width, self._blend_room(now), now)
+        self._blend_timer.start()
+
+    def _blend_width(self, now):
+        """How wide the section is drawn `now`: between the two while one view goes over into the other."""
+        own = super().width()
+        if self._blend is None:
+            return own
+        _before, width, _room, began = self._blend
+        return width + (own - width) * blend_share(now - began)
+
+    def _flag_room(self):
+        """How far the flags before its names push them to the right: 0 in a view without flags."""
+        scale = font_scale(self.font) if self.font is not None else self.theme.scale
+        return max((FLAG_WIDTH * line.size for line in self._lines(self.rows, scale) if line.flag), default=0)
+
+    def _blend_room(self, now):
+        """That room `now`: between the two while it blends, so that the names slide to their new place."""
+        own = self._flag_room()
+        if self._blend is None:
+            return own
+        _before, _width, room, began = self._blend
+        return room + (own - room) * blend_share(now - began)
+
+    def _blend_on(self):
+        if self._blend is not None and time.monotonic() - self._blend[-1] >= BLEND_SECONDS:
+            self._blend = None
+        if self._blend is None:
+            self._blend_timer.stop()
+        self.update()
+
+    def drawn_width(self):
+        """The width it may draw on on a canvas: its box's, and while it blends the wider of the two pictures'."""
+        return super().width() if self._blend is None else max(super().width(), math.ceil(self._blend[1]))
+
     def set_veiled(self, veiled):
         """Draw nothing (TSU is not in front) or draw again what it has. Its window stays where it is,
         see-through and click-through, so showing it again opens nothing a desktop could misplace."""
@@ -1181,6 +1240,7 @@ class SectionWindow(QWidget):
         if locked == self.locked:
             return
         self.locked = locked
+        self._blend = None
         if locked:
             self.hide_place()  # move mode's place is not shown over the race
         if not self.wanted:
@@ -1423,14 +1483,19 @@ class SectionWindow(QWidget):
         top = min(blank_top(self.rows or (), scale, self.laid.spacing), max(0, height - 1))
         return x, y + top, width, height - top
 
-    def draw(self, painter, own_tint=True, faded=True):
+    def draw(self, painter, own_tint=True, faded=True, blended=True):
         """Draw the section into `painter`, its top-left corner at (0, 0) and as large as
         this window: on the window itself, or on a HudCanvas that holds every section.
         `own_tint` False: no tint of its own, as its group's one tint is behind it.
         `faded` False: the race leader banner at full strength (_paint_faded fades it).
+        `blended` False: as it is now, also while it blends (_paint_blend blends it).
         In its own font where it has one (own_family), else its style's. Nothing while veiled (TSU
         not in front)."""
         if not self.wanted or self.veiled:
+            return
+        self._own_tint = own_tint
+        if blended and self._blend is not None:
+            self._paint_blend(painter, own_tint)
             return
         if faded and self._fading():
             # Before the room added by hand is shared out below: the picture it fades is drawn through here too,
@@ -1834,6 +1899,57 @@ class SectionWindow(QWidget):
         painter.translate(0, -down)
         painter.restore()
 
+    def _empty_picture(self, width):
+        ratio = self.devicePixelRatioF()
+        picture = QImage(
+            round(width * ratio), round(self.height() * ratio), QImage.Format_ARGB32_Premultiplied
+        )
+        picture.setDevicePixelRatio(ratio)
+        picture.fill(Qt.transparent)
+        return picture
+
+    def _picture(self, own_tint, **how):
+        """The section drawn on a see-through picture (`how`: as draw takes it)."""
+        picture = self._empty_picture(self.drawn_width())
+        painter = QPainter(picture)
+        self.draw(painter, own_tint, **how)
+        painter.end()
+        return picture
+
+    def _paint_blend(self, painter, own_tint):
+        """The picture from before giving way to the one now, both cut at the edge between their widths. Added up
+        by their shares, so that what is the same in both stays as it is, also see-through. Each moved so that
+        its names are where the other's are: a flag column coming or going showed every name twice."""
+        before, _width, room, began = self._blend
+        now = time.monotonic()
+        share = blend_share(now - began)
+        both = self._empty_picture(self.drawn_width())
+        inner = QPainter(both)
+        inner.setClipRect(QRectF(0, 0, self._blend_width(now), self.height()))
+        names = self._blend_room(now)
+        after = self._picture(own_tint, blended=False)
+        # Dimmed by itself, then added: added at an opacity, Qt cuts the sum off first, and half and half made 3/4.
+        dim = QPainter(after)
+        dim.setCompositionMode(QPainter.CompositionMode_DestinationIn)
+        dim.fillRect(QRectF(0, 0, self.drawn_width(), self.height()), QColor(0, 0, 0, round(255 * share)))
+        dim.end()
+        inner.setOpacity(1 - share)
+        for picture, own_room in ((before, room), (after, self._flag_room())):
+            if picture is after:
+                inner.setOpacity(1.0)
+                inner.setCompositionMode(QPainter.CompositionMode_Plus)
+            moved = names - own_room
+            inner.drawImage(QPointF(moved, 0), picture)
+            if moved > 0:  # what it leaves free at the left: its ground there, drawn out
+                ratio = picture.devicePixelRatio()
+                inner.drawImage(
+                    QRectF(0, 0, moved, self.height()),
+                    picture,
+                    QRectF(BLEND_GROUND * ratio, 0, 1, picture.height()),
+                )
+        inner.end()
+        painter.drawImage(QPointF(0, 0), both)
+
     def _fading(self):
         """Whether the race leader banner shows part faded in or out now."""
         return self.section.banner and self.locked and self.banner is not None and self.banner.opacity < 1.0
@@ -1846,15 +1962,7 @@ class SectionWindow(QWidget):
         opacity = min(max(self.banner.opacity, 0.0), 1.0)
         if opacity <= 0.0 or self.width() <= 0 or self.height() <= 0:
             return
-        ratio = self.devicePixelRatioF()
-        whole = QImage(
-            round(self.width() * ratio), round(self.height() * ratio), QImage.Format_ARGB32_Premultiplied
-        )
-        whole.setDevicePixelRatio(ratio)
-        whole.fill(Qt.transparent)
-        inner = QPainter(whole)
-        self.draw(inner, own_tint, faded=False)
-        inner.end()
+        whole = self._picture(own_tint, faded=False)
         painter.save()
         painter.setOpacity(painter.opacity() * opacity)
         painter.drawImage(QRectF(0, 0, self.width(), self.height()), whole)
@@ -3851,7 +3959,7 @@ class HudCanvas(QWidget):
         """Draw `window`'s section again, where it is and where it was (it may have moved). A
         group's tint is drawn again whole only where it changed (a section moved, emptied, its
         tint switched): a section's new text alone is drawn on the tint as it is."""
-        now = QRect(window.x(), window.y(), window.width(), window.height())
+        now = QRect(window.x(), window.y(), window.drawn_width(), window.height())
         before = self.drawn.get(window.section.name)
         self.drawn[window.section.name] = now
         rects = [before, now]
@@ -3914,7 +4022,7 @@ class HudCanvas(QWidget):
         for window in self.windows:
             if not window.wanted:
                 continue
-            place = QRect(window.x() - self.x(), window.y() - self.y(), window.width(), window.height())
+            place = QRect(window.x() - self.x(), window.y() - self.y(), window.drawn_width(), window.height())
             if not area.intersects(place):
                 continue
             painter.save()

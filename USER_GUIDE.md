@@ -263,7 +263,8 @@ joins, the box widens once, to the right, and stays that wide until the next rac
 never goes back and forth.
 **Ctrl+Shift+S** switches it to its **narrow view**, with only the columns you ticked for that
 (by default the place, the name and the gap), and back, at any time, also during a race: a
-short list while you drive, the long one when you want to see more. It stays as you left it
+short list while you drive, the long one when you want to see more. One view goes over into the
+other in a quarter of a second. It stays as you left it
 the next time TurboHUD starts. A button of your controller can do the same
 (**Controller button for the narrow view**, section 6).
 

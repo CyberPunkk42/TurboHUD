@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-20: The Standings go over smoothly into their narrow view and back (`feature/smooth-narrow-standings`, asked for
+  by the user), in a quarter of a second, until now at once: one picture gives way to the other, the right edge glides, and the
+  names slide where the flags come or go (`SectionWindow.blend`). The box and the settings change at once as before. On Windows and
+  Linux, where each section has a window of its own, the part a narrower box loses goes at once. Checked: tests; pictures
+  half way in the six HUD styles. Not yet: in TSU, on Windows and Linux.
 - 2026-12-20: Smooth pedal and steering bars on the Mac (`feature/mac-smooth-pedals`, asked for by the user): they follow the
   controller's triggers and left stick, as on Windows and Linux, the Pedal graph too, and no longer move in TSU's thirds.
   Through SDL 2 on the rumble's thread, which now runs all the time on the Mac and looks every 20 ms: about 8% of one core

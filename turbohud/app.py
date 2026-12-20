@@ -2769,6 +2769,8 @@ def run(args, folder):
         nonlocal settings
         if narrow == settings.standings_narrow:
             return
+        if 'laptimes' in windows:
+            windows['laptimes'].blend()
         settings = replace(settings, standings_narrow=narrow)
         show_option('standings_narrow', narrow)
         refit_standings()
