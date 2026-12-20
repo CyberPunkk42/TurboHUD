@@ -14,7 +14,7 @@ import threading
 import time
 from ctypes import wintypes
 
-from turbohud.core.carnames import Tags
+from turbohud.core.carnames import STALE, Tags
 from turbohud.overlay.windows import kernel32, user32
 
 log = logging.getLogger(__name__)
@@ -295,6 +295,8 @@ class CarNames:
                 refresh.wait()
                 now = time.perf_counter()
                 found = self.source()
+                if found is not None and now - found[0].at > STALE:
+                    found = None  # not read for a while: the race may be over (carnames.STALE)
                 if found is None:
                     shown = {}
                     tags, taken = Tags(), None

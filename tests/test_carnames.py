@@ -162,28 +162,49 @@ class ChooserTests(unittest.TestCase):
         self.assertEqual(names[0], 'Me')
         self.assertEqual(len(names), carnames.OUTSIDE_MOST)
 
-    def test_no_name_over_a_nearer_cars_name(self):
+    def boxes(self, chooser, chosen):
+        return [carnames._lifted((s.x - 50, s.y - 20, 100, 20), chooser.lifts[s.name]) for s in chosen]
+
+    def test_no_name_over_another(self):
         queue = [
             NamedCar(f'Car {i}', False, (0, 0, 20 + i)) for i in range(19)
         ]  # nose to tail, straight ahead
-        chosen = chosen_spots(names_read(queue), True)
-        self.assertEqual(chosen[0].name, 'Car 0')
-        for i, spot in enumerate(chosen):
-            for other in chosen[:i]:
-                self.assertTrue(abs(spot.x - other.x) >= 100 or abs(spot.y - other.y) >= 20)
-
-    def test_a_name_needs_room_to_appear_and_goes_before_it_touches(self):
-        def pair(apart):
-            per_unit = 450 / (20 * math.tan(math.radians(30)))  # pixels to a unit 20 away
-            return names_read(
-                [NamedCar('Near', False, (0, 0, 20)), NamedCar('Far', False, (apart / per_unit, 0, 20.001))]
-            )
-
         chooser = Chooser()
-        self.assertEqual(self.names(pair(105), True, chooser), ['Near'])
-        self.assertEqual(self.names(pair(115), True, chooser), ['Near', 'Far'])
-        self.assertEqual(self.names(pair(105), True, chooser), ['Near', 'Far'])
-        self.assertEqual(self.names(pair(95), True, chooser), ['Near'])
+        chosen = chosen_spots(names_read(queue), True, chooser)
+        self.assertEqual([s.name for s in chosen], ['Car 0', 'Car 1', 'Car 2'])  # up a line each
+        self.assertEqual([chooser.lifts[s.name] for s in chosen], [0, 1, 2])
+        boxes = self.boxes(chooser, chosen)
+        for i, box in enumerate(boxes):
+            for other in boxes[:i]:
+                self.assertFalse(carnames._meet(box, other, 0.0))
+
+    def pair(self, apart, far_first=False):
+        per_unit = 450 / (20 * math.tan(math.radians(30)))  # pixels to a unit 20 away
+        near, far = (20.001, 20) if far_first else (20, 20.001)
+        return names_read(
+            [NamedCar('Near', False, (0, 0, near)), NamedCar('Far', False, (apart / per_unit, 0, far))]
+        )
+
+    def test_two_cars_battling_both_have_a_name(self):
+        """The user, 2026-12-20: of two cars battling only one had a name."""
+        chooser = Chooser()
+        self.assertEqual(self.names(self.pair(30), True, chooser), ['Near', 'Far'])
+        self.assertEqual(chooser.lifts, {'Near': 0, 'Far': 1})
+        self.assertEqual(self.names(self.pair(105), True, chooser), ['Near', 'Far'])
+        self.assertEqual(chooser.lifts['Far'], 1)  # not yet clear of the other's with room to spare
+        self.assertEqual(self.names(self.pair(200), True, chooser), ['Near', 'Far'])
+        self.assertEqual(chooser.lifts['Far'], 0)  # clear: back down
+
+    def test_swapping_places_does_not_swap_lines(self):
+        chooser = Chooser()
+        self.names(self.pair(30), True, chooser)
+        self.assertEqual(self.names(self.pair(30, far_first=True), True, chooser), ['Far', 'Near'])
+        self.assertEqual(chooser.lifts, {'Near': 0, 'Far': 1})
+
+    def test_a_new_name_needs_room_on_its_line(self):
+        chooser = Chooser()
+        crowd = [NamedCar(f'Car {i}', False, (0.1 * i, 0, 20 + 0.001 * i)) for i in range(5)]
+        self.assertEqual(len(chosen_spots(names_read(crowd), False, chooser)), carnames.LIFTS_MOST + 1)
 
     def test_a_name_sits_above_its_car_and_whole_in_the_picture(self):
         read = names_read([NamedCar('A', False, (0, 0, 20)), NamedCar('Edge', False, (20.2, 0, 20))])
@@ -213,9 +234,7 @@ class PathsTests(unittest.TestCase):
         self.assertAlmostEqual(paths.place('A', 1.04)[0], c)
         self.assertAlmostEqual(paths.place('A', 1.05)[0], c + (c - b) / 2)
         self.assertAlmostEqual(paths.place('A', 1.06)[0], c + (c - b))
-        self.assertAlmostEqual(
-            paths.place('A', 9.0)[0], c + (c - b) * carnames.AHEAD_MOST / 0.02
-        )  # no new read
+        self.assertAlmostEqual(paths.place('A', 9.0)[0], c + (c - a))  # no new read
         self.assertAlmostEqual(paths.place('A', 1.0)[0], c)  # never back
         self.assertLess(a, b)
 
@@ -287,6 +306,48 @@ class TagsTests(unittest.TestCase):
             read = self.cars((0.1 * i, 0, 20), when=1 + 0.02 * i)
             at_read = tags.step(read, self.AREA, False, drawn, 1 + 0.02 * i)['A'][1]
         self.assertGreater(tags.step(read, self.AREA, False, drawn, 1.06)['A'][1], at_read)
+
+    def test_a_name_glides_to_its_line(self):
+        tags, drawn = Tags(), {'A': tag(), 'B': tag()}
+        apart = self.cars((0, 0, 20), (6, 0, 20))
+        tags.step(apart, self.AREA, False, drawn, 1.0)
+        low = tags.step(apart, self.AREA, False, drawn, 1.5)['B'][2]
+        close = self.cars((0, 0, 20), (0.5, 0, 20.5), when=1.6)
+        tags.step(close, self.AREA, False, drawn, 1.6)
+        half = tags.step(close, self.AREA, False, drawn, 1.6 + carnames.FADE / 2)['B'][2]
+        up = tags.step(close, self.AREA, False, drawn, 2.5)['B'][2]
+        self.assertLess(up, half)
+        self.assertLess(half, low)
+        self.assertAlmostEqual(low - up, 20 * (1 + carnames.LIFT_GAP), delta=2)
+
+    def test_never_outside_the_picture(self):
+        """A name fading out goes with its car only as far as the picture's edge (the user, 2026-12-20)."""
+        tags, drawn = Tags(), {'A': tag(), 'B': tag()}
+        tags.step(self.cars((0, 0, 20), (2, 0, 20)), self.AREA, False, drawn, 1.0)
+        tags.step(self.cars((0, 0, 20), (2, 0, 20), when=1.5), self.AREA, False, drawn, 1.5)
+        gone = self.cars((0, 0, 20), (40, 0, 20), when=1.6)  # B out of the picture on the right
+        shown = tags.step(gone, self.AREA, False, drawn, 1.6)
+        self.assertEqual(set(shown), {'A'})
+        for _tag, x, y, _share in shown.values():
+            self.assertTrue(100 <= x and x + 100 <= 100 + SIZE[0] and 0 <= y and y + 20 <= SIZE[1])
+
+    def test_a_cut_starts_afresh(self):
+        tags, drawn = Tags(), {'A': tag(), 'B': tag()}
+        tags.step(self.cars((0, 0, 20), (6, 0, 20)), self.AREA, False, drawn, 1.0)
+        self.assertEqual(
+            tags.step(self.cars((0, 0, 20), (6, 0, 20), when=1.5), self.AREA, False, drawn, 1.5)['B'][3], 1.0
+        )
+        far = names_read(
+            [NamedCar('A', True, (500, 0, 20)), NamedCar('B', False, (506, 0, 20))], 1.6, at=(500, 0, 0)
+        )
+        after = tags.step(far, self.AREA, False, drawn, 1.6)
+        self.assertEqual(set(after), {'A', 'B'})  # both in the new picture
+        self.assertTrue(
+            all(share == 0.0 for *_rest, share in after.values())
+        )  # fading in afresh, none fading out
+
+    def test_camera_place(self):
+        self.assertEqual(carnames.camera_place(view(at=(5, 1, -3))), (5, 1, -3))
 
     def test_no_tag_no_name(self):
         self.assertEqual(Tags().step(self.cars((0, 0, 20)), self.AREA, False, {}, 1.0), {})
@@ -416,6 +477,90 @@ class InStepTests(unittest.TestCase):
         self.assertIsNotNone(cached.car_names())
 
 
+PYTHON_READ = NamesRead((), (), ())  # what Python's own reading gives in RustFrameTests
+
+
+class RustFrameTests(unittest.TestCase):
+    """A frame read in one go by the Rust reader (bottle.Pipe.names_frame), and the way back without it."""
+
+    def cached(self, frame):
+        from turbohud.tsu.winmemory import CachedReader, PageCache
+
+        class Reader:
+            def __init__(self):
+                self.got = []
+
+            def name_targets(self):
+                return 0x900, [0x10, 0x20]
+
+            def names_from(self, raw, places, at):
+                self.got.append((raw, places, at))
+                return 'read'
+
+            def names_view(self):
+                return b'same'
+
+            def car_names(self, _at):
+                return PYTHON_READ
+
+        cached = CachedReader(Reader(), PageCache(lambda _address, size: bytes(size)))
+        cached.names_frame = frame
+        return cached
+
+    def test_the_frame_and_when_it_was_seen(self):
+        asked = []
+
+        def frame(camera, transforms, pace):
+            asked.append((camera, transforms, pace))
+            return b'm' * 128, [(1.0, 2.0, 3.0), None], 12.5
+
+        cached = self.cached(frame)
+        self.assertEqual(cached.car_names(), 'read')
+        self.assertEqual(cached.reader.got, [(b'm' * 128, [(1.0, 2.0, 3.0), None], 12.5)])
+        self.assertEqual(asked[0][:2], (0x900, [0x10, 0x20]))
+        self.assertEqual(asked[0][2][1], carnames.RUST_POLL)
+
+    def test_a_still_camera_is_timed_now(self):
+        cached = self.cached(lambda *_: (b'm' * 128, [None, None], None))
+        before = time.perf_counter()
+        cached.car_names()
+        self.assertGreaterEqual(cached.reader.got[0][2], before)
+
+    def test_no_camera_keeps_the_names_a_while(self):
+        from turbohud.core.il2cpp import ReadError
+
+        def frame(*_):
+            raise ReadError('cannot read 64 bytes')
+
+        cached = self.cached(frame)
+        cached.car_names()
+        self.assertEqual(cached.reader.got[0][:2], (None, [None, None]))
+        self.assertIsNotNone(cached.names_frame)
+
+    def test_an_older_reader_leaves_it_to_python(self):
+        from turbohud.core.il2cpp import ReadError
+
+        def frame(*_):
+            raise ReadError("unknown op 'names_frame'")
+
+        cached = self.cached(frame)
+        with self.assertLogs('turbohud.tsu.winmemory', 'INFO'):
+            self.assertIs(cached.car_names(), PYTHON_READ)
+        self.assertIsNone(cached.names_frame)
+
+    def test_the_pipe_unpacks_the_answer(self):
+        from turbohud.tsu.bottle import Pipe
+
+        pipe = Pipe.__new__(Pipe)
+        payload = b'm' * 128 + struct.pack('<6f', 1, 2, 3, *[float('nan')] * 3)
+        pipe.ask = lambda request: ({'ok': True, 'changed': True, 'age': 0.004}, payload)
+        raw, places, seen = pipe.names_frame(0x900, [0x10, 0x20], (0.02, 0.00025, 0.003, 4))
+        self.assertEqual((raw, places), (b'm' * 128, [(1.0, 2.0, 3.0), None]))
+        self.assertAlmostEqual(seen, time.perf_counter() - 0.004, delta=0.05)
+        pipe.ask = lambda request: ({'ok': True, 'changed': False, 'age': 0.0}, payload)
+        self.assertIsNone(pipe.names_frame(0x900, [0x10, 0x20], (0.02, 0.00025, 0.003, 4))[2])
+
+
 class ReaderTests(unittest.TestCase):
     """From TSU's objects to the names: LapReader over the made-up game of tests/test_race.py."""
 
@@ -491,6 +636,17 @@ class ReaderTests(unittest.TestCase):
         self.assertIsNone(reader.car_names())  # gone for good
         reader.game.put(where, struct.pack('<32f', *view(at=(5, 1, 0)), *projection()))
         self.assertIsNotNone(reader.car_names())
+
+    def test_the_same_from_a_frame_read_in_one_go(self):
+        reader = self.reader()
+        reader.wants_names = True
+        reader.read()
+        camera, transforms = reader.name_targets()
+        raw = reader.il.memory.read(camera + carnames.CAMERA_MATRICES, carnames.MATRICES_SIZE)
+        found = reader.names_from(raw, [(5.0, 1.0, 7.0)], 2.0)
+        self.assertEqual(found.cars, reader.car_names().cars)
+        self.assertEqual(len(transforms), 1)
+        self.assertEqual(reader.names_from(raw, [None], 3.0).cars, ())
 
     def test_a_car_out_of_the_race_has_no_name(self):
         reader = self.reader()
@@ -578,14 +734,20 @@ class NameWindowTests(unittest.TestCase):
         names.set_tags({'A': tag()})
         names.set_on(True)
         self.addCleanup(names.stop)
-        now['read'] = names_read([NamedCar('A', True, (0, 0, 20))], 1.0)
+        now['read'] = names_read([NamedCar('A', True, (0, 0, 20))], time.perf_counter() + 5)
         until(lambda: rects() == [(-30000 + 800 - 50, 100, 20)])
         self.assertEqual(names.height, SIZE[1])
-        now['read'] = names_read([NamedCar('A', True, (3, 0, 20))], 2.0)
+        now['read'] = names_read([NamedCar('A', True, (3, 0, 20))], time.perf_counter() + 5.1)
         until(lambda: rects() and rects()[0][0] > -30000 + 800)
         now['read'] = None
         until(lambda: rects() == [])
-        now['read'] = names_read([NamedCar('A', True, (0, 0, 20))], 3.0)
+        now['read'] = names_read([NamedCar('A', True, (0, 0, 20))], time.perf_counter() + 6)
+        until(lambda: len(rects()) == 1)
+        now['read'] = names_read(
+            [NamedCar('A', True, (0, 0, 20))], time.perf_counter() - carnames.STALE - 0.1
+        )
+        until(lambda: rects() == [])  # an old read: the reading thread busy elsewhere
+        now['read'] = names_read([NamedCar('A', True, (0, 0, 20))], time.perf_counter() + 5)
         until(lambda: len(rects()) == 1)
         names.set_on(False)
         until(lambda: rects() == [])

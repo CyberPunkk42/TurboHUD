@@ -6,6 +6,28 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-20: No names over TSU's menu after a race (`feature/rust-names-reader`, reported by the user): the reading thread looked
+  20 s for a replay as the race ended, so nothing told the names they were gone and the last ones stayed. A read older than
+  `carnames.STALE` (0.3 s) is no longer shown. Checked: tests (the real windows go with an old read). Not yet: in TSU.
+- 2026-12-20: Close cars' names stack instead of one being left out (`feature/rust-names-reader`, reported by the user while
+  spectating: of two cars battling only one had a name, a car behind them had one). A name that would lie over a nearer car's goes
+  up a line (`carnames.LIFTS_MOST`, two at most), keeps its line while it fits, so cars swapping places do not swap lines, comes
+  back down once clear of every other name, and glides there (`Tags`). Checked: tests; the spectating recording played through:
+  7.0 names at once instead of 6.4, about one up a line, none outside the picture. Not yet: seen in TSU.
+- 2026-12-20: The names above the cars stay inside TSU's picture and off the director's black cover (`feature/rust-names-reader`,
+  reported by the user while spectating: names flew across the other monitor, and stayed over the black screen when the camera
+  moved to another driver). Recorded then: name windows up to 22,000 pixels outside the picture, from names fading out with a
+  car that had left it or come close to the camera, and from the spectator's camera cutting (up to 1,039 units in a frame). A name
+  now shows only wholly inside the picture, never runs ahead by more than its last read's step, and on a cut (`carnames.CUT`) all
+  start afresh; none show while the cover is in (`app.names_shown`). Checked: tests; that recording played through `Tags`: 0 of 4200
+  pictures with a name outside. Not yet: spectating again in TSU.
+- 2026-12-20: The names above the cars are read by the Rust reader, a frame in one go (`feature/rust-names-reader`, asked for by
+  the user): its new question `names_frame` (`reader/src/names.rs`) looks at the camera's view every quarter of a millisecond in
+  TSU's own memory, notes the moment it changes and reads the camera and every car's place at once, working the places out itself.
+  Python looked over the pipe once a millisecond, a trip each look, and timed the frame as well as its sleep allowed: that time is
+  what a name's way between two reads is worked out from, so the frame's moment now comes from the reader (its age at the answer).
+  A reader without it (an older build, the Python one) leaves it to Python as before, said once in the log. Checked: the reader's
+  tests (50, with the same car places as Python's), TurboHUD's tests. Not yet: in TSU (it was not running).
 - 2026-12-20: The names above the cars show the **place** and a line in the **team's colour** before the name, get fainter the
   farther the car is, come and go gently, and no longer flicker (`fix/car-names-smooth`, asked for and reported by the user,
   after a video another player sent). Recorded on the user's drive: one's own name went a pixel to and fro sideways (each move up or

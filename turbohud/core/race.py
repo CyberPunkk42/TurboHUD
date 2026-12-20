@@ -2014,9 +2014,18 @@ class LapReader:
         view = self.il.memory.read(self._name_spots[0] + carnames.CAMERA_MATRICES, carnames.VIEW_SIZE)
         return None if carnames.blank(struct.unpack('<16f', view)) else view
 
+    def name_targets(self):
+        """(the native camera, each car's native transform) where the names are read, for a reader that reads a
+        frame of them in one go (the Rust reader's names_frame); None where they are not found."""
+        if self._name_spots is None:
+            return None
+        camera, spots = self._name_spots
+        return camera, [transform for _name, _own, transform, _stats in spots]
+
     def car_names(self, at=0.0):
         """The camera and every car's place as the game draws them now (carnames.NamesRead), for the names above the
-        cars; None where they cannot be read. `at`: when (time.perf_counter). Read many times a second, so from the places _find_names found."""
+        cars; None where they cannot be read. `at`: when (time.perf_counter). Read many times a second, so from the
+        places _find_names found."""
         if self._name_spots is None:
             return None
         camera, spots = self._name_spots
@@ -2025,6 +2034,22 @@ class LapReader:
             matrices = carnames.read_camera(read, camera)
         except OSError:
             matrices = None
+        places = []
+        for _name, _own, transform, _stats in spots:
+            try:
+                places.append(carnames.read_place(read, transform))
+            except OSError:
+                places.append(None)
+        return self._names_found(matrices, places, at)
+
+    def names_from(self, raw, places, at):
+        """car_names from a frame read in one go: the camera's 128 bytes (None: not read) and each transform's place
+        (None where it has none), in name_targets' order."""
+        return self._names_found(None if raw is None else carnames.camera_matrices(raw), places, at)
+
+    def _names_found(self, matrices, places, at):
+        if self._name_spots is None:
+            return None
         if matrices is None and self._names_kept is not None and self._names_missed < carnames.HELD_MOST:
             self._names_missed += 1
             return (
@@ -2035,11 +2060,7 @@ class LapReader:
             self._say_names("the camera's matrices are not where they were in TSU's Unity 2021.3.27")
             return None
         cars, own_stats = [], None
-        for name, own, transform, stats in spots:
-            try:
-                place = carnames.read_place(read, transform)
-            except OSError:
-                continue
+        for (name, own, _transform, stats), place in zip(self._name_spots[1], places, strict=True):
             if place is not None:
                 cars.append(carnames.NamedCar(name, own, place))
                 own_stats = stats if own else own_stats

@@ -25,6 +25,7 @@ loads the race logic.
 """
 
 import ctypes
+import logging
 import os
 import struct
 import time
@@ -54,6 +55,8 @@ SEARCH_BEFORE = 4 << 20
 # How far a quick look for the next race reaches from where the search would begin: on a tester's Mac
 # one race lay 209.5 MiB above the last (2026-11-11), the others within 0.5 MiB.
 NEAR_SPAN = 256 << 20
+
+log = logging.getLogger(__name__)
 
 
 def region(start, size, protect, kind, path=''):
@@ -481,6 +484,9 @@ class CachedReader:
         self._in_game = in_game
         self._game_reads = game_reads
         self.last_read = None
+        self.names_frame = (
+            None  # a frame of the names read in one go (bottle.Pipe.names_frame), where the reader can
+        )
 
     def read(self):
         plan = getattr(self.reader, 'plan_read', None)
@@ -507,6 +513,9 @@ class CachedReader:
         (carnames.FRAME_WAIT): read just after the view has changed or, with a still camera, once the cars stay put."""
         from turbohud.core import carnames  # not at the top: bottle_reader.py has this module alone
 
+        targets = self.reader.name_targets() if self.names_frame is not None else None
+        if targets is not None:
+            return self._names_in_rust(*targets)
         frame = self._new_frame(carnames.FRAME_WAIT, carnames.FRAME_POLL)
         if frame is not None:
             return self._names_now(frame)
@@ -517,6 +526,26 @@ class CachedReader:
             if before is None or found is None or before.cars == found.cars:
                 break
         return found
+
+    def _names_in_rust(self, camera, transforms):
+        """car_names with the frame read by the Rust reader in one go (Pipe.names_frame): it times the frame's change to
+        a fraction of a millisecond and reads every car in the same moment, where Python looked over the pipe once a
+        millisecond. A reader without it: as before, from then on."""
+        from turbohud.core import carnames
+        from turbohud.core.il2cpp import ReadError
+
+        pace = (carnames.FRAME_WAIT, carnames.RUST_POLL, carnames.SETTLED, carnames.SETTLED_TRIES)
+        try:
+            raw, places, seen = self.names_frame(camera, transforms, pace)
+        except ReadError as error:
+            if 'unknown op' in str(error):
+                log.info('names above the cars: this reader cannot read a frame in one go, so Python does')
+                self.names_frame = None
+                return self.car_names()
+            return self.reader.names_from(
+                None, [None] * len(transforms), time.perf_counter()
+            )  # no camera now
+        return self.reader.names_from(raw, places, time.perf_counter() if seen is None else seen)
 
     def _names_now(self, at=None):
         self.cache.clear('names')

@@ -644,7 +644,9 @@ says so and no names show. The pointers are looked up with the full race reads, 
 (`LapReader._find_names`); between the race reads the reading thread reads only the camera and the cars, about 60 times
 a second (`LiveRace._rest_with_names`), in step with TSU's frames: within a frame the cars move first, twice, and the camera's
 view about 1.3 ms after them, so `CachedReader.car_names` reads just after the view has changed, when all stands still
-until the next frame (with a still camera: once the cars stay put). `Chooser` picks the nearest
+until the next frame (with a still camera: once the cars stay put). With the Rust reader that is one question,
+`names_frame` (`reader/src/names.rs`): the reader looks every quarter of a millisecond, notes the moment, and reads the camera
+and every car's place at once; with another reader Python does the same over the pipe, a millisecond at a time. `Chooser` picks the nearest
 cars and leaves out a name over a nearer one's. Each name is a small
 layered window of its own (`overlay/name_windows.py`), moved with every refresh of the screen in a thread that touches no Qt: as Qt
 windows moved by the app's thread on DwmFlush they moved 46 times a second beside TSU, unevenly (measured 2026-12-20). Between two reads
