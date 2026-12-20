@@ -48,8 +48,8 @@ spectating confirmed by the user on 2026-11-08). Left:
   fewer pages would be next.
 - The search from the last race in another session and as a spectator; joining as a driver from
   spectating; stutter in an online event's first seconds while the reader searches (half of the time).
-- The controller is not read on the Mac: the pedals and steering move in TSU's thirds, and there is no
-  controller button for the narrow view (asked for by the user, 2026-12-15). Apple's Game Controller gives
+- The controller's triggers and stick are not read on the Mac: the pedals and steering move in TSU's thirds
+  (asked for by the user, 2026-12-15). SDL reads its buttons there (`tsu/rumble.py`) and could read these too. Apple's Game Controller gives
   Xbox and PlayStation ones to a program in the background (`shouldMonitorBackgroundEvents`; said to be
   broken in macOS 15.4.1); the Steam Controller would need its own reports read as on Windows. Both to try on
   a Mac with CrossOver. On Windows a controller only Steam Input makes Xbox-style is not seen, but for Valve's.

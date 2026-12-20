@@ -5,7 +5,10 @@ other ones. Only its library file is used, from the package pysdl2-dll, not its 
 the Steam Controller of 2026: that one gets its own rumble report (SDL 3's SDL_hidapi_steam_triton.c,
 steam/controller_structs.h), sent through SDL's access to HID devices.
 
-Everything SDL does is on one thread, which runs only while the option is on. Controllers are opened shared, beside
+On the Mac the same thread also listens to the controllers' buttons, for the Standings' narrow view (Buttons;
+asked for by the user on 2026-12-20); Windows and Linux have readers of their own (turbohud.tsu.controller).
+
+Everything SDL does is on one thread, which runs only while the option is on or a button is listened for. Controllers are opened shared, beside
 Steam and the game. Only a controller that was used lately rumbles, not one that lies on the table.
 """
 
@@ -49,6 +52,14 @@ REST_SECONDS = 0.1  # between two looks while nothing is felt
 LASTS_MS = 250  # SDL stops the motors after this unless told again
 TRY_SECONDS = 0.9  # each half of try_out()
 TRY_CURB, TRY_TERRAIN = (0.0, 0.5), (0.8, 0.5)
+
+# SDL's buttons a player can choose, by its number for them (SDL_GameControllerButton), named as on an Xbox-style
+# controller. Not the guide button (the system's and Steam's own) or the triggers (the pedals).
+BUTTONS = {
+    0: 'A', 1: 'B', 2: 'X', 3: 'Y', 4: 'View', 6: 'Menu', 7: 'Left stick', 8: 'Right stick', 9: 'LB', 10: 'RB',
+    11: 'D-pad up', 12: 'D-pad down', 13: 'D-pad left', 14: 'D-pad right', 15: 'Share', 16: 'Paddle 1',
+    17: 'Paddle 2', 18: 'Paddle 3', 19: 'Paddle 4', 20: 'Touchpad',
+}  # fmt: skip
 
 VALVE = 0x28DE
 STEAM_PRODUCTS = (0x1302, 0x1303, 0x1304, 0x1305)  # cable, Bluetooth, its receivers (turbohud.tsu.steampad)
@@ -123,6 +134,9 @@ def load_sdl(path):
         ('SDL_NumJoysticks', integer),
         ('SDL_IsGameController', integer, integer),
         ('SDL_JoystickGetDeviceInstanceID', ctypes.c_int32, integer),
+        ('SDL_GameControllerOpen', pointer, integer),
+        ('SDL_GameControllerClose', None, pointer),
+        ('SDL_GameControllerGetButton', u8, pointer, integer),
         ('SDL_JoystickOpen', pointer, integer),
         ('SDL_JoystickClose', None, pointer),
         ('SDL_JoystickName', text, pointer),
@@ -166,14 +180,42 @@ class Use:
         return self.at is not None and now - self.at < USED_SECONDS
 
 
+class Buttons:
+    """The buttons pressed, from the controllers' thread to the app's: `pressed()` as the other systems' pads have
+    it (turbohud.tsu.controller.NarrowButton)."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._held = {}  # a controller -> its buttons held at the last look
+        self._pressed = []
+
+    def feed(self, controller, held):
+        with self._lock:
+            new = held - self._held.get(controller, held)  # held since before the first look: no press
+            self._held[controller] = held
+            self._pressed += [f'pad:{BUTTONS[button]}' for button in sorted(new)]
+
+    def gone(self, controller):
+        with self._lock:
+            self._held.pop(controller, None)
+
+    def pressed(self):
+        """The buttons pressed since this was last asked, as 'pad:LB'."""
+        with self._lock:
+            pressed, self._pressed = self._pressed, []
+        return pressed
+
+
 class SdlPads:
     """The controllers SDL knows."""
 
-    def __init__(self, sdl):
+    def __init__(self, sdl, buttons=None):
         self.sdl = sdl
+        self.buttons = buttons  # where the buttons go while listening (Buttons)
+        self._mapped = {}  # SDL's number for one listened to -> its handle as a gamepad, with its buttons by name
         self._open = {}  # SDL's number for it -> (its handle, Use), or None for one left alone
 
-    def look(self, now):
+    def look(self, now, listen=False):
         sdl = self.sdl
         sdl.SDL_JoystickUpdate()
         sdl.SDL_FlushEvents(0, 0xFFFF)  # nobody reads them
@@ -187,6 +229,28 @@ class SdlPads:
             if pad is not None:
                 handle, use = pad
                 use.look(*self._state(handle), now)
+        if listen:
+            self._listen(there)
+        else:
+            for number in list(self._mapped):
+                self._unmap(number)
+
+    def _listen(self, there):
+        sdl = self.sdl
+        for number, index in there.items():
+            if self._open.get(number) is not None and number not in self._mapped:
+                handle = sdl.SDL_GameControllerOpen(index)
+                if handle:
+                    self._mapped[number] = handle
+        for number, handle in self._mapped.items():
+            held = frozenset(b for b in BUTTONS if sdl.SDL_GameControllerGetButton(handle, b))
+            self.buttons.feed(number, held)
+
+    def _unmap(self, number):
+        handle = self._mapped.pop(number, None)
+        if handle is not None:
+            self.sdl.SDL_GameControllerClose(handle)
+            self.buttons.gone(number)
 
     def _opened(self, index):
         sdl = self.sdl
@@ -197,7 +261,7 @@ class SdlPads:
             return None
         name = (sdl.SDL_JoystickName(handle) or b'').decode('utf-8', 'replace')
         # Kept open either way: a PlayStation one by Bluetooth can rumble once Steam has set it up.
-        log.info('rumble: %s%s', name, '' if sdl.SDL_JoystickHasRumble(handle) else ' (no rumble now)')
+        log.info('controller: %s%s', name, '' if sdl.SDL_JoystickHasRumble(handle) else ' (no rumble now)')
         return handle, Use()
 
     def _state(self, handle):
@@ -217,6 +281,7 @@ class SdlPads:
                 self.sdl.SDL_JoystickRumble(handle, *levels, LASTS_MS)
 
     def _close(self, number):
+        self._unmap(number)
         pad = self._open.pop(number)
         if pad is not None:
             self.sdl.SDL_JoystickClose(pad[0])
@@ -308,7 +373,8 @@ class SteamPads:
 
 
 class Rumble:
-    """The controllers' motors, following `feel` (turbohud.core.rumble.Feel) while switched on."""
+    """The controllers' motors, following `feel` (turbohud.core.rumble.Feel) while switched on, and their `buttons`
+    while listened to (listen): apart from each other, on the one thread."""
 
     def __init__(self, feel, path=None, load=load_sdl, clock=time.monotonic, system=sys.platform):
         self.feel = feel
@@ -316,6 +382,8 @@ class Rumble:
         self._load = load
         self._clock = clock
         self._system = system
+        self.buttons = Buttons()
+        self._rumbles = self._listens = False
         self._stop = None  # the running thread's Event
         self._thread = None
         self._try_from = None
@@ -326,17 +394,28 @@ class Rumble:
 
     @property
     def on(self):
-        return self._thread is not None
+        return self._rumbles
 
     def set_on(self, on):
-        if on == self.on or on and not self.available:
-            return
-        if on:
+        self._rumbles = on and self.available
+        self._run_or_stop()
+
+    def listen(self, on):
+        """Take the controllers' buttons (`buttons`), or no longer."""
+        self._listens = on and self.available
+        self._run_or_stop()
+
+    def _run_or_stop(self):
+        if self._rumbles or self._listens:
+            if self._thread is not None:
+                return
             self._stop = threading.Event()
             self._thread = threading.Thread(
                 target=self._run, args=(self._stop,), name='turbohud-rumble', daemon=True
             )
             self._thread.start()
+            return
+        if self._thread is None:
             return
         self._stop.set()
         self._thread.join(timeout=2)
@@ -348,6 +427,9 @@ class Rumble:
 
     def _wanted(self, now):
         """(low, high, whether in every controller) now."""
+        if not self._rumbles:
+            self._try_from = None
+            return *STILL, False
         started = self._try_from
         if started is not None:
             if now - started < 2 * TRY_SECONDS:
@@ -366,25 +448,29 @@ class Rumble:
             if sdl.SDL_Init(INIT_GAMECONTROLLER) != 0:
                 log.warning('rumble: SDL does not start (%s)', sdl.SDL_GetError())
                 return
-            self._drive(stop, (SdlPads(sdl), SteamPads(sdl)))
+            self._drive(stop, SdlPads(sdl, self.buttons), SteamPads(sdl))
         except Exception:  # without it the HUD goes on
             log.exception('rumble: the controllers cannot be reached')
         finally:
             if sdl is not None:
                 sdl.SDL_Quit()
 
-    def _drive(self, stop, pads):
+    def _drive(self, stop, known, steam):
+        pads = (known, steam)
         felt, looked = False, None
         try:
             while not stop.is_set():
                 now = self._clock()
                 low, high, every = self._wanted(now)
                 feels = (low, high) != STILL
-                if feels or felt or looked is None or now - looked >= REST_SECONDS:
+                listens = self._listens  # each tick: a press is seen only while the button is held
+                if listens or feels or felt or looked is None or now - looked >= REST_SECONDS:
                     looked = now
-                    for pad in pads:
-                        pad.look(now)
-                        if feels or felt:  # once more as it ends: stop, in every one
+                    known.look(now, listens)
+                    if self._rumbles:
+                        steam.look(now)
+                    if feels or felt:  # once more as it ends: stop, in every one
+                        for pad in pads:
                             pad.rumble(low, high, now, every or not feels)
                 felt = feels
                 stop.wait(TICK_SECONDS)

@@ -68,6 +68,8 @@ class LoadSaveTests(unittest.TestCase):
         self.assertEqual(s.Settings().narrow_button, '')  # off at first
         s.save_settings(self.path, s.Settings(narrow_button='xbox:D-pad up'))
         self.assertEqual(s.load_settings(self.path).narrow_button, 'xbox:D-pad up')
+        s.save_settings(self.path, s.Settings(narrow_button='pad:Paddle 1'))  # the Mac's
+        self.assertEqual(s.load_settings(self.path).narrow_button, 'pad:Paddle 1')
         for wrong in ('"L4"', '7', '"steam:"', 'null'):
             self.path.write_text(f'{{"narrow_button": {wrong}}}', encoding='utf-8')
             self.assertEqual(s.load_settings(self.path).narrow_button, '')
