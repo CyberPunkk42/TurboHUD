@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-20: Close cars' names stack instead of one being left out (`feature/rust-names-reader`, reported by the user while
+  spectating: of two cars battling only one had a name, a car behind them had one). A name that would lie over a nearer car's goes
+  up a line (`carnames.LIFTS_MOST`, two at most), keeps its line while it fits, so cars swapping places do not swap lines, comes
+  back down once clear of every other name, and glides there (`Tags`). Checked: tests; the spectating recording played through:
+  7.0 names at once instead of 6.4, about one up a line, none outside the picture. Not yet: seen in TSU.
 - 2026-12-20: The names above the cars stay inside TSU's picture and off the director's black cover (`feature/rust-names-reader`,
   reported by the user while spectating: names flew across the other monitor, and stayed over the black screen when the camera
   moved to another driver). Recorded then: name windows up to 22,000 pixels outside the picture, from names fading out with a

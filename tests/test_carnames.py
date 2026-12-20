@@ -162,28 +162,49 @@ class ChooserTests(unittest.TestCase):
         self.assertEqual(names[0], 'Me')
         self.assertEqual(len(names), carnames.OUTSIDE_MOST)
 
-    def test_no_name_over_a_nearer_cars_name(self):
+    def boxes(self, chooser, chosen):
+        return [carnames._lifted((s.x - 50, s.y - 20, 100, 20), chooser.lifts[s.name]) for s in chosen]
+
+    def test_no_name_over_another(self):
         queue = [
             NamedCar(f'Car {i}', False, (0, 0, 20 + i)) for i in range(19)
         ]  # nose to tail, straight ahead
-        chosen = chosen_spots(names_read(queue), True)
-        self.assertEqual(chosen[0].name, 'Car 0')
-        for i, spot in enumerate(chosen):
-            for other in chosen[:i]:
-                self.assertTrue(abs(spot.x - other.x) >= 100 or abs(spot.y - other.y) >= 20)
-
-    def test_a_name_needs_room_to_appear_and_goes_before_it_touches(self):
-        def pair(apart):
-            per_unit = 450 / (20 * math.tan(math.radians(30)))  # pixels to a unit 20 away
-            return names_read(
-                [NamedCar('Near', False, (0, 0, 20)), NamedCar('Far', False, (apart / per_unit, 0, 20.001))]
-            )
-
         chooser = Chooser()
-        self.assertEqual(self.names(pair(105), True, chooser), ['Near'])
-        self.assertEqual(self.names(pair(115), True, chooser), ['Near', 'Far'])
-        self.assertEqual(self.names(pair(105), True, chooser), ['Near', 'Far'])
-        self.assertEqual(self.names(pair(95), True, chooser), ['Near'])
+        chosen = chosen_spots(names_read(queue), True, chooser)
+        self.assertEqual([s.name for s in chosen], ['Car 0', 'Car 1', 'Car 2'])  # up a line each
+        self.assertEqual([chooser.lifts[s.name] for s in chosen], [0, 1, 2])
+        boxes = self.boxes(chooser, chosen)
+        for i, box in enumerate(boxes):
+            for other in boxes[:i]:
+                self.assertFalse(carnames._meet(box, other, 0.0))
+
+    def pair(self, apart, far_first=False):
+        per_unit = 450 / (20 * math.tan(math.radians(30)))  # pixels to a unit 20 away
+        near, far = (20.001, 20) if far_first else (20, 20.001)
+        return names_read(
+            [NamedCar('Near', False, (0, 0, near)), NamedCar('Far', False, (apart / per_unit, 0, far))]
+        )
+
+    def test_two_cars_battling_both_have_a_name(self):
+        """The user, 2026-12-20: of two cars battling only one had a name."""
+        chooser = Chooser()
+        self.assertEqual(self.names(self.pair(30), True, chooser), ['Near', 'Far'])
+        self.assertEqual(chooser.lifts, {'Near': 0, 'Far': 1})
+        self.assertEqual(self.names(self.pair(105), True, chooser), ['Near', 'Far'])
+        self.assertEqual(chooser.lifts['Far'], 1)  # not yet clear of the other's with room to spare
+        self.assertEqual(self.names(self.pair(200), True, chooser), ['Near', 'Far'])
+        self.assertEqual(chooser.lifts['Far'], 0)  # clear: back down
+
+    def test_swapping_places_does_not_swap_lines(self):
+        chooser = Chooser()
+        self.names(self.pair(30), True, chooser)
+        self.assertEqual(self.names(self.pair(30, far_first=True), True, chooser), ['Far', 'Near'])
+        self.assertEqual(chooser.lifts, {'Near': 0, 'Far': 1})
+
+    def test_a_new_name_needs_room_on_its_line(self):
+        chooser = Chooser()
+        crowd = [NamedCar(f'Car {i}', False, (0.1 * i, 0, 20 + 0.001 * i)) for i in range(5)]
+        self.assertEqual(len(chosen_spots(names_read(crowd), False, chooser)), carnames.LIFTS_MOST + 1)
 
     def test_a_name_sits_above_its_car_and_whole_in_the_picture(self):
         read = names_read([NamedCar('A', False, (0, 0, 20)), NamedCar('Edge', False, (20.2, 0, 20))])
@@ -285,6 +306,19 @@ class TagsTests(unittest.TestCase):
             read = self.cars((0.1 * i, 0, 20), when=1 + 0.02 * i)
             at_read = tags.step(read, self.AREA, False, drawn, 1 + 0.02 * i)['A'][1]
         self.assertGreater(tags.step(read, self.AREA, False, drawn, 1.06)['A'][1], at_read)
+
+    def test_a_name_glides_to_its_line(self):
+        tags, drawn = Tags(), {'A': tag(), 'B': tag()}
+        apart = self.cars((0, 0, 20), (6, 0, 20))
+        tags.step(apart, self.AREA, False, drawn, 1.0)
+        low = tags.step(apart, self.AREA, False, drawn, 1.5)['B'][2]
+        close = self.cars((0, 0, 20), (0.5, 0, 20.5), when=1.6)
+        tags.step(close, self.AREA, False, drawn, 1.6)
+        half = tags.step(close, self.AREA, False, drawn, 1.6 + carnames.FADE / 2)['B'][2]
+        up = tags.step(close, self.AREA, False, drawn, 2.5)['B'][2]
+        self.assertLess(up, half)
+        self.assertLess(half, low)
+        self.assertAlmostEqual(low - up, 20 * (1 + carnames.LIFT_GAP), delta=2)
 
     def test_never_outside_the_picture(self):
         """A name fading out goes with its car only as far as the picture's edge (the user, 2026-12-20)."""

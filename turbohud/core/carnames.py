@@ -9,7 +9,8 @@ Transform.position read. A TSU built with another Unity may have them elsewhere:
 names are drawn rather than names in the wrong place.
 
 The names never block the view (the user, 2026-12-20): letters with a thin outline and nothing behind them, only the
-cars nearest to you, fainter the farther away, and no name over a nearer car's name (`Chooser`, `Tags`).
+cars nearest to you, fainter the farther away, and no name over another: a name that would lie over a nearer car's goes up a
+line, as in a battle (`Chooser`, `Tags`).
 
 No Qt here, and no game: `read(address, size)` gives the bytes.
 """
@@ -36,6 +37,11 @@ NEAREST = 0.5  # cars closer to the camera than this have no name: they fill the
 # Clear space round a name before it appears, as a share of its height. Once shown it stays until it would touch a
 # nearer car's, so names do not flicker.
 ROOM = 0.5
+# Lines a name may go up to clear a nearer car's (the user, 2026-12-20: of two cars battling only one had a name), and the space
+# between two lines, as a share of a name's height. A name keeps its line while it fits, so two cars swapping places do not swap
+# their names' lines, and comes back down once its own place is clear of every other name's.
+LIFTS_MOST = 2
+LIFT_GAP = 0.15
 # In each frame TSU puts the cars at their raw physics place, then at the smooth one it draws, and about 1.3 ms later (3 at
 # most) the camera's view follows (6370 reads while driving, 2026-12-20, 120 frames a second): read in between, a name was up
 # to a unit off and jumped. Once the view has changed all stands still until the next frame, so that is when to read.
@@ -242,14 +248,16 @@ class Paths:
 
 
 class Chooser:
-    """Which names show, read after read."""
+    """Which names show, and on which line, read after read."""
 
     def __init__(self):
         self.shown = frozenset()  # the names of the last read shown
+        self.lifts = {}  # name shown -> the lines it is up (0: just above its car)
 
     def choose(self, spots, size, cockpit, measure):
-        """The Spots that show in a picture of `size`. `cockpit`: the camera sits at the driver, so one's own car has no
-        name and only the nearest few others do. `measure(name)` gives a name's (width, height), None without one."""
+        """The Spots that show in a picture of `size` (their lines in `lifts`). `cockpit`: the camera sits at the
+        driver, so one's own car has no name and only the nearest few others do. `measure(name)` gives a name's (width,
+        height), None without one."""
         found = []
         for spot in spots:
             measured = None if cockpit and spot.own or spot.away >= GONE_AT else measure(spot.name)
@@ -262,17 +270,44 @@ class Chooser:
             away = spot.depth if cockpit else spot.away
             found.append((away * (KEPT_SHARE if spot.name in self.shown else 1.0), spot.name, box, spot))
         found.sort(key=lambda item: item[:2])
-        chosen, boxes = [], []
+        chosen, boxes, lifts = [], [], {}
         for _away, name, box, spot in found:
             if len(chosen) == (COCKPIT_MOST if cockpit else OUTSIDE_MOST):
                 break
-            room = 0.0 if name in self.shown else ROOM * box[3]
-            if any(_meet(box, other, room) for other in boxes):
+            level = self._line(
+                name, box, boxes, [other for *_rest, other, _spot in found if other is not box]
+            )
+            if level is None:
                 continue
             chosen.append(spot)
-            boxes.append(box)
-        self.shown = frozenset(spot.name for spot in chosen)
+            boxes.append(_lifted(box, level))
+            lifts[name] = level
+        self.shown, self.lifts = frozenset(lifts), lifts
         return chosen
+
+    def _line(self, name, box, taken, others):
+        """The line `box` goes on clear of the names placed (`taken`), or None. `others`: every other car's name just
+        above it, to tell whether a name up a line may come back down."""
+        room = ROOM * box[3]
+        now = self.lifts.get(name) if name in self.shown else None
+        tries = []
+        if now and not any(_meet(box, other, room) for other in others):
+            tries.append(0)  # clear of all, it comes down
+        if now is not None:
+            tries.append(now)
+        tries += [level for level in range(LIFTS_MOST + 1) if level not in tries]
+        for level in tries:
+            lifted = _lifted(box, level)
+            margin = (
+                room if level == 0 and level != now else 0.0
+            )  # a new name's room: up a line it has its own
+            if lifted[1] >= 0 and not any(_meet(lifted, other, margin) for other in taken):
+                return level
+        return None
+
+
+def _lifted(box, level):
+    return box[0], box[1] - level * box[3] * (1 + LIFT_GAP), box[2], box[3]
 
 
 def camera_place(view):
@@ -303,6 +338,7 @@ class Tags:
         self._spots = {}  # name -> its Spot in the last read
         self._shares = {}  # name on the screen -> how far it has come, 0 to 1
         self._places = {}  # and where its window is
+        self._lifts = {}  # and how far up it is, in pixels, easing to its line
         self._at = None
         self._camera = None  # where the camera of the last read was, in the world
 
@@ -319,14 +355,14 @@ class Tags:
         if self._camera is not None and math.dist(camera, self._camera) > CUT and read.at != self._paths._at:
             # Another place: no name goes on from the last picture, nor fades out over the new one (the user, 2026-12-20:
             # names flew across the other monitor while spectating).
-            self._paths, self._shares, self._places, self._at = Paths(), {}, {}, None
+            self._paths, self._shares, self._places, self._lifts, self._at = Paths(), {}, {}, {}, None
         self._camera = camera
         spots = self._paths.take(read, (width, height))
         if spots is not None:
             self._spots = {spot.name: spot for spot in spots}
             self._chooser.choose(spots, (width, height), cockpit, measure)
         change = 0.0 if self._at is None else max(now - self._at, 0.0) / FADE
-        self._at, shown, shares, places = now, {}, {}, {}
+        self._at, shown, shares, places, lifts = now, {}, {}, {}, {}
         for name in self._shares.keys() | self._chooser.shown:
             spot, tag = self._spots.get(name), tags.get(name)
             if spot is None or tag is None:
@@ -336,6 +372,17 @@ class Tags:
             if share <= 0.0 and not wanted:
                 continue
             x, y = self._paths.place(name, now)
+            step = tag.height * (1 + LIFT_GAP)
+            line = (
+                self._chooser.lifts.get(name, self._lifts.get(name, 0.0) / step) * step
+            )  # going: where it was
+            lift = self._lifts.get(name, line)
+            lifts[name] = lift = (
+                line
+                if abs(line - lift) <= change * step
+                else lift + math.copysign(change * step, line - lift)
+            )
+            y -= lift
             if not (tag.width / 2 <= x <= width - tag.width / 2 and tag.height <= y <= height):
                 continue  # wholly inside TSU's picture or not at all, also while it fades: it never flies off it
             x, y = left + x - tag.width / 2, top + y - tag.height
@@ -345,5 +392,5 @@ class Tags:
             x, y = (old if abs(new - old) <= STILL else new for new, old in zip((x, y), before))
             places[name], shares[name] = (round(x), round(y)), share
             shown[name] = (tag, *places[name], share * strength(spot.away))
-        self._shares, self._places = shares, places
+        self._shares, self._places, self._lifts = shares, places, lifts
         return shown
