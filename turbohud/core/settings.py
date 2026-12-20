@@ -341,6 +341,9 @@ class Settings:
     # A driver's position number in the Standings turns over to a green arrow up or a red arrow down when
     # their place changes, and back (asked for by a player on 2026-12-07, core.arrows); on at first.
     standings_arrows: bool = True
+    leader_row: bool = (
+        True  # the Standings' Leader row, your own gap to the leader (an option: the user, 2026-12-21)
+    )
     # The Standings name each driver by a three-letter code, F1's way (asked for by the user on 2026-12-10, as their
     # report TurboMetrics does: core.codes); off at first.
     driver_codes: bool = False
@@ -916,6 +919,7 @@ def load_settings(path):
         tyre_wear=data.get('tyre_wear') is True,
         nearby_tyre_wear=data.get('nearby_tyre_wear', data.get('tyre_wear')) is True,
         standings_arrows=data.get('standings_arrows') is not False,
+        leader_row=data.get('leader_row') is not False,
         driver_codes=data.get('driver_codes') is True,
         nearby_codes=data.get('nearby_codes') is True,
         nearby_fuel=data.get('nearby_fuel') is True,
@@ -1014,6 +1018,7 @@ def save_settings(path, settings):
         'tyre_wear': settings.tyre_wear,
         'nearby_tyre_wear': settings.nearby_tyre_wear,
         'standings_arrows': settings.standings_arrows,
+        'leader_row': settings.leader_row,
         'driver_codes': settings.driver_codes,
         'nearby_codes': settings.nearby_codes,
         'nearby_fuel': settings.nearby_fuel,

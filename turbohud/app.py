@@ -147,6 +147,7 @@ START_MESSAGE_LABEL = 'Say when TurboHUD starts'  # the option, in the settings 
 HIDE_BEHIND_LABEL = 'Hide the HUD when TSU is not in front'  # the option, in the settings window's Race tab
 TYRE_WEAR_LABEL = 'Tire wear in the Standings'  # on the compound rings, as Tire wear in Nearby cars
 # The option, in the settings window; Nearby cars too since 2026-12-12 (asked for by the user).
+LEADER_ROW_LABEL = 'Leader row in the Standings'  # your own gap to the leader, over the first place
 STANDINGS_ARROWS_LABEL = 'Overtake arrows in the Standings and Nearby cars'
 TEAM_TAGS_LABEL = 'Team colours from clan tags'  # the option, in the settings window (2026-12-12)
 DRIVER_CODES_LABEL = 'Three-letter names in the Standings (F1 style)'  # the option, in the settings window
@@ -1317,6 +1318,7 @@ def run(args, folder):
                 compass_sun=settings.compass_sun,
                 fastest_laps=fastest_laps if timing_fastest else None,
                 position_arrows=position_arrows if settings.standings_arrows else None,
+                leader_row=settings.leader_row,
                 points_changes=points_changes,
                 driver_codes=driver_codes if settings.driver_codes else None,
                 nearby_codes=driver_codes if settings.nearby_codes else None,
@@ -1500,7 +1502,13 @@ def run(args, folder):
         columns = standings_columns(settings)
         used = standings_room.used(columns, settings.clan_tags)  # the view shown, from the drivers
         made = standings_section(
-            base, columns, settings.clan_tags, settings.classes, used, settings.driver_codes
+            base,
+            columns,
+            settings.clan_tags,
+            settings.classes,
+            used,
+            settings.driver_codes,
+            settings.leader_row,
         )
         window.section = replace(made, spacing=window.section.spacing)
         window.room = used  # what its box was made for (fit_standings_room)
@@ -2141,6 +2149,14 @@ def run(args, folder):
                         "Each driver by a three-letter code as in F1 (VER, HAM): from the surname or the name, no"
                         " two alike; your own codes first, from TurboMetrics' driver_codes.txt where it is there"
                     ),
+                )
+            )
+            listed.append(
+                (
+                    'leader_row',
+                    LEADER_ROW_LABEL,
+                    settings.leader_row,
+                    'Above the first place, your own gap to the leader (of your class), in both views',
                 )
             )
             listed.append(
@@ -2808,6 +2824,15 @@ def run(args, folder):
         save()
         log.info('overtake arrows in the standings %s', 'on' if on else 'off')
 
+    def set_leader_row(on):
+        """The option Leader row in the Standings, from the settings window: the box fitted to it."""
+        nonlocal settings
+        settings = replace(settings, leader_row=on)
+        show_option('leader_row', on)
+        refit_standings()
+        save()
+        log.info('leader row in the standings %s', 'on' if on else 'off')
+
     def set_driver_codes(on):
         """The option Three-letter names in the Standings, from the settings window: the box fitted to them."""
         nonlocal settings
@@ -3452,6 +3477,7 @@ def run(args, folder):
                 'tyre_wear': set_tyre_wear_shown,
                 'nearby_tyre_wear': set_nearby_tyre_wear,
                 'standings_arrows': set_standings_arrows,
+                'leader_row': set_leader_row,
                 'driver_codes': set_driver_codes,
                 **{f'column_{c}': (lambda shown, c=c: set_lap_column(c, shown)) for c in LAP_COLUMNS},
                 'standings_narrow': set_standings_narrow,

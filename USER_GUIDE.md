@@ -227,7 +227,8 @@ place and the name always show; every other column can be turned off under **Set
   and for a car out of the race). In a race with classes, to the car ahead in the same class.
   Above the first place, the **Leader** row shows your own gap to the leader (of your class);
   `-` while you lead. It shows in both views whenever you have a car in the race, also with the **Gap**
-  column off: the time is then right after the word.
+  column off: the time is then right after the word. **Leader row in the Standings** (on the Race page, on by default)
+  turns it off, and its room goes with it.
   In white, yours in yellow; never purple, even beside the purple name of the fastest lap's holder.
   During a pit stop, and for 6 seconds after the exit, it shows the pit stop instead, in
   yellow, as F1's timing screens do: **PIT**, then the time from pit entry to pit exit (`PIT 23.4`)

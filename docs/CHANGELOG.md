@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-21: The Standings' **Leader** row (your own gap to the leader) is an option, **Leader row in the Standings** on the
+  Race page, on by default (`feature/leader-row-option`, asked for by the user). Off, the row and its room go, in both views
+  (`race.lap_times_rows(leader_row=)`, `standings_section(leader=)`). Checked: tests. Not yet: seen in TSU.
 - 2026-12-21: **Names above the cars on the Mac** (`feature/mac-car-names`, asked for by the user). TSU runs there in CrossOver
   as its Windows build, so the Rust reader in the bottle reads the same frame (`names_frame`; in Wine it looks once a millisecond,
   each look there costing more). New: `macos.Native.game_area`, TSU's largest window (`window_bounds`, no permission needed,

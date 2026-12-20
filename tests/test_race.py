@@ -2949,6 +2949,21 @@ class RowsTests(unittest.TestCase):
         self.assertTrue(rows[0].text.startswith('Finished'))
         self.assertEqual(rows[1].text, '1:20.000')
 
+    def test_the_leader_row_is_an_option(self):
+        from turbohud.core import hud
+        from turbohud.core.hud import LEADER_LABEL
+
+        me = race.PlayerState('Me', 0, 1, ((0,), (950_000,)), local=True)
+        other = race.PlayerState('Other', 0, 1, ((0,), (900_000,)))
+        shown = race.lap_times_rows((other, me), clock=1_000_000)
+        self.assertEqual(shown[1].text, LEADER_LABEL)  # over the first place, by default
+        hidden = race.lap_times_rows((other, me), clock=1_000_000, leader_row=False)
+        self.assertNotIn(LEADER_LABEL, [row.text for row in hidden])
+        self.assertEqual(hidden, shown[:1] + shown[2:])
+        base = next(section for section in hud.RACE_SECTIONS if section.name == 'laptimes')
+        with_room, without = race.standings_section(base), race.standings_section(base, leader=False)
+        self.assertEqual(len(without.samples[0]), len(with_room.samples[0]) - 1)  # its room goes too
+
     def test_after_the_finish_the_rest_of_the_hud_stays_while_others_race(self):
         me = race.PlayerState('Me', 0, 2, ((0,), (900_000,), (1_700_000,)), finished=True, local=True)
         other = race.PlayerState('Other', 0, 1, ((0,), (950_000,)))

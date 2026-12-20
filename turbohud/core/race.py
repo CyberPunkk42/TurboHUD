@@ -3610,6 +3610,7 @@ def race_sections(
     nearby_fuel=False,
     tyre_wear=True,
     nearby_tyre_wear=True,
+    leader_row=True,
 ):
     """{section name: rows} for a live-reader snapshot (see core.hud.RACE_SECTIONS); a
     section with nothing to show has no rows. Nothing before the grid: in the menus, the
@@ -3667,6 +3668,7 @@ def race_sections(
             nearby_fuel,
             tyre_wear,
             nearby_tyre_wear,
+            leader_row=leader_row,
         )
     if state.finished or state.laps_to_finish and state.laps_completed >= state.laps_to_finish:
         # Finished: the lap sections say so, and the rest stays (the player list above
@@ -3764,6 +3766,7 @@ def race_sections(
             points_changes=points_changes,
             team_tags=team_tags,
             wear=tyre_wear,
+            leader_row=leader_row,
         )
         rows = shortcut_rows(state, cuts or {}, jumped)
         if rows:
@@ -3843,6 +3846,7 @@ def _watching_sections(
     nearby_fuel=False,
     tyre_wear=True,
     nearby_tyre_wear=True,
+    leader_row=True,
 ):
     """What a spectator sees: the race, with the leader's lap, the player list with the
     gaps to the leader, the lap times and the map; nothing about a car of their own. The watched
@@ -3894,6 +3898,7 @@ def _watching_sections(
             points_changes=points_changes,
             team_tags=team_tags,
             wear=tyre_wear,
+            leader_row=leader_row,
         )
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
         sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps))
@@ -5744,6 +5749,7 @@ def lap_times_rows(
     points_changes=None,
     team_tags=False,
     wear=True,
+    leader_row=True,
 ):
     """The lap times list: a heading, then each driver in race order with flag and name,
     their best lap and their last lap (asked for by the user on 2026-11-12; before, the running one) at
@@ -5829,7 +5835,7 @@ def lap_times_rows(
         if player.name not in retired:
             last[group] = player
     mine = next((player for player in order if player.local), None)
-    if mine is not None:
+    if mine is not None and leader_row:  # an option (the user, 2026-12-21)
         # The player's own gap to the leader, over the first place. Also while leading ('-'), so that the list stays
         # where it is as the lead changes.
         mine_text = _gap_to(mine, leaders[classes.get(id(mine))], retired) or '-'
@@ -6004,7 +6010,9 @@ def _only_columns(row, columns):
     return dataclasses.replace(row, **changes) if changes else row
 
 
-def standings_section(section, columns=LAP_COLUMNS, clan_tags=True, classes=True, used=None, codes=False):
+def standings_section(
+    section, columns=LAP_COLUMNS, clan_tags=True, classes=True, used=None, codes=False, leader=True
+):
     """The standings section (hud.RACE_SECTIONS' laptimes) made for the columns the player
     shows, so its box is only as wide as those need (asked for by the user on 2026-11-15:
     unticking a column left its room). Without classes no overall place; without classes and
@@ -6036,8 +6044,10 @@ def standings_section(section, columns=LAP_COLUMNS, clan_tags=True, classes=True
     if 'gap' not in columns and ('best' in columns) != ('current' in columns):
         # One lap column and no Gap: a pit stop's two times there (_pit_columns), its room kept.
         samples = tuple(_with_compact_pit(sample) for sample in samples)
-    # Room for the player's own gap to the leader, over the first place.
-    samples = tuple((*sample[:1], _leader_row('+00.000', columns), *sample[1:]) for sample in samples)
+    if (
+        leader
+    ):  # room for the player's own gap to the leader, over the first place (the Leader row, an option)
+        samples = tuple((*sample[:1], _leader_row('+00.000', columns), *sample[1:]) for sample in samples)
     return dataclasses.replace(section, samples=samples)
 
 
