@@ -5688,11 +5688,11 @@ def lap_times_rows(
         if player.name not in retired:
             last[group] = player
     mine = next((player for player in order if player.local), None)
-    if mine is not None and 'gap' in columns:
+    if mine is not None:
         # The player's own gap to the leader, over the first place. Also while leading ('-'), so that the list stays
         # where it is as the lead changes.
         mine_text = _gap_to(mine, leaders[classes.get(id(mine))], retired) or '-'
-        rows.append(Row(LEADER_LABEL, 'small', 'accent', lead=mine_text, lead_color='accent'))
+        rows.append(_leader_row(mine_text, columns))
     last_class = None
     for position, player in shown:
         name = player.name or '?'
@@ -5895,9 +5895,8 @@ def standings_section(section, columns=LAP_COLUMNS, clan_tags=True, classes=True
     if 'gap' not in columns and ('best' in columns) != ('current' in columns):
         # One lap column and no Gap: a pit stop's two times there (_pit_columns), its room kept.
         samples = tuple(_with_compact_pit(sample) for sample in samples)
-    if 'gap' in columns:  # room for the player's own gap to the leader, over the first place
-        leader = Row(LEADER_LABEL, 'small', 'accent', lead='+00.000', lead_color='accent')
-        samples = tuple((*sample[:1], leader, *sample[1:]) for sample in samples)
+    # Room for the player's own gap to the leader, over the first place.
+    samples = tuple((*sample[:1], _leader_row('+00.000', columns), *sample[1:]) for sample in samples)
     return dataclasses.replace(section, samples=samples)
 
 
@@ -5937,6 +5936,14 @@ def _sample_fastest(row, columns):
 def _class_name(group):
     """A class's label in the lap times: its code as the registry writes it ('GrT')."""
     return group if group == OTHER_CLASS else shown_code(group)
+
+
+def _leader_row(text, columns):
+    """The Standings' row with the player's own gap to the leader, `text`: in the Gap column, and without that column
+    right after its name, whatever the columns shown (asked for by the user on 2026-12-20)."""
+    if 'gap' in columns:
+        return Row(LEADER_LABEL, 'small', 'accent', lead=text, lead_color='accent')
+    return Row(LEADER_LABEL, 'small', 'accent', tail=f'  {text}', tail_color='accent', across=True)
 
 
 def _gap_to(player, other, retired=frozenset()):

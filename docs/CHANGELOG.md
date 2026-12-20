@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-20: The Standings' **Leader** row shows whatever the columns (`feature/leader-row-always`, asked for by the user), in
+  the full and the narrow view, only with a car of the player's in the race: with the Gap column off, the time is right
+  after the word, and the box has room for it also with driver codes and no column. The user tried the gaps to the
+  car ahead in a race: they work.
 - 2026-12-20: The Standings' Gap is to the car ahead (`feature/standings-interval-gaps`, asked for by the user), no longer to
   the leader: in the class in a race with classes, and past a car out of the race. A **Leader** row over the first place
   has the player's own gap to the leader (`-` while leading, so the list stays where it is); only with the Gap column, and

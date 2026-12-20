@@ -226,7 +226,8 @@ place and the name always show; every other column can be turned off under **Set
 - the gap to the car ahead (`+1.231`, or `+1 L` a lap or more behind it; nothing for the leader
   and for a car out of the race). In a race with classes, to the car ahead in the same class.
   Above the first place, the **Leader** row shows your own gap to the leader (of your class);
-  `-` while you lead.
+  `-` while you lead. It shows in both views whenever you have a car in the race, also with the **Gap**
+  column off: the time is then right after the word.
   In white, yours in yellow; never purple, even beside the purple name of the fastest lap's holder.
   During a pit stop, and for 6 seconds after the exit, it shows the pit stop instead, in
   yellow, as F1's timing screens do: **PIT**, then the time from pit entry to pit exit (`PIT 23.4`)
@@ -1273,7 +1274,7 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   the code first (`SUN  Lea Sun`); a change there shows at once.
 - **Columns:** **Flag**, **Lap** (the lap each driver is on), **Tire**, **Fuel** (each driver's fuel
   as a bar beside the tire; off at first), **Gap** (to the
-  car ahead, with your own gap to the leader on top), **Best**, **Last** (the last lap), **Class code** and **Overall place** (in a race with
+  car ahead), **Best**, **Last** (the last lap), **Class code** and **Overall place** (in a race with
   classes), **Points** (in a session of several events, from each driver's finish): which columns the standings show. The place and the name always show. Each
   column left out makes the box narrower. **Class code** and **Overall place** are greyed out
   while **Classes in the standings** is off, as they show only in a race grouped by class; they
