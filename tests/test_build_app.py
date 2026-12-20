@@ -46,7 +46,7 @@ class LicenceTests(unittest.TestCase):
     def test_every_licence_the_notice_names_ships(self):
         notice = build_app.THIRD_PARTY.read_text(encoding='utf-8')
         names = {name for _text, name in build_app.LEGAL}
-        for named in ('LGPL-3.0.txt', 'GPL-3.0.txt', 'Python-LICENSE.txt'):
+        for named in ('LGPL-3.0.txt', 'GPL-3.0.txt', 'Python-LICENSE.txt', 'SDL-LICENSE.txt'):
             self.assertIn(f'licenses/{named}', notice)
             self.assertIn(f'licenses/{named}', names)
         self.assertIn('License.txt', names)
@@ -264,7 +264,7 @@ class PackTests(unittest.TestCase):
                     'TurboHUD/customization/display_presets/5120x1440 (TurboHUD default).json',
                     'TurboHUD/customization/display_presets/README.txt',
                     'TurboHUD/licenses/GPL-3.0.txt', 'TurboHUD/licenses/LGPL-3.0.txt',
-                    'TurboHUD/licenses/Python-LICENSE.txt',
+                    'TurboHUD/licenses/Python-LICENSE.txt', 'TurboHUD/licenses/SDL-LICENSE.txt',
                 ])  # fmt: skip
                 self.check_layouts(zip_file.read)
                 for text, name in build_app.DOWNLOAD_TEXTS:  # TurboHUD's licence and the third parties'
@@ -470,6 +470,12 @@ class PreviewAssetTests(unittest.TestCase):
         self.assertTrue((build_app.PREVIEW / 'laguna_seca.json').is_file())
         self.assertIn(f'{build_app.WINNER_PICTURE}:assets/resources', args)  # the winner's banner
         self.assertTrue(build_app.WINNER_PICTURE.is_file())
+
+    def test_only_sdls_own_library_goes_inside(self):
+        library = build_app.sdl_library()
+        args = build_app.pyinstaller_args()
+        self.assertEqual(args[args.index('--add-binary') + 1], f'{library}:sdl')
+        self.assertEqual(args.count('--add-binary'), 1)
 
     def test_the_shipped_fonts_go_inside(self):
         self.assertIn(f'{build_app.FONTS}:assets/fonts', build_app.pyinstaller_args('win32'))

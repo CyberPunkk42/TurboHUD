@@ -19,6 +19,12 @@ https://download.qt.io (Qt), https://pypi.org/project/PySide6/ (Qt for Python).
 TurboHUD runs on Python, Copyright (c) 2001 Python Software Foundation; All Rights Reserved. Used under
 the Python Software Foundation License (`licenses/Python-LICENSE.txt`). Source: https://www.python.org
 
+## SDL
+
+The controller's rumble uses SDL (Simple DirectMedia Layer) 2, Copyright (C) 1997-2025 Sam Lantinga, under the
+zlib licence (`licenses/SDL-LICENSE.txt`), not changed: the one library file from the package pysdl2-dll
+(https://pypi.org/project/pysdl2-dll/). Source: https://www.libsdl.org
+
 ## PyInstaller
 
 The download is built with PyInstaller (https://pyinstaller.org). Its bootloader, which starts

@@ -278,11 +278,20 @@ before (`Pipe.find_pointers_any`).
   (`/dev/input/js*`), which your user may read anyway, opening only devices that name
   themselves a gamepad or controller, never a keyboard; on Windows through XInput
   (`turbohud/tsu/xinput.py`), which shows Xbox-style controllers only, and from the Steam
-  Controller's own reports (`turbohud/tsu/steampad.py`: opened for reading and shared, nothing sent;
+  Controller's own reports (`turbohud/tsu/steampad.py`: opened for reading and shared, nothing sent by it;
   Steam gives its Xbox-style copy only to the games it starts). The button chosen for the
   Standings' narrow view (`controller.NarrowButton`) is looked for every 20 ms, only where one is
   chosen, and counts only with TSU in front. The steering bar shows the
   stick while it is off the middle, else TSU's own value (a keyboard). Not on the Mac.
+- **Rumble in the controller** (`core/rumble.py`, `tsu/rumble.py`, off by default): the only thing TurboHUD sends to a
+  controller. The surfaces under the player's own wheels (the layers Curb and Plastic, or Terrain) give two motors'
+  strengths. Between the race reads the reading thread reads those wheels alone every 0.04 s (`LiveRace._rest`), as
+  10 reads a second are too late for a curb. One thread drives the controllers: SDL 2 for all but the Steam
+  Controller, which SDL 2 does not know and which gets its own report through SDL's HID calls, every 40 ms, as it stops
+  by itself after 50. Only a controller used in the last 30 s rumbles. Without news of the wheels for 0.3 s (a pause, the
+  race over), watching, in a replay, or with another program in front, the motors stop. A PlayStation controller by
+  Bluetooth rumbles only where Steam has already switched it to its full reports: TurboHUD does not, as games that read
+  the old ones would lose it.
 - **TSU's log file**, read-only, as above.
 
 ## The windows (Hyprland)
@@ -801,6 +810,7 @@ turbohud/
     battle.py           the battle warning while watching (Race Director mode): which two cars, when
     watched.py          the watched driver's banner while watching (Race Director mode): who, and when
     director.py         the auto director (Race Director mode): which car TSU's camera is turned to, and the keys
+    rumble.py           how strongly the controller rumbles on curbs and terrain
     tsu_keys.py         the player's own keys in TSU for the keys TurboHUD presses, from its keys.json
     watch_camera.py     TSU's camera key pressed once as spectating or a replay begins
     front.py            whether the HUD shows: hidden while another program than TSU is in front
@@ -823,6 +833,7 @@ turbohud/
     controller.py       Linux: the gamepad's triggers, stick and buttons; the narrow view's button
     xinput.py           Windows: the same of an Xbox-style controller
     steampad.py         Windows: the same of the Steam Controller, from its own reports
+    rumble.py           the controllers' motors, through SDL 2's library
     winmemory.py        Windows and CrossOver: reading TSU as a Windows program
     bottle.py           macOS: finds TSU's bottle and starts the reader there; Windows:
                         starts the reader beside TSU (LocalReader); asks it over a pipe

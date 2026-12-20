@@ -3178,6 +3178,21 @@ class YellowFlagTests(unittest.TestCase):
         self.assertEqual([round(g, 4) for g in me.wheel_grips], [0.8999, 0.8999, 0.5, 0.0])
         self.assertEqual(me.wheel_layers, (24, 24, 18, None))
 
+    def test_the_players_own_wheels_between_two_reads(self):
+        # For the controller's rumble (core.rumble).
+        curb, terrain = (0.93, 17), (0.5, 18)
+        reader = build(
+            [10_000],
+            laps_completed=0,
+            clock=20_000,
+            limit=0,
+            car=(5.0, 7.0),
+            surfaces=(curb, curb, terrain, None),
+        )
+        self.assertIsNone(reader.own_wheels())  # before the first read
+        me = next(p for p in reader.read().players if p.local)
+        self.assertEqual(reader.own_wheels(), (me.forward_speed, (17, 17, 18, None)))
+
     def test_a_wrecked_car_counts_at_once_and_first(self):
         # Asked for by the user on 2026-11-11: a car that lost all its hit points (damage on).
         flags = race.YellowFlags()

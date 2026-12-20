@@ -1442,6 +1442,15 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   Ctrl and Shift together) it presses nothing, and its log says so. The two
   belong to no layout: loading a preset or a layout file never changes them. On the Mac they need the Accessibility
   permission, as **Hide TSU's own HUD** does.
+- **Controller: Rumble on curbs and terrain:** off by default. On, your controller rumbles finely while a wheel is on a
+  curb and strongly on terrain, more the faster you drive and the more wheels are on it. **Rumble strength** sets how
+  strongly, 10 to 100% (60% at first). **Try it** (while the option is on) lets every controller feel a curb for a second,
+  then terrain, so you can check yours. It is for Xbox-style, PlayStation, Switch Pro and most other controllers that
+  can rumble, and the Steam Controller of 2026. Only the controller you drive with rumbles, only while you drive and
+  while TSU is in front: not while spectating, in a replay or paused. A PlayStation controller connected by
+  Bluetooth may need Steam Input on for it in Steam; by cable it does not. On Linux your user must be allowed to use the
+  controller, which Steam's own setup usually sees to. It belongs to no layout. While it is on, TurboHUD reads the game
+  more often; if TSU stutters, switch it off.
 - **Short hints:** on by default (not on Hyprland, where a window that opens would take the keyboard from TSU).
   A line at the top middle of the screen for 6 seconds, only when it helps:
   - **TSU's own HUD is on. Press Space to hide it.** when TSU's HUD was hidden during an event and is brought up.

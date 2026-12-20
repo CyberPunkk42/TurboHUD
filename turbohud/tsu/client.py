@@ -27,6 +27,7 @@ from turbohud.tsu.winmemory import PAGE, CachedReader, PageCache
 READ_SWITCH_INTERVAL = 0.001  # seconds a thread waits for Python's lock before it asks for it
 LEAST_WAIT = 0.005  # seconds after a read that took its whole interval, for the game's sake
 READ_INTERVAL = 0.05  # seconds between reads in a race: the live delta updates 20 times a second
+WHEELS_INTERVAL = 0.04  # seconds between reads of the player's wheels alone, for the controller's rumble
 WAIT_INTERVAL = 1.0  # seconds between tries while TSU or a race is not there
 TIMEOUT = 5.0  # seconds before a silent probe counts as gone
 TIMES_EVERY = 30.0  # seconds between the log's lines on how long race reads take
@@ -206,6 +207,7 @@ class LiveRace:
         self.read_interval = READ_INTERVAL  # seconds between reads in a race; may change at any time
         self._close = close  # what stays open between connects, to end at stop()
         self.on_read = None  # called from the reading thread after each race read
+        self.on_wheels = None  # the same with (speed, layers) of the player's wheels, more often (_rest)
         self._times = ReadTimes(clock, stalls.watch.during if clock is time.monotonic else None)
         self._lock = threading.Lock()
         self._snapshot = Snapshot()
@@ -305,4 +307,31 @@ class LiveRace:
                 log.exception('reading TSU failed')
                 self._drop()
                 wait = WAIT_INTERVAL
-            self._stop.wait(wait)
+            self._rest(wait)
+
+    def _rest(self, wait):
+        """Wait for the next race read; with `on_wheels`, reading the player's own wheels meanwhile."""
+        until = self._clock() + wait
+        fresh = False  # the first time from the race read just made
+        snapshot = self.snapshot()
+        while self.on_wheels is not None and snapshot.status == RACING and snapshot.running:
+            if not self._read_wheels(fresh) or until - self._clock() < 1.5 * WHEELS_INTERVAL:
+                break
+            if self._stop.wait(WHEELS_INTERVAL):
+                return
+            fresh = True
+        self._stop.wait(max(until - self._clock(), 0))
+
+    def _read_wheels(self, fresh):
+        """Hand the player's wheels to `on_wheels`; False where there is nothing to read."""
+        read, told = getattr(self._reader, 'own_wheels', None), self.on_wheels
+        if read is None or told is None:
+            return False
+        try:
+            wheels = read(fresh)
+        except (NotFound, ReadError, OSError, ValueError):
+            return False  # the next race read finds out what is wrong
+        if wheels is None:
+            return False
+        told(*wheels)
+        return True

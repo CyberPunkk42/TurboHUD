@@ -882,6 +882,7 @@ class LapReader:
         self._let_go = None  # (replay player, its clock) of a replay taken as closed: not taken again so
         self._last_replay = None  # (replay player, when it was lost): looked at again (_replay_back)
         self._planned = None  # whether the coming read is a full one (plan_read)
+        self._own_updater = None  # the player's own car's, at the last read (own_wheels)
         self._last_full = None  # when the last full read was planned
         self._full = True  # whether this read reads every car's slow state (FULL_READ_EVERY)
         self._kept_slow = {}  # a player (TS.EventPlayer) -> its slow state from the last full read
@@ -1646,8 +1647,18 @@ class LapReader:
             replay_controls=self.replay_controls(),
         )
 
+    def own_wheels(self):
+        """(speed along the car, the layers under its wheels) of the car the player drives, at the place the last
+        read found it, for the controller's rumble (core.rumble); None without one: watching, or a replay."""
+        updater = self._own_updater
+        if updater is None:
+            return None
+        speed, _grips, layers = self._wheels(updater)
+        return speed, layers
+
     def _read_race(self):
         memory = self.il.memory
+        self._own_updater = None
         state = self.event_state()
         if state != self._state:
             # A new event (or the first read): start the caches afresh.
@@ -2507,6 +2518,8 @@ class LapReader:
                 in_pit = in_box = bool(memory.u8(updater + self._offset('updater', updater, 'inPit')))
             except (NotFound, ReadError):
                 pass
+            if player == self._player and self._replay is None:
+                self._own_updater = updater
             # The slow state: every read for the player's own car, else once a second (FULL_READ_EVERY).
             slow = self._kept_slow.get(player)
             if self._full or local or slow is None:

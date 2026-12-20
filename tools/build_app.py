@@ -128,7 +128,18 @@ def archive_name(version, tag):
     return f'{NAME}-{version}-{tag}{extension}'
 
 
+def sdl_library():
+    """SDL's library file in the installed pysdl2-dll, as turbohud/tsu/rumble.py finds it."""
+    sys.path.insert(0, str(ROOT))
+    try:
+        from turbohud.tsu.rumble import library_path
+    finally:
+        sys.path.remove(str(ROOT))
+    return library_path()
+
+
 def pyinstaller_args(system=sys.platform):
+    library = sdl_library()
     args = [
         str(ROOT / 'launch_turbohud.py'),
         '--name', NAME,
@@ -147,6 +158,8 @@ def pyinstaller_args(system=sys.platform):
         '--add-data', f'{WINNER_PICTURE}:assets/resources',  # the race winner's banner
         '--add-data', f'{FONTS}:assets/fonts',  # the shipped fonts and their licences
     ]  # fmt: skip
+    if library is not None:  # the controller's rumble; nothing else of its package
+        args += ['--add-binary', f'{library}:sdl']
     if system == 'win32':
         if RUST_READER.exists():
             args += ['--add-data', f'{RUST_READER}:reader']  # read beside TSU (turbohud/tsu/bottle.py)
@@ -369,7 +382,10 @@ def missing_requirements(requirements=ROOT / 'requirements.txt'):
     return missing
 
 
-IMPORT_NAMES = {'PySide6-Essentials': 'PySide6'}  # a package whose module has another name
+IMPORT_NAMES = {
+    'PySide6-Essentials': 'PySide6',
+    'pysdl2-dll': 'sdl2dll',
+}  # a package whose module has another name
 
 
 def main(argv=None):

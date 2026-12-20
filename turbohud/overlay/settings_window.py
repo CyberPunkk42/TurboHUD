@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
 )
 
 from turbohud.core.hud import LEGACY_BARS, beside
+from turbohud.core.rumble import STRENGTH_LEAST
 from turbohud.core.settings import BLUE_SECONDS, RADAR_SECONDS, READS_PER_SECOND, Theme
 from turbohud.core.styles import CLASSIC, STYLE_TIPS, STYLES, TINT_DEFAULT, TINT_STEP
 from turbohud.core.watch_camera import NO_CAMERA, key_label
@@ -145,6 +146,9 @@ KEY_ACCESS_TIP = (
 )
 # TSU's camera while watching (asked for by the user on 2026-12-19): (which, label, when it is pressed)
 CAMERA_HEADING = "TSU's camera while watching"
+RUMBLE_HEADING = 'Controller'
+RUMBLE_STRENGTH = 'Rumble strength'
+RUMBLE_TRY = 'Try it'
 CAMERA_ROWS = (
     ('spectating', 'Spectating camera', 'as you begin to spectate a race'),
     ('recording', 'Recording camera', 'as a recording (replay) begins'),
@@ -349,6 +353,8 @@ class SettingsWindow(QWidget):
     narrow_button_wanted = Signal(bool)  # the next controller button pressed is the one; False: no longer
     narrow_button_cleared = Signal()
     camera_chosen = Signal(str, str)  # 'spectating' or 'recording', the camera key or NO_CAMERA
+    rumble_changed = Signal(int)  # the rumble's strength in percent
+    rumble_tried = Signal()
     closed = Signal()
 
     focusable = True  # it takes clicks on its buttons
@@ -367,12 +373,14 @@ class SettingsWindow(QWidget):
         tint_strength=TINT_DEFAULT,
         narrow_button=None,
         cameras=None,
+        rumble_strength=None,
     ):
         """`options` are tick boxes for the whole HUD: (key, label, on, tooltip) each; a
         change says its key through option_changed. `colours`: (mode, chosen sections, [(name, label)
         of each section that can have colour-blind friendly colours]) for the Colours tab, or None. `narrow_button`:
         the name of the controller button for the narrow view, '' for none; None where no controller is read.
-        `cameras`: the camera keys for spectating and for recordings (or NO_CAMERA), or None where no key can be pressed."""
+        `cameras`: the camera keys for spectating and for recordings (or NO_CAMERA), or None where no key can be pressed.
+        `rumble_strength`: the controller rumble's, in percent, or None where there is none."""
         super().__init__(None, flags)
         self.native = native
         self.flags = flags
@@ -589,10 +597,11 @@ class SettingsWindow(QWidget):
         rest = [
             key
             for key in listed
-            if key not in self.options and key != 'radar_cockpit_only' and key not in app_keys
+            if key not in self.options and key not in ('radar_cockpit_only', 'rumble', *app_keys)
         ]
         self.read_buttons = {}
-        if rest or app_keys or reads_per_second is not None or cameras is not None:
+        rumbles = rumble_strength is not None
+        if rest or app_keys or rumbles or reads_per_second is not None or cameras is not None:
             race = self._tab('Race', 'How often the race is read, when TurboHUD quits, and any other option')
             if reads_per_second is not None:
                 race.addWidget(self._heading('Reading the race'))
@@ -605,6 +614,10 @@ class SettingsWindow(QWidget):
             if cameras is not None:
                 race.addWidget(self._heading(CAMERA_HEADING))
                 self._camera_key_rows(race, cameras)
+            if rumbles:
+                race.addWidget(self._heading(RUMBLE_HEADING))
+                self._boxes(race, listed, ('rumble',))
+                race.addLayout(self._rumble_row(rumble_strength))
             if rest:
                 race.addWidget(self._heading('More'))
                 self._boxes(race, listed, rest)
@@ -874,6 +887,28 @@ class SettingsWindow(QWidget):
         grid.setColumnStretch(4, 1)
         column.addLayout(grid)
 
+    def _rumble_row(self, strength):
+        """The rumble's strength, and a try of it."""
+        self.rumble_slider = QSlider(Qt.Horizontal)
+        self.rumble_slider.setRange(STRENGTH_LEAST, 100)
+        self.rumble_slider.setPageStep(10)
+        self.rumble_slider.setValue(strength)
+        self.rumble_slider.setToolTip('How strongly the controller rumbles')
+        self.rumble_label = QLabel(f'{strength}%')
+        self.rumble_slider.valueChanged.connect(self._rumble_moved)
+        self.rumble_try = QPushButton(RUMBLE_TRY)
+        self.rumble_try.setToolTip('Every controller feels a curb for a second, then terrain')
+        self.rumble_try.clicked.connect(self.rumble_tried)
+        box = self.options.get('rumble')
+        self.rumble_try.setEnabled(box is not None and box.isChecked())
+        return self._row(
+            QLabel(RUMBLE_STRENGTH + ':'), self.rumble_slider, self.rumble_label, self.rumble_try
+        )
+
+    def _rumble_moved(self, value):
+        self.rumble_label.setText(f'{value}%')
+        self.rumble_changed.emit(value)
+
     def _camera_chosen(self, which, key):
         self._show_camera(which, key)
         self.camera_chosen.emit(which, key)
@@ -922,6 +957,8 @@ class SettingsWindow(QWidget):
 
     def set_option(self, key, on):
         """Show an option changed elsewhere (the menu, the panel), saying nothing back."""
+        if key == 'rumble' and 'rumble' in self.options:
+            self.rumble_try.setEnabled(on)
         if key == 'radar_cockpit_only' and self.camera_buttons:
             self.camera_buttons[bool(on)].setChecked(True)  # a button group: the other goes off
             return
