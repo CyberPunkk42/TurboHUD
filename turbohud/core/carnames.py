@@ -347,9 +347,11 @@ class Tags:
         self._at = None
         self._camera = None  # where the camera of the last read was, in the world
 
-    def step(self, read, area, cockpit, tags, now):
+    def step(self, read, area, cockpit, tags, now, grain=1):
         """{name: (Tag, x, y, share)} at `now` (time.perf_counter): each window's top left on the desktop, in pixels, and
-        how much of it shows. `area`: the game's picture there; `tags`: {name: Tag}."""
+        how much of it shows. `area`: the game's picture there; `tags`: {name: Tag}. `grain`: the screen's pixels to a unit
+        of `area`, the places rounded to them (the Mac's points: 2 on a Retina screen, where whole points moved a name in
+        steps of 2 pixels); 1 gives whole numbers."""
         left, top, width, height = area
 
         def measure(name):
@@ -394,8 +396,15 @@ class Tags:
             before = self._places.get(name, (x, y))
             # Each way for itself: with both rounded anew, a name going up or down also went a pixel to and fro sideways
             # (3 times a second on the user's own car, 2026-12-20).
-            x, y = (old if abs(new - old) <= STILL else new for new, old in zip((x, y), before))
-            places[name], shares[name] = (round(x), round(y)), share
+            x, y = (old if abs(new - old) <= STILL / grain else new for new, old in zip((x, y), before))
+            places[name], shares[name] = (
+                (
+                    (round(x), round(y))
+                    if grain == 1
+                    else (round(x * grain) / grain, round(y * grain) / grain)
+                ),
+                share,
+            )
             shown[name] = (tag, *places[name], share * strength(spot.away))
         self._shares, self._places, self._lifts = shares, places, lifts
         return shown

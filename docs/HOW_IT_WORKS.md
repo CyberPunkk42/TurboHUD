@@ -652,11 +652,16 @@ layered window of its own (`overlay/name_windows.py`), moved with every refresh 
 windows moved by the app's thread on DwmFlush they moved 46 times a second beside TSU, unevenly (measured 2026-12-20). Between two reads
 a name goes on the way it came over the last three (`Paths`), as TSU draws its cars more often than they are read; `Tags` lets it come and
 go gently and fainter with the distance. The app's thread draws the tags (`painter.name_tag`) with the Standings' place and colour
-(`race.name_labels`). The Mac (since 2026-12-21, not yet seen there) runs the same UnityPlayer.dll in CrossOver, and the Rust reader in the
-bottle reads the frame the same way (in Wine looking once a millisecond); `macos.Native.game_area` is TSU's largest window
-(`window_bounds`), and the names are painted in one see-through Qt window over it in the app's thread, 120 times a second,
-only where they change (`overlay/name_canvas.py`): AppKit's windows are moved in the main thread only. Linux has another
-build of Unity, so the option is not offered there.
+(`race.name_labels`). The Mac (since 2026-12-21, seen there that day, shaking round the cars at first) runs the same UnityPlayer.dll in
+CrossOver, and the Rust reader in the bottle reads the frame the same way (in Wine looking once a millisecond). The reader keeps the
+camera's matrices of the moment the view changed, as the cars take longer to read in Wine, and says when that was on its own clock
+(`seen`): `bottle.Pipe` sets that clock against TurboHUD's by the fastest of the last 120 frames, as the frames come over the pipe
+and through the GIL milliseconds late by turns. `macos.Native.game_area` is TSU's largest window (`window_bounds`), and the names are
+painted in one see-through Qt window over it in the app's thread, only where they change (`overlay/name_canvas.py`): AppKit's windows
+are moved in the main thread only. They are placed at each refresh of the screen (`QWindow.requestUpdate`, macOS's display link;
+8.33 ms apart on a 120 Hz screen), to half a point on a Retina screen; a timer stands in while the screen gives none. The log's
+`names above the cars: N pictures` line says how evenly they came, and `frames came ... after the fastest` how late the reads came.
+Linux has another build of Unity, so the option is not offered there.
 
 **Hide TSU's own HUD** (since 2026-12-06, `core/native_hud.py`, Windows; the Mac since 2026-12-07): TurboHUD presses Space, TSU's
 own "hide UI" key (or the player's own, see **The player's own keys** below), once an event, as the player would; TSU's memory and files stay untouched. Space runs

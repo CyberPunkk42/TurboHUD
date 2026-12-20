@@ -74,6 +74,7 @@ pub struct Service<'a> {
     pub share: f64,
     pub batch: usize, // pieces a search reads in one step (memory::SEARCH_BATCH, or 1)
     pub names_poll: Duration, // the least time between two looks at the camera (names_frame): longer in Wine
+    started: Instant, // the reader's own clock for names_frame's "seen"
     pub sleep: Box<dyn FnMut(Duration) + 'a>,
     search: Option<Search>,
     breaks: HashSet<(u64, u64)>, // gaps a merged read failed across: see read_pages
@@ -101,6 +102,7 @@ impl<'a> Service<'a> {
             share,
             batch: 1,
             names_poll: Duration::ZERO,
+            started: Instant::now(),
             sleep: Box::new(std::thread::sleep),
             search: None,
             breaks: HashSet::new(),
@@ -172,7 +174,8 @@ impl<'a> Service<'a> {
             "names_frame" => {
                 // The next frame's camera and cars (names.rs). The answer: the matrices (128 bytes), then for each
                 // transform its place (three f32, NaN where it has none); "age": seconds from the moment the frame
-                // was seen to now, so the one asking can tell when that was on its own clock.
+                // was seen to now, so the one asking can tell when that was on its own clock; "seen": that moment in
+                // seconds on the reader's clock, which the pipe's uneven delay does not shift (bottle.Pipe.names_frame).
                 let camera = address(request, "camera")?;
                 let list = request.get("transforms").and_then(Value::as_list).ok_or("'transforms'")?;
                 let transforms = list
@@ -202,6 +205,7 @@ impl<'a> Service<'a> {
                     ok(),
                     ("changed".into(), Value::Bool(found.changed)),
                     ("age".into(), Value::Float(found.at.elapsed().as_secs_f64())),
+                    ("seen".into(), Value::Float(found.at.duration_since(self.started).as_secs_f64())),
                 ]);
                 Ok((header, payload))
             }
@@ -573,6 +577,7 @@ mod tests {
         let (header, payload) = ask(&mut service, request);
         assert_eq!(header.get("changed"), Some(&Value::Bool(false)));
         assert!(matches!(header.get("age"), Some(Value::Float(t)) if *t >= 0.0));
+        assert!(matches!(header.get("seen"), Some(Value::Float(t)) if *t >= 0.0));
         assert_eq!(&payload[..128], &view[..]);
         assert_eq!(payload.len(), 128 + 12);
         assert!(f32::from_le_bytes(payload[128..132].try_into().unwrap()).is_nan()); // no such transform

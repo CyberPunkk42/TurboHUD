@@ -6,6 +6,16 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-21: The names above the cars no longer shake round the cars on the Mac (`fix/mac-names-smooth`, reported by the user
+  spectating an AI race). Three causes, none yet measured: the names were placed on an 8 ms timer, out of step with the 120 Hz
+  screen, and now at each of its refreshes (`QWindow.requestUpdate`, `name_canvas.Refreshes`); the frames' times came over the pipe
+  milliseconds late by turns, so a name went on from them unevenly, and the reader now says when it saw a frame on its own clock
+  (`seen`, set against TurboHUD's by the fastest of the last 120 in `bottle.Pipe._seen`); places were whole points, 2 pixels on a
+  Retina screen, and are half points there (`Tags.step`'s `grain`). The reader also keeps the matrices it saw the view change with,
+  not read again after the cars, which take longer in Wine. New log lines: `names above the cars: N pictures, ... at a refresh of
+  the screen` and `frames came ... after the fastest`. Checked: tests, the reader's tests, Qt's refreshes on the Mac every 8.33 ms
+  for such a window (a probe). Not yet: in TSU, and whether TurboHUD's own drawing in the same thread still holds the names back
+  (the new log line tells).
 - 2026-12-21: **Names above the cars on the Mac** (`feature/mac-car-names`, asked for by the user). TSU runs there in CrossOver
   as its Windows build, so the Rust reader in the bottle reads the same frame (`names_frame`; in Wine it looks once a millisecond,
   each look there costing more). New: `macos.Native.game_area`, TSU's largest window (`window_bounds`, no permission needed,

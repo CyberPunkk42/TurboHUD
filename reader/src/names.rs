@@ -107,13 +107,16 @@ pub fn frame(
     let mut before: Option<Vec<u8>> = None;
     loop {
         let now = Instant::now();
-        let view = read(view_at, VIEW_SIZE)?;
-        if !blank(&view) {
-            if before.as_ref().is_some_and(|b| *b != view) {
+        // Both matrices in the same look: read again after the cars, they could be the next frame's already, as in Wine
+        // (the Mac) where the cars take longer to read (2026-12-21: the names shook round the cars there).
+        let matrices = read(view_at, MATRICES_SIZE)?;
+        let view = &matrices[..VIEW_SIZE];
+        if !blank(view) {
+            if before.as_deref().is_some_and(|b| b != view) {
                 let places = places(read, transforms);
-                return Ok(Frame { matrices: read(view_at, MATRICES_SIZE)?, places, changed: true, at: now });
+                return Ok(Frame { matrices, places, changed: true, at: now });
             }
-            before = Some(view);
+            before = Some(view.to_vec());
         }
         if now >= until {
             break;
@@ -222,6 +225,30 @@ mod tests {
         assert_eq!(floats(&found.matrices)[12], 2.0);
         assert!(found.places[0].is_some());
         assert_eq!(found.places[1], None); // a transform that cannot be read
+    }
+
+    #[test]
+    fn the_matrices_are_those_seen_as_the_view_changed() {
+        let game = Game::new();
+        game.car();
+        game.view(1.0);
+        let looks = Cell::new(0);
+        let mut sleep = |_: Duration| {
+            looks.set(looks.get() + 1);
+            if looks.get() == 2 {
+                game.view(2.0);
+            }
+        };
+        // The next frame's view comes while the cars are read.
+        let read = |a: u64, s: usize| {
+            if a == 0x1000 + TRANSFORM_PLACE {
+                game.view(5.0);
+            }
+            game.read(a, s)
+        };
+        let found = frame(&read, &mut sleep, 0x9000, &[0x1000], &pace()).unwrap();
+        assert!(found.changed);
+        assert_eq!(floats(&found.matrices)[12], 2.0);
     }
 
     #[test]

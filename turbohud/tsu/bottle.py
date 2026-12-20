@@ -21,11 +21,13 @@ import os
 import queue
 import re
 import select
+import statistics
 import struct
 import subprocess
 import sys
 import threading
 import time
+from collections import deque
 from pathlib import Path
 
 from turbohud.core.il2cpp import Il2Cpp, Memory, NotFound, ReadError
@@ -167,6 +169,10 @@ NO_WINDOW = 0x08000000  # Windows' CREATE_NO_WINDOW: the reader opens no console
 
 
 NAMES_MATRICES = 128  # the camera's two matrices in a names_frame answer
+# Frames whose way here sets the reader's clock against ours (Pipe.names_frame): about 2 s. The fastest of them is taken, the
+# others having waited in the pipe or for this thread's turn (the GIL) on the way.
+SEEN_FRAMES = 120
+LATE_LOG_EVERY = 1800  # frames between two log lines on how late they came, about 30 s
 
 
 class Pipe:
@@ -193,6 +199,10 @@ class Pipe:
         self._received = b''  # what has come but was not asked for yet
         # Whether the reader finds several values in one search (find_pointers_any): None until asked.
         self.many_values = None
+        self._offsets = deque(
+            maxlen=SEEN_FRAMES
+        )  # our clock less the reader's, as each recent frame came (names_frame)
+        self._late = []  # how much later than the fastest each frame came, for the log
 
     def _pump(self):
         """Hand on what the reader writes, chunk by chunk; b'' once it has ended."""
@@ -266,8 +276,29 @@ class Pipe:
         values = struct.unpack(f'<{3 * len(transforms)}f', payload[NAMES_MATRICES:])
         places = [values[3 * i : 3 * i + 3] for i in range(len(transforms))]
         places = [None if any(math.isnan(v) for v in place) else place for place in places]
-        seen = now - header.get('age', 0.0) if header.get('changed') else None
-        return payload[:NAMES_MATRICES], places, seen
+        return payload[:NAMES_MATRICES], places, self._seen(header, now)
+
+    def _seen(self, header, now):
+        """When a names_frame answer's frame was seen, on time.perf_counter, or None with a still camera. The reader's
+        "seen" on its own clock, set against ours by the fastest of the last frames: from "age" alone, the frames read in
+        step with TSU's own came here up to milliseconds later by turns (in Wine and while the HUD drew), and the names went
+        on from them unevenly, shaking round the cars (on the Mac, 2026-12-21). A reader without "seen": its "age"."""
+        if not header.get('changed'):
+            return None
+        seen = header.get('seen')
+        if not isinstance(seen, float):
+            return now - header.get('age', 0.0)
+        self._offsets.append(now - seen)
+        fastest = min(self._offsets)
+        self._late.append(now - seen - fastest)
+        if len(self._late) >= LATE_LOG_EVERY:
+            log.info(
+                'names above the cars: frames came %.1f ms after the fastest in the middle, %.1f ms at most (set right)',
+                statistics.median(self._late) * 1000,
+                max(self._late) * 1000,
+            )
+            self._late = []
+        return seen + fastest
 
     def read_pages(self, pages):
         """{page number: its 4 KiB} for those of `pages` the reader could read, in one question."""

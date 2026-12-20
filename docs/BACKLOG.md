@@ -221,7 +221,8 @@ Everything from the concepts is built (the pictures are on the owner's Mac, in `
 
 ## 23. Names above the cars: what is left
 Built on 2026-12-20 for Windows (`core/carnames.py`), seen working there that day. The Mac built on 2026-12-21
-(`overlay/name_canvas.py`), not yet seen there: the tester tries it (`RESUME.md`). Then Linux (another build of Unity,
+(`overlay/name_canvas.py`), seen there shaking round the cars, smoothed since (`fix/mac-names-smooth`): the user tries it
+(`RESUME.md`); if the log still shows late pictures, the HUD's drawing in the same thread is next. Then Linux (another build of Unity,
 so its own offsets).
 
 ## Nice to have (ideas, not planned)

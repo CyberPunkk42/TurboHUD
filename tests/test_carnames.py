@@ -2,6 +2,7 @@
 out as TSU's, where a name lands in the picture, which names show, and the reads between two race reads."""
 
 import importlib.util
+import itertools
 import math
 import os
 import struct
@@ -352,6 +353,15 @@ class TagsTests(unittest.TestCase):
     def test_no_tag_no_name(self):
         self.assertEqual(Tags().step(self.cars((0, 0, 20)), self.AREA, False, {}, 1.0), {})
 
+    def test_places_to_the_screens_pixel(self):
+        """In the Mac's points on a Retina screen (grain 2) a name moves by half points, not whole ones."""
+        drawn = {'A': tag(width=101)}
+        read = self.cars((0, 0, 20))
+        _tag, x, y, _share = Tags().step(read, self.AREA, False, drawn, 1.0)['A']
+        self.assertEqual((x, y), (round(x), round(y)))
+        _tag, x, _y, _share = Tags().step(read, self.AREA, False, drawn, 1.0, grain=2)['A']
+        self.assertEqual(x, 100 + 800 - 50.5)
+
     def test_two_cars_level_keep_who_shows(self):
         chooser, shown = Chooser(), set()
         for i in range(10):
@@ -560,6 +570,23 @@ class RustFrameTests(unittest.TestCase):
         pipe.ask = lambda request: ({'ok': True, 'changed': False, 'age': 0.0}, payload)
         self.assertIsNone(pipe.names_frame(0x900, [0x10, 0x20], (0.02, 0.00025, 0.003, 4))[2])
 
+    def test_frames_late_by_turns_are_timed_by_the_readers_clock(self):
+        """Frames 1/60 s apart that came here 1 to 9 ms late by turns: the times taken stay 1/60 s apart (the Mac,
+        2026-12-21: from "age" the names went on unevenly and shook)."""
+        from turbohud.tsu import bottle
+
+        pipe = bottle.Pipe(None, None, threaded=False)
+        late = (0.001, 0.009, 0.004, 0.001, 0.007)
+        seen = []
+        for i, delay in enumerate(late):
+            header = {'changed': True, 'age': 0.0, 'seen': 10.0 + i / 60}
+            seen.append(pipe._seen(header, 500.0 + i / 60 + delay))
+        for a, b in itertools.pairwise(seen):
+            self.assertAlmostEqual(b - a, 1 / 60)
+        self.assertAlmostEqual(seen[-1], 500.0 + 4 / 60 + 0.001)
+        self.assertEqual(pipe._seen({'changed': True, 'age': 0.004}, 7.0), 7.0 - 0.004)  # an older reader
+        self.assertIsNone(pipe._seen({'changed': False, 'seen': 3.0}, 7.0))
+
 
 class ReaderTests(unittest.TestCase):
     """From TSU's objects to the names: LapReader over the made-up game of tests/test_race.py."""
@@ -717,6 +744,7 @@ class NameCanvasTests(unittest.TestCase):
 
         names = CarNames(lambda: now['read'] and (now['read'], (100, 0, *SIZE), False), Native())
         names.set_tags({'A': Tag(100, 20, b'', image)})
+        names.set_on(True)
         now['read'] = names_read([NamedCar('A', True, (0, 0, 20))], time.perf_counter())
         names._step()
         canvas = names._canvas
@@ -737,6 +765,77 @@ class NameCanvasTests(unittest.TestCase):
         names._step()
         self.assertFalse(canvas.isVisible())  # an old read: the race may be over
         names.set_on(False)
+
+    def names(self, ratio=1.0):
+        from PySide6.QtGui import QColor, QImage
+
+        from turbohud.overlay.name_canvas import CarNames
+
+        image = QImage(100, 20, QImage.Format_ARGB32_Premultiplied)
+        image.fill(QColor('white'))
+
+        class Native:
+            def raise_window(self, window):
+                pass
+
+        read = names_read([NamedCar('A', True, (0, 0, 20))], time.perf_counter() + 5)
+        names = CarNames(lambda: (read, (100, 0, *SIZE), False), Native())
+        names.set_tags({'A': Tag(100, 20, b'', image)})
+        names.set_on(True)
+        self.addCleanup(names.stop)
+        names._step()
+        return names
+
+    def refresh(self, names):
+        from PySide6.QtCore import QCoreApplication, QEvent
+
+        QCoreApplication.sendEvent(names._canvas.windowHandle(), QEvent(QEvent.UpdateRequest))
+
+    def test_placed_at_each_refresh_of_the_screen(self):
+        """Out of step with the screen, on a timer, the names shook round the cars on the Mac (the user, 2026-12-21)."""
+        names = self.names()
+        self.assertIsNotNone(names._refreshes)  # the next refresh asked for
+        self.refresh(names)
+        self.refresh(names)
+        self.assertEqual((len(names._pace.gaps), names._pace.by_screen), (2, 2))
+        names._stand_in()  # the timer stands back while the screen refreshes
+        self.assertEqual(len(names._pace.gaps), 2)
+        names._refreshed -= 1.0  # no refresh for a second: the timer places them
+        names._stand_in()
+        self.assertEqual((len(names._pace.gaps), names._pace.by_screen), (3, 2))
+
+    def test_off_a_late_refresh_shows_nothing(self):
+        names = self.names()
+        names.set_on(False)
+        self.refresh(names)
+        self.assertFalse(names._canvas.isVisible())
+
+    def test_half_points_on_a_retina_screen(self):
+        names = self.names()
+        names.ratio = 2.0
+        names._steps = Tags()
+        names._steps._paths.take = lambda read, size: None  # no new read: the places below stand
+        from turbohud.core.carnames import Spot
+
+        names._steps._spots = {'A': Spot('A', True, 400.3, 300.0, 20.0, 0.0)}
+        names._steps._paths._paths = {'A': ((1.0, 400.3, 300.0),)}
+        names._steps._chooser.shown, names._steps._chooser.lifts = frozenset('A'), {'A': 0}
+        names._step()
+        _tag, x, _y, _share = names._canvas.shown['A']
+        self.assertEqual(x, 350.5)  # 400.3 less half the name's width, to half a point
+
+    def test_the_pace_in_the_log(self):
+        from turbohud.overlay import name_canvas
+
+        pace = name_canvas.Pace()
+        with self.assertLogs('turbohud.overlay.name_canvas', 'INFO') as logged:
+            for i, at in enumerate((0.0, 0.008, 0.016, 0.05)):
+                pace.picture(at, i % 2 == 0)
+            pace.log()
+        self.assertIn(
+            '3 pictures, 1 of them at a refresh of the screen, 8.0 ms apart in the middle', logged.output[0]
+        )
+        self.assertIn('slowest 34.0 ms, 1 over 25 ms', logged.output[0])
 
 
 @unittest.skipUnless(sys.platform == 'win32' and importlib.util.find_spec('PySide6'), 'Windows only')
