@@ -2413,7 +2413,9 @@ def run(args, folder):
         """What car_names shows now, asked in its thread: (read, TSU's picture, the cockpit), or None."""
         nonlocal names_area
         read = live.names() if settings.car_names and locked and not front.veiled else None
-        if read is None:
+        # Not over the director's black cover while it moves the camera past several cars (the user, 2026-12-20).
+        covered = director.cover or cover_window is not None and cover_window.level > 0.0
+        if read is None or covered:
             return None
         if read is not names_area[0]:  # looked up once a read
             names_area = (read, native.game_area())

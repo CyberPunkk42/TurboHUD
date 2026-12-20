@@ -49,7 +49,10 @@ SETTLED_TRIES = 4
 PATH_READS = 3  # reads a name's way is taken from
 PATH_GAP = 0.12  # seconds between two reads that end it
 PATH_JUMP = 0.25  # and a way between two reads, as a share of the picture's height, that is no car driving
-AHEAD_MOST = 0.05  # seconds a name goes on without a new read
+AHEAD_MOST = 0.05  # seconds a name goes on without a new read, and never farther than its last read's step
+# A camera that moved farther than this in the world between two reads cut to another place (the spectator's camera to another
+# driver: up to 1039 units in a frame, 2026-12-20; one that follows a car moves about 1 a read): the names start afresh.
+CUT = 15.0
 HELD_MOST = 15  # reads in a row without a camera before the names go: until then they stay where they were
 STILL = 0.75  # pixels a name must be off its window's place to move it: rounding alone is up to half a pixel
 # How much of a name shows by how far its car is from yours, in the world's units: whole up to FULL_TO, then less and less,
@@ -234,7 +237,7 @@ class Paths:
         (first, x1, y1), (last, x2, y2) = path[0], path[-1]
         if last <= first:
             return x2, y2
-        share = min(max(now - last, 0.0), AHEAD_MOST) / (last - first)
+        share = min(min(max(now - last, 0.0), AHEAD_MOST) / (last - first), 1.0)
         return x2 + (x2 - x1) * share, y2 + (y2 - y1) * share
 
 
@@ -272,6 +275,12 @@ class Chooser:
         return chosen
 
 
+def camera_place(view):
+    """Where a camera is in the world, from its view (world to camera, column by column)."""
+    move = view[12:15]
+    return tuple(-sum(view[4 * k + i] * move[i] for i in range(3)) for k in range(3))
+
+
 def strength(away):
     """How much of a name shows, 0 to 1, with its car `away` from one's own."""
     return min(max((GONE_AT - away) / (GONE_AT - FULL_TO), 0.0), 1.0)
@@ -295,6 +304,7 @@ class Tags:
         self._shares = {}  # name on the screen -> how far it has come, 0 to 1
         self._places = {}  # and where its window is
         self._at = None
+        self._camera = None  # where the camera of the last read was, in the world
 
     def step(self, read, area, cockpit, tags, now):
         """{name: (Tag, x, y, share)} at `now` (time.perf_counter): each window's top left on the desktop, in pixels, and
@@ -305,6 +315,12 @@ class Tags:
             tag = tags.get(name)
             return None if tag is None else (tag.width, tag.height)
 
+        camera = camera_place(read.view)
+        if self._camera is not None and math.dist(camera, self._camera) > CUT and read.at != self._paths._at:
+            # Another place: no name goes on from the last picture, nor fades out over the new one (the user, 2026-12-20:
+            # names flew across the other monitor while spectating).
+            self._paths, self._shares, self._places, self._at = Paths(), {}, {}, None
+        self._camera = camera
         spots = self._paths.take(read, (width, height))
         if spots is not None:
             self._spots = {spot.name: spot for spot in spots}
@@ -320,6 +336,8 @@ class Tags:
             if share <= 0.0 and not wanted:
                 continue
             x, y = self._paths.place(name, now)
+            if not (tag.width / 2 <= x <= width - tag.width / 2 and tag.height <= y <= height):
+                continue  # wholly inside TSU's picture or not at all, also while it fades: it never flies off it
             x, y = left + x - tag.width / 2, top + y - tag.height
             before = self._places.get(name, (x, y))
             # Each way for itself: with both rounded anew, a name going up or down also went a pixel to and fro sideways

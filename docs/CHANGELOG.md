@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-20: The names above the cars stay inside TSU's picture and off the director's black cover (`feature/rust-names-reader`,
+  reported by the user while spectating: names flew across the other monitor, and stayed over the black screen when the camera
+  moved to another driver). Recorded then: name windows up to 22,000 pixels outside the picture, from names fading out with a
+  car that had left it or come close to the camera, and from the spectator's camera cutting (up to 1,039 units in a frame). A name
+  now shows only wholly inside the picture, never runs ahead by more than its last read's step, and on a cut (`carnames.CUT`) all
+  start afresh; none show while the cover is in (`app.names_shown`). Checked: tests; that recording played through `Tags`: 0 of 4200
+  pictures with a name outside. Not yet: spectating again in TSU.
 - 2026-12-20: The names above the cars are read by the Rust reader, a frame in one go (`feature/rust-names-reader`, asked for by
   the user): its new question `names_frame` (`reader/src/names.rs`) looks at the camera's view every quarter of a millisecond in
   TSU's own memory, notes the moment it changes and reads the camera and every car's place at once, working the places out itself.

@@ -213,9 +213,7 @@ class PathsTests(unittest.TestCase):
         self.assertAlmostEqual(paths.place('A', 1.04)[0], c)
         self.assertAlmostEqual(paths.place('A', 1.05)[0], c + (c - b) / 2)
         self.assertAlmostEqual(paths.place('A', 1.06)[0], c + (c - b))
-        self.assertAlmostEqual(
-            paths.place('A', 9.0)[0], c + (c - b) * carnames.AHEAD_MOST / 0.02
-        )  # no new read
+        self.assertAlmostEqual(paths.place('A', 9.0)[0], c + (c - a))  # no new read
         self.assertAlmostEqual(paths.place('A', 1.0)[0], c)  # never back
         self.assertLess(a, b)
 
@@ -287,6 +285,35 @@ class TagsTests(unittest.TestCase):
             read = self.cars((0.1 * i, 0, 20), when=1 + 0.02 * i)
             at_read = tags.step(read, self.AREA, False, drawn, 1 + 0.02 * i)['A'][1]
         self.assertGreater(tags.step(read, self.AREA, False, drawn, 1.06)['A'][1], at_read)
+
+    def test_never_outside_the_picture(self):
+        """A name fading out goes with its car only as far as the picture's edge (the user, 2026-12-20)."""
+        tags, drawn = Tags(), {'A': tag(), 'B': tag()}
+        tags.step(self.cars((0, 0, 20), (2, 0, 20)), self.AREA, False, drawn, 1.0)
+        tags.step(self.cars((0, 0, 20), (2, 0, 20), when=1.5), self.AREA, False, drawn, 1.5)
+        gone = self.cars((0, 0, 20), (40, 0, 20), when=1.6)  # B out of the picture on the right
+        shown = tags.step(gone, self.AREA, False, drawn, 1.6)
+        self.assertEqual(set(shown), {'A'})
+        for _tag, x, y, _share in shown.values():
+            self.assertTrue(100 <= x and x + 100 <= 100 + SIZE[0] and 0 <= y and y + 20 <= SIZE[1])
+
+    def test_a_cut_starts_afresh(self):
+        tags, drawn = Tags(), {'A': tag(), 'B': tag()}
+        tags.step(self.cars((0, 0, 20), (6, 0, 20)), self.AREA, False, drawn, 1.0)
+        self.assertEqual(
+            tags.step(self.cars((0, 0, 20), (6, 0, 20), when=1.5), self.AREA, False, drawn, 1.5)['B'][3], 1.0
+        )
+        far = names_read(
+            [NamedCar('A', True, (500, 0, 20)), NamedCar('B', False, (506, 0, 20))], 1.6, at=(500, 0, 0)
+        )
+        after = tags.step(far, self.AREA, False, drawn, 1.6)
+        self.assertEqual(set(after), {'A', 'B'})  # both in the new picture
+        self.assertTrue(
+            all(share == 0.0 for *_rest, share in after.values())
+        )  # fading in afresh, none fading out
+
+    def test_camera_place(self):
+        self.assertEqual(carnames.camera_place(view(at=(5, 1, -3))), (5, 1, -3))
 
     def test_no_tag_no_name(self):
         self.assertEqual(Tags().step(self.cars((0, 0, 20)), self.AREA, False, {}, 1.0), {})
