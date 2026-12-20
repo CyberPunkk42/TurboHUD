@@ -264,7 +264,7 @@ never goes back and forth.
 **Ctrl+Shift+S** switches it to its **narrow view**, with only the columns you ticked for that
 (by default the place, the name and the gap), and back, at any time, also during a race: a
 short list while you drive, the long one when you want to see more. It stays as you left it
-the next time TurboHUD starts. On Windows and Linux a button of your controller can do the same
+the next time TurboHUD starts. A button of your controller can do the same
 (**Controller button for the narrow view**, section 6).
 
 **Overtake arrows.** When a driver's place changes, their position number turns over like a card
@@ -1284,13 +1284,14 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   **Ctrl+Shift+S** at any time, to switch to it; again to go back to the columns above. By default
   only **Gap** is ticked in its row. It is the same for every preset; a preset keeps the columns
   above, not these.
-- **Controller button for the narrow view** (Windows and Linux; none at first): a button of your controller
+- **Controller button for the narrow view** (none at first): a button of your controller
   that does the same as **Ctrl+Shift+S**. Click **Set…**, then press the button you want within 10 seconds;
   **Clear** takes it away again. It works while TSU is in front (on Linux desktops other than Hyprland,
   always). TurboHUD only listens: the game gets the press too, so choose a button that does nothing in TSU.
   On Windows it can be an Xbox-style controller or the Steam Controller of 2026 (its back buttons L4, L5,
   R4 and R5 too), on Linux any gamepad, its buttons shown by number. The triggers and the Steam button
-  cannot be chosen.
+  cannot be chosen. On the Mac it can be most controllers, the Steam Controller too, their buttons named as on an
+  Xbox-style one (A is a PlayStation controller's Cross).
 
 **Nearby cars**
 - **Nearby cars: only the leader and the cars next to you:** on by default: the leader, the car ahead, you and the car
@@ -1609,7 +1610,7 @@ option. Start TSU in CrossOver and TurboHUD, in either order; online, finding th
   reads this setting: while it is anything else, `turbohud.log` and the icon's text say so.
 - If TSU's bottle cannot be told apart from others, set `TURBOHUD_BOTTLE` to its name.
 - The throttle, brake and steering bars move in TSU's own steps (thirds) on the Mac, as the
-  controller is read only on Windows and Linux.
+  controller's triggers and stick are read only on Windows and Linux.
 - The reader's errors are in `bottle_reader.log`, next to `turbohud.log`.
 
 **Windows.** Windows lets a program read another of the same user, so there is no launch option:

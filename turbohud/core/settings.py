@@ -638,7 +638,9 @@ def _extra_height(value):
 
 def _button(value):
     """A controller button from the file, as its reader names it (turbohud.tsu.controller); '' for anything else."""
-    return value if isinstance(value, str) and re.fullmatch(r'(steam|xbox|js):[\w -]{1,20}', value) else ''
+    return (
+        value if isinstance(value, str) and re.fullmatch(r'(steam|xbox|js|pad):[\w -]{1,20}', value) else ''
+    )
 
 
 def _camera_key(value):

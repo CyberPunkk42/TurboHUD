@@ -41,6 +41,7 @@ for the branch name).
      `feature/pit-stop-layouts`); online with other cars (`feature/pit-stop-car`); a long refuelling
      (`fix/tire-change-done`); laps and compound letters after a stop (`fix/compounds-and-wear`).
    - The Lap line and the Pedal graph, also in a replay and spectating (`feature/lap-line`, `feature/pedal-graph`).
+   - On the Mac, a controller button for the narrow view, with TSU in front (`feature/controller-button-mac`).
    - Short hints (`feature/hints`), a controller button for the narrow
      view and the Steam Controller on Windows (`feature/controller-button`).
    - Final Lap at the same moment as TSU's own message (`feature/final-lap`), the blue flag's card

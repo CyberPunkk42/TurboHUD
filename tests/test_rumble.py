@@ -102,6 +102,7 @@ class FakeSdl:
         self.steam = steam or {}
         self.starts = starts
         self.hints, self.rumbled, self.written, self.opened = {}, [], [], []
+        self.mapped = []  # opened as gamepads, for their buttons
         self.ended = False
         self.threads = set()
         self._devices = None
@@ -136,6 +137,17 @@ class FakeSdl:
 
     def SDL_IsGameController(self, index):
         return int(list(self.joysticks.values())[index][0])
+
+    def SDL_GameControllerOpen(self, index):
+        self.mapped.append(list(self.joysticks)[index])
+        return self.mapped[-1]
+
+    def SDL_GameControllerClose(self, handle):
+        self.mapped.remove(handle)
+
+    def SDL_GameControllerGetButton(self, handle, button):
+        buttons = self.joysticks[handle][1]
+        return buttons[button] if button < len(buttons) else 0
 
     def SDL_JoystickOpen(self, index):
         self.opened.append(list(self.joysticks)[index])
@@ -235,6 +247,41 @@ class SdlPadsTests(unittest.TestCase):
         self.assertEqual(sdl.opened, [2])
 
 
+class ButtonsTests(unittest.TestCase):
+    def test_a_press_once_and_none_held_from_before(self):
+        sdl = FakeSdl({1: [True, [1, 0, 0, 0, 0, 0], [0]], 2: [False, [0], [0]]})
+        buttons = pads.Buttons()
+        known = pads.SdlPads(sdl, buttons)
+        known.look(0.0, True)
+        self.assertEqual((sdl.mapped, buttons.pressed()), ([1], []))  # A held as it was found; no wheel
+        sdl.joysticks[1][1][1] = sdl.joysticks[1][1][5] = 1
+        known.look(0.1, True)
+        known.look(0.2, True)
+        self.assertEqual(buttons.pressed(), ['pad:B'])  # once, and not the guide button
+        self.assertEqual(buttons.pressed(), [])
+        sdl.joysticks[1][1][1] = 0
+        known.look(0.3, True)
+        sdl.joysticks[1][1][1] = 1
+        known.look(0.4, True)
+        self.assertEqual(buttons.pressed(), ['pad:B'])
+
+    def test_not_listened_to_and_unplugged(self):
+        sdl = FakeSdl({1: [True, [0, 0], [0]]})
+        buttons = pads.Buttons()
+        known = pads.SdlPads(sdl, buttons)
+        known.look(0.0)
+        self.assertEqual(sdl.mapped, [])
+        known.look(0.1, True)
+        known.look(0.2)  # no longer
+        self.assertEqual(sdl.mapped, [])
+        sdl.joysticks[1][1][0] = 1
+        known.look(0.3, True)  # held as the listening began again
+        self.assertEqual(buttons.pressed(), [])
+        sdl.joysticks.clear()
+        known.look(0.4, True)
+        self.assertEqual((sdl.mapped, sdl.opened), ([], []))
+
+
 class SteamPadsTests(unittest.TestCase):
     def test_the_report(self):
         report = pads.steam_report(1.0, 0.5)
@@ -288,6 +335,28 @@ class RumbleTests(unittest.TestCase):
         self.assertEqual((sdl.opened, rumble.on), ([], False))
         self.assertEqual(len(sdl.threads), 1)  # all of SDL on one thread
         self.assertEqual(sdl.hints['SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS'], '1')
+
+    def test_the_buttons_with_the_rumble_off(self):
+        sdl = FakeSdl({1: [True, [0, 0], [0]]}, steam={b'a': []})
+        rumble = pads.Rumble(core.Feel(100), Path('sdl'), lambda _path: sdl, system='darwin')
+        rumble.listen(True)
+        self.assertFalse(rumble.on)
+        self.wait(lambda: sdl.mapped)
+        self.wait(lambda: rumble.buttons._held)
+        sdl.joysticks[1][1][1] = 1
+        pressed = []
+        self.wait(lambda: pressed.extend(rumble.buttons.pressed()) or pressed)
+        self.assertEqual(pressed, ['pad:B'])
+        self.assertFalse(any(low or high for _pad, low, high in sdl.rumbled))
+        rumble.set_on(True)  # both, on the same thread
+        rumble.try_out()
+        self.wait(lambda: any(high for _pad, _low, high in sdl.rumbled))
+        rumble.set_on(False)
+        self.assertFalse(sdl.ended)  # still listening
+        self.wait(lambda: sdl.rumbled[-1] == (1, 0, 0))
+        rumble.listen(False)
+        self.assertTrue(sdl.ended)
+        self.assertEqual((sdl.mapped, sdl.opened, len(sdl.threads)), ([], [], 1))
 
     def test_without_sdl(self):
         rumble = pads.Rumble(core.Feel(), Path('sdl'), lambda _path: FakeSdl(starts=False))

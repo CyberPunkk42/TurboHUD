@@ -1162,7 +1162,7 @@ def run(args, folder):
         layout = RACE_SECTIONS
         # The controller itself, for pedal and steering bars finer than TSU's thirds: the Linux joystick
         # interface, or on Windows XInput (asked for by the user on 2026-11-29) and the Steam Controller's own
-        # reports. Not on the Mac (CrossOver).
+        # reports. Not on the Mac, where only the buttons are read, for the narrow view (below, with the rumble).
         # Not `combined`: in run() that is the flags' one (turbohud.core.flagstack).
         from turbohud.tsu.controller import combined as with_pad
         from turbohud.tsu.controller import steered
@@ -1190,6 +1190,10 @@ def run(args, folder):
         rumble = Rumble(Feel(settings.rumble_strength))
         if not rumble.available:
             log.info('rumble: no SDL library')
+        elif sys.platform == 'darwin':
+            from turbohud.tsu.controller import NarrowButton, button_label
+
+            narrow_button = NarrowButton(rumble.buttons, settings.narrow_button)
         standings = Standings()
         radar = Radar()
         delta_bar = DeltaBar()
@@ -2786,6 +2790,8 @@ def run(args, folder):
 
     def watch_narrow_button():
         """Its presses looked for only while there is one, or one to choose."""
+        if sys.platform == 'darwin':
+            rumble.listen(narrow_button.busy)
         if not narrow_button.busy:
             button_timer.stop()
         elif not button_timer.isActive():
@@ -4926,6 +4932,7 @@ def run(args, folder):
         pad.stop()
     if rumble is not None:
         rumble.set_on(False)
+        rumble.listen(False)
     native.unregister_hotkeys()
     tray.hide()
     log.info('done')
