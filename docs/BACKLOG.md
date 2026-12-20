@@ -48,6 +48,8 @@ spectating confirmed by the user on 2026-11-08). Left:
   fewer pages would be next.
 - The search from the last race in another session and as a spectator; joining as a driver from
   spectating; stutter in an online event's first seconds while the reader searches (half of the time).
+- On Windows the Steam Controller's View and Menu have each other's names (`tsu/steampad.py`, bits 6 and 14; seen on the
+  Mac beside SDL's, 2026-12-20). Swapping them changes which button a saved one means. To check on Windows first.
 - On Windows a controller only Steam Input makes Xbox-style is not seen, but for Valve's.
 - TSU froze on quitting twice with TurboHUD quit first; no cause known (`experiments/README.md`). The
   user notes at each quit whether it froze and whether TurboHUD ran.

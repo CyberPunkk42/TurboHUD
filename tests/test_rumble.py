@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from turbohud.core import rumble as core
 from turbohud.core.race import RACING, Snapshot
 from turbohud.core.settings import Settings, load_settings, save_settings
-from turbohud.tsu import client
+from turbohud.tsu import client, steampad
 from turbohud.tsu import rumble as pads
 
 TRACK, CURB, TERRAIN, PLASTIC = 13, 17, 18, 24
@@ -102,6 +102,7 @@ class FakeSdl:
         self.steam = steam or {}
         self.starts = starts
         self.hints, self.rumbled, self.written, self.opened = {}, [], [], []
+        self.names = {}  # a controller's, else 'Pad'
         self.mapped = []  # opened as gamepads, for their buttons
         self.ended = False
         self.threads = set()
@@ -160,8 +161,8 @@ class FakeSdl:
     def SDL_JoystickClose(self, handle):
         self.opened.remove(handle)
 
-    def SDL_JoystickName(self, _handle):
-        return b'Pad'
+    def SDL_JoystickName(self, handle):
+        return self.names.get(handle, b'Pad')
 
     def SDL_JoystickHasRumble(self, _handle):
         return 1
@@ -287,6 +288,22 @@ class SdlPadTests(unittest.TestCase):
         self.assertEqual((pad.pedals(), pad.steering()), ((0.0, 0.0), 0.0))  # the other one's
         known.look(0.3)
         self.assertIsNone(pad.pedals())
+
+    def test_a_steam_controllers_own_names(self):
+        sdl = FakeSdl({1: [True, [0] * 21, [0]], 2: [True, [0] * 21, [0]]})
+        sdl.names[1] = b'Steam Controller Puck'
+        pad = pads.SdlPad()
+        known = pads.SdlPads(sdl, pad)
+        known.look(0.0, True)
+        for button in (3, 9, 17, 20):
+            sdl.joysticks[1][1][button] = sdl.joysticks[2][1][button] = 1
+        known.look(0.1, True)
+        self.assertEqual(
+            pad.pressed(),
+            ['steam:Y', 'steam:L1', 'steam:L4', 'pad:Y', 'pad:LB', 'pad:Paddle 2', 'pad:Touchpad'],
+        )
+        windows = set(steampad.BUTTONS.values()) - {'Left pad', 'Right pad'}
+        self.assertEqual(set(pads.STEAM_BUTTONS.values()), windows)  # so a setting means the same there
 
     def test_presses_nobody_asks_for_do_not_pile_up(self):
         pad = pads.SdlPad()

@@ -65,6 +65,15 @@ BUTTONS = {
     17: 'Paddle 2', 18: 'Paddle 3', 19: 'Paddle 4', 20: 'Touchpad',
 }  # fmt: skip
 
+# The Steam Controller's, as printed on it and as turbohud.tsu.steampad names them on Windows (each pressed by the user
+# on the Mac on 2026-12-20). View is the left of the two in the middle; on Windows those two names are the other way
+# round (docs/BACKLOG.md). SDL does not give its touchpads' clicks.
+STEAM_BUTTONS = {
+    **{button: name for button, name in BUTTONS.items() if button < 15},
+    7: 'L3', 8: 'R3', 9: 'L1', 10: 'R1', 16: 'R4', 17: 'L4', 18: 'R5', 19: 'L5',
+}  # fmt: skip
+STEAM_NAME = 'Steam Controller'  # how SDL's name for it begins; the maker's number it gives there is Apple's
+
 PAD_AXES = (4, 5, 0)  # SDL_GameControllerAxis: left trigger, right trigger (0 to 32767), left stick across
 PRESSES_KEPT = 32
 
@@ -201,15 +210,16 @@ class SdlPad:
     def stop(self):
         """Nothing to stop: the thread is Rumble's."""
 
-    def feed(self, controller, held, axes):
-        """`held`: its buttons held; `axes`: SDL's left trigger, right trigger and left stick across."""
+    def feed(self, controller, held, axes, steam=False):
+        """`held`: its buttons held; `steam`: whether it is a Steam Controller, with names of its own; `axes`: SDL's left trigger, right trigger and left stick across."""
         left, right, across = axes
         now = max(right, 0) / AXIS_MAX, max(left, 0) / AXIS_MAX, stick(across)
         with self._lock:
             new = held - self._held.get(controller, held)  # held since before the first look: no press
             self._held[controller] = held
             self._axes[controller] = now
-            self._pressed += [f'pad:{BUTTONS[button]}' for button in sorted(new)]
+            kind, names = ('steam', STEAM_BUTTONS) if steam else ('pad', BUTTONS)
+            self._pressed += [f'{kind}:{names[button]}' for button in sorted(new) if button in names]
 
     def gone(self, controller):
         with self._lock:
@@ -229,7 +239,7 @@ class SdlPad:
             return max((axes[2] for axes in self._axes.values()), key=abs, default=None)
 
     def pressed(self):
-        """The buttons pressed since this was last asked, as 'pad:LB'."""
+        """The buttons pressed since this was last asked, as 'pad:LB' or 'steam:L4'."""
         with self._lock:
             pressed = list(self._pressed)
             self._pressed.clear()
@@ -243,6 +253,7 @@ class SdlPads:
         self.sdl = sdl
         self.pad = pad  # what they do goes there while listening (SdlPad)
         self._mapped = {}  # SDL's number for one listened to -> its handle as a gamepad, all by name
+        self._steam = set()  # SDL's numbers of the Steam Controllers among them
         self._open = {}  # SDL's number for it -> (its handle, Use), or None for one left alone
 
     def look(self, now, listen=False):
@@ -272,15 +283,19 @@ class SdlPads:
                 handle = sdl.SDL_GameControllerOpen(index)
                 if handle:
                     self._mapped[number] = handle
+                    name = (sdl.SDL_JoystickName(self._open[number][0]) or b'').decode('utf-8', 'replace')
+                    if name.startswith(STEAM_NAME):
+                        self._steam.add(number)
         for number, handle in self._mapped.items():
             held = frozenset(b for b in BUTTONS if sdl.SDL_GameControllerGetButton(handle, b))
             axes = [sdl.SDL_GameControllerGetAxis(handle, axis) for axis in PAD_AXES]
-            self.pad.feed(number, held, axes)
+            self.pad.feed(number, held, axes, number in self._steam)
 
     def _unmap(self, number):
         handle = self._mapped.pop(number, None)
         if handle is not None:
             self.sdl.SDL_GameControllerClose(handle)
+            self._steam.discard(number)
             self.pad.gone(number)
 
     def _opened(self, index):
