@@ -37,7 +37,7 @@ class FlagTests(unittest.TestCase):
         lap_rows = race.lap_times_rows([done, racing], clock=90_000)
         self.assertEqual([row.flag for row in lap_rows[2:]], [CHECKERED, 'DE'])  # the Standings
         self.assertEqual(
-            race.lap_times_rows([done, racing], clock=90_000, columns=('lap',))[1].flag, ''
+            race.lap_times_rows([done, racing], clock=90_000, columns=('lap',))[2].flag, ''
         )  # the Flag column off: no flag at all
         near = race.players_rows([done, racing])
         self.assertEqual({row.flag for row in near if row.flag}, {CHECKERED, 'DE'})  # Nearby cars
@@ -369,9 +369,28 @@ class StandingsGapTests(unittest.TestCase):
     def test_in_the_lead_the_row_stays(self):
         self.assertEqual(self.leads(self.field('A'))[:2], [('Leader', '-'), ('A', '')])
 
-    def test_no_row_without_a_car_of_yours_or_the_gap_column(self):
+    def test_no_row_without_a_car_of_yours(self):
         self.assertEqual(self.leads(self.field(None))[0], ('A', ''))
-        self.assertEqual(self.leads(self.field(), columns=('best',))[0], ('A', ''))
+
+    def test_without_the_gap_column_it_is_right_after_the_word(self):
+        for columns in ((), ('best',), ('flag', 'lap', 'best', 'current')):
+            with self.subTest(columns=columns):
+                row, *cars = race.lap_times_rows(self.field(), clock=90_000, columns=columns)[1:]
+                self.assertEqual((row.text, row.tail, row.lead), ('Leader', '  +1.500', ''))
+                self.assertFalse(any(car.lead for car in cars))
+
+    def test_the_narrowest_box_has_room_for_it(self):
+        # Three-letter codes and no column at all: the row is wider than the drivers'.
+        base = next(s for s in hud.RACE_SECTIONS if s.name == 'laptimes')
+
+        def measure(text, size):
+            return len(text) * size * 0.6
+
+        made = race.standings_section(base, (), clan_tags=False, classes=False, codes=True)
+        row = next(row for row in made.samples[0] if row.text == 'Leader')
+        self.assertTrue(row.across)  # never cut as a name is
+        alone = hud.content_size([row], 1.0, measure)[0]
+        self.assertEqual(hud.content_size(made.samples[0], 1.0, measure)[0], alone)
 
     def test_a_car_out_of_the_race_is_passed_over(self):
         players = self.field()

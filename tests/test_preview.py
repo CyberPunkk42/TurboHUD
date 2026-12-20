@@ -155,7 +155,7 @@ class StandingsSectionTests(unittest.TestCase):
         self.assertTrue(all(row.middle_color == 'text' for row in others))
 
     def test_without_best_the_samples_fastest_name_is_purple(self):
-        first, *others = race.standings_section(self.base, ('flag', 'current')).samples[0][1:]
+        first, *others = race.standings_section(self.base, ('flag', 'current')).samples[0][2:]
         self.assertEqual(first.color, race.SESSION_BEST_COLOR)
         self.assertNotEqual(first.middle_color, race.SESSION_BEST_COLOR)  # the last lap's place now
         self.assertTrue(all(row.color == 'text' for row in others))
@@ -362,7 +362,7 @@ class StandingsColumnsTests(unittest.TestCase):
         self.assertFalse(any(row.tag or row.overall for row in rows))
 
     def test_with_every_column_off_the_place_and_the_name_stay(self):
-        rows = self.sections(columns=())['laptimes'][1:]
+        rows = self.sections(columns=())['laptimes'][2:]
         self.assertTrue(all(row.text.strip()[0].isdigit() and '. ' in row.text for row in rows))
         self.assertFalse(
             any(row.middle or row.right or row.before or row.lead or row.tyre or row.flag for row in rows)
