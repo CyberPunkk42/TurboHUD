@@ -21,6 +21,7 @@ from dataclasses import dataclass
 # The native Camera (Unity 2021.3.27, 64-bit Windows).
 CAMERA_MATRICES = 0x5C  # world to camera, then the projection: two 4x4 float matrices, column by column
 MATRICES_SIZE = 128
+VIEW_SIZE = 64  # the first of them
 # The native Transform and its TransformHierarchy.
 TRANSFORM_PLACE = 0x38  # the hierarchy's address, then this transform's index in it (int32)
 HIERARCHY_ARRAYS = 0x18  # the local places' address, then the parents' indices' (int32 each)
@@ -35,6 +36,13 @@ NEAREST = 0.5  # cars closer to the camera than this have no name: they fill the
 # Clear space round a name before it appears, as a share of its height. Once shown it stays until it would touch a
 # nearer car's, so names do not flicker.
 ROOM = 0.5
+# In each frame TSU puts the cars at their raw physics place, then at the smooth one it draws, and about 1.3 ms later (3 at
+# most) the camera's view follows (6370 reads while driving, 2026-12-20, 120 frames a second): read in between, a name was up
+# to a unit off and jumped. Once the view has changed all stands still until the next frame, so that is when to read.
+FRAME_WAIT = 0.02  # seconds to wait for the view to change; longer, and the camera stands still
+FRAME_POLL = 0.001  # seconds between looks at it
+SETTLED = 0.003  # with a still camera: the cars the same for this long are where they are drawn
+SETTLED_TRIES = 4
 HELD_MOST = 15  # reads in a row without a camera before the names go: until then they stay where they were
 STILL = 0.75  # pixels a name must be off its window's place to move it: rounding alone is up to half a pixel
 NAME_MOST = 18  # characters of a name

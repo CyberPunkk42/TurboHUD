@@ -2006,6 +2006,14 @@ class LapReader:
             spots.append((name, player == self._player, transform, stats))
         self._name_spots = camera, spots
 
+    def names_view(self):
+        """The camera's view now, to tell a new frame by (CachedReader.car_names); None where there is none to read, and
+        for the moment it is bare (carnames.blank)."""
+        if self._name_spots is None:
+            return None
+        view = self.il.memory.read(self._name_spots[0] + carnames.CAMERA_MATRICES, carnames.VIEW_SIZE)
+        return None if carnames.blank(struct.unpack('<16f', view)) else view
+
     def car_names(self):
         """The camera and every car's place as the game draws them now (carnames.NamesRead), for the names above the
         cars; None where they cannot be read. Read many times a second, so from the places _find_names found."""

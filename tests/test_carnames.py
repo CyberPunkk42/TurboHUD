@@ -251,6 +251,49 @@ class ReadsBetweenTests(unittest.TestCase):
         self.assertIsNone(live.names())
 
 
+class InStepTests(unittest.TestCase):
+    """The names are read with the cars and the camera of one frame (winmemory.CachedReader.car_names)."""
+
+    def cached(self, views, reads):
+        """A reader whose view and names are the next of `views` and `reads` at each look, the last one staying."""
+        from turbohud.tsu.winmemory import CachedReader, PageCache
+
+        class Reader:
+            looked = 0
+
+            def names_view(self):
+                self.looked += 1
+                return views.pop(0) if len(views) > 1 else views[0]
+
+            def car_names(self):
+                return reads.pop(0) if len(reads) > 1 else reads[0]
+
+        return CachedReader(Reader(), PageCache(lambda _address, size: bytes(size)))
+
+    def at(self, x):
+        return names_read([NamedCar('A', True, (x, 0, 0))])
+
+    def test_read_once_the_view_has_changed(self):
+        new = self.at(1)
+        cached = self.cached([b'old', b'old', b'old', b'new'], [new, self.at(2)])
+        self.assertIs(cached.car_names(), new)
+        self.assertEqual(cached.reader.looked, 4)
+
+    def test_the_bare_view_is_no_new_frame(self):
+        cached = self.cached([b'old', None, b'old', b'new'], [self.at(1)])
+        cached.car_names()
+        self.assertEqual(cached.reader.looked, 4)
+
+    def test_a_still_camera_waits_for_the_cars_to_stay_put(self):
+        smooth = self.at(1.0)
+        cached = self.cached([b'same'], [self.at(1.4), smooth, self.at(1.0), self.at(9)])
+        self.assertEqual(cached.car_names(), smooth)
+
+    def test_cars_that_never_stay_put_are_shown_all_the_same(self):
+        cached = self.cached([b'same'], [self.at(i) for i in range(20)])
+        self.assertIsNotNone(cached.car_names())
+
+
 class ReaderTests(unittest.TestCase):
     """From TSU's objects to the names: LapReader over the made-up game of tests/test_race.py."""
 

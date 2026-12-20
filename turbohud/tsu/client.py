@@ -28,7 +28,9 @@ READ_SWITCH_INTERVAL = 0.001  # seconds a thread waits for Python's lock before 
 LEAST_WAIT = 0.005  # seconds after a read that took its whole interval, for the game's sake
 READ_INTERVAL = 0.05  # seconds between reads in a race: the live delta updates 20 times a second
 WHEELS_INTERVAL = 0.04  # seconds between reads of the player's wheels alone, for the controller's rumble
-NAMES_INTERVAL = 1 / 60  # seconds between reads of the camera and the cars, for the names above them
+# Seconds between two reads of the camera and the cars, for the names above them: each then waits for the game's next
+# frame (CachedReader.car_names), so about 60 a second.
+NAMES_PAUSE = 0.01
 WAIT_INTERVAL = 1.0  # seconds between tries while TSU or a race is not there
 TIMEOUT = 5.0  # seconds before a silent probe counts as gone
 NAME_TIMES = 1800  # reads of the names above the cars between the log's lines on them, about 30 s
@@ -340,7 +342,7 @@ class LiveRace:
         self._stop.wait(max(until - self._clock(), 0))
 
     def _rest_with_names(self, until):
-        """_rest with the names read every NAMES_INTERVAL. Waits with time.sleep: on Windows an Event's wait ends only
+        """_rest with the names read, NAMES_PAUSE between two reads. Waits with time.sleep: on Windows an Event's wait ends only
         at a 15.6 ms step of its clock (measured 2026-12-20: 28.6 ms for 16), which would make the names stutter."""
         wheels_at, fresh = self._clock(), False
         while not self._stop.is_set():
@@ -350,12 +352,11 @@ class LiveRace:
                 wheels_at, fresh = began + WHEELS_INTERVAL, True
             self._read_names()
             now = self._clock()
-            pause = max(began + NAMES_INTERVAL - now, LEAST_WAIT)
-            if now + pause >= until:
+            if now + NAMES_PAUSE >= until:
                 if until > now:
                     time.sleep(until - now)
                 return
-            time.sleep(pause)
+            time.sleep(NAMES_PAUSE)
 
     def _read_names(self):
         read, told = getattr(self._reader, 'car_names', None), self.on_names

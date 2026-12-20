@@ -634,7 +634,7 @@ one whose Steam has TSU (its `appmanifest_1478340.acf` or library folders). Turb
 game has gone (`GameWatch`, as Quit with TSU). Nothing of Steam's or the game's settings is touched; a
 game already running is only brought forward by Steam.
 
-**Names above the cars** (since 2026-12-20, `core/carnames.py`, Windows, off by default, not yet seen over TSU): TSU shows
+**Names above the cars** (since 2026-12-20, `core/carnames.py`, Windows, off by default): TSU shows
 names only with its whole HUD, so TurboHUD draws its own. Where a name goes comes from what the game draws with:
 Unity's camera (`TS.RaceCamera.m_camera`) keeps its world-to-camera and projection matrices, and each car's
 `TS.VehicleState.transform` the place it is drawn at, also online, where TSU's race positions are empty. Both are in
@@ -642,7 +642,9 @@ Unity's native objects (`m_CachedPtr`), which have no field names: the offsets w
 (Unity 2021.3.27; `experiments/README.md`). Should a TSU update move them, `sound_camera` finds no camera there, the log
 says so and no names show. The pointers are looked up with the full race reads, once a second
 (`LapReader._find_names`); between the race reads the reading thread reads only the camera and the cars, about 60 times
-a second (`LiveRace._rest_with_names`), all from one moment, so names and cars move together. `Chooser` picks the nearest
+a second (`LiveRace._rest_with_names`), in step with TSU's frames: within a frame the cars move first, twice, and the camera's
+view about 1.3 ms after them, so `CachedReader.car_names` reads just after the view has changed, when all stands still
+until the next frame (with a still camera: once the cars stay put). `Chooser` picks the nearest
 cars and leaves out a name over a nearer one's. Each name is a small window of its own (`window.CarNames`), moved, not
 redrawn. The Mac runs the same UnityPlayer.dll, but there `Native.game_area` (where TSU's picture is) is missing and
 each read costs more, so the option is not offered; Linux has another build of Unity.
