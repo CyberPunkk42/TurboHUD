@@ -694,6 +694,51 @@ class WindowTests(unittest.TestCase):
         return [image.pixelColor(x, y) for x in range(image.width()) for y in range(image.height())]
 
 
+@unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
+class NameCanvasTests(unittest.TestCase):
+    """The Mac's names (overlay/name_canvas.py), Qt only, so they test anywhere: offscreen here."""
+
+    @classmethod
+    def setUpClass(cls):
+        WindowTests.setUpClass()
+
+    def test_painted_moved_and_gone(self):
+        from PySide6.QtGui import QColor, QImage
+
+        from turbohud.overlay.name_canvas import CarNames
+
+        image = QImage(100, 20, QImage.Format_ARGB32_Premultiplied)
+        image.fill(QColor('white'))
+        now, raised = {'read': None}, []
+
+        class Native:
+            def raise_window(self, window):
+                raised.append(window)
+
+        names = CarNames(lambda: now['read'] and (now['read'], (100, 0, *SIZE), False), Native())
+        names.set_tags({'A': Tag(100, 20, b'', image)})
+        now['read'] = names_read([NamedCar('A', True, (0, 0, 20))], time.perf_counter())
+        names._step()
+        canvas = names._canvas
+        self.assertTrue(canvas.isVisible())
+        self.assertEqual((canvas.x(), canvas.width(), names.height), (100, SIZE[0], SIZE[1]))
+        self.assertEqual(raised, [canvas])
+        names._step()
+        time.sleep(carnames.FADE)
+        names._step()
+        (_tag, x, y, share) = canvas.shown["A"]
+        self.assertEqual((x, share), (800 - 50, 1.0))
+        picture = canvas.grab().toImage()
+        self.assertEqual(picture.pixelColor(x + 50, y + 10).alpha(), 255)  # the name
+        self.assertEqual(picture.pixelColor(10, 10).alpha(), 0)  # nothing else: TSU shows through
+        now['read'] = names_read(
+            [NamedCar('A', True, (0, 0, 20))], time.perf_counter() - carnames.STALE - 0.1
+        )
+        names._step()
+        self.assertFalse(canvas.isVisible())  # an old read: the race may be over
+        names.set_on(False)
+
+
 @unittest.skipUnless(sys.platform == 'win32' and importlib.util.find_spec('PySide6'), 'Windows only')
 class NameWindowTests(unittest.TestCase):
     """The real windows in their own thread, off the screen and clear, so nothing shows while the tests run."""

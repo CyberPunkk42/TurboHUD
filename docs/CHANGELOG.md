@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-21: **Names above the cars on the Mac** (`feature/mac-car-names`, asked for by the user). TSU runs there in CrossOver
+  as its Windows build, so the Rust reader in the bottle reads the same frame (`names_frame`; in Wine it looks once a millisecond,
+  each look there costing more). New: `macos.Native.game_area`, TSU's largest window (`window_bounds`, no permission needed,
+  looked up at most twice a second), and `overlay/name_canvas.py`: one see-through Qt window over TSU's picture, the names painted
+  in it from the app's thread 120 times a second, only where they change, the tags at the screen's pixel ratio (Retina). Checked:
+  tests (the window offscreen on Windows), the reader's tests. Not yet: on a Mac at all (its pace, cost, the window over TSU's).
 - 2026-12-20: No names over TSU's menu after a race (`feature/rust-names-reader`, reported by the user): the reading thread looked
   20 s for a replay as the race ended, so nothing told the names they were gone and the last ones stayed. A read older than
   `carnames.STALE` (0.3 s) is no longer shown. Checked: tests (the real windows go with an old read). Not yet: in TSU.
