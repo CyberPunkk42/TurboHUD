@@ -14,8 +14,8 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   `experiments/README.md`, with `experiments/tsu_camera_probe.py`). Off, nothing more is read and no window is made. Checked:
   tests (the projection, Unity's memory laid out as in its DLL, the choice, the reads between race reads, the windows);
   measured with 20 made-up cars moving on the user's PC: 5% of a core for TurboHUD from the driver's seat, 10% outside; the app
-  run with made-up cars (59 updates a second, none left on the screen after). Not yet: anything in TSU itself, which was not running: whether the camera and cars read right, whether the names keep
-  steady on the cars, and what it costs the game.
+  run with made-up cars (59 updates a second, none left on the screen after). In TSU the probe reads the camera and all
+  20 cars right. Not yet: the names over TSU, whether they keep steady on the cars, and what it costs the game.
 - 2026-12-20: The documents brought up to date for v2026.12.20 (`docs/release-2026-12-20`, asked for by the user): the README
   names the rumble; the README and both guides say that the key that hides TSU's HUD can be the player's own; `RESUME.md` has the
   last release and the controllers; the backlog's CrossOver trial no longer counts smooth pedals as a gain, as the Mac has them.

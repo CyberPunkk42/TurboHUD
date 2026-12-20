@@ -1024,8 +1024,11 @@ and one of their code in the same order, and the disassembled code says what eac
 | Transform: its hierarchy, its index in it | `+0x38`, `+0x40` |
 | hierarchy: local places, parents' indices | `+0x18`, `+0x20` (48 bytes a place: translation, rotation, scale) |
 
-Still to run in a race: `.buildtools\venv\Scripts\python.exe -B experiments\tsu_camera_probe.py`. Right when one's own car is
-near the middle of the picture and about 0 from its race position. If the matrices are elsewhere, it says where.
+Run beside TSU on 2026-12-20 (`.buildtools\venv\Scripts\python.exe -B experiments\tsu_camera_probe.py`, 20 cars): the places
+are right. One's own car was 50% across the picture in every camera, 75% down from outside and below the picture or
+behind the camera from the driver's seat, and 0.0 to 0.7 from its race position. A read took 3.1 to 3.6 ms (median),
+mostly 4 to 5 ms at most, twice 13 to 20 ms; that is the Python reader, not the Rust one the app uses. If a TSU update
+moves the matrices, the probe says where they are.
 
 How to draw 20 names moving 60 times a second, measured on the user's PC (5120x1440): a window per name 3.2% of the GPU for
 the compositor and 26% of a core for the probe, one window over the screen 8.4% and 11%. Fewer names cost less only with a
