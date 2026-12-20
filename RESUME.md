@@ -24,6 +24,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - Hiding TSU's HUD and TSU's camera while watching, with other keys for them in TSU (`fix/camera-and-hud-player-keys`).
    - The auto director with accelerate and brake, or the menu's up and down, on other keys in TSU (`fix/director-player-keys`).
    - TSU's camera while watching: Shift+5 by itself with nothing chosen and the auto director off, a plain number and one
      with Shift, **Clear** for none, the auto director with another camera (`feature/watch-camera`, `fix/camera-key-tooltip`).

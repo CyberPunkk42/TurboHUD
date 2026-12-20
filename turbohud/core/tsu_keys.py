@@ -1,10 +1,17 @@
-"""The player's own keys in TSU, for the auto director (core.director; asked for by the user on 2026-12-20).
+"""The player's own keys in TSU, for every key TurboHUD presses there (asked for by the user on 2026-12-20): the
+auto director's (core.director), TSU's camera while watching (core.watch_camera) and the one that hides TSU's HUD
+(core.native_hud).
 
 TSU keeps them in `keys.json` in each Steam account's folder, as Unity's key codes, two for an action (`m_key1`,
 `m_key2`, each maybe with Ctrl). It names no key for the next or previous car while watching. Down and Up, which do
 it with TSU's own keys, are there twice: as the menu's keys (Navigation.MenuDown, MenuUp) and as Player 1's brake and
 accelerate. Which of the two the camera goes by is not known, so both are offered and the director keeps the pair
-that turns the camera. The file is only read, never written. No Qt here.
+that turns the camera.
+
+The key that hides TSU's HUD is General.HideUI. The cameras are Camera.presets: Preset1 to 9, and PresetSpecial on 0,
+with Camera.SpectatorPreset (Shift) held for the spectator cameras.
+
+The file is only read, never written. No Qt here.
 """
 
 import json
@@ -28,6 +35,40 @@ KEY_NAMES = {
     280: 'pageup',
     281: 'pagedown',
 }
+# Every key TurboHUD can press where the player gave it the very job: the above and these. No Escape (TSU's menu), no Alt
+# (Alt+Enter, Alt+F4), no mouse button.
+ALL_NAMES = {
+    **KEY_NAMES,
+    **{281 + number: f'f{number}' for number in range(1, 13)},
+    8: 'backspace',
+    9: 'tab',
+    13: 'enter',
+    32: 'space',
+    39: 'quote',
+    44: 'comma',
+    45: 'minus',
+    46: 'period',
+    47: 'slash',
+    59: 'semicolon',
+    61: 'equals',
+    91: 'leftbracket',
+    92: 'backslash',
+    93: 'rightbracket',
+    96: 'backquote',
+    127: 'delete',
+    266: 'keypadperiod',
+    267: 'keypaddivide',
+    268: 'keypadmultiply',
+    269: 'keypadminus',
+    270: 'keypadplus',
+    271: 'keypadenter',
+    275: 'right',
+    276: 'left',
+    277: 'insert',
+}
+MODIFIER_NAMES = {304: 'shift', 303: 'rightshift', 306: 'ctrl', 305: 'rightctrl'}
+DEFAULT_HUD_KEY = 'space'
+SHIFTED = 'shift+'  # a camera key of TurboHUD's settings with Shift (core.watch_camera.CAMERA_KEYS)
 # (section, next car, previous car) in keys.json, in the order they are tried.
 PAIRS = (('Navigation', 'MenuDown', 'MenuUp'), ('Player1', 'brake', 'accelerate'))
 TAKEN_SECTIONS = (
@@ -86,30 +127,98 @@ def keys_file(folder):
     return max(Path(folder).glob(f'*/{KEYS_FILE}'), key=last_used, default=None)
 
 
-class CarKeys:
-    """Called, gives the key pairs to try for the next and previous car, read afresh; `folder()` is TSU's data
-    folder, or None while not known. Down and Up where the keys cannot be read."""
+def _names(binding):
+    """The keys that do an action, as press_key takes them ('h', 'ctrl+h'), its first key first."""
+    if not isinstance(binding, dict):
+        return []
+    found = []
+    for n in (1, 2):
+        code = binding.get(f'm_key{n}')
+        if isinstance(code, int) and code in ALL_NAMES:
+            found.append(('ctrl+' if binding.get(f'm_ctrl{n}') is True else '') + ALL_NAMES[code])
+    return found
+
+
+def hud_key_in(keys):
+    """The key that hides and shows TSU's HUD, from the contents of keys.json; None where the player has it on a key
+    TurboHUD cannot press, or on none."""
+    general = keys.get('General') if isinstance(keys, dict) else None
+    if not isinstance(general, dict) or not isinstance(general.get('HideUI'), dict):
+        return DEFAULT_HUD_KEY
+    return next(iter(_names(general['HideUI'])), None)
+
+
+def camera_key_in(keys, key):
+    """What to press for camera key `key` of TurboHUD's settings ('5', 'shift+5'), from the contents of keys.json. A
+    number that is a camera's key in TSU stays, as the player chose it by pressing it; one that is none stands for the
+    camera it has with TSU's own keys (5: Preset5). Shift likewise: TSU's key for the spectator cameras. None where
+    the player has these on keys TurboHUD cannot press, or on none."""
+    camera = keys.get('Camera') if isinstance(keys, dict) else None
+    presets = camera.get('presets') if isinstance(camera, dict) else None
+    if not isinstance(presets, dict):
+        return key
+    digit = key.removeprefix(SHIFTED)
+    cameras = {name: _names(binding) for name, binding in presets.items() if not name.startswith('SaveAs')}
+    if not any(digit in names for names in cameras.values()):
+        digit = next(iter(cameras.get('PresetSpecial' if digit == '0' else f'Preset{digit}', ())), None)
+    if digit is None or not key.startswith(SHIFTED):
+        return digit
+    held = camera.get('SpectatorPreset')
+    if not isinstance(held, dict):
+        return SHIFTED + digit
+    known = {**ALL_NAMES, **MODIFIER_NAMES}
+    hold = next((known[code] for code in _codes(held) if code in known), None)
+    if hold is None or hold == digit or ('shift' in hold and 'ctrl+' in digit):
+        return None  # Ctrl+Shift with a key: TurboHUD's own shortcuts
+    return f'{hold}+{digit}'
+
+
+def label(key):
+    """A key as the player reads it: 'Space', 'Ctrl+H'."""
+    return '+'.join(part.capitalize() for part in key.split('+'))
+
+
+class PlayerKeys:
+    """The player's keys in TSU, read afresh at each question; `folder()` is TSU's data folder, or None while not
+    known. TSU's own keys where they cannot be read."""
 
     def __init__(self, folder):
         self._folder = folder
-        self._logged = None
+        self._logged = {}  # what was last said of each kind of key
 
-    def __call__(self):
-        pairs, why = (DEFAULT_PAIR,), None
+    def _read(self):
+        """(the contents of keys.json or None, why not)."""
         try:
             folder = self._folder()
             path = keys_file(folder) if folder is not None else None
             if path is None:
-                why = 'not found'
-            else:
-                pairs = pairs_in(json.loads(path.read_text(encoding='utf-8-sig')))
+                return None, 'not found'
+            return json.loads(path.read_text(encoding='utf-8-sig')), None
         except (OSError, ValueError) as error:
-            why = type(error).__name__  # not the error itself: its path has the Steam ID
-        said = (pairs, why)
-        if said != self._logged:
-            self._logged = said
-            names = ', '.join(f'{after}/{before}' for after, before in pairs)
-            log.info(
-                'keys for the next/previous car: %s%s', names, f" (TSU's {KEYS_FILE}: {why})" if why else ''
-            )
+            return None, type(error).__name__  # not the error itself: its path has the Steam ID
+
+    def _say(self, kind, found, why):
+        if self._logged.get(kind) != (found, why):
+            self._logged[kind] = (found, why)
+            log.info('%s: %s%s', kind, found, f" (TSU's {KEYS_FILE}: {why})" if why else '')
+
+    def car_pairs(self):
+        """The key pairs to try for the next and previous car."""
+        keys, why = self._read()
+        pairs = pairs_in(keys)
+        self._say('keys for the next/previous car', ', '.join('/'.join(pair) for pair in pairs), why)
         return pairs
+
+    def hud_key(self):
+        """The key that hides TSU's HUD, or None (hud_key_in)."""
+        keys, why = self._read()
+        key = hud_key_in(keys)
+        self._say("key that hides TSU's HUD", key or 'none TurboHUD can press', why)
+        return key
+
+    def camera_key(self, chosen):
+        """The key to press for the camera key chosen in TurboHUD, or None (camera_key_in)."""
+        keys, why = self._read()
+        key = camera_key_in(keys, chosen)
+        self._say(f'key for the camera on {label(chosen)}', key or 'none TurboHUD can press', why)
+        return key

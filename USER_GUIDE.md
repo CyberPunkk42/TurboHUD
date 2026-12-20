@@ -1361,13 +1361,13 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
 - **Hide TSU's own HUD:** on by default, on Windows and the Mac (not on Linux yet). Once each event (races,
   practice, qualifying, special events, hotlapping and spectating), about a second after the cars are on the
   grid, or in a race as the lights go out (TSU lets the key go by before), TurboHUD presses Space, TSU's own key for
-  hiding its HUD, as you would. It presses only while TSU's HUD shows (Space shows a hidden one again),
+  hiding its HUD, as you would (or the key you gave that job in TSU's settings, which it finds by itself). It presses only while TSU's HUD shows (Space shows a hidden one again),
   only while TSU itself is the program in front; in a replay too, as Space hides TSU's HUD there as well.
   In a replay on Windows and the Mac, if TSU's replay control bar (pause, play, fast forward) is open, TurboHUD first
   closes it with one left click in TSU, as you would (in the middle of the picture if the pointer is near the
   bar), then presses Space. A click on a closed bar would open it, so it clicks only while the bar is open.
   Press Space to bring TSU's HUD back: TurboHUD leaves it for the rest of that race and hides it again
-  in the next. If TSU's HUD still shows after the press (say you gave Space another job in TSU's controls), TurboHUD
+  in the next. If TSU's HUD still shows after the press, TurboHUD
   presses once more, then leaves that event alone and tries again in the next. Nothing of TSU's settings is changed. On the Mac, macOS lets
   TurboHUD press a key or click only with the Accessibility permission: with this option, the **Auto
   director** or a camera under **TSU's camera while watching** on, TurboHUD asks for it as it starts (macOS shows its own window). Allow TurboHUD in System Settings > Privacy & Security >
@@ -1435,13 +1435,16 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   key once as you begin to spectate or the recording begins, with the Auto director on or off, and leaves the camera
   to you after that, until the next one. Both are **Shift+5** until you choose another; **Clear** sets **None**, and
   then nothing is pressed. It never presses while you drive, and it waits while a replay is paused, until TSU is the
-  program in front and until TSU's own HUD and replay controls are gone (**Hide TSU's own HUD** does that). The two
+  program in front and until TSU's own HUD and replay controls are gone (**Hide TSU's own HUD** does that). If a number
+  is no camera's key in TSU's settings, TurboHUD presses the key you gave that camera instead (5: TSU's camera preset 5),
+  and for Shift the key you hold for the spectator cameras. With a key it cannot press (Alt, Escape, a mouse button, or
+  Ctrl and Shift together) it presses nothing, and its log says so. The two
   belong to no layout: loading a preset or a layout file never changes them. On the Mac they need the Accessibility
   permission, as **Hide TSU's own HUD** does.
 - **Short hints:** on by default (not on Hyprland, where a window that opens would take the keyboard from TSU).
   A line at the top middle of the screen for 6 seconds, only when it helps:
   - **TSU's own HUD is on. Press Space to hide it.** when TSU's HUD was hidden during an event and is brought up.
-    (If you gave that job another key in TSU's controls, it is that key.)
+    (If you gave that job another key in TSU's settings, the hint names that key.)
   - **Auto director is off. Ctrl+Shift+D: the camera follows the battles.** a few seconds after you begin to
     watch a race, spectating or in a replay (Windows and the Mac, where the Auto director works).
 

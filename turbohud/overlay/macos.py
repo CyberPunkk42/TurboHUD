@@ -48,11 +48,9 @@ ARROW_FLAGS = 0x00200000 | 0x00800000
 KEY_SHIFT = 0x38  # kVK_Shift
 FLAG_SHIFT = 0x00020000  # kCGEventFlagMaskShift
 FLAGS_CHANGED = 12  # kCGEventFlagsChanged: how a modifier key's press reaches an app
-# TSU's camera keys (core.watch_camera): the number row by key code (kVK_ANSI_0 ...), alone or with Shift; a chord
-# is (the modifier's key code, its flag, the key's code).
+# TSU's camera keys (core.watch_camera): the number row by key code (kVK_ANSI_0 ...), alone or with Shift.
 DIGIT_KEYS = dict(zip('0123456789', (0x1D, 0x12, 0x13, 0x14, 0x15, 0x17, 0x16, 0x1A, 0x1C, 0x19)))
-KEY_CHORDS = {f'shift+{digit}': (KEY_SHIFT, FLAG_SHIFT, code) for digit, code in DIGIT_KEYS.items()}
-# The player's own keys for the next and previous car (core.tsu_keys), by their place on a US keyboard (kVK_ANSI_*),
+# The player's own keys (core.tsu_keys), by their place on a US keyboard (kVK_ANSI_*),
 # with the flags a real key's events have: the number pad's, the keys beside it.
 FLAG_KEYPAD, FLAG_FN = 0x00200000, 0x00800000
 LETTER_CODES = (
@@ -69,6 +67,48 @@ PLAYER_KEYS = {
     'end': (0x77, FLAG_FN),
     'pageup': (0x74, FLAG_FN),
     'pagedown': (0x79, FLAG_FN),
+}
+# The rest of the keys a player may have given a job (core.tsu_keys.ALL_NAMES), and the ones held with another:
+# (key code, the flags of its events).
+F_KEY_CODES = (0x7A, 0x78, 0x63, 0x76, 0x60, 0x61, 0x62, 0x64, 0x65, 0x6D, 0x67, 0x6F)  # F1 to F12
+OTHER_KEYS = {
+    **{f'f{number}': (code, FLAG_FN) for number, code in enumerate(F_KEY_CODES, start=1)},
+    'comma': (0x2B, 0),
+    'minus': (0x1B, 0),
+    'period': (0x2F, 0),
+    'slash': (0x2C, 0),
+    'semicolon': (0x29, 0),
+    'equals': (0x18, 0),
+    'leftbracket': (0x21, 0),
+    'backslash': (0x2A, 0),
+    'rightbracket': (0x1E, 0),
+    'quote': (0x27, 0),
+    'backquote': (0x32, 0),
+    'backspace': (0x33, 0),
+    'tab': (0x30, 0),
+    'enter': (0x24, 0),
+    'space': (KEY_SPACE, 0),
+    'delete': (0x75, FLAG_FN),
+    'insert': (0x72, FLAG_FN),
+    'keypadperiod': (0x41, FLAG_KEYPAD),
+    'keypaddivide': (0x4B, FLAG_KEYPAD),
+    'keypadmultiply': (0x43, FLAG_KEYPAD),
+    'keypadminus': (0x4E, FLAG_KEYPAD),
+    'keypadplus': (0x45, FLAG_KEYPAD),
+    'keypadenter': (0x4C, FLAG_KEYPAD),
+}
+FLAG_CONTROL = 0x00040000  # kCGEventFlagMaskControl
+MODIFIER_KEYS = {
+    'shift': (KEY_SHIFT, FLAG_SHIFT),
+    'rightshift': (0x3C, FLAG_SHIFT),
+    'ctrl': (0x3B, FLAG_CONTROL),
+    'rightctrl': (0x3E, FLAG_CONTROL),
+}
+SINGLE_KEYS = {
+    **{name: (code, ARROW_FLAGS) for name, code in ARROW_KEYS.items()},
+    **{name: (code, 0) for name, code in DIGIT_KEYS.items()},
+    **PLAYER_KEYS,
+    **OTHER_KEYS,
 }
 # Seconds between a chord's events, as a hand holds Shift: sent at once, TSU (a frame each 16 ms) saw Shift up again
 # by its next frame and took a plain 5 (the user's replay on build .5, 2026-12-07). The arrows go at once: they worked.
@@ -200,24 +240,18 @@ quartz.CFNumberGetValue.argtypes = [c_void_p, c_int32, c_void_p]
 
 
 def key_events(name):
-    """The key events for key `name` (ARROW_KEYS, DIGIT_KEYS, PLAYER_KEYS, or a chord of KEY_CHORDS) pressed and let go, in order:
-    (key code, down, flags, as a modifier's change). A chord's modifier goes down first and up last, as a
-    modifier key does (a flags change), the key between with the modifier's flag."""
-    if name in KEY_CHORDS:
-        modifier, flag, key = KEY_CHORDS[name]
-        return [
-            (modifier, True, flag, True),
-            (key, True, flag, False),
-            (key, False, flag, False),
-            (modifier, False, 0, True),
-        ]
-    if name in DIGIT_KEYS:
-        return [(DIGIT_KEYS[name], True, 0, False), (DIGIT_KEYS[name], False, 0, False)]
-    if name in PLAYER_KEYS:
-        key, flags = PLAYER_KEYS[name]
-        return [(key, True, flags, False), (key, False, flags, False)]
-    key = ARROW_KEYS[name]
-    return [(key, True, ARROW_FLAGS, False), (key, False, ARROW_FLAGS, False)]
+    """The key events for key `name` (SINGLE_KEYS), or several held together ('shift+5'), pressed and let go, in order:
+    (key code, down, flags, as a modifier's change). The keys go down in order and up in reverse; a modifier's
+    (MODIFIER_KEYS) are a flags change, and the keys between carry its flag."""
+    down, up, held = [], [], 0
+    for part in name.split('+'):
+        modifier = part in MODIFIER_KEYS
+        code, flags = MODIFIER_KEYS[part] if modifier else SINGLE_KEYS[part]
+        before, during = held, held | flags
+        down.append((code, True, during, modifier))
+        up.insert(0, (code, False, before if modifier else during, modifier))
+        held = during if modifier else held
+    return down + up
 
 
 def _number(dictionary, key):
@@ -326,14 +360,14 @@ class Native:
         return True
 
     def press_key(self, name):
-        """Press and let go of an arrow key by name (ARROW_KEYS), a player's own key (PLAYER_KEYS) or a camera key
-        (DIGIT_KEYS, KEY_CHORDS), as the keyboard would: to TSU in front, the auto director's keys for the next and previous car (core.director)
-        and TSU's camera (core.watch_camera). Only with the Accessibility permission, as press_space; False without it."""
+        """Press and let go of a key by name (SINGLE_KEYS), or several held together ('shift+5'), as the keyboard
+        would, to TSU in front: the next and previous car (core.director), a camera (core.watch_camera), the
+        player's key that hides TSU's HUD (core.native_hud). Only with the Accessibility permission, as press_space; False without it."""
         if not self.key_access():
             log.info('%s not pressed: TurboHUD has no Accessibility permission', name)
             return False
         for index, (code, down, flags, modifier) in enumerate(key_events(name)):
-            if index and name in KEY_CHORDS:
+            if index and '+' in name:
                 time.sleep(CHORD_STEP)
             event = quartz.CGEventCreateKeyboardEvent(None, code, down)
             if not event:

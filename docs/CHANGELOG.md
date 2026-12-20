@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-20: TSU's cameras and the key that hides TSU's HUD are found where the player has them (`fix/camera-and-hud-player-keys`,
+  asked for by the user): TurboHUD reads `HideUI` and the camera presets from `keys.json`, in place of Space and the number
+  keys as TSU has them. A number that is a camera's key in TSU is pressed as chosen. The short hint names the player's key. On a
+  key it cannot press, nothing is pressed and the log says so. With TSU's own keys nothing changes. Checked: tests. Not yet:
+  in TSU with changed keys, on the Mac.
 - 2026-12-20: The auto director works with the player's own keys (`fix/director-player-keys`, asked for by the user: a player
   with other keys than the arrows). It pressed only Down and Up; now it reads TSU's `keys.json` and tries the menu's up and
   down, Player 1's accelerate and brake, then Down and Up, and keeps the pair that turns the camera (`core/tsu_keys.py`). With

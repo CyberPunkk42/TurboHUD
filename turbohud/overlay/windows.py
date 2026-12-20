@@ -85,12 +85,10 @@ SPACE_SCAN = 0x39  # Space's scan code
 KEYEVENTF_EXTENDEDKEY = 0x0001  # the arrow keys are extended keys (beside the number pad's)
 # The keys the auto director presses (core.director), by name: (scan code, extended).
 ARROW_KEYS = {'left': (0x4B, True), 'right': (0x4D, True), 'up': (0x48, True), 'down': (0x50, True)}
-# KEY_CHORDS: keys pressed together, by name: (scan code, extended) of each, held down in this order.
 # TSU's camera keys (core.watch_camera): the number row's 1 to 9 and 0 by scan code, alone or with Shift.
 SHIFT_SCAN = 0x2A
 DIGIT_KEYS = {str(digit): (0x02 + (digit - 1) % 10, False) for digit in range(10)}
-KEY_CHORDS = {f'shift+{digit}': ((SHIFT_SCAN, False), key) for digit, key in DIGIT_KEYS.items()}
-# The player's own keys for the next and previous car (core.tsu_keys), by their place on a US keyboard.
+# The player's own keys (core.tsu_keys), by their place on a US keyboard.
 PLAYER_KEYS = {
     **{
         letter: (first + place, False)
@@ -106,7 +104,42 @@ PLAYER_KEYS = {
     'pageup': (0x49, True),
     'pagedown': (0x51, True),
 }
-SINGLE_KEYS = {**ARROW_KEYS, **DIGIT_KEYS, **PLAYER_KEYS}
+# The rest of the keys a player may have given a job (core.tsu_keys.ALL_NAMES), and the ones held with another.
+OTHER_KEYS = {
+    **{f'f{number}': (0x3A + number, False) for number in range(1, 11)},
+    'f11': (0x57, False),
+    'f12': (0x58, False),
+    'comma': (0x33, False),
+    'minus': (0x0C, False),
+    'period': (0x34, False),
+    'slash': (0x35, False),
+    'semicolon': (0x27, False),
+    'equals': (0x0D, False),
+    'leftbracket': (0x1A, False),
+    'backslash': (0x2B, False),
+    'rightbracket': (0x1B, False),
+    'quote': (0x28, False),
+    'backquote': (0x29, False),
+    'backspace': (0x0E, False),
+    'tab': (0x0F, False),
+    'enter': (0x1C, False),
+    'space': (SPACE_SCAN, False),
+    'delete': (0x53, True),
+    'insert': (0x52, True),
+    'keypadperiod': (0x53, False),
+    'keypaddivide': (0x35, True),
+    'keypadmultiply': (0x37, False),
+    'keypadminus': (0x4A, False),
+    'keypadplus': (0x4E, False),
+    'keypadenter': (0x1C, True),
+}
+MODIFIER_KEYS = {
+    'shift': (SHIFT_SCAN, False),
+    'rightshift': (0x36, False),
+    'ctrl': (0x1D, False),
+    'rightctrl': (0x1D, True),
+}
+SINGLE_KEYS = {**ARROW_KEYS, **DIGIT_KEYS, **PLAYER_KEYS, **OTHER_KEYS}
 # Seconds between the steps of a chord: a game reads whether Shift is held when it handles the key, a frame or so
 # later; all sent at once, Shift was up again by then and TSU took only 5 (the user, 2026-12-07).
 CHORD_STEP = 0.06
@@ -161,6 +194,11 @@ def click_inputs():
         item.type = INPUT_MOUSE
         item.u.mi = MOUSEINPUT(0, 0, 0, flags, 0, 0)
     return inputs
+
+
+def chord_keys(name):
+    """The keys of a chord such as 'shift+5', (scan code, extended) each, held down in this order."""
+    return tuple({**SINGLE_KEYS, **MODIFIER_KEYS}[part] for part in name.split('+'))
 
 
 def chord_inputs(keys):
@@ -350,14 +388,13 @@ class Native:
         return sent == len(inputs)
 
     def press_key(self, name):
-        """Press and let go of an arrow key by name (ARROW_KEYS), as the keyboard would: to TSU in front,
-        its keys for the next and previous car while spectating (core.director), or the player's own for
-        them (PLAYER_KEYS); or a camera key (core.watch_camera),
-        a digit alone (DIGIT_KEYS) or with Shift (KEY_CHORDS). True if Windows took them all."""
-        if name in KEY_CHORDS:
+        """Press and let go of a key by name (SINGLE_KEYS), or several held together ('shift+5': chord_keys), as
+        the keyboard would, to TSU in front: the next and previous car (core.director), a camera
+        (core.watch_camera), the player's key that hides TSU's HUD (core.native_hud). True if Windows took them all."""
+        if '+' in name:
             # Step by step, CHORD_STEP apart, as on the Mac: pressed once as the director begins, so the HUD's short
             # wait is no matter, and a chord not sent is tried again (core.director's KEY_RETRY).
-            return send_steps(name, chord_inputs(KEY_CHORDS[name]))
+            return send_steps(name, chord_inputs(chord_keys(name)))
         scan, extended = SINGLE_KEYS[name]
         inputs = key_inputs(scan, extended)
         sent = user32.SendInput(len(inputs), inputs, ctypes.sizeof(INPUT))

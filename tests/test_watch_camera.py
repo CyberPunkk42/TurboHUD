@@ -51,6 +51,13 @@ class WatchCameraTest(unittest.TestCase):
         self.run_for(REPLAY, recording=w.NO_CAMERA)
         self.assertEqual(self.pressed, [])
 
+    def test_the_players_own_key_for_it(self):
+        self.camera = w.WatchCamera(self.press, lambda: self.front, find_key={'3': 'f', 'shift+7': None}.get)
+        self.run_for(SPECTATING)
+        with self.assertLogs('turbohud.core.watch_camera', 'INFO') as said:
+            self.run_for(REPLAY, seconds=20)  # on no key TurboHUD can press: said once, nothing pressed
+        self.assertEqual((self.pressed, len(said.output)), (['f'], 1))
+
     def test_another_key_chosen_while_watching(self):
         self.run_for(SPECTATING)
         self.run_for(SPECTATING, spectating='4')
@@ -107,7 +114,7 @@ class CameraKeysTest(unittest.TestCase):
         from turbohud.overlay import windows
 
         for key in w.CAMERA_KEYS:
-            self.assertIn(key, windows.KEY_CHORDS if '+' in key else windows.DIGIT_KEYS)
+            self.assertEqual(len(windows.chord_keys(key)), 2 if '+' in key else 1)
         scans = [windows.DIGIT_KEYS[digit][0] for digit in '1234567890']
         self.assertEqual(scans, list(range(0x02, 0x0C)))
 

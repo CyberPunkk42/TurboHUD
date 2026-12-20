@@ -41,6 +41,22 @@ class HiderTest(unittest.TestCase):
         self.run_for(True, 31.0, 2.0)
         self.assertEqual(len(self.pressed), 2)
 
+    def test_the_players_own_key_in_place_of_space(self):
+        own, key = [], ['ctrl+h']
+        self.hider = NativeHudHider(
+            lambda: self.pressed.append(1) or True,
+            lambda: True,
+            press_key=lambda name: own.append(name) or True,
+            find_key=lambda: key[0],
+        )
+        self.run_for(True, 0.0, 2.0)
+        self.assertEqual((own, self.pressed), (['ctrl+h'], []))
+        for at, found in ((10.0, None), (20.0, 'space')):  # none TurboHUD can press: only that event is left
+            key[0] = found
+            self.hider.update(True, None, False, at)
+            self.run_for(True, at + 1, 2.0)
+        self.assertEqual((own, self.pressed), (['ctrl+h'], [1]))
+
     def test_never_on_a_hidden_hud_or_unread(self):
         self.run_for(False, 0.0, 3.0)  # hidden already: a press would show it
         self.run_for(True, 3.0, 3.0)  # and the player then shows it: theirs
