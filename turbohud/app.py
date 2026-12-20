@@ -1319,7 +1319,7 @@ def run(args, folder):
                 tyre_wear=settings.tyre_wear,
                 nearby_tyre_wear=settings.nearby_tyre_wear,
             )
-            if car_names is not None and settings.car_names:
+            if car_names is not None and settings.car_names and snapshot.state is not None:  # no race: none
                 tag_cars(snapshot.state.players)
             if not settings.yellow_flags:
                 yellow_flags.reset()  # turned on again, it starts afresh
