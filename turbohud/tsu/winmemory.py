@@ -487,6 +487,7 @@ class CachedReader:
         self.names_frame = (
             None  # a frame of the names read in one go (bottle.Pipe.names_frame), where the reader can
         )
+        self._still = None  # (the last frame read with a still camera, when it was first read so)
 
     def read(self):
         plan = getattr(self.reader, 'plan_read', None)
@@ -545,7 +546,21 @@ class CachedReader:
             return self.reader.names_from(
                 None, [None] * len(transforms), time.perf_counter()
             )  # no camera now
-        return self.reader.names_from(raw, places, time.perf_counter() if seen is None else seen)
+        return self.reader.names_from(raw, places, self._still_at(raw, places, seen))
+
+    def _still_at(self, raw, places, seen):
+        """When a frame counts as read: as it was `seen` changing; with a still camera now, but for a frame just as the last
+        for carnames.FROZEN seconds, when it was first read so: too old to show (carnames.STALE), as after a race."""
+        from turbohud.core import carnames
+
+        now = time.perf_counter()
+        if seen is not None:
+            self._still = None
+            return seen
+        frame = (raw, tuple(places))
+        if self._still is None or self._still[0] != frame:
+            self._still = frame, now
+        return now if now - self._still[1] < carnames.FROZEN else self._still[1]
 
     def _names_now(self, at=None):
         self.cache.clear('names')

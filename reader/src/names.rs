@@ -7,6 +7,7 @@
 //! worked out at once. The places of Unity 2021.3.27's native objects are carnames.py's (read from TSU's
 //! UnityPlayer.dll on 2026-12-20).
 
+use std::collections::HashMap;
 use std::io;
 use std::time::{Duration, Instant};
 
@@ -18,6 +19,13 @@ const HIERARCHY_ARRAYS: u64 = 0x18; // the local places' address, then the paren
 const LOCAL_SIZE: u64 = 48; // translation, rotation (a quaternion), scale: four floats each
 const PARENTS_MOST: usize = 16;
 const FARTHEST: f64 = 100_000.0;
+// A car's chain of transforms (Chains) is looked up again after this long, should Unity have put it together anew.
+const CHAIN_KEPT: Duration = Duration::from_secs(1);
+const SPAN_MOST: i32 = 256; // local places read in one go for a chain: more apart, each is read by itself
+// Cars whose chain is checked in a frame (where its hierarchy is, two reads), in turn: the others take one read each. Checked
+// every frame, 20 cars took 6 ms in Wine, as long as TSU's frame, and the last of them were read in the next one, off their
+// camera: with a fast camera (TSU's camera 3) the names went off their cars by turns (the user on the Mac, 2026-12-21).
+const CHECKS_PER_FRAME: usize = 2;
 
 fn floats(bytes: &[u8]) -> Vec<f32> {
     bytes.chunks_exact(4).map(|b| f32::from_le_bytes(b.try_into().unwrap())).collect()
@@ -60,11 +68,14 @@ fn after(a: &[f64], b: &[f64; 4]) -> [f64; 4] {
 pub type Pose = ([f64; 3], [f64; 4]);
 
 /// The world place of the native Transform at `transform` (carnames.read_place); None where it makes no sense.
+#[cfg(test)]
 pub fn place(read: &dyn Fn(u64, usize) -> io::Result<Vec<u8>>, transform: u64) -> io::Result<Option<[f64; 3]>> {
     Ok(pose(read, transform)?.map(|(point, _)| point))
 }
 
-/// The world place and rotation of the native Transform at `transform`: its own, then its parents' each in turn.
+/// The world place and rotation of the native Transform at `transform`: its own, then its parents' each in turn. Read
+/// afresh each time: the tests check `Chains::pose` against it.
+#[cfg(test)]
 pub fn pose(read: &dyn Fn(u64, usize) -> io::Result<Vec<u8>>, transform: u64) -> io::Result<Option<Pose>> {
     let head = read(transform + TRANSFORM_PLACE, 12)?;
     let (hierarchy, mut index) = (u64_at(&head, 0), i32_at(&head, 8));
@@ -80,8 +91,7 @@ pub fn pose(read: &dyn Fn(u64, usize) -> io::Result<Vec<u8>>, transform: u64) ->
     for _ in 0..PARENTS_MOST {
         index = i32_at(&read(parents + 4 * index as u64, 4)?, 0);
         if index < 0 {
-            let sound = point.iter().all(|v| v.is_finite() && v.abs() < FARTHEST) && rotation.iter().all(|v| v.is_finite());
-            return Ok(if sound { Some((point, rotation)) } else { None });
+            return Ok(sound(point, rotation));
         }
         let local: Vec<f64> = floats(&read(places + LOCAL_SIZE * index as u64, LOCAL_SIZE as usize)?)
             .into_iter()
@@ -93,6 +103,16 @@ pub fn pose(read: &dyn Fn(u64, usize) -> io::Result<Vec<u8>>, transform: u64) ->
         rotation = after(&local[4..8], &rotation);
     }
     Ok(None)
+}
+
+/// A pose that makes sense, else None.
+fn sound(point: [f64; 3], rotation: [f64; 4]) -> Option<Pose> {
+    let fine = point.iter().all(|v| v.is_finite() && v.abs() < FARTHEST) && rotation.iter().all(|v| v.is_finite());
+    if fine {
+        Some((point, rotation))
+    } else {
+        None
+    }
 }
 
 /// How to wait for a frame.
@@ -110,10 +130,123 @@ pub struct Frame {
     pub places: Vec<Option<Pose>>,
     pub changed: bool,
     pub at: Instant,
+    pub reading: Duration, // from the view's change seen to the last car read (0 with a still camera)
 }
 
-fn places(read: &dyn Fn(u64, usize) -> io::Result<Vec<u8>>, transforms: &[u64]) -> Vec<Option<Pose>> {
-    transforms.iter().map(|&t| pose(read, t).ok().flatten()).collect()
+/// Each car's chain of transforms, from its own up to its root, kept from frame to frame: `place` read two pieces for each
+/// transform up the chain every frame, and in Wine (the Mac) each read costs a tenth of a millisecond or so, so the cars
+/// took long enough to read for TSU's next frame to begin meanwhile (2026-12-21). With the chain known, a car takes
+/// three reads: where its hierarchy is (to tell the chain still holds), and its chain's local places in one go.
+#[derive(Default)]
+pub struct Chains {
+    kept: HashMap<u64, Chain>,
+    turn: usize, // the first car whose chain the next frame checks
+}
+
+struct Chain {
+    key: (u64, i32, u64, u64), // the hierarchy, the transform's index in it, its local places' and parents' arrays
+    indices: Vec<i32>,         // the transform's own index, then each parent's up to the root
+    made: Instant,
+}
+
+impl Chains {
+    /// The world place and rotation of the native Transform at `transform`, as `pose` gives them. `check`: whether its
+    /// chain is checked (and looked up again where it no longer holds); else a chain kept takes one read.
+    pub fn pose(
+        &mut self,
+        read: &dyn Fn(u64, usize) -> io::Result<Vec<u8>>,
+        transform: u64,
+        check: bool,
+    ) -> io::Result<Option<Pose>> {
+        if !check && self.kept.get(&transform).is_some_and(|c| c.made.elapsed() < CHAIN_KEPT) {
+            match self.chained(read, transform) {
+                Ok(Some(found)) => return Ok(Some(found)),
+                _ => {} // not where it was: checked below
+            }
+        }
+        let head = read(transform + TRANSFORM_PLACE, 12)?;
+        let (hierarchy, index) = (u64_at(&head, 0), i32_at(&head, 8));
+        let arrays = read(hierarchy + HIERARCHY_ARRAYS, 16)?;
+        let (places, parents) = (u64_at(&arrays, 0), u64_at(&arrays, 8));
+        if index < 0 {
+            self.kept.remove(&transform);
+            return Ok(None);
+        }
+        let key = (hierarchy, index, places, parents);
+        let fresh = self.kept.get(&transform).is_some_and(|c| c.key == key && c.made.elapsed() < CHAIN_KEPT);
+        if !fresh {
+            let mut indices = vec![index];
+            loop {
+                let parent = i32_at(&read(parents + 4 * *indices.last().unwrap() as u64, 4)?, 0);
+                if parent < 0 {
+                    break;
+                }
+                if indices.len() > PARENTS_MOST {
+                    self.kept.remove(&transform);
+                    return Ok(None);
+                }
+                indices.push(parent);
+            }
+            self.kept.insert(transform, Chain { key, indices, made: Instant::now() });
+        }
+        self.chained(read, transform)
+    }
+
+    /// The pose of a transform from its chain kept: its local places in one read where they lie close.
+    fn chained(&self, read: &dyn Fn(u64, usize) -> io::Result<Vec<u8>>, transform: u64) -> io::Result<Option<Pose>> {
+        let chain = &self.kept[&transform];
+        let (places, indices) = (chain.key.2, &chain.indices);
+        let (low, high) = (*indices.iter().min().unwrap(), *indices.iter().max().unwrap());
+        let span = if high - low < SPAN_MOST {
+            Some(read(places + LOCAL_SIZE * low as u64, LOCAL_SIZE as usize * (high - low + 1) as usize)?)
+        } else {
+            None
+        };
+        let local = |index: i32| -> io::Result<Vec<f64>> {
+            let bytes = match &span {
+                Some(span) => {
+                    let at = LOCAL_SIZE as usize * (index - low) as usize;
+                    span[at..at + LOCAL_SIZE as usize].to_vec()
+                }
+                None => read(places + LOCAL_SIZE * index as u64, LOCAL_SIZE as usize)?,
+            };
+            Ok(floats(&bytes).into_iter().map(f64::from).collect())
+        };
+        let own = local(indices[0])?;
+        let mut point = [own[0], own[1], own[2]];
+        let mut rotation = [own[4], own[5], own[6], own[7]];
+        for &index in &indices[1..] {
+            let local = local(index)?;
+            let scaled = [point[0] * local[8], point[1] * local[9], point[2] * local[10]];
+            let moved = turned(&local[4..8], scaled);
+            point = [moved[0] + local[0], moved[1] + local[1], moved[2] + local[2]];
+            rotation = after(&local[4..8], &rotation);
+        }
+        Ok(sound(point, rotation))
+    }
+
+    /// Forget the chains of transforms no longer asked for (the race's cars changed).
+    fn keep_only(&mut self, transforms: &[u64]) {
+        if self.kept.len() > transforms.len() {
+            self.kept.retain(|t, _| transforms.contains(t));
+        }
+    }
+}
+
+fn places(
+    read: &dyn Fn(u64, usize) -> io::Result<Vec<u8>>,
+    transforms: &[u64],
+    chains: &mut Chains,
+) -> Vec<Option<Pose>> {
+    chains.keep_only(transforms);
+    let count = transforms.len().max(1);
+    let turn = chains.turn % count;
+    chains.turn = turn + CHECKS_PER_FRAME;
+    transforms
+        .iter()
+        .enumerate()
+        .map(|(i, &t)| chains.pose(read, t, (i + count - turn) % count < CHECKS_PER_FRAME).ok().flatten())
+        .collect()
 }
 
 /// The next frame (CachedReader.car_names in Python): read just after the camera's view has changed or, with a still
@@ -124,30 +257,34 @@ pub fn frame(
     camera: u64,
     transforms: &[u64],
     pace: &Pace,
+    chains: &mut Chains,
 ) -> io::Result<Frame> {
     let view_at = camera + CAMERA_MATRICES;
     let until = Instant::now() + pace.wait;
     let mut before: Option<Vec<u8>> = None;
     loop {
         let now = Instant::now();
-        let view = read(view_at, VIEW_SIZE)?;
-        if !blank(&view) {
-            if before.as_ref().is_some_and(|b| *b != view) {
-                let places = places(read, transforms);
-                return Ok(Frame { matrices: read(view_at, MATRICES_SIZE)?, places, changed: true, at: now });
+        // Both matrices in the same look: read again after the cars, they could be the next frame's already, as in Wine
+        // (the Mac) where the cars take longer to read (2026-12-21: the names shook round the cars there).
+        let matrices = read(view_at, MATRICES_SIZE)?;
+        let view = &matrices[..VIEW_SIZE];
+        if !blank(view) {
+            if before.as_deref().is_some_and(|b| b != view) {
+                let places = places(read, transforms, chains);
+                return Ok(Frame { matrices, places, changed: true, at: now, reading: now.elapsed() });
             }
-            before = Some(view);
+            before = Some(view.to_vec());
         }
         if now >= until {
             break;
         }
         sleep(pace.poll);
     }
-    let mut found = places(read, transforms);
+    let mut found = places(read, transforms, chains);
     let mut at = Instant::now();
     for _ in 0..pace.tries {
         sleep(pace.settled);
-        let again = places(read, transforms);
+        let again = places(read, transforms, chains);
         let same = again == found;
         found = again;
         at = Instant::now();
@@ -155,7 +292,7 @@ pub fn frame(
             break;
         }
     }
-    Ok(Frame { matrices: read(view_at, MATRICES_SIZE)?, places: found, changed: false, at })
+    Ok(Frame { matrices: read(view_at, MATRICES_SIZE)?, places: found, changed: false, at, reading: Duration::ZERO })
 }
 
 #[cfg(test)]
@@ -228,6 +365,44 @@ mod tests {
     }
 
     #[test]
+    fn a_kept_chain_gives_the_same_place_in_fewer_reads() {
+        let game = Game::new();
+        game.car();
+        let mut chains = Chains::default();
+        let read = |a: u64, s: usize| game.read(a, s);
+        let wanted = pose(&read, 0x1000).unwrap();
+        let before = game.reads.get();
+        assert_eq!(chains.pose(&read, 0x1000, false).unwrap(), wanted); // none kept yet: looked up
+        let first = game.reads.get() - before;
+        game.put_floats(0x3000 + 48, &[20.0]); // the parent moved
+        let before = game.reads.get();
+        let (moved, _) = chains.pose(&read, 0x1000, false).unwrap().unwrap();
+        assert_eq!(game.reads.get() - before, 1); // the chain's places in one go
+        assert!(first > 3);
+        assert!((moved[0] - 23.0).abs() < 1e-5, "{moved:?}");
+        let before = game.reads.get();
+        chains.pose(&read, 0x1000, true).unwrap();
+        assert_eq!(game.reads.get() - before, 3); // checked: where its hierarchy is, then its places
+        // Put together anew elsewhere: found once its chain is checked.
+        game.put(0x1000 + TRANSFORM_PLACE, &[0x2000u64.to_le_bytes().as_slice(), &1i32.to_le_bytes()].concat());
+        let (alone, _) = chains.pose(&read, 0x1000, true).unwrap().unwrap(); // now the parent itself, the root
+        assert!((alone[0] - 20.0).abs() < 1e-5, "{alone:?}");
+    }
+
+    #[test]
+    fn the_chains_are_checked_in_turn() {
+        let game = Game::new();
+        game.car();
+        let read = |a: u64, s: usize| game.read(a, s);
+        let mut chains = Chains::default();
+        let transforms = [0x1000u64; 5];
+        places(&read, &transforms, &mut chains); // all looked up the first time
+        let before = game.reads.get();
+        places(&read, &transforms, &mut chains);
+        assert_eq!(game.reads.get() - before, 5 + 2 * CHECKS_PER_FRAME);
+    }
+
+    #[test]
     fn a_car_turned_with_its_parent() {
         // The car's own rotation is none, its parent's a quarter round up (y): the car faces +x, z turned to x.
         let game = Game::new();
@@ -237,6 +412,8 @@ mod tests {
         for (got, wanted) in forward.iter().zip([1.0, 0.0, 0.0]) {
             assert!((got - wanted).abs() < 1e-5, "{forward:?}");
         }
+        let (_, kept) = Chains::default().pose(&|a, s| game.read(a, s), 0x1000, true).unwrap().unwrap();
+        assert_eq!(kept, rotation); // the same from a kept chain
     }
 
     #[test]
@@ -263,12 +440,36 @@ mod tests {
                 game.view(2.0); // the next frame
             }
         };
-        let found = frame(&|a, s| game.read(a, s), &mut sleep, 0x9000, &[0x1000, 0x7777], &pace()).unwrap();
+        let found = frame(&|a, s| game.read(a, s), &mut sleep, 0x9000, &[0x1000, 0x7777], &pace(), &mut Chains::default()).unwrap();
         assert!(found.changed);
         assert_eq!(looks.get(), 3);
         assert_eq!(floats(&found.matrices)[12], 2.0);
         assert!(found.places[0].is_some());
         assert_eq!(found.places[1], None); // a transform that cannot be read
+    }
+
+    #[test]
+    fn the_matrices_are_those_seen_as_the_view_changed() {
+        let game = Game::new();
+        game.car();
+        game.view(1.0);
+        let looks = Cell::new(0);
+        let mut sleep = |_: Duration| {
+            looks.set(looks.get() + 1);
+            if looks.get() == 2 {
+                game.view(2.0);
+            }
+        };
+        // The next frame's view comes while the cars are read.
+        let read = |a: u64, s: usize| {
+            if a == 0x1000 + TRANSFORM_PLACE {
+                game.view(5.0);
+            }
+            game.read(a, s)
+        };
+        let found = frame(&read, &mut sleep, 0x9000, &[0x1000], &pace(), &mut Chains::default()).unwrap();
+        assert!(found.changed);
+        assert_eq!(floats(&found.matrices)[12], 2.0);
     }
 
     #[test]
@@ -286,7 +487,7 @@ mod tests {
                 _ => {}
             }
         };
-        let found = frame(&|a, s| game.read(a, s), &mut sleep, 0x9000, &[0x1000], &pace()).unwrap();
+        let found = frame(&|a, s| game.read(a, s), &mut sleep, 0x9000, &[0x1000], &pace(), &mut Chains::default()).unwrap();
         assert!(found.changed);
         assert_eq!(floats(&found.matrices)[12], 3.0);
     }
@@ -306,7 +507,7 @@ mod tests {
                 }
             }
         };
-        let found = frame(&|a, s| game.read(a, s), &mut sleep, 0x9000, &[0x1000], &pace()).unwrap();
+        let found = frame(&|a, s| game.read(a, s), &mut sleep, 0x9000, &[0x1000], &pace(), &mut Chains::default()).unwrap();
         assert!(!found.changed);
         assert_eq!(settles.get(), 2);
     }
@@ -314,6 +515,6 @@ mod tests {
     #[test]
     fn no_camera_is_an_error() {
         let game = Game::new();
-        assert!(frame(&|a, s| game.read(a, s), &mut |_| {}, 0x9000, &[], &pace()).is_err());
+        assert!(frame(&|a, s| game.read(a, s), &mut |_| {}, 0x9000, &[], &pace(), &mut Chains::default()).is_err());
     }
 }

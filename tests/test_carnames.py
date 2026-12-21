@@ -1,7 +1,9 @@
 """The names above the cars (turbohud.core.carnames): the camera and the cars read from a made-up Unity memory laid
 out as TSU's, where a name lands in the picture, which names show, and the reads between two race reads."""
 
+import ctypes
 import importlib.util
+import itertools
 import math
 import os
 import struct
@@ -195,6 +197,42 @@ class ChooserTests(unittest.TestCase):
         self.assertEqual(self.names(self.pair(200), True, chooser), ['Near', 'Far'])
         self.assertEqual(chooser.lifts['Far'], 0)  # clear: back down
 
+    def test_a_name_just_shown_stays_and_one_gone_stays_away(self):
+        """From a camera where the cars bunch up the names came and went many times a second (the Mac, 2026-12-21)."""
+        chooser = Chooser()
+
+        def at(now, *places):
+            cars = [NamedCar('ABC'[i], False, place) for i, place in enumerate(places)]
+            spots = Paths().take(names_read(cars), SIZE)
+            return {spot.name for spot in chooser.choose(spots, SIZE, False, lambda _name: (100, 20), now)}
+
+        apart = [(0, 0, 20), (6, 0, 20)]
+        self.assertEqual(at(0.0, *apart), {'A', 'B'})
+        line = chooser._line
+        chooser._line = lambda name, *rest: None if name == 'B' else line(name, *rest)  # no line left for B
+        self.assertIn('B', at(0.3, *apart))  # it stays for now
+        self.assertNotIn('B', at(0.3 + carnames.KEEP_MOST, *apart))  # in the end it goes
+        chooser._line = line
+        self.assertNotIn('B', at(1.4, *apart))  # clear again, but just gone
+        self.assertIn('B', at(1.3 + carnames.KEEP_MOST + carnames.AWAY_LEAST, *apart))
+        self.assertGreaterEqual(chooser.went, 1)
+
+    def test_a_name_up_a_line_stays_a_while(self):
+        """Up and down as the cars bunched and spread, the names bobbed (the user, 2026-12-21)."""
+        chooser = Chooser()
+
+        def lifts(now, *places):
+            cars = [NamedCar('AB'[i], False, place) for i, place in enumerate(places)]
+            chooser.choose(Paths().take(names_read(cars), SIZE), SIZE, False, lambda _name: (100, 20), now)
+            return chooser.lifts
+
+        apart, close = [(0, 0, 20), (6, 0, 20)], [(0, 0, 20), (0.5, 0, 20.5)]
+        lifts(0.0, *apart)
+        self.assertEqual(lifts(0.1, *close)['B'], 1)  # up at once: its line is taken
+        self.assertEqual(lifts(0.2, *apart)['B'], 1)  # clear, but up only just now: it stays
+        self.assertEqual(lifts(0.1 + carnames.LINE_LEAST, *apart)['B'], 0)  # then down
+        self.assertEqual(chooser.moved, 2)
+
     def test_swapping_places_does_not_swap_lines(self):
         chooser = Chooser()
         self.names(self.pair(30), True, chooser)
@@ -237,6 +275,20 @@ class PathsTests(unittest.TestCase):
         self.assertAlmostEqual(paths.place('A', 9.0)[0], c + (c - a))  # no new read
         self.assertAlmostEqual(paths.place('A', 1.0)[0], c)  # never back
         self.assertLess(a, b)
+
+    def test_how_a_name_goes_on(self):
+        """Its speed and how long it goes on before it stops (the Mac's layers move on by themselves with it)."""
+        paths = Paths()
+        for i in range(3):
+            paths.take(names_read([NamedCar('A', True, (0.1 * i, 0, 20))], 1 + 0.02 * i), SIZE)
+        speed_x, speed_y, seconds = paths.ahead('A', 1.05)
+        self.assertGreater(speed_x, 0)
+        self.assertAlmostEqual(speed_y, 0, places=6)
+        self.assertAlmostEqual(seconds, min(carnames.AHEAD_MOST, 0.04) - 0.01)  # its last reads 0.04 s apart
+        x, _y = paths.place('A', 1.05)
+        self.assertAlmostEqual(paths.place('A', 1.05 + seconds)[0], x + speed_x * seconds)
+        self.assertEqual(paths.ahead('A', 2.0), (0.0, 0.0, 0.0))  # no read for long: it stands
+        self.assertEqual(paths.ahead('B', 1.05), (0.0, 0.0, 0.0))
 
     def test_a_first_read_stands(self):
         paths, (a,) = self.taken(0.3)
@@ -352,6 +404,25 @@ class TagsTests(unittest.TestCase):
     def test_no_tag_no_name(self):
         self.assertEqual(Tags().step(self.cars((0, 0, 20)), self.AREA, False, {}, 1.0), {})
 
+    def test_places_to_the_screens_pixel(self):
+        """In the Mac's points on a Retina screen (grain 2) a name moves by half points, not whole ones."""
+        drawn = {'A': tag(width=101)}
+        read = self.cars((0, 0, 20))
+        _tag, x, y, _share = Tags().step(read, self.AREA, False, drawn, 1.0)['A']
+        self.assertEqual((x, y), (round(x), round(y)))
+        _tag, x, _y, _share = Tags().step(read, self.AREA, False, drawn, 1.0, grain=2)['A']
+        self.assertEqual(x, 100 + 800 - 50.5)
+
+    def test_unheld_for_the_macs_layers(self):
+        """Places as they are, not held back by STILL: the compositor moves them on between two steps (the Mac, 2026-12-21)."""
+        tags, drawn = Tags(), {'A': tag(width=101)}
+        _tag, x1, _y, _share = tags.step(self.cars((0, 0, 20)), self.AREA, False, drawn, 1.0, grain=None)['A']
+        _tag, x2, _y, _share = tags.step(
+            self.cars((0.001, 0, 20), when=1.01), self.AREA, False, drawn, 1.01, grain=None
+        )['A']
+        self.assertEqual(x1, 100 + 800 - 50.5)
+        self.assertTrue(0 < x2 - x1 < carnames.STILL)  # a step smaller than STILL still moves it
+
     def test_two_cars_level_keep_who_shows(self):
         chooser, shown = Chooser(), set()
         for i in range(10):
@@ -359,6 +430,27 @@ class TagsTests(unittest.TestCase):
             read = self.cars((0, 0, 20), (2, 0, 60 + wave), (2.5, 0, 60 - wave), when=1 + i)
             shown.add(frozenset(s.name for s in chosen_spots(read, False, chooser)) - {'A'})
         self.assertEqual(len(shown), 1)
+
+
+class RaceViewTests(unittest.TestCase):
+    """Aborted to the menu, the names stood over it while TSU's camera went on (the user on the Mac, 2026-12-21)."""
+
+    def test_gone_once_tsus_hud_is_gone_for_a_while(self):
+        view = carnames.RaceView()
+        self.assertFalse(view.gone(True, True, 0.0))
+        self.assertFalse(view.gone(True, None, 1.0))  # one read missing it
+        self.assertFalse(view.gone(True, False, 1.1))  # hidden by the player is still the race
+        self.assertFalse(view.gone(True, None, 2.0))
+        self.assertTrue(view.gone(True, None, 2.0 + carnames.HUD_GONE))
+        self.assertFalse(view.gone(False, None, 3.0))  # the next race starts afresh
+        self.assertFalse(view.gone(True, None, 10.0))  # never read in it: a TSU where it cannot be
+
+    def test_back_with_tsus_hud(self):
+        view = carnames.RaceView()
+        view.gone(True, True, 0.0)
+        view.gone(True, None, 1.0)
+        self.assertTrue(view.gone(True, None, 2.0))
+        self.assertFalse(view.gone(True, True, 2.1))
 
 
 class LabelTests(unittest.TestCase):
@@ -526,6 +618,22 @@ class RustFrameTests(unittest.TestCase):
         cached.car_names()
         self.assertGreaterEqual(cached.reader.got[0][2], before)
 
+    def test_a_frozen_picture_is_too_old_to_show(self):
+        """After a race TSU's menu left the camera and the cars unchanged, and their names stood over it (the user on the
+        Mac, 2026-12-21)."""
+        places = [[(1.0, 2.0, 3.0), None]]
+        cached = self.cached(lambda *_: (b'm' * 128, places[0], None))
+        cached.car_names()
+        first = cached.reader.got[-1][2]
+        cached._still = (cached._still[0], cached._still[1] - carnames.FROZEN - 0.1)  # the same for longer
+        cached.car_names()
+        self.assertLess(cached.reader.got[-1][2], time.perf_counter() - carnames.STALE)
+        places[0] = [(1.5, 2.0, 3.0), None]  # a car moved: shown again
+        before = time.perf_counter()
+        cached.car_names()
+        self.assertGreaterEqual(cached.reader.got[-1][2], before)
+        self.assertGreaterEqual(before, first)
+
     def test_no_camera_keeps_the_names_a_while(self):
         from turbohud.core.il2cpp import ReadError
 
@@ -559,6 +667,39 @@ class RustFrameTests(unittest.TestCase):
         self.assertAlmostEqual(seen, time.perf_counter() - 0.004, delta=0.05)
         pipe.ask = lambda request: ({'ok': True, 'changed': False, 'age': 0.0}, payload)
         self.assertIsNone(pipe.names_frame(0x900, [0x10, 0x20], (0.02, 0.00025, 0.003, 4))[2])
+
+    def test_frames_late_by_turns_are_timed_by_the_readers_clock(self):
+        """Frames 1/60 s apart that came here 1 to 9 ms late by turns: the times taken stay 1/60 s apart (the Mac,
+        2026-12-21: from "age" the names went on unevenly and shook)."""
+        from turbohud.tsu import bottle
+
+        pipe = bottle.Pipe(None, None, threaded=False)
+        late = (0.001, 0.009, 0.004, 0.001, 0.007)
+        seen = []
+        for i, delay in enumerate(late):
+            header = {'changed': True, 'age': 0.0, 'seen': 10.0 + i / 60}
+            seen.append(pipe._seen(header, 500.0 + i / 60 + delay))
+        for a, b in itertools.pairwise(seen):
+            self.assertAlmostEqual(b - a, 1 / 60)
+        self.assertAlmostEqual(seen[-1], 500.0 + 4 / 60 + 0.001)
+        self.assertEqual(pipe._seen({'changed': True, 'age': 0.004}, 7.0), 7.0 - 0.004)  # an older reader
+        self.assertIsNone(pipe._seen({'changed': False, 'seen': 3.0}, 7.0))
+
+    def test_how_long_the_cars_took_in_the_log(self):
+        from unittest import mock
+
+        from turbohud.tsu import bottle
+
+        pipe = bottle.Pipe(None, None, threaded=False)
+        with (
+            mock.patch.object(bottle, 'LATE_LOG_EVERY', 2),
+            self.assertLogs('turbohud.tsu.bottle', 'INFO') as logged,
+        ):
+            for i, reading in enumerate((0.002, 0.006)):
+                pipe._seen({'changed': True, 'seen': 1.0 + i, 'reading': reading}, 5.0 + i)
+        self.assertIn(
+            'the cars read 4.0 ms after the camera changed in the middle, 6.0 ms at most', logged.output[-1]
+        )
 
     def test_the_pipe_unpacks_the_rotation_too(self):
         from turbohud.tsu.bottle import Pipe
@@ -743,6 +884,7 @@ class NameCanvasTests(unittest.TestCase):
 
         names = CarNames(lambda: now['read'] and (now['read'], (100, 0, *SIZE), False), Native())
         names.set_tags({'A': Tag(100, 20, b'', image)})
+        names.set_on(True)
         now['read'] = names_read([NamedCar('A', True, (0, 0, 20))], time.perf_counter())
         names._step()
         canvas = names._canvas
@@ -763,6 +905,189 @@ class NameCanvasTests(unittest.TestCase):
         names._step()
         self.assertFalse(canvas.isVisible())  # an old read: the race may be over
         names.set_on(False)
+
+    def names(self, ratio=1.0):
+        from PySide6.QtGui import QColor, QImage
+
+        from turbohud.overlay.name_canvas import CarNames
+
+        image = QImage(100, 20, QImage.Format_ARGB32_Premultiplied)
+        image.fill(QColor('white'))
+
+        class Native:
+            def raise_window(self, window):
+                pass
+
+        read = names_read([NamedCar('A', True, (0, 0, 20))], time.perf_counter() + 5)
+        names = CarNames(lambda: (read, (100, 0, *SIZE), False), Native())
+        names.set_tags({'A': Tag(100, 20, b'', image)})
+        names.set_on(True)
+        self.addCleanup(names.stop)
+        names._step()
+        return names
+
+    def refresh(self, names):
+        from PySide6.QtCore import QCoreApplication, QEvent
+
+        QCoreApplication.sendEvent(names._canvas.windowHandle(), QEvent(QEvent.UpdateRequest))
+
+    def test_placed_at_each_refresh_of_the_screen(self):
+        """Out of step with the screen, on a timer, the names shook round the cars on the Mac (the user, 2026-12-21)."""
+        names = self.names()
+        self.assertIsNotNone(names._refreshes)  # the next refresh asked for
+        self.refresh(names)
+        self.refresh(names)
+        self.assertEqual((len(names._pace.gaps), names._pace.by_screen), (2, 2))
+        names._stand_in()  # the timer stands back while the screen refreshes
+        self.assertEqual(len(names._pace.gaps), 2)
+        names._refreshed -= 1.0  # no refresh for a second: the timer places them
+        names._stand_in()
+        self.assertEqual((len(names._pace.gaps), names._pace.by_screen), (3, 2))
+
+    def test_off_a_late_refresh_shows_nothing(self):
+        names = self.names()
+        names.set_on(False)
+        self.refresh(names)
+        self.assertFalse(names._canvas.isVisible())
+
+    def test_half_points_on_a_retina_screen(self):
+        names = self.names()
+        names.ratio = 2.0
+        names._steps = Tags()
+        names._steps._paths.take = lambda read, size: None  # no new read: the places below stand
+        from turbohud.core.carnames import Spot
+
+        names._steps._spots = {'A': Spot('A', True, 400.3, 300.0, 20.0, 0.0)}
+        names._steps._paths._paths = {'A': ((1.0, 400.3, 300.0),)}
+        names._steps._chooser.shown, names._steps._chooser.lifts = frozenset('A'), {'A': 0}
+        names._step()
+        _tag, x, _y, _share = names._canvas.shown['A']
+        self.assertEqual(x, 350.5)  # 400.3 less half the name's width, to half a point
+
+    def test_a_small_jump_is_eased_in(self):
+        """A new read a little off the way a name went: it goes on from where its layer is and turns towards its place,
+        not jumping there (the Mac, 2026-12-21); a large one, as a cut, jumps."""
+        from turbohud.overlay.name_canvas import BLEND, Blend, Pace
+
+        pace, drawn = Pace(), tag()
+        eased = pace.eased
+        blend = Blend(pace)
+        blend.apply({'A': (drawn, 100.0, 50.0, 1.0)}, {'A': (200.0, 0.0, 0.05)}, 1.0)
+        # 10 ms on its layer is at 102; the new read says 104.
+        places, ways = blend.apply({'A': (drawn, 104.0, 50.0, 1.0)}, {'A': (200.0, 0.0, 0.05)}, 1.01)
+        self.assertAlmostEqual(places['A'][1], 102.0)
+        speed_x, _speed_y, seconds = ways['A']
+        self.assertAlmostEqual(speed_x, 200.0 + 2.0 / max(BLEND, 0.05))  # catching up, never past it
+        self.assertLessEqual(102.0 + speed_x * seconds, 104.0 + 200.0 * seconds + 1e-9)
+        self.assertEqual(eased, [2.0])
+        places, _ways = blend.apply({'A': (drawn, 400.0, 50.0, 1.0)}, {}, 1.02, cut=True)
+        self.assertEqual(places['A'][1], 400.0)  # a cut of the camera
+
+    def test_a_jump_for_a_frame_and_a_moment_gone_do_not_show(self):
+        """A car resetting, or read in TSU's next frame, sent its name off and back; one unread for a moment blinked out (the
+        Mac, 2026-12-21). A jump that holds is taken."""
+        from turbohud.overlay.name_canvas import HELD, Blend, Pace
+
+        pace, drawn = Pace(), tag()
+        blend = Blend(pace)
+        still = {'A': (0.0, 0.0, 0.0)}
+        blend.apply({'A': (drawn, 100.0, 50.0, 1.0)}, still, 1.0)
+        places, _ = blend.apply({'A': (drawn, 300.0, 50.0, 1.0)}, still, 1.01)  # off for a frame
+        self.assertEqual(places['A'][1], 100.0)
+        places, _ = blend.apply({'A': (drawn, 100.5, 50.0, 1.0)}, still, 1.02)  # back
+        self.assertAlmostEqual(places['A'][1], 100.0)
+        places, _ = blend.apply({}, still, 1.03)  # gone a moment: on its way, still easing the half point in
+        self.assertAlmostEqual(places['A'][1], 100.0, delta=0.5)
+        places, _ = blend.apply({}, still, 1.03 + HELD + 0.01)
+        self.assertEqual(places, {})
+        blend.apply({'A': (drawn, 100.0, 50.0, 1.0)}, still, 2.0)
+        blend.apply({'A': (drawn, 300.0, 50.0, 1.0)}, still, 2.01)
+        places, _ = blend.apply({'A': (drawn, 300.0, 50.0, 1.0)}, still, 2.01 + HELD)  # it holds: taken
+        self.assertEqual(places['A'][1], 300.0)
+        self.assertEqual((pace.held, pace.jumps, pace.bridged), (2, 1, 1))
+
+    def test_the_pace_in_the_log(self):
+        from turbohud.overlay import name_canvas
+
+        pace = name_canvas.Pace()
+        with self.assertLogs('turbohud.overlay.name_canvas', 'INFO') as logged:
+            for i, at in enumerate((0.0, 0.008, 0.016, 0.05)):
+                pace.picture(at, i % 2 == 0)
+            pace.log()
+        self.assertIn(
+            '3 pictures, 1 of them at a refresh of the screen, 8.0 ms apart in the middle', logged.output[0]
+        )
+        self.assertIn('slowest 34.0 ms, 1 over 25 ms', logged.output[0])
+
+
+@unittest.skipUnless(sys.platform == 'darwin' and importlib.util.find_spec('PySide6'), 'the Mac only')
+class LayersTests(unittest.TestCase):
+    """The Mac's Core Animation layers (name_canvas.Layers), by themselves: no window, nothing on the screen."""
+
+    @classmethod
+    def setUpClass(cls):
+        WindowTests.setUpClass()
+
+    def test_put_going_on_and_gone(self):
+        from PySide6.QtGui import QColor, QImage
+
+        from turbohud.overlay import macos
+        from turbohud.overlay.name_canvas import Layers
+
+        image = QImage(80, 40, QImage.Format_ARGB32_Premultiplied)
+        image.fill(QColor('white'))
+        image.setDevicePixelRatio(2.0)
+        a, b = Tag(40, 20, b'', image), Tag(40, 20, b'', image)
+        layers = Layers()
+
+        def look(name, selector, restype):
+            return macos.send(ctypes.c_void_p(layers.names[name][0]), selector, restype=restype)
+
+        def moving(name):
+            return macos.send(
+                ctypes.c_void_p(layers.names[name][0]),
+                'animationForKey:',
+                layers._position,
+                argtypes=[ctypes.c_void_p],
+            )
+
+        layers.put({'A': (a, 10.5, 20.0, 1.0), 'B': (b, 50.0, 60.0, 0.5)}, {'A': (100.0, 0.0, 0.04)})
+        position = look('A', 'position', macos.CGPoint)
+        self.assertEqual((position.x, position.y), (10.5, 20.0))
+        self.assertAlmostEqual(look('B', 'opacity', ctypes.c_float), 0.5)
+        self.assertEqual(look('A', 'contentsScale', ctypes.c_double), 2.0)
+        filtered = macos.send(ctypes.c_void_p(layers.names['A'][0]), 'magnificationFilter')
+        self.assertEqual(
+            ctypes.string_at(macos.send(ctypes.c_void_p(filtered), 'UTF8String')), b'nearest'
+        )  # never blended
+        self.assertTrue(moving('A'))  # the compositor takes it on
+        self.assertFalse(moving('B'))  # standing still
+        layers.put({'A': (a, 11.0, 20.0, 1.0)}, {})
+        self.assertEqual(set(layers.names), {'A'})
+        self.assertFalse(moving('A'))
+        layers.close()
+        self.assertEqual(layers.names, {})
+
+    def test_from_the_top_left_whatever_the_window(self):
+        """In Qt's view, which counts from the top left already, the names stood upside down (the user, 2026-12-21)."""
+        from turbohud.overlay import macos
+        from turbohud.overlay.name_canvas import Layers
+
+        def flipped(layer):
+            return macos.send(ctypes.c_void_p(layer), 'isGeometryFlipped', restype=ctypes.c_bool)
+
+        for parent_flipped in (True, False):
+            parent = macos.send(macos.cls('CALayer'), 'layer')
+            macos.send(
+                ctypes.c_void_p(parent),
+                'setGeometryFlipped:',
+                parent_flipped,
+                restype=None,
+                argtypes=[ctypes.c_bool],
+            )
+            layers = Layers(parent=parent)
+            self.assertEqual(flipped(layers.root), not parent_flipped)
+        self.assertTrue(flipped(Layers().root))
 
 
 @unittest.skipUnless(sys.platform == 'win32' and importlib.util.find_spec('PySide6'), 'Windows only')

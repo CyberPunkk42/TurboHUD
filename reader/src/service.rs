@@ -74,6 +74,8 @@ pub struct Service<'a> {
     pub share: f64,
     pub batch: usize, // pieces a search reads in one step (memory::SEARCH_BATCH, or 1)
     pub names_poll: Duration, // the least time between two looks at the camera (names_frame): longer in Wine
+    started: Instant, // the reader's own clock for names_frame's "seen"
+    chains: names::Chains, // each car's chain of transforms, kept from frame to frame
     pub sleep: Box<dyn FnMut(Duration) + 'a>,
     search: Option<Search>,
     breaks: HashSet<(u64, u64)>, // gaps a merged read failed across: see read_pages
@@ -101,6 +103,8 @@ impl<'a> Service<'a> {
             share,
             batch: 1,
             names_poll: Duration::ZERO,
+            started: Instant::now(),
+            chains: names::Chains::default(),
             sleep: Box::new(std::thread::sleep),
             search: None,
             breaks: HashSet::new(),
@@ -173,7 +177,8 @@ impl<'a> Service<'a> {
                 // The next frame's camera and cars (names.rs). The answer: the matrices (128 bytes), then for each
                 // transform its place and rotation (seven f32: x, y, z, then the quaternion x, y, z, w; all NaN where it
                 // has none; "fields": 7, three before 2026-12-21); "age": seconds from the moment the frame
-                // was seen to now, so the one asking can tell when that was on its own clock.
+                // was seen to now, so the one asking can tell when that was on its own clock; "seen": that moment in
+                // seconds on the reader's clock, which the pipe's uneven delay does not shift (bottle.Pipe.names_frame).
                 let camera = address(request, "camera")?;
                 let list = request.get("transforms").and_then(Value::as_list).ok_or("'transforms'")?;
                 let transforms = list
@@ -191,8 +196,15 @@ impl<'a> Service<'a> {
                     tries: request.get("tries").and_then(Value::as_int).unwrap_or(4).clamp(0, 10) as usize,
                 };
                 let process = self.process;
-                let found = names::frame(&|a, s| process.read(a, s), &mut *self.sleep, camera, &transforms, &pace)
-                    .map_err(|e| e.to_string())?;
+                let found = names::frame(
+                    &|a, s| process.read(a, s),
+                    &mut *self.sleep,
+                    camera,
+                    &transforms,
+                    &pace,
+                    &mut self.chains,
+                )
+                .map_err(|e| e.to_string())?;
                 let mut payload = found.matrices;
                 for pose in &found.places {
                     let values = pose.map_or([f64::NAN; 7], |(p, r)| [p[0], p[1], p[2], r[0], r[1], r[2], r[3]]);
@@ -205,6 +217,8 @@ impl<'a> Service<'a> {
                     ("changed".into(), Value::Bool(found.changed)),
                     ("fields".into(), Value::Int(7)),
                     ("age".into(), Value::Float(found.at.elapsed().as_secs_f64())),
+                    ("seen".into(), Value::Float(found.at.duration_since(self.started).as_secs_f64())),
+                    ("reading".into(), Value::Float(found.reading.as_secs_f64())),
                 ]);
                 Ok((header, payload))
             }
@@ -576,6 +590,7 @@ mod tests {
         let (header, payload) = ask(&mut service, request);
         assert_eq!(header.get("changed"), Some(&Value::Bool(false)));
         assert!(matches!(header.get("age"), Some(Value::Float(t)) if *t >= 0.0));
+        assert!(matches!(header.get("seen"), Some(Value::Float(t)) if *t >= 0.0));
         assert_eq!(&payload[..128], &view[..]);
         assert_eq!(header.get("fields"), Some(&Value::Int(7)));
         assert_eq!(payload.len(), 128 + 28);

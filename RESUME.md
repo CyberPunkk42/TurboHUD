@@ -34,8 +34,8 @@ for the branch name).
      a bump or side by side touching shows; the log's `names above the cars: read` line has your car near its race position.
    - **Leader row in the Standings** (`feature/leader-row-option`): off on the Race page, the Leader row and its room go,
      in both views; on again, back.
-   - **Names above the cars on the Mac** (`feature/mac-car-names`, for the Mac tester): the option on the Race page, names
-     over TSU in CrossOver, smooth, and whether TSU runs as smoothly; the log's `names above the cars:` lines.
+   - **Names above the cars on the Mac: unfinished** (`fix/mac-names-smooth`, merged 2026-12-21 as it stood): much smoother,
+     and gone after a race, but still flickering in groups and far away; where it stands and what to try next: backlog 23.
    - **Names above the cars** (Windows; the user saw them smooth driving, from the cockpit and outside, and spectating on
      2026-12-20): close cars' names stacked up a line, none left over TSU's menu after a race, in a replay and online. The
      log's `names above the cars:` lines say how it went.

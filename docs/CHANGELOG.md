@@ -6,6 +6,62 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-21: The Mac's name layers drawn pixel for pixel (`fix/mac-names-smooth`, the user: flicker in groups of 2 or 3 cars and
+  far away). A trace of 74 s from camera 3 (`TURBOHUD_TRACE_NAMES`) showed the reads smooth (0.1 points off a smooth line in the
+  middle, 0.7 for 9 in 10 on screen), the places put continuous, and few names gone at once (68, at the picture's edge or a cut).
+  Left: macOS drew each layer between two pixels, blending it, so a name drifting slowly went soft and sharp by turns round its
+  thin outline. The layers now take each pixel whole (`kCAFilterNearest`). Checked: tests. Not yet: in TSU.
+- 2026-12-21: Names come, go and change lines less often (`fix/mac-names-smooth`, the user: flickering from camera 3, where the
+  cars bunch up; "what if the names going up and down when crowded is the issue?"). A name shown stays at least `KEEP_MOST` (1 s),
+  one gone stays away `AWAY_LEAST` (0.5 s), and one up a line comes down only after `LINE_LEAST` (1 s) there; a taken line still
+  moves it at once (`carnames.Chooser`, also on Windows). New log line: `names came, ... went, ... went up or down a line`. And a
+  trace for finding flicker: `TURBOHUD_TRACE_NAMES=<file>` writes every read's places and every place put (Mac). Checked: tests.
+  Not yet: in TSU (the user: it flickers when not crowded too, so not all of it).
+- 2026-12-21: The Rust reader reads a car in one read (`fix/mac-names-smooth`, the user: names flickering a lot from TSU's camera
+  3). The log had 0.04 points eased in the middle and 2 jumps in 30 s from the other cameras, but 1.47 points and about 1000 jumps
+  in 20 s from camera 3: 20 cars at 3 reads took about 6 ms in Wine, as long as TSU's frame, so the last were read in the next
+  one, off their camera, which camera 3 moves fast. A kept chain is now read in one go and checked only for 2 cars a frame in
+  turn (`names::CHECKS_PER_FRAME`), and the reader says how long the cars took (`reading`; log: `the cars read ... after the
+  camera changed`). Checked: the reader's tests, tests. Not yet: in TSU.
+- 2026-12-21: No names over TSU's menu after aborting a race (`fix/mac-names-smooth`, the user: still stuck). TSU's camera went
+  on drawing there, so the reads stayed fresh and `FROZEN` never came; but TSU's own HUD was gone ("TSU's own HUD: not read").
+  Once read in a race and then unread for `carnames.HUD_GONE` (0.5 s), the names go (`carnames.RaceView`, in the app's
+  `names_shown`). Checked: tests, a start. Not yet: in TSU.
+- 2026-12-21: The Mac's names hold back a jump for a frame and bridge a moment gone (`fix/mac-names-smooth`, the user: the
+  watched driver's name smooth, distant ones flickering, most of all as a car reset). A way off larger than the easing takes is
+  taken only once it holds for `HELD` (35 ms, about two reads), and a name gone from one read stays on its way as long; a cut of
+  the camera still starts afresh at once (`Tags.cuts`). New log line: `jumps held back, ... taken; ... names gone for a moment`.
+  Checked: tests. Not yet: in TSU.
+- 2026-12-21: The Mac's names ease small jumps in (`fix/mac-names-smooth`, the user: smoother, but small quick jumps). Each new
+  read puts a name where its car is, a little off the way it went on since the last; on the Mac those were jumps. Now each name
+  goes on from where its layer is and turns towards its place over 40 ms (`name_canvas.Blend`, `EASED_MOST` half a name's height;
+  larger, as a cut, it jumps). New log line: `places eased in, ... points off`. Checked: tests. Not yet: in TSU.
+- 2026-12-21: No names frozen over TSU's menu after a race, and no flicker on the Mac's layers (`fix/mac-names-smooth`, the
+  user). After a race TurboHUD read on for 20 s, the camera and the cars unchanged in memory and each read timed anew: a frame
+  just as the last for `carnames.FROZEN` (1 s) now counts as read when it first came, too old to show (`CachedReader._still_at`;
+  a paused replay loses its names too). The layers flickered: each refresh put a name back to its rounded place, held by `STILL`,
+  while the compositor had moved it on smoothly; they now take places as they are (`Tags.step` grain None), and each way begins
+  when its place was worked out (`beginTime`). Checked: tests. Not yet: in TSU.
+- 2026-12-21: The names above the cars on the Mac as Core Animation layers (`fix/mac-names-smooth`, the user: still flickering
+  after the change below). Its log showed why: 372 of 3600 pictures over 25 ms apart, while TurboHUD's thread drew the HUD
+  (20 times a second, 36% of the time). A Python thread of their own would not help, as Qt's drawing keeps Python's lock (a
+  probe: such a thread waited 13 ms in the middle). Now each name is a layer (`name_canvas.Layers`), given its place and the way
+  it goes (`Tags.ahead`, `Paths.ahead`) at each refresh, and macOS's compositor moves it on by itself between two, also while the
+  thread is busy, up to `AHEAD_MOST` past the last read. The Rust reader keeps each car's chain of transforms (`names::Chains`)
+  and reads a car in 3 reads instead of 3 and 2 a parent, as in Wine each read takes about a tenth of a millisecond. Checked:
+  tests (the layers on the Mac by themselves), the reader's tests, a probe of the layers in a Qt window on the Mac. Seen in TSU:
+  much smoother, but the names all over the place: Qt's view counts from the top left already, and the layers flipped it once
+  more, upside down; now flipped only where the window's layer is not (`contentsAreFlipped`), checked in a Qt window.
+- 2026-12-21: The names above the cars no longer shake round the cars on the Mac (`fix/mac-names-smooth`, reported by the user
+  spectating an AI race). Three causes, none yet measured: the names were placed on an 8 ms timer, out of step with the 120 Hz
+  screen, and now at each of its refreshes (`QWindow.requestUpdate`, `name_canvas.Refreshes`); the frames' times came over the pipe
+  milliseconds late by turns, so a name went on from them unevenly, and the reader now says when it saw a frame on its own clock
+  (`seen`, set against TurboHUD's by the fastest of the last 120 in `bottle.Pipe._seen`); places were whole points, 2 pixels on a
+  Retina screen, and are half points there (`Tags.step`'s `grain`). The reader also keeps the matrices it saw the view change with,
+  not read again after the cars, which take longer in Wine. New log lines: `names above the cars: N pictures, ... at a refresh of
+  the screen` and `frames came ... after the fastest`. Checked: tests, the reader's tests, Qt's refreshes on the Mac every 8.33 ms
+  for such a window (a probe). Not yet: in TSU, and whether TurboHUD's own drawing in the same thread still holds the names back
+  (the new log line tells).
 - 2026-12-21: **A key and a controller button for the names above the cars** (`feature/names-key`, asked for by the user,
   like the narrow view's button): chosen on the Race page with Set… (any key but Escape and the modifiers alone; the button
   as the narrow view's), each press in TSU turns the names on or off. The key (Windows) is only looked at
