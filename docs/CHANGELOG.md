@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-21: The Mac's names hold back a jump for a frame and bridge a moment gone (`fix/mac-names-smooth`, the user: the
+  watched driver's name smooth, distant ones flickering, most of all as a car reset). A way off larger than the easing takes is
+  taken only once it holds for `HELD` (35 ms, about two reads), and a name gone from one read stays on its way as long; a cut of
+  the camera still starts afresh at once (`Tags.cuts`). New log line: `jumps held back, ... taken; ... names gone for a moment`.
+  Checked: tests. Not yet: in TSU.
 - 2026-12-21: The Mac's names ease small jumps in (`fix/mac-names-smooth`, the user: smoother, but small quick jumps). Each new
   read puts a name where its car is, a little off the way it went on since the last; on the Mac those were jumps. Now each name
   goes on from where its layer is and turns towards its place over 40 ms (`name_canvas.Blend`, `EASED_MOST` half a name's height;

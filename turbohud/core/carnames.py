@@ -364,6 +364,7 @@ class Tags:
         self._lifts = {}  # and how far up it is, in pixels, easing to its line
         self._at = None
         self._camera = None  # where the camera of the last read was, in the world
+        self.cuts = 0  # cuts of the camera so far: where the names started afresh
 
     def step(self, read, area, cockpit, tags, now, grain=1):
         """{name: (Tag, x, y, share)} at `now` (time.perf_counter): each window's top left on the desktop, in pixels, and
@@ -382,6 +383,7 @@ class Tags:
             # Another place: no name goes on from the last picture, nor fades out over the new one (the user, 2026-12-20:
             # names flew across the other monitor while spectating).
             self._paths, self._shares, self._places, self._lifts, self._at = Paths(), {}, {}, {}, None
+            self.cuts += 1
         self._camera = camera
         spots = self._paths.take(read, (width, height))
         if spots is not None:

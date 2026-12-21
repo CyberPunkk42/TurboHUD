@@ -44,6 +44,7 @@ PACE_LOG_EVERY = 3600
 # over BLEND seconds (`Blend`); a larger one, as a cut of the camera, is not.
 EASED_MOST = 0.5
 BLEND = 0.04
+HELD = 0.035  # seconds a larger way off, or a name gone, must hold before it shows: about two reads
 LATE_GAP = 0.025  # seconds between two pictures that count as late in the log: three refreshes at 120 Hz, more than one at 60
 
 
@@ -303,37 +304,72 @@ class Refreshes(QObject):
 
 class Blend:
     """The Mac's layers: each name goes on from where its layer is now, and a small way off where it should be is eased in
-    by turning its way towards it (EASED_MOST, BLEND), so the compositor glides it there instead of it jumping."""
+    by turning its way towards it (EASED_MOST, BLEND), so the compositor glides it there instead of it jumping. A larger way
+    off is taken only once it has held for HELD seconds, and a name gone from one read to the next stays on its way as long:
+    a car resetting, or a distant one read already in TSU's next frame, sent its name off and back for a frame, and one
+    whose place could not be read for a moment blinked out (the user, 2026-12-21)."""
 
-    def __init__(self, eased):
-        self.eased = eased  # how far off each eased place was, for the log
-        self._last = {}  # name -> (x, y, x speed, y speed, seconds, when) as last put
+    def __init__(self, pace):
+        self.pace = pace  # Pace, for the log
+        self.reset()
 
     def reset(self):
-        self._last = {}
+        self._last = {}  # name -> (Tag, x, y, share, x speed, y speed, seconds, when) as last put
+        self._off_since = {}  # name -> since when its place has been far off its way
+        self._gone_since = {}  # name -> since when it has been gone
 
-    def apply(self, shown, ahead, now):
-        """`shown` ({name: (Tag, x, y, share)}) and `ahead` ({name: (x speed, y speed, seconds)}), eased."""
+    def apply(self, shown, ahead, now, cut=False):
+        """`shown` ({name: (Tag, x, y, share)}) and `ahead` ({name: (x speed, y speed, seconds)}), eased. `cut`: the
+        camera cut to another place, where nothing goes on from before."""
+        if cut:
+            self.reset()
         places, ways, last = {}, {}, {}
+
+        def put(name, tag, x, y, share, speed_x, speed_y, seconds):
+            places[name], ways[name] = (tag, x, y, share), (speed_x, speed_y, seconds)
+            last[name] = (tag, x, y, share, speed_x, speed_y, seconds, now)
+
+        def going_on(before):
+            """Where a name last put is now on its way, and the rest of its way."""
+            _tag, was_x, was_y, _share, speed_x, speed_y, seconds, at = before
+            run = min(max(now - at, 0.0), seconds)
+            return was_x + speed_x * run, was_y + speed_y * run, speed_x, speed_y, seconds - run
+
         for name, (tag, x, y, share) in shown.items():
+            self._gone_since.pop(name, None)
             speed_x, speed_y, seconds = ahead.get(name, (0.0, 0.0, 0.0))
-            before, off_x, off_y = self._last.get(name), 0.0, 0.0
-            if before is not None:
-                was_x, was_y, was_speed_x, was_speed_y, was_seconds, at = before
-                run = min(max(now - at, 0.0), was_seconds)  # where its layer is now
-                off_x, off_y = was_x + was_speed_x * run - x, was_y + was_speed_y * run - y
-                off = math.hypot(off_x, off_y)
-                if off > EASED_MOST * tag.height:
-                    off_x = off_y = 0.0
-                elif off > 0.0:
-                    self.eased.append(off)
+            before = self._last.get(name)
+            if before is None:
+                put(name, tag, x, y, share, speed_x, speed_y, seconds)
+                continue
+            now_x, now_y, was_speed_x, was_speed_y, was_left = going_on(before)
+            off_x, off_y = now_x - x, now_y - y
+            off = math.hypot(off_x, off_y)
+            if off > EASED_MOST * tag.height:
+                since = self._off_since.setdefault(name, now)
+                if now - since < HELD:  # not yet: on its way, as a read off for a frame comes back
+                    self.pace.held += since == now
+                    put(name, tag, now_x, now_y, share, was_speed_x, was_speed_y, was_left)
+                    continue
+                self.pace.jumps += 1
+                off_x = off_y = 0.0
+            elif off > 0.0:
+                self.pace.eased.append(off)
+            self._off_since.pop(name, None)
             if off_x or off_y:
                 seconds = seconds if seconds > 0.0 else BLEND
                 stretch = max(BLEND, seconds)  # never past where it should be
                 speed_x, speed_y = speed_x - off_x / stretch, speed_y - off_y / stretch
-            places[name] = (tag, x + off_x, y + off_y, share)
-            ways[name] = (speed_x, speed_y, seconds)
-            last[name] = (x + off_x, y + off_y, speed_x, speed_y, seconds, now)
+            put(name, tag, x + off_x, y + off_y, share, speed_x, speed_y, seconds)
+        for name in self._last.keys() - shown.keys():
+            since = self._gone_since.setdefault(name, now)
+            if now - since < HELD:
+                self.pace.bridged += since == now
+                tag, _x, _y, share = self._last[name][:4]
+                put(name, tag, *going_on(self._last[name])[:2], share, *going_on(self._last[name])[2:])
+            else:
+                self._gone_since.pop(name, None)
+                self._off_since.pop(name, None)
         self._last = last
         return places, ways
 
@@ -344,6 +380,9 @@ class Pace:
 
     def __init__(self):
         self.gaps, self.by_screen, self._last, self.eased = [], 0, None, []
+        self.held = self.jumps = self.bridged = (
+            0  # by Blend: jumps held back, jumps taken, names gone a moment
+        )
 
     def picture(self, now, by_screen):
         if self._last is not None:
@@ -375,8 +414,16 @@ class Pace:
                 statistics.median(self.eased),
                 max(self.eased),
             )
+        if self.held or self.jumps or self.bridged:
+            log.info(
+                'names above the cars: %d jumps held back, %d taken; %d names gone for a moment kept on their way',
+                self.held,
+                self.jumps,
+                self.bridged,
+            )
         self.gaps, self.by_screen = [], 0
         self.eased.clear()
+        self.held = self.jumps = self.bridged = 0
 
 
 class CarNames:
@@ -391,7 +438,8 @@ class CarNames:
         self._canvas, self._area, self._refreshes = None, None, None
         self._on, self._refreshed = False, None  # when the screen's last refresh placed the names
         self._pace = Pace()
-        self._blend = Blend(self._pace.eased)
+        self._blend = Blend(self._pace)
+        self._cuts = 0  # the camera's cuts Tags has seen (Blend starts afresh at each)
         self._timer = QTimer()
         self._timer.setTimerType(Qt.PreciseTimer)
         self._timer.timeout.connect(self._stand_in)
@@ -412,7 +460,7 @@ class CarNames:
         self.set_on(False)
 
     def _hide(self):
-        self._steps = Tags()
+        self._steps, self._cuts = Tags(), 0
         self._blend.reset()
         self._pace.pause()
         if self._canvas is not None:
@@ -454,7 +502,8 @@ class CarNames:
         shown = {name: (tag, x - left, y - top, share) for name, (tag, x, y, share) in shown.items()}
         ahead = self._steps.ahead(shown, now)
         if self._canvas.layers is not None:
-            shown, ahead = self._blend.apply(shown, ahead, now)
+            cut, self._cuts = self._steps.cuts != self._cuts, self._steps.cuts
+            shown, ahead = self._blend.apply(shown, ahead, now, cut)
         self._canvas.put(shown, ahead, now)
         self._pace.picture(now, by_screen)
         self._refreshes.ask()  # the next refresh

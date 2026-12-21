@@ -868,10 +868,11 @@ class NameCanvasTests(unittest.TestCase):
     def test_a_small_jump_is_eased_in(self):
         """A new read a little off the way a name went: it goes on from where its layer is and turns towards its place,
         not jumping there (the Mac, 2026-12-21); a large one, as a cut, jumps."""
-        from turbohud.overlay.name_canvas import BLEND, Blend
+        from turbohud.overlay.name_canvas import BLEND, Blend, Pace
 
-        eased, drawn = [], tag()
-        blend = Blend(eased)
+        pace, drawn = Pace(), tag()
+        eased = pace.eased
+        blend = Blend(pace)
         blend.apply({'A': (drawn, 100.0, 50.0, 1.0)}, {'A': (200.0, 0.0, 0.05)}, 1.0)
         # 10 ms on its layer is at 102; the new read says 104.
         places, ways = blend.apply({'A': (drawn, 104.0, 50.0, 1.0)}, {'A': (200.0, 0.0, 0.05)}, 1.01)
@@ -880,8 +881,31 @@ class NameCanvasTests(unittest.TestCase):
         self.assertAlmostEqual(speed_x, 200.0 + 2.0 / max(BLEND, 0.05))  # catching up, never past it
         self.assertLessEqual(102.0 + speed_x * seconds, 104.0 + 200.0 * seconds + 1e-9)
         self.assertEqual(eased, [2.0])
-        places, _ways = blend.apply({'A': (drawn, 400.0, 50.0, 1.0)}, {}, 1.02)
-        self.assertEqual(places['A'][1], 400.0)  # a cut
+        places, _ways = blend.apply({'A': (drawn, 400.0, 50.0, 1.0)}, {}, 1.02, cut=True)
+        self.assertEqual(places['A'][1], 400.0)  # a cut of the camera
+
+    def test_a_jump_for_a_frame_and_a_moment_gone_do_not_show(self):
+        """A car resetting, or read in TSU's next frame, sent its name off and back; one unread for a moment blinked out (the
+        Mac, 2026-12-21). A jump that holds is taken."""
+        from turbohud.overlay.name_canvas import HELD, Blend, Pace
+
+        pace, drawn = Pace(), tag()
+        blend = Blend(pace)
+        still = {'A': (0.0, 0.0, 0.0)}
+        blend.apply({'A': (drawn, 100.0, 50.0, 1.0)}, still, 1.0)
+        places, _ = blend.apply({'A': (drawn, 300.0, 50.0, 1.0)}, still, 1.01)  # off for a frame
+        self.assertEqual(places['A'][1], 100.0)
+        places, _ = blend.apply({'A': (drawn, 100.5, 50.0, 1.0)}, still, 1.02)  # back
+        self.assertAlmostEqual(places['A'][1], 100.0)
+        places, _ = blend.apply({}, still, 1.03)  # gone a moment: on its way, still easing the half point in
+        self.assertAlmostEqual(places['A'][1], 100.0, delta=0.5)
+        places, _ = blend.apply({}, still, 1.03 + HELD + 0.01)
+        self.assertEqual(places, {})
+        blend.apply({'A': (drawn, 100.0, 50.0, 1.0)}, still, 2.0)
+        blend.apply({'A': (drawn, 300.0, 50.0, 1.0)}, still, 2.01)
+        places, _ = blend.apply({'A': (drawn, 300.0, 50.0, 1.0)}, still, 2.01 + HELD)  # it holds: taken
+        self.assertEqual(places['A'][1], 300.0)
+        self.assertEqual((pace.held, pace.jumps, pace.bridged), (2, 1, 1))
 
     def test_the_pace_in_the_log(self):
         from turbohud.overlay import name_canvas
