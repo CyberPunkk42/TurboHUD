@@ -649,6 +649,22 @@ class RustFrameTests(unittest.TestCase):
         self.assertEqual(pipe._seen({'changed': True, 'age': 0.004}, 7.0), 7.0 - 0.004)  # an older reader
         self.assertIsNone(pipe._seen({'changed': False, 'seen': 3.0}, 7.0))
 
+    def test_how_long_the_cars_took_in_the_log(self):
+        from unittest import mock
+
+        from turbohud.tsu import bottle
+
+        pipe = bottle.Pipe(None, None, threaded=False)
+        with (
+            mock.patch.object(bottle, 'LATE_LOG_EVERY', 2),
+            self.assertLogs('turbohud.tsu.bottle', 'INFO') as logged,
+        ):
+            for i, reading in enumerate((0.002, 0.006)):
+                pipe._seen({'changed': True, 'seen': 1.0 + i, 'reading': reading}, 5.0 + i)
+        self.assertIn(
+            'the cars read 4.0 ms after the camera changed in the middle, 6.0 ms at most', logged.output[-1]
+        )
+
 
 class ReaderTests(unittest.TestCase):
     """From TSU's objects to the names: LapReader over the made-up game of tests/test_race.py."""

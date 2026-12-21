@@ -203,6 +203,7 @@ class Pipe:
             maxlen=SEEN_FRAMES
         )  # our clock less the reader's, as each recent frame came (names_frame)
         self._late = []  # how much later than the fastest each frame came, for the log
+        self._reading = []  # how long the reader took over each frame's cars, for the log
 
     def _pump(self):
         """Hand on what the reader writes, chunk by chunk; b'' once it has ended."""
@@ -291,13 +292,23 @@ class Pipe:
         self._offsets.append(now - seen)
         fastest = min(self._offsets)
         self._late.append(now - seen - fastest)
+        reading = header.get('reading')
+        if isinstance(reading, float):
+            self._reading.append(reading)
         if len(self._late) >= LATE_LOG_EVERY:
             log.info(
                 'names above the cars: frames came %.1f ms after the fastest in the middle, %.1f ms at most (set right)',
                 statistics.median(self._late) * 1000,
                 max(self._late) * 1000,
             )
-            self._late = []
+            if self._reading:
+                # The cars must all be read before TSU's next frame begins (about 8 ms at 120 frames a second).
+                log.info(
+                    'names above the cars: the cars read %.1f ms after the camera changed in the middle, %.1f ms at most',
+                    statistics.median(self._reading) * 1000,
+                    max(self._reading) * 1000,
+                )
+            self._late, self._reading = [], []
         return seen + fastest
 
     def read_pages(self, pages):

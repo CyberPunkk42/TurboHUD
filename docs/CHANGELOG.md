@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-21: The Rust reader reads a car in one read (`fix/mac-names-smooth`, the user: names flickering a lot from TSU's camera
+  3). The log had 0.04 points eased in the middle and 2 jumps in 30 s from the other cameras, but 1.47 points and about 1000 jumps
+  in 20 s from camera 3: 20 cars at 3 reads took about 6 ms in Wine, as long as TSU's frame, so the last were read in the next
+  one, off their camera, which camera 3 moves fast. A kept chain is now read in one go and checked only for 2 cars a frame in
+  turn (`names::CHECKS_PER_FRAME`), and the reader says how long the cars took (`reading`; log: `the cars read ... after the
+  camera changed`). Checked: the reader's tests, tests. Not yet: in TSU.
 - 2026-12-21: No names over TSU's menu after aborting a race (`fix/mac-names-smooth`, the user: still stuck). TSU's camera went
   on drawing there, so the reads stayed fresh and `FROZEN` never came; but TSU's own HUD was gone ("TSU's own HUD: not read").
   Once read in a race and then unread for `carnames.HUD_GONE` (0.5 s), the names go (`carnames.RaceView`, in the app's

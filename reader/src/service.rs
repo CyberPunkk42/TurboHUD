@@ -215,6 +215,7 @@ impl<'a> Service<'a> {
                     ("changed".into(), Value::Bool(found.changed)),
                     ("age".into(), Value::Float(found.at.elapsed().as_secs_f64())),
                     ("seen".into(), Value::Float(found.at.duration_since(self.started).as_secs_f64())),
+                    ("reading".into(), Value::Float(found.reading.as_secs_f64())),
                 ]);
                 Ok((header, payload))
             }
