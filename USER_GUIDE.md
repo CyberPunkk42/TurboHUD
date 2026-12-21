@@ -1482,6 +1482,9 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
     tick does. Click **Set…**, then press the key (or, within 10 seconds, the button) you want; Escape stops waiting
     for a key, **Clear** takes it away again. They work while TSU is in front. TurboHUD only listens: TSU gets the key
     or the press too, so choose one that does nothing in TSU, and a key you do not type in its chat.
+  - **Three-letter names above the cars:** off by default. Each name above a car is the driver's three-letter code,
+    the same one as in the Standings (**Three-letter names in the Standings (F1 style)**, your own codes from
+    TurboMetrics first), not the whole name. It works whether the Standings' option is on or off.
 - **Short hints:** on by default (not on Hyprland, where a window that opens would take the keyboard from TSU).
   A line at the top middle of the screen for 6 seconds, only when it helps:
   - **TSU's own HUD is on. Press Space to hide it.** when TSU's HUD was hidden during an event and is brought up.

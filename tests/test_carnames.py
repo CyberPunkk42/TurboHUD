@@ -254,6 +254,12 @@ class ChooserTests(unittest.TestCase):
         self.assertEqual(carnames.short_name('  A   B '), 'A B')
         self.assertEqual(len(carnames.short_name('x' * 40)), carnames.NAME_MOST)
 
+    def test_a_tag_says_the_drivers_code_with_codes(self):
+        self.assertEqual(carnames.tag_text('Max Racer'), 'Max Racer')
+        self.assertEqual(carnames.tag_text('Max Racer', {'Max Racer': 'MRA'}), 'MRA')
+        self.assertEqual(carnames.tag_text('  zed  ', {}), 'ZED')  # not among the codes: the first letters
+        self.assertEqual(carnames.tag_text('', {}), '?')
+
 
 class PathsTests(unittest.TestCase):
     """A name goes on between two reads the way it came, as TSU draws its car (the user, 2026-12-20: the opponents'

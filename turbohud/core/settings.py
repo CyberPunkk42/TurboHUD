@@ -319,6 +319,9 @@ class Settings:
     # Names above the cars (core.carnames, asked for by the user on 2026-12-20). Off by default. Never in a preset or a
     # layout file.
     car_names: bool = False
+    car_name_codes: bool = (
+        False  # their three-letter codes, as the Standings' (asked for by the user on 2026-12-21)
+    )
     # Short hints over the game (core.hints, asked for by the user on 2026-12-15), and those no longer needed.
     hints: bool = True
     hints_known: tuple = ()
@@ -914,6 +917,7 @@ def load_settings(path):
         hide_tsu_hud=data.get('hide_tsu_hud') is not False,
         hints=data.get('hints') is not False,
         car_names=data.get('car_names') is True,
+        car_name_codes=data.get('car_name_codes') is True,
         hints_known=_hints_known(data.get('hints_known')),
         auto_director=data.get('auto_director') is True,
         spectating_camera=_camera_key(data.get('spectating_camera')),
@@ -1018,6 +1022,7 @@ def save_settings(path, settings):
         'hide_tsu_hud': settings.hide_tsu_hud,
         'hints': settings.hints,
         'car_names': settings.car_names,
+        'car_name_codes': settings.car_name_codes,
         'hints_known': list(settings.hints_known),
         'auto_director': settings.auto_director,
         'spectating_camera': settings.spectating_camera,

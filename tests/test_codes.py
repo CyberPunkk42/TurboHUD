@@ -314,6 +314,16 @@ class SettingTests(unittest.TestCase):
             settings.save_settings(path, dataclasses.replace(settings.Settings(), nearby_codes=True))
             self.assertTrue(settings.load_settings(path).nearby_codes)
 
+    def test_codes_above_the_cars_off_at_first_and_saved(self):
+        from turbohud.core import settings
+
+        self.assertFalse(settings.Settings().car_name_codes)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'settings.json'
+            self.assertFalse(settings.load_settings(path).car_name_codes)
+            settings.save_settings(path, dataclasses.replace(settings.Settings(), car_name_codes=True))
+            self.assertTrue(settings.load_settings(path).car_name_codes)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -80,6 +80,7 @@ GROUPS = {
         'hide_behind',
         'hide_tsu_hud',
         'car_names',
+        'car_name_codes',
         'auto_director',
         'hints',
         'start_tsu',

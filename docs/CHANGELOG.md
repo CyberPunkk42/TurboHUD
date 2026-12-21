@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-21: **Three-letter names above the cars** (`feature/name-codes-above-cars`, asked for by the user). A new option on
+  the Race page, under Names above the cars, off at first (`Settings.car_name_codes`): each tag says the driver's code from
+  the same `DriverCodes` as the Standings and Nearby cars (the user's TurboMetrics list first), not the name
+  (`carnames.tag_text`), whether or not the Standings' own option is on. Checked: tests, a start. Not yet: in TSU.
 - 2026-12-21: **Rumble when cars touch on the Mac** (`feature/mac-contact-rumble`, asked for by the user). It was Windows only,
   as reading TSU's frames through CrossOver cost more and was not measured; since `fix/mac-names-smooth` the Rust reader reads
   all the cars there 0.4 ms after the camera changes (2.9 ms at most), and the names already read the frames on the Mac. The

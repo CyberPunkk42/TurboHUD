@@ -26,6 +26,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Three-letter names above the cars** (`feature/name-codes-above-cars`): with the names on, the option on the Race page
+     turns each into its Standings code, and back to the whole name when off.
    - **Names' key and controller button** (`feature/names-key`): Set… on the Race page, then the key or button in TSU
      turns the names on and off; not while TurboHUD's own windows are in front.
    - **Rumble when cars touch** (`feature/contact-rumble`; the Mac too since `feature/mac-contact-rumble`): with the rumble
