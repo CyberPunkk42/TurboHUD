@@ -1468,7 +1468,7 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   connect an 8BitDo Ultimate 2 Wireless by Bluetooth. On Linux your user must be allowed to use the
   controller, which Steam's own setup usually sees to. It belongs to no layout. While it is on, TurboHUD reads the game
   more often; if TSU stutters, switch it off.
-- **Names above the cars:** off by default, on Windows and the Mac (on the Mac not yet seen working: tell us how it does). On, each driver's place and name stand above their car, with a
+- **Names above the cars:** off by default, on Windows and the Mac. On, each driver's place and name stand above their car, with a
   line between them in the team's colour, as in the Standings (the class's colour in a multi-class race, white without a team):
   letters with a thin dark outline and nothing behind them, so they do not block the view. The farther a car is from yours, the
   fainter its name, and far away it is gone. From the driver's seat the

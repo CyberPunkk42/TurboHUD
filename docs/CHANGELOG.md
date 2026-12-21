@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-21: The documents brought up to the app (`docs/match-app-state`, asked for by the user). `RESUME.md`'s current state
+  has the names above the cars and the contact rumble, its list one entry for the names' flicker; the User Guide no longer calls
+  the Mac's names unseen; `docs/HOW_IT_WORKS.md` has the names on the Mac, how they are chosen now (nearest 3 up a line, the
+  edge fade, the keep and away times, the codes), the Rust reader's one read a car, the trace and its replay, and the contact
+  rumble on the Mac; the README names both options. Checked: the names cited are in the code, the guide test.
 - 2026-12-21: **Names fade at the picture's edges, and only the nearest go up a line** (`fix/names-stacking-test`, backlog 23;
   the user: still flickering). The trace of the user's AI race of 20 from camera 3 (218 s, 7363 reads) replayed showed the lines
   were not most of it: without them names still came and went 80 times a minute. Of the names that went, about 230 of 300 had
