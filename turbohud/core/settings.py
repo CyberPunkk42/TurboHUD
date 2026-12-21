@@ -313,7 +313,9 @@ class Settings:
     # in percent. Off by default. Never in a preset or a layout file.
     rumble: bool = False
     rumble_strength: int = STRENGTH_DEFAULT
-    rumble_contact: bool = True  # and a hit when your car touches another (core.rumble.Contacts; Windows)
+    rumble_contact: bool = (
+        True  # and a hit when your car touches another (core.rumble.Contacts; Windows and the Mac)
+    )
     # Names above the cars (core.carnames, asked for by the user on 2026-12-20). Off by default. Never in a preset or a
     # layout file.
     car_names: bool = False

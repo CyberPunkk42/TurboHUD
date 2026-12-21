@@ -166,7 +166,7 @@ HINT_TEXTS = {
     'director': 'Auto director is off. {key}: the camera follows the battles.',
 }
 RUMBLE_LABEL = 'Rumble on curbs and terrain'  # the option, on the Race page
-RUMBLE_CONTACT_LABEL = 'Rumble when cars touch'  # with it, a hit on another car (Windows)
+RUMBLE_CONTACT_LABEL = 'Rumble when cars touch'  # with it, a hit on another car (Windows and the Mac)
 HIDE_TSU_HUD_LABEL = "Hide TSU's own HUD"  # the option, in the settings window's Race tab
 START_AT_LOGIN_LABEL = 'Start TurboHUD when I log in'  # the option, in the settings window's Race tab
 INSTALL_LABEL = 'Install TurboHUD…'  # the tray menu, for the built app run from elsewhere
@@ -2285,9 +2285,7 @@ def run(args, folder):
                     'Your controller rumbles finely on curbs and strongly on terrain, more the faster you drive',
                 )
             )
-            if (
-                car_names is not None and sys.platform == 'win32'
-            ):  # from TSU's frames, as the names and the radar
+            if car_names is not None:  # from TSU's frames, as the names (Windows and the Mac)
                 listed.append(
                     (
                         'rumble_contact',
@@ -2514,9 +2512,10 @@ def run(args, folder):
         return settings.car_names or radar_shown or contacts_felt()
 
     def contacts_felt():
-        """Whether hits on other cars rumble: Windows, the rumble on, and its option."""
+        """Whether hits on other cars rumble: where TSU's frames are read (Windows and the Mac, car_names; on the Mac since
+        2026-12-21, as the Rust reader reads all the cars there within half a millisecond), the rumble on, and its option."""
         on = rumble is not None and rumble.available and settings.rumble and settings.rumble_contact
-        return on and sys.platform == 'win32'
+        return on and car_names is not None
 
     def frame_read():
         """After each frame, in the reading thread: nothing to do (the names and the radar ask for it)."""

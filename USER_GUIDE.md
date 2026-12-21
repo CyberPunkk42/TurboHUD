@@ -1459,7 +1459,7 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
 - **Controller: Rumble on curbs and terrain:** off by default. On, your controller rumbles finely while a wheel is on a
   curb and strongly on terrain, more the faster you drive and the more wheels are on it. **Rumble strength** sets how
   strongly, 10 to 100% (60% at first). **Try it** (while the option is on) lets every controller feel a curb for a second,
-  then terrain, so you can check yours. **Rumble when cars touch** (Windows, on by default, with the rumble on) adds a
+  then terrain, so you can check yours. **Rumble when cars touch** (Windows and the Mac, on by default, with the rumble on) adds a
   short hit on both motors when your car touches another: light for a brush, strong for a hard hit; the next once the two
   have come apart. Not in ghost races, where cars drive through each other. It is for Xbox-style, PlayStation, Switch Pro and most other controllers that
   can rumble, and the Steam Controller of 2026. Only the controller you drive with rumbles, only while you drive and
