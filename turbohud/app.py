@@ -16,7 +16,7 @@ from pathlib import Path
 
 from turbohud import __version__
 from turbohud.core import stalls
-from turbohud.core.carnames import RaceView, Tag, short_name
+from turbohud.core.carnames import RaceView, Tag, tag_text
 from turbohud.core.codes import FILE as CODES_FILE
 from turbohud.core.codes import DriverCodes, turbometrics_folder
 from turbohud.core.director import FADE as DIRECTOR_FADE
@@ -159,6 +159,7 @@ NAME_TEXT_SHARE = 1 / 75  # a name above a car: its letters' size, as a share of
 NAME_TEXT_LEAST = 12  # pixels
 NAME_TAGS_KEPT = 200  # drawn names kept
 CAR_NAMES_LABEL = 'Names above the cars'  # the option, on the Race page
+CAR_NAME_CODES_LABEL = 'Three-letter names above the cars'  # with it, the Standings' codes
 HINTS_LABEL = 'Short hints'  # the option, in the Race tab
 # What each hint says (core.hints); {key} TSU's key for it, or the shortcut for the auto director.
 HINT_TEXTS = {
@@ -2262,6 +2263,14 @@ def run(args, folder):
                     ),
                 )
             )
+            listed.append(
+                (
+                    'car_name_codes',
+                    CAR_NAME_CODES_LABEL,
+                    settings.car_name_codes,
+                    'Each name above a car as the same three-letter code as in the Standings (VER, HAM), not the whole name',
+                )
+            )
         if live is not None and director.available:
             listed.append(
                 (
@@ -2498,8 +2507,11 @@ def run(args, folder):
             players, standings.shown, settings.class_tags if settings.classes else (), settings.team_tags
         )
         family = global_family()
+        codes = driver_codes.codes(player.name for player in players) if settings.car_name_codes else None
         tags = {
-            name: drawn_tag(place, color, short_name(name), size, family, getattr(car_names, 'ratio', 1.0))
+            name: drawn_tag(
+                place, color, tag_text(name, codes), size, family, getattr(car_names, 'ratio', 1.0)
+            )
             for name, (place, color) in labels.items()
         }
         car_names.set_tags(tags)
@@ -2549,6 +2561,13 @@ def run(args, folder):
         save()
         log.info('names above the cars %s', 'on' if on else 'off')
         apply_car_names()
+
+    def set_car_name_codes(on):
+        nonlocal settings
+        settings = replace(settings, car_name_codes=on)
+        show_option('car_name_codes', on)
+        save()
+        log.info('three-letter names above the cars %s', 'on' if on else 'off')
 
     def set_hide_tsu_hud(on):
         nonlocal settings
@@ -3595,6 +3614,7 @@ def run(args, folder):
                 'auto_director': set_auto_director,
                 'hide_tsu_hud': set_hide_tsu_hud,
                 'car_names': set_car_names,
+                'car_name_codes': set_car_name_codes,
                 'rumble': set_rumble,
                 'rumble_contact': set_rumble_contact,
                 'hints': set_hints,

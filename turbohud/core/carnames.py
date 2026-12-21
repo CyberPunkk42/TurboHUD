@@ -210,6 +210,14 @@ def short_name(name):
     return name if len(name) <= NAME_MOST else name[: NAME_MOST - 1].rstrip() + '…'
 
 
+def tag_text(name, codes=None):
+    """What a driver's tag says: their three-letter code from `codes` {name: code} (core.codes, as the Standings have
+    it; the name's first letters where not there), else the name, cut (short_name). None for `codes`: the name."""
+    if codes is None:
+        return short_name(name)
+    return codes.get(name) or (' '.join(name.split()) or '?')[:3].upper()
+
+
 def _meet(box, other, room):
     """Whether two boxes (left, top, width, height) are closer than `room`."""
     return (
