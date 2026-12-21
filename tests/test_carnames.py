@@ -377,6 +377,16 @@ class TagsTests(unittest.TestCase):
         _tag, x, _y, _share = Tags().step(read, self.AREA, False, drawn, 1.0, grain=2)['A']
         self.assertEqual(x, 100 + 800 - 50.5)
 
+    def test_unheld_for_the_macs_layers(self):
+        """Places as they are, not held back by STILL: the compositor moves them on between two steps (the Mac, 2026-12-21)."""
+        tags, drawn = Tags(), {'A': tag(width=101)}
+        _tag, x1, _y, _share = tags.step(self.cars((0, 0, 20)), self.AREA, False, drawn, 1.0, grain=None)['A']
+        _tag, x2, _y, _share = tags.step(
+            self.cars((0.001, 0, 20), when=1.01), self.AREA, False, drawn, 1.01, grain=None
+        )['A']
+        self.assertEqual(x1, 100 + 800 - 50.5)
+        self.assertTrue(0 < x2 - x1 < carnames.STILL)  # a step smaller than STILL still moves it
+
     def test_two_cars_level_keep_who_shows(self):
         chooser, shown = Chooser(), set()
         for i in range(10):
@@ -550,6 +560,22 @@ class RustFrameTests(unittest.TestCase):
         before = time.perf_counter()
         cached.car_names()
         self.assertGreaterEqual(cached.reader.got[0][2], before)
+
+    def test_a_frozen_picture_is_too_old_to_show(self):
+        """After a race TSU's menu left the camera and the cars unchanged, and their names stood over it (the user on the
+        Mac, 2026-12-21)."""
+        places = [[(1.0, 2.0, 3.0), None]]
+        cached = self.cached(lambda *_: (b'm' * 128, places[0], None))
+        cached.car_names()
+        first = cached.reader.got[-1][2]
+        cached._still = (cached._still[0], cached._still[1] - carnames.FROZEN - 0.1)  # the same for longer
+        cached.car_names()
+        self.assertLess(cached.reader.got[-1][2], time.perf_counter() - carnames.STALE)
+        places[0] = [(1.5, 2.0, 3.0), None]  # a car moved: shown again
+        before = time.perf_counter()
+        cached.car_names()
+        self.assertGreaterEqual(cached.reader.got[-1][2], before)
+        self.assertGreaterEqual(before, first)
 
     def test_no_camera_keeps_the_names_a_while(self):
         from turbohud.core.il2cpp import ReadError

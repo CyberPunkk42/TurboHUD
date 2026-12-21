@@ -63,6 +63,10 @@ CUT = 15.0
 # replay after a race (2026-12-20), left the names over TSU's menu. A frame is read 60 times a second.
 STALE = 0.3
 HELD_MOST = 15  # reads in a row without a camera before the names go: until then they stay where they were
+# Seconds the camera and every car may stay just as they are before the names go: after a race TSU's menu leaves them in memory,
+# unchanged, and TurboHUD went on reading them for 20 s with each read timed anew, so the names stood frozen over the menu (the
+# user on the Mac, 2026-12-21). A paused replay loses its names after this long too.
+FROZEN = 1.0
 STILL = 0.75  # pixels a name must be off its window's place to move it: rounding alone is up to half a pixel
 # How much of a name shows by how far its car is from yours, in the world's units: whole up to FULL_TO, then less and less,
 # none from GONE_AT on (the user, 2026-12-20: "the further the cars are ahead the more transparent it becomes"). In a race
@@ -365,7 +369,8 @@ class Tags:
         """{name: (Tag, x, y, share)} at `now` (time.perf_counter): each window's top left on the desktop, in pixels, and
         how much of it shows. `area`: the game's picture there; `tags`: {name: Tag}. `grain`: the screen's pixels to a unit
         of `area`, the places rounded to them (the Mac's points: 2 on a Retina screen, where whole points moved a name in
-        steps of 2 pixels); 1 gives whole numbers."""
+        steps of 2 pixels); 1 gives whole numbers; None leaves them as they are, unheld (the Mac's layers, moved on smoothly
+        by the compositor between two steps: rounded and held back at each, they went to and fro 120 times a second)."""
         left, top, width, height = area
 
         def measure(name):
@@ -410,15 +415,18 @@ class Tags:
             before = self._places.get(name, (x, y))
             # Each way for itself: with both rounded anew, a name going up or down also went a pixel to and fro sideways
             # (3 times a second on the user's own car, 2026-12-20).
-            x, y = (old if abs(new - old) <= STILL / grain else new for new, old in zip((x, y), before))
-            places[name], shares[name] = (
-                (
-                    (round(x), round(y))
-                    if grain == 1
-                    else (round(x * grain) / grain, round(y * grain) / grain)
-                ),
-                share,
-            )
+            if grain is None:
+                places[name], shares[name] = (x, y), share
+            else:
+                x, y = (old if abs(new - old) <= STILL / grain else new for new, old in zip((x, y), before))
+                places[name], shares[name] = (
+                    (
+                        (round(x), round(y))
+                        if grain == 1
+                        else (round(x * grain) / grain, round(y * grain) / grain)
+                    ),
+                    share,
+                )
             shown[name] = (tag, *places[name], share * strength(spot.away))
         self._shares, self._places, self._lifts = shares, places, lifts
         return shown

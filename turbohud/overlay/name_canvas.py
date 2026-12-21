@@ -50,6 +50,7 @@ class Layers:
 
         self.mac = macos
         self.ca = ctypes.CDLL('/System/Library/Frameworks/QuartzCore.framework/QuartzCore')
+        self.ca.CACurrentMediaTime.restype, self.ca.CACurrentMediaTime.argtypes = ctypes.c_double, []
         self.cg = cg = ctypes.CDLL('/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics')
         cg.CFDataCreate.restype = ctypes.c_void_p
         cg.CFDataCreate.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_long]
@@ -141,12 +142,14 @@ class Layers:
         finally:
             self.mac.send(transaction, 'commit', restype=None)
 
-    def put(self, shown, ahead):
-        """`shown`: {name: (Tag, x, y, share)} in the window, now; `ahead`: {name: (x speed, y speed, seconds)} how each
-        goes on from there, which the compositor does by itself (Tags.ahead)."""
-        self._transaction(lambda: self._put(shown, ahead))
+    def put(self, shown, ahead, now=None):
+        """`shown`: {name: (Tag, x, y, share)} in the window at `now` (time.perf_counter, else this moment); `ahead`: {name:
+        (x speed, y speed, seconds)} how each goes on from there, which the compositor does by itself (Tags.ahead)."""
+        # Each way begins when its place was worked out, not when macOS takes it a few milliseconds later, unevenly.
+        begin = self.ca.CACurrentMediaTime() - (0.0 if now is None else max(time.perf_counter() - now, 0.0))
+        self._transaction(lambda: self._put(shown, ahead, begin))
 
-    def _put(self, shown, ahead):
+    def _put(self, shown, ahead, begin=0.0):
         mac = self.mac
         for name in self.names.keys() - shown.keys():
             layer = self.names.pop(name)[0]
@@ -190,6 +193,7 @@ class Layers:
                 ctypes.c_void_p,
             )
             self._call(move, 'setDuration:', seconds, ctypes.c_double)
+            self._call(move, 'setBeginTime:', begin, ctypes.c_double)
             self._call(move, 'setFillMode:', self._forwards, ctypes.c_void_p)
             self._call(move, 'setRemovedOnCompletion:', False, ctypes.c_bool)
             self._send(
@@ -238,7 +242,7 @@ class NameCanvas(QWidget):
             self.layers.resize(self.width(), self.height())
         super().resizeEvent(event)
 
-    def put(self, shown, ahead=None):
+    def put(self, shown, ahead=None, now=None):
         """The names in `shown` where they now are, going on as `ahead` says (Tags.ahead) on the Mac's layers; Qt
         paints again only what changed."""
         if not self._tried and self.isVisible():
@@ -247,7 +251,7 @@ class NameCanvas(QWidget):
             if self.layers is not None:
                 self.layers.resize(self.width(), self.height())
         if self.layers is not None:
-            self.layers.put(shown, ahead or {})
+            self.layers.put(shown, ahead or {}, now)
             return
         changed = QRegion()
         for name in self.shown.keys() | shown.keys():
@@ -391,10 +395,12 @@ class CarNames:
             if self._refreshes is None:
                 self._refreshes = Refreshes(self._canvas.windowHandle(), self._step)
         left, top = self._canvas.x(), self._canvas.y()
-        shown = self._steps.step(read, (left, top, area[2], area[3]), cockpit, self._tags, now, self.ratio)
+        grain = None if self._canvas.layers is not None else self.ratio  # the layers take places as they are
+        shown = self._steps.step(read, (left, top, area[2], area[3]), cockpit, self._tags, now, grain)
         self._canvas.put(
             {name: (tag, x - left, y - top, share) for name, (tag, x, y, share) in shown.items()},
             self._steps.ahead(shown, now),
+            now,
         )
         self._pace.picture(now, by_screen)
         self._refreshes.ask()  # the next refresh

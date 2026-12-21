@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-21: No names frozen over TSU's menu after a race, and no flicker on the Mac's layers (`fix/mac-names-smooth`, the
+  user). After a race TurboHUD read on for 20 s, the camera and the cars unchanged in memory and each read timed anew: a frame
+  just as the last for `carnames.FROZEN` (1 s) now counts as read when it first came, too old to show (`CachedReader._still_at`;
+  a paused replay loses its names too). The layers flickered: each refresh put a name back to its rounded place, held by `STILL`,
+  while the compositor had moved it on smoothly; they now take places as they are (`Tags.step` grain None), and each way begins
+  when its place was worked out (`beginTime`). Checked: tests. Not yet: in TSU.
 - 2026-12-21: The names above the cars on the Mac as Core Animation layers (`fix/mac-names-smooth`, the user: still flickering
   after the change below). Its log showed why: 372 of 3600 pictures over 25 ms apart, while TurboHUD's thread drew the HUD
   (20 times a second, 36% of the time). A Python thread of their own would not help, as Qt's drawing keeps Python's lock (a
