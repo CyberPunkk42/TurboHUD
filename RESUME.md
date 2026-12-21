@@ -28,8 +28,9 @@ for the branch name).
 1. **Newest**
    - **Names' key and controller button** (`feature/names-key`): Set… on the Race page, then the key or button in TSU
      turns the names on and off; not while TurboHUD's own windows are in front.
-   - **Rumble when cars touch** (`feature/contact-rumble`, Windows): with the rumble on, a hit for a brush and a harder
-     one for a crash; none while spectating or in ghost races.
+   - **Rumble when cars touch** (`feature/contact-rumble`; the Mac too since `feature/mac-contact-rumble`): with the rumble
+     on, a hit for a brush and a harder one for a crash; none while spectating or in ghost races; on the Mac, also whether
+     TSU runs as smoothly with it on.
    - **Radar from TSU's frames** (`fix/radar-precise`, Windows): cars where TSU draws them, an orange outline on contact;
      a bump or side by side touching shows; the log's `names above the cars: read` line has your car near its race position.
    - **Leader row in the Standings** (`feature/leader-row-option`): off on the Race page, the Leader row and its room go,

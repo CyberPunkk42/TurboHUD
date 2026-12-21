@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-21: **Rumble when cars touch on the Mac** (`feature/mac-contact-rumble`, asked for by the user). It was Windows only,
+  as reading TSU's frames through CrossOver cost more and was not measured; since `fix/mac-names-smooth` the Rust reader reads
+  all the cars there 0.4 ms after the camera changes (2.9 ms at most), and the names already read the frames on the Mac. The
+  option is on the Race page wherever the names are (`car_names`), and `contacts_felt` no longer asks for Windows; the precise
+  radar stays Windows only. Checked: tests, a start. Not yet: on a controller in TSU on the Mac.
 - 2026-12-21: The Mac's name layers drawn pixel for pixel (`fix/mac-names-smooth`, the user: flicker in groups of 2 or 3 cars and
   far away). A trace of 74 s from camera 3 (`TURBOHUD_TRACE_NAMES`) showed the reads smooth (0.1 points off a smooth line in the
   middle, 0.7 for 9 in 10 on screen), the places put continuous, and few names gone at once (68, at the picture's edge or a cut).

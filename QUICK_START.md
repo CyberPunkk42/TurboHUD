@@ -106,7 +106,7 @@ highest-placed battle and stays with it until a driver gets 0.5 s away, a pass s
 at the finish a battle or the leader from 30 s out, the leader from 7 s, then a battle or the cars about to finish;
 starts with TSU's Shift+5 camera, or the one you chose below; finds your own menu or accelerate and brake keys in TSU by itself; off by default; also **Ctrl+Shift+D** and the icon's menu),
 **TSU's camera while watching** (Windows and the Mac: a **Spectating camera** and a **Recording camera**, 0 to 9 or Shift+0 to 9 in the number row, not the number pad, pressed once as you begin to spectate or a replay begins, also without the Auto director; Shift+5 until you choose, **Clear** for none; a camera on another key in TSU is found by itself; the same in every layout),
-**Rumble on curbs and terrain** (off by default: your controller rumbles finely on curbs, strongly on terrain; **Rumble strength**, and **Try it** to check yours; **Rumble when cars touch** adds a hit when your car touches another, Windows),
+**Rumble on curbs and terrain** (off by default: your controller rumbles finely on curbs, strongly on terrain; **Rumble strength**, and **Try it** to check yours; **Rumble when cars touch** adds a hit when your car touches another, Windows and the Mac),
 **Quit TurboHUD when TSU quits** (off by default), and the options for the whole HUD also under **Options** in the icon's menu (a section's own are on its card). **Car classes** lists the
 class codes you can put in your clan tag; **About** shows your version.
 
