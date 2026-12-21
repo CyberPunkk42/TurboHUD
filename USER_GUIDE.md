@@ -1472,8 +1472,10 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   line between them in the team's colour, as in the Standings (the class's colour in a multi-class race, white without a team):
   letters with a thin dark outline and nothing behind them, so they do not block the view. The farther a car is from yours, the
   fainter its name, and far away it is gone. From the driver's seat the
-  nearest 3 cars in view have one, in the other cameras the nearest 10, your own among them. A name that would lie over
-  a nearer car's name goes up a line, so two or three cars battling each have theirs; it comes back down once there is room. A name also shows for a car hidden behind a hill or a building.
+  nearest 3 cars in view have one, in the other cameras the nearest 10, your own among them. A name of one of the
+  3 nearest cars that would lie over a nearer car's name goes up a line, so two or three cars battling each have theirs; it
+  comes back down once there is room. Farther away, a name that would lie over another is left out. Near an edge of TSU's
+  picture a name fades out, and in again as its car comes back into view. A name also shows for a car hidden behind a hill or a building.
   The names show only while TSU is in front, not in move mode, and they are the same in every layout. TSU's own names
   come only with its whole HUD, so these work with that hidden. While it is on, TurboHUD reads the game more often; if
   TSU stutters, switch it off. If no names show at all after an update of TSU, TurboHUD needs an update too.

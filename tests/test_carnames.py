@@ -180,6 +180,14 @@ class ChooserTests(unittest.TestCase):
             for other in boxes[:i]:
                 self.assertFalse(carnames._meet(box, other, 0.0))
 
+    def test_only_the_nearest_go_up_a_line(self):
+        """A lifted name pushed a farther car's up in turn, 42 line moves a minute from camera 3 (2026-12-21)."""
+        queue = names_read([NamedCar(f'Car {i}', False, (0, 0, 20 + i)) for i in range(19)])
+        self.assertEqual([s.name for s in chosen_spots(queue, True, Chooser(2, stacked=1))], ['Car 0'])
+        self.assertEqual(
+            [s.name for s in chosen_spots(queue, True, Chooser(2, stacked=2))], ['Car 0', 'Car 1']
+        )
+
     def pair(self, apart, far_first=False):
         per_unit = 450 / (20 * math.tan(math.radians(30)))  # pixels to a unit 20 away
         near, far = (20.001, 20) if far_first else (20, 20.001)
@@ -406,6 +414,24 @@ class TagsTests(unittest.TestCase):
         self.assertEqual(set(shown), {'A'})
         for _tag, x, y, _share in shown.values():
             self.assertTrue(100 <= x and x + 100 <= 100 + SIZE[0] and 0 <= y and y + 20 <= SIZE[1])
+
+    def test_it_fades_near_the_edge(self):
+        """A name went in one picture as it touched an edge, and came back as quickly (2026-12-21)."""
+        size = tag()
+        self.assertEqual(carnames.edge_share(800, 450, size, *SIZE), 1.0)
+        self.assertEqual(carnames.edge_share(50, 450, size, *SIZE), 0.0)  # its left end at the edge
+        self.assertAlmostEqual(carnames.edge_share(50 + 2 * 20, 450, size, *SIZE), 2 / carnames.EDGE_FADE)
+        self.assertEqual(carnames.edge_share(800, 20, size, *SIZE), 0.0)  # its top at the top
+
+    def test_a_name_near_the_side_shows_in_part(self):
+        tags, drawn = Tags(), {'A': tag(), 'B': tag()}
+        per_unit = 450 / (20 * math.tan(math.radians(30)))
+        near_side = (800 - 50 - 40) / per_unit  # its right end 40 pixels from the right edge
+        read = self.cars((0, 0, 20), (near_side, 0, 20))
+        tags.step(read, self.AREA, False, drawn, 1.0)
+        shown = tags.step(read, self.AREA, False, drawn, 2.0)
+        self.assertEqual(shown['A'][3], 1.0)
+        self.assertAlmostEqual(shown['B'][3], 40 / (carnames.EDGE_FADE * 20), delta=0.02)
 
     def test_a_cut_starts_afresh(self):
         tags, drawn = Tags(), {'A': tag(), 'B': tag()}

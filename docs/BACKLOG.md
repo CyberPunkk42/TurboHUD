@@ -224,12 +224,11 @@ Built on 2026-12-20 for Windows (`core/carnames.py`), seen working there that da
 (`overlay/name_canvas.py`). With `fix/mac-names-smooth` (merged 2026-12-21 as it stood) much smoother (Core Animation layers, the reader
 a read a car), and gone after a race; but the user still sees flicker, in groups of 2 or 3 cars and far away, also uncrowded.
 A trace (`TURBOHUD_TRACE_NAMES`) showed the reads smooth and the places put continuous, so what is left is how it looks
-against TSU's picture. The user suspects the names going up a line (`f46366a`, 2026-12-20): the flicker on Windows came
-back with it. Likely: a name lifted lands on a farther car's (higher up the screen), pushing it up in turn, and a name with no
-line left stays 1 s, goes for 0.5 s and comes back; far names, not smaller with distance, overlap most. A made-up pack had
-twice the names coming and going with the lines. To test (`fix/names-stacking-test`): one trace from camera 3, then
-`experiments/names_trace_replay.py` compares both; in TSU `TURBOHUD_NAMES_STACK=0` turns the lines off. If they are it, only
-the nearest 2 or 3 go up, the rest left out as before. Else: read the last trace (the scratchpad of that session is gone: take a new one); compare with TSU's
+against TSU's picture. A trace from camera 3 (2026-12-21,
+replayed with `experiments/names_trace_replay.py`) found most of it at the picture's edges (names popping in and out there) and
+some in the lines; since `fix/names-stacking-test` names fade near the edges and only the nearest 3 go up. To see in TSU, on
+the Mac and Windows; if some is left: a new trace and the replay (8.5 names a minute still come back soon, half seen or more).
+Else: read the last trace (the scratchpad of that session is gone: take a new one); compare with TSU's
 own frames (read 15 to 32 ms apart, so the cars may stutter while the names glide: try names stepping with the reads, no
 going on between them); and ask what the flicker looks like in a group. Then Linux (another build of Unity, its own offsets).
 
