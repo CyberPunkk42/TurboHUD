@@ -42,6 +42,14 @@ ROOM = 0.5
 # their names' lines, and comes back down once its own place is clear of every other name's.
 LIFTS_MOST = 2
 LIFT_GAP = 0.15
+# Seconds a name shown stays at least, over another's should it come to touch it, and seconds one gone stays away: from a camera
+# where the cars bunch up (TSU's camera 3) the names came and went many times a second, each fading in and out (the user on the
+# Mac, 2026-12-21).
+KEEP_MOST = 1.0
+AWAY_LEAST = 0.5
+# Seconds a name stays on its line before it comes back down: up and down as the cars bunched and spread, gliding each time,
+# the names bobbed (the user, 2026-12-21). One whose line is taken moves at once.
+LINE_LEAST = 1.0
 # In each frame TSU puts the cars at their raw physics place, then at the smooth one it draws, and about 1.3 ms later (3 at
 # most) the camera's view follows (6370 reads while driving, 2026-12-20, 120 frames a second): read in between, a name was up
 # to a unit off and jumped. Once the view has changed all stands still until the next frame, so that is when to read.
@@ -300,11 +308,17 @@ class Chooser:
     def __init__(self):
         self.shown = frozenset()  # the names of the last read shown
         self.lifts = {}  # name shown -> the lines it is up (0: just above its car)
+        self._since, self._gone = {}, {}  # name -> since when shown; name -> when it went
+        self._on_line = {}  # name -> since when it has been on its line
+        self.came = self.went = self.moved = (
+            0  # names come, gone, gone up or down a line, for the log (set back to 0 there)
+        )
 
-    def choose(self, spots, size, cockpit, measure):
+    def choose(self, spots, size, cockpit, measure, now=None):
         """The Spots that show in a picture of `size` (their lines in `lifts`). `cockpit`: the camera sits at the
         driver, so one's own car has no name and only the nearest few others do. `measure(name)` gives a name's (width,
-        height), None without one."""
+        height), None without one. `now` (seconds): a name just shown stays (KEEP_MOST) and one just gone stays away
+        (AWAY_LEAST); None: read by read alone."""
         found = []
         for spot in spots:
             measured = None if cockpit and spot.own or spot.away >= GONE_AT else measure(spot.name)
@@ -321,24 +335,54 @@ class Chooser:
         for _away, name, box, spot in found:
             if len(chosen) == (COCKPIT_MOST if cockpit else OUTSIDE_MOST):
                 break
+            if (
+                now is not None
+                and name not in self.shown
+                and now - self._gone.get(name, -math.inf) < AWAY_LEAST
+            ):
+                continue
+            settled = now is None or now - self._on_line.get(name, -math.inf) >= LINE_LEAST
             level = self._line(
-                name, box, boxes, [other for *_rest, other, _spot in found if other is not box]
+                name, box, boxes, [other for *_rest, other, _spot in found if other is not box], settled
             )
+            if (
+                level is None
+                and now is not None
+                and name in self.shown
+                and now - self._since[name] < KEEP_MOST
+            ):
+                level = self.lifts.get(name, 0)  # just shown: it stays, over another's for a moment
             if level is None:
                 continue
             chosen.append(spot)
             boxes.append(_lifted(box, level))
             lifts[name] = level
-        self.shown, self.lifts = frozenset(lifts), lifts
+        shown = frozenset(lifts)
+        moved = {
+            name for name, level in lifts.items() if name in self.shown and self.lifts.get(name) != level
+        }
+        self.moved += len(moved)
+        if now is not None:
+            for name in self.shown - shown:
+                self._gone[name] = now
+                self._since.pop(name, None)
+                self._on_line.pop(name, None)
+            for name in (shown - self.shown) | moved:
+                self._since.setdefault(name, now)
+                self._on_line[name] = now
+            self._gone = {name: at for name, at in self._gone.items() if now - at < AWAY_LEAST}
+        self.came += len(shown - self.shown)
+        self.went += len(self.shown - shown)
+        self.shown, self.lifts = shown, lifts
         return chosen
 
-    def _line(self, name, box, taken, others):
+    def _line(self, name, box, taken, others, settled=True):
         """The line `box` goes on clear of the names placed (`taken`), or None. `others`: every other car's name just
-        above it, to tell whether a name up a line may come back down."""
+        above it, to tell whether a name up a line may come back down; `settled`: it has been on its line long enough to."""
         room = ROOM * box[3]
         now = self.lifts.get(name) if name in self.shown else None
         tries = []
-        if now and not any(_meet(box, other, room) for other in others):
+        if now and settled and not any(_meet(box, other, room) for other in others):
             tries.append(0)  # clear of all, it comes down
         if now is not None:
             tries.append(now)
@@ -392,6 +436,15 @@ class Tags:
         self._camera = None  # where the camera of the last read was, in the world
         self.cuts = 0  # cuts of the camera so far: where the names started afresh
 
+    @property
+    def chooser(self):
+        return self._chooser
+
+    @property
+    def spots(self):
+        """{name: Spot} of the last read taken (for a trace of the names)."""
+        return self._spots
+
     def step(self, read, area, cockpit, tags, now, grain=1):
         """{name: (Tag, x, y, share)} at `now` (time.perf_counter): each window's top left on the desktop, in pixels, and
         how much of it shows. `area`: the game's picture there; `tags`: {name: Tag}. `grain`: the screen's pixels to a unit
@@ -414,7 +467,7 @@ class Tags:
         spots = self._paths.take(read, (width, height))
         if spots is not None:
             self._spots = {spot.name: spot for spot in spots}
-            self._chooser.choose(spots, (width, height), cockpit, measure)
+            self._chooser.choose(spots, (width, height), cockpit, measure, now)
         change = 0.0 if self._at is None else max(now - self._at, 0.0) / FADE
         self._at, shown, shares, places, lifts = now, {}, {}, {}, {}
         for name in self._shares.keys() | self._chooser.shown:

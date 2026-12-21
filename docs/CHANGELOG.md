@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-21: Names come, go and change lines less often (`fix/mac-names-smooth`, the user: flickering from camera 3, where the
+  cars bunch up; "what if the names going up and down when crowded is the issue?"). A name shown stays at least `KEEP_MOST` (1 s),
+  one gone stays away `AWAY_LEAST` (0.5 s), and one up a line comes down only after `LINE_LEAST` (1 s) there; a taken line still
+  moves it at once (`carnames.Chooser`, also on Windows). New log line: `names came, ... went, ... went up or down a line`. And a
+  trace for finding flicker: `TURBOHUD_TRACE_NAMES=<file>` writes every read's places and every place put (Mac). Checked: tests.
+  Not yet: in TSU (the user: it flickers when not crowded too, so not all of it).
 - 2026-12-21: The Rust reader reads a car in one read (`fix/mac-names-smooth`, the user: names flickering a lot from TSU's camera
   3). The log had 0.04 points eased in the middle and 2 jumps in 30 s from the other cameras, but 1.47 points and about 1000 jumps
   in 20 s from camera 3: 20 cars at 3 reads took about 6 ms in Wine, as long as TSU's frame, so the last were read in the next

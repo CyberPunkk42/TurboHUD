@@ -21,6 +21,7 @@ point, so the app draws the tags sharp on a Retina screen.
 import ctypes
 import logging
 import math
+import os
 import statistics
 import sys
 import time
@@ -45,6 +46,9 @@ PACE_LOG_EVERY = 3600
 EASED_MOST = 0.5
 BLEND = 0.04
 HELD = 0.035  # seconds a larger way off, or a name gone, must hold before it shows: about two reads
+TRACE = (
+    'TURBOHUD_TRACE_NAMES'  # a file to write every read's places and every place put to (for finding flicker)
+)
 LATE_GAP = 0.025  # seconds between two pictures that count as late in the log: three refreshes at 120 Hz, more than one at 60
 
 
@@ -380,9 +384,8 @@ class Pace:
 
     def __init__(self):
         self.gaps, self.by_screen, self._last, self.eased = [], 0, None, []
-        self.held = self.jumps = self.bridged = (
-            0  # by Blend: jumps held back, jumps taken, names gone a moment
-        )
+        # By Blend: jumps held back, jumps taken, names gone a moment; and names come and gone (carnames.Chooser).
+        self.held = self.jumps = self.bridged = self.came = self.went = self.moved = 0
 
     def picture(self, now, by_screen):
         if self._last is not None:
@@ -421,9 +424,16 @@ class Pace:
                 self.jumps,
                 self.bridged,
             )
+        if self.came or self.went or self.moved:
+            log.info(
+                'names above the cars: %d names came, %d went, %d went up or down a line',
+                self.came,
+                self.went,
+                self.moved,
+            )
         self.gaps, self.by_screen = [], 0
         self.eased.clear()
-        self.held = self.jumps = self.bridged = 0
+        self.held = self.jumps = self.bridged = self.came = self.went = self.moved = 0
 
 
 class CarNames:
@@ -443,6 +453,11 @@ class CarNames:
         self._timer = QTimer()
         self._timer.setTimerType(Qt.PreciseTimer)
         self._timer.timeout.connect(self._stand_in)
+        trace = os.environ.get(TRACE)
+        self._trace = open(trace, 'w', encoding='utf-8') if trace else None  # noqa: SIM115 (open while it runs)
+        self._traced = None  # the read last written to the trace
+        if self._trace is not None:
+            log.info('names above the cars: traced to %s', trace)
 
     def set_tags(self, tags):
         self._tags = tags
@@ -455,6 +470,8 @@ class CarNames:
             self._timer.stop()
             self._hide()
             self._pace.log()
+            if self._trace is not None:
+                self._trace.flush()
 
     def stop(self):
         self.set_on(False)
@@ -466,6 +483,20 @@ class CarNames:
         if self._canvas is not None:
             self._canvas.put({})
             self._canvas.hide()
+
+    def _write_trace(self, read, shown, ahead, now):
+        """Lines for the trace: `read,when,name,x,y,depth` once a read (in TSU's picture), then `put,now,name,x,y,share,x
+        speed,y speed,seconds` for each name put (in the window)."""
+        write = self._trace.write
+        if read is not self._traced:
+            self._traced = read
+            for name, spot in self._steps.spots.items():
+                write(f'read,{read.at:.6f},{name},{spot.x:.2f},{spot.y:.2f},{spot.depth:.2f}\n')
+        for name, (_tag, x, y, share) in shown.items():
+            speed_x, speed_y, seconds = ahead.get(name, (0.0, 0.0, 0.0))
+            write(
+                f'put,{now:.6f},{name},{x:.2f},{y:.2f},{share:.2f},{speed_x:.1f},{speed_y:.1f},{seconds:.4f}\n'
+            )
 
     def _stand_in(self):
         """The timer: the names placed while the screen gives no refresh (the canvas hidden, or not yet asked)."""
@@ -505,5 +536,12 @@ class CarNames:
             cut, self._cuts = self._steps.cuts != self._cuts, self._steps.cuts
             shown, ahead = self._blend.apply(shown, ahead, now, cut)
         self._canvas.put(shown, ahead, now)
+        if self._trace is not None:
+            self._write_trace(read, shown, ahead, now)
+        chooser = self._steps.chooser
+        self._pace.came += chooser.came
+        self._pace.went += chooser.went
+        self._pace.moved += chooser.moved
+        chooser.came = chooser.went = chooser.moved = 0
         self._pace.picture(now, by_screen)
         self._refreshes.ask()  # the next refresh

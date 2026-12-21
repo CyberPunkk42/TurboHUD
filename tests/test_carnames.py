@@ -197,6 +197,42 @@ class ChooserTests(unittest.TestCase):
         self.assertEqual(self.names(self.pair(200), True, chooser), ['Near', 'Far'])
         self.assertEqual(chooser.lifts['Far'], 0)  # clear: back down
 
+    def test_a_name_just_shown_stays_and_one_gone_stays_away(self):
+        """From a camera where the cars bunch up the names came and went many times a second (the Mac, 2026-12-21)."""
+        chooser = Chooser()
+
+        def at(now, *places):
+            cars = [NamedCar('ABC'[i], False, place) for i, place in enumerate(places)]
+            spots = Paths().take(names_read(cars), SIZE)
+            return {spot.name for spot in chooser.choose(spots, SIZE, False, lambda _name: (100, 20), now)}
+
+        apart = [(0, 0, 20), (6, 0, 20)]
+        self.assertEqual(at(0.0, *apart), {'A', 'B'})
+        line = chooser._line
+        chooser._line = lambda name, *rest: None if name == 'B' else line(name, *rest)  # no line left for B
+        self.assertIn('B', at(0.3, *apart))  # it stays for now
+        self.assertNotIn('B', at(0.3 + carnames.KEEP_MOST, *apart))  # in the end it goes
+        chooser._line = line
+        self.assertNotIn('B', at(1.4, *apart))  # clear again, but just gone
+        self.assertIn('B', at(1.3 + carnames.KEEP_MOST + carnames.AWAY_LEAST, *apart))
+        self.assertGreaterEqual(chooser.went, 1)
+
+    def test_a_name_up_a_line_stays_a_while(self):
+        """Up and down as the cars bunched and spread, the names bobbed (the user, 2026-12-21)."""
+        chooser = Chooser()
+
+        def lifts(now, *places):
+            cars = [NamedCar('AB'[i], False, place) for i, place in enumerate(places)]
+            chooser.choose(Paths().take(names_read(cars), SIZE), SIZE, False, lambda _name: (100, 20), now)
+            return chooser.lifts
+
+        apart, close = [(0, 0, 20), (6, 0, 20)], [(0, 0, 20), (0.5, 0, 20.5)]
+        lifts(0.0, *apart)
+        self.assertEqual(lifts(0.1, *close)['B'], 1)  # up at once: its line is taken
+        self.assertEqual(lifts(0.2, *apart)['B'], 1)  # clear, but up only just now: it stays
+        self.assertEqual(lifts(0.1 + carnames.LINE_LEAST, *apart)['B'], 0)  # then down
+        self.assertEqual(chooser.moved, 2)
+
     def test_swapping_places_does_not_swap_lines(self):
         chooser = Chooser()
         self.names(self.pair(30), True, chooser)
