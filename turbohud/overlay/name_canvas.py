@@ -20,6 +20,7 @@ point, so the app draws the tags sharp on a Retina screen.
 
 import ctypes
 import logging
+import math
 import statistics
 import sys
 import time
@@ -38,6 +39,11 @@ NAMES_EVERY = 8
 REFRESH_LOST = 0.05  # seconds without a refresh of the screen before the timer places the names
 # Pictures of the names between two log lines on how evenly they came, about 30 s at 120 Hz.
 PACE_LOG_EVERY = 3600
+# Each new read puts a name where its car really is, off the way it went on since the last by a little: on the Mac (TSU in
+# CrossOver, read unevenly) those small jumps flickered (the user, 2026-12-21). One up to this share of its height is eased in
+# over BLEND seconds (`Blend`); a larger one, as a cut of the camera, is not.
+EASED_MOST = 0.5
+BLEND = 0.04
 LATE_GAP = 0.025  # seconds between two pictures that count as late in the log: three refreshes at 120 Hz, more than one at 60
 
 
@@ -295,11 +301,49 @@ class Refreshes(QObject):
         self.window.requestUpdate()
 
 
+class Blend:
+    """The Mac's layers: each name goes on from where its layer is now, and a small way off where it should be is eased in
+    by turning its way towards it (EASED_MOST, BLEND), so the compositor glides it there instead of it jumping."""
+
+    def __init__(self, eased):
+        self.eased = eased  # how far off each eased place was, for the log
+        self._last = {}  # name -> (x, y, x speed, y speed, seconds, when) as last put
+
+    def reset(self):
+        self._last = {}
+
+    def apply(self, shown, ahead, now):
+        """`shown` ({name: (Tag, x, y, share)}) and `ahead` ({name: (x speed, y speed, seconds)}), eased."""
+        places, ways, last = {}, {}, {}
+        for name, (tag, x, y, share) in shown.items():
+            speed_x, speed_y, seconds = ahead.get(name, (0.0, 0.0, 0.0))
+            before, off_x, off_y = self._last.get(name), 0.0, 0.0
+            if before is not None:
+                was_x, was_y, was_speed_x, was_speed_y, was_seconds, at = before
+                run = min(max(now - at, 0.0), was_seconds)  # where its layer is now
+                off_x, off_y = was_x + was_speed_x * run - x, was_y + was_speed_y * run - y
+                off = math.hypot(off_x, off_y)
+                if off > EASED_MOST * tag.height:
+                    off_x = off_y = 0.0
+                elif off > 0.0:
+                    self.eased.append(off)
+            if off_x or off_y:
+                seconds = seconds if seconds > 0.0 else BLEND
+                stretch = max(BLEND, seconds)  # never past where it should be
+                speed_x, speed_y = speed_x - off_x / stretch, speed_y - off_y / stretch
+            places[name] = (tag, x + off_x, y + off_y, share)
+            ways[name] = (speed_x, speed_y, seconds)
+            last[name] = (x + off_x, y + off_y, speed_x, speed_y, seconds, now)
+        self._last = last
+        return places, ways
+
+
 class Pace:
-    """How evenly the names were placed, for the log: the time between two pictures while they show."""
+    """How evenly the names were placed, for the log: the time between two pictures while they show, and how far off
+    the places eased in were (Blend)."""
 
     def __init__(self):
-        self.gaps, self.by_screen, self._last = [], 0, None
+        self.gaps, self.by_screen, self._last, self.eased = [], 0, None, []
 
     def picture(self, now, by_screen):
         if self._last is not None:
@@ -324,7 +368,15 @@ class Pace:
                 sum(gap > LATE_GAP for gap in self.gaps),
                 round(LATE_GAP * 1000),
             )
+        if self.eased:
+            log.info(
+                'names above the cars: %d places eased in, %.2f points off in the middle, %.2f at most',
+                len(self.eased),
+                statistics.median(self.eased),
+                max(self.eased),
+            )
         self.gaps, self.by_screen = [], 0
+        self.eased.clear()
 
 
 class CarNames:
@@ -339,6 +391,7 @@ class CarNames:
         self._canvas, self._area, self._refreshes = None, None, None
         self._on, self._refreshed = False, None  # when the screen's last refresh placed the names
         self._pace = Pace()
+        self._blend = Blend(self._pace.eased)
         self._timer = QTimer()
         self._timer.setTimerType(Qt.PreciseTimer)
         self._timer.timeout.connect(self._stand_in)
@@ -360,6 +413,7 @@ class CarNames:
 
     def _hide(self):
         self._steps = Tags()
+        self._blend.reset()
         self._pace.pause()
         if self._canvas is not None:
             self._canvas.put({})
@@ -397,10 +451,10 @@ class CarNames:
         left, top = self._canvas.x(), self._canvas.y()
         grain = None if self._canvas.layers is not None else self.ratio  # the layers take places as they are
         shown = self._steps.step(read, (left, top, area[2], area[3]), cockpit, self._tags, now, grain)
-        self._canvas.put(
-            {name: (tag, x - left, y - top, share) for name, (tag, x, y, share) in shown.items()},
-            self._steps.ahead(shown, now),
-            now,
-        )
+        shown = {name: (tag, x - left, y - top, share) for name, (tag, x, y, share) in shown.items()}
+        ahead = self._steps.ahead(shown, now)
+        if self._canvas.layers is not None:
+            shown, ahead = self._blend.apply(shown, ahead, now)
+        self._canvas.put(shown, ahead, now)
         self._pace.picture(now, by_screen)
         self._refreshes.ask()  # the next refresh

@@ -865,6 +865,24 @@ class NameCanvasTests(unittest.TestCase):
         _tag, x, _y, _share = names._canvas.shown['A']
         self.assertEqual(x, 350.5)  # 400.3 less half the name's width, to half a point
 
+    def test_a_small_jump_is_eased_in(self):
+        """A new read a little off the way a name went: it goes on from where its layer is and turns towards its place,
+        not jumping there (the Mac, 2026-12-21); a large one, as a cut, jumps."""
+        from turbohud.overlay.name_canvas import BLEND, Blend
+
+        eased, drawn = [], tag()
+        blend = Blend(eased)
+        blend.apply({'A': (drawn, 100.0, 50.0, 1.0)}, {'A': (200.0, 0.0, 0.05)}, 1.0)
+        # 10 ms on its layer is at 102; the new read says 104.
+        places, ways = blend.apply({'A': (drawn, 104.0, 50.0, 1.0)}, {'A': (200.0, 0.0, 0.05)}, 1.01)
+        self.assertAlmostEqual(places['A'][1], 102.0)
+        speed_x, _speed_y, seconds = ways['A']
+        self.assertAlmostEqual(speed_x, 200.0 + 2.0 / max(BLEND, 0.05))  # catching up, never past it
+        self.assertLessEqual(102.0 + speed_x * seconds, 104.0 + 200.0 * seconds + 1e-9)
+        self.assertEqual(eased, [2.0])
+        places, _ways = blend.apply({'A': (drawn, 400.0, 50.0, 1.0)}, {}, 1.02)
+        self.assertEqual(places['A'][1], 400.0)  # a cut
+
     def test_the_pace_in_the_log(self):
         from turbohud.overlay import name_canvas
 
