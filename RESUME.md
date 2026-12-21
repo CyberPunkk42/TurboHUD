@@ -26,6 +26,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Names above the cars on the Mac: unfinished** (`fix/mac-names-smooth`, not merged): smoother, but still flickering in
+     groups and far away; where it stands and what to try next: backlog 23.
    - **Names above the cars on the Mac** (`feature/mac-car-names`, `fix/mac-names-smooth`; the user saw them shake round the
      cars spectating on 2026-12-21): whether they now ride smoothly with the cars, and whether TSU runs as smoothly; the log's
      `names above the cars:` lines (pictures at a refresh of the screen, how late the frames came).
