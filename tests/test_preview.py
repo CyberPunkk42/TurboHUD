@@ -23,6 +23,13 @@ class PreviewTests(unittest.TestCase):
     def setUp(self):
         self.sections = preview.preview_sections()
 
+    def test_the_leader_row_follows_its_option(self):
+        from turbohud.core.hud import LEADER_LABEL
+
+        self.assertIn(LEADER_LABEL, [row.text for row in self.sections['laptimes']])
+        without = preview.preview_sections(leader_row=False)['laptimes']
+        self.assertNotIn(LEADER_LABEL, [row.text for row in without])
+
     def test_every_section_has_something_to_show(self):
         for section in RACE_SECTIONS:
             if section in CLOCK_SECTIONS:
