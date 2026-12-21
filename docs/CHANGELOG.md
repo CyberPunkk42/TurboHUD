@@ -62,6 +62,34 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   the screen` and `frames came ... after the fastest`. Checked: tests, the reader's tests, Qt's refreshes on the Mac every 8.33 ms
   for such a window (a probe). Not yet: in TSU, and whether TurboHUD's own drawing in the same thread still holds the names back
   (the new log line tells).
+- 2026-12-21: **A key and a controller button for the names above the cars** (`feature/names-key`, asked for by the user,
+  like the narrow view's button): chosen on the Race page with Set… (any key but Escape and the modifiers alone; the button
+  as the narrow view's), each press in TSU turns the names on or off. The key (Windows) is only looked at
+  (`windows.Native.key_down`, GetAsyncKeyState, 30 times a second while TSU is in front; `controller.KeyPress`), never
+  registered, so TSU gets it too; the narrow view's system-wide Ctrl+Shift+S would take a plain key from every program. Both
+  controller buttons take the presses once (`NarrowButton.look(pressed=)`), so neither steals the other's. Not on the Mac's
+  keyboard yet (a key's state there may need a permission, untried). Checked: tests (the key kept, its presses, the shared
+  presses, the settings rows). Not yet: in TSU.
+- 2026-12-21: The **Leader** row's option also in move mode (`fix/leader-row-move-mode`, reported by the user): the made-up
+  race move mode shows kept the row with the option off (`preview_sections(leader_row=)`). Checked: tests.
+- 2026-12-21: **The controller rumbles when your car hits another** (`feature/contact-rumble`, asked for by the user), an
+  option, **Rumble when cars touch** (Windows, on by default, with the rumble on). TSU keeps no record of car hits (its
+  names have none to read), so they come from its frames, as the radar's contact: `core.rumble.Contacts`, fed in the reading
+  thread after each frame, gives `Feel.hit` the moment your car's outline meets another's (`race.radar_gap` within
+  `CONTACT_GAP`), from 30% for a touch to full for cars closing at 8 units a second, on both motors for 0.2 s over the
+  road's; the next once they are 0.1 apart. Quiet while spectating, in a replay and in ghost races. Checked: tests (a touch
+  one hit, its strength, again after apart, quiet, the hit over the road, the option kept). Not yet: on a controller in TSU.
+- 2026-12-21: **The radar shows cars where TSU draws them, and contact** (`fix/radar-precise`, asked for by the user: players
+  saw no contact on the radar where there was). On Windows, while the radar is in the layout, it takes each car's place and
+  heading from TSU's frames (60 a second, the names above the cars' reading; the Rust reader's `names_frame` now gives each
+  car's world rotation too, seven floats a car, `fields: 7`) instead of the race read's position, which TSU moves on about
+  ten times a second and the radar carried on. A car whose outline meets yours (`race.radar_gap` within `CONTACT_GAP`
+  0.1) gets an orange outline, held 0.4 s so a bump is seen; none in ghost races (TSU's Ghost Mode, Equal Ghosts). Checked: tests (the outlines' gap, places from the frames,
+  contact and its hold, none from rough places, the rotation and its decoding; the reader's 52). Not yet: in TSU (that the
+  frames' places and the race's agree, as the names' log line says, and how contact looks).
+- 2026-12-21: The Standings' **Leader** row (your own gap to the leader) is an option, **Leader row in the Standings** on the
+  Race page, on by default (`feature/leader-row-option`, asked for by the user). Off, the row and its room go, in both views
+  (`race.lap_times_rows(leader_row=)`, `standings_section(leader=)`). Checked: tests. Not yet: seen in TSU.
 - 2026-12-21: **Names above the cars on the Mac** (`feature/mac-car-names`, asked for by the user). TSU runs there in CrossOver
   as its Windows build, so the Rust reader in the bottle reads the same frame (`names_frame`; in Wine it looks once a millisecond,
   each look there costing more). New: `macos.Native.game_area`, TSU's largest window (`window_bounds`, no permission needed,

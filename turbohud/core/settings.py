@@ -313,6 +313,7 @@ class Settings:
     # in percent. Off by default. Never in a preset or a layout file.
     rumble: bool = False
     rumble_strength: int = STRENGTH_DEFAULT
+    rumble_contact: bool = True  # and a hit when your car touches another (core.rumble.Contacts; Windows)
     # Names above the cars (core.carnames, asked for by the user on 2026-12-20). Off by default. Never in a preset or a
     # layout file.
     car_names: bool = False
@@ -341,6 +342,9 @@ class Settings:
     # A driver's position number in the Standings turns over to a green arrow up or a red arrow down when
     # their place changes, and back (asked for by a player on 2026-12-07, core.arrows); on at first.
     standings_arrows: bool = True
+    leader_row: bool = (
+        True  # the Standings' Leader row, your own gap to the leader (an option: the user, 2026-12-21)
+    )
     # The Standings name each driver by a three-letter code, F1's way (asked for by the user on 2026-12-10, as their
     # report TurboMetrics does: core.codes); off at first.
     driver_codes: bool = False
@@ -353,6 +357,10 @@ class Settings:
     narrow_columns: tuple = NARROW_COLUMNS  # the Standings' columns in its narrow view
     standings_narrow: bool = False  # the Standings in its narrow view (standings_columns)
     narrow_button: str = ''  # the controller button that switches it ('steam:L4'), '' for none
+    # The names above the cars switched by a key of the player's choice (asked for by the user on 2026-12-21): a keyboard
+    # key ('vk:78:N', Windows) and a controller button, '' for none.
+    names_key: str = ''
+    names_button: str = ''
     layout_version: int = 1  # how to read the section sizes: LAYOUT_VERSION is the latest
     presets: dict = field(default_factory=dict)  # number (one of PRESETS) -> a kept `sections`
     preset_names: dict = field(default_factory=dict)  # number -> the player's name for it; none: unnamed
@@ -646,6 +654,11 @@ def _button(value):
     )
 
 
+def _key(value):
+    """A keyboard key from the file ('vk:78:N': Windows' virtual-key code and its name); '' for anything else."""
+    return value if isinstance(value, str) and re.fullmatch(r'vk:\d{1,3}:[^\n]{0,20}', value) else ''
+
+
 def _camera_key(value):
     """A camera key from the file (core.watch_camera.CAMERA_KEYS) or NO_CAMERA; DEFAULT_CAMERA for anything else."""
     return value if isinstance(value, str) and value in (*CAMERA_KEYS, NO_CAMERA) else DEFAULT_CAMERA
@@ -905,6 +918,7 @@ def load_settings(path):
         recording_camera=_camera_key(data.get('recording_camera')),
         rumble=data.get('rumble') is True,
         rumble_strength=strength_value(data.get('rumble_strength')),
+        rumble_contact=data.get('rumble_contact') is not False,
         hide_behind=data['hide_behind']
         if isinstance(data.get('hide_behind'), bool)
         else hide_behind_default(),
@@ -916,6 +930,7 @@ def load_settings(path):
         tyre_wear=data.get('tyre_wear') is True,
         nearby_tyre_wear=data.get('nearby_tyre_wear', data.get('tyre_wear')) is True,
         standings_arrows=data.get('standings_arrows') is not False,
+        leader_row=data.get('leader_row') is not False,
         driver_codes=data.get('driver_codes') is True,
         nearby_codes=data.get('nearby_codes') is True,
         nearby_fuel=data.get('nearby_fuel') is True,
@@ -924,6 +939,8 @@ def load_settings(path):
         narrow_columns=_narrow_columns(data.get('narrow_columns')),
         standings_narrow=data.get('standings_narrow') is True,
         narrow_button=_button(data.get('narrow_button')),
+        names_key=_key(data.get('names_key')),
+        names_button=_button(data.get('names_button')),
         layout_version=_layout_version(data.get('layout_version')),
         presets=_presets(data.get('presets'), data.get('backdrop') is True),
         preset_names=_preset_names(data.get('preset_names')),
@@ -1005,6 +1022,7 @@ def save_settings(path, settings):
         'recording_camera': settings.recording_camera,
         'rumble': settings.rumble,
         'rumble_strength': settings.rumble_strength,
+        'rumble_contact': settings.rumble_contact,
         'hide_behind': settings.hide_behind,
         'ask_install': settings.ask_install,
         'start_message': settings.start_message,
@@ -1014,6 +1032,7 @@ def save_settings(path, settings):
         'tyre_wear': settings.tyre_wear,
         'nearby_tyre_wear': settings.nearby_tyre_wear,
         'standings_arrows': settings.standings_arrows,
+        'leader_row': settings.leader_row,
         'driver_codes': settings.driver_codes,
         'nearby_codes': settings.nearby_codes,
         'nearby_fuel': settings.nearby_fuel,
@@ -1022,6 +1041,8 @@ def save_settings(path, settings):
         'narrow_columns': list(settings.narrow_columns),
         'standings_narrow': settings.standings_narrow,
         'narrow_button': settings.narrow_button,
+        'names_key': settings.names_key,
+        'names_button': settings.names_button,
         'layout_version': settings.layout_version,
         'blue_seconds': settings.blue_seconds,
         'radar_seconds': settings.radar_seconds,

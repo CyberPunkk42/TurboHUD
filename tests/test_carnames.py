@@ -701,6 +701,32 @@ class RustFrameTests(unittest.TestCase):
             'the cars read 4.0 ms after the camera changed in the middle, 6.0 ms at most', logged.output[-1]
         )
 
+    def test_the_pipe_unpacks_the_rotation_too(self):
+        from turbohud.tsu.bottle import Pipe
+
+        pipe = Pipe.__new__(Pipe)
+        payload = b'm' * 128 + struct.pack('<14f', 1, 2, 3, 0, 0, 0, 1, *[float('nan')] * 7)
+        pipe.ask = lambda request: ({'ok': True, 'changed': True, 'age': 0.0, 'fields': 7}, payload)
+        _raw, places, _seen = pipe.names_frame(0x900, [0x10, 0x20], (0.02, 0.00025, 0.003, 4))
+        self.assertEqual(places, [(1.0, 2.0, 3.0, 0.0, 0.0, 0.0, 1.0), None])
+        pipe.ask = lambda request: ({'ok': True, 'fields': 7}, payload[:-4])
+        from turbohud.core.il2cpp import ReadError
+
+        with self.assertRaises(ReadError):
+            pipe.names_frame(0x900, [0x10, 0x20], (0.02, 0.00025, 0.003, 4))
+
+    def test_the_heading_from_the_rotation(self):
+        self.assertEqual(
+            carnames.forward_of((0.0, 0.0, 0.0, 1.0)), (0.0, 1.0)
+        )  # none: the nose up the z axis
+        half = math.sqrt(0.5)
+        heading = carnames.forward_of((0.0, half, 0.0, half))  # a quarter round up: to +x
+        self.assertAlmostEqual(heading[0], 1.0)
+        self.assertAlmostEqual(heading[1], 0.0)
+        self.assertIsNone(
+            carnames.forward_of((half, 0.0, 0.0, half))
+        )  # the nose straight down: no way on the ground
+
 
 class ReaderTests(unittest.TestCase):
     """From TSU's objects to the names: LapReader over the made-up game of tests/test_race.py."""

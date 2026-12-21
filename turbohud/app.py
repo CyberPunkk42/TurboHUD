@@ -75,8 +75,11 @@ from turbohud.core.settings import (
 from turbohud.core.tsu_keys import PlayerKeys
 from turbohud.core.tsu_keys import label as tsu_key_label
 from turbohud.core.watch_camera import NO_CAMERA, WatchCamera, key_label
+from turbohud.tsu.controller import key_code as names_key_code
+from turbohud.tsu.controller import key_label as names_key_label
 
 FRAME_MS = 50  # redraw interval, also what checks a race for a late read (hud.FramePacer)
+NAMES_KEY_MS = 33  # how often the names above the cars' keyboard key is looked at, where one is chosen
 BUTTON_MS = 20  # how often the controller button for the narrow view is looked for, where one is chosen
 MIN_SECTION = 20  # pixels: the smallest a section gets from Smaller in the settings
 PLACEMENT_EVERY = 0.2  # seconds between position checks in move mode
@@ -147,6 +150,7 @@ START_MESSAGE_LABEL = 'Say when TurboHUD starts'  # the option, in the settings 
 HIDE_BEHIND_LABEL = 'Hide the HUD when TSU is not in front'  # the option, in the settings window's Race tab
 TYRE_WEAR_LABEL = 'Tire wear in the Standings'  # on the compound rings, as Tire wear in Nearby cars
 # The option, in the settings window; Nearby cars too since 2026-12-12 (asked for by the user).
+LEADER_ROW_LABEL = 'Leader row in the Standings'  # your own gap to the leader, over the first place
 STANDINGS_ARROWS_LABEL = 'Overtake arrows in the Standings and Nearby cars'
 TEAM_TAGS_LABEL = 'Team colours from clan tags'  # the option, in the settings window (2026-12-12)
 DRIVER_CODES_LABEL = 'Three-letter names in the Standings (F1 style)'  # the option, in the settings window
@@ -162,6 +166,7 @@ HINT_TEXTS = {
     'director': 'Auto director is off. {key}: the camera follows the battles.',
 }
 RUMBLE_LABEL = 'Rumble on curbs and terrain'  # the option, on the Race page
+RUMBLE_CONTACT_LABEL = 'Rumble when cars touch'  # with it, a hit on another car (Windows)
 HIDE_TSU_HUD_LABEL = "Hide TSU's own HUD"  # the option, in the settings window's Race tab
 START_AT_LOGIN_LABEL = 'Start TurboHUD when I log in'  # the option, in the settings window's Race tab
 INSTALL_LABEL = 'Install TurboHUD…'  # the tray menu, for the built app run from elsewhere
@@ -1069,7 +1074,11 @@ def run(args, folder):
             started_tsu = start_tsu(install.system(), lambda link: QDesktopServices.openUrl(QUrl(link)))
     pad = None
     rumble = None  # the controllers' motors (turbohud.tsu.rumble)
+    contacts = None  # its hits on other cars (core.rumble.Contacts)
     narrow_button = None  # the controller button for the Standings' narrow view, where a controller is read
+    names_button = None  # and the one for the names above the cars
+    names_key_timer = QTimer()  # looks at the names above the cars' keyboard key (watch_names_key)
+    names_key = None  # its presses (controller.KeyPress)
     button_timer = QTimer()  # looks for its presses (watch_narrow_button)
     track_map = None  # the live race's TrackMap, for Relearn
     from turbohud.core.race import WATCH_MODES, SessionPresets, StandingsRoom
@@ -1173,6 +1182,7 @@ def run(args, folder):
             YellowFlags,
             name_labels,
             on_grid,
+            poses_of,
             race_sections,
             standings_section,
             status_text,
@@ -1204,11 +1214,13 @@ def run(args, folder):
             from turbohud.tsu.controller import NarrowButton, button_label
 
             narrow_button = NarrowButton(pad, settings.narrow_button)
-        from turbohud.core.rumble import Feel
+            names_button = NarrowButton(pad, settings.names_button)
+        from turbohud.core.rumble import Contacts, Feel
         from turbohud.core.trackmap import TrackMap
         from turbohud.tsu.rumble import Rumble
 
         rumble = Rumble(Feel(settings.rumble_strength))
+        contacts = Contacts(rumble.feel)
         if not rumble.available:
             log.info('rumble: no SDL library')
         elif sys.platform == 'darwin':
@@ -1217,6 +1229,7 @@ def run(args, folder):
             pad = rumble.pad
             rumble.listen(True)
             narrow_button = NarrowButton(pad, settings.narrow_button)
+            names_button = NarrowButton(pad, settings.names_button)
         standings = Standings()
         radar = Radar()
         delta_bar = DeltaBar()
@@ -1252,6 +1265,7 @@ def run(args, folder):
                 and standings_window.wanted
                 and 'points' in standings_columns(settings)
             )
+            read_frames()  # for the names above the cars, and the radar while it is in the layout
             snapshot = live.snapshot()
             began = race_starts.started(snapshot, time.monotonic())
             if began:
@@ -1317,6 +1331,7 @@ def run(args, folder):
                 compass_sun=settings.compass_sun,
                 fastest_laps=fastest_laps if timing_fastest else None,
                 position_arrows=position_arrows if settings.standings_arrows else None,
+                leader_row=settings.leader_row,
                 points_changes=points_changes,
                 driver_codes=driver_codes if settings.driver_codes else None,
                 nearby_codes=driver_codes if settings.nearby_codes else None,
@@ -1324,6 +1339,7 @@ def run(args, folder):
                 nearby_fuel=settings.nearby_fuel,
                 tyre_wear=settings.tyre_wear,
                 nearby_tyre_wear=settings.nearby_tyre_wear,
+                poses=poses_of(live.names(), time.perf_counter()) if live.on_names is not None else None,
             )
             if car_names is not None and settings.car_names and snapshot.state is not None:  # no race: none
                 tag_cars(snapshot.state.players)
@@ -1382,6 +1398,7 @@ def run(args, folder):
                 settings.nearby_fuel,
                 settings.tyre_wear,
                 settings.nearby_tyre_wear,
+                settings.leader_row,
             )
         except Exception:
             log.exception('move mode: no preview race')
@@ -1500,7 +1517,13 @@ def run(args, folder):
         columns = standings_columns(settings)
         used = standings_room.used(columns, settings.clan_tags)  # the view shown, from the drivers
         made = standings_section(
-            base, columns, settings.clan_tags, settings.classes, used, settings.driver_codes
+            base,
+            columns,
+            settings.clan_tags,
+            settings.classes,
+            used,
+            settings.driver_codes,
+            settings.leader_row,
         )
         window.section = replace(made, spacing=window.section.spacing)
         window.room = used  # what its box was made for (fit_standings_room)
@@ -2145,6 +2168,14 @@ def run(args, folder):
             )
             listed.append(
                 (
+                    'leader_row',
+                    LEADER_ROW_LABEL,
+                    settings.leader_row,
+                    'Above the first place, your own gap to the leader (of your class), in both views',
+                )
+            )
+            listed.append(
+                (
                     'standings_arrows',
                     STANDINGS_ARROWS_LABEL,
                     settings.standings_arrows,
@@ -2254,6 +2285,17 @@ def run(args, folder):
                     'Your controller rumbles finely on curbs and strongly on terrain, more the faster you drive',
                 )
             )
+            if (
+                car_names is not None and sys.platform == 'win32'
+            ):  # from TSU's frames, as the names and the radar
+                listed.append(
+                    (
+                        'rumble_contact',
+                        RUMBLE_CONTACT_LABEL,
+                        settings.rumble_contact,
+                        'With the rumble on, a short hit when your car touches another, stronger the harder the hit',
+                    )
+                )
         if hints_possible:
             listed.append(
                 (
@@ -2393,6 +2435,7 @@ def run(args, folder):
         if live is not None:
             live.on_wheels = rumble.feel.feed if on else None
         rumble.set_on(on)
+        read_frames()  # hits on other cars come from TSU's frames
 
     def set_rumble(on):
         nonlocal settings
@@ -2401,6 +2444,15 @@ def run(args, folder):
         save()
         log.info('controller rumble %s', 'on' if on else 'off')
         apply_rumble()
+
+    def set_rumble_contact(on):
+        """The option Rumble when cars touch, from the settings window."""
+        nonlocal settings
+        settings = replace(settings, rumble_contact=on)
+        show_option('rumble_contact', on)
+        save()
+        log.info('rumble when cars touch %s', 'on' if on else 'off')
+        read_frames()
 
     def set_rumble_strength(strength):
         nonlocal settings
@@ -2454,11 +2506,41 @@ def run(args, folder):
         }
         car_names.set_tags(tags)
 
+    def frames_wanted():
+        """Whether TSU's frames (the camera and where it draws each car) are read: for the names above the cars, and on
+        Windows for the radar while it is in the layout (race.poses_of). Not for the radar on the Mac, where each read
+        through CrossOver costs more and is not yet measured."""
+        radar_shown = sys.platform == 'win32' and any(section.drawing == 'radar' for section in layout)
+        return settings.car_names or radar_shown or contacts_felt()
+
+    def contacts_felt():
+        """Whether hits on other cars rumble: Windows, the rumble on, and its option."""
+        on = rumble is not None and rumble.available and settings.rumble and settings.rumble_contact
+        return on and sys.platform == 'win32'
+
+    def frame_read():
+        """After each frame, in the reading thread: nothing to do (the names and the radar ask for it)."""
+
+    def frame_felt():
+        """After each frame, in the reading thread: hits on other cars for the rumble."""
+        contacts.feed(live.names())
+
+    def read_frames():
+        """The reading thread reads the frames, or not, as frames_wanted says, and feels hits in them."""
+        if car_names is None:
+            return
+        told = (frame_felt if contacts_felt() else frame_read) if frames_wanted() else None
+        if live.on_names is not told:
+            live.on_names = told
+        if contacts is not None:
+            state = live.snapshot().state  # no car of your own to feel, or ghosts
+            contacts.quiet = state is None or state.ghosted or state.spectating or state.replay
+
     def apply_car_names():
         """The reading of the camera and the cars, on or off as the option says."""
         if car_names is None:
             return
-        live.on_names = (lambda: None) if settings.car_names else None  # any at all: the names are read
+        read_frames()
         car_names.set_on(settings.car_names)
 
     def set_car_names(on):
@@ -2815,6 +2897,15 @@ def run(args, folder):
         save()
         log.info('overtake arrows in the standings %s', 'on' if on else 'off')
 
+    def set_leader_row(on):
+        """The option Leader row in the Standings, from the settings window: the box fitted to it."""
+        nonlocal settings
+        settings = replace(settings, leader_row=on)
+        show_option('leader_row', on)
+        refit_standings()
+        save()
+        log.info('leader row in the standings %s', 'on' if on else 'off')
+
     def set_driver_codes(on):
         """The option Three-letter names in the Standings, from the settings window: the box fitted to them."""
         nonlocal settings
@@ -2890,8 +2981,8 @@ def run(args, folder):
         watch_narrow_button()
 
     def watch_narrow_button():
-        """Its presses looked for only while there is one, or one to choose."""
-        if not narrow_button.busy:
+        """Its presses looked for only while there is one, or one to choose (it or the names')."""
+        if not (narrow_button.busy or names_button.busy):
             button_timer.stop()
         elif not button_timer.isActive():
             narrow_button.forget()
@@ -2910,14 +3001,70 @@ def run(args, folder):
         return ask is None or ask() is not False
 
     def look_at_narrow_button():
-        happened = narrow_button.look(tsu_has_controller)
+        """The controller's presses, taken once for both buttons (the narrow view's and the names'); while either waits
+        to be chosen, a press switches nothing."""
+        pressed = narrow_button.pad.pressed()
+        choosing = narrow_button.waiting or names_button.waiting
+        happened = narrow_button.look(tsu_has_controller, pressed)
         if happened == 'chosen':
             set_narrow_button(narrow_button.button)
         elif happened == 'gave up':
             show_narrow_button()
-        elif happened == 'pressed':
+        elif happened == 'pressed' and not choosing:
             log.info('controller button %s pressed', narrow_button.button)
             set_standings_narrow(not settings.standings_narrow)
+        happened = names_button.look(tsu_has_controller, pressed)
+        if happened == 'chosen':
+            set_names_button(names_button.button)
+        elif happened == 'gave up':
+            show_names_button()
+        elif happened == 'pressed' and not choosing and car_names is not None:
+            log.info('controller button %s pressed: names above the cars', names_button.button)
+            set_car_names(not settings.car_names)
+
+    def set_names_button(button):
+        """The controller button for the names above the cars ('' for none), kept for the next start."""
+        nonlocal settings
+        settings = replace(settings, names_button=button)
+        names_button.button = button
+        show_names_button()
+        save()
+        log.info('controller button for the names above the cars: %s', button or 'none')
+
+    def show_names_button():
+        if settings_window is not None:
+            settings_window.show_names_button(button_label(names_button.button))
+        watch_narrow_button()
+
+    def want_names_button(wanted):
+        names_button.wait(wanted)
+        watch_narrow_button()
+
+    def set_names_key(key):
+        """The keyboard key for the names above the cars ('vk:78:N', '' for none), kept for the next start."""
+        nonlocal settings
+        settings = replace(settings, names_key=key)
+        if settings_window is not None:
+            settings_window.show_names_key(names_key_label(key))
+        save()
+        log.info('key for the names above the cars: %s', names_key_label(key) or 'none')
+        watch_names_key()
+
+    def watch_names_key():
+        """Its state looked at, NAMES_KEY_MS apart, only while there is one."""
+        if names_key_code(settings.names_key) is None:
+            names_key_timer.stop()
+        elif not names_key_timer.isActive():
+            names_key.look(None)
+            names_key_timer.start(NAMES_KEY_MS)
+
+    def look_at_names_key():
+        """A press of the names' key while TSU is in front switches them; TSU gets the key as ever."""
+        code = names_key_code(settings.names_key)
+        down = native.key_down(code) if code is not None and tsu_has_controller() else None
+        if names_key.look(down):
+            log.info('%s pressed: names above the cars', names_key_label(settings.names_key))
+            set_car_names(not settings.car_names)
 
     def set_nearby_short(short):
         """Nearby cars' short list on or off: its box as tall as its rows now need."""
@@ -3409,6 +3556,10 @@ def run(args, folder):
                 hud_style=settings.hud_style,
                 tint_strength=settings.tint_strength,
                 narrow_button=None if narrow_button is None else button_label(settings.narrow_button),
+                names_key=names_key_label(settings.names_key) if names_key is not None else None,
+                names_button=(
+                    None if names_button is None or car_names is None else button_label(settings.names_button)
+                ),
                 cameras=(
                     (settings.spectating_camera, settings.recording_camera)
                     if live is not None and watch_camera.available
@@ -3446,6 +3597,7 @@ def run(args, folder):
                 'hide_tsu_hud': set_hide_tsu_hud,
                 'car_names': set_car_names,
                 'rumble': set_rumble,
+                'rumble_contact': set_rumble_contact,
                 'hints': set_hints,
                 'start_message': set_start_message,
                 'start_at_login': set_start_at_login,
@@ -3459,6 +3611,7 @@ def run(args, folder):
                 'tyre_wear': set_tyre_wear_shown,
                 'nearby_tyre_wear': set_nearby_tyre_wear,
                 'standings_arrows': set_standings_arrows,
+                'leader_row': set_leader_row,
                 'driver_codes': set_driver_codes,
                 **{f'column_{c}': (lambda shown, c=c: set_lap_column(c, shown)) for c in LAP_COLUMNS},
                 'standings_narrow': set_standings_narrow,
@@ -3477,6 +3630,11 @@ def run(args, folder):
             if narrow_button is not None:
                 settings_window.narrow_button_wanted.connect(want_narrow_button)
                 settings_window.narrow_button_cleared.connect(lambda: set_narrow_button(''))
+                settings_window.names_button_wanted.connect(want_names_button)
+                settings_window.names_button_cleared.connect(lambda: set_names_button(''))
+            if names_key is not None:
+                settings_window.names_key_caught.connect(set_names_key)
+                settings_window.names_key_cleared.connect(lambda: set_names_key(''))
             settings_window.camera_chosen.connect(set_watch_camera)
             if rumble is not None:
                 settings_window.rumble_changed.connect(set_rumble_strength)
@@ -5006,6 +5164,14 @@ def run(args, folder):
     if narrow_button is not None:
         button_timer.timeout.connect(look_at_narrow_button)
         watch_narrow_button()
+    if car_names is not None and hasattr(
+        native, 'key_down'
+    ):  # Windows: the names above the cars' keyboard key
+        from turbohud.tsu.controller import KeyPress
+
+        names_key = KeyPress()
+        names_key_timer.timeout.connect(look_at_names_key)
+        watch_names_key()
     timer = QTimer()
     timer.timeout.connect(tick)
     timer.start(FRAME_MS)  # also lets Python see Ctrl+C between frames

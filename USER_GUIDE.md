@@ -227,7 +227,8 @@ place and the name always show; every other column can be turned off under **Set
   and for a car out of the race). In a race with classes, to the car ahead in the same class.
   Above the first place, the **Leader** row shows your own gap to the leader (of your class);
   `-` while you lead. It shows in both views whenever you have a car in the race, also with the **Gap**
-  column off: the time is then right after the word.
+  column off: the time is then right after the word. **Leader row in the Standings** (on the Race page, on by default)
+  turns it off, and its room goes with it.
   In white, yours in yellow; never purple, even beside the purple name of the fastest lap's holder.
   During a pit stop, and for 6 seconds after the exit, it shows the pit stop instead, in
   yellow, as F1's timing screens do: **PIT**, then the time from pit entry to pit exit (`PIT 23.4`)
@@ -477,7 +478,8 @@ edge to make it longer: the cars spread out and keep their size. **Tint** is the
 The cars around you, seen from above, so you know where they are without looking round:
 your car in the middle (white, in Turbo yellow), heading up; what is above the middle line is ahead of you, below it
 behind. The cars are drawn at their real size, so cars that touch on the radar touch in the
-game. It shows up to five or six car lengths ahead and behind, and zooms in on the car closest to you
+game. On Windows each car is shown exactly where TSU draws it, read 60 times a second, and pointing the way its nose
+points; a car touching yours gets an **orange outline**, which stays for a moment so a short bump is seen. It shows up to five or six car lengths ahead and behind, and zooms in on the car closest to you
 (down to about three and a half car lengths), so the room between you and it is easy to see. It
 stays there as long as that car is the closest, whatever comes and goes further away: a car
 further behind shows as an arrow at the bottom edge. It zooms out quickly and in slowly, never
@@ -499,6 +501,7 @@ What you see on it:
 | Car filled in a **class colour** (blue, green, purple or pink) | In a race with classes, a car of another class than yours; red or yellow round it when it is close, as above |
 | **Cyan cone** behind a car ahead | Its slipstream, as far and as wide as the event has it; brighter while you are in it |
 | **Cyan outline** round a car ahead | The car whose slipstream you are in now |
+| **Orange outline** round a car | It touches your car now, or did a moment ago (Windows) |
 | **Arrow** at the bottom edge | A car behind you that is further away than the radar shows: coloured as a car would be, fainter the further off it is. A car ahead beyond the radar is not shown |
 | **Lit sector** (Turbo) or **band** (Cockpit) to your left or right | The nearest car on that side: **red** while it is alongside, **yellow** while it is just ahead or behind (below) |
 
@@ -1456,7 +1459,9 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
 - **Controller: Rumble on curbs and terrain:** off by default. On, your controller rumbles finely while a wheel is on a
   curb and strongly on terrain, more the faster you drive and the more wheels are on it. **Rumble strength** sets how
   strongly, 10 to 100% (60% at first). **Try it** (while the option is on) lets every controller feel a curb for a second,
-  then terrain, so you can check yours. It is for Xbox-style, PlayStation, Switch Pro and most other controllers that
+  then terrain, so you can check yours. **Rumble when cars touch** (Windows, on by default, with the rumble on) adds a
+  short hit on both motors when your car touches another: light for a brush, strong for a hard hit; the next once the two
+  have come apart. Not in ghost races, where cars drive through each other. It is for Xbox-style, PlayStation, Switch Pro and most other controllers that
   can rumble, and the Steam Controller of 2026. Only the controller you drive with rumbles, only while you drive and
   while TSU is in front: not while spectating, in a replay or paused. A PlayStation controller connected by
   Bluetooth may need Steam Input on for it in Steam; by cable it does not. On the Mac,
@@ -1472,6 +1477,11 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   The names show only while TSU is in front, not in move mode, and they are the same in every layout. TSU's own names
   come only with its whole HUD, so these work with that hidden. While it is on, TurboHUD reads the game more often; if
   TSU stutters, switch it off. If no names show at all after an update of TSU, TurboHUD needs an update too.
+  - **Key for the names above the cars** (Windows, none at first) and **Controller button for the names above the
+    cars** (where TurboHUD reads a controller, none at first): pressed in TSU, each turns the names on or off, as the
+    tick does. Click **Set…**, then press the key (or, within 10 seconds, the button) you want; Escape stops waiting
+    for a key, **Clear** takes it away again. They work while TSU is in front. TurboHUD only listens: TSU gets the key
+    or the press too, so choose one that does nothing in TSU, and a key you do not type in its chat.
 - **Short hints:** on by default (not on Hyprland, where a window that opens would take the keyboard from TSU).
   A line at the top middle of the screen for 6 seconds, only when it helps:
   - **TSU's own HUD is on. Press Space to hide it.** when TSU's HUD was hidden during an event and is brought up.

@@ -10,7 +10,7 @@ import sys
 from dataclasses import replace
 
 from PySide6.QtCore import QEvent, QRectF, Qt, Signal
-from PySide6.QtGui import QColor, QPainter, QPalette, QPen
+from PySide6.QtGui import QColor, QKeySequence, QPainter, QPalette, QPen
 from PySide6.QtWidgets import (
     QButtonGroup,
     QCheckBox,
@@ -49,7 +49,15 @@ COLOURS = (
 GROUPS = {
     'look': ('backdrop', 'borders', 'group_tint', 'grid', 'mph'),
     'colours': ('legacy_colours',),
-    'standings': ('classes', 'clan_tags', 'team_tags', 'tyre_wear', 'standings_arrows', 'driver_codes'),
+    'standings': (
+        'classes',
+        'clan_tags',
+        'team_tags',
+        'tyre_wear',
+        'leader_row',
+        'standings_arrows',
+        'driver_codes',
+    ),
     'sections': (
         'nearby_short',
         'nearby_codes',
@@ -164,6 +172,27 @@ CAMERA_TIP = (
     'Shift+5 until you choose another; Clear: nothing is pressed. The same in every layout'
 )
 CAMERA_WAITING = 'Press 0-9 or Shift+0-9…'
+# The names above the cars' own key and controller button (asked for by the user on 2026-12-21).
+NAMES_KEY_LABEL = 'Key for the names above the cars'
+NAMES_KEY_TIP = (
+    'Press it in TSU to show or hide the names above the cars. TSU gets the key too, so choose one that does nothing'
+    ' there, and one you do not type in its chat'
+)
+NAMES_KEY_WAITING = 'Press a key…'
+NAMES_BUTTON_LABEL = 'Controller button for the names above the cars'
+NAMES_BUTTON_TIP = (
+    'Press it in TSU to show or hide the names above the cars. The game gets the press too, so choose a button that'
+    ' does nothing in TSU'
+)
+UNCHOSEN_KEYS = {
+    Qt.Key_Escape,
+    Qt.Key_Shift,
+    Qt.Key_Control,
+    Qt.Key_Alt,
+    Qt.Key_AltGr,
+    Qt.Key_Meta,
+    Qt.Key_CapsLock,
+}
 # The number row by its place on the keyboard, as TurboHUD presses it: Shift+5 is no 5 to Qt on most layouts.
 DIGIT_SCANS = {0x02 + (digit - 1) % 10: digit for digit in range(10)}  # Windows' scan codes
 DIGIT_CODES = {
@@ -229,6 +258,16 @@ def _qcolor(text):
     return color
 
 
+def chosen_key(event):
+    """The keyboard key a press stands for, as the settings keep it ('vk:78:N': Windows' virtual-key code, then its name),
+    or None: Escape and the modifier keys alone are no choice."""
+    code = event.nativeVirtualKey()
+    if event.key() in UNCHOSEN_KEYS or not 0 < code < 256:
+        return None
+    name = QKeySequence(event.key()).toString() or f'Key {code}'
+    return f'vk:{code}:{name[:20]}'
+
+
 def camera_key(event, platform=sys.platform):
     """The camera key (core.watch_camera.CAMERA_KEYS) a key press stands for, or None."""
     modifiers = event.modifiers()
@@ -251,6 +290,8 @@ class CameraKeyButton(QPushButton):
     ends the wait."""
 
     caught = Signal(str)
+    waiting_text = CAMERA_WAITING
+    catch = staticmethod(camera_key)  # a key press -> what it stands for, or None
 
     def __init__(self):
         super().__init__(BUTTON_SET)
@@ -260,7 +301,7 @@ class CameraKeyButton(QPushButton):
         self.toggled.connect(self._waits)
 
     def _waits(self, waiting):
-        self.setText(CAMERA_WAITING if waiting else BUTTON_SET)
+        self.setText(self.waiting_text if waiting else BUTTON_SET)
         if waiting:
             self.setFocus()
 
@@ -277,7 +318,7 @@ class CameraKeyButton(QPushButton):
         if event.key() == Qt.Key_Escape:
             self.setChecked(False)
             return
-        key = camera_key(event)
+        key = self.catch(event)
         if key is not None:
             self.setChecked(False)
             self.caught.emit(key)
@@ -289,6 +330,13 @@ class CameraKeyButton(QPushButton):
     def hideEvent(self, event):
         self.setChecked(False)
         super().hideEvent(event)
+
+
+class NamesKeyButton(CameraKeyButton):
+    """Set… for the names above the cars' key: any key but Escape and the modifiers alone (chosen_key)."""
+
+    waiting_text = NAMES_KEY_WAITING
+    catch = staticmethod(chosen_key)
 
 
 class Swatch(QPushButton):
@@ -353,6 +401,12 @@ class SettingsWindow(QWidget):
     add_font_requested = Signal()  # Add font...: pick a font file, copied into customization/fonts
     narrow_button_wanted = Signal(bool)  # the next controller button pressed is the one; False: no longer
     narrow_button_cleared = Signal()
+    names_key_caught = Signal(str)  # the names above the cars' keyboard key ('vk:78:N')
+    names_key_cleared = Signal()
+    names_button_wanted = Signal(
+        bool
+    )  # their controller button: the next one pressed is it; False: no longer
+    names_button_cleared = Signal()
     camera_chosen = Signal(str, str)  # 'spectating' or 'recording', the camera key or NO_CAMERA
     rumble_changed = Signal(int)  # the rumble's strength in percent
     rumble_tried = Signal()
@@ -374,6 +428,8 @@ class SettingsWindow(QWidget):
         tint_strength=TINT_DEFAULT,
         narrow_button=None,
         cameras=None,
+        names_key=None,
+        names_button=None,
         rumble_strength=None,
     ):
         """`options` are tick boxes for the whole HUD: (key, label, on, tooltip) each; a
@@ -598,7 +654,8 @@ class SettingsWindow(QWidget):
         rest = [
             key
             for key in listed
-            if key not in self.options and key not in ('radar_cockpit_only', 'rumble', *app_keys)
+            if key not in self.options
+            and key not in ('radar_cockpit_only', 'rumble', 'rumble_contact', *app_keys)
         ]
         self.read_buttons = {}
         rumbles = rumble_strength is not None
@@ -610,6 +667,8 @@ class SettingsWindow(QWidget):
             if app_keys:
                 race.addWidget(self._heading('TurboHUD'))
                 self._boxes(race, listed, app_keys)
+                if 'car_names' in app_keys and (names_key is not None or names_button is not None):
+                    self._names_rows(race, names_key, names_button)
                 if getattr(native, 'show_key_access', None) and any(k in app_keys for k in KEY_ACCESS_KEYS):
                     race.addLayout(self._key_access_row(native))
             if cameras is not None:
@@ -617,7 +676,7 @@ class SettingsWindow(QWidget):
                 self._camera_key_rows(race, cameras)
             if rumbles:
                 race.addWidget(self._heading(RUMBLE_HEADING))
-                self._boxes(race, listed, ('rumble',))
+                self._boxes(race, listed, tuple(key for key in ('rumble', 'rumble_contact') if key in listed))
                 race.addLayout(self._rumble_row(rumble_strength))
             if rest:
                 race.addWidget(self._heading('More'))
@@ -851,6 +910,63 @@ class SettingsWindow(QWidget):
         self.narrow_button_clear.clicked.connect(lambda _checked=False: self.narrow_button_cleared.emit())
         column.addLayout(self._row(self.narrow_button, self.narrow_button_set, self.narrow_button_clear))
         self.show_narrow_button(name)
+
+    def _names_rows(self, column, key, button):
+        """The names above the cars' keyboard key (None: not offered) and controller button (None: none read), each its
+        name, Set… and Clear."""
+        grid = QGridLayout()
+        self.names_key = self.names_button = None
+        if key is not None:
+            label = QLabel(NAMES_KEY_LABEL + ':')
+            label.setToolTip(NAMES_KEY_TIP)
+            self.names_key = (QLabel(), NamesKeyButton(), QPushButton(BUTTON_CLEAR))
+            shown, choose, clear = self.names_key
+            choose.setToolTip(NAMES_KEY_TIP)
+            choose.caught.connect(self.names_key_caught.emit)
+            clear.setStyleSheet(READS_BUTTON)
+            clear.setToolTip('No key for the names above the cars')
+            clear.clicked.connect(lambda _checked=False: self.names_key_cleared.emit())
+            for place, widget in enumerate((label, shown, choose, clear)):
+                grid.addWidget(widget, 0, place)
+            self.show_names_key(key)
+        if button is not None:
+            label = QLabel(NAMES_BUTTON_LABEL + ':')
+            label.setToolTip(NAMES_BUTTON_TIP)
+            self.names_button = (QLabel(), QPushButton(BUTTON_SET), QPushButton(BUTTON_CLEAR))
+            shown, choose, clear = self.names_button
+            choose.setCheckable(True)  # on while it waits for a press; clicked again, it stops
+            choose.setStyleSheet(READS_BUTTON)
+            choose.setToolTip(NAMES_BUTTON_TIP)
+            choose.clicked.connect(self._names_button_clicked)
+            clear.setStyleSheet(READS_BUTTON)
+            clear.setToolTip('No controller button for the names above the cars')
+            clear.clicked.connect(lambda _checked=False: self.names_button_cleared.emit())
+            for place, widget in enumerate((label, shown, choose, clear)):
+                grid.addWidget(widget, 1, place)
+            self.show_names_button(button)
+        grid.setColumnStretch(4, 1)
+        column.addLayout(grid)
+
+    def _names_button_clicked(self, waiting):
+        self.names_button[1].setText(BUTTON_WAITING if waiting else BUTTON_SET)
+        self.names_button_wanted.emit(waiting)
+
+    def show_names_key(self, name):
+        """The names' keyboard key chosen ('' for none); says nothing back."""
+        if getattr(self, 'names_key', None) is not None:
+            shown, choose, clear = self.names_key
+            shown.setText(name or BUTTON_NONE)
+            choose.setChecked(False)
+            clear.setEnabled(bool(name))
+
+    def show_names_button(self, name):
+        """The names' controller button chosen ('' for none), no longer waiting for one; says nothing back."""
+        if getattr(self, 'names_button', None) is not None:
+            shown, choose, clear = self.names_button
+            shown.setText(name or BUTTON_NONE)
+            choose.setChecked(False)
+            choose.setText(BUTTON_SET)
+            clear.setEnabled(bool(name))
 
     def _narrow_button_clicked(self, waiting):
         self.narrow_button_set.setText(BUTTON_WAITING if waiting else BUTTON_SET)

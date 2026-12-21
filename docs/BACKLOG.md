@@ -221,7 +221,7 @@ Everything from the concepts is built (the pictures are on the owner's Mac, in `
 
 ## 23. Names above the cars: what is left
 Built on 2026-12-20 for Windows (`core/carnames.py`), seen working there that day. The Mac built on 2026-12-21
-(`overlay/name_canvas.py`). On `fix/mac-names-smooth` (not merged, 2026-12-21) much smoother (Core Animation layers, the reader
+(`overlay/name_canvas.py`). With `fix/mac-names-smooth` (merged 2026-12-21 as it stood) much smoother (Core Animation layers, the reader
 a read a car), and gone after a race; but the user still sees flicker, in groups of 2 or 3 cars and far away, also uncrowded.
 A trace (`TURBOHUD_TRACE_NAMES`) showed the reads smooth and the places put continuous, so what is left is how it looks
 against TSU's picture. Next: read the last trace (the scratchpad of that session is gone: take a new one); compare with TSU's

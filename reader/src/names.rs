@@ -52,10 +52,31 @@ fn turned(rotation: &[f64], point: [f64; 3]) -> [f64; 3] {
     [px + w * tx + y * tz - z * ty, py + w * ty + z * tx - x * tz, pz + w * tz + x * ty - y * tx]
 }
 
-/// The world place of the native Transform at `transform` (carnames.read_place); None where it makes no sense. Read
-/// afresh each time: the tests check `Chains::place` against it.
+/// The rotation `b`, then `a`: the product a * b of two quaternions (x, y, z, w).
+fn after(a: &[f64], b: &[f64; 4]) -> [f64; 4] {
+    let (ax, ay, az, aw) = (a[0], a[1], a[2], a[3]);
+    let [bx, by, bz, bw] = *b;
+    [
+        aw * bx + ax * bw + ay * bz - az * by,
+        aw * by - ax * bz + ay * bw + az * bx,
+        aw * bz + ax * by - ay * bx + az * bw,
+        aw * bw - ax * bx - ay * by - az * bz,
+    ]
+}
+
+/// A transform in the world: its place, and its rotation (a quaternion x, y, z, w; the radar's heading).
+pub type Pose = ([f64; 3], [f64; 4]);
+
+/// The world place of the native Transform at `transform` (carnames.read_place); None where it makes no sense.
 #[cfg(test)]
 pub fn place(read: &dyn Fn(u64, usize) -> io::Result<Vec<u8>>, transform: u64) -> io::Result<Option<[f64; 3]>> {
+    Ok(pose(read, transform)?.map(|(point, _)| point))
+}
+
+/// The world place and rotation of the native Transform at `transform`: its own, then its parents' each in turn. Read
+/// afresh each time: the tests check `Chains::pose` against it.
+#[cfg(test)]
+pub fn pose(read: &dyn Fn(u64, usize) -> io::Result<Vec<u8>>, transform: u64) -> io::Result<Option<Pose>> {
     let head = read(transform + TRANSFORM_PLACE, 12)?;
     let (hierarchy, mut index) = (u64_at(&head, 0), i32_at(&head, 8));
     let arrays = read(hierarchy + HIERARCHY_ARRAYS, 16)?;
@@ -63,13 +84,14 @@ pub fn place(read: &dyn Fn(u64, usize) -> io::Result<Vec<u8>>, transform: u64) -
     if index < 0 {
         return Ok(None);
     }
-    let first = floats(&read(places + LOCAL_SIZE * index as u64, 12)?);
-    let mut point = [first[0] as f64, first[1] as f64, first[2] as f64];
+    let first: Vec<f64> =
+        floats(&read(places + LOCAL_SIZE * index as u64, LOCAL_SIZE as usize)?).into_iter().map(f64::from).collect();
+    let mut point = [first[0], first[1], first[2]];
+    let mut rotation = [first[4], first[5], first[6], first[7]];
     for _ in 0..PARENTS_MOST {
         index = i32_at(&read(parents + 4 * index as u64, 4)?, 0);
         if index < 0 {
-            let sound = point.iter().all(|v| v.is_finite() && v.abs() < FARTHEST);
-            return Ok(if sound { Some(point) } else { None });
+            return Ok(sound(point, rotation));
         }
         let local: Vec<f64> = floats(&read(places + LOCAL_SIZE * index as u64, LOCAL_SIZE as usize)?)
             .into_iter()
@@ -78,8 +100,19 @@ pub fn place(read: &dyn Fn(u64, usize) -> io::Result<Vec<u8>>, transform: u64) -
         let scaled = [point[0] * local[8], point[1] * local[9], point[2] * local[10]];
         let moved = turned(&local[4..8], scaled);
         point = [moved[0] + local[0], moved[1] + local[1], moved[2] + local[2]];
+        rotation = after(&local[4..8], &rotation);
     }
     Ok(None)
+}
+
+/// A pose that makes sense, else None.
+fn sound(point: [f64; 3], rotation: [f64; 4]) -> Option<Pose> {
+    let fine = point.iter().all(|v| v.is_finite() && v.abs() < FARTHEST) && rotation.iter().all(|v| v.is_finite());
+    if fine {
+        Some((point, rotation))
+    } else {
+        None
+    }
 }
 
 /// How to wait for a frame.
@@ -94,7 +127,7 @@ pub struct Pace {
 /// had just changed, and when it was seen to change (or the cars were read, with a still camera).
 pub struct Frame {
     pub matrices: Vec<u8>,
-    pub places: Vec<Option<[f64; 3]>>,
+    pub places: Vec<Option<Pose>>,
     pub changed: bool,
     pub at: Instant,
     pub reading: Duration, // from the view's change seen to the last car read (0 with a still camera)
@@ -117,14 +150,14 @@ struct Chain {
 }
 
 impl Chains {
-    /// The world place of the native Transform at `transform`, as `place` gives it. `check`: whether its chain is checked
-    /// (and looked up again where it no longer holds); else a chain kept takes one read.
-    pub fn place(
+    /// The world place and rotation of the native Transform at `transform`, as `pose` gives them. `check`: whether its
+    /// chain is checked (and looked up again where it no longer holds); else a chain kept takes one read.
+    pub fn pose(
         &mut self,
         read: &dyn Fn(u64, usize) -> io::Result<Vec<u8>>,
         transform: u64,
         check: bool,
-    ) -> io::Result<Option<[f64; 3]>> {
+    ) -> io::Result<Option<Pose>> {
         if !check && self.kept.get(&transform).is_some_and(|c| c.made.elapsed() < CHAIN_KEPT) {
             match self.chained(read, transform) {
                 Ok(Some(found)) => return Ok(Some(found)),
@@ -159,8 +192,8 @@ impl Chains {
         self.chained(read, transform)
     }
 
-    /// The place of a transform from its chain kept: its local places in one read where they lie close.
-    fn chained(&self, read: &dyn Fn(u64, usize) -> io::Result<Vec<u8>>, transform: u64) -> io::Result<Option<[f64; 3]>> {
+    /// The pose of a transform from its chain kept: its local places in one read where they lie close.
+    fn chained(&self, read: &dyn Fn(u64, usize) -> io::Result<Vec<u8>>, transform: u64) -> io::Result<Option<Pose>> {
         let chain = &self.kept[&transform];
         let (places, indices) = (chain.key.2, &chain.indices);
         let (low, high) = (*indices.iter().min().unwrap(), *indices.iter().max().unwrap());
@@ -181,14 +214,15 @@ impl Chains {
         };
         let own = local(indices[0])?;
         let mut point = [own[0], own[1], own[2]];
+        let mut rotation = [own[4], own[5], own[6], own[7]];
         for &index in &indices[1..] {
             let local = local(index)?;
             let scaled = [point[0] * local[8], point[1] * local[9], point[2] * local[10]];
             let moved = turned(&local[4..8], scaled);
             point = [moved[0] + local[0], moved[1] + local[1], moved[2] + local[2]];
+            rotation = after(&local[4..8], &rotation);
         }
-        let sound = point.iter().all(|v| v.is_finite() && v.abs() < FARTHEST);
-        Ok(if sound { Some(point) } else { None })
+        Ok(sound(point, rotation))
     }
 
     /// Forget the chains of transforms no longer asked for (the race's cars changed).
@@ -203,7 +237,7 @@ fn places(
     read: &dyn Fn(u64, usize) -> io::Result<Vec<u8>>,
     transforms: &[u64],
     chains: &mut Chains,
-) -> Vec<Option<[f64; 3]>> {
+) -> Vec<Option<Pose>> {
     chains.keep_only(transforms);
     let count = transforms.len().max(1);
     let turn = chains.turn % count;
@@ -211,7 +245,7 @@ fn places(
     transforms
         .iter()
         .enumerate()
-        .map(|(i, &t)| chains.place(read, t, (i + count - turn) % count < CHECKS_PER_FRAME).ok().flatten())
+        .map(|(i, &t)| chains.pose(read, t, (i + count - turn) % count < CHECKS_PER_FRAME).ok().flatten())
         .collect()
 }
 
@@ -336,22 +370,22 @@ mod tests {
         game.car();
         let mut chains = Chains::default();
         let read = |a: u64, s: usize| game.read(a, s);
-        let wanted = place(&read, 0x1000).unwrap();
+        let wanted = pose(&read, 0x1000).unwrap();
         let before = game.reads.get();
-        assert_eq!(chains.place(&read, 0x1000, false).unwrap(), wanted); // none kept yet: looked up
+        assert_eq!(chains.pose(&read, 0x1000, false).unwrap(), wanted); // none kept yet: looked up
         let first = game.reads.get() - before;
         game.put_floats(0x3000 + 48, &[20.0]); // the parent moved
         let before = game.reads.get();
-        let moved = chains.place(&read, 0x1000, false).unwrap().unwrap();
+        let (moved, _) = chains.pose(&read, 0x1000, false).unwrap().unwrap();
         assert_eq!(game.reads.get() - before, 1); // the chain's places in one go
         assert!(first > 3);
         assert!((moved[0] - 23.0).abs() < 1e-5, "{moved:?}");
         let before = game.reads.get();
-        chains.place(&read, 0x1000, true).unwrap();
+        chains.pose(&read, 0x1000, true).unwrap();
         assert_eq!(game.reads.get() - before, 3); // checked: where its hierarchy is, then its places
         // Put together anew elsewhere: found once its chain is checked.
         game.put(0x1000 + TRANSFORM_PLACE, &[0x2000u64.to_le_bytes().as_slice(), &1i32.to_le_bytes()].concat());
-        let alone = chains.place(&read, 0x1000, true).unwrap().unwrap(); // now the parent itself, the root
+        let (alone, _) = chains.pose(&read, 0x1000, true).unwrap().unwrap(); // now the parent itself, the root
         assert!((alone[0] - 20.0).abs() < 1e-5, "{alone:?}");
     }
 
@@ -366,6 +400,32 @@ mod tests {
         let before = game.reads.get();
         places(&read, &transforms, &mut chains);
         assert_eq!(game.reads.get() - before, 5 + 2 * CHECKS_PER_FRAME);
+    }
+
+    #[test]
+    fn a_car_turned_with_its_parent() {
+        // The car's own rotation is none, its parent's a quarter round up (y): the car faces +x, z turned to x.
+        let game = Game::new();
+        game.car();
+        let (_, rotation) = pose(&|a, s| game.read(a, s), 0x1000).unwrap().unwrap();
+        let forward = turned(&rotation, [0.0, 0.0, 1.0]);
+        for (got, wanted) in forward.iter().zip([1.0, 0.0, 0.0]) {
+            assert!((got - wanted).abs() < 1e-5, "{forward:?}");
+        }
+        let (_, kept) = Chains::default().pose(&|a, s| game.read(a, s), 0x1000, true).unwrap().unwrap();
+        assert_eq!(kept, rotation); // the same from a kept chain
+    }
+
+    #[test]
+    fn rotations_add_up_in_order() {
+        let half = std::f64::consts::FRAC_1_SQRT_2;
+        let up = [0.0, half, 0.0, half]; // a quarter round up (y)
+        let side = [half, 0.0, 0.0, half]; // a quarter round across (x)
+        let both = after(&up, &side); // across first, then up
+        let point = turned(&both, [0.0, 1.0, 0.0]); // up -> across turns it to +z -> up turns +z to +x
+        for (got, wanted) in point.iter().zip([1.0, 0.0, 0.0]) {
+            assert!((got - wanted).abs() < 1e-9, "{point:?}");
+        }
     }
 
     #[test]

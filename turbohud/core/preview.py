@@ -419,6 +419,7 @@ def preview_sections(
     nearby_fuel=False,
     tyre_wear=False,
     nearby_tyre_wear=False,
+    leader_row=True,
 ):
     """{section name: content} for move mode, as race_sections gives them in a race with the
     player's options, and the sections a calm moment leaves empty filled in: a yellow flag a
@@ -451,6 +452,7 @@ def preview_sections(
         'nearby_fuel': nearby_fuel,
         'tyre_wear': tyre_wear,
         'nearby_tyre_wear': nearby_tyre_wear,
+        'leader_row': leader_row,  # the Standings' Leader row, also in move mode (the user, 2026-12-21)
     }
     # Twice, as the radar and the delta bar follow the cars from one read to the next.
     race.race_sections(snapshot, 1.0, speed_unit, race.Standings(), radar, track_map, **options)
