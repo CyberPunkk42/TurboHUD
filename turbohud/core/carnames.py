@@ -249,6 +249,20 @@ class Paths:
         share = min(min(max(now - last, 0.0), AHEAD_MOST) / (last - first), 1.0)
         return x2 + (x2 - x1) * share, y2 + (y2 - y1) * share
 
+    def ahead(self, name, now):
+        """(x speed, y speed, seconds): how `place` goes on from `now`, in the picture's units a second, and for how long
+        before it stops; (0, 0, 0) for a name standing still or with no way to go by."""
+        path = self._paths.get(name)
+        if not path:
+            return 0.0, 0.0, 0.0
+        (first, x1, y1), (last, x2, y2) = path[0], path[-1]
+        if last <= first:
+            return 0.0, 0.0, 0.0
+        left = min(AHEAD_MOST, last - first) - max(now - last, 0.0)
+        if left <= 0.0:
+            return 0.0, 0.0, 0.0
+        return (x2 - x1) / (last - first), (y2 - y1) / (last - first), left
+
 
 class Chooser:
     """Which names show, and on which line, read after read."""
@@ -408,3 +422,8 @@ class Tags:
             shown[name] = (tag, *places[name], share * strength(spot.away))
         self._shares, self._places, self._lifts = shares, places, lifts
         return shown
+
+    def ahead(self, names, now):
+        """{name: Paths.ahead} for `names`, as the last step showed them: how each goes on from `now` (the Mac's layers
+        move on by themselves with it while TurboHUD's thread is busy drawing, `overlay/name_canvas.py`)."""
+        return {name: self._paths.ahead(name, now) for name in names}

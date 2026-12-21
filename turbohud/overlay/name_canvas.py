@@ -8,12 +8,20 @@ asks for its next one (QWindow.requestUpdate, macOS's display link) and the name
 2026-12-21); the timer (NAMES_EVERY) now only stands in while the screen gives no refresh. Places are to the screen's pixel,
 half a point on a Retina screen (`Tags.step`'s grain).
 
+That alone was not enough: TurboHUD's thread also draws the HUD, about 20 times a second for 15 to 20 ms, and a Python thread
+of its own would wait as long, as Qt's drawing keeps Python's lock (measured 2026-12-21). So on the Mac each name is a Core
+Animation layer (`Layers`), given where it is and how it goes on (`Tags.ahead`) at each refresh: macOS's compositor moves it on
+by itself at every refresh, also while TurboHUD's thread is busy, as TSU's cars go on. Elsewhere, and offscreen in the tests,
+Qt paints the names in the window.
+
 The same `CarNames` as on Windows to the app: `set_tags`, `set_on`, `stop`, `height`; and `ratio`, the screen's pixels to a
 point, so the app draws the tags sharp on a Retina screen.
 """
 
+import ctypes
 import logging
 import statistics
+import sys
 import time
 
 from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, Qt, QTimer
@@ -33,21 +41,210 @@ PACE_LOG_EVERY = 3600
 LATE_GAP = 0.025  # seconds between two pictures that count as late in the log: three refreshes at 120 Hz, more than one at 60
 
 
+class Layers:
+    """The names as Core Animation layers in a window's view (macOS): each moved on by the compositor at every refresh of
+    the screen, from where it is put, the way it goes (`put`). Called in the app's thread only."""
+
+    def __init__(self, view=None):
+        from turbohud.overlay import macos
+
+        self.mac = macos
+        self.ca = ctypes.CDLL('/System/Library/Frameworks/QuartzCore.framework/QuartzCore')
+        self.cg = cg = ctypes.CDLL('/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics')
+        cg.CFDataCreate.restype = ctypes.c_void_p
+        cg.CFDataCreate.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_long]
+        cg.CFRelease.restype, cg.CFRelease.argtypes = None, [ctypes.c_void_p]
+        cg.CGDataProviderCreateWithCFData.restype = ctypes.c_void_p
+        cg.CGDataProviderCreateWithCFData.argtypes = [ctypes.c_void_p]
+        cg.CGColorSpaceCreateDeviceRGB.restype = ctypes.c_void_p
+        cg.CGImageCreate.restype = ctypes.c_void_p
+        size = ctypes.c_size_t
+        cg.CGImageCreate.argtypes = [size, size, size, size, size, ctypes.c_void_p, ctypes.c_uint32]
+        cg.CGImageCreate.argtypes += [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_bool, ctypes.c_int]
+        self.colours = cg.CGColorSpaceCreateDeviceRGB()
+        self.root = self._new_layer()
+        self._call(self.root, 'setGeometryFlipped:', True, ctypes.c_bool)  # from the top left, as Qt
+        if view is not None:
+            parent = self._send(view, 'layer')
+            if not parent:
+                raise OSError('the window has no layer')
+            self._call(parent, 'addSublayer:', self.root, ctypes.c_void_p)
+        self.names = {}  # name -> [layer, Tag, opacity]
+        self._position = self._string('position')
+        self._forwards = self._string('forwards')  # kCAFillModeForwards
+
+    def _send(self, receiver, selector, *args, restype=ctypes.c_void_p, argtypes=()):
+        return self.mac.send(ctypes.c_void_p(receiver), selector, *args, restype=restype, argtypes=argtypes)
+
+    def _call(self, receiver, selector, value, kind):
+        self._send(receiver, selector, value, restype=None, argtypes=[kind])
+
+    def _string(self, text):
+        found = self.mac.send(
+            self.mac.cls('NSString'), 'stringWithUTF8String:', text.encode(), argtypes=[ctypes.c_char_p]
+        )
+        self._send(found, 'retain')
+        return found
+
+    def _new_layer(self):
+        layer = self.mac.send(self.mac.cls('CALayer'), 'layer')
+        self._send(layer, 'retain')
+        return layer
+
+    def _point(self, x, y):
+        return self.mac.send(
+            self.mac.cls('NSValue'), 'valueWithPoint:', self.mac.CGPoint(x, y), argtypes=[self.mac.CGPoint]
+        )
+
+    def _image(self, tag):
+        """A CGImage of a tag's QImage (premultiplied ARGB32, little-endian: BGRA in memory), or None."""
+        image = tag.image
+        data = bytes(image.constBits())
+        cg = self.cg
+        buffer = cg.CFDataCreate(None, data, len(data))
+        provider = cg.CGDataProviderCreateWithCFData(buffer)
+        first_premultiplied, little = (
+            2,
+            2 << 12,
+        )  # kCGImageAlphaPremultipliedFirst, kCGBitmapByteOrder32Little
+        made = cg.CGImageCreate(
+            image.width(),
+            image.height(),
+            8,
+            32,
+            image.bytesPerLine(),
+            self.colours,
+            first_premultiplied | little,
+            provider,
+            None,
+            False,
+            0,
+        )
+        cg.CFRelease(provider)
+        cg.CFRelease(buffer)
+        return made
+
+    def resize(self, width, height):
+        rect = self.mac.CGRect(self.mac.CGPoint(0, 0), self.mac.CGSize(width, height))
+        self._transaction(lambda: self._call(self.root, 'setFrame:', rect, self.mac.CGRect))
+
+    def _transaction(self, change):
+        transaction = self.mac.cls('CATransaction')
+        self.mac.send(transaction, 'begin', restype=None)
+        self.mac.send(transaction, 'setDisableActions:', True, restype=None, argtypes=[ctypes.c_bool])
+        try:
+            change()
+        finally:
+            self.mac.send(transaction, 'commit', restype=None)
+
+    def put(self, shown, ahead):
+        """`shown`: {name: (Tag, x, y, share)} in the window, now; `ahead`: {name: (x speed, y speed, seconds)} how each
+        goes on from there, which the compositor does by itself (Tags.ahead)."""
+        self._transaction(lambda: self._put(shown, ahead))
+
+    def _put(self, shown, ahead):
+        mac = self.mac
+        for name in self.names.keys() - shown.keys():
+            layer = self.names.pop(name)[0]
+            self._send(layer, 'removeFromSuperlayer', restype=None)
+            self._send(layer, 'release', restype=None)
+        for name, (tag, x, y, share) in shown.items():
+            entry = self.names.get(name)
+            if entry is None:
+                entry = self.names[name] = [self._new_layer(), None, None]
+                self._call(entry[0], 'setAnchorPoint:', mac.CGPoint(0, 0), mac.CGPoint)
+                self._call(self.root, 'addSublayer:', entry[0], ctypes.c_void_p)
+            layer = entry[0]
+            if entry[1] is not tag:
+                entry[1] = tag
+                image = self._image(tag)
+                self._call(layer, 'setContents:', image, ctypes.c_void_p)
+                self.cg.CFRelease(image)
+                self._call(layer, 'setContentsScale:', tag.image.devicePixelRatio(), ctypes.c_double)
+                bounds = mac.CGRect(mac.CGPoint(0, 0), mac.CGSize(tag.width, tag.height))
+                self._call(layer, 'setBounds:', bounds, mac.CGRect)
+            if entry[2] != share:
+                entry[2] = share
+                self._call(layer, 'setOpacity:', share, ctypes.c_float)
+            self._call(layer, 'setPosition:', mac.CGPoint(x, y), mac.CGPoint)
+            speed_x, speed_y, seconds = ahead.get(name, (0.0, 0.0, 0.0))
+            if seconds <= 0.0 or (speed_x == 0.0 and speed_y == 0.0):
+                self._call(layer, 'removeAnimationForKey:', self._position, ctypes.c_void_p)
+                continue
+            # From here the way it goes, held at the end (fillMode forwards) should no new place come by then.
+            move = mac.send(
+                mac.cls('CABasicAnimation'),
+                'animationWithKeyPath:',
+                self._position,
+                argtypes=[ctypes.c_void_p],
+            )
+            self._call(move, 'setFromValue:', self._point(x, y), ctypes.c_void_p)
+            self._call(
+                move,
+                'setToValue:',
+                self._point(x + speed_x * seconds, y + speed_y * seconds),
+                ctypes.c_void_p,
+            )
+            self._call(move, 'setDuration:', seconds, ctypes.c_double)
+            self._call(move, 'setFillMode:', self._forwards, ctypes.c_void_p)
+            self._call(move, 'setRemovedOnCompletion:', False, ctypes.c_bool)
+            self._send(
+                layer,
+                'addAnimation:forKey:',
+                move,
+                self._position,
+                restype=None,
+                argtypes=[ctypes.c_void_p, ctypes.c_void_p],
+            )
+
+    def close(self):
+        self._transaction(lambda: self._put({}, {}))
+
+
+def layers_for(widget):
+    """Layers in `widget`'s window on the Mac's own windows (not offscreen), else None: Qt paints the names."""
+    if sys.platform != 'darwin' or QGuiApplication.platformName() != 'cocoa':
+        return None
+    try:
+        layers = Layers(int(widget.winId()))
+    except (OSError, AttributeError, ValueError):
+        log.exception('names above the cars: no Core Animation layers, Qt paints them')
+        return None
+    log.info('names above the cars: Core Animation layers, moved on by macOS between two places')
+    return layers
+
+
 class NameCanvas(QWidget):
-    """The window the names are painted in: nothing but them, clicks going through to TSU."""
+    """The window the names are in: nothing but them, clicks going through to TSU."""
 
     def __init__(self, native):
         super().__init__(None, window_flags())
         self.native = native
-        self.shown = {}  # name -> (Tag, x, y, share) in the window
+        self.shown = {}  # name -> (Tag, x, y, share) in the window, where Qt paints them
+        self.layers = None  # Layers once shown on the Mac
+        self._tried = False
         self.setWindowTitle('TurboHUD - Car Names')
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.setWindowFlag(Qt.WindowTransparentForInput, True)
         self.setWindowFlag(Qt.WindowDoesNotAcceptFocus, True)
 
-    def put(self, shown):
-        """The names in `shown` where they now are: only what changed is painted again."""
+    def resizeEvent(self, event):
+        if self.layers is not None:
+            self.layers.resize(self.width(), self.height())
+        super().resizeEvent(event)
+
+    def put(self, shown, ahead=None):
+        """The names in `shown` where they now are, going on as `ahead` says (Tags.ahead) on the Mac's layers; Qt
+        paints again only what changed."""
+        if not self._tried and self.isVisible():
+            self._tried = True
+            self.layers = layers_for(self)
+            if self.layers is not None:
+                self.layers.resize(self.width(), self.height())
+        if self.layers is not None:
+            self.layers.put(shown, ahead or {})
+            return
         changed = QRegion()
         for name in self.shown.keys() | shown.keys():
             before, after = self.shown.get(name), shown.get(name)
@@ -192,7 +389,8 @@ class CarNames:
         left, top = self._canvas.x(), self._canvas.y()
         shown = self._steps.step(read, (left, top, area[2], area[3]), cockpit, self._tags, now, self.ratio)
         self._canvas.put(
-            {name: (tag, x - left, y - top, share) for name, (tag, x, y, share) in shown.items()}
+            {name: (tag, x - left, y - top, share) for name, (tag, x, y, share) in shown.items()},
+            self._steps.ahead(shown, now),
         )
         self._pace.picture(now, by_screen)
         self._refreshes.ask()  # the next refresh

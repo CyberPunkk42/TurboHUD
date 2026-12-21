@@ -6,6 +6,15 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-21: The names above the cars on the Mac as Core Animation layers (`fix/mac-names-smooth`, the user: still flickering
+  after the change below). Its log showed why: 372 of 3600 pictures over 25 ms apart, while TurboHUD's thread drew the HUD
+  (20 times a second, 36% of the time). A Python thread of their own would not help, as Qt's drawing keeps Python's lock (a
+  probe: such a thread waited 13 ms in the middle). Now each name is a layer (`name_canvas.Layers`), given its place and the way
+  it goes (`Tags.ahead`, `Paths.ahead`) at each refresh, and macOS's compositor moves it on by itself between two, also while the
+  thread is busy, up to `AHEAD_MOST` past the last read. The Rust reader keeps each car's chain of transforms (`names::Chains`)
+  and reads a car in 3 reads instead of 3 and 2 a parent, as in Wine each read takes about a tenth of a millisecond. Checked:
+  tests (the layers on the Mac by themselves), the reader's tests, a probe of the layers in a Qt window on the Mac. Not yet: in
+  TSU, how it looks.
 - 2026-12-21: The names above the cars no longer shake round the cars on the Mac (`fix/mac-names-smooth`, reported by the user
   spectating an AI race). Three causes, none yet measured: the names were placed on an 8 ms timer, out of step with the 120 Hz
   screen, and now at each of its refreshes (`QWindow.requestUpdate`, `name_canvas.Refreshes`); the frames' times came over the pipe

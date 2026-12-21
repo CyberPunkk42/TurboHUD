@@ -1,6 +1,7 @@
 """The names above the cars (turbohud.core.carnames): the camera and the cars read from a made-up Unity memory laid
 out as TSU's, where a name lands in the picture, which names show, and the reads between two race reads."""
 
+import ctypes
 import importlib.util
 import itertools
 import math
@@ -238,6 +239,20 @@ class PathsTests(unittest.TestCase):
         self.assertAlmostEqual(paths.place('A', 9.0)[0], c + (c - a))  # no new read
         self.assertAlmostEqual(paths.place('A', 1.0)[0], c)  # never back
         self.assertLess(a, b)
+
+    def test_how_a_name_goes_on(self):
+        """Its speed and how long it goes on before it stops (the Mac's layers move on by themselves with it)."""
+        paths = Paths()
+        for i in range(3):
+            paths.take(names_read([NamedCar('A', True, (0.1 * i, 0, 20))], 1 + 0.02 * i), SIZE)
+        speed_x, speed_y, seconds = paths.ahead('A', 1.05)
+        self.assertGreater(speed_x, 0)
+        self.assertAlmostEqual(speed_y, 0, places=6)
+        self.assertAlmostEqual(seconds, min(carnames.AHEAD_MOST, 0.04) - 0.01)  # its last reads 0.04 s apart
+        x, _y = paths.place('A', 1.05)
+        self.assertAlmostEqual(paths.place('A', 1.05 + seconds)[0], x + speed_x * seconds)
+        self.assertEqual(paths.ahead('A', 2.0), (0.0, 0.0, 0.0))  # no read for long: it stands
+        self.assertEqual(paths.ahead('B', 1.05), (0.0, 0.0, 0.0))
 
     def test_a_first_read_stands(self):
         paths, (a,) = self.taken(0.3)
@@ -836,6 +851,51 @@ class NameCanvasTests(unittest.TestCase):
             '3 pictures, 1 of them at a refresh of the screen, 8.0 ms apart in the middle', logged.output[0]
         )
         self.assertIn('slowest 34.0 ms, 1 over 25 ms', logged.output[0])
+
+
+@unittest.skipUnless(sys.platform == 'darwin' and importlib.util.find_spec('PySide6'), 'the Mac only')
+class LayersTests(unittest.TestCase):
+    """The Mac's Core Animation layers (name_canvas.Layers), by themselves: no window, nothing on the screen."""
+
+    @classmethod
+    def setUpClass(cls):
+        WindowTests.setUpClass()
+
+    def test_put_going_on_and_gone(self):
+        from PySide6.QtGui import QColor, QImage
+
+        from turbohud.overlay import macos
+        from turbohud.overlay.name_canvas import Layers
+
+        image = QImage(80, 40, QImage.Format_ARGB32_Premultiplied)
+        image.fill(QColor('white'))
+        image.setDevicePixelRatio(2.0)
+        a, b = Tag(40, 20, b'', image), Tag(40, 20, b'', image)
+        layers = Layers()
+
+        def look(name, selector, restype):
+            return macos.send(ctypes.c_void_p(layers.names[name][0]), selector, restype=restype)
+
+        def moving(name):
+            return macos.send(
+                ctypes.c_void_p(layers.names[name][0]),
+                'animationForKey:',
+                layers._position,
+                argtypes=[ctypes.c_void_p],
+            )
+
+        layers.put({'A': (a, 10.5, 20.0, 1.0), 'B': (b, 50.0, 60.0, 0.5)}, {'A': (100.0, 0.0, 0.04)})
+        position = look('A', 'position', macos.CGPoint)
+        self.assertEqual((position.x, position.y), (10.5, 20.0))
+        self.assertAlmostEqual(look('B', 'opacity', ctypes.c_float), 0.5)
+        self.assertEqual(look('A', 'contentsScale', ctypes.c_double), 2.0)
+        self.assertTrue(moving('A'))  # the compositor takes it on
+        self.assertFalse(moving('B'))  # standing still
+        layers.put({'A': (a, 11.0, 20.0, 1.0)}, {})
+        self.assertEqual(set(layers.names), {'A'})
+        self.assertFalse(moving('A'))
+        layers.close()
+        self.assertEqual(layers.names, {})
 
 
 @unittest.skipUnless(sys.platform == 'win32' and importlib.util.find_spec('PySide6'), 'Windows only')

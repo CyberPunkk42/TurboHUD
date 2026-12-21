@@ -75,6 +75,7 @@ pub struct Service<'a> {
     pub batch: usize, // pieces a search reads in one step (memory::SEARCH_BATCH, or 1)
     pub names_poll: Duration, // the least time between two looks at the camera (names_frame): longer in Wine
     started: Instant, // the reader's own clock for names_frame's "seen"
+    chains: names::Chains, // each car's chain of transforms, kept from frame to frame
     pub sleep: Box<dyn FnMut(Duration) + 'a>,
     search: Option<Search>,
     breaks: HashSet<(u64, u64)>, // gaps a merged read failed across: see read_pages
@@ -103,6 +104,7 @@ impl<'a> Service<'a> {
             batch: 1,
             names_poll: Duration::ZERO,
             started: Instant::now(),
+            chains: names::Chains::default(),
             sleep: Box::new(std::thread::sleep),
             search: None,
             breaks: HashSet::new(),
@@ -193,7 +195,14 @@ impl<'a> Service<'a> {
                     tries: request.get("tries").and_then(Value::as_int).unwrap_or(4).clamp(0, 10) as usize,
                 };
                 let process = self.process;
-                let found = names::frame(&|a, s| process.read(a, s), &mut *self.sleep, camera, &transforms, &pace)
+                let found = names::frame(
+                    &|a, s| process.read(a, s),
+                    &mut *self.sleep,
+                    camera,
+                    &transforms,
+                    &pace,
+                    &mut self.chains,
+                )
                     .map_err(|e| e.to_string())?;
                 let mut payload = found.matrices;
                 for place in &found.places {
