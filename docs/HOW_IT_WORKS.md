@@ -545,6 +545,8 @@ gives no control over the car.
   frame is missing or older than `carnames.STALE`. Two cars' outlines no more than `race.CONTACT_GAP` apart
   (`race.radar_gap`, the widest gap along the four sides' directions) touch, shown for at least `CONTACT_HOLD`, and
   only from frames: the carried-on positions are too rough for it. Not on the Mac, where each read costs more.
+  The rumble's hits on other cars (`core.rumble.Contacts`) come from the same frames and the same outlines, felt in the
+  reading thread as each frame arrives (`LiveRace.on_names`).
 - A game update can rename classes or fields. TurboHUD then shows "waiting" instead of
   wrong numbers, and the names need updating.
 

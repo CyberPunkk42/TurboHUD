@@ -26,6 +26,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Rumble when cars touch** (`feature/contact-rumble`, Windows): with the rumble on, a hit for a brush and a harder
+     one for a crash; none while spectating or in ghost races.
    - **Radar from TSU's frames** (`fix/radar-precise`, Windows): cars where TSU draws them, an orange outline on contact;
      a bump or side by side touching shows; the log's `names above the cars: read` line has your car near its race position.
    - **Leader row in the Standings** (`feature/leader-row-option`): off on the Race page, the Leader row and its room go,
