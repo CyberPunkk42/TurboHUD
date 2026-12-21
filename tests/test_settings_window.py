@@ -188,6 +188,34 @@ class SettingsWindowTests(unittest.TestCase):
         window.narrow_button_clear.click()
         self.assertEqual(cleared, [True])
 
+    def test_a_key_and_a_controller_button_for_the_names(self):
+        from PySide6.QtCore import Qt
+
+        options = (('car_names', 'Names above the cars', False, 'tip'),)
+        self.assertIsNone(getattr(self.window(options=options), 'names_key', None))  # none offered
+        window = self.window(options=options, names_key='', names_button='LB')
+        keys, cleared, wanted = [], [], []
+        window.names_key_caught.connect(keys.append)
+        window.names_key_cleared.connect(lambda: cleared.append(True))
+        window.names_button_wanted.connect(wanted.append)
+        shown, choose, clear = window.names_key
+        self.assertEqual((shown.text(), clear.isEnabled()), ('None', False))
+        choose.click()
+        self.press_key(choose, Qt.Key_Escape, code=27)  # Escape: no choice
+        self.assertEqual(keys, [])
+        choose.click()
+        self.press_key(choose, Qt.Key_Shift, code=16)  # a modifier alone: no choice
+        self.press_key(choose, Qt.Key_N, code=78)
+        self.assertEqual(keys, ['vk:78:N'])
+        window.show_names_key('N')
+        self.assertEqual((shown.text(), clear.isEnabled()), ('N', True))
+        clear.click()
+        self.assertEqual(cleared, [True])
+        button_shown, button_choose, _button_clear = window.names_button
+        self.assertEqual(button_shown.text(), 'LB')
+        button_choose.click()
+        self.assertEqual(wanted, [True])
+
     def press_key(self, button, key, scan=0, code=0, shift=False):
         from PySide6.QtCore import QEvent, Qt
         from PySide6.QtGui import QKeyEvent

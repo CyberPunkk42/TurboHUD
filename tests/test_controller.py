@@ -193,3 +193,32 @@ class CombinedTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class NamesKeyTests(unittest.TestCase):
+    """The names above the cars' own key and button (asked for by the user on 2026-12-21)."""
+
+    def test_a_key_as_the_settings_keep_it(self):
+        self.assertEqual((controller.key_code('vk:78:N'), controller.key_label('vk:78:N')), (78, 'N'))
+        self.assertEqual((controller.key_code('vk:118:'), controller.key_label('vk:118:')), (118, 'Key 118'))
+        for none in ('', 'vk:0:A', 'vk:300:A', 'steam:L4', 'vk:x:A'):
+            self.assertEqual((controller.key_code(none), controller.key_label(none)), (None, ''))
+
+    def test_a_key_pressed_once_each_time_it_goes_down(self):
+        key = controller.KeyPress()
+        self.assertFalse(key.look(True))  # held as it began: no press
+        self.assertFalse(key.look(False))
+        self.assertTrue(key.look(True))
+        self.assertFalse(key.look(True))  # still held
+        self.assertFalse(key.look(None))  # TSU not in front: afresh
+        self.assertFalse(key.look(True))
+        self.assertFalse(key.look(False))
+        self.assertTrue(key.look(True))
+
+    def test_two_buttons_share_the_presses(self):
+        pad = FakePad()
+        narrow, names = controller.NarrowButton(pad, 'pad:Y'), controller.NarrowButton(pad, 'pad:X')
+        pad.new = ['pad:X']
+        pressed = pad.pressed()
+        self.assertIsNone(narrow.look(lambda: True, pressed))
+        self.assertEqual(names.look(lambda: True, pressed), 'pressed')

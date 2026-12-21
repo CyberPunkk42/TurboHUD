@@ -357,6 +357,10 @@ class Settings:
     narrow_columns: tuple = NARROW_COLUMNS  # the Standings' columns in its narrow view
     standings_narrow: bool = False  # the Standings in its narrow view (standings_columns)
     narrow_button: str = ''  # the controller button that switches it ('steam:L4'), '' for none
+    # The names above the cars switched by a key of the player's choice (asked for by the user on 2026-12-21): a keyboard
+    # key ('vk:78:N', Windows) and a controller button, '' for none.
+    names_key: str = ''
+    names_button: str = ''
     layout_version: int = 1  # how to read the section sizes: LAYOUT_VERSION is the latest
     presets: dict = field(default_factory=dict)  # number (one of PRESETS) -> a kept `sections`
     preset_names: dict = field(default_factory=dict)  # number -> the player's name for it; none: unnamed
@@ -650,6 +654,11 @@ def _button(value):
     )
 
 
+def _key(value):
+    """A keyboard key from the file ('vk:78:N': Windows' virtual-key code and its name); '' for anything else."""
+    return value if isinstance(value, str) and re.fullmatch(r'vk:\d{1,3}:[^\n]{0,20}', value) else ''
+
+
 def _camera_key(value):
     """A camera key from the file (core.watch_camera.CAMERA_KEYS) or NO_CAMERA; DEFAULT_CAMERA for anything else."""
     return value if isinstance(value, str) and value in (*CAMERA_KEYS, NO_CAMERA) else DEFAULT_CAMERA
@@ -930,6 +939,8 @@ def load_settings(path):
         narrow_columns=_narrow_columns(data.get('narrow_columns')),
         standings_narrow=data.get('standings_narrow') is True,
         narrow_button=_button(data.get('narrow_button')),
+        names_key=_key(data.get('names_key')),
+        names_button=_button(data.get('names_button')),
         layout_version=_layout_version(data.get('layout_version')),
         presets=_presets(data.get('presets'), data.get('backdrop') is True),
         preset_names=_preset_names(data.get('preset_names')),
@@ -1030,6 +1041,8 @@ def save_settings(path, settings):
         'narrow_columns': list(settings.narrow_columns),
         'standings_narrow': settings.standings_narrow,
         'narrow_button': settings.narrow_button,
+        'names_key': settings.names_key,
+        'names_button': settings.names_button,
         'layout_version': settings.layout_version,
         'blue_seconds': settings.blue_seconds,
         'radar_seconds': settings.radar_seconds,

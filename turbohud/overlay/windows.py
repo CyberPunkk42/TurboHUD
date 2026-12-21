@@ -42,6 +42,8 @@ log = logging.getLogger(__name__)
 user32 = ctypes.WinDLL('user32', use_last_error=True)
 user32.RegisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int, wintypes.UINT, wintypes.UINT]
 user32.UnregisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int]
+user32.GetAsyncKeyState.restype = ctypes.c_short
+user32.GetAsyncKeyState.argtypes = [ctypes.c_int]
 user32.GetForegroundWindow.restype = wintypes.HWND
 user32.SetForegroundWindow.argtypes = [wintypes.HWND]
 user32.GetTopWindow.argtypes = [wintypes.HWND]
@@ -315,6 +317,12 @@ class _HotkeyFilter(QAbstractNativeEventFilter):
 
 class Native:
     name = 'Windows'
+
+    def key_down(self, code):
+        """Whether the keyboard key with virtual-key code `code` is down now (the names above the cars' key): only asked,
+        never taken, so the program in front gets it as ever."""
+        return bool(user32.GetAsyncKeyState(code) & 0x8000)
+
     # A window per section stays (one per screen cost DWM three times the GPU, 2026-11-16), so one tint
     # for each group is a window of its own behind each group (turbohud.overlay.window.GroupTints).
     group_tint_windows = True

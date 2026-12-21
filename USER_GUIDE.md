@@ -1477,6 +1477,11 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   The names show only while TSU is in front, not in move mode, and they are the same in every layout. TSU's own names
   come only with its whole HUD, so these work with that hidden. While it is on, TurboHUD reads the game more often; if
   TSU stutters, switch it off. If no names show at all after an update of TSU, TurboHUD needs an update too.
+  - **Key for the names above the cars** (Windows, none at first) and **Controller button for the names above the
+    cars** (where TurboHUD reads a controller, none at first): pressed in TSU, each turns the names on or off, as the
+    tick does. Click **Set…**, then press the key (or, within 10 seconds, the button) you want; Escape stops waiting
+    for a key, **Clear** takes it away again. They work while TSU is in front. TurboHUD only listens: TSU gets the key
+    or the press too, so choose one that does nothing in TSU, and a key you do not type in its chat.
 - **Short hints:** on by default (not on Hyprland, where a window that opens would take the keyboard from TSU).
   A line at the top middle of the screen for 6 seconds, only when it helps:
   - **TSU's own HUD is on. Press Space to hide it.** when TSU's HUD was hidden during an event and is brought up.
