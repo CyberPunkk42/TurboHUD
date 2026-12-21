@@ -156,7 +156,8 @@ Hover over a section's name in the move-mode panel for a short explanation.
 - **Session points** (off at first): in a session of several events, where you stand in its points if this
   event ended now, by the host's own points table: the leader, the drivers just above and below you, the points between you.
 - **Track map**: the track learnt from where the cars drive, with you and the cars near you.
-- **Radar**: cars close to you, seen from above: red beside you, yellow closing in. In Turbo and Cockpit the side a car
+- **Radar**: cars close to you, seen from above: red beside you, yellow closing in, an orange outline on one touching
+  yours (Windows). In Turbo and Cockpit the side a car
   is on lights up: red while it is alongside, yellow while it is just ahead or behind.
 - **Blue flag**: a faster car about to lap you, with its place and driver; not in ghost races.
 - **Yellow flag**: an incident in your sector or the next, who and what.

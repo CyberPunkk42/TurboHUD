@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-21: **The radar shows cars where TSU draws them, and contact** (`fix/radar-precise`, asked for by the user: players
+  saw no contact on the radar where there was). On Windows, while the radar is in the layout, it takes each car's place and
+  heading from TSU's frames (60 a second, the names above the cars' reading; the Rust reader's `names_frame` now gives each
+  car's world rotation too, seven floats a car, `fields: 7`) instead of the race read's position, which TSU moves on about
+  ten times a second and the radar carried on. A car whose outline meets yours (`race.radar_gap` within `CONTACT_GAP`
+  0.1) gets an orange outline, held 0.4 s so a bump is seen. Checked: tests (the outlines' gap, places from the frames,
+  contact and its hold, none from rough places, the rotation and its decoding; the reader's 52). Not yet: in TSU (that the
+  frames' places and the race's agree, as the names' log line says, and how contact looks).
 - 2026-12-21: The Standings' **Leader** row (your own gap to the leader) is an option, **Leader row in the Standings** on the
   Race page, on by default (`feature/leader-row-option`, asked for by the user). Off, the row and its room go, in both views
   (`race.lap_times_rows(leader_row=)`, `standings_section(leader=)`). Checked: tests. Not yet: seen in TSU.

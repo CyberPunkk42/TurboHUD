@@ -595,6 +595,10 @@ FASTEST_ACCENT = '#c77dff'  # the fastest lap banner's block, dot or line: race.
 # The Cockpit banners' title boxes (hud.COCKPIT_BANNER): the fastest lap's purple, the others each its own colour.
 COCKPIT_BANNER_BOXES = {'leader': '#2563eb', 'fastest': '#9d4edd', 'battle': '#e5484d', 'watched': '#c2410c'}
 RADAR_ME = '#f2f2f2'
+# Two cars' outlines touching (race.CONTACT_GAP): the other car's outline in this colour, this thick (the user, 2026-12-21:
+# players saw no contact on the radar where there was).
+RADAR_CONTACT = '#ff9f1a'
+RADAR_CONTACT_PEN = 3.0
 RADAR_OTHER = '#8c95a3'  # a car near but not counting (far to the side, or further away)
 RADAR_ARROW_OTHER = '#d3d9e2'  # such a car's arrow at the edge: lighter, to be seen (2026-11-12)
 # In move mode: one car beside, one closing in behind, one ahead.
@@ -3553,6 +3557,18 @@ class SectionWindow(QWidget):
                         QRectF(-w / 2 - pad, -h / 2 - pad, w + 2 * pad, h + 2 * pad), w / 4, w / 4
                     )
                     painter.restore()
+            if blip.touching:  # touching the local car: a thick orange outline, over any other
+                painter.save()
+                painter.translate(centre.x() + blip.side * per_unit, centre.y() - blip.ahead * per_unit)
+                painter.rotate(math.degrees(blip.angle))
+                painter.setPen(QPen(QColor(shaded(RADAR_CONTACT)), RADAR_CONTACT_PEN))
+                painter.setBrush(Qt.NoBrush)
+                pad = RADAR_CONTACT_PEN / 2
+                painter.drawRoundedRect(
+                    QRectF(-w / 2 - pad, -h / 2 - pad, w + 2 * pad, h + 2 * pad), w / 4, w / 4
+                )
+                painter.restore()
+                continue  # the slipstream's cyan outline would hide it
             if blip.in_cone:  # the car being drafted: a cyan outline
                 painter.save()
                 painter.translate(centre.x() + blip.side * per_unit, centre.y() - blip.ahead * per_unit)

@@ -44,8 +44,28 @@ fn turned(rotation: &[f64], point: [f64; 3]) -> [f64; 3] {
     [px + w * tx + y * tz - z * ty, py + w * ty + z * tx - x * tz, pz + w * tz + x * ty - y * tx]
 }
 
+/// The rotation `b`, then `a`: the product a * b of two quaternions (x, y, z, w).
+fn after(a: &[f64], b: &[f64; 4]) -> [f64; 4] {
+    let (ax, ay, az, aw) = (a[0], a[1], a[2], a[3]);
+    let [bx, by, bz, bw] = *b;
+    [
+        aw * bx + ax * bw + ay * bz - az * by,
+        aw * by - ax * bz + ay * bw + az * bx,
+        aw * bz + ax * by - ay * bx + az * bw,
+        aw * bw - ax * bx - ay * by - az * bz,
+    ]
+}
+
+/// A transform in the world: its place, and its rotation (a quaternion x, y, z, w; the radar's heading).
+pub type Pose = ([f64; 3], [f64; 4]);
+
 /// The world place of the native Transform at `transform` (carnames.read_place); None where it makes no sense.
 pub fn place(read: &dyn Fn(u64, usize) -> io::Result<Vec<u8>>, transform: u64) -> io::Result<Option<[f64; 3]>> {
+    Ok(pose(read, transform)?.map(|(point, _)| point))
+}
+
+/// The world place and rotation of the native Transform at `transform`: its own, then its parents' each in turn.
+pub fn pose(read: &dyn Fn(u64, usize) -> io::Result<Vec<u8>>, transform: u64) -> io::Result<Option<Pose>> {
     let head = read(transform + TRANSFORM_PLACE, 12)?;
     let (hierarchy, mut index) = (u64_at(&head, 0), i32_at(&head, 8));
     let arrays = read(hierarchy + HIERARCHY_ARRAYS, 16)?;
@@ -53,13 +73,15 @@ pub fn place(read: &dyn Fn(u64, usize) -> io::Result<Vec<u8>>, transform: u64) -
     if index < 0 {
         return Ok(None);
     }
-    let first = floats(&read(places + LOCAL_SIZE * index as u64, 12)?);
-    let mut point = [first[0] as f64, first[1] as f64, first[2] as f64];
+    let first: Vec<f64> =
+        floats(&read(places + LOCAL_SIZE * index as u64, LOCAL_SIZE as usize)?).into_iter().map(f64::from).collect();
+    let mut point = [first[0], first[1], first[2]];
+    let mut rotation = [first[4], first[5], first[6], first[7]];
     for _ in 0..PARENTS_MOST {
         index = i32_at(&read(parents + 4 * index as u64, 4)?, 0);
         if index < 0 {
-            let sound = point.iter().all(|v| v.is_finite() && v.abs() < FARTHEST);
-            return Ok(if sound { Some(point) } else { None });
+            let sound = point.iter().all(|v| v.is_finite() && v.abs() < FARTHEST) && rotation.iter().all(|v| v.is_finite());
+            return Ok(if sound { Some((point, rotation)) } else { None });
         }
         let local: Vec<f64> = floats(&read(places + LOCAL_SIZE * index as u64, LOCAL_SIZE as usize)?)
             .into_iter()
@@ -68,6 +90,7 @@ pub fn place(read: &dyn Fn(u64, usize) -> io::Result<Vec<u8>>, transform: u64) -
         let scaled = [point[0] * local[8], point[1] * local[9], point[2] * local[10]];
         let moved = turned(&local[4..8], scaled);
         point = [moved[0] + local[0], moved[1] + local[1], moved[2] + local[2]];
+        rotation = after(&local[4..8], &rotation);
     }
     Ok(None)
 }
@@ -84,13 +107,13 @@ pub struct Pace {
 /// had just changed, and when it was seen to change (or the cars were read, with a still camera).
 pub struct Frame {
     pub matrices: Vec<u8>,
-    pub places: Vec<Option<[f64; 3]>>,
+    pub places: Vec<Option<Pose>>,
     pub changed: bool,
     pub at: Instant,
 }
 
-fn places(read: &dyn Fn(u64, usize) -> io::Result<Vec<u8>>, transforms: &[u64]) -> Vec<Option<[f64; 3]>> {
-    transforms.iter().map(|&t| place(read, t).ok().flatten()).collect()
+fn places(read: &dyn Fn(u64, usize) -> io::Result<Vec<u8>>, transforms: &[u64]) -> Vec<Option<Pose>> {
+    transforms.iter().map(|&t| pose(read, t).ok().flatten()).collect()
 }
 
 /// The next frame (CachedReader.car_names in Python): read just after the camera's view has changed or, with a still
@@ -201,6 +224,30 @@ mod tests {
         let found = place(&|a, s| game.read(a, s), 0x1000).unwrap().unwrap();
         for (got, wanted) in found.iter().zip([13.0, 2.0, -1.0]) {
             assert!((got - wanted).abs() < 1e-5, "{found:?}");
+        }
+    }
+
+    #[test]
+    fn a_car_turned_with_its_parent() {
+        // The car's own rotation is none, its parent's a quarter round up (y): the car faces +x, z turned to x.
+        let game = Game::new();
+        game.car();
+        let (_, rotation) = pose(&|a, s| game.read(a, s), 0x1000).unwrap().unwrap();
+        let forward = turned(&rotation, [0.0, 0.0, 1.0]);
+        for (got, wanted) in forward.iter().zip([1.0, 0.0, 0.0]) {
+            assert!((got - wanted).abs() < 1e-5, "{forward:?}");
+        }
+    }
+
+    #[test]
+    fn rotations_add_up_in_order() {
+        let half = std::f64::consts::FRAC_1_SQRT_2;
+        let up = [0.0, half, 0.0, half]; // a quarter round up (y)
+        let side = [half, 0.0, 0.0, half]; // a quarter round across (x)
+        let both = after(&up, &side); // across first, then up
+        let point = turned(&both, [0.0, 1.0, 0.0]); // up -> across turns it to +z -> up turns +z to +x
+        for (got, wanted) in point.iter().zip([1.0, 0.0, 0.0]) {
+            assert!((got - wanted).abs() < 1e-9, "{point:?}");
         }
     }
 

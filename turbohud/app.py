@@ -1174,6 +1174,7 @@ def run(args, folder):
             YellowFlags,
             name_labels,
             on_grid,
+            poses_of,
             race_sections,
             standings_section,
             status_text,
@@ -1253,6 +1254,7 @@ def run(args, folder):
                 and standings_window.wanted
                 and 'points' in standings_columns(settings)
             )
+            read_frames()  # for the names above the cars, and the radar while it is in the layout
             snapshot = live.snapshot()
             began = race_starts.started(snapshot, time.monotonic())
             if began:
@@ -1326,6 +1328,7 @@ def run(args, folder):
                 nearby_fuel=settings.nearby_fuel,
                 tyre_wear=settings.tyre_wear,
                 nearby_tyre_wear=settings.nearby_tyre_wear,
+                poses=poses_of(live.names(), time.perf_counter()) if live.on_names is not None else None,
             )
             if car_names is not None and settings.car_names and snapshot.state is not None:  # no race: none
                 tag_cars(snapshot.state.players)
@@ -2463,11 +2466,23 @@ def run(args, folder):
         }
         car_names.set_tags(tags)
 
+    def frames_wanted():
+        """Whether TSU's frames (the camera and where it draws each car) are read: for the names above the cars, and on
+        Windows for the radar while it is in the layout (race.poses_of). Not for the radar on the Mac, where each read
+        through CrossOver costs more and is not yet measured."""
+        radar_shown = sys.platform == 'win32' and any(section.drawing == 'radar' for section in layout)
+        return settings.car_names or radar_shown
+
+    def read_frames():
+        """The reading thread reads the frames, or not, as frames_wanted says."""
+        if car_names is not None and (live.on_names is not None) != frames_wanted():
+            live.on_names = (lambda: None) if frames_wanted() else None  # any at all: the frames are read
+
     def apply_car_names():
         """The reading of the camera and the cars, on or off as the option says."""
         if car_names is None:
             return
-        live.on_names = (lambda: None) if settings.car_names else None  # any at all: the names are read
+        read_frames()
         car_names.set_on(settings.car_names)
 
     def set_car_names(on):

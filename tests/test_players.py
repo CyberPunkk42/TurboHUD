@@ -1,5 +1,6 @@
 import dataclasses
 import itertools
+import math
 import sys
 import unittest
 from pathlib import Path
@@ -959,6 +960,49 @@ class RadarTests(unittest.TestCase):
         self.assertAlmostEqual(blip.side, 3.0)  # on the right: positive
         self.assertAlmostEqual(blip.ahead, -1.0)
         self.assertAlmostEqual(blip.angle, 0.0)  # same direction
+
+    def test_the_gap_between_two_outlines(self):
+        width, length = race.CAR_WIDTH, race.CAR_LENGTH
+        self.assertAlmostEqual(race.radar_gap(length, 0.0, 0.0), 0.0)  # nose to tail
+        self.assertAlmostEqual(race.radar_gap(0.0, width + 0.2, 0.0), 0.2)  # side by side
+        self.assertAlmostEqual(
+            race.radar_gap(0.0, width / 2 + length / 2, math.pi / 2), 0.0
+        )  # across, at the side
+        self.assertLess(race.radar_gap(1.0, 1.0, 0.3), 0.0)  # overlapping
+
+    def test_exact_places_from_the_frames_and_contact(self):
+        radar = race.Radar()
+        for step in range(4):
+            t = step * 0.05
+            me, other = car('Me', (0.0, 40 * t), local=True), car('Side', (5.0, 40 * t))
+            # TSU draws the other car right beside, touching: its rough position is 5 to the side.
+            poses = {'Me': ((0.0, 40 * t), (0.0, 1.0)), 'Side': ((race.CAR_WIDTH, 40 * t), (0.0, 1.0))}
+            view = radar.update([me, other], t, poses=poses)
+        (blip,) = view.blips
+        self.assertAlmostEqual(blip.side, race.CAR_WIDTH)
+        self.assertTrue(blip.touching)
+        apart = {'Me': ((0.0, 8.0), (0.0, 1.0)), 'Side': ((3.0, 8.0), (0.0, 1.0))}
+        held = radar.update([car('Me', (0.0, 8.0), local=True), car('Side', (5.0, 8.0))], 0.2, poses=apart)
+        self.assertTrue(held.blips[0].touching)  # shown a while, so a bump is seen
+        later = 0.2 + race.CONTACT_HOLD + 0.05
+        z = 40 * later
+        apart = {'Me': ((0.0, z), (0.0, 1.0)), 'Side': ((3.0, z), (0.0, 1.0))}
+        gone = radar.update([car('Me', (0.0, z), local=True), car('Side', (5.0, z))], later, poses=apart)
+        self.assertFalse(gone.blips[0].touching)
+
+    def test_no_contact_from_rough_places(self):
+        view = self.drive({'Side': (race.CAR_WIDTH, 0.0)})  # touching, but carried on from TSU's positions
+        self.assertFalse(view.blips[0].touching)
+
+    def test_poses_only_from_a_fresh_frame(self):
+        from turbohud.core import carnames
+
+        read = carnames.NamesRead(
+            (), (), (carnames.NamedCar('A', True, (1.0, 2.0, 3.0), (0.0, 1.0)),), at=10.0
+        )
+        self.assertEqual(race.poses_of(read, 10.1), {'A': ((1.0, 3.0), (0.0, 1.0))})
+        self.assertIsNone(race.poses_of(read, 10.0 + carnames.STALE + 0.01))
+        self.assertIsNone(race.poses_of(None, 10.0))
 
     def test_far_to_the_side_does_not_count(self):
         # Another part of the track next to this one, 15 to the side.

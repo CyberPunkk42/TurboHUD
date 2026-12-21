@@ -253,7 +253,8 @@ class Pipe:
         return payload
 
     def names_frame(self, camera, transforms, pace):
-        """The next frame's camera (128 bytes) and each transform's place (or None), read in one go by the Rust
+        """The next frame's camera (128 bytes) and each transform's place (x, y, z, then its rotation's quaternion x, y, z,
+        w from a reader since 2026-12-21; or None), read in one go by the Rust
         reader (reader/src/names.rs), and when the frame was seen (time.perf_counter), or None with a still camera.
         `pace`: (wait, poll, settled, tries). ReadError from a reader without it ('unknown op')."""
         wait, poll, settled, tries = pace
@@ -261,10 +262,11 @@ class Pipe:
         request.update(wait=wait, poll=poll, settled=settled, tries=tries)
         header, payload = self.ask(request)
         now = time.perf_counter()
-        if len(payload) != NAMES_MATRICES + 12 * len(transforms):
+        fields = header.get('fields', 3)  # 7: the place, then the rotation (since 2026-12-21)
+        if fields not in (3, 7) or len(payload) != NAMES_MATRICES + 4 * fields * len(transforms):
             raise ReadError("the names' frame from the reader does not add up")
-        values = struct.unpack(f'<{3 * len(transforms)}f', payload[NAMES_MATRICES:])
-        places = [values[3 * i : 3 * i + 3] for i in range(len(transforms))]
+        values = struct.unpack(f'<{fields * len(transforms)}f', payload[NAMES_MATRICES:])
+        places = [values[fields * i : fields * i + fields] for i in range(len(transforms))]
         places = [None if any(math.isnan(v) for v in place) else place for place in places]
         seen = now - header.get('age', 0.0) if header.get('changed') else None
         return payload[:NAMES_MATRICES], places, seen

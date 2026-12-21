@@ -539,7 +539,12 @@ gives no control over the car.
 - The car size on the radar (4.0 x 1.4 units, drawn at that size since 2026-11-16) was measured
   with one car model (Tatuus FA01); other models may differ a little. Online, the other cars'
   positions come about 10 times a second and are carried on between, so a car may sit a little
-  ahead of or behind where it is.
+  ahead of or behind where it is. So on Windows (since 2026-12-21) the radar takes each car's place and heading from
+  TSU's frames, as the names above the cars read them (the Rust reader's `names_frame`, with each car transform's world
+  rotation since then; `race.poses_of`), read while the radar is in the layout; the race read's positions only where a
+  frame is missing or older than `carnames.STALE`. Two cars' outlines no more than `race.CONTACT_GAP` apart
+  (`race.radar_gap`, the widest gap along the four sides' directions) touch, shown for at least `CONTACT_HOLD`, and
+  only from frames: the carried-on positions are too rough for it. Not on the Mac, where each read costs more.
 - A game update can rename classes or fields. TurboHUD then shows "waiting" instead of
   wrong numbers, and the names need updating.
 
