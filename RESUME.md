@@ -3,7 +3,7 @@
 Kept short: the state now and what to do next. Every change, with how it was checked, is in
 `docs/CHANGELOG.md`; open work in `docs/BACKLOG.md`; how it works in `docs/HOW_IT_WORKS.md`.
 
-## Current state (2026-12-20)
+## Current state (2026-12-21)
 - **The app** (`turbohud/`, Python with Qt): a see-through, click-through HUD over TSU, locked or in move mode
   (Ctrl+Shift+L), with a tray icon and one window in move mode (pages Sections, Look, Colours, Race, Layouts, Theme).
 - **Live race data on all three systems**: offline, hotlapping, Custom races, hosting, online as a client or spectator,
@@ -17,8 +17,11 @@ Kept short: the state now and what to do next. Every change, with how it was che
   sizes, layout files, a design screen.
 - **While watching**: the Battle and Watched driver banners, the auto director, and a TSU camera each for
   spectating and recordings, Shift+5 at first (both Windows and the Mac), with the player's own keys in TSU.
+- **Names above the cars** (Windows and the Mac, off at first): place, team colour and name, or the Standings'
+  three-letter code; fading near the picture's edges, only the nearest 3 going up a line; a key (Windows) and a controller
+  button switch them. On the Mac still some flicker to judge (backlog 23). Not on Linux.
 - **Controllers**: smooth pedal and steering bars and a button for the Standings' narrow view on all three systems; rumble on
-  curbs and terrain, off at first.
+  curbs and terrain, off at first, and when your car touches another (Windows and the Mac).
 - **Releases**: the last is v2026.12.20. A `v...` tag builds all three systems
   on GitHub and drafts the release (ask the owner before pushing one); the app installs and updates itself.
 
@@ -27,8 +30,9 @@ Built and tested, not yet seen by the user in TSU. What to look for is in each o
 for the branch name).
 1. **Newest**
    - **Names' flicker** (`fix/names-stacking-test`, backlog 23): from camera 3 on the Mac and on Windows, names fading out
-     near the picture's edges instead of popping, and fewer going up a line in a pack. If some is left, a trace
-     (`TURBOHUD_TRACE_NAMES=~/names-trace.csv sh run_turbohud.sh`) for `experiments/names_trace_replay.py`.
+     near the picture's edges instead of popping, and fewer going up a line in a pack; a close battle of 2 or 3 still
+     each with a name. If some is left, a trace (`TURBOHUD_TRACE_NAMES=~/names-trace.csv sh run_turbohud.sh`) for
+     `experiments/names_trace_replay.py`. Since `fix/mac-names-smooth` also: gone after a race, smoother in groups.
    - **Three-letter names above the cars** (`feature/name-codes-above-cars`): with the names on, the option on the Race page
      turns each into its Standings code, and back to the whole name when off.
    - **Names' key and controller button** (`feature/names-key`): Set… on the Race page, then the key or button in TSU
@@ -40,10 +44,8 @@ for the branch name).
      a bump or side by side touching shows; the log's `names above the cars: read` line has your car near its race position.
    - **Leader row in the Standings** (`feature/leader-row-option`): off on the Race page, the Leader row and its room go,
      in both views; on again, back.
-   - **Names above the cars on the Mac: unfinished** (`fix/mac-names-smooth`, merged 2026-12-21 as it stood): much smoother,
-     and gone after a race, but still flickering in groups and far away; where it stands and what to try next: backlog 23.
    - **Names above the cars** (Windows; the user saw them smooth driving, from the cockpit and outside, and spectating on
-     2026-12-20): close cars' names stacked up a line, none left over TSU's menu after a race, in a replay and online. The
+     2026-12-20): none left over TSU's menu after a race, in a replay and online. The
      log's `names above the cars:` lines say how it went.
    - The Standings' **Leader** row with the **Gap** column off, in both views (`feature/leader-row-always`).
    - The controller's rumble (`feature/controller-rumble`; the Steam Controller on the Mac works, in an AI race):

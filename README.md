@@ -10,7 +10,8 @@ the seconds left and your car from above, the slipstream, speed with pedal bars,
 pedals, the cars near you with their gaps, the standings, the points of a cup as they stand live, yellow
 and blue flags, a radar, a track map, every car on a line from start to finish, and banners for a new race
 leader, the final lap, the winner, a new fastest lap and, while watching, a battle and the driver shown.
-As an option your controller rumbles on curbs and terrain, which TSU itself does not do.
+As options, each driver's name (or three-letter code) above their car on Windows and the Mac, with TSU's own HUD
+hidden; and your controller rumbling on curbs, on terrain and when you touch another car, which TSU itself does not do.
 All of it comes in six looks to mix as you like: Classic, Broadcast, Cockpit, Minimal, Broadcast Pro and
 Turbo, the last five in ready-made motorsport or neon palettes or colours of your own.
 

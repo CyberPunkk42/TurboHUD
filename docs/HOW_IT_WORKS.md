@@ -546,7 +546,8 @@ gives no control over the car.
   (`race.radar_gap`, the widest gap along the four sides' directions) touch, shown for at least `CONTACT_HOLD`, and
   only from frames: the carried-on positions are too rough for it. Not on the Mac, where each read costs more.
   The rumble's hits on other cars (`core.rumble.Contacts`) come from the same frames and the same outlines, felt in the
-  reading thread as each frame arrives (`LiveRace.on_names`).
+  reading thread as each frame arrives (`LiveRace.on_names`); on the Mac too since 2026-12-21, where the frames are read
+  for the names anyway (the option is offered wherever the names are).
 - A game update can rename classes or fields. TurboHUD then shows "waiting" instead of
   wrong numbers, and the names need updating.
 
@@ -641,7 +642,7 @@ one whose Steam has TSU (its `appmanifest_1478340.acf` or library folders). Turb
 game has gone (`GameWatch`, as Quit with TSU). Nothing of Steam's or the game's settings is touched; a
 game already running is only brought forward by Steam.
 
-**Names above the cars** (since 2026-12-20, `core/carnames.py`, Windows, off by default): TSU shows
+**Names above the cars** (since 2026-12-20, `core/carnames.py`, Windows and the Mac, off by default): TSU shows
 names only with its whole HUD, so TurboHUD draws its own. Where a name goes comes from what the game draws with:
 Unity's camera (`TS.RaceCamera.m_camera`) keeps its world-to-camera and projection matrices, and each car's
 `TS.VehicleState.transform` the place it is drawn at, also online, where TSU's race positions are empty. Both are in
@@ -654,7 +655,13 @@ view about 1.3 ms after them, so `CachedReader.car_names` reads just after the v
 until the next frame (with a still camera: once the cars stay put). With the Rust reader that is one question,
 `names_frame` (`reader/src/names.rs`): the reader looks every quarter of a millisecond, notes the moment, and reads the camera
 and every car's place at once; with another reader Python does the same over the pipe, a millisecond at a time. `Chooser` picks the nearest
-cars and leaves out a name over a nearer one's. Each name is a small
+cars (3 from the cockpit, else 10); a name of one of the nearest `STACKED_MOST` (3) over a nearer one's goes up a line (two at
+most), a farther one is left out, as one lifted pushed the next up in turn. A name shown stays at least `KEEP_MOST`, one gone
+stays away `AWAY_LEAST`, and one up a line comes down after `LINE_LEAST`, so names do not come, go and bob in a pack. Near an
+edge of TSU's picture a name fades out (`edge_share`, over `EDGE_FADE` of its heights): taken away in a single picture there,
+names popped as the camera swung (most of the flicker in a trace from camera 3, 2026-12-21). With **Three-letter names above
+the cars** (`Settings.car_name_codes`) a tag says the driver's code from the Standings' `codes.DriverCodes`
+(`carnames.tag_text`). Each name is a small
 layered window of its own (`overlay/name_windows.py`), moved with every refresh of the screen in a thread that touches no Qt: as Qt
 windows moved by the app's thread on DwmFlush they moved 46 times a second beside TSU, unevenly (measured 2026-12-20). Between two reads
 a name goes on the way it came over the last three (`Paths`), as TSU draws its cars more often than they are read; `Tags` lets it come and
@@ -671,8 +678,13 @@ thread draws the HUD, about 20 times a second for 15 to 20 ms, and Qt's drawing 
 the names meanwhile: each name is a Core Animation layer in the window's view (`name_canvas.Layers`), given its place and its
 speed (`Tags.ahead`) with a short animation, which macOS's compositor plays on by itself until the next place comes. The log's
 `names above the cars: N pictures` line says how evenly they came, and `frames came ... after the fastest` how late the reads came.
-The Rust reader keeps each car's chain of transforms (`names::Chains`): three reads a car, where each read in Wine costs about a
-tenth of a millisecond.
+The Rust reader keeps each car's chain of transforms (`names::Chains`) and reads a car in one read, checking the chains of 2
+cars a frame in turn (`names::CHECKS_PER_FRAME`), as each read in Wine costs about a tenth of a millisecond: 20 cars at three
+reads each took as long as TSU's frame, so the last were read off their camera. Small jumps of a new read are eased in
+(`name_canvas.Blend`), a larger one held back a moment (`HELD`), and the layers take whole pixels (`kCAFilterNearest`).
+To find flicker: `TURBOHUD_TRACE_NAMES=<file>` writes every read's places and every place put (the Mac), and
+`experiments/names_trace_replay.py` chooses a trace's names again, comparing ways of choosing by counts;
+`TURBOHUD_NAMES_STACK=0` keeps every name on its own line.
 Linux has another build of Unity, so the option is not offered there.
 
 **Hide TSU's own HUD** (since 2026-12-06, `core/native_hud.py`, Windows; the Mac since 2026-12-07): TurboHUD presses Space, TSU's
