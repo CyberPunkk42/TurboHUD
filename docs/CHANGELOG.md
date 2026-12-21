@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-21: **A key and a controller button for the names above the cars** (`feature/names-key`, asked for by the user,
+  like the narrow view's button): chosen on the Race page with Set… (any key but Escape and the modifiers alone; the button
+  as the narrow view's), each press in TSU turns the names on or off. The key (Windows) is only looked at
+  (`windows.Native.key_down`, GetAsyncKeyState, 30 times a second while TSU is in front; `controller.KeyPress`), never
+  registered, so TSU gets it too; the narrow view's system-wide Ctrl+Shift+S would take a plain key from every program. Both
+  controller buttons take the presses once (`NarrowButton.look(pressed=)`), so neither steals the other's. Not on the Mac's
+  keyboard yet (a key's state there may need a permission, untried). Checked: tests (the key kept, its presses, the shared
+  presses, the settings rows). Not yet: in TSU.
 - 2026-12-21: The **Leader** row's option also in move mode (`fix/leader-row-move-mode`, reported by the user): the made-up
   race move mode shows kept the row with the option off (`preview_sections(leader_row=)`). Checked: tests.
 - 2026-12-21: **The controller rumbles when your car hits another** (`feature/contact-rumble`, asked for by the user), an

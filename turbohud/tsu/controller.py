@@ -263,11 +263,11 @@ class NarrowButton:
         self.forget()
         self._until = self._clock() + CHOOSE_SECONDS if on else None
 
-    def look(self, in_front):
+    def look(self, in_front, pressed=None):
         """'chosen' (the button is in `button`), 'gave up' (none was pressed in time), 'pressed' (switch the view)
         or None. `in_front()`: whether TSU is in front, so that a controller used for something else leaves the
-        HUD alone."""
-        pressed = self.pad.pressed()
+        HUD alone. `pressed`: the buttons pressed, taken from the pad once for several buttons (else taken here)."""
+        pressed = self.pad.pressed() if pressed is None else pressed
         if self.waiting:
             if pressed:
                 self.button, self._until = pressed[0], None
@@ -277,3 +277,31 @@ class NarrowButton:
                 return 'gave up'
             return None
         return 'pressed' if self.button and self.button in pressed and in_front() else None
+
+
+def key_code(key):
+    """A chosen keyboard key's code ('vk:78:N', Windows' virtual-key code 78), or None for none."""
+    kind, _colon, rest = key.partition(':')
+    code = rest.partition(':')[0]
+    return int(code) if kind == 'vk' and code.isdigit() and 0 < int(code) < 256 else None
+
+
+def key_label(key):
+    """What the settings call a chosen keyboard key ('vk:78:N' -> 'N'), '' for none."""
+    if key_code(key) is None:
+        return ''
+    return key.split(':', 2)[2] or f'Key {key_code(key)}'
+
+
+class KeyPress:
+    """A keyboard key's presses (the names above the cars' key, asked for by the user on 2026-12-21), from whether it
+    is down, asked often: True once each time it goes down. None (TSU not in front): it starts afresh, so a key held
+    as TSU comes to the front is no press."""
+
+    def __init__(self):
+        self.down = None
+
+    def look(self, down):
+        pressed = down is True and self.down is False
+        self.down = None if down is None else bool(down)
+        return pressed
