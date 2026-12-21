@@ -2062,7 +2062,8 @@ class LapReader:
         cars, own_stats = [], None
         for (name, own, _transform, stats), place in zip(self._name_spots[1], places, strict=True):
             if place is not None:
-                cars.append(carnames.NamedCar(name, own, place))
+                turn = carnames.forward_of(place[3:7]) if len(place) == 7 else None  # the rotation, from Rust
+                cars.append(carnames.NamedCar(name, own, tuple(place[:3]), turn))
                 own_stats = stats if own else own_stats
         found = carnames.NamesRead(*matrices, tuple(cars), at)
         self._names_kept, self._names_missed = found, 0
@@ -3611,6 +3612,7 @@ def race_sections(
     tyre_wear=True,
     nearby_tyre_wear=True,
     leader_row=True,
+    poses=None,
 ):
     """{section name: rows} for a live-reader snapshot (see core.hud.RACE_SECTIONS); a
     section with nothing to show has no rows. Nothing before the grid: in the menus, the
@@ -3799,7 +3801,14 @@ def race_sections(
         if rows:
             sections['yellowflag'] = rows
         view = (
-            radar.update(state.players, snapshot.read_at, state.draft, car_classes(state.players, class_tags))
+            radar.update(
+                state.players,
+                snapshot.read_at,
+                state.draft,
+                car_classes(state.players, class_tags),
+                poses,
+                ghosted=state.ghosted,
+            )
             if radar is not None
             else None
         )
@@ -6600,6 +6609,11 @@ RADAR_ZOOM_LEAST = 14.0
 # long as it is there, the cars further behind arrows at the edge (2026-11-20).
 RADAR_ZOOM_EASE = 0.08  # in
 RADAR_ZOOM_OUT_EASE = 0.5  # out
+# Contact on the radar (asked for by the user on 2026-12-21: players saw no contact where there was): two cars whose
+# outlines (CAR_LENGTH by CAR_WIDTH) are no further apart than this touch, and show it for at least CONTACT_HOLD seconds,
+# so that a bump between two of the HUD's pictures is seen. Exact only from where TSU draws the cars (`poses`).
+CONTACT_GAP = 0.1
+CONTACT_HOLD = 0.4
 RADAR_MIN_SPEED = 3.0  # slower (standing on the grid): no radar, the direction is unknown
 HEADING_SPAN = 0.3  # seconds of movement a car's direction and speed are taken from (no game values)
 MAX_CARRY = 0.25  # seconds a car's position is carried on along its velocity since its last update
@@ -6622,6 +6636,10 @@ class Blip:
     class_color: str | None = (
         None  # a car of another class than the local one: its class's colour (radar_class_colors)
     )
+    touching: bool = (
+        False  # its outline meets the local car's (radar_gap), or did in the last CONTACT_HOLD seconds
+    )
+    name: str | None = None  # the driver's
 
 
 # The compass (asked for by the user on 2026-11-20): which way the car points. TSU has no north of its
@@ -6921,8 +6939,24 @@ def draft_rows(state):
     return [giving, info]
 
 
+def radar_gap(ahead, side, angle):
+    """How far apart the outlines of the local car (at the middle, pointing ahead) and another car `ahead` and `side`
+    of it, heading `angle` against it, are: the widest gap between them along any of their four sides' directions
+    (separating axes), at most their real distance; 0 or less where they overlap."""
+    half_width, half_length = CAR_WIDTH / 2, CAR_LENGTH / 2
+    forward, right = (math.sin(angle), math.cos(angle)), (math.cos(angle), -math.sin(angle))
+    gap = -math.inf
+    for axis in ((1.0, 0.0), (0.0, 1.0), right, forward):
+        mine = half_width * abs(axis[0]) + half_length * abs(axis[1])
+        theirs = half_width * abs(axis[0] * right[0] + axis[1] * right[1]) + half_length * abs(
+            axis[0] * forward[0] + axis[1] * forward[1]
+        )
+        gap = max(gap, abs(axis[0] * side + axis[1] * ahead) - mine - theirs)
+    return gap
+
+
 def radar_blips(me, speed, others, draft=None, within=RADAR_FROM):
-    """Blips for `others` [(position, direction or None[, class colour or None])] around the local car at `me`
+    """Blips for `others` [(position, direction or None[, class colour or None[, name]])] around the local car at `me`
     ((x, z), direction) at `speed`. A car counts when it is no more than RADAR_SIDE to
     the side, behind, beside or ahead: beside (overlapping in length) is 0 s, behind or
     ahead is the gap between the two cars' ends over the local speed. With the event's
@@ -6934,6 +6968,7 @@ def radar_blips(me, speed, others, draft=None, within=RADAR_FROM):
     for other in others:
         (x, z), direction = other[0], other[1]
         class_color = other[2] if len(other) > 2 else None
+        name = other[3] if len(other) > 3 else None
         dx, dz = x - mx, z - mz
         ahead = dx * fx + dz * fz
         side = dx * fz - dz * fx  # right of the direction of travel (x right, z forward)
@@ -6948,7 +6983,8 @@ def radar_blips(me, speed, others, draft=None, within=RADAR_FROM):
             gap = abs(ahead) - CAR_LENGTH  # nose to tail; under 0: overlapping
             seconds = max(gap, 0.0) / speed
         in_cone = in_slipstream(ahead, side, angle, draft) if cone and ahead > CAR_LENGTH / 2 else None
-        blips.append(Blip(ahead, side, angle, seconds, in_cone, class_color))
+        touching = direction is not None and radar_gap(ahead, side, angle) <= CONTACT_GAP
+        blips.append(Blip(ahead, side, angle, seconds, in_cone, class_color, touching, name))
     return tuple(blips)
 
 
@@ -6971,6 +7007,7 @@ class Radar:
         self.opacity = 0.0
         self.counted_at = None  # read time a car last counted
         self.view = None  # how far it shows now (radar_zoom, eased); None: not shown
+        self.touched = {}  # driver -> when their car last touched the local one (CONTACT_HOLD)
 
     def _record(self, players, read_at):
         names = set()
@@ -7012,9 +7049,37 @@ class Radar:
             direction = (direction[0] / length, direction[1] / length)
         return position, direction, speed
 
-    def update(self, players, read_at, draft=None, classes=None):
+    def _posed(self, player, now, poses):
+        """_motion, with the car's place and heading from `poses` where it is there: its speed stays _motion's."""
+        motion = self._motion(player, now)
+        pose = poses.get(player.name)
+        if pose is None:
+            return motion
+        place, heading = pose
+        if motion is None:
+            return (place, heading, 0.0) if heading is not None else None
+        return place, heading or motion[1], motion[2]
+
+    def _held(self, blips, rough, now):
+        """`blips` with each touching car (not one of the drivers in `rough`) still touching for CONTACT_HOLD
+        seconds."""
+        for blip in blips:
+            if blip.touching and blip.name not in rough:
+                self.touched[blip.name] = now
+        self.touched = {name: at for name, at in self.touched.items() if 0 <= now - at <= CONTACT_HOLD}
+        return tuple(
+            dataclasses.replace(blip, touching=blip.name in self.touched)
+            if blip.touching != (blip.name in self.touched)
+            else blip
+            for blip in blips
+        )
+
+    def update(self, players, read_at, draft=None, classes=None, poses=None, now=None, ghosted=False):
         """`classes` (car_classes, {} outside a multi-class race): a car of another class than
-        the local one gets its class's colour."""
+        the local one gets its class's colour. `poses` ({driver: ((x, z), (x, z) heading or None)}, where TSU draws the
+        cars now, read 60 times a second: race.poses_of): those cars are shown there, not carried on from their
+        position, which TSU moves on about ten times a second. `now`: when, for the contact's hold (else `read_at`)."""
+        poses = poses or {}
         if not self.cone:
             draft = None
         fresh = read_at != self.read_at
@@ -7023,11 +7088,12 @@ class Radar:
             self._record(players, read_at)
         players = [p for p in players if not p.estimated]  # not exact enough for the radar
         me = next((p for p in players if p.local), None)
-        mine = None if me is None or me.in_pit or me.finished else self._motion(me, read_at)
+        mine = None if me is None or me.in_pit or me.finished else self._posed(me, read_at, poses)
         if mine is None or mine[2] < RADAR_MIN_SPEED:
             self.opacity, self.counted_at, self.view = 0.0, None, None
             return None
         position, direction, speed = mine
+        exact = me.name in poses and not ghosted  # ghosts drive through each other: no contact
         classes = classes or {}
         colors = radar_class_colors(classes)
         my_class = classes.get(id(me))
@@ -7035,12 +7101,18 @@ class Radar:
         for player in players:
             if player.local or player.in_pit or player.finished:
                 continue
-            theirs = self._motion(player, read_at)
+            theirs = self._posed(player, read_at, poses)
             if theirs is not None:
                 theirs_class = classes.get(id(player))
                 color = colors.get(theirs_class) if theirs_class != my_class else None
-                others.append((theirs[0], theirs[1], color))
-        blips = radar_blips((position, direction), speed, others, draft, self.within)
+                # Contact only from where TSU draws both cars: carried-on places are too rough for it.
+                direction_known = theirs[1] if exact and player.name in poses else None
+                others.append((theirs[0], theirs[1], color, player.name, direction_known))
+        blips = self._held(
+            radar_blips((position, direction), speed, [o[:4] for o in others], draft, self.within),
+            {o[3] for o in others if o[4] is None},
+            read_at if now is None else now,
+        )
         if fresh:
             nearest = min((b.seconds for b in blips if b.seconds is not None), default=None)
             target = radar_opacity(nearest, self.within)
@@ -7066,6 +7138,14 @@ class Radar:
         view = self.view if self.view is not None else radar_view(speed, self.within)
         cone = (draft.reach, draft.angle) if draft is not None and draft.reach is not None else None
         return RadarView(self.opacity, blips, view, cone, self.within)
+
+
+def poses_of(read, now):
+    """{driver: ((x, z), heading (x, z) or None)} where TSU draws the cars in `read` (carnames.NamesRead), for the
+    radar; None without a read, or one older than carnames.STALE at `now` (time.perf_counter)."""
+    if read is None or now - read.at > carnames.STALE:
+        return None
+    return {car.name: ((car.place[0], car.place[2]), car.forward) for car in read.cars}
 
 
 def race_rows(snapshot, now):

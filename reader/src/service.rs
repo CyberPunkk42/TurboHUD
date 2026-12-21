@@ -171,7 +171,8 @@ impl<'a> Service<'a> {
             }
             "names_frame" => {
                 // The next frame's camera and cars (names.rs). The answer: the matrices (128 bytes), then for each
-                // transform its place (three f32, NaN where it has none); "age": seconds from the moment the frame
+                // transform its place and rotation (seven f32: x, y, z, then the quaternion x, y, z, w; all NaN where it
+                // has none; "fields": 7, three before 2026-12-21); "age": seconds from the moment the frame
                 // was seen to now, so the one asking can tell when that was on its own clock.
                 let camera = address(request, "camera")?;
                 let list = request.get("transforms").and_then(Value::as_list).ok_or("'transforms'")?;
@@ -193,14 +194,16 @@ impl<'a> Service<'a> {
                 let found = names::frame(&|a, s| process.read(a, s), &mut *self.sleep, camera, &transforms, &pace)
                     .map_err(|e| e.to_string())?;
                 let mut payload = found.matrices;
-                for place in &found.places {
-                    for value in place.map_or([f64::NAN; 3], |p| p) {
+                for pose in &found.places {
+                    let values = pose.map_or([f64::NAN; 7], |(p, r)| [p[0], p[1], p[2], r[0], r[1], r[2], r[3]]);
+                    for value in values {
                         payload.extend_from_slice(&(value as f32).to_le_bytes());
                     }
                 }
                 let header = Value::Object(vec![
                     ok(),
                     ("changed".into(), Value::Bool(found.changed)),
+                    ("fields".into(), Value::Int(7)),
                     ("age".into(), Value::Float(found.at.elapsed().as_secs_f64())),
                 ]);
                 Ok((header, payload))
@@ -574,7 +577,8 @@ mod tests {
         assert_eq!(header.get("changed"), Some(&Value::Bool(false)));
         assert!(matches!(header.get("age"), Some(Value::Float(t)) if *t >= 0.0));
         assert_eq!(&payload[..128], &view[..]);
-        assert_eq!(payload.len(), 128 + 12);
+        assert_eq!(header.get("fields"), Some(&Value::Int(7)));
+        assert_eq!(payload.len(), 128 + 28);
         assert!(f32::from_le_bytes(payload[128..132].try_into().unwrap()).is_nan()); // no such transform
         let no_camera = json::parse(br#"{"op": "names_frame", "camera": 5, "transforms": []}"#).unwrap();
         assert!(service.handle(&no_camera).is_err()); // answered as a failure by serve

@@ -478,7 +478,8 @@ edge to make it longer: the cars spread out and keep their size. **Tint** is the
 The cars around you, seen from above, so you know where they are without looking round:
 your car in the middle (white, in Turbo yellow), heading up; what is above the middle line is ahead of you, below it
 behind. The cars are drawn at their real size, so cars that touch on the radar touch in the
-game. It shows up to five or six car lengths ahead and behind, and zooms in on the car closest to you
+game. On Windows each car is shown exactly where TSU draws it, read 60 times a second, and pointing the way its nose
+points; a car touching yours gets an **orange outline**, which stays for a moment so a short bump is seen. It shows up to five or six car lengths ahead and behind, and zooms in on the car closest to you
 (down to about three and a half car lengths), so the room between you and it is easy to see. It
 stays there as long as that car is the closest, whatever comes and goes further away: a car
 further behind shows as an arrow at the bottom edge. It zooms out quickly and in slowly, never
@@ -500,6 +501,7 @@ What you see on it:
 | Car filled in a **class colour** (blue, green, purple or pink) | In a race with classes, a car of another class than yours; red or yellow round it when it is close, as above |
 | **Cyan cone** behind a car ahead | Its slipstream, as far and as wide as the event has it; brighter while you are in it |
 | **Cyan outline** round a car ahead | The car whose slipstream you are in now |
+| **Orange outline** round a car | It touches your car now, or did a moment ago (Windows) |
 | **Arrow** at the bottom edge | A car behind you that is further away than the radar shows: coloured as a car would be, fainter the further off it is. A car ahead beyond the radar is not shown |
 | **Lit sector** (Turbo) or **band** (Cockpit) to your left or right | The nearest car on that side: **red** while it is alongside, **yellow** while it is just ahead or behind (below) |
 
