@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-21: The Mac's name layers drawn pixel for pixel (`fix/mac-names-smooth`, the user: flicker in groups of 2 or 3 cars and
+  far away). A trace of 74 s from camera 3 (`TURBOHUD_TRACE_NAMES`) showed the reads smooth (0.1 points off a smooth line in the
+  middle, 0.7 for 9 in 10 on screen), the places put continuous, and few names gone at once (68, at the picture's edge or a cut).
+  Left: macOS drew each layer between two pixels, blending it, so a name drifting slowly went soft and sharp by turns round its
+  thin outline. The layers now take each pixel whole (`kCAFilterNearest`). Checked: tests. Not yet: in TSU.
 - 2026-12-21: Names come, go and change lines less often (`fix/mac-names-smooth`, the user: flickering from camera 3, where the
   cars bunch up; "what if the names going up and down when crowded is the issue?"). A name shown stays at least `KEEP_MOST` (1 s),
   one gone stays away `AWAY_LEAST` (0.5 s), and one up a line comes down only after `LINE_LEAST` (1 s) there; a taken line still

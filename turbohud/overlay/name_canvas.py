@@ -88,6 +88,7 @@ class Layers:
         self.names = {}  # name -> [layer, Tag, opacity]
         self._position = self._string('position')
         self._forwards = self._string('forwards')  # kCAFillModeForwards
+        self._nearest = self._string('nearest')  # kCAFilterNearest
 
     def _send(self, receiver, selector, *args, restype=ctypes.c_void_p, argtypes=()):
         return self.mac.send(ctypes.c_void_p(receiver), selector, *args, restype=restype, argtypes=argtypes)
@@ -171,6 +172,10 @@ class Layers:
             if entry is None:
                 entry = self.names[name] = [self._new_layer(), None, None]
                 self._call(entry[0], 'setAnchorPoint:', mac.CGPoint(0, 0), mac.CGPoint)
+                # Each pixel of the name onto one of the screen's, never blended across two: between two pixels a name's thin
+                # outline went soft and sharp by turns, and the slow ones, far away or in a group, shimmered (2026-12-21).
+                for filter_selector in ('setMagnificationFilter:', 'setMinificationFilter:'):
+                    self._call(entry[0], filter_selector, self._nearest, ctypes.c_void_p)
                 self._call(self.root, 'addSublayer:', entry[0], ctypes.c_void_p)
             layer = entry[0]
             if entry[1] is not tag:

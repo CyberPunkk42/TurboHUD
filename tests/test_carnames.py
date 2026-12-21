@@ -1030,6 +1030,10 @@ class LayersTests(unittest.TestCase):
         self.assertEqual((position.x, position.y), (10.5, 20.0))
         self.assertAlmostEqual(look('B', 'opacity', ctypes.c_float), 0.5)
         self.assertEqual(look('A', 'contentsScale', ctypes.c_double), 2.0)
+        filtered = macos.send(ctypes.c_void_p(layers.names['A'][0]), 'magnificationFilter')
+        self.assertEqual(
+            ctypes.string_at(macos.send(ctypes.c_void_p(filtered), 'UTF8String')), b'nearest'
+        )  # never blended
         self.assertTrue(moving('A'))  # the compositor takes it on
         self.assertFalse(moving('B'))  # standing still
         layers.put({'A': (a, 11.0, 20.0, 1.0)}, {})
