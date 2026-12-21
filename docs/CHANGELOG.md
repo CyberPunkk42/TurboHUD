@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-21: Whether the names going up a line make the flicker (`fix/names-stacking-test`, backlog 23; the user: the flicker on
+  Windows came back with them). `TURBOHUD_NAMES_STACK=0` turns the lines off (`carnames.lines_most`, `Chooser(lines)`; the log
+  says so), the trace (`TURBOHUD_TRACE_NAMES`) also writes each car's distance from yours, which is yours, its name's size, the
+  cockpit and TSU's picture's size, and `experiments/names_trace_replay.py` chooses the names of a trace again both ways and
+  counts names come, gone, back within 2 s, and line moves, a minute (no driver's name printed). A made-up pack of 12 had
+  twice the names coming and going with the lines (22 and 12 a minute against 12 and 4), and 8 line moves. Checked: tests, a
+  start with both set. Not yet: a trace from TSU.
 - 2026-12-21: **Three-letter names above the cars** (`feature/name-codes-above-cars`, asked for by the user). A new option on
   the Race page, under Names above the cars, off at first (`Settings.car_name_codes`): each tag says the driver's code from
   the same `DriverCodes` as the Standings and Nearby cars (the user's TurboMetrics list first), not the name

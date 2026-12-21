@@ -197,6 +197,24 @@ class ChooserTests(unittest.TestCase):
         self.assertEqual(self.names(self.pair(200), True, chooser), ['Near', 'Far'])
         self.assertEqual(chooser.lifts['Far'], 0)  # clear: back down
 
+    def test_without_lines_the_farther_of_two_close_names_is_left_out(self):
+        """TURBOHUD_NAMES_STACK=0, to tell whether the lines make the flicker (2026-12-21)."""
+        chooser = Chooser(0)
+        self.assertEqual(self.names(self.pair(30), True, chooser), ['Near'])
+        self.assertEqual(self.names(self.pair(200), True, chooser), ['Near', 'Far'])
+
+    def test_the_switch_sets_the_lines(self):
+        old = os.environ.pop(carnames.STACK, None)
+        try:
+            self.assertEqual(Chooser().lines, carnames.LIFTS_MOST)
+            os.environ[carnames.STACK] = '0'
+            self.assertEqual(Chooser().lines, 0)
+            self.assertEqual(Chooser(1).lines, 1)
+        finally:
+            os.environ.pop(carnames.STACK, None)
+            if old is not None:
+                os.environ[carnames.STACK] = old
+
     def test_a_name_just_shown_stays_and_one_gone_stays_away(self):
         """From a camera where the cars bunch up the names came and went many times a second (the Mac, 2026-12-21)."""
         chooser = Chooser()

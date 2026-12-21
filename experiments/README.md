@@ -1033,3 +1033,10 @@ moves the matrices, the probe says where they are.
 How to draw 20 names moving 60 times a second, measured on the user's PC (5120x1440): a window per name 3.2% of the GPU for
 the compositor and 26% of a core for the probe, one window over the screen 8.4% and 11%. Fewer names cost less only with a
 window each, so each name has its own and at most 10 show.
+
+## The names' lines replayed on a trace (`names_trace_replay.py`, 2026-12-21; no TSU trace yet)
+Question: do the names going up a line (2026-12-20) make the flicker the user still sees? The script chooses the names of a
+`TURBOHUD_TRACE_NAMES` trace again, with the lines and without, and prints, a minute, names come, gone, back within 2 s and
+line moves (counts only; the trace itself names the drivers, so it stays local). Usage is in its docstring. A made-up pack of
+12 cars over a minute: with the lines 22 came, 12 went and 8 changed lines; without, 12 and 4. Far cars: 9 and 5 against 5
+and 2. A trace from TSU's camera 3 is still to come.

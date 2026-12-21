@@ -16,6 +16,7 @@ No Qt here, and no game: `read(address, size)` gives the bytes.
 """
 
 import math
+import os
 import struct
 from dataclasses import dataclass
 
@@ -42,6 +43,16 @@ ROOM = 0.5
 # their names' lines, and comes back down once its own place is clear of every other name's.
 LIFTS_MOST = 2
 LIFT_GAP = 0.15
+# Set to 0, no name goes up a line: one over a nearer car's is left out, as before 2026-12-20 (to tell whether the lines make the
+# flicker the user still sees, 2026-12-21; experiments/names_trace_replay.py compares both on a trace).
+STACK = 'TURBOHUD_NAMES_STACK'
+
+
+def lines_most():
+    """Lines a name may go up: LIFTS_MOST, or none with STACK set to 0."""
+    return 0 if os.environ.get(STACK, '').strip() == '0' else LIFTS_MOST
+
+
 # Seconds a name shown stays at least, over another's should it come to touch it, and seconds one gone stays away: from a camera
 # where the cars bunch up (TSU's camera 3) the names came and went many times a second, each fading in and out (the user on the
 # Mac, 2026-12-21).
@@ -325,7 +336,8 @@ class Paths:
 class Chooser:
     """Which names show, and on which line, read after read."""
 
-    def __init__(self):
+    def __init__(self, lines=None):
+        self.lines = lines_most() if lines is None else lines  # lines a name may go up
         self.shown = frozenset()  # the names of the last read shown
         self.lifts = {}  # name shown -> the lines it is up (0: just above its car)
         self._since, self._gone = {}, {}  # name -> since when shown; name -> when it went
@@ -406,7 +418,7 @@ class Chooser:
             tries.append(0)  # clear of all, it comes down
         if now is not None:
             tries.append(now)
-        tries += [level for level in range(LIFTS_MOST + 1) if level not in tries]
+        tries += [level for level in range(self.lines + 1) if level not in tries]
         for level in tries:
             lifted = _lifted(box, level)
             margin = (

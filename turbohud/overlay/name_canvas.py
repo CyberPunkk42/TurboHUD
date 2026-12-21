@@ -30,7 +30,7 @@ from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import QGuiApplication, QPainter, QRegion
 from PySide6.QtWidgets import QWidget
 
-from turbohud.core.carnames import STALE, Tags
+from turbohud.core.carnames import STACK, STALE, Tags, lines_most
 from turbohud.overlay.window import window_flags
 
 log = logging.getLogger(__name__)
@@ -461,8 +461,11 @@ class CarNames:
         trace = os.environ.get(TRACE)
         self._trace = open(trace, 'w', encoding='utf-8') if trace else None  # noqa: SIM115 (open while it runs)
         self._traced = None  # the read last written to the trace
+        self._traced_size = None  # and TSU's picture's size
         if self._trace is not None:
             log.info('names above the cars: traced to %s', trace)
+        if lines_most() == 0:
+            log.info('names above the cars: none goes up a line (%s=0)', STACK)
 
     def set_tags(self, tags):
         self._tags = tags
@@ -489,14 +492,23 @@ class CarNames:
             self._canvas.put({})
             self._canvas.hide()
 
-    def _write_trace(self, read, shown, ahead, now):
-        """Lines for the trace: `read,when,name,x,y,depth` once a read (in TSU's picture), then `put,now,name,x,y,share,x
-        speed,y speed,seconds` for each name put (in the window)."""
+    def _write_trace(self, read, shown, ahead, now, area, cockpit):
+        """Lines for the trace: `size,width,height` when TSU's picture changes size; `read,when,name,x,y,depth,away,own,
+        tag width,tag height,cockpit` once a read (in TSU's picture; experiments/names_trace_replay.py chooses the names
+        again from them), then `put,now,name,x,y,share,x speed,y speed,seconds` for each name put (in the window)."""
         write = self._trace.write
+        if area[2:] != self._traced_size:
+            self._traced_size = area[2:]
+            write(f'size,{area[2]:.0f},{area[3]:.0f}\n')
         if read is not self._traced:
             self._traced = read
             for name, spot in self._steps.spots.items():
-                write(f'read,{read.at:.6f},{name},{spot.x:.2f},{spot.y:.2f},{spot.depth:.2f}\n')
+                tag = self._tags.get(name)
+                width, height = (0, 0) if tag is None else (tag.width, tag.height)
+                write(
+                    f'read,{read.at:.6f},{name},{spot.x:.2f},{spot.y:.2f},{spot.depth:.2f},{spot.away:.2f},'
+                    f'{int(spot.own)},{width},{height},{int(cockpit)}\n'
+                )
         for name, (_tag, x, y, share) in shown.items():
             speed_x, speed_y, seconds = ahead.get(name, (0.0, 0.0, 0.0))
             write(
@@ -542,7 +554,7 @@ class CarNames:
             shown, ahead = self._blend.apply(shown, ahead, now, cut)
         self._canvas.put(shown, ahead, now)
         if self._trace is not None:
-            self._write_trace(read, shown, ahead, now)
+            self._write_trace(read, shown, ahead, now, area, cockpit)
         chooser = self._steps.chooser
         self._pace.came += chooser.came
         self._pace.went += chooser.went

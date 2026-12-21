@@ -14,7 +14,7 @@ import threading
 import time
 from ctypes import wintypes
 
-from turbohud.core.carnames import STALE, Tags
+from turbohud.core.carnames import STACK, STALE, Tags, lines_most
 from turbohud.overlay.windows import kernel32, user32
 
 log = logging.getLogger(__name__)
@@ -250,6 +250,8 @@ class CarNames:
         self._tags = {}  # driver -> their carnames.Tag
         self._on, self._ended = threading.Event(), False
         self._thread = None
+        if lines_most() == 0:
+            log.info('names above the cars: none goes up a line (%s=0)', STACK)
 
     def set_tags(self, tags):
         self._tags = tags
