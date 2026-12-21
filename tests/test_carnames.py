@@ -897,6 +897,27 @@ class LayersTests(unittest.TestCase):
         layers.close()
         self.assertEqual(layers.names, {})
 
+    def test_from_the_top_left_whatever_the_window(self):
+        """In Qt's view, which counts from the top left already, the names stood upside down (the user, 2026-12-21)."""
+        from turbohud.overlay import macos
+        from turbohud.overlay.name_canvas import Layers
+
+        def flipped(layer):
+            return macos.send(ctypes.c_void_p(layer), 'isGeometryFlipped', restype=ctypes.c_bool)
+
+        for parent_flipped in (True, False):
+            parent = macos.send(macos.cls('CALayer'), 'layer')
+            macos.send(
+                ctypes.c_void_p(parent),
+                'setGeometryFlipped:',
+                parent_flipped,
+                restype=None,
+                argtypes=[ctypes.c_bool],
+            )
+            layers = Layers(parent=parent)
+            self.assertEqual(flipped(layers.root), not parent_flipped)
+        self.assertTrue(flipped(Layers().root))
+
 
 @unittest.skipUnless(sys.platform == 'win32' and importlib.util.find_spec('PySide6'), 'Windows only')
 class NameWindowTests(unittest.TestCase):

@@ -45,7 +45,7 @@ class Layers:
     """The names as Core Animation layers in a window's view (macOS): each moved on by the compositor at every refresh of
     the screen, from where it is put, the way it goes (`put`). Called in the app's thread only."""
 
-    def __init__(self, view=None):
+    def __init__(self, view=None, parent=None):
         from turbohud.overlay import macos
 
         self.mac = macos
@@ -63,11 +63,15 @@ class Layers:
         cg.CGImageCreate.argtypes += [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_bool, ctypes.c_int]
         self.colours = cg.CGColorSpaceCreateDeviceRGB()
         self.root = self._new_layer()
-        self._call(self.root, 'setGeometryFlipped:', True, ctypes.c_bool)  # from the top left, as Qt
-        if view is not None:
+        if parent is None and view is not None:
             parent = self._send(view, 'layer')
             if not parent:
                 raise OSError('the window has no layer')
+        # From the top left, as Qt places them. Qt's view already counts from there (its layer flipped), and flipped once
+        # more the names stood upside down round the middle of TSU's picture, going the other way (the user, 2026-12-21).
+        down = parent is not None and self._send(parent, 'contentsAreFlipped', restype=ctypes.c_bool)
+        self._call(self.root, 'setGeometryFlipped:', not down, ctypes.c_bool)
+        if parent is not None:
             self._call(parent, 'addSublayer:', self.root, ctypes.c_void_p)
         self.names = {}  # name -> [layer, Tag, opacity]
         self._position = self._string('position')

@@ -13,8 +13,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   it goes (`Tags.ahead`, `Paths.ahead`) at each refresh, and macOS's compositor moves it on by itself between two, also while the
   thread is busy, up to `AHEAD_MOST` past the last read. The Rust reader keeps each car's chain of transforms (`names::Chains`)
   and reads a car in 3 reads instead of 3 and 2 a parent, as in Wine each read takes about a tenth of a millisecond. Checked:
-  tests (the layers on the Mac by themselves), the reader's tests, a probe of the layers in a Qt window on the Mac. Not yet: in
-  TSU, how it looks.
+  tests (the layers on the Mac by themselves), the reader's tests, a probe of the layers in a Qt window on the Mac. Seen in TSU:
+  much smoother, but the names all over the place: Qt's view counts from the top left already, and the layers flipped it once
+  more, upside down; now flipped only where the window's layer is not (`contentsAreFlipped`), checked in a Qt window.
 - 2026-12-21: The names above the cars no longer shake round the cars on the Mac (`fix/mac-names-smooth`, reported by the user
   spectating an AI race). Three causes, none yet measured: the names were placed on an 8 ms timer, out of step with the 120 Hz
   screen, and now at each of its refreshes (`QWindow.requestUpdate`, `name_canvas.Refreshes`); the frames' times came over the pipe
