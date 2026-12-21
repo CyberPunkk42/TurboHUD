@@ -3802,7 +3802,12 @@ def race_sections(
             sections['yellowflag'] = rows
         view = (
             radar.update(
-                state.players, snapshot.read_at, state.draft, car_classes(state.players, class_tags), poses
+                state.players,
+                snapshot.read_at,
+                state.draft,
+                car_classes(state.players, class_tags),
+                poses,
+                ghosted=state.ghosted,
             )
             if radar is not None
             else None
@@ -7069,7 +7074,7 @@ class Radar:
             for blip in blips
         )
 
-    def update(self, players, read_at, draft=None, classes=None, poses=None, now=None):
+    def update(self, players, read_at, draft=None, classes=None, poses=None, now=None, ghosted=False):
         """`classes` (car_classes, {} outside a multi-class race): a car of another class than
         the local one gets its class's colour. `poses` ({driver: ((x, z), (x, z) heading or None)}, where TSU draws the
         cars now, read 60 times a second: race.poses_of): those cars are shown there, not carried on from their
@@ -7088,7 +7093,7 @@ class Radar:
             self.opacity, self.counted_at, self.view = 0.0, None, None
             return None
         position, direction, speed = mine
-        exact = me.name in poses
+        exact = me.name in poses and not ghosted  # ghosts drive through each other: no contact
         classes = classes or {}
         colors = radar_class_colors(classes)
         my_class = classes.get(id(me))

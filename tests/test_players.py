@@ -990,6 +990,15 @@ class RadarTests(unittest.TestCase):
         gone = radar.update([car('Me', (0.0, z), local=True), car('Side', (5.0, z))], later, poses=apart)
         self.assertFalse(gone.blips[0].touching)
 
+    def test_no_contact_between_ghosts(self):
+        radar = race.Radar()
+        for step in range(4):
+            t = step * 0.05
+            poses = {'Me': ((0.0, 40 * t), (0.0, 1.0)), 'Side': ((race.CAR_WIDTH, 40 * t), (0.0, 1.0))}
+            players = [car('Me', (0.0, 40 * t), local=True), car('Side', (race.CAR_WIDTH, 40 * t))]
+            view = radar.update(players, t, poses=poses, ghosted=True)
+        self.assertFalse(view.blips[0].touching)
+
     def test_no_contact_from_rough_places(self):
         view = self.drive({'Side': (race.CAR_WIDTH, 0.0)})  # touching, but carried on from TSU's positions
         self.assertFalse(view.blips[0].touching)

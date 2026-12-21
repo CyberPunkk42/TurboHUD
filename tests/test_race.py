@@ -4430,7 +4430,7 @@ class CockpitCameraTests(unittest.TestCase):
 
     def sections(self, cockpit, only=True):
         class Radar:
-            def update(self, *arguments):
+            def update(self, *arguments, **options):
                 return 'the radar'
 
         state = race.LapState(
