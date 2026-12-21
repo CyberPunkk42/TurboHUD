@@ -26,6 +26,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Names' flicker** (`fix/names-stacking-test`, backlog 23): from camera 3 on the Mac and on Windows, names fading out
+     near the picture's edges instead of popping, and fewer going up a line in a pack. If some is left, a trace
+     (`TURBOHUD_TRACE_NAMES=~/names-trace.csv sh run_turbohud.sh`) for `experiments/names_trace_replay.py`.
    - **Three-letter names above the cars** (`feature/name-codes-above-cars`): with the names on, the option on the Race page
      turns each into its Standings code, and back to the whole name when off.
    - **Names' key and controller button** (`feature/names-key`): Set… on the Race page, then the key or button in TSU

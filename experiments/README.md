@@ -1033,3 +1033,22 @@ moves the matrices, the probe says where they are.
 How to draw 20 names moving 60 times a second, measured on the user's PC (5120x1440): a window per name 3.2% of the GPU for
 the compositor and 26% of a core for the probe, one window over the screen 8.4% and 11%. Fewer names cost less only with a
 window each, so each name has its own and at most 10 show.
+
+## The names' lines replayed on a trace (`names_trace_replay.py`, 2026-12-21, the Mac)
+Question: do the names going up a line (2026-12-20) make the flicker the user still sees? The script chooses the names of a
+`TURBOHUD_TRACE_NAMES` trace again, with the lines and without, and prints, a minute, names come, gone, back within 2 s and
+line moves (counts only; the trace itself names the drivers, so it stays local). Usage is in its docstring. A made-up pack of
+12 cars over a minute: with the lines 22 came, 12 went and 8 changed lines; without, 12 and 4. Far cars: 9 and 5 against 5
+and 2.
+
+The user's AI race of 20 from camera 3 on the Mac (218 s, 7363 reads), per minute:
+
+| | came | went | back within 2 s | of them half seen or more | line moves | edge pops | names shown |
+|---|---|---|---|---|---|---|---|
+| every name up a line (2026-12-20) | 88.0 | 86.3 | 17.0 | 10.4 | 41.8 | 66.5 | 5.2 |
+| nearest 3 up a line (now) | 81.1 | 79.7 | 13.5 | 8.5 | 4.1 | 49.8 | 4.3 |
+| none goes up | 80.3 | 78.9 | 12.4 | 7.4 | 0.0 | 49.5 | 4.3 |
+
+Most names went at an edge of the picture (about 230 of 300; sides 264 times, top 81), where TurboHUD took a name away in a
+single picture: the edge pops, seen as flicker. Since then a name fades out near an edge (`carnames.EDGE_FADE`), so these are no
+longer seen; and only the nearest 3 go up a line (`carnames.STACKED_MOST`). Cars missing from a read and back: 11 in all.

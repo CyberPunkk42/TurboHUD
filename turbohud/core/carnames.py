@@ -16,6 +16,7 @@ No Qt here, and no game: `read(address, size)` gives the bytes.
 """
 
 import math
+import os
 import struct
 from dataclasses import dataclass
 
@@ -42,6 +43,24 @@ ROOM = 0.5
 # their names' lines, and comes back down once its own place is clear of every other name's.
 LIFTS_MOST = 2
 LIFT_GAP = 0.15
+# Set to 0, no name goes up a line: one over a nearer car's is left out, as before 2026-12-20 (to tell whether the lines make the
+# flicker the user still sees, 2026-12-21; experiments/names_trace_replay.py compares both on a trace).
+STACK = 'TURBOHUD_NAMES_STACK'
+# Only this many of the nearest cars' names go up a line; a farther one over another's is left out. Every name could go up,
+# so one lifted landed on a farther car's, higher up the screen, and pushed it up in turn: 42 line moves a minute in a trace
+# from TSU's camera 3 (the user's AI race of 20, 2026-12-21).
+STACKED_MOST = 3
+# A name fades out over this many of its heights as it nears an edge of TSU's picture, and in again the same: it went in a
+# single picture as it touched one, and came back as quickly, 127 times in 3.6 minutes of that trace (the camera swinging
+# the cars at the sides in and out), most of the flicker left.
+EDGE_FADE = 4.0
+
+
+def lines_most():
+    """Lines a name may go up: LIFTS_MOST, or none with STACK set to 0."""
+    return 0 if os.environ.get(STACK, '').strip() == '0' else LIFTS_MOST
+
+
 # Seconds a name shown stays at least, over another's should it come to touch it, and seconds one gone stays away: from a camera
 # where the cars bunch up (TSU's camera 3) the names came and went many times a second, each fading in and out (the user on the
 # Mac, 2026-12-21).
@@ -325,7 +344,9 @@ class Paths:
 class Chooser:
     """Which names show, and on which line, read after read."""
 
-    def __init__(self):
+    def __init__(self, lines=None, stacked=STACKED_MOST):
+        self.lines = lines_most() if lines is None else lines  # lines a name may go up
+        self.stacked = stacked  # the nearest names that may
         self.shown = frozenset()  # the names of the last read shown
         self.lifts = {}  # name shown -> the lines it is up (0: just above its car)
         self._since, self._gone = {}, {}  # name -> since when shown; name -> when it went
@@ -352,7 +373,7 @@ class Chooser:
             found.append((away * (KEPT_SHARE if spot.name in self.shown else 1.0), spot.name, box, spot))
         found.sort(key=lambda item: item[:2])
         chosen, boxes, lifts = [], [], {}
-        for _away, name, box, spot in found:
+        for rank, (_away, name, box, spot) in enumerate(found):
             if len(chosen) == (COCKPIT_MOST if cockpit else OUTSIDE_MOST):
                 break
             if (
@@ -363,7 +384,12 @@ class Chooser:
                 continue
             settled = now is None or now - self._on_line.get(name, -math.inf) >= LINE_LEAST
             level = self._line(
-                name, box, boxes, [other for *_rest, other, _spot in found if other is not box], settled
+                name,
+                box,
+                boxes,
+                [other for *_rest, other, _spot in found if other is not box],
+                settled,
+                self.lines if rank < self.stacked else 0,
             )
             if (
                 level is None
@@ -396,9 +422,11 @@ class Chooser:
         self.shown, self.lifts = shown, lifts
         return chosen
 
-    def _line(self, name, box, taken, others, settled=True):
+    def _line(self, name, box, taken, others, settled=True, lines=None):
         """The line `box` goes on clear of the names placed (`taken`), or None. `others`: every other car's name just
-        above it, to tell whether a name up a line may come back down; `settled`: it has been on its line long enough to."""
+        above it, to tell whether a name up a line may come back down; `settled`: it has been on its line long enough to;
+        `lines`: how many it may go up (None: self.lines)."""
+        lines = self.lines if lines is None else lines
         room = ROOM * box[3]
         now = self.lifts.get(name) if name in self.shown else None
         tries = []
@@ -406,7 +434,8 @@ class Chooser:
             tries.append(0)  # clear of all, it comes down
         if now is not None:
             tries.append(now)
-        tries += [level for level in range(LIFTS_MOST + 1) if level not in tries]
+        tries = [level for level in tries if level <= lines]
+        tries += [level for level in range(lines + 1) if level not in tries]
         for level in tries:
             lifted = _lifted(box, level)
             margin = (
@@ -415,6 +444,13 @@ class Chooser:
             if lifted[1] >= 0 and not any(_meet(lifted, other, margin) for other in taken):
                 return level
         return None
+
+
+def edge_share(x, y, tag, width, height):
+    """How much of a name shows by how near it is to an edge of a picture `width` by `height`: (x, y) the middle of its
+    foot, `tag` its size. Whole from EDGE_FADE of its heights in, none at the edge."""
+    room = min(x - tag.width / 2, width - tag.width / 2 - x, y - tag.height, height - y)
+    return min(max(room / (EDGE_FADE * tag.height), 0.0), 1.0) if tag.height > 0 else 1.0
 
 
 def _lifted(box, level):
@@ -510,6 +546,7 @@ class Tags:
                 else lift + math.copysign(change * step, line - lift)
             )
             y -= lift
+            x_mid, y_foot = x, y
             if not (tag.width / 2 <= x <= width - tag.width / 2 and tag.height <= y <= height):
                 continue  # wholly inside TSU's picture or not at all, also while it fades: it never flies off it
             x, y = left + x - tag.width / 2, top + y - tag.height
@@ -528,7 +565,11 @@ class Tags:
                     ),
                     share,
                 )
-            shown[name] = (tag, *places[name], share * strength(spot.away))
+            shown[name] = (
+                tag,
+                *places[name],
+                share * strength(spot.away) * edge_share(x_mid, y_foot, tag, width, height),
+            )
         self._shares, self._places, self._lifts = shares, places, lifts
         return shown
 

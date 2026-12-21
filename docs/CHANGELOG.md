@@ -6,6 +6,22 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-21: **Names fade at the picture's edges, and only the nearest go up a line** (`fix/names-stacking-test`, backlog 23;
+  the user: still flickering). The trace of the user's AI race of 20 from camera 3 (218 s, 7363 reads) replayed showed the lines
+  were not most of it: without them names still came and went 80 times a minute. Of the names that went, about 230 of 300 had
+  touched an edge of TSU's picture (sides 264, top 81), where a name went in one picture and came back as quickly: 66 such pops
+  a minute, 127 times back within 1 s. A name now fades over `EDGE_FADE` (4) of its heights as it nears an edge
+  (`carnames.edge_share`), so it is gone before it reaches it. And only the `STACKED_MOST` (3) nearest go up a line
+  (`Chooser(stacked=)`), a farther one over another's left out as before 2026-12-20: line moves 42 a minute to 4, names back
+  within 2 s and half seen or more 10.4 to 8.5, names shown 5.2 to 4.3 on average. The replay compares the three ways.
+  Checked: tests, the replay, a start. Not yet: in TSU.
+- 2026-12-21: Whether the names going up a line make the flicker (`fix/names-stacking-test`, backlog 23; the user: the flicker on
+  Windows came back with them). `TURBOHUD_NAMES_STACK=0` turns the lines off (`carnames.lines_most`, `Chooser(lines)`; the log
+  says so), the trace (`TURBOHUD_TRACE_NAMES`) also writes each car's distance from yours, which is yours, its name's size, the
+  cockpit and TSU's picture's size, and `experiments/names_trace_replay.py` chooses the names of a trace again both ways and
+  counts names come, gone, back within 2 s, and line moves, a minute (no driver's name printed). A made-up pack of 12 had
+  twice the names coming and going with the lines (22 and 12 a minute against 12 and 4), and 8 line moves. Checked: tests, a
+  start with both set. Not yet: a trace from TSU.
 - 2026-12-21: **Three-letter names above the cars** (`feature/name-codes-above-cars`, asked for by the user). A new option on
   the Race page, under Names above the cars, off at first (`Settings.car_name_codes`): each tag says the driver's code from
   the same `DriverCodes` as the Standings and Nearby cars (the user's TurboMetrics list first), not the name
