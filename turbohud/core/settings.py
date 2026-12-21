@@ -313,6 +313,7 @@ class Settings:
     # in percent. Off by default. Never in a preset or a layout file.
     rumble: bool = False
     rumble_strength: int = STRENGTH_DEFAULT
+    rumble_contact: bool = True  # and a hit when your car touches another (core.rumble.Contacts; Windows)
     # Names above the cars (core.carnames, asked for by the user on 2026-12-20). Off by default. Never in a preset or a
     # layout file.
     car_names: bool = False
@@ -908,6 +909,7 @@ def load_settings(path):
         recording_camera=_camera_key(data.get('recording_camera')),
         rumble=data.get('rumble') is True,
         rumble_strength=strength_value(data.get('rumble_strength')),
+        rumble_contact=data.get('rumble_contact') is not False,
         hide_behind=data['hide_behind']
         if isinstance(data.get('hide_behind'), bool)
         else hide_behind_default(),
@@ -1009,6 +1011,7 @@ def save_settings(path, settings):
         'recording_camera': settings.recording_camera,
         'rumble': settings.rumble,
         'rumble_strength': settings.rumble_strength,
+        'rumble_contact': settings.rumble_contact,
         'hide_behind': settings.hide_behind,
         'ask_install': settings.ask_install,
         'start_message': settings.start_message,

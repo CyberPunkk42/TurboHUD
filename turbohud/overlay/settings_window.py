@@ -606,7 +606,8 @@ class SettingsWindow(QWidget):
         rest = [
             key
             for key in listed
-            if key not in self.options and key not in ('radar_cockpit_only', 'rumble', *app_keys)
+            if key not in self.options
+            and key not in ('radar_cockpit_only', 'rumble', 'rumble_contact', *app_keys)
         ]
         self.read_buttons = {}
         rumbles = rumble_strength is not None
@@ -625,7 +626,7 @@ class SettingsWindow(QWidget):
                 self._camera_key_rows(race, cameras)
             if rumbles:
                 race.addWidget(self._heading(RUMBLE_HEADING))
-                self._boxes(race, listed, ('rumble',))
+                self._boxes(race, listed, tuple(key for key in ('rumble', 'rumble_contact') if key in listed))
                 race.addLayout(self._rumble_row(rumble_strength))
             if rest:
                 race.addWidget(self._heading('More'))

@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-21: **The controller rumbles when your car hits another** (`feature/contact-rumble`, asked for by the user), an
+  option, **Rumble when cars touch** (Windows, on by default, with the rumble on). TSU keeps no record of car hits (its
+  names have none to read), so they come from its frames, as the radar's contact: `core.rumble.Contacts`, fed in the reading
+  thread after each frame, gives `Feel.hit` the moment your car's outline meets another's (`race.radar_gap` within
+  `CONTACT_GAP`), from 30% for a touch to full for cars closing at 8 units a second, on both motors for 0.2 s over the
+  road's; the next once they are 0.1 apart. Quiet while spectating, in a replay and in ghost races. Checked: tests (a touch
+  one hit, its strength, again after apart, quiet, the hit over the road, the option kept). Not yet: on a controller in TSU.
 - 2026-12-21: **The radar shows cars where TSU draws them, and contact** (`fix/radar-precise`, asked for by the user: players
   saw no contact on the radar where there was). On Windows, while the radar is in the layout, it takes each car's place and
   heading from TSU's frames (60 a second, the names above the cars' reading; the Rust reader's `names_frame` now gives each

@@ -63,6 +63,13 @@ class SettingsTests(unittest.TestCase):
             kept = load_settings(path)
             self.assertEqual((kept.rumble, kept.rumble_strength), (True, 85))
 
+    def test_hits_on_other_cars_on_at_first_and_kept(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'settings.json'
+            self.assertTrue(Settings().rumble_contact)
+            save_settings(path, Settings(rumble_contact=False))
+            self.assertFalse(load_settings(path).rumble_contact)
+
 
 class FeelTests(unittest.TestCase):
     def setUp(self):
@@ -91,6 +98,79 @@ class FeelTests(unittest.TestCase):
         self.assertNotEqual(self.feel.levels(), core.STILL)
         self.now += core.FRESH_SECONDS + 0.1
         self.assertEqual(self.feel.levels(), core.STILL)
+
+    def test_a_hit_over_the_road_for_a_moment(self):
+        self.feel.feed(30.0, (TRACK,) * 4)
+        self.feel.hit(1.0)
+        self.assertEqual(self.feel.levels(), (core.HIT_LOW / 2, core.HIT_HIGH / 2))  # at half the strength
+        self.now += core.HIT_SECONDS
+        self.feel.feed(30.0, (TERRAIN,) * 4)
+        self.assertEqual(self.feel.levels(), tuple(level / 2 for level in core.motors(30.0, (TERRAIN,) * 4)))
+
+
+class ContactsTests(unittest.TestCase):
+    """Your car drives up +z; another beside it, `side` to its right, both pointing the same way."""
+
+    def setUp(self):
+        self.hits = []
+        feel = type('Feel', (), {'hit': lambda _self, share: self.hits.append(share)})()
+        self.contacts = core.Contacts(feel)
+        self.contacts.quiet = False
+
+    def frame(self, at, side, z=0.0, forward=(0.0, 1.0)):
+        from turbohud.core.carnames import NamedCar, NamesRead
+
+        cars = (
+            NamedCar('Me', True, (0.0, 0.0, z), (0.0, 1.0)),
+            NamedCar('Other', False, (side, 0.0, z), forward),
+        )
+        self.contacts.feed(NamesRead((), (), cars, at))
+
+    def test_a_touch_is_one_hit_as_strong_as_the_cars_closed(self):
+        from turbohud.core.race import CAR_WIDTH
+
+        self.frame(0.0, CAR_WIDTH + 0.5)
+        self.frame(0.1, CAR_WIDTH)  # closed 0.5 in 0.1 s: 5 a second
+        self.assertEqual(len(self.hits), 1)
+        self.assertAlmostEqual(self.hits[0], core.hit_share(5.0))
+        self.frame(0.2, CAR_WIDTH - 0.1)  # still touching: no second hit
+        self.frame(0.3, CAR_WIDTH + 0.05)  # only just apart: still the same touch
+        self.frame(0.4, CAR_WIDTH)
+        self.assertEqual(len(self.hits), 1)
+        self.frame(0.5, CAR_WIDTH + 0.5)  # apart
+        self.frame(0.6, CAR_WIDTH)  # and again
+        self.assertEqual(len(self.hits), 2)
+
+    def test_from_a_touch_to_a_hard_hit(self):
+        self.assertAlmostEqual(core.hit_share(0.0), core.HIT_LEAST)
+        self.assertAlmostEqual(core.hit_share(core.HIT_FULL * 2), 1.0)
+        self.assertLess(core.hit_share(2.0), core.hit_share(6.0))
+
+    def test_quiet_without_a_car_of_your_own_or_between_ghosts(self):
+        self.contacts.quiet = True
+        self.frame(0.0, 3.0)
+        self.frame(0.1, 1.0)
+        self.assertEqual(self.hits, [])
+
+    def test_nothing_without_the_way_a_car_points(self):
+        self.frame(0.0, 3.0, forward=None)
+        self.frame(0.1, 1.0, forward=None)
+        self.assertEqual(self.hits, [])
+
+    def test_the_same_frame_counts_once(self):
+        from turbohud.core.carnames import NamedCar, NamesRead
+
+        cars = (
+            NamedCar('Me', True, (0.0, 0.0, 0.0), (0.0, 1.0)),
+            NamedCar('Other', False, (1.0, 0.0, 0.0), (0.0, 1.0)),
+        )
+        read = NamesRead((), (), cars, 1.0)
+        self.contacts.feed(read)
+        self.contacts.feed(None)  # no frame: starts afresh
+        self.contacts.feed(read)
+        self.assertEqual(len(self.hits), 2)
+        self.contacts.feed(read)
+        self.assertEqual(len(self.hits), 2)
 
 
 class FakeSdl:

@@ -163,6 +163,7 @@ HINT_TEXTS = {
     'director': 'Auto director is off. {key}: the camera follows the battles.',
 }
 RUMBLE_LABEL = 'Rumble on curbs and terrain'  # the option, on the Race page
+RUMBLE_CONTACT_LABEL = 'Rumble when cars touch'  # with it, a hit on another car (Windows)
 HIDE_TSU_HUD_LABEL = "Hide TSU's own HUD"  # the option, in the settings window's Race tab
 START_AT_LOGIN_LABEL = 'Start TurboHUD when I log in'  # the option, in the settings window's Race tab
 INSTALL_LABEL = 'Install TurboHUD…'  # the tray menu, for the built app run from elsewhere
@@ -1070,6 +1071,7 @@ def run(args, folder):
             started_tsu = start_tsu(install.system(), lambda link: QDesktopServices.openUrl(QUrl(link)))
     pad = None
     rumble = None  # the controllers' motors (turbohud.tsu.rumble)
+    contacts = None  # its hits on other cars (core.rumble.Contacts)
     narrow_button = None  # the controller button for the Standings' narrow view, where a controller is read
     button_timer = QTimer()  # looks for its presses (watch_narrow_button)
     track_map = None  # the live race's TrackMap, for Relearn
@@ -1206,11 +1208,12 @@ def run(args, folder):
             from turbohud.tsu.controller import NarrowButton, button_label
 
             narrow_button = NarrowButton(pad, settings.narrow_button)
-        from turbohud.core.rumble import Feel
+        from turbohud.core.rumble import Contacts, Feel
         from turbohud.core.trackmap import TrackMap
         from turbohud.tsu.rumble import Rumble
 
         rumble = Rumble(Feel(settings.rumble_strength))
+        contacts = Contacts(rumble.feel)
         if not rumble.available:
             log.info('rumble: no SDL library')
         elif sys.platform == 'darwin':
@@ -2273,6 +2276,17 @@ def run(args, folder):
                     'Your controller rumbles finely on curbs and strongly on terrain, more the faster you drive',
                 )
             )
+            if (
+                car_names is not None and sys.platform == 'win32'
+            ):  # from TSU's frames, as the names and the radar
+                listed.append(
+                    (
+                        'rumble_contact',
+                        RUMBLE_CONTACT_LABEL,
+                        settings.rumble_contact,
+                        'With the rumble on, a short hit when your car touches another, stronger the harder the hit',
+                    )
+                )
         if hints_possible:
             listed.append(
                 (
@@ -2412,6 +2426,7 @@ def run(args, folder):
         if live is not None:
             live.on_wheels = rumble.feel.feed if on else None
         rumble.set_on(on)
+        read_frames()  # hits on other cars come from TSU's frames
 
     def set_rumble(on):
         nonlocal settings
@@ -2420,6 +2435,15 @@ def run(args, folder):
         save()
         log.info('controller rumble %s', 'on' if on else 'off')
         apply_rumble()
+
+    def set_rumble_contact(on):
+        """The option Rumble when cars touch, from the settings window."""
+        nonlocal settings
+        settings = replace(settings, rumble_contact=on)
+        show_option('rumble_contact', on)
+        save()
+        log.info('rumble when cars touch %s', 'on' if on else 'off')
+        read_frames()
 
     def set_rumble_strength(strength):
         nonlocal settings
@@ -2471,12 +2495,30 @@ def run(args, folder):
         Windows for the radar while it is in the layout (race.poses_of). Not for the radar on the Mac, where each read
         through CrossOver costs more and is not yet measured."""
         radar_shown = sys.platform == 'win32' and any(section.drawing == 'radar' for section in layout)
-        return settings.car_names or radar_shown
+        return settings.car_names or radar_shown or contacts_felt()
+
+    def contacts_felt():
+        """Whether hits on other cars rumble: Windows, the rumble on, and its option."""
+        on = rumble is not None and rumble.available and settings.rumble and settings.rumble_contact
+        return on and sys.platform == 'win32'
+
+    def frame_read():
+        """After each frame, in the reading thread: nothing to do (the names and the radar ask for it)."""
+
+    def frame_felt():
+        """After each frame, in the reading thread: hits on other cars for the rumble."""
+        contacts.feed(live.names())
 
     def read_frames():
-        """The reading thread reads the frames, or not, as frames_wanted says."""
-        if car_names is not None and (live.on_names is not None) != frames_wanted():
-            live.on_names = (lambda: None) if frames_wanted() else None  # any at all: the frames are read
+        """The reading thread reads the frames, or not, as frames_wanted says, and feels hits in them."""
+        if car_names is None:
+            return
+        told = (frame_felt if contacts_felt() else frame_read) if frames_wanted() else None
+        if live.on_names is not told:
+            live.on_names = told
+        if contacts is not None:
+            state = live.snapshot().state  # no car of your own to feel, or ghosts
+            contacts.quiet = state is None or state.ghosted or state.spectating or state.replay
 
     def apply_car_names():
         """The reading of the camera and the cars, on or off as the option says."""
@@ -3479,6 +3521,7 @@ def run(args, folder):
                 'hide_tsu_hud': set_hide_tsu_hud,
                 'car_names': set_car_names,
                 'rumble': set_rumble,
+                'rumble_contact': set_rumble_contact,
                 'hints': set_hints,
                 'start_message': set_start_message,
                 'start_at_login': set_start_at_login,
