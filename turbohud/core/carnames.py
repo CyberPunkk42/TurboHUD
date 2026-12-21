@@ -67,6 +67,10 @@ HELD_MOST = 15  # reads in a row without a camera before the names go: until the
 # unchanged, and TurboHUD went on reading them for 20 s with each read timed anew, so the names stood frozen over the menu (the
 # user on the Mac, 2026-12-21). A paused replay loses its names after this long too.
 FROZEN = 1.0
+# Seconds TSU's own HUD may be unread, once read in this race, before the names go: aborted to the menu, TSU's camera went on
+# drawing, so the reads stayed fresh and the names stood over the menu (the user on the Mac, 2026-12-21), while the race's HUD
+# was gone ("TSU's own HUD: not read" in the log at once). Not at once, as one read may miss it.
+HUD_GONE = 0.5
 STILL = 0.75  # pixels a name must be off its window's place to move it: rounding alone is up to half a pixel
 # How much of a name shows by how far its car is from yours, in the world's units: whole up to FULL_TO, then less and less,
 # none from GONE_AT on (the user, 2026-12-20: "the further the cars are ahead the more transparent it becomes"). In a race
@@ -194,6 +198,28 @@ def _meet(box, other, room):
         and box[1] < other[1] + other[3] + room
         and other[1] < box[1] + box[3] + room
     )
+
+
+class RaceView:
+    """Whether TSU still shows the race, by its own HUD (State.native_hud): read once in a race and then unread for
+    HUD_GONE seconds, the race's view is gone, as aborted to the menu. A TSU where it is never read keeps its names."""
+
+    def __init__(self):
+        self._seen, self._gone_since = False, None
+
+    def gone(self, racing, hud, now):
+        """`racing`: TurboHUD reads a race; `hud`: TSU's own HUD shown, hidden or None (unread); `now`: seconds."""
+        if not racing:
+            self._seen, self._gone_since = False, None
+            return False
+        if hud is not None:
+            self._seen, self._gone_since = True, None
+            return False
+        if not self._seen:
+            return False
+        if self._gone_since is None:
+            self._gone_since = now
+        return now - self._gone_since >= HUD_GONE
 
 
 @dataclass(frozen=True)

@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-21: No names over TSU's menu after aborting a race (`fix/mac-names-smooth`, the user: still stuck). TSU's camera went
+  on drawing there, so the reads stayed fresh and `FROZEN` never came; but TSU's own HUD was gone ("TSU's own HUD: not read").
+  Once read in a race and then unread for `carnames.HUD_GONE` (0.5 s), the names go (`carnames.RaceView`, in the app's
+  `names_shown`). Checked: tests, a start. Not yet: in TSU.
 - 2026-12-21: The Mac's names hold back a jump for a frame and bridge a moment gone (`fix/mac-names-smooth`, the user: the
   watched driver's name smooth, distant ones flickering, most of all as a car reset). A way off larger than the easing takes is
   taken only once it holds for `HELD` (35 ms, about two reads), and a name gone from one read stays on its way as long; a cut of

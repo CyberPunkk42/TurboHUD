@@ -396,6 +396,27 @@ class TagsTests(unittest.TestCase):
         self.assertEqual(len(shown), 1)
 
 
+class RaceViewTests(unittest.TestCase):
+    """Aborted to the menu, the names stood over it while TSU's camera went on (the user on the Mac, 2026-12-21)."""
+
+    def test_gone_once_tsus_hud_is_gone_for_a_while(self):
+        view = carnames.RaceView()
+        self.assertFalse(view.gone(True, True, 0.0))
+        self.assertFalse(view.gone(True, None, 1.0))  # one read missing it
+        self.assertFalse(view.gone(True, False, 1.1))  # hidden by the player is still the race
+        self.assertFalse(view.gone(True, None, 2.0))
+        self.assertTrue(view.gone(True, None, 2.0 + carnames.HUD_GONE))
+        self.assertFalse(view.gone(False, None, 3.0))  # the next race starts afresh
+        self.assertFalse(view.gone(True, None, 10.0))  # never read in it: a TSU where it cannot be
+
+    def test_back_with_tsus_hud(self):
+        view = carnames.RaceView()
+        view.gone(True, True, 0.0)
+        view.gone(True, None, 1.0)
+        self.assertTrue(view.gone(True, None, 2.0))
+        self.assertFalse(view.gone(True, True, 2.1))
+
+
 class LabelTests(unittest.TestCase):
     def test_place_and_team_colour_as_the_standings(self):
         from types import SimpleNamespace as Player

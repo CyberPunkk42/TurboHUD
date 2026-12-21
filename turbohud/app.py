@@ -16,7 +16,7 @@ from pathlib import Path
 
 from turbohud import __version__
 from turbohud.core import stalls
-from turbohud.core.carnames import Tag, short_name
+from turbohud.core.carnames import RaceView, Tag, short_name
 from turbohud.core.codes import FILE as CODES_FILE
 from turbohud.core.codes import DriverCodes, turbometrics_folder
 from turbohud.core.director import FADE as DIRECTOR_FADE
@@ -2418,6 +2418,9 @@ def run(args, folder):
         return Tag(math.ceil(image.width() / ratio), math.ceil(image.height() / ratio), b'', image)
 
     names_area = (None, None)  # the last read of the names and where TSU's picture was then
+    race_view = (
+        RaceView()
+    )  # whether TSU still shows the race, by its own HUD (aborted: no names over the menu)
 
     def names_shown():
         """What car_names shows now, asked in its thread: (read, TSU's picture, the cockpit), or None."""
@@ -2429,7 +2432,11 @@ def run(args, folder):
             return None
         if read is not names_area[0]:  # looked up once a read
             names_area = (read, native.game_area())
-        state, area = live.snapshot().state, names_area[1]
+        snapshot = live.snapshot()
+        state, area = snapshot.state, names_area[1]
+        hud = None if state is None else state.native_hud
+        if race_view.gone(snapshot.status == RACING, hud, time.monotonic()):
+            return None
         return None if area is None else (read, area, state is not None and state.cockpit is True)
 
     def tag_cars(players):
