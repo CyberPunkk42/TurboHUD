@@ -6,6 +6,8 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-21: The **Leader** row's option also in move mode (`fix/leader-row-move-mode`, reported by the user): the made-up
+  race move mode shows kept the row with the option off (`preview_sections(leader_row=)`). Checked: tests.
 - 2026-12-21: **The controller rumbles when your car hits another** (`feature/contact-rumble`, asked for by the user), an
   option, **Rumble when cars touch** (Windows, on by default, with the rumble on). TSU keeps no record of car hits (its
   names have none to read), so they come from its frames, as the radar's contact: `core.rumble.Contacts`, fed in the reading

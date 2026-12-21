@@ -1390,6 +1390,7 @@ def run(args, folder):
                 settings.nearby_fuel,
                 settings.tyre_wear,
                 settings.nearby_tyre_wear,
+                settings.leader_row,
             )
         except Exception:
             log.exception('move mode: no preview race')
