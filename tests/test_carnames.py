@@ -11,6 +11,7 @@ import sys
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -598,13 +599,22 @@ class InStepTests(unittest.TestCase):
     def at(self, x):
         return names_read([NamedCar('A', True, (x, 0, 0))])
 
+    def patient(self):
+        """A view that changes is waited for as long as it takes: in the 20 ms of FRAME_WAIT a busy PC did not always get to
+        look four times, and the test failed now and then (2026-12-22)."""
+        waiting = mock.patch('turbohud.core.carnames.FRAME_WAIT', 30.0)
+        waiting.start()
+        self.addCleanup(waiting.stop)
+
     def test_read_once_the_view_has_changed(self):
+        self.patient()
         new = self.at(1)
         cached = self.cached([b'old', b'old', b'old', b'new'], [new, self.at(2)])
         self.assertIs(cached.car_names(), new)
         self.assertEqual(cached.reader.looked, 4)
 
     def test_the_bare_view_is_no_new_frame(self):
+        self.patient()
         cached = self.cached([b'old', None, b'old', b'new'], [self.at(1)])
         cached.car_names()
         self.assertEqual(cached.reader.looked, 4)
@@ -736,8 +746,6 @@ class RustFrameTests(unittest.TestCase):
         self.assertIsNone(pipe._seen({'changed': False, 'seen': 3.0}, 7.0))
 
     def test_how_long_the_cars_took_in_the_log(self):
-        from unittest import mock
-
         from turbohud.tsu import bottle
 
         pipe = bottle.Pipe(None, None, threaded=False)

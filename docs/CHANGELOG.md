@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-22: **The names' frame tests no longer fail at random** (`fix/names-test-deadline`, tests only). Two tests of
+  `InStepTests` needed four looks at the view within the real 20 ms of `carnames.FRAME_WAIT`, so a pause of the PC longer than
+  that failed them (twice in full runs that day). They now wait up to 30 s, and end as soon as the view changes. Checked: with
+  a pause of 40 ms put in, they fail before and pass now.
 - 2026-12-22: **A class is never taken for one of TSU's teams** (`fix/team-codes`; found reading `feature/team-colours`, the
   way chosen by the user: the class names stay, the teams get a code of their own). `GRN` is Group N and was also the code of
   TSU's Green team, so in a normal race of several classes Group N was called Green, in its dark green, came first in the
