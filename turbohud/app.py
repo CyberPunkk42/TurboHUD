@@ -66,6 +66,7 @@ from turbohud.core.settings import (
     key_name,
     keys_back,
     load_settings,
+    next_reachable,
     own_layout_key,
     own_layout_name,
     preset_label,
@@ -1095,6 +1096,7 @@ def run(args, folder):
     contacts = None  # its hits on other cars (core.rumble.Contacts)
     narrow_button = None  # the controller button for the Standings' narrow view, where a controller is read
     names_button = None  # and the one for the names above the cars
+    layout_buttons = {}  # 'back' and 'next' -> the ones that step through the reachable layouts
     names_key_timer = QTimer()  # looks at the names above the cars' keyboard key (watch_names_key)
     names_key = None  # its presses (controller.KeyPress)
     button_timer = QTimer()  # looks for its presses (watch_narrow_button)
@@ -1235,6 +1237,10 @@ def run(args, folder):
 
             narrow_button = NarrowButton(pad, settings.narrow_button)
             names_button = NarrowButton(pad, settings.names_button)
+            layout_buttons = {
+                'back': NarrowButton(pad, settings.layout_back_button),
+                'next': NarrowButton(pad, settings.layout_next_button),
+            }
         from turbohud.core.rumble import Contacts, Feel
         from turbohud.core.trackmap import TrackMap
         from turbohud.tsu.rumble import Rumble
@@ -1250,6 +1256,10 @@ def run(args, folder):
             rumble.listen(True)
             narrow_button = NarrowButton(pad, settings.narrow_button)
             names_button = NarrowButton(pad, settings.names_button)
+            layout_buttons = {
+                'back': NarrowButton(pad, settings.layout_back_button),
+                'next': NarrowButton(pad, settings.layout_next_button),
+            }
         standings = Standings()
         radar = Radar()
         delta_bar = DeltaBar()
@@ -1797,6 +1807,10 @@ def run(args, folder):
             if narrow_button is not None and narrow_button.waiting:
                 want_narrow_button(False)  # none pressed yet: a press in the race does not choose it
                 show_narrow_button()
+            for which, button in layout_buttons.items():
+                if button.waiting:
+                    want_layout_button(which, False)
+                    show_layout_button(which)
             select(None)
             panel.hide()
             native.give_focus_back()
@@ -3037,7 +3051,7 @@ def run(args, folder):
 
     def watch_narrow_button():
         """Its presses looked for only while there is one, or one to choose (it or the names')."""
-        if not (narrow_button.busy or names_button.busy):
+        if not any(button.busy for button in (narrow_button, names_button, *layout_buttons.values())):
             button_timer.stop()
         elif not button_timer.isActive():
             narrow_button.forget()
@@ -3056,10 +3070,10 @@ def run(args, folder):
         return ask is None or ask() is not False
 
     def look_at_narrow_button():
-        """The controller's presses, taken once for both buttons (the narrow view's and the names'); while either waits
-        to be chosen, a press switches nothing."""
+        """The controller's presses, taken once for all the buttons (the narrow view's, the names' and the layouts');
+        while one waits to be chosen, a press switches nothing."""
         pressed = narrow_button.pad.pressed()
-        choosing = narrow_button.waiting or names_button.waiting
+        choosing = any(button.waiting for button in (narrow_button, names_button, *layout_buttons.values()))
         happened = narrow_button.look(tsu_has_controller, pressed)
         if happened == 'chosen':
             set_narrow_button(narrow_button.button)
@@ -3076,6 +3090,57 @@ def run(args, folder):
         elif happened == 'pressed' and not choosing and car_names is not None:
             log.info('controller button %s pressed: names above the cars', names_button.button)
             set_car_names(not settings.car_names)
+        for which, button in layout_buttons.items():
+            happened = button.look(tsu_has_controller, pressed)
+            if happened == 'chosen':
+                set_layout_button(which, button.button)
+            elif happened == 'gave up':
+                show_layout_button(which)
+            elif happened == 'pressed' and not choosing:
+                log.info('controller button %s pressed: the %s layout', button.button, which)
+                step_layout(1 if which == 'next' else -1)
+                break
+
+    def set_layout_button(which, name):
+        """The controller button for the layout before or after ('' for none), kept for the next start. One button
+        cannot do both: the other one gives it up."""
+        nonlocal settings
+        other = 'back' if which == 'next' else 'next'
+        chosen = {which: name}
+        if name and layout_buttons[other].button == name:
+            chosen[other] = ''
+        settings = replace(settings, **{f'layout_{each}_button': button for each, button in chosen.items()})
+        for each, button in chosen.items():
+            layout_buttons[each].button = button
+            show_layout_button(each)
+            log.info('controller button for the %s layout: %s', each, button or 'none')
+        save()
+
+    def show_layout_button(which):
+        if panel is not None:
+            panel.layouts.show_layout_button(which, button_label(layout_buttons[which].button))
+        watch_narrow_button()
+
+    def want_layout_button(which, wanted):
+        layout_buttons[which].wait(wanted)
+        watch_narrow_button()
+
+    def step_layout(step):
+        """The next reachable layout (`step` 1) or the one before (-1), from the one loaded or saved last."""
+        numbers = [number for number in settings.reachable if number in settings.presets]
+        number = next_reachable(numbers, last_preset if last_preset in settings.presets else None, step)
+        if number is None:
+            log.info('no other reachable layout')
+        else:
+            load_preset_by_hand(number)
+
+    def set_reachable(number, on):
+        """Whether the two buttons step to a preset."""
+        nonlocal settings
+        kept = set(settings.reachable) - {number}
+        settings = replace(settings, reachable=tuple(sorted(kept | {number} if on else kept)))
+        write_settings()
+        log.info('preset %d: %s', number, 'reachable' if on else 'not reachable')
 
     def set_names_button(button):
         """The controller button for the names above the cars ('' for none), kept for the next start."""
@@ -4096,7 +4161,9 @@ def run(args, folder):
             preset_names={**settings.preset_names, number: name} if name else settings.preset_names,
             preset_keys=with_key(settings.preset_keys, number, key),
             auto_presets={**settings.auto_presets, mode: number} if mode else settings.auto_presets,
+            reachable=tuple(n for n in settings.reachable if n != number),  # a deleted one's number
         )
+        panel.layouts.set_reachable(settings.reachable)
         keep_preset(number)
         panel.set_preset_choices(settings.preset_names, settings.auto_presets, settings.preset_keys)
         log.info('preset %d is new: %r, %s', number, name, 'no key' if key is None else key_name(key))
@@ -4943,6 +5010,8 @@ def run(args, folder):
         settings.menu_theme,
         settings.panel_size,
         settings.preset_keys,
+        settings.reachable,
+        {which: button_label(button.button) for which, button in layout_buttons.items()} or None,
     )
     show_current_preset()
     show_event()
@@ -4956,6 +5025,9 @@ def run(args, folder):
     panel.preset_key_changed.connect(set_preset_key)
     panel.preset_new_requested.connect(new_preset)
     panel.own_layout_requested.connect(save_own_layout)
+    panel.reachable_changed.connect(set_reachable)
+    panel.layout_button_wanted.connect(want_layout_button)
+    panel.layout_button_cleared.connect(lambda which: set_layout_button(which, ''))
     panel.preset_load_requested.connect(load_preset_by_hand)
     panel.preset_delete_requested.connect(delete_preset)
     panel.ungroup_requested.connect(ungroup)

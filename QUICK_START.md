@@ -76,7 +76,8 @@ running TurboHUD: **Quit it and update**). Later, the icon's menu has
    used yet starts with only the clocks on, for you to place its sections). Its bottom bar has
    **Undo** and **Redo**; below the page list it says which layout is in use (**Layout: Race**). Its **Layouts** page
    keeps as many named layouts as you like, each with its own fonts and styles and a key of your choice (**+ New layout**,
-   **Save**, **Load**; **Ctrl+S** saves the one in use). One loads by itself as each kind of
+   **Save**, **Load**; **Ctrl+S** saves the one in use). Two controller buttons of your choice (**Previous layout**, **Next
+   layout**) step through those ticked **Reachable**, as TSU's do through its cameras. One loads by itself as each kind of
    event begins, for **Driving** it and for **Watching** it (a recording or spectating): race, team race, rally (by the
    drivers' rally class tags), special event, hotlapping, and capture the flag, sumo, soccer and the other arena events.
    One without its own takes Race's or All arena events'; in an event, **Save as ...'s own layout** at the top gives it

@@ -934,6 +934,8 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
   - The key: **Ctrl+Shift+1** to **9** and **0**, or **No key**. It loads the layout at any time, also during a race.
     A key another layout has (its name is behind it in the list) moves here. A new layout gets the first free one.
     On a Linux desktop without shortcuts the list names the command instead (**--preset 1**, see section 7).
+  - **Reachable**, the tick before the **Name**: the two **Controller buttons** below step to this layout. None is
+    ticked at first. (Shown where TurboHUD reads a controller.)
   - **Save** keeps the HUD as it is now in that layout (replacing what was there); **Ctrl+S** (Cmd+S on a Mac) does
     the same for the layout in use, while a TurboHUD window has the keyboard in move mode (in no other program).
     Loading another layout puts back what was last saved in it, so save the changes you want to keep first.
@@ -954,6 +956,15 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
 
   Your ten layouts from before 2026-12-23 stay, with their names and choices: 1 to 9 on their own number's key, 10 on
   0. An event that was **Off** now follows **Race** or **All arena events**.
+
+- **Controller buttons**: "They step through the layouts ticked Reachable, from the last on to the first again.", as
+  TSU's own shoulder buttons do through its reachable cameras. **Previous layout** loads the ticked one above the layout
+  in use in the list, **Next layout** the one below it. Click **Set…**, then press the button you want within 10
+  seconds; **Clear** takes it away again (**None** at first). One button cannot be both. They work while TSU is in front
+  (on Linux desktops other than Hyprland, always). TurboHUD only listens: the game gets the press too, so with TSU's
+  own L1 and R1 the camera would change as well; choose buttons that do nothing in TSU. Which controllers and buttons
+  work: see **Controller button for the narrow view** in section 6. A layout reached this way counts as one you load
+  yourself (above): it stays for this kind of event for the session.
 
 **The Screen page**:
 - **Monitor**, **Show the HUD on:** (only with more than one monitor) has a button for each monitor,

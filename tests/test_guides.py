@@ -181,9 +181,17 @@ class UserGuideWindowTests(GuideTestCase):
         from turbohud.overlay.layouts_window import LayoutsWindow
         from turbohud.overlay.window import window_flags
 
-        window = LayoutsWindow(self.Native(), window_flags(), True)
+        window = LayoutsWindow(self.Native(), window_flags(), True, layout_buttons={'back': '', 'next': ''})
         names = self.names(window)
-        for expected in ('load screen default', 'design for', 'which layout loads', 'driving', 'watching'):
+        for expected in (
+            'load screen default',
+            'design for',
+            'which layout loads',
+            'driving',
+            'watching',
+            'next layout',
+            'reachable',
+        ):
             self.assertIn(expected, names)  # the window is read as meant
         for _mode, text in EVENT_MODES:
             self.assertIn(label(text), names)  # every kind of event is read from the window

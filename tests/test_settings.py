@@ -444,6 +444,43 @@ class PresetTests(unittest.TestCase):
         self.assertEqual(s.free_key({key: 1 for key in range(1, 10)}), 0)
         self.assertIsNone(s.free_key(dict.fromkeys(range(10), 1)))
 
+    def test_the_controller_buttons_step_round_the_reachable_layouts(self):
+        # Asked for by the user on 2026-12-23: as TSU's shoulder buttons step through its reachable cameras.
+        reach = (2, 5, 9)
+        for current, step, found in (
+            (2, 1, 5),
+            (9, 1, 2),  # round
+            (2, -1, 9),
+            (9, -1, 5),
+            (6, 1, 9),  # not reachable itself: the nearest that way
+            (6, -1, 5),
+            (None, 1, 2),
+            (None, -1, 9),
+        ):
+            with self.subTest(current=current, step=step):
+                self.assertEqual(s.next_reachable(reach, current, step), found)
+        self.assertIsNone(s.next_reachable((), 3, 1))
+        self.assertIsNone(s.next_reachable((3,), 3, 1))  # the only one, in use: its changes stay
+        self.assertEqual(s.next_reachable((3,), 1, -1), 3)
+
+    def test_the_reachable_ones_and_their_buttons_round_trip(self):
+        path = self.path()
+        self.assertEqual((s.Settings().reachable, s.Settings().layout_next_button), ((), ''))
+        kept = s.Settings(
+            presets={n: {'lap': self.PLACE} for n in (1, 2, 3)},
+            reachable=(1, 3, 7),  # 7: deleted, kept only for Undo
+            layout_back_button='steam:L4',
+            layout_next_button='xbox:RB',
+        )
+        s.save_settings(path, kept)
+        loaded = s.load_settings(path)
+        self.assertEqual(loaded.reachable, (1, 3))
+        self.assertEqual((loaded.layout_back_button, loaded.layout_next_button), ('steam:L4', 'xbox:RB'))
+        data = json.loads(path.read_text())
+        path.write_text(json.dumps({**data, 'reachable': [2, 2, True, 'x', [1], 0], 'layout_next_button': 7}))
+        loaded = s.load_settings(path)
+        self.assertEqual((loaded.reachable, loaded.layout_next_button), ((2,), ''))
+
     def test_undo_brings_a_deleted_layouts_key_back_and_moves_no_other(self):
         then, now = {1: 1, 2: 2}, {1: 3}  # 2 deleted, then the key 1 given to 3
         self.assertEqual(s.keys_back(then, now, {1, 3}, {1, 2, 3}), {1: 3, 2: 2})

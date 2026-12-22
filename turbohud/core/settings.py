@@ -172,6 +172,20 @@ def free_key(keys):
     return next((key for key in PRESET_KEYS if key not in keys), None)
 
 
+def next_reachable(numbers, current, step):
+    """The preset `step` (1: the next, -1: the one before) from `current` among the reachable `numbers`, in the
+    layouts' order and round at its ends; from one that is not reachable (None: none in use), the nearest that way.
+    None where there is no other."""
+    order = sorted(numbers, reverse=step < 0)
+    if not order:
+        return None
+    if current is None:
+        found = order[0]
+    else:
+        found = next((n for n in order if (n - current) * step > 0), order[0])
+    return None if found == current else found
+
+
 def with_key(keys, number, key):
     """`keys` {key: preset number} with `key` (None: none) given to preset `number`: each layout has one at most, and a
     key another layout had is this one's now."""
@@ -501,6 +515,12 @@ class Settings:
     auto_presets: dict = field(default_factory=dict)
     # Key (one of PRESET_KEYS) -> the preset Ctrl+Shift with it loads (the player's choice since 2026-12-23).
     preset_keys: dict = field(default_factory=dict)
+    # The presets two controller buttons step through, back and on (asked for by the user on 2026-12-23, as TSU's
+    # shoulder buttons do its "reachable" cameras), and those buttons ('steam:L4'), '' for none. A deleted preset's
+    # number stays here until it is given again, so Undo brings its tick back.
+    reachable: tuple = ()
+    layout_back_button: str = ''
+    layout_next_button: str = ''
     blue_seconds: float = 2.0  # how far behind a car about to lap the player shows the blue flag
     radar_seconds: float = 0.5  # how far ahead or behind a car shows the proximity radar
     # How often a race is read and its sections updated (READS_PER_SECOND); 10 by default since
@@ -933,6 +953,10 @@ def _is_number(value):
     return isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= PRESET_NUMBER_MOST
 
 
+def _numbers(data):
+    return {value for value in data if _is_number(value)} if isinstance(data, list) else set()
+
+
 def _auto_presets(data, older=True):
     """{event mode: preset number} from the file; an unknown mode or number is left out. A file from before 2026-12-22
     has a recording's and spectating's choice (the race's watching one now, the recording's first) and one for every
@@ -985,6 +1009,7 @@ def _kept_presets(data):
         'preset_colours': kept(_preset_colours(data.get('preset_colours'))),
         'auto_presets': {mode: number for mode, number in auto.items() if number in presets},
         'preset_keys': _preset_keys(data.get('preset_keys'), presets),
+        'reachable': tuple(sorted(presets.keys() & _numbers(data.get('reachable')))),
     }
 
 
@@ -1109,6 +1134,8 @@ def load_settings(path):
         narrow_button=_button(data.get('narrow_button')),
         names_key=_key(data.get('names_key')),
         names_button=_button(data.get('names_button')),
+        layout_back_button=_button(data.get('layout_back_button')),
+        layout_next_button=_button(data.get('layout_next_button')),
         layout_version=_layout_version(data.get('layout_version')),
         **_kept_presets(data),
         style_layouts=_style_layouts(data.get('style_layouts')),
@@ -1207,6 +1234,9 @@ def save_settings(path, settings):
         'narrow_button': settings.narrow_button,
         'names_key': settings.names_key,
         'names_button': settings.names_button,
+        'layout_back_button': settings.layout_back_button,
+        'layout_next_button': settings.layout_next_button,
+        'reachable': [number for number in settings.reachable if number in settings.presets],
         'layout_version': settings.layout_version,
         'blue_seconds': settings.blue_seconds,
         'radar_seconds': settings.radar_seconds,

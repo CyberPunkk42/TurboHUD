@@ -5098,6 +5098,9 @@ class MovePanel(QWidget):
         int, int
     )  # the preset's number, its Ctrl+Shift key (layouts_window.NO_KEY: none)
     preset_new_requested = Signal()  # the layout kept as one more preset
+    reachable_changed = Signal(int, bool)  # the preset's number, whether the controller buttons reach it
+    layout_button_wanted = Signal(str, bool)  # 'back' or 'next', whether its button is waited for
+    layout_button_cleared = Signal(str)
     own_layout_requested = Signal()  # and that one for the kind of event one is in
     ungroup_requested = Signal(str)  # a group's sections out of it (asked for by the user on 2026-12-09)
     ungroup_all_requested = Signal()  # every section out of its group (asked for by the user on 2026-11-20)
@@ -5170,6 +5173,8 @@ class MovePanel(QWidget):
         menu_theme=DEFAULT_MENU_THEME,
         size=None,
         preset_keys=None,
+        reachable=(),
+        layout_buttons=None,
     ):
         super().__init__(None, window_flags())
         self.native = native
@@ -5276,7 +5281,15 @@ class MovePanel(QWidget):
         # 2026-12-08): two pages, one under the other in the list (the user, 2026-12-22: files and Design drowned
         # below the presets), their signals passed on as the panel's.
         self.layouts = LayoutsWindow(
-            native, window_flags(), shortcuts, saved_presets, preset_names, auto_presets, preset_keys
+            native,
+            window_flags(),
+            shortcuts,
+            saved_presets,
+            preset_names,
+            auto_presets,
+            preset_keys,
+            reachable,
+            layout_buttons,
         )
         self.layouts.embed()
         take_on_theme(self.layouts)
@@ -5290,6 +5303,9 @@ class MovePanel(QWidget):
             'preset_key_changed',
             'preset_new_requested',
             'own_layout_requested',
+            'reachable_changed',
+            'layout_button_wanted',
+            'layout_button_cleared',
             'screen_default_requested',
             'screen_chosen',
             'export_requested',

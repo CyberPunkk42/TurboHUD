@@ -16,6 +16,7 @@ from PySide6.QtCore import QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
     QButtonGroup,
+    QCheckBox,
     QComboBox,
     QFrame,
     QGridLayout,
@@ -44,7 +45,14 @@ from turbohud.core.settings import (
     watched_mode,
     with_key,
 )
-from turbohud.overlay.settings_window import HEADING, READS_BUTTON
+from turbohud.overlay.settings_window import (
+    BUTTON_CLEAR,
+    BUTTON_NONE,
+    BUTTON_SET,
+    BUTTON_WAITING,
+    HEADING,
+    READS_BUTTON,
+)
 
 log = logging.getLogger(__name__)
 
@@ -83,6 +91,14 @@ SAME_AS_DRIVING = 'Same as driving'  # a Watching list's first choice, where its
 NOT_IN_AN_EVENT = 'You are not in an event'
 NEW_LAYOUT = '+ New layout'
 CARD_EDGE = '#3a4150'
+# The two controller buttons that step through the layouts ticked Reachable: (which, label, tooltip's end).
+REACHABLE = 'Reachable'
+BUTTONS_TITLE = 'Controller buttons'
+BUTTONS_ABOUT = f'They step through the layouts ticked {REACHABLE}, from the last on to the first again.'
+LAYOUT_BUTTONS = (
+    ('back', 'Previous layout', 'the one above it in the list'),
+    ('next', 'Next layout', 'the one below it in the list'),
+)
 
 
 SCREEN_PAGE = (
@@ -107,6 +123,11 @@ class LayoutsWindow(QWidget):
     preset_renamed = Signal(int, str)  # the layout's number, its name ('' for none)
     preset_key_changed = Signal(int, int)  # the layout's number, one of PRESET_KEYS (NO_KEY: none)
     preset_new_requested = Signal()  # the layout as it is now kept as a new one
+    reachable_changed = Signal(int, bool)  # the layout's number, whether the controller buttons reach it
+    layout_button_wanted = Signal(
+        str, bool
+    )  # 'back' or 'next': the next button pressed is it; False: no longer
+    layout_button_cleared = Signal(str)
     own_layout_requested = Signal()  # the same, for the kind of event one is in
     auto_preset_changed = Signal(
         str, int
@@ -123,8 +144,19 @@ class LayoutsWindow(QWidget):
     focusable = True  # it takes clicks and typed names
 
     def __init__(
-        self, native, flags, shortcuts, saved_presets=(), names=None, auto_presets=None, preset_keys=None
+        self,
+        native,
+        flags,
+        shortcuts,
+        saved_presets=(),
+        names=None,
+        auto_presets=None,
+        preset_keys=None,
+        reachable=(),
+        layout_buttons=None,
     ):
+        """`layout_buttons`: {'back': its name, 'next': its name} ('' for none), or None where no controller is read:
+        then neither they nor the Reachable ticks show."""
         super().__init__(None, flags)
         self.native = native
         self.shortcuts = shortcuts
@@ -132,6 +164,7 @@ class LayoutsWindow(QWidget):
         self.names = dict(names or {})
         self.chosen = dict(auto_presets or {})  # an auto_presets key -> the layout's number
         self.keys = dict(preset_keys or {})  # a key -> the layout's number
+        self.reachable = set(reachable)
         self.mode = None  # the kind of event one is in (race.event_mode), None: none
         self.in_use = None  # the number of the layout in use
         self.setWindowTitle('TurboHUD - Layouts')
@@ -178,8 +211,13 @@ class LayoutsWindow(QWidget):
         self.rows = QGridLayout()  # a line for each layout (_make_rows)
         self.rows.setHorizontalSpacing(4)
         self.rows.setVerticalSpacing(3)
-        self.rows.setColumnStretch(5, 1)
-        self.name_boxes, self.key_boxes = {}, {}
+        self.rows.setColumnStretch(6, 1)
+        self.row_heads = [QLabel(f'<b>{text}</b>') for text in (REACHABLE, 'Name', 'Key')]
+        for column, head in enumerate(self.row_heads):
+            head.setStyleSheet(f'color: {HEADING};')
+            self.rows.addWidget(head, 0, column)
+        self.row_heads[0].setContentsMargins(0, 0, 8, 0)
+        self.reach_boxes, self.name_boxes, self.key_boxes = {}, {}, {}
         self.preset_saves, self.preset_loads, self.preset_deletes = {}, {}, {}
         outer.addLayout(self.rows)
         self.new_layout = QPushButton(NEW_LAYOUT)
@@ -191,6 +229,12 @@ class LayoutsWindow(QWidget):
         new_row.addWidget(self.new_layout)
         new_row.addStretch()
         outer.addLayout(new_row)
+        self.step_buttons = {}  # 'back' and 'next' -> (its name, Set…, Clear)
+        if layout_buttons is not None:
+            outer.addWidget(self._heading(BUTTONS_TITLE))
+            outer.addWidget(QLabel(BUTTONS_ABOUT))
+            outer.addLayout(self._button_grid(layout_buttons))
+        self.with_buttons = layout_buttons is not None
         # What was just done to a layout ("Race saved"), for a few seconds; the line keeps its
         # height while empty, so the window does not change size.
         self.status = QLabel('')
@@ -401,7 +445,14 @@ class LayoutsWindow(QWidget):
 
     def _make_rows(self):
         """A line for each layout there is, in their order; those there already keep their boxes."""
-        stores = (self.name_boxes, self.key_boxes, self.preset_saves, self.preset_loads, self.preset_deletes)
+        stores = (
+            self.reach_boxes,
+            self.name_boxes,
+            self.key_boxes,
+            self.preset_saves,
+            self.preset_loads,
+            self.preset_deletes,
+        )
         for number in [n for n in self.name_boxes if n not in self.saved]:
             for store in stores:
                 widget = store.pop(number)
@@ -410,16 +461,80 @@ class LayoutsWindow(QWidget):
                 widget.deleteLater()  # later: its own Delete button may have asked for this
         for number in sorted(self.saved - set(self.name_boxes)):
             self._make_row(number)
-        for line, number in enumerate(sorted(self.saved)):
+        for line, number in enumerate(sorted(self.saved), start=1):
             for column, store in enumerate(stores):
                 self.rows.addWidget(store[number], line, column)
         for store in stores:  # read in the order shown
             for number in sorted(store):
                 store[number] = store.pop(number)
+        for head in self.row_heads:
+            head.setVisible(bool(self.saved))
+        for widget in (self.row_heads[0], *self.reach_boxes.values()):
+            widget.setVisible(self.with_buttons and bool(self.saved))
         self.no_layouts.setVisible(not self.saved)
         self._show_presets()
 
+    def _button_grid(self, names):
+        grid = QGridLayout()
+        for line, (which, text, where) in enumerate(LAYOUT_BUTTONS):
+            tip = (
+                f'Press it in TSU to load {where}. The game gets the press too, so choose a button that does nothing'
+                ' in TSU (its shoulder buttons change the camera)'
+            )
+            label, shown = QLabel(f'{text}:'), QLabel()
+            choose, clear = QPushButton(BUTTON_SET), QPushButton(BUTTON_CLEAR)
+            choose.setCheckable(True)  # on while it waits for a press; clicked again, it stops
+            choose.setAccessibleName(f'{text}: choose its button')
+            choose.clicked.connect(lambda waiting, w=which: self._button_wanted(w, waiting))
+            clear.setAccessibleName(f'{text}: no button')
+            clear.clicked.connect(lambda _checked=False, w=which: self.layout_button_cleared.emit(w))
+            for button in (choose, clear):
+                button.setStyleSheet(READS_BUTTON)
+            for column, widget in enumerate((label, shown, choose, clear)):
+                widget.setToolTip(tip if widget is not clear else f'No controller button for {text.lower()}')
+                grid.addWidget(widget, line, column)
+            self.step_buttons[which] = (shown, choose, clear)
+            self.show_layout_button(which, names.get(which, ''))
+        grid.setColumnStretch(4, 1)
+        return grid
+
+    def _button_wanted(self, which, waiting):
+        for other in self.step_buttons.keys() - {which}:  # one at a time
+            if waiting and self.step_buttons[other][1].isChecked():
+                self._waiting(other, False)
+                self.layout_button_wanted.emit(other, False)
+        self._waiting(which, waiting)
+        self.layout_button_wanted.emit(which, waiting)
+
+    def _waiting(self, which, waiting):
+        choose = self.step_buttons[which][1]
+        choose.setChecked(waiting)
+        choose.setText(BUTTON_WAITING if waiting else BUTTON_SET)
+
+    def show_layout_button(self, which, name):
+        """The button chosen for `which` ('' for none), no longer waiting for one; says nothing back."""
+        if which in self.step_buttons:
+            shown, _choose, clear = self.step_buttons[which]
+            shown.setText(name or BUTTON_NONE)
+            self._waiting(which, False)
+            clear.setEnabled(bool(name))
+
+    def set_reachable(self, numbers):
+        """Show which layouts the buttons step through, saying nothing back."""
+        self.reachable = set(numbers)
+        for number, box in self.reach_boxes.items():
+            box.setChecked(number in self.reachable)  # tells no `clicked`
+
+    def _reach_clicked(self, number, on):
+        self.reachable = (self.reachable | {number}) if on else (self.reachable - {number})
+        self.reachable_changed.emit(number, on)
+
     def _make_row(self, number):
+        reach = QCheckBox(self)
+        reach.setChecked(number in self.reachable)
+        reach.setToolTip('The controller buttons below step to this layout')
+        reach.clicked.connect(lambda on: self._reach_clicked(number, on))
+        self.reach_boxes[number] = reach
         name = QLineEdit(self.names.get(number, ''), self)
         name.setMaxLength(PRESET_NAME_MOST)
         name.setPlaceholderText(preset_label(number, {}))
@@ -501,6 +616,7 @@ class LayoutsWindow(QWidget):
             keys = self.key_boxes[number]
             keys.clear()
             keys.setAccessibleName(f'{called}: key')
+            self.reach_boxes[number].setAccessibleName(f'{called}: {REACHABLE.lower()}')
             keys.addItem('No key', NO_KEY)
             for each in PRESET_KEYS:
                 owner = self.keys.get(each)

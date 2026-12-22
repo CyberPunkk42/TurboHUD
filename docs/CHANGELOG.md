@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-23: **Controller buttons that step through the layouts** (`feature/layout-buttons`; asked for by the user: as
+  TSU's shoulder buttons step through its reachable cameras). On the Layouts page a tick **Reachable** for each layout and
+  two buttons, **Previous layout** and **Next layout**, chosen as the narrow view's is; they go round the ticked ones in
+  the list's order, from the layout loaded last, and count as loaded by hand. The game gets the press too, so TSU's own L1
+  and R1 would change the camera as well: the page and the guide say to choose others. One button cannot be both. Checked:
+  tests, the real app off-screen with a made-up controller. Not yet: with a real one in TSU.
 - 2026-12-23: **As many layouts as one likes, one for each kind of event** (`feature/layout-per-event`; the user: more
   game modes than layouts; the sample they chose, then Rally, Special Event and ten keys). The ten numbered presets are
   now **My layouts**, without a limit: a name, a key, Save, Load, Delete, and **+ New layout**. **Ctrl+Shift+1** to **9**
