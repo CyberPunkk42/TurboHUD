@@ -710,7 +710,7 @@ def name_tag(place, color, name, size, family, flag=''):
     white, dark = QColor('white'), QColor(0, 0, 0, 220)
     metrics, edge = _metrics(size, family), outline_width(size)
     high = metrics.capHeight() or 0.7 * size
-    parts, x = [], 0.0  # (shape, its outline, colour)
+    parts, x, flag_parts = [], 0.0, 0  # (shape, its outline, colour); the flag's are the first `flag_parts`
     gap, line = 0.3 * size, max(2.0, round(0.16 * size))
 
     def letters(text):
@@ -738,6 +738,7 @@ def name_tag(place, color, name, size, family, flag=''):
         for shape, shape_color in ((pole, white), (rim, QColor(FLAG_RIM)), (cloth, QColor(flag))):
             parts.append((shape, stroker.createStroke(shape).united(shape), shape_color))
         x += stick + wide + gap
+    flag_parts = len(parts)
     if place is not None:
         letters(str(place))
         x += gap
@@ -747,12 +748,17 @@ def name_tag(place, color, name, size, family, flag=''):
         parts.append((bar, around, QColor(color or NAME_TAG_LINE)))
         x += line + gap
     letters(name)
-    box = QRectF()
-    for _shape, around, _color in parts:
+    box, text = QRectF(), QRectF()
+    for index, (_shape, around, _color) in enumerate(parts):
         box = box.united(around.boundingRect())
+        if index >= flag_parts:
+            text = text.united(around.boundingRect())
+    # As much room after the name as the flag takes before it: the tag is centred over the car, and the place and name
+    # stay where they were when the flag comes or goes (they jumped aside by half a flag, the user, 2026-12-22).
+    right = max(box.right(), text.left() + text.right() - box.left()) if flag_parts else box.right()
     left, top = math.floor(box.left()), math.floor(-metrics.ascent())
     image = QImage(
-        max(1, math.ceil(box.right()) - left),
+        max(1, math.ceil(right) - left),
         max(1, math.ceil(metrics.descent()) - top),
         QImage.Format_ARGB32_Premultiplied,
     )
