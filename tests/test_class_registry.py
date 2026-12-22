@@ -70,6 +70,17 @@ class RegistryTests(unittest.TestCase):
         )
 
 
+class TeamTests(unittest.TestCase):
+    """TSU's ten teams (TS.TeamSettings, read from the game on 2026-12-22)."""
+
+    def test_tsus_teams_their_codes_names_and_colours(self):
+        self.assertEqual(len(reg.TEAMS), 10)
+        self.assertEqual((reg.team_tag(1), reg.team_tag(2), reg.team_tag(10)), ('BLU', 'RED', 'GRN'))
+        self.assertEqual((reg.team_tag(0), reg.team_tag(11)), ('', ''))
+        self.assertEqual(reg.car_class('blu').name, 'Blue')
+        self.assertEqual(reg.class_colors({'YEL', 'BLK'}), {'YEL': '#F3EB11', 'BLK': '#000000'})
+
+
 class ColourTests(unittest.TestCase):
     def test_each_category_its_colour(self):
         self.assertEqual(reg.class_colors({'GT3', 'LMP'}), {'GT3': BLUE, 'LMP': PURPLE})

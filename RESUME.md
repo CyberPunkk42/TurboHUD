@@ -29,6 +29,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Team colours** (`feature/team-colours`): in a team event (the capture the flag replay), the Standings by team in
+     TSU's colours, the names above the cars and Nearby cars in them; the log's `teams: 2, in TSU's colours`; in a normal
+     race `teams: none` and everything as before.
    - **Names cheaper on the Mac** (`fix/mac-names-no-repaint`): TurboHUD's CPU in a replay with the names on, about 63% of a
      core before; the log's `names above the cars: ... pictures` lines still about 8.3 ms apart, names as smooth as before.
    - **The Standings drawn faster** (`fix/standings-drawing`): they look as before in each style, also with overtake arrows and

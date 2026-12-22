@@ -298,6 +298,14 @@ turned off under **Settings…**; the class lines still divide the list. A drive
 car no one tagged come last under **Other**. Classes need two different cars: when everyone
 drives the same car, the tags name no classes.
 
+**Team events.** In an event with teams in TSU (a team battle such as capture the flag, a team race),
+TSU's own teams take the place of classes, whatever the clan tags and options: the standings come by
+team, each under a line with its name (Blue, Red, Yellow ...), in TSU's colour for it, the team's
+first car on top, numbered within the team; a driver's clan tag shows in their team's colour. Nearby
+cars and the names above the cars take the team colours too, the radar shows the other teams' cars
+in theirs, and the leader on top of Nearby cars stays the race's. TSU has ten teams: Blue, Red, Yellow, Gray, Mauve,
+White, Emerald, Black, Orange and Green.
+
 **Points (sessions of several events).** In a session with points (a cup), the standings get a **Pts**
 column just after the names. As each driver crosses the finish line it shows their new session total and, in
 brackets, what this event gave them: `55 (+25)`. As they come in, the total counts up from the old one in about
@@ -1260,7 +1268,7 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   clan tag (in any case: `abc` and `ABC` are one team) get a colour of their own: their tag in the
   Standings and Nearby cars, and in the Broadcast styles a strip at the left of their row, in Cockpit
   their position badge. A tag nobody else has stays as it was; a tag keeps its colour from race to race.
-  With classes, the classes' colours instead.
+  With classes, the classes' colours instead; in a team event TSU's teams and their colours (**Team events**).
 - **Tire wear in the Standings:** off by default. On, each driver's tire ring in the Standings is lit only as far
   round as their tires have left (the worn part faint, growing clockwise from the top as a clock's hand), as on TV
   timing screens. No numbers. Only in events with tire wear. Nearby cars has its own (below).

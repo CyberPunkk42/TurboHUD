@@ -36,7 +36,16 @@ from dataclasses import dataclass
 
 from turbohud.core import carnames
 from turbohud.core.battle import GROUP, class_title
-from turbohud.core.class_registry import CATEGORIES, CLASS_TAGS, class_colors, class_tag, paler, shown_code
+from turbohud.core.class_registry import (
+    CATEGORIES,
+    CLASS_TAGS,
+    TEAM_TAGS,
+    class_colors,
+    class_tag,
+    paler,
+    shown_code,
+    team_tag,
+)
 from turbohud.core.fastest import TITLE as FASTEST_TITLE
 from turbohud.core.flags import row_flag
 from turbohud.core.hud import (
@@ -419,6 +428,8 @@ TIRE_CHANGE_END = 2400 >> COMPOUND_BITS  # ticks: a 12 s tire change's end (seen
 TIRE_CHANGE_FIELDS = (('tireChangeTicks', 1), ('tireChangeTime', TICKS_PER_SECOND))
 MAX_CHANGE_TICKS = 3600 * TICKS_PER_SECOND  # more than this is no change length (a field misread)
 MAX_COMPOUNDS = 3  # TS.TireWearSettings.MaxTireCompoundCount: an event has 1 to 3 compounds
+# TS.TeamSettings.MaxTeamCount: TSU has a colour and a name for 10 teams (class_registry.TEAM_COLOURS).
+TEAMS_MOST = 10
 # The names an event gives its compounds (TS.TireWearSettings.compound1Name on, a TS.TireCompoundName: its names
 # in the metadata's order, 2026-12-16).
 COMPOUND_NAME_FIELDS = ('compound1Name', 'compound2Name', 'compound3Name')
@@ -787,6 +798,9 @@ class PlayerState:
     wrecked: bool = False  # it has lost all its hit points (only where damage is on)
     tag: str = ''  # the clan tag (TS.PlayerProfile.teamTag: 'FTR' for [FTR]); it may name a class
     car: str = ''  # the car's name (TS.VehicleProperties.name): the class of a driver without a tag
+    # Its team in a team event (TS.EventPlayerInfo.m_team, 1 to 10, in TSU's colour: class_registry.TEAM_COLOURS); 0
+    # outside one. The teams are the race's classes then (car_classes).
+    team: int = 0
     compound: int | None = None  # its tire compound's index (tireCompoundAndChangeTicks); None: not read
     # How much of its tires it has left, 0 to 1 (VehicleState.tireWear against its compound's limit, read once
     # a second); None without tire wear in the event or not read (asked for by a player on 2026-12-06).
@@ -909,6 +923,7 @@ class LapReader:
         self._tags = {}  # profile object -> (its clan tag, when read): see _kept_text
         self._shortcut_for, self._shortcut_length = None, 0.0  # see _shortcut_seconds
         self._compounds_for, self._compounds = None, None  # see _read_compounds
+        self._teams_for, self._teams = None, 0  # see _team_count
         self._tire_limits = tire_limits((None,) * MAX_COMPOUNDS)  # see _read_compounds
         self._compound_names = ('',) * MAX_COMPOUNDS  # see _read_compounds
         self._change_ticks = TIRE_CHANGE_END  # the event's tire change length in ticks: see _read_compounds
@@ -2629,13 +2644,17 @@ class LapReader:
             local = player == self._followed  # in a replay "you" is the driver followed
         elif self._watched is not None:
             local = player == self._watched  # spectating: "you" is the car the camera follows
-        name, flag, tag, profile = '', 0, '', 0
+        name, flag, tag, profile, team = '', 0, '', 0, 0
         try:
-            profile = il.ref(self._ref('player', player, 'm_playerInfo'), 'm_profile')
+            info = self._ref('player', player, 'm_playerInfo')
+            profile = il.ref(info, 'm_profile')
             name = self._string(memory.u64(profile + self._offset('profile', profile, 'm_name')))
             flag = memory.i32(profile + self._offset('profile', profile, 'flag'))
             tag = self._team_tag(profile)
-        except NotFound:
+            if self._team_count():
+                team = memory.u8(info + self._offset('player info', info, 'm_team'))
+                team = team if 0 < team <= self._teams else 0
+        except (NotFound, ReadError):
             pass
         stats = self._ref('player', player, 'm_stats')
         laps_completed = memory.u16(stats + self._offset('stats', stats, 'm_lapsCompleted'))
@@ -2725,6 +2744,7 @@ class LapReader:
             spawns=spawns,
             tag=tag,
             car=car,
+            team=team,
             shortcut=shortcut,
             jump_start=jump_start,
             wrecked=wrecked,
@@ -2735,6 +2755,23 @@ class LapReader:
             fuel_left=fuel_left,
             profile=profile,
         )
+
+    def _team_count(self):
+        """The event's number of teams (TS.EventSettings.teams.teamCount, probed in a capture the flag replay on
+        2026-12-22: 2 there, each car's EventPlayerInfo.m_team 1 or 2), read once a race; 0 outside a team event, where
+        TSU keeps fewer than 2 and the cars' teams count for nothing."""
+        if self._state == self._teams_for:
+            return self._teams
+        self._teams_for, self._teams = self._state, 0
+        try:
+            settings = self._ref('state', self._state, 'm_eventSettings')
+            teams = self._ref('event settings', settings, 'teams')
+            count = self.il.memory.u8(teams + self._offset('team settings', teams, 'teamCount'))
+        except (NotFound, ReadError):
+            return self._teams
+        self._teams = count if 2 <= count <= TEAMS_MOST else 0
+        log.info('teams: %s', f'{count}, in TSU\'s colours' if self._teams else f'none ({count})')
+        return self._teams
 
     def _read_compounds(self, updater):
         """The event's number of tire compounds (TS.EventSettings.tireWear.tireCompoundCount,
@@ -4022,6 +4059,8 @@ def battle_banner(state, order, clock, battles, retired=frozenset(), class_tags=
 
     # Each car's class in a multi-class race (as the Standings have them), for the auto director's classes in turn.
     found = car_classes(state.players, class_tags)
+    if set(found.values()) & set(TEAM_TAGS):
+        found = {}  # a team event: battles between the teams, not within them
     classes = {player.name: found[id(player)] for player in state.players if id(player) in found}
     battle = battles.update(order, clock / UNITS_PER_SECOND, gap_of, retired, classes)
     if battle is None:
@@ -5330,7 +5369,7 @@ def class_leader(order, classes, me):
     car_classes), else the race's leader; None without cars. A car whose class is not known (OTHER_CLASS) gets
     the race's leader."""
     mine = classes.get(id(me))
-    if mine is not None and mine != OTHER_CLASS:
+    if mine is not None and mine != OTHER_CLASS and mine not in TEAM_TAGS:  # a team's: the race's leader
         return next((p for p in order if classes.get(id(p)) == mine), None)
     return order[0] if order else None
 
@@ -5669,9 +5708,10 @@ def radar_class_colour(colour, colour_blind):
 
 def radar_class_colors(classes):
     """{class: colour} for the classes in `classes` (car_classes): given out by the class's
-    name, so each keeps its colour all race; OTHER_CLASS has none."""
-    named = sorted(set(classes.values()) - {OTHER_CLASS})
-    return {name: RADAR_CLASS_COLORS[i % len(RADAR_CLASS_COLORS)] for i, name in enumerate(named)}
+    name, so each keeps its colour all race; OTHER_CLASS has none; a team TSU's colour."""
+    named = sorted(set(classes.values()) - {OTHER_CLASS} - set(TEAM_TAGS))
+    colors = {name: RADAR_CLASS_COLORS[i % len(RADAR_CLASS_COLORS)] for i, name in enumerate(named)}
+    return colors | class_colors(set(classes.values()) & set(TEAM_TAGS))  # teams in TSU's colours
 
 
 def car_classes(players, class_tags):
@@ -5681,7 +5721,11 @@ def car_classes(players, class_tags):
     (so a GT3 car is GT3 whoever drives it); OTHER_CLASS for the rest. {} unless at least
     two classes are in the race, and {} when every driver is in the same car: the tags then
     name no classes (reported by the user on 2026-11-13: drivers tagged LMP and GT4, all in
-    one car, were split in two)."""
+    one car, were split in two). In a team event (PlayerState.team) the teams instead, whatever
+    the tags (the user, 2026-12-22: the Standings split by clan tags, not TSU's two teams)."""
+    teams = {getattr(player, 'team', 0) for player in players} - {0}  # (a driver of a test may have none)
+    if len(teams) >= 2:
+        return {id(player): team_tag(player.team) or OTHER_CLASS for player in players}
     if not class_tags:
         return {}
     cars = {player.car for player in players}
@@ -5720,6 +5764,7 @@ def by_class(order, classes):
     for player in order:
         found.setdefault(classes[id(player)], []).append(player)
     rank = {tag: index for index, tag in enumerate(CLASS_TAGS)}
+    rank.update({tag: index for index, tag in enumerate(TEAM_TAGS)})  # teams by TSU's number: Blue, Red, ...
     seen = list(found)
     groups = {
         tag: found[tag]
@@ -6171,6 +6216,10 @@ def _tag_column(player, group, colors, clan_tags, show_class=True, team=''):
         if not clan_tags:
             return {'tag': ''}
         return {'tag': own[:MAX_TAG_SHOWN], 'tag_color': team} if team else {'tag': own[:MAX_TAG_SHOWN]}
+    if (
+        group in TEAM_TAGS
+    ):  # a team event: the bar and the team's block say the team; the clan tag in its colour
+        return {'tag': own[:MAX_TAG_SHOWN], 'tag_color': colors[group]} if clan_tags and own else {'tag': ''}
     if not show_class:
         return {'tag': ''}
     if class_tag(own) == group:
