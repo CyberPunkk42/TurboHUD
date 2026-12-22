@@ -459,9 +459,11 @@ When Steam stops the game, the probe passes the stop on and ends with it.
 | Probe, during an online-race search | + 16 MB, kept for the next search | one core for about 1.5 to 2 s |
 
 Drawing a section keeps what does not change from frame to frame: each text as an image (`painter.text_image`),
-a HUD style's panel as an image per size (`window.panel_image`), a section's sample lines (`SectionWindow._reserve`,
+a HUD style's panel as an image per size (`window.panel_image`), the lists' tire rings, fuel bars, badges and slanted strips as small
+images shared by the rows (`painter.kept_shape`, at most `SHAPES_LIMIT`, 6 MB, in memory only; no text or flag in them, as those go on whole pixels), a section's sample lines (`SectionWindow._reserve`,
 `hud.unused_dropped`) and, within a frame, the lines of its rows (`SectionWindow._lines`). The Standings of 20
-drivers in Cockpit, measured on 2026-12-08 with its gaps changing each frame: about 4 ms a frame (5.5 before).
+drivers in Cockpit, measured on 2026-12-08 with its gaps changing each frame: about 4 ms a frame (5.5 before). In Broadcast Pro with 20 cars and
+running times (2026-12-22, Windows): about 5 ms (9.5 before `kept_shape`).
 
 A known problem, fixed on 2026-11-01: before that fix, the probe searched every 10
 seconds in menus and lobbies too, and kept a new 16 MB block per searched piece of

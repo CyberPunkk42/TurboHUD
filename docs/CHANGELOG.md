@@ -6,6 +6,17 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-22: **The Standings drawn in about half the time** (`fix/standings-drawing`, asked for by the user, for weaker PCs too).
+  In the user's AI race of 20 they took 12 to 19 ms of each 50 ms frame, any other section 1 to 4. A made-up race of 20 showed
+  most of it was painting the same tire rings, fuel bars, badges and slanted strips again each frame, and measuring the columns.
+  Those shapes are now kept as small images shared by the rows (`painter.kept_shape`, at most 6 MB, never on disk; no text or
+  flag in them: Qt puts those on whole pixels, not the same in every row, and a kept letter lost a line of its pixels at 150 %).
+  A text's width with zeros is kept too, and a last row's new time no longer has its letters joined to be measured. Mean ms a
+  frame before and after: Broadcast Pro 9.5 to 4.9, Turbo 8.0 to 5.0, Cockpit 7.2 to 4.8, Broadcast 6.4 to 2.8, Minimal 6.3 to
+  4.1, Classic 4.9 to 2.5. With every ring and bar changing each frame, which TSU's steps do not do, the mean is lower too, but
+  the slowest 1 in 20 frames up to 0.5 ms longer in four styles. The shapes held 0.2 to 2.5 MB (in the log's memory parts).
+  Checked: the pictures of all six styles at 100 and 150 % before and after (at most 2 of 255 off), tests. Not yet: in TSU, on
+  a slower PC, any gain in TSU's own frames.
 - 2026-12-22: **The auto director's black cover at every long move** (`fix/director-cover-rest`, the user: spectating an AI race,
   sometimes no black screen, the cars in between seen). The cover rested `COVER_REST` (12 s) after each covered move, so a long
   move soon after another was made in the open: in the user's log 10 cars 6 s after 9. The rest was meant for a car not reached

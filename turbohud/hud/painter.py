@@ -139,10 +139,11 @@ def forget_fonts():
     measured in Qt's stand-in font, wider or narrower (seen by the user on 2026-12-06: the Broadcast
     Standings' box sized in a stand-in for Barlow Condensed, its text then drawn narrower in it)."""
     global _pieces_size
-    for cached in (_hud_font, _metrics, _advance, _path, _cap, _ink, _width):
+    for cached in (_hud_font, _metrics, _advance, _steady_advance, _path, _cap, _ink, _width):
         cached.cache_clear()
     _pieces.clear()
     _pieces_size = 0
+    _forget_shapes()
     forget_measures()
 
 
@@ -538,6 +539,13 @@ def _advance(text, size, family):
     return _metrics(size, family).horizontalAdvance(text)
 
 
+@lru_cache(maxsize=8192)
+def _steady_advance(text, size, family):
+    """text_advance of `text` with its digits as zeros (steady_text), kept by the text as it is: the lists ask for
+    every column of every row several times a frame."""
+    return _advance(steady_text(text), size, family)
+
+
 def text_path(text, size):
     """The outline of a line of text, with its baseline at y 0.
 
@@ -590,8 +598,59 @@ def cached_images():
     """How much the text and glyph images hold, for the log's memory parts (core.memory)."""
     return (
         f'{_images_size / (1 << 20):.0f} MB in {len(_images)} texts, glyphs {_pieces_size / (1 << 20):.1f} MB '
-        f'in {len(_pieces)}, paths {_path.cache_info().currsize}'
+        f'in {len(_pieces)}, paths {_path.cache_info().currsize}, shapes {_shapes_size / (1 << 20):.1f} MB '
+        f'in {len(_shapes)}'
     )
+
+
+# The lists' shapes that stay as they are from frame to frame (a tire ring, a fuel bar, a badge, a slanted
+# strip), each drawn once into a small image and copied after that: painting them again took most of the Standings'
+# time (2026-12-22). One image serves every row it looks the same in; in memory only, the oldest dropped at the limit.
+SHAPES_LIMIT = 6 * 1024 * 1024  # bytes of shape images kept
+SHAPE_PHASES = 64  # places kept for a shape within a device pixel, as GLYPH_PHASES
+_shapes = OrderedDict()  # (what it is, its size, where in a device pixel, ratio) -> image, oldest first
+_shapes_size = 0
+
+
+def _forget_shapes():
+    global _shapes_size
+    _shapes.clear()
+    _shapes_size = 0
+
+
+def kept_shape(painter, key, box, draw):
+    """`draw(painter)`, which draws inside `box` (a QRectF), from an image kept under `key`: all that its look depends
+    on but where it is. No text or image in it: Qt puts those on whole pixels, not the same in every row (outlined_text), and
+    they are kept as images already. Drawn directly where the painter turns, squeezes or stretches (an overtake arrow turning over,
+    a window drawn into another device)."""
+    global _shapes_size
+    device, at = painter.device(), painter.deviceTransform()
+    ratio = device.devicePixelRatioF() if device is not None else 1.0
+    if at.isRotating() or abs(at.m11() - ratio) > 1e-6 or abs(at.m22() - ratio) > 1e-6:
+        draw(painter)
+        return
+    x, y = box.x() * ratio + at.dx(), box.y() * ratio + at.dy()
+    left, top = math.floor(x), math.floor(y)
+    phases = (round((x - left) * SHAPE_PHASES), round((y - top) * SHAPE_PHASES))
+    key = (key, phases, box.width(), box.height(), ratio)
+    image = _shapes.get(key)
+    if image is None:
+        width = max(1, math.ceil(x + box.width() * ratio) - left)
+        height = max(1, math.ceil(y + box.height() * ratio) - top)
+        image = QImage(width, height, QImage.Format_ARGB32_Premultiplied)
+        image.setDevicePixelRatio(ratio)
+        image.fill(0)
+        inside = QPainter(image)
+        inside.translate((at.dx() - left) / ratio, (at.dy() - top) / ratio)
+        draw(inside)
+        inside.end()
+        _shapes[key] = image
+        _shapes_size += image.sizeInBytes()
+        while _shapes_size > SHAPES_LIMIT and len(_shapes) > 1:
+            _shapes_size -= _shapes.popitem(last=False)[1].sizeInBytes()
+    else:
+        _shapes.move_to_end(key)
+    painter.drawImage(QPointF((left - at.dx()) / ratio, (top - at.dy()) / ratio), image)
 
 
 def text_image(text, size, color, outline, ratio):
@@ -896,6 +955,12 @@ def text_ink(text, size):
 
 @lru_cache(maxsize=4096)
 def _ink(text, size, family):
+    if len(text) > 1 and text.isascii():
+        # As far as its characters reach: a list's last row has a new time each frame, and joining all its letters'
+        # shapes for that took about 0.4 ms (2026-12-22).
+        reaches = [_ink(character, size, family) for character in set(text) if character != ' ']
+        if reaches:
+            return max(above for above, _below in reaches), max(below for _above, below in reaches)
     box = _path(text, size, family).boundingRect()
     outline = outline_width(size) / 2
     return -box.top() + outline, box.bottom() + outline
@@ -1213,7 +1278,7 @@ def draw_flag(painter, x, baseline, code, size, outline):
     """A country flag from its code: TSU's own image where it was read from the game
     (all of the same height, and none wider than its box), else an emoji where a colour
     emoji font is installed, else the code as text."""
-    from turbohud.core.flags import CHECKERED, flag_emoji
+    from turbohud.core.flags import CHECKERED
 
     if code == CHECKERED:
         draw_checkered(painter, x, baseline, size, outline)
@@ -1222,25 +1287,40 @@ def draw_flag(painter, x, baseline, code, size, outline):
     image = _flag_image(code, round(FLAG_HEIGHT * size * ratio), round(FLAG_BOX_WIDTH * size * ratio))
     if image is not None:
         box = flag_box(x, baseline, size, image.width() / ratio, image.height() / ratio)
-        painter.save()
-        painter.setRenderHint(QPainter.SmoothPixmapTransform, True)
-        painter.drawImage(box, image)
-        edge = QColor(outline)
-        edge.setAlpha(min(edge.alpha(), 140))
-        painter.setPen(QPen(edge, 1))
-        painter.setBrush(Qt.NoBrush)
-        painter.drawRect(box)  # a thin edge: white flags stay apart from a light game behind
-        painter.restore()
+        _game_flag(painter, box, image, outline)
         return
     family = emoji_family()
     if family and len(code) == 2 and code.isalpha():
-        font = QFont(family)
-        font.setPixelSize(max(1, round(size * 1.1)))
-        painter.setFont(font)
-        painter.setPen(QColor('white'))
-        painter.drawText(QPointF(x, baseline), flag_emoji(code))
+        room = QRectF(x - size, baseline - 2 * size, 4 * size, 3 * size)
+        kept_shape(
+            painter, ('emoji', family, code, size), room, lambda to: _emoji_flag(to, x, baseline, code, size)
+        )
     else:
         outlined_text(painter, x, baseline, code, max(1, round(size * 0.55)), QColor('white'), outline)
+
+
+def _game_flag(painter, box, image, outline):
+    """draw_flag's image from TSU, in `box`."""
+    painter.save()
+    painter.setRenderHint(QPainter.SmoothPixmapTransform, True)
+    painter.drawImage(box, image)
+    edge = QColor(outline)
+    edge.setAlpha(min(edge.alpha(), 140))
+    painter.setPen(QPen(edge, 1))
+    painter.setBrush(Qt.NoBrush)
+    painter.drawRect(box)  # a thin edge: white flags stay apart from a light game behind
+    painter.restore()
+
+
+def _emoji_flag(painter, x, baseline, code, size):
+    """draw_flag's emoji, where TSU's image was not read."""
+    from turbohud.core.flags import flag_emoji
+
+    font = QFont(emoji_family())
+    font.setPixelSize(max(1, round(size * 1.1)))
+    painter.setFont(font)
+    painter.setPen(QColor('white'))
+    painter.drawText(QPointF(x, baseline), flag_emoji(code))
 
 
 RULE_LABEL = 0.62  # a class line's label, in font sizes of the row below it
@@ -1312,24 +1392,34 @@ def draw_tyre(painter, right, line, outline):
     letter = max(6, round(size * TYRE_LETTER))
     x, y = centre.x() - text_advance(line.tyre, letter) / 2, centre.y() + cap_height(letter) / 2
     centre = drawn_middle(painter, x, y, line.tyre, letter, color, outline)
+    _kept_ring(painter, centre, radius, max(1.5, TYRE_RING * size), left, color, TYRE_INSIDE, TYRE_WORN)
+    outlined_text(painter, x, y, line.tyre, letter, color, outline)
+
+
+def _kept_ring(painter, centre, radius, width, left, color, inside, worn):
+    """A tire compound's ring from its kept image (kept_shape); its letter goes over it as any text."""
+    reach = radius + width / 2 + 1
+    box = QRectF(centre.x() - reach, centre.y() - reach, 2 * reach, 2 * reach)
+    inside, worn = QColor(*inside) if inside else None, QColor(*worn)
+    key = ('ring', width, left, color.rgba(), inside.rgba() if inside else None, worn.rgba())
+    kept_shape(painter, key, box, lambda to: _ring(to, centre, radius, width, left, color, inside, worn))
+
+
+def _ring(painter, centre, radius, width, left, color, inside, worn):
+    """A ring `width` wide in `color`, `inside` (None: nothing) behind its letter; with `left` (0 to 1) of its tires,
+    lit only that far round, the rest `worn`."""
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing)
-    width = max(1.5, TYRE_RING * size)
-    painter.setBrush(QColor(*TYRE_INSIDE))
-    if left is None:
-        painter.setPen(QPen(color, width))
-        painter.drawEllipse(centre, radius, radius)
-    else:
-        painter.setPen(QPen(QColor(*TYRE_WORN), width))
-        painter.drawEllipse(centre, radius, radius)
-        if left:
-            pen = QPen(color, width)
-            pen.setCapStyle(Qt.FlatCap)
-            painter.setPen(pen)
-            box = QRectF(centre.x() - radius, centre.y() - radius, radius * 2, radius * 2)
-            painter.drawArc(box, *_tyre_span(left))
+    painter.setBrush(inside if inside is not None else Qt.NoBrush)
+    painter.setPen(QPen(color if left is None else worn, width))
+    painter.drawEllipse(centre, radius, radius)
+    if left:
+        pen = QPen(color, width)
+        pen.setCapStyle(Qt.FlatCap)
+        painter.setPen(pen)
+        box = QRectF(centre.x() - radius, centre.y() - radius, radius * 2, radius * 2)
+        painter.drawArc(box, *_tyre_span(left))
     painter.restore()
-    outlined_text(painter, x, y, line.tyre, letter, color, outline)
 
 
 def _turbo_tyre(painter, right, line, outline):
@@ -1350,20 +1440,7 @@ def _turbo_tyre(painter, right, line, outline):
         y = line.baseline - cap_height(size) / 2 + cap_height(letter) / 2
         centre = drawn_middle(painter, x, y, line.tyre, letter, ink, outline)
         outlined_text(painter, x, y, line.tyre, letter, ink, outline)
-    left = _tyre_left(line)
-    painter.save()
-    painter.setRenderHint(QPainter.Antialiasing)
-    painter.setBrush(Qt.NoBrush)
-    painter.setPen(QPen(ring if left is None else worn, width))
-    painter.drawEllipse(centre, radius, radius)
-    if left:
-        pen = QPen(ring, width)
-        pen.setCapStyle(Qt.FlatCap)
-        painter.setPen(pen)
-        painter.drawArc(
-            QRectF(centre.x() - radius, centre.y() - radius, 2 * radius, 2 * radius), *_tyre_span(left)
-        )
-    painter.restore()
+    _kept_ring(painter, centre, radius, width, _tyre_left(line), ring, None, worn.getRgb())
 
 
 FUEL_EDGE = (0, 0, 0, 150)  # round a fuel bar, so it reads on any background
@@ -1379,6 +1456,17 @@ def draw_fuel(painter, right, line, colors):
     middle = line.baseline - cap_height(size) / 2
     box = QRectF(right - width, middle - height / 2, width, height)
     left = min(max(line.fuel_left, 0.0), 1.0)
+    colour = colors[level_color(left)]
+    kept_shape(
+        painter,
+        ('fuel', left, colour.rgba()),
+        box.adjusted(-2, -2, 2, 2),
+        lambda to: _fuel_bar(to, box, left, colour),
+    )
+
+
+def _fuel_bar(painter, box, left, colour):
+    """draw_fuel's bar in `box`, lit in `colour` as far as `left` (0 to 1)."""
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing)
     painter.setPen(QPen(QColor(*FUEL_EDGE), 1))
@@ -1386,7 +1474,7 @@ def draw_fuel(painter, right, line, colors):
     painter.drawRect(box)
     if left > 0:
         painter.setPen(Qt.NoPen)
-        painter.setBrush(colors[level_color(left)])
+        painter.setBrush(colour)
         lit = box.height() * left
         painter.drawRect(QRectF(box.x(), box.bottom() - lit, box.width(), lit))
     painter.restore()
@@ -1519,8 +1607,10 @@ def draw_hud(
     middle_end = before_end = tag_start = tyre_end = overall_end = lead_end = ring_end = points_end = None
     if width is not None:
         # With digits as zeros, so that the columns stay put as a timer runs.
+        family = font_family()
+
         def steady_advance(text, size):
-            return text_advance(steady_text(text), size)
+            return _steady_advance(text, size, family)
 
         if snug and not centre:
             reserve = unused_dropped(lines, reserve)
@@ -1568,12 +1658,11 @@ def draw_hud(
         ):
             # Never into the first column: a name of wide letters is cut there.
             gap = COLUMN_GAP * line.size
-            line = replace(
-                line,
-                text=fitted_name(
-                    line.text, line.tail, columns_start - gap - text_x, line.size, steady_advance
-                ),
+            fitted = fitted_name(
+                line.text, line.tail, columns_start - gap - text_x, line.size, steady_advance
             )
+            if fitted != line.text:
+                line = replace(line, text=fitted)
         _line_text(painter, number_x, line, _pick(colors, line.color), outline)
         if line.right and width is not None:
             right_x = width - margin - text_advance(line.right, line.size)
@@ -2211,15 +2300,12 @@ def draw_position(
         middle = baseline - cap_height(size) / 2
         wide = room if slant else side
         square = QRectF(left + (room - wide) / 2, middle - side / 2, wide, side)
-        painter.save()
-        painter.setRenderHint(QPainter.Antialiasing)
-        painter.setPen(Qt.NoPen)
-        painter.setBrush(fill)
-        if slant:
-            painter.drawPath(angular_path(square, slant))
-        else:
-            painter.drawRoundedRect(square, side * BADGE_RADIUS, side * BADGE_RADIUS)
-        painter.restore()
+        kept_shape(
+            painter,
+            ('badge', fill.rgba(), slant),
+            square.adjusted(-1, -1, 1, 1),
+            lambda to: _badge(to, square, fill, slant),
+        )
         if not number:  # the badge's back, for an overtake arrow
             return
         number_size = size if text_advance(number, size) <= wide * 0.86 else max(6, round(size * 0.82))
@@ -2237,6 +2323,33 @@ def draw_position(
     white.setAlpha(BADGE_FAINT)
     text = f'{number}.'
     outlined_text(painter, left + room - text_advance(text, size), baseline, text, size, white, clear)
+
+
+def _badge(painter, square, fill, slant):
+    """draw_position's badge without its number."""
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setPen(Qt.NoPen)
+    painter.setBrush(fill)
+    if slant:
+        painter.drawPath(angular_path(square, slant))
+    else:
+        painter.drawRoundedRect(square, square.height() * BADGE_RADIUS, square.height() * BADGE_RADIUS)
+    painter.restore()
+
+
+def draw_strip(painter, box, slant, colour, rail=0.0, rail_colour=None):
+    """A row's slanted strip in Broadcast Pro's Standings (window._paint_strips), in `colour`, with a `rail` that wide
+    down its left edge in `rail_colour` (None: no rail)."""
+
+    def draw(to):
+        to.setRenderHint(QPainter.Antialiasing)
+        to.fillPath(angular_path(box, slant), colour)
+        if rail_colour is not None:
+            to.fillPath(rail_path(box, slant, rail), rail_colour)
+
+    key = ('strip', slant, colour.rgba(), rail, rail_colour.rgba() if rail_colour is not None else None)
+    kept_shape(painter, key, box.adjusted(-1, -1, 1, 1), draw)
 
 
 LEADER_TITLE = (159, 184, 216)  # the Broadcast leader banner's title: the concept's pale blue
