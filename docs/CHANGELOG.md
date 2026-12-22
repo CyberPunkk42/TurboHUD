@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-22: **The Mac's names no longer make Qt repaint their window 120 times a second** (`fix/mac-names-no-repaint`; the
+  user: look at the names in a replay and at what they cost). In a replay of 14 cars TurboHUD took 63% of a core with the names
+  shown and 14% the moment TSU went behind (the HUD hidden), while its HUD frames took 8% of the time. A 5 s `sample` of it:
+  78% of its thread in Qt repainting the names' window at each refresh of the screen the names ask for
+  (`QWindow.requestUpdate`, which Qt answers by repainting a widget's whole window): the window's picture, TSU's size on a
+  Retina screen, cleared by Qt and again by `NameCanvas.paintEvent`, then handed to macOS. The names are Core Animation layers
+  there, which Qt never paints, so `Refreshes` now ends the refresh after placing them while the layers are in use; Qt
+  painting them (no layers) is as before. Checked: tests, offscreen. Not yet: TurboHUD's CPU with the names in TSU.
 - 2026-12-22: **The Standings drawn in about half the time** (`fix/standings-drawing`, asked for by the user, for weaker PCs too).
   In the user's AI race of 20 they took 12 to 19 ms of each 50 ms frame, any other section 1 to 4. A made-up race of 20 showed
   most of it was painting the same tire rings, fuel bars, badges and slanted strips again each frame, and measuring the columns.

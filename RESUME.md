@@ -29,6 +29,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Names cheaper on the Mac** (`fix/mac-names-no-repaint`): TurboHUD's CPU in a replay with the names on, about 63% of a
+     core before; the log's `names above the cars: ... pictures` lines still about 8.3 ms apart, names as smooth as before.
    - **The Standings drawn faster** (`fix/standings-drawing`): they look as before in each style, also with overtake arrows and
      the narrow view; the log's `drawing by section` has `laptimes` well under the 12 to 19 ms of before; a slower PC too.
    - **Black cover at every long move** (`fix/director-cover-rest`): spectating with the auto director, a jump past several cars
