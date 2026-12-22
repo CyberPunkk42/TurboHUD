@@ -37,7 +37,19 @@ KEY_L = 0x25
 KEY_Q = 0x0C
 KEY_S = 0x01  # kVK_ANSI_S
 KEY_D = 0x02  # kVK_ANSI_D
-KEYS_PRESET = {1: 0x12, 2: 0x13, 3: 0x14, 4: 0x15, 5: 0x17}  # the keys 1 to 5 (kVK_ANSI_1 ...)
+# The keys 0 to 9 (kVK_ANSI_0 ...).
+KEYS_PRESET = {
+    1: 0x12,
+    2: 0x13,
+    3: 0x14,
+    4: 0x15,
+    5: 0x17,
+    6: 0x16,
+    7: 0x1A,
+    8: 0x1C,
+    9: 0x19,
+    0: 0x1D,
+}
 CARBON_CONTROL = 1 << 12
 CARBON_SHIFT = 1 << 9
 KEY_SPACE = 0x31  # kVK_Space: TSU's own key to hide and show its HUD (core.native_hud)
@@ -564,8 +576,8 @@ class Native:
         # without one, move mode needs another way; a preset still loads from the panel.
         lock, quit_ = register(KEY_L, HOTKEY_LOCK), register(KEY_Q, HOTKEY_QUIT)
         self.lock_keys = ['Ctrl+Shift+L'] if lock else []
-        for number, preset in HOTKEY_PRESETS.items():
-            register(KEYS_PRESET[preset], number)
+        for number, key in HOTKEY_PRESETS.items():
+            register(KEYS_PRESET[key], number)
         register(KEY_S, HOTKEY_STANDINGS)
         register(KEY_D, HOTKEY_DIRECTOR)
         return status == 0 and lock and quit_

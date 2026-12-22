@@ -6,6 +6,21 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-23: **As many layouts as one likes, one for each kind of event** (`feature/layout-per-event`; the user: more
+  game modes than layouts; the sample they chose, then Rally, Special Event and ten keys). The ten numbered presets are
+  now **My layouts**, without a limit: a name, a key, Save, Load, Delete, and **+ New layout**. **Ctrl+Shift+1** to **9**
+  and **0** each load the layout they are given (`Settings.preset_keys`; `--preset 0` to `9` the same; Windows, Mac,
+  Hyprland). **Which layout loads** is one table: Race with Team race, **Rally**, **Special Event** and Hotlapping under
+  it, All arena events with each arena mode; one without a layout of its own takes the line's above it (Same as Race, Same
+  as Arena), so nothing needs ten choices. At the top, the event one is in: **Save as Capture the flag's own layout** and
+  **Update "Race"**. Rally: at least half of the drivers in a rally class's clan tag, on any track (the user: from A to B,
+  or stages of 2 laps or more), settled in the first 10 seconds; TSU has no such mode. Special Event: a track from A to B
+  (`TS.LevelType` SpecialStage, from the game's metadata). The app says "layout" where it said "preset". Carried over:
+  all ten presets, their names and choices, on the keys 1 to 9 and 0; arena modes all on the old Special event choice
+  follow All arena events. Changed by it: an event that was Off now takes Race's or Arena's layout, and a hotlapping
+  recording Race's Watching one before Hotlapping's driving one. Undo no longer takes a key back. Checked: tests, the real
+  app off-screen on a copy of the user's settings (carried over, new, own, keys, Undo, Redo), pictures of the page. Not
+  yet: over TSU, an A to B event's level type, a rally, Ctrl+Shift+6 to 0 pressed.
 - 2026-12-22: **A Screen page, and Race is now General** (`feature/files-and-design-pages`; the user: files, screens and Design
   drowned in the Layouts page, and **Race** beside the new **Racing** page misled). At the foot of the Layouts page, below
   ten presets and thirteen cards, were the monitor buttons, the layout files and Design: now a page of their own, **Screen**

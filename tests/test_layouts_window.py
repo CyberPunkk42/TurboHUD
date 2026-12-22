@@ -1,4 +1,4 @@
-"""The layouts window: five presets with names, a preset per kind of event, files and the design
+"""The layouts window: the layouts with names and keys, one per kind of event, files and the design
 screen (asked for by players and the user on 2026-11-15)."""
 
 import importlib.util
@@ -34,19 +34,87 @@ class LayoutsWindowTests(unittest.TestCase):
 
         cls.app = QApplication.instance() or QApplication([])
 
-    def window(self, shortcuts=True, saved=(), names=None, auto=None):
+    def window(self, shortcuts=True, saved=(1, 2, 3, 4, 5), names=None, auto=None, keys=None):
         from turbohud.overlay.layouts_window import LayoutsWindow
         from turbohud.overlay.window import window_flags
 
-        window = LayoutsWindow(FakeNative(), window_flags(), shortcuts, saved, names, auto)
+        window = LayoutsWindow(FakeNative(), window_flags(), shortcuts, saved, names, auto, keys)
         self.addCleanup(window.close)
         return window
 
-    def test_ten_presets_each_with_its_name_box(self):
-        window = self.window(names={2: 'Race'})
-        self.assertEqual(list(window.name_boxes), list(range(1, 11)))
+    def test_a_line_for_each_layout_however_many(self):
+        # Asked for by the user on 2026-12-23: more kinds of event than layouts.
+        window = self.window(saved=range(1, 31), names={2: 'Race'})
+        self.assertEqual(list(window.name_boxes), list(range(1, 31)))
         self.assertEqual(window.name_boxes[2].text(), 'Race')
-        self.assertEqual(window.name_boxes[1].placeholderText(), 'Name')
+        self.assertEqual(window.name_boxes[1].placeholderText(), 'Layout 1')
+        self.assertTrue(window.no_layouts.isHidden())
+        self.assertFalse(self.window(saved=()).no_layouts.isHidden())
+
+    def test_a_new_layout_gets_a_line_and_a_deleted_one_loses_it(self):
+        window = self.window(saved=(1, 3))
+        got = []
+        window.preset_new_requested.connect(lambda: got.append('new'))
+        window.new_layout.click()
+        self.assertEqual(got, ['new'])
+        first = window.name_boxes[1]
+        window.set_presets_saved(
+            {1: {}, 2: {}, 3: {}, 4: {}}
+        )  # as the app does; Undo may bring one back between
+        self.assertEqual(list(window.name_boxes), [1, 2, 3, 4])
+        lines = [
+            window.rows.getItemPosition(window.rows.indexOf(window.name_boxes[n]))[0] for n in (1, 2, 3, 4)
+        ]
+        self.assertEqual(lines, [0, 1, 2, 3])
+        self.assertIs(window.name_boxes[1], first)  # what is typed in the others stays
+        window.preset_delete_requested.connect(lambda n: window.set_presets_saved({1, 3, 4}))
+        window.preset_deletes[2].click()  # goes while its own button is being clicked
+        self.assertEqual(list(window.preset_deletes), [1, 3, 4])
+        self.assertEqual(window.mode_boxes['race'].count(), 4)  # Off and the three
+
+    def test_a_key_is_given_to_a_layout_and_leaves_the_one_that_had_it(self):
+        # Asked for by the user on 2026-12-23: Ctrl+Shift+0 to 9, each for the layout one likes.
+        window = self.window(saved=(1, 2, 3), names={1: 'Race'}, keys={1: 1, 2: 2})
+        texts = [window.key_boxes[3].itemText(i) for i in range(window.key_boxes[3].count())]
+        self.assertEqual(texts[:3], ['No key', 'Ctrl+Shift+1 (now Race)', 'Ctrl+Shift+2 (now Layout 2)'])
+        self.assertEqual((len(texts), texts[-1]), (11, 'Ctrl+Shift+0'))
+        self.assertEqual(window.key_boxes[1].currentText(), 'Ctrl+Shift+1')
+        got = []
+        window.preset_key_changed.connect(lambda number, key: got.append((number, key)))
+        self.pick(window.key_boxes[3], 1)
+        self.assertEqual(window.key_boxes[1].currentText(), 'No key')
+        self.assertEqual(window.key_boxes[3].currentText(), 'Ctrl+Shift+1')
+        self.assertIn('Ctrl+Shift+1', window.preset_loads[3].toolTip())
+        self.pick(window.key_boxes[3], 0)  # the key 0, not "none"
+        self.assertEqual(window.key_boxes[3].currentText(), 'Ctrl+Shift+0')
+        self.pick(window.key_boxes[3], -1)
+        self.assertEqual(got, [(3, 1), (3, 0), (3, -1)])
+        window.set_preset_keys({5: 2})
+        self.assertEqual(window.key_boxes[2].currentText(), 'Ctrl+Shift+5')
+        self.assertEqual(len(got), 3)
+        self.assertEqual(self.window(shortcuts=False, keys={4: 4}).key_boxes[4].currentText(), '--preset 4')
+
+    def test_the_event_one_is_in_gets_a_layout_of_its_own_at_one_click(self):
+        window = self.window(names={5: 'Arena & all'}, auto={'arena': 5})
+        self.assertEqual(window.event_line.text(), 'You are not in an event')
+        self.assertTrue(window.own_layout.isHidden() and window.update_layout.isHidden())
+        window.set_event('ctf/watch')
+        window.set_current_preset('Layout: Arena & all (changed)', 5)
+        self.assertEqual(window.event_line.text(), 'You are in: Capture the flag, watching')
+        self.assertEqual(window.own_layout.text(), "Save as Capture the flag's own layout")
+        self.assertEqual(window.update_layout.text(), 'Update "Arena && all"')  # shown as one &
+        got = []
+        window.own_layout_requested.connect(lambda: got.append('own'))
+        window.preset_save_requested.connect(got.append)
+        window.own_layout.click()
+        window.update_layout.click()
+        self.assertEqual(got, ['own', 5])
+        window.set_auto_presets({'arena': 5, 'ctf': 4})  # it has one: another only to watch it
+        self.assertEqual(window.own_layout.text(), "Save as Capture the flag's own layout for watching")
+        window.set_event('ctf')
+        self.assertTrue(window.own_layout.isHidden())
+        window.set_event(None)
+        self.assertEqual(window.event_line.text(), 'You are not in an event')
 
     def test_a_name_is_told_once_tidied(self):
         window = self.window()
@@ -58,7 +126,7 @@ class LayoutsWindowTests(unittest.TestCase):
         box.editingFinished.emit()  # the same name again: nothing new to tell
         self.assertEqual(got, [(4, 'Hot laps')])
         self.assertEqual(box.text(), 'Hot laps')
-        self.assertIn('preset 4 Hot laps', window.preset_saves[4].toolTip())
+        self.assertIn('in Hot laps', window.preset_saves[4].toolTip())
         box.setText('')
         box.editingFinished.emit()
         self.assertEqual(got[-1], (4, ''))
@@ -91,12 +159,12 @@ class LayoutsWindowTests(unittest.TestCase):
         box = window.name_boxes[3]
         box.setText('Qualifying')
         box.editingFinished.emit()
-        self.assertEqual(window.status.text(), '\u2713 Preset 3 named Qualifying')
+        self.assertEqual(window.status.text(), '\u2713 Layout 3 named Qualifying')
         self.assertEqual(window.status_timer.interval(), layouts_window.STATUS_SHOWN_MS)
         self.assertTrue(window.status_timer.isActive())
         box.setText('')
         box.editingFinished.emit()
-        self.assertEqual(window.status.text(), '\u2713 Preset 3: name removed')
+        self.assertEqual(window.status.text(), '\u2713 Layout 3: name removed')
         window.show_status('Preset 1 saved')
         self.assertEqual(window.status.text(), '\u2713 Preset 1 saved')
         window.status_timer.timeout.emit()
@@ -149,11 +217,12 @@ class LayoutsWindowTests(unittest.TestCase):
         panel = MovePanel(FakeNative(), RACE_SECTIONS, True)
         self.addCleanup(delete, panel)  # not only closed: its wheel filter on the app slowed each later test
         self.addCleanup(panel.close)
-        self.assertEqual(panel.layouts.current.text(), 'Preset: none')
-        panel.set_current_preset('Preset: 3 Race (changed)')
+        self.assertEqual(panel.layouts.current.text(), 'Layout: none')
+        panel.set_current_preset('Layout: Race (changed)')
         self.assertEqual(panel.layouts.current.text(), panel.current_preset.text())
         self.assertEqual(panel.layouts.current.styleSheet(), panel.current_preset.styleSheet())
         self.assertEqual(panel.layouts.current.toolTip(), panel.current_preset.toolTip())
+        self.assertFalse(panel.layouts.current.isHidden())  # beside the event one is in (2026-12-23)
 
     def test_names_set_elsewhere_say_nothing_back(self):
         window = self.window()
@@ -162,19 +231,6 @@ class LayoutsWindowTests(unittest.TestCase):
         window.set_preset_names({1: 'Practice'})
         self.assertEqual(window.name_boxes[1].text(), 'Practice')
         self.assertEqual(got, [])
-
-    def test_only_a_saved_preset_loads_and_its_load_names_the_shortcut(self):
-        window = self.window(saved=(5,))
-        self.assertFalse(window.preset_loads[1].isEnabled())
-        self.assertTrue(window.preset_loads[5].isEnabled())
-        self.assertIn('Ctrl+Shift+5', window.preset_loads[5].toolTip())
-        window.set_presets_saved((5, 6))
-        self.assertNotIn('Ctrl+Shift', window.preset_loads[6].toolTip())  # keys for 1 to 5 only
-        self.assertNotIn('Ctrl+Shift', self.window(shortcuts=False).preset_loads[5].toolTip())
-        race = window.mode_boxes['race']
-        self.assertIn('empty', race.itemText(race.findData(1)))  # nothing would load
-        window.set_presets_saved((1,))
-        self.assertNotIn('empty', race.itemText(race.findData(1)))
 
     def test_the_buttons_say_which_preset(self):
         window = self.window(saved=(1, 2, 3, 4, 5))
@@ -194,32 +250,38 @@ class LayoutsWindowTests(unittest.TestCase):
         box.activated.emit(index)
 
     def test_a_driving_and_a_watching_layout_for_each_kind_of_event(self):
-        """A card per kind (the user's choice of the samples on 2026-12-22), Racing then Teams & arena: Driving Off
-        or a preset, Watching the same as driving or a preset."""
+        """One table (the user's choice of the samples on 2026-12-23), Race with its kinds, then All arena events with
+        theirs. A list without a choice says what loads instead."""
         from turbohud.core.settings import EVENT_MODES
 
-        window = self.window(auto={'race/watch': 4, 'ctf': 3})
+        window = self.window(auto={'race/watch': 4, 'ctf': 3, 'hotlapping': 2})
         keys = [key for mode, _label in EVENT_MODES for key in (mode, mode + '/watch')]
         self.assertEqual(list(window.mode_boxes), keys)
-        self.assertEqual(window.mode_boxes['race/watch'].currentData(), 4)
-        self.assertEqual(window.mode_boxes['race'].currentData(), 0)  # Off by default
-        self.assertEqual(window.mode_boxes['race'].currentText(), 'Off')
-        self.assertEqual(window.mode_boxes['ctf/watch'].currentText(), 'Same as driving')
-        self.assertEqual(window.mode_boxes['ctf'].currentData(), 3)
-        self.assertEqual(window.mode_boxes['ctf'].count(), 11)  # Off and the ten presets
+        shown = {key: box.currentText() for key, box in window.mode_boxes.items()}
+        self.assertEqual((shown['race'], shown['race/watch']), ('Off', 'Layout 4'))
+        self.assertEqual((shown['rally'], shown['rally/watch']), ('Same as Race', 'Same as Race'))
+        self.assertEqual((shown['hotlapping'], shown['hotlapping/watch']), ('Layout 2', 'Same as Race'))
+        self.assertEqual((shown['arena'], shown['arena/watch']), ('Off', 'Same as driving'))
+        self.assertEqual((shown['ctf'], shown['ctf/watch']), ('Layout 3', 'Same as driving'))
+        self.assertEqual((shown['sumo'], shown['sumo/watch']), ('Same as Arena', 'Same as Arena'))
+        self.assertTrue(window.mode_boxes['sumo'].property('inherits'))
+        self.assertFalse(window.mode_boxes['ctf'].property('inherits'))
+        self.assertEqual(window.mode_boxes['ctf'].count(), 6)  # its own none, and the five layouts
         got = []
         window.auto_preset_changed.connect(lambda mode, number: got.append((mode, number)))
-        self.pick(window.mode_boxes['sumo'], 10)
+        self.pick(window.mode_boxes['arena/watch'], 5)
+        self.assertEqual(window.mode_boxes['ctf/watch'].currentText(), 'Same as Arena')  # what loads now
         self.pick(window.mode_boxes['race/watch'], 0)
-        self.assertEqual(got, [('sumo', 10), ('race/watch', 0)])
-        window.set_auto_preset('race', 2)  # from elsewhere: nothing told
+        self.assertEqual(window.mode_boxes['hotlapping/watch'].currentText(), 'Same as driving')
+        self.assertEqual(got, [('arena/watch', 5), ('race/watch', 0)])
+        window.set_auto_presets({'race': 2})  # from elsewhere: nothing told
         self.assertEqual(window.mode_boxes['race'].currentData(), 2)
         self.assertEqual(len(got), 2)
 
     def test_names_and_choices_shown_afresh_say_nothing_back(self):
         # Delete and Undo (2026-12-11): the name boxes and Load by itself as the settings have them now.
         window = self.window(names={2: 'Race'}, auto={'race': 2, 'race/watch': 2, 'ctf': 4})
-        self.assertEqual(window.mode_boxes['race'].currentText(), '2 Race (empty)')
+        self.assertEqual(window.mode_boxes['race'].currentText(), 'Race')
         got = []
         window.auto_preset_changed.connect(lambda mode, number: got.append((mode, number)))
         window.set_preset_names({})
@@ -294,7 +356,12 @@ class LayoutsWindowTests(unittest.TestCase):
 
         native = FakeNative()
         panel = MovePanel(
-            native, RACE_SECTIONS, True, preset_names={3: 'Quali'}, auto_presets={'hotlapping': 3}
+            native,
+            RACE_SECTIONS,
+            True,
+            saved_presets=(1, 3),
+            preset_names={3: 'Quali'},
+            auto_presets={'hotlapping': 3},
         )
         self.addCleanup(delete, panel)  # not only closed: its wheel filter on the app slowed each later test
         self.addCleanup(panel.close)
@@ -308,7 +375,6 @@ class LayoutsWindowTests(unittest.TestCase):
         panel.layouts.name_boxes[1].setText('Race')
         panel.layouts.name_boxes[1].editingFinished.emit()
         self.pick(panel.layouts.mode_boxes['race'], 1)
-        panel.layouts.preset_loads[1].setEnabled(True)
         panel.layouts.preset_loads[1].click()
         self.assertEqual(got, [(1, 'Race'), ('race', 1), ('load', 1)])
         self.assertFalse(panel.layouts.isVisible())
@@ -399,7 +465,7 @@ class DesignEndTests(unittest.TestCase):
             (Path(__file__).resolve().parents[1] / 'turbohud' / 'app.py').read_text(encoding='utf-8')
         )
         size = self.state_size()
-        self.assertEqual(size, 10)
+        self.assertEqual(size, 11)  # and the keys since 2026-12-23
         for name, taken in (('undo', 'previous'), ('redo', 'state')):
             function = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == name)
             unpacked = next(

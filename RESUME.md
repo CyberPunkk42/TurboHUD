@@ -14,8 +14,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
   Session points. A compass is built but hidden (backlog 13).
 - **Looks**: six HUD styles (Classic, Broadcast, Cockpit, Minimal, Broadcast Pro, Turbo), for all or per section, each
   with its own layout and colours; Turbo has five speedometers, colour sets for each section, two Pit stop layouts and the car from above.
-- **Layouts**: ten named presets; a Driving and a Watching one by itself for each kind of event (race, team race,
-  hotlapping and each arena mode), shipped layouts and starting presets for six screen
+- **Layouts**: as many named ones as one likes, each with a key (Ctrl+Shift+0 to 9) or none; a Driving and a Watching one
+  by itself for each kind of event (race, team race, rally, special event, hotlapping and each arena mode), else its
+  group's; shipped layouts and starting presets for six screen
   sizes, layout files, a design screen.
 - **While watching**: the Battle and Watched driver banners, the auto director, and a TSU camera each for
   spectating and recordings, Shift+5 at first (both Windows and the Mac), with the player's own keys in TSU.
@@ -31,9 +32,13 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **As many layouts as one likes** (`feature/layout-per-event`): the Layouts page: **Save as ...'s own layout** in an
+     event, the table (Same as Race / Arena), **+ New layout**, the keys (does Ctrl+Shift+0 arrive on Windows? it can be
+     the system's own for keyboard languages). A rally with rally class tags loads the Rally one; an A to B track Special
+     Event: the log's `event type:` line should say `m_initializedLevelType = 1`.
    - **A Screen page, and General** (`feature/files-and-design-pages`): in the list at the left, **Screen** under Layouts
      with the monitor buttons, Export, Import and a design, working as before; **Race** is now **General**.
-   - **A layout per kind of event** (`feature/event-mode-layouts`): the Layouts page's cards (old choices carried over);
+   - **A layout per kind of event** (`feature/event-mode-layouts`): old choices carried over;
      a preset chosen for Capture the flag loads in a CTF recording; play a recording of Sumo and King of the hill too and
      send the log's `event kind:` lines (they confirm the battle and arena modes). The Racing and Teams & Arena pages.
    - **Team score** (`feature/ctf-scoreboard`): in the capture the flag replay, turn on **Team score** on the Teams & Arena

@@ -46,15 +46,15 @@ running TurboHUD: **Quit it and update**). Later, the icon's menu has
   grid; online, finding the race takes up to about 10 seconds; a replay started from TSU's menu up
   to about a minute (on the Mac up to about two).
 - Nothing showing? Rest the pointer on the icon: it says what TurboHUD is waiting for.
-- The first start lays out the HUD for your screen and fills presets 1 to 5 (Recording,
-  Spectator/RD, Practice/Hotlapping, Race, Special Event), each loading by itself for its kind
+- The first start lays out the HUD for your screen and makes five layouts (Recording,
+  Spectator/RD, Practice/Hotlapping, Race, Special Event; Ctrl+Shift+1 to 5), each loading by itself for its kind
   of event: see the **Layouts** page in move mode to change them.
 
 ## 3. Place your HUD (move mode)
 
 1. Press **Ctrl+Shift+L** (or **Move mode** in the icon's menu). A grid helps line things up,
    and outside a race every section shows a made-up race at Laguna Seca, so you see it filled.
-2. HUD on the wrong monitor? On the **Screen** page, **Show the HUD on:** moves it and all presets to another.
+2. HUD on the wrong monitor? On the **Screen** page, **Show the HUD on:** moves it and all your layouts to another.
    Drag a section (it stays wholly on its screen), or click it and nudge it with the arrow keys (Shift: 10 px). A corner sizes
    its text, an edge sets the box's height or width, kept as set, the content in the middle.
    While it moves, a label shows its X and Y on its screen and its size; its card's **X**, **Y**, **W** and **H** boxes
@@ -74,11 +74,13 @@ running TurboHUD: **Quit it and update**). Later, the icon's menu has
    title on a coloured box and the lap, delta and clock are cards with a label over each number); **Global style**
    sets every section on global at once, and each global style keeps its own layout (a style not
    used yet starts with only the clocks on, for you to place its sections). Its bottom bar has
-   **Undo** and **Redo**; below the page list it says which preset the layout is in (**Preset: 3 Race**). Its **Layouts** page
-   keeps ten named layouts, each with its own fonts and styles (**Save** / **Load** presets 1 to 10; **Ctrl+S** saves the one in use), can load one by itself as each kind of
-   event begins, with a card for each (race, team race, hotlapping, capture the flag, sumo, soccer and the other arena
-   modes) and a **Driving** and a **Watching** layout on it (watching: a recording or spectating; **Same as driving** at
-   first). It starts in the Race one; one you load yourself while driving then stays for that kind of event for the
+   **Undo** and **Redo**; below the page list it says which layout is in use (**Layout: Race**). Its **Layouts** page
+   keeps as many named layouts as you like, each with its own fonts and styles and a key of your choice (**+ New layout**,
+   **Save**, **Load**; **Ctrl+S** saves the one in use). One loads by itself as each kind of
+   event begins, for **Driving** it and for **Watching** it (a recording or spectating): race, team race, rally (by the
+   drivers' rally class tags), special event, hotlapping, and capture the flag, sumo, soccer and the other arena events.
+   One without its own takes Race's or All arena events'; in an event, **Save as ...'s own layout** at the top gives it
+   one. It starts in the Race one; one you load yourself while driving then stays for that kind of event for the
    session. The **Screen** page has
    **Load screen default**, **Export…**, **Import…** and **Design for** for layout files per screen
    size (in `customization/display_presets`; TurboHUD's own never replace yours; while designing, **Load design…**
@@ -94,7 +96,7 @@ Icon menu, **Settings...** opens move mode on the panel's **Look** page; the set
 (**Off**, **All sections** or **Chosen sections**; never the blue and yellow flags) and **TSU Legacy colours** for
 the car sections' bars, the HUD **Style** (Classic, TurboHUD's own look, or the modern Broadcast,
 Cockpit, Minimal, Broadcast Pro, a TV package with angular red and black graphics, or Turbo, dark cards with a red line and wide slanted numbers), each style's colours
-(**Style colours**: a **Palette**, motorsport or neon, or your own **Accent** and **Panel**, kept with presets),
+(**Style colours**: a **Palette**, motorsport or neon, or your own **Accent** and **Panel**, kept with saved layouts),
 all sections bigger or smaller, the **Font** of every section
 on global (one of the free fonts TurboHUD comes with, such as Bebas Neue or Orbitron, or your own:
 **Add font...** picks a `.ttf` or `.otf` file and uses it at once; **Fonts folder...** opens `customization/fonts`), km/h or mph, a tint behind
@@ -192,7 +194,7 @@ Hover over a section's name in the move-mode panel for a short explanation.
 |---|---|---|
 | **Ctrl+Shift+L** | Move mode on / off | Windows, Mac, Hyprland |
 | **Ctrl+Shift+F12** | The same, if another program has Ctrl+Shift+L (see below) | Windows, Hyprland |
-| **Ctrl+Shift+1** to **Ctrl+Shift+5** | Load layout preset 1 to 5, also during a race (6 to 10: the Layouts page) | Windows, Mac, Hyprland |
+| **Ctrl+Shift+1** to **Ctrl+Shift+9**, **Ctrl+Shift+0** | Load the layout you gave that key (the Layouts page), also during a race | Windows, Mac, Hyprland |
 | **Ctrl+Shift+S** | The Standings' narrow view on / off (its columns, and a controller button for it: the Standings' card) | Windows, Mac, Hyprland |
 | **Ctrl+Shift+D** | The Auto director on / off: while spectating, the camera follows the battles (Windows and the Mac) | Windows, Mac, Hyprland |
 | **Ctrl+Shift+Q** | Quit TurboHUD | Windows, Mac, Hyprland |

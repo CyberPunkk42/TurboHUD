@@ -74,20 +74,26 @@ BLUE_SECONDS = (1.0, 10.0, 0.5)  # the blue flag's warning time: least, most, st
 RADAR_SECONDS = (0.2, 3.0, 0.1)  # the proximity radar's
 READS_PER_SECOND = (20, 10, 5)  # how often a race may be read; fewer ask less of the game
 GROUPS = ('A', 'B', 'C', 'D', 'E', 'F', 'G')  # section groups (E to G since 2026-11-15); '' is none
-# The layouts a player can keep: 5 since 2026-11-15 (asked for by players), 10 since 2026-12-22 (the user: a layout for
-# each arena mode).
-PRESETS = tuple(range(1, 11))
+# The layouts a player keeps ("presets" in the code) have a number each, as many as they like since 2026-12-23 (the user:
+# more kinds of event than layouts; ten before). Players see their names; the number is only how the settings know them.
+PRESET_NUMBER_MOST = 9999  # a larger number in a file is none
+# The layouts' keys: Ctrl+Shift+1 to 9, then 0 (asked for by the user on 2026-12-23), each for the layout the player
+# gives it to (Settings.preset_keys).
+PRESET_KEYS = (1, 2, 3, 4, 5, 6, 7, 8, 9, 0)
 PRESET_NAME_MOST = 24  # letters in a preset's name, such as "Race" or "Recordings"
 # The kinds of event a preset can load for by itself as one begins (asked for by players on 2026-11-15), each with a
-# layout to drive it and one to watch it (its recordings and spectating; none: the driving one): (key, what the settings
-# call it). Since 2026-12-22 (the user: "CTF loads CTF, Team deathmatch loads Team deathmatch"; recordings no kind of
-# their own) each of TSU's arena modes is one; turbohud.core.race.event_mode tells them apart.
+# layout to drive it and one to watch it (its recordings and spectating): (key, what the settings call it). A kind
+# without a layout of its own takes its group's, the first of each (GROUP_MODE; the user's choice of the samples,
+# 2026-12-23). turbohud.core.race.event_mode tells them apart.
 RACING_MODES = (
     ('race', 'Race'),
     ('teamrace', 'Team race'),
+    ('rally', 'Rally'),
+    ('specialevent', 'Special Event'),
     ('hotlapping', 'Hotlapping'),
 )
 ARENA_MODES = (
+    ('arena', 'All arena events'),  # also one TurboHUD cannot tell apart yet
     ('ctf', 'Capture the flag'),
     ('infiltration', 'Infiltration'),
     ('deathmatch', 'Deathmatch'),
@@ -97,9 +103,12 @@ ARENA_MODES = (
     ('hill', 'King of the hill'),
     ('soccer', 'Soccer'),
     ('collector', 'Coin collector'),
-    ('arena', 'Other arena events'),  # one TurboHUD cannot tell apart yet
 )
 EVENT_MODES = RACING_MODES + ARENA_MODES
+GROUP_MODE = {
+    mode: modes[0][0] for modes in (RACING_MODES, ARENA_MODES) for mode, _label in modes[1:]
+}  # 'rally' -> 'race', 'ctf' -> 'arena'; the groups' own not in it
+GROUP_NAMES = {'race': 'Race', 'arena': 'Arena'}  # in "Same as Race"
 WATCHING = '/watch'  # after a kind, in auto_presets: the layout to watch it ('ctf/watch')
 # Before 2026-12-22: a recording and spectating were kinds of their own, every arena mode one 'special'.
 OLD_WATCH_MODES = ('recording', 'spectating')
@@ -114,6 +123,80 @@ def watched_mode(mode):
 def driven_mode(mode):
     """The kind an auto_presets key is of ('ctf/watch' -> 'ctf')."""
     return mode[: -len(WATCHING)] if watched_mode(mode) else mode
+
+
+def auto_preset_key(mode, chosen):
+    """Which of the Load by itself choices `chosen` ({key: preset number}) an event of `mode` (race.event_mode's answer)
+    takes, or None: driving, its kind's, else its group's; watching, its kind's watching one, else its group's
+    watching one, else as driving it."""
+    kind = driven_mode(mode)
+    kinds = [kind] + ([GROUP_MODE[kind]] if kind in GROUP_MODE else [])
+    keys = [each + WATCHING for each in kinds] if watched_mode(mode) else []
+    return next((key for key in keys + kinds if key in chosen), None)
+
+
+def own_layout_key(mode, chosen):
+    """The key of `chosen` that "Save as ...'s own layout" sets in an event of `mode`: its kind's driving one, which
+    watching it takes too; its watching one where watching it would not take the driving one, or where the kind has a
+    driving one already (which stays)."""
+    kind = driven_mode(mode)
+    if not watched_mode(mode):
+        return kind
+    taken = auto_preset_key(mode, chosen)
+    return mode if kind in chosen or (taken is not None and watched_mode(taken)) else kind
+
+
+def own_layout_name(key, names):
+    """A name for the layout saved for the choice `key`: "Capture the flag", to watch it "Capture the flag TV"; with a
+    number after it where one of `names` has it."""
+    kind = driven_mode(key)
+    name = GROUP_NAMES.get(kind) or dict(EVENT_MODES)[kind]
+    return free_name(f'{name} TV' if watched_mode(key) else name, names)
+
+
+def free_name(name, names):
+    """`name`, or with 2, 3 ... after it, so that no layout in `names` {number: name} has it."""
+    taken = {kept.casefold() for kept in names.values()}
+    tries = [name, *(f'{name} {number}' for number in range(2, len(taken) + 3))]
+    return next(each for each in tries if each.casefold() not in taken)
+
+
+def event_label(mode):
+    """How the Layouts page names the event one is in: ("Capture the flag", whether it is watched)."""
+    kind = driven_mode(mode)
+    return ('Arena event' if kind == 'arena' else dict(EVENT_MODES)[kind]), watched_mode(mode)
+
+
+def free_key(keys):
+    """The first of PRESET_KEYS no layout has in `keys` {key: preset number}, or None."""
+    return next((key for key in PRESET_KEYS if key not in keys), None)
+
+
+def with_key(keys, number, key):
+    """`keys` {key: preset number} with `key` (None: none) given to preset `number`: each layout has one at most, and a
+    key another layout had is this one's now."""
+    kept = {k: n for k, n in keys.items() if n != number and k != key}
+    return kept if key is None else {**kept, key: number}
+
+
+def keys_back(then, now, had, presets):
+    """The keys after Undo or Redo: as they are `now`, without those of presets gone; a preset brought back (in `presets`,
+    not in `had`, those before the step) has the one it had `then`, where that is free. So a key given to a layout stays
+    whatever is undone after it."""
+    keys = {key: number for key, number in now.items() if number in presets}
+    for key, number in then.items():
+        if number in presets and number not in had and key not in keys:
+            keys[key] = number
+    return keys
+
+
+def usual_keys(numbers):
+    """The keys of presets from before players could choose them (2026-12-23): 1 to 9 their own number, 10 the 0."""
+    return {number % 10: number for number in sorted(numbers) if number <= 10}
+
+
+def key_name(key):
+    return f'Ctrl+Shift+{key}'
 
 
 @dataclass(frozen=True)
@@ -395,7 +478,7 @@ class Settings:
     names_key: str = ''
     names_button: str = ''
     layout_version: int = 1  # how to read the section sizes: LAYOUT_VERSION is the latest
-    presets: dict = field(default_factory=dict)  # number (one of PRESETS) -> a kept `sections`
+    presets: dict = field(default_factory=dict)  # number -> a kept `sections`
     preset_names: dict = field(default_factory=dict)  # number -> the player's name for it; none: unnamed
     # Number -> the global font (font_family) the preset was saved with, loaded with it (asked for by
     # the user on 2026-11-20); none: a preset saved before, which leaves the font as it is.
@@ -414,8 +497,10 @@ class Settings:
     # alone (style_switch).
     style_layouts: dict = field(default_factory=dict)
     # Event mode (a key of EVENT_MODES, or one with WATCHING for watching it) -> the preset loaded as such an event
-    # begins; none: off (a watching one: the driving one's).
+    # begins; none: its group's, or off (auto_preset_key).
     auto_presets: dict = field(default_factory=dict)
+    # Key (one of PRESET_KEYS) -> the preset Ctrl+Shift with it loads (the player's choice since 2026-12-23).
+    preset_keys: dict = field(default_factory=dict)
     blue_seconds: float = 2.0  # how far behind a car about to lap the player shows the blue flag
     radar_seconds: float = 0.5  # how far ahead or behind a car shows the proximity radar
     # How often a race is read and its sections updated (READS_PER_SECOND); 10 by default since
@@ -555,18 +640,18 @@ def current_preset(sections, presets, screens, last=None, fonts=None, family='',
 
 
 def preset_shown(current, names):
-    """How move mode's panel names the preset in use (current_preset): "Preset: 3 Race", with
-    "(changed)" after it where the layout has moved on, or "Preset: none"."""
+    """How move mode's panel names the preset in use (current_preset): "Layout: Race", with
+    "(changed)" after it where the layout has moved on, or "Layout: none"."""
     if current is None:
-        return 'Preset: none'
+        return 'Layout: none'
     number, changed = current
-    text = f'Preset: {preset_label(number, names)}'
+    text = f'Layout: {preset_label(number, names)}'
     return f'{text} (changed)' if changed else text
 
 
 def without_preset(settings, number):
     """The settings with preset `number` deleted, all of it (asked for by the user on 2026-12-11): its layout, font,
-    HUD style and colours, its name, and every Load by itself choice of it, set to off. Kept before, the name
+    HUD style and colours, its name, its key, and every Load by itself choice of it, set to off. Kept before, the name
     stayed in its box and the choice stayed on, loading nothing, until a layout saved there later loaded by itself
     under the old name."""
 
@@ -581,6 +666,7 @@ def without_preset(settings, number):
         preset_colours=other(settings.preset_colours),
         preset_names=other(settings.preset_names),
         auto_presets={mode: chosen for mode, chosen in settings.auto_presets.items() if chosen != number},
+        preset_keys={key: chosen for key, chosen in settings.preset_keys.items() if chosen != number},
     )
 
 
@@ -755,39 +841,41 @@ def _font(value):
     return min(max(value, FONT_LIMITS[0]), FONT_LIMITS[1])
 
 
-def _presets(data, tint=False):
-    """{number: sections} from the file; an empty or unknown preset is left out."""
+def _numbered(data):
+    """{number: value} of a file's {"number": value}; a key that is no preset's number is left out."""
     if not isinstance(data, dict):
         return {}
-    kept = {number: _sections(data.get(str(number)), tint) for number in PRESETS}
+    found = {
+        int(key): value for key, value in data.items() if key.isascii() and key.isdigit() and len(key) <= 4
+    }
+    return {number: found[number] for number in sorted(found) if 1 <= number <= PRESET_NUMBER_MOST}
+
+
+def _presets(data, tint=False):
+    """{number: sections} from the file; an empty preset is left out."""
+    kept = {number: _sections(value, tint) for number, value in _numbered(data).items()}
     return {number: sections for number, sections in kept.items() if sections}
 
 
 def _preset_fonts(data):
-    """{number: font family} from the file; an unknown number or no name is left out."""
-    if not isinstance(data, dict):
-        return {}
-    fonts = {number: font_family_value(data.get(str(number))) for number in PRESETS}
+    """{number: font family} from the file; no name is left out."""
+    fonts = {number: font_family_value(value) for number, value in _numbered(data).items()}
     return {number: family for number, family in fonts.items() if family is not None}
 
 
 def _preset_styles(data):
-    """{number: HUD style} from the file; an unknown number or style is left out."""
-    if not isinstance(data, dict):
-        return {}
-    styles = {number: style_value(data.get(str(number))) for number in PRESETS}
+    """{number: HUD style} from the file; an unknown style is left out."""
+    styles = {number: style_value(value) for number, value in _numbered(data).items()}
     return {number: style for number, style in styles.items() if style is not None}
 
 
 def _preset_colours(data):
-    """{number: {style: (accent, panel)}} from the file; an unknown number is left out. A preset with none kept
-    is left out too: loading it leaves the colours as they are (one saved before presets kept them)."""
-    if not isinstance(data, dict):
-        return {}
+    """{number: {style: (accent, panel)}} from the file. A preset with none kept is left out: loading it leaves the
+    colours as they are (one saved before presets kept them)."""
     return {
-        number: style_colours_value(data[str(number)])
-        for number in PRESETS
-        if isinstance(data.get(str(number)), dict)
+        number: style_colours_value(value)
+        for number, value in _numbered(data).items()
+        if isinstance(value, dict)
     }
 
 
@@ -836,39 +924,73 @@ def preset_name(value):
 
 
 def _preset_names(data):
-    """{number: name} from the file; an empty or unknown one is left out."""
-    if not isinstance(data, dict):
-        return {}
-    names = {number: preset_name(data.get(str(number))) for number in PRESETS}
+    """{number: name} from the file; an empty one is left out."""
+    names = {number: preset_name(value) for number, value in _numbered(data).items()}
     return {number: name for number, name in names.items() if name}
 
 
-def _auto_presets(data):
+def _is_number(value):
+    return isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= PRESET_NUMBER_MOST
+
+
+def _auto_presets(data, older=True):
     """{event mode: preset number} from the file; an unknown mode or number is left out. A file from before 2026-12-22
     has a recording's and spectating's choice (the race's watching one now, the recording's first) and one for every
-    arena mode ('special': each arena mode's now), where it has none of the new ones."""
+    arena mode ('special': all arena events' now), where it has none of the new ones. One from before kinds took their
+    group's layout (`older`) has the arena one's number on each kind: those are left out, so they follow it."""
     if not isinstance(data, dict):
         return {}
-
-    def usable(key):
-        value = data.get(key)
-        return value in PRESETS and not isinstance(value, bool)
-
     keys = [mode for mode, _label in EVENT_MODES]
-    found = {key: data[key] for mode in keys for key in (mode, mode + WATCHING) if usable(key)}
-    old_watch = next((data[key] for key in OLD_WATCH_MODES if usable(key)), None)
+    found = {key: data[key] for mode in keys for key in (mode, mode + WATCHING) if _is_number(data.get(key))}
+    if not older:
+        return found
+    old_watch = next((data[key] for key in OLD_WATCH_MODES if _is_number(data.get(key))), None)
     if old_watch is not None:
         found.setdefault('race' + WATCHING, old_watch)
-    if usable(OLD_ARENA_MODE):
-        for mode, _label in ARENA_MODES:
-            found.setdefault(mode, data[OLD_ARENA_MODE])
+    if _is_number(data.get(OLD_ARENA_MODE)):
+        found.setdefault('arena', data[OLD_ARENA_MODE])
+    return {
+        key: number
+        for key, number in found.items()
+        if GROUP_MODE.get(key) != 'arena' or number != found.get('arena')
+    }
+
+
+def _preset_keys(data, presets):
+    """{key: preset number} from the file; a file from before 2026-12-23 has none: the presets' usual ones."""
+    if not isinstance(data, dict):
+        return usual_keys(presets)
+    found = {}
+    for key in PRESET_KEYS:
+        number = data.get(str(key))
+        if _is_number(number) and number in presets and number not in found.values():
+            found[key] = number
     return found
 
 
+def _kept_presets(data):
+    """The settings' fields about the presets, from the file. What is left of one that has no layout (a name given
+    before it was saved, until 2026-12-23) is dropped: no row on the Layouts page would show it."""
+    presets = _presets(data.get('presets'), data.get('backdrop') is True)
+
+    def kept(found):
+        return {number: value for number, value in found.items() if number in presets}
+
+    auto = _auto_presets(data.get('auto_presets'), older='preset_keys' not in data)
+    return {
+        'presets': presets,
+        'preset_names': kept(_preset_names(data.get('preset_names'))),
+        'preset_fonts': kept(_preset_fonts(data.get('preset_fonts'))),
+        'preset_styles': kept(_preset_styles(data.get('preset_styles'))),
+        'preset_colours': kept(_preset_colours(data.get('preset_colours'))),
+        'auto_presets': {mode: number for mode, number in auto.items() if number in presets},
+        'preset_keys': _preset_keys(data.get('preset_keys'), presets),
+    }
+
+
 def preset_label(number, names):
-    """How the app names preset `number`: "3 Race" with a name in `names`, else "3"."""
-    name = names.get(number, '')
-    return f'{number} {name}' if name else str(number)
+    """How the app names preset `number`: by its name in `names`, else "Layout 3"."""
+    return names.get(number, '') or f'Layout {number}'
 
 
 def _section_data(sections):
@@ -988,12 +1110,8 @@ def load_settings(path):
         names_key=_key(data.get('names_key')),
         names_button=_button(data.get('names_button')),
         layout_version=_layout_version(data.get('layout_version')),
-        presets=_presets(data.get('presets'), data.get('backdrop') is True),
-        preset_names=_preset_names(data.get('preset_names')),
-        preset_fonts=_preset_fonts(data.get('preset_fonts')),
-        preset_styles=_preset_styles(data.get('preset_styles')),
+        **_kept_presets(data),
         style_layouts=_style_layouts(data.get('style_layouts')),
-        auto_presets=_auto_presets(data.get('auto_presets')),
         blue_seconds=_seconds(data.get('blue_seconds'), Settings.blue_seconds, BLUE_SECONDS),
         radar_seconds=_seconds(data.get('radar_seconds'), Settings.radar_seconds, RADAR_SECONDS),
         reads_per_second=(
@@ -1006,7 +1124,6 @@ def load_settings(path):
         hud_style=style_value(data.get('hud_style')) or CLASSIC,
         tint_strength=tint_value(data.get('tint_strength')),
         style_colours=style_colours_value(data.get('style_colours')),
-        preset_colours=_preset_colours(data.get('preset_colours')),
         menu_theme=menu_theme_key(data.get('menu_theme')),
         panel_size=_panel_size(data.get('panel_size')),
         panel_place=_panel_place(data.get('panel_place')),
@@ -1113,6 +1230,7 @@ def save_settings(path, settings):
         'preset_styles': {str(number): style for number, style in settings.preset_styles.items()},
         'style_layouts': {style: _section_data(kept) for style, kept in settings.style_layouts.items()},
         'auto_presets': dict(settings.auto_presets),
+        'preset_keys': {str(key): number for key, number in settings.preset_keys.items()},
     }
     if settings.class_tags != CLASS_TAGS:  # else the registry's, which may grow
         data['class_tags'] = list(settings.class_tags)

@@ -426,7 +426,7 @@ character's width a share of its size), each tile at least as wide as the sample
 
 ## Commands from the command line
 
-`run_turbohud.sh --toggle` (the app: `TurboHUD --toggle`), `--move`, `--lock`, `--settings`, `--preset 1` (or 2 to 5),
+`run_turbohud.sh --toggle` (the app: `TurboHUD --toggle`), `--move`, `--lock`, `--settings`, `--preset 1` (the layout with that key, 0 to 9),
 `--standings`, `--director` and `--quit` tell the running TurboHUD what to do. It listens on a socket in your user's private runtime
 folder (`/run/user/<uid>/turbohud/control.sock`, only your user can open it); on Windows (since 2026-12-08, so that a
 player can put a command on a key of their own where another program has TurboHUD's) on a named pipe,
@@ -509,17 +509,26 @@ itself: the tool runs it in move mode on an off-screen screen of each size, as a
 reads the boxes it gives the sections (in a HUD style, with the default options, they are not those a
 fit works out) and moves apart those that overlap, until none does.
 
+The player's layouts ("presets" in the code and the settings file, "My layouts" on the page) have a number each, without
+a limit since 2026-12-23, and `Settings.preset_keys` says which one each of Ctrl+Shift+0 to 9 loads (`--preset N` too,
+as Hyprland's keys run it); a file from before gives presets 1 to 10 the keys 1 to 9 and 0 (`settings.usual_keys`).
+
 As an event begins, the preset for its kind loads (`race.event_mode`, the kinds in `settings.EVENT_MODES`: race,
-teamrace (two teams or more set in TSU), hotlapping, and the arena modes: ctf, infiltration, deathmatch,
+teamrace (two teams or more set in TSU), rally, specialevent (from A to B: the level type beside the event's mode,
+`race.SPECIAL_STAGE`, not yet seen live), hotlapping, and the arena modes: ctf, infiltration, deathmatch,
 teamdeathmatch, sumo, tag, hill, soccer, collector, else arena; the mode from the logic's
 `m_eventSettings.m_eventMode` class, or from the logic's class where it has none, as `TS.SoccerLogic`:
 `race.logic_mode`; TSU's Battle modes told apart by `m_eventSettings.battle.m_battleMode`, `race.BATTLE_KINDS`, whose
 numbers are not yet all seen live: `race._arena_kind` logs `event kind:`). Watching it (a recording, spectating)
 adds `/watch` (`ctf/watch`): the same kind, its watching layout. It loads once a kind changes (`race.EventModes`): the
 player's Load by itself choice, or the one they loaded by hand during an event of that kind this session
-(`race.SessionPresets`). Watching with a choice of its own always takes it, one loaded by hand there being for that
-event only; without one, the one loaded by hand there this session, else the kind's driving choice, else none. Choices
-from before 2026-12-22 (recording, spectating, special) carry over in `settings._auto_presets`. The auto director
+(`race.SessionPresets`). A kind without a choice takes its group's, race's or arena's (`settings.auto_preset_key`):
+driving, the kind's, then the group's; watching, the kind's watching one, the group's watching one, then as driving. A
+watching choice always wins, one loaded by hand there being for that event only; without one, the one loaded by hand
+there this session comes first. TSU has no rally mode: `race.is_rally` counts the drivers in a rally class's clan tag
+(half of them or more), on any track, and `EventModes` settles it in an event's first 10 seconds, so nobody joining or
+leaving moves the layout mid-race. Choices from before 2026-12-22 (recording, spectating, special) carry over in
+`settings._auto_presets`. The auto director
 changes nothing in this (the user, 2026-12-18). A session is
 over once TSU has had none for 5 s (its menu); the next starts with the Load by itself choices again.
 
@@ -924,8 +933,8 @@ turbohud/
                         warning times, reads a second), taken in as pages of the panel, each
                         section's options on its card there (MovePanel.adopt_settings; embed
                         hides what the panel has itself)
-    layouts_window.py   presets 1 to 10 (named, the one in use), Load by itself (a card per kind of
-                        event, Driving and Watching), layout files and the
+    layouts_window.py   the event one is in and its layout, which layout loads (a line per kind of event,
+                        Driving and Watching), the player's layouts (name, key), layout files and the
                         design screen: the panel's Layouts and Screen pages (embed)
     dialogs.py          file and message windows that open above TurboHUD's own
     class_sheet.py      the list of car classes, opened from the settings

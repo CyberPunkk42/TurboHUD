@@ -2439,10 +2439,40 @@ class EventModeTests(unittest.TestCase):
             ({'on_a_track': False}, 'arena'),  # an arena whose mode is not told apart
             ({'replay': True, 'on_a_track': False, 'arena': 'ctf'}, 'ctf/watch'),  # a CTF recording loads CTF
             ({'spectating': True}, 'race/watch'),
+            ({'special_stage': True}, 'specialevent'),  # from A to B
+            ({'special_stage': True, 'replay': True}, 'specialevent/watch'),
             ({'spectating': True, 'on_a_track': False, 'arena': 'soccer'}, 'soccer/watch'),
         ):
             with self.subTest(**state):
                 self.assertEqual(race.event_mode(self.snapshot(**state).state), mode)
+
+    @staticmethod
+    def tagged(*tags, **options):
+        return tuple(race.PlayerState('', 0, 0, (), tag=tag, **options) for tag in tags)
+
+    def test_a_rally_by_its_drivers_class_tags_on_any_track(self):
+        """TSU has no rally mode (the user, 2026-12-23: by the class tags; from A to B, or a stage of 2 laps or more)."""
+        for tags, options, mode in (
+            (('WRX', 'R5', ''), {}, 'rally'),
+            (('WRX', 'R5'), {'special_stage': True}, 'rally'),
+            (('[r5]', ''), {'replay': True}, 'rally/watch'),  # half of them is enough
+            (('R5', '', ''), {}, 'race'),  # one of three is not
+            (('GT3', 'GT4'), {}, 'race'),
+            (('R5', 'R5'), {'hotlapping': True}, 'hotlapping'),
+        ):
+            with self.subTest(tags=tags, **options):
+                state = self.snapshot(players=self.tagged(*tags), **options).state
+                self.assertEqual(race.event_mode(state), mode)
+
+    def test_whether_it_is_a_rally_is_settled_early_in_the_event(self):
+        modes = race.EventModes()
+        rally, not_one = self.tagged('R5', 'R5'), self.tagged('R5', '', '')
+        self.assertEqual(modes.began(self.snapshot(moved_at=1.0), 1.0), 'race')  # no driver read yet
+        self.assertEqual(modes.began(self.snapshot(players=rally, moved_at=3.0), 3.0), 'rally')
+        late = 3.0 + race.RALLY_SETTLE
+        self.assertIsNone(modes.began(self.snapshot(players=not_one, moved_at=late), late))  # drivers left
+        self.assertIsNone(modes.began(self.snapshot(racing=False), late + 1))
+        self.assertEqual(modes.began(self.snapshot(players=not_one, moved_at=late + 2), late + 2), 'race')
 
     def test_once_as_an_event_begins_even_one_running_at_the_start(self):
         modes = race.EventModes()
@@ -2521,6 +2551,17 @@ class SessionPresetTests(unittest.TestCase):
         self.assertEqual(session.by_hand(5, self.usual), 'ctf/watch')  # nothing chosen to watch it: kept
         self.assertEqual(session.preset('ctf/watch', self.usual), (5, True))
         self.assertEqual(session.preset('ctf', self.usual), (2, False))  # driving it: its own
+
+    def test_a_kind_without_its_own_takes_its_groups(self):
+        session = race.SessionPresets()
+        self.assertEqual(session.preset('rally', self.usual), (4, False))
+        self.assertEqual(session.preset('rally/watch', self.usual), (1, False))  # the race's Watching one
+        session.began('rally')
+        self.assertEqual(session.by_hand(5, self.usual), 'rally')  # its own for this session
+        self.assertEqual(session.preset('rally', self.usual), (5, True))
+        self.assertEqual(session.preset('race', self.usual), (4, False))
+        session.began('rally/watch')
+        self.assertIsNone(session.by_hand(3, self.usual))
 
     def test_the_driven_kinds_keep_the_one_by_hand_over_load_by_itself(self):
         session = race.SessionPresets()
