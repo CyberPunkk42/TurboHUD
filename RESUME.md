@@ -29,6 +29,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Black cover at every long move** (`fix/director-cover-rest`): spectating with the auto director, a jump past several cars
+     is always dark, also a few seconds after another.
    - **Names' flicker** (`fix/names-stacking-test`, backlog 23): from camera 3 on the Mac and on Windows, names fading out
      near the picture's edges instead of popping, and fewer going up a line in a pack; a close battle of 2 or 3 still
      each with a name. If some is left, a trace (`TURBOHUD_TRACE_NAMES=~/names-trace.csv sh run_turbohud.sh`) for

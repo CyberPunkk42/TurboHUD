@@ -247,6 +247,27 @@ class DirectorTest(unittest.TestCase):
         self.assertFalse(self.director.cover)  # there: the cover goes
         self.assertEqual(len(self.tsu.pressed), 2)
 
+    def test_long_moves_a_few_seconds_apart_are_each_made_behind_the_cover(self):
+        # The user's AI race (2026-12-22): 9 cars behind the cover, then 6 s later 10 cars all seen.
+        battles = FakeBattles(held=[(1, ('Alpha', 'Bravo'))])
+        self.run_for(3.0, battles)  # keys learned
+        for start, held, target in (
+            (10.0, ('Charlie', 'Delta'), 'Delta'),
+            (14.0, ('Alpha', 'Bravo'), 'Bravo'),
+        ):
+            self.director._target, self.director._shot_since = None, None
+            battles._held = [(1, held)]
+            seen = []
+            for i in range(30):
+                before = len(self.tsu.pressed)
+                covered = self.director.cover
+                self.director.update(True, spectating(self.tsu.on), battles, start + i * 0.1)
+                if len(self.tsu.pressed) > before:
+                    seen.append(covered)
+            self.assertEqual(self.tsu.on, target)
+            self.assertEqual(seen, [True, True])  # two cars on, each press in the dark
+            self.assertFalse(self.director.cover)
+
     def test_the_cover_goes_whatever_happens(self):
         battles = FakeBattles(held=[(1, ('Alpha', 'Bravo'))])
         self.run_for(3.0, battles)
