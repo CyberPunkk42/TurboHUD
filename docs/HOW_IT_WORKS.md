@@ -516,7 +516,7 @@ as Hyprland's keys run it); a file from before gives presets 1 to 10 the keys 1 
 
 As an event begins, the preset for its kind loads (`race.event_mode`, the kinds in `settings.EVENT_MODES`: race,
 teamrace (two teams or more set in TSU), rally, specialevent (from A to B: the level type beside the event's mode,
-`race.SPECIAL_STAGE`, not yet seen live), hotlapping, and the arena modes: ctf, infiltration, deathmatch,
+`race.SPECIAL_STAGE`), hotlapping, and the arena modes: ctf, infiltration, deathmatch,
 teamdeathmatch, sumo, tag, hill, soccer, collector, else arena; the mode from the logic's
 `m_eventSettings.m_eventMode` class, or from the logic's class where it has none, as `TS.SoccerLogic`:
 `race.logic_mode`; TSU's Battle modes told apart by `m_eventSettings.battle.m_battleMode`, `race.BATTLE_KINDS`, whose

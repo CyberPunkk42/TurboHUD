@@ -945,11 +945,17 @@ between them, and with `--watch` (a line every 2 s) across a finish:
   `TS.BattleLogic` (`m_baseTeams`, `m_hasBaseCollectibles`, `m_battleStats`); `TS.BattleSettings`
   (`battleFlagCapturePoints`, `flagLostByEnemyTouch`, `flagLostByWeaponHit`, `maxBattleMinutes`).
 - **Which battle** (from the game's metadata, 2026-12-22): `EventSettings.battle` is `TS.BattleSettings`, whose
-  `m_battleMode` is a `TS.BattleMode`: Capture, Infiltration, Deathmatch, TeamDeathmatch (taken as 0 to 3, not yet
+  `m_battleMode` is a `TS.BattleMode`: Capture, Infiltration, Deathmatch, TeamDeathmatch (0 to 3 in the metadata, not yet
   seen live; `race._arena_kind` logs `event kind:` with the number). The other arena modes are classes of their own:
   `TS.SumoEventMode`, `TagEventMode`, `HillEventMode`, `SoccerEventMode`, `CollectorEventMode`.
 - Recordings (`.tsz`) are zips; their `properties.bin` holds the level's properties only, the event's mode is in
-  `rec.tsu`, not decoded: a recording's mode is seen by playing it.
+  `rec.tsu`, whose start tells the kind of level (2026-12-23, 2348 of 2393 recordings; the other 45 are no zips): the level's
+  name (its length as an int at byte 14, then UTF-8), 20 bytes, the settings' version (19 or 20 seen), a byte, and where
+  that byte is 3 an int, the `TS.LevelType`; where it is 1, a circuit. The numbers, from the metadata's default values:
+  Circuit 0, SpecialStage 1, Sumo 2, Soccer 3, Tag 4, Collector 5, CaptureBattle 6, WeaponBattle 7, Hill 8. It fits the
+  soccer matches seen live and the levels' names (13 sumo, 7 from A to B, 20 soccer, 2 tag, 9 capture, 1 weapon battle, 1 hill, no
+  collector). It is the level's kind, not the event's: capture or infiltration, deathmatch or team deathmatch, and a tag
+  event forced on another level (`TagSettings.forceTagEvent`) still show only by playing it.
 - Offline, TSU's `global-metadata.dat` (v29) says which class declares a field: its fields table (12 bytes each: name,
   type, token) and type definitions (88 bytes; the field start at the 9th int, the count at the 19th 16-bit value).
 

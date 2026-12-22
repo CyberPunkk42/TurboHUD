@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-23: **What kind of event a recording's file tells** (`docs/recording-kinds`, notes only; the user named their
+  recordings of arena events). The start of `rec.tsu` holds the level's kind (`experiments/README.md`), and the game's metadata
+  its numbers: a track from A to B is 1 and the battle modes 0 to 3, as TurboHUD had taken them. Not yet: each mode read live.
 - 2026-12-23: **Controller buttons that step through the layouts** (`feature/layout-buttons`; asked for by the user: as
   TSU's shoulder buttons step through its reachable cameras). On the Layouts page a tick **Reachable** for each layout and
   two buttons, **Previous layout** and **Next layout**, chosen as the narrow view's is; they go round the ticked ones in
