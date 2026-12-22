@@ -327,7 +327,9 @@ class GridScreenTests(unittest.TestCase):
 class PanelCategoryTests(unittest.TestCase):
     def test_every_race_section_comes_under_one_heading_in_order(self):
         found = hud.panel_categories(hud.RACE_SECTIONS)
-        self.assertEqual([heading for heading, _sections in found], ['Timing', 'Car', 'Race', 'Other'])
+        self.assertEqual(
+            [heading for heading, _sections in found], ['Timing', 'Car', 'Race', 'Capture the flag', 'Other']
+        )
         names = [section.name for _heading, sections in found for section in sections]
         self.assertEqual(sorted(names), sorted(section.name for section in hud.RACE_SECTIONS))
         self.assertEqual(

@@ -2,7 +2,8 @@
 preset loads by itself as an event of each mode begins, layout files and the design screen.
 
 Asked for by players on 2026-11-15: five presets that can be named (for recordings, practice,
-qualifying, racing ...), loaded by themselves by the kind of event; and the user: the presets and
+qualifying, racing ...), loaded by themselves by the kind of event (ten since 2026-12-22, and a card per kind of event,
+with a list for its driving and its watching layout: the user's choice of the samples); and the user: the presets and
 the design screen in a window of their own, so the panel is not crowded. Like the settings window,
 choices are buttons rather than drop-downs where it can be (a drop-down's list is one more window,
 which a tiling desktop could place anywhere); only Design for keeps its list of sizes.
@@ -15,6 +16,7 @@ from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
     QButtonGroup,
     QComboBox,
+    QFrame,
     QGridLayout,
     QHBoxLayout,
     QLabel,
@@ -25,7 +27,16 @@ from PySide6.QtWidgets import (
 )
 
 from turbohud.core.presets import SCREENS
-from turbohud.core.settings import EVENT_MODES, PRESET_NAME_MOST, PRESETS, preset_label, preset_name
+from turbohud.core.settings import (
+    ARENA_MODES,
+    PRESET_NAME_MOST,
+    PRESETS,
+    RACING_MODES,
+    WATCHING,
+    preset_label,
+    preset_name,
+)
+from turbohud.overlay import HOTKEY_PRESETS
 from turbohud.overlay.settings_window import HEADING, READS_BUTTON
 
 log = logging.getLogger(__name__)
@@ -39,12 +50,23 @@ STATUS_SHOWN_MS = 3000
 STATUS_COLOUR = '#1fd5ff'
 # What each mode covers, for its tooltip.
 MODE_TIPS = {
-    'recording': 'A recording (replay) TSU plays',
-    'spectating': 'An online race you only watch, with no car of your own',
-    'hotlapping': 'A hotlapping event, as qualifying is run',
     'race': 'A race: laps of a circuit, or from A to B',
-    'special': 'An arena event: Battle (deathmatch), Sumo, King of the Hill, Tag, Soccer and the others',
+    'teamrace': "A race with teams set in TSU (not by the drivers' tags)",
+    'hotlapping': 'A hotlapping event, as qualifying is run',
+    'ctf': "A battle in which the teams capture each other's flags",
+    'infiltration': "A battle in which the teams get into each other's base",
+    'deathmatch': 'A battle every driver for themselves',
+    'teamdeathmatch': 'A battle of teams, without flags',
+    'sumo': 'Push the others out of the arena',
+    'tag': 'Tag: who is it, and passing it on',
+    'hill': 'King of the hill: hold the hill',
+    'soccer': 'Soccer: goals with a ball',
+    'collector': 'Collect the coins',
+    'arena': 'An arena event TurboHUD cannot tell apart yet',
 }
+SAME_AS_DRIVING = 'Same as driving'  # a Watching list's first choice: the Driving layout
+MODE_CARDS_A_LINE = 2  # kinds of event side by side, so the page grows no wider
+CARD_EDGE = '#3a4150'
 
 
 DESIGN_LOAD = 'Load design…'
@@ -53,15 +75,17 @@ SCREENS_A_LINE = 3  # monitor buttons side by side, so the page grows no wider
 
 
 class LayoutsWindow(QWidget):
-    """Presets 1 to 5 with a name, Save, Load and Delete each; per event mode the preset that
-    loads as such an event begins (or Off); Load screen default, Export and Import; the design
+    """Presets 1 to 10 with a name, Save, Load and Delete each; per kind of event the presets that
+    load as one begins, to drive it (or Off) and to watch it (or the same); Load screen default, Export and Import; the design
     screen. The move-mode panel passes its signals on to the app."""
 
     preset_save_requested = Signal(int)  # the preset's number
     preset_load_requested = Signal(int)
     preset_delete_requested = Signal(int)
     preset_renamed = Signal(int, str)  # the preset's number, its name ('' for none)
-    auto_preset_changed = Signal(str, int)  # an event mode (EVENT_MODES), the preset (OFF: none)
+    auto_preset_changed = Signal(
+        str, int
+    )  # an event mode (EVENT_MODES, or with WATCHING), the preset (OFF: none)
     screen_default_requested = Signal()
     screen_chosen = Signal(int)  # a monitor to move the HUD to: its place in set_screens' list
     export_requested = Signal()
@@ -142,29 +166,25 @@ class LayoutsWindow(QWidget):
         self.status_timer.timeout.connect(lambda: self.status.setText(''))
 
         outer.addWidget(self._heading('Load by itself'))
-        outer.addWidget(QLabel('As an event begins, the preset chosen for its mode:'))
-        modes = QGridLayout()
-        modes.setHorizontalSpacing(4)
-        modes.setVerticalSpacing(3)
-        self.auto_buttons = {}
+        about = QLabel('As an event begins, the preset chosen for its kind')
+        about.setWordWrap(True)
+        outer.addWidget(about)
+        # A card per kind of event, two a line (the user's choice of the samples on 2026-12-22: CTF loads CTF, Team
+        # deathmatch loads Team deathmatch; a recording is no kind of its own).
+        self.mode_boxes = {}  # an auto_presets key (a mode, or one with WATCHING) -> its list
         chosen = dict(auto_presets or {})
-        for line, (mode, text) in enumerate(EVENT_MODES):
-            label = QLabel(text)
-            label.setToolTip(MODE_TIPS[mode])
-            modes.addWidget(label, line, 0)
-            group = QButtonGroup(self)
-            self.auto_buttons[mode] = {}
-            for column, number in enumerate((OFF, *PRESETS), start=1):
-                button = QPushButton('Off' if number == OFF else str(number))
-                button.setCheckable(True)
-                button.setChecked(chosen.get(mode, OFF) == number)
-                button.setStyleSheet(READS_BUTTON)
-                group.addButton(button, number)
-                modes.addWidget(button, line, column)
-                self.auto_buttons[mode][number] = button
-            group.idClicked.connect(lambda number, m=mode: self.auto_preset_changed.emit(m, number))
-        modes.setColumnStretch(len(PRESETS) + 2, 1)
-        outer.addLayout(modes)
+        for title, modes in (('Racing', RACING_MODES), ('Teams & arena', ARENA_MODES)):
+            group = QLabel(f'<b>{title}</b>')
+            group.setStyleSheet(f'color: {STATUS_COLOUR}; padding-top: 4px;')
+            outer.addWidget(group)
+            cards = QGridLayout()
+            cards.setHorizontalSpacing(8)
+            cards.setVerticalSpacing(8)
+            for index, (mode, text) in enumerate(modes):
+                cards.addWidget(
+                    self._mode_card(mode, text, chosen), index // MODE_CARDS_A_LINE, index % MODE_CARDS_A_LINE
+                )
+            outer.addLayout(cards)
 
         outer.addWidget(self._heading('Files and screens'))
         # Which monitor the HUD is on (a player's HUD came up on the one they do not play on, 2026-12-20): a button
@@ -254,6 +274,35 @@ class LayoutsWindow(QWidget):
         self.set_current_preset('Preset: none')
         self.adjustSize()
 
+    def _mode_card(self, mode, text, chosen):
+        """A kind of event's card: its name, and a list of the presets for Driving and one for Watching it."""
+        card = QFrame()
+        card.setObjectName('modeCard')
+        card.setStyleSheet(f'QFrame#modeCard {{ border: 1px solid {CARD_EDGE}; border-radius: 6px; }}')
+        card.setToolTip(MODE_TIPS[mode])
+        inside = QGridLayout(card)
+        inside.setContentsMargins(10, 8, 10, 8)
+        inside.setHorizontalSpacing(6)
+        inside.setVerticalSpacing(4)
+        inside.addWidget(QLabel(f'<b>{text}</b>'), 0, 0, 1, 2)
+        for line, (label, key, none) in enumerate(
+            (('Driving', mode, 'Off'), ('Watching', mode + WATCHING, SAME_AS_DRIVING)), start=1
+        ):
+            inside.addWidget(QLabel(label), line, 0)
+            box = QComboBox()
+            box.setAccessibleName(f'{text}: {label.lower()} layout')
+            box.addItem(none, OFF)
+            for number in PRESETS:
+                box.addItem(preset_label(number, self.names), number)
+            box.setCurrentIndex(max(box.findData(chosen.get(key, OFF)), 0))
+            box.activated.connect(
+                lambda index, k=key, b=box: self.auto_preset_changed.emit(k, b.itemData(index))
+            )
+            inside.addWidget(box, line, 1)
+            self.mode_boxes[key] = box
+        inside.setColumnStretch(1, 1)
+        return card
+
     @staticmethod
     def _heading(text):
         label = QLabel(f'<small><b>{text.upper()}</b></small>')
@@ -291,16 +340,19 @@ class LayoutsWindow(QWidget):
             load.setEnabled(saved)
             load.setToolTip(
                 f'Put the sections as preset {called} has them'
-                + (f', also with Ctrl+Shift+{number}' if self.shortcuts else '')
+                + (
+                    f', also with Ctrl+Shift+{number}'
+                    if self.shortcuts and number in HOTKEY_PRESETS.values()
+                    else ''
+                )
             )
             self.preset_deletes[number].setEnabled(saved)
             self.preset_deletes[number].setToolTip(f'Delete preset {called}; Undo brings it back')
-            for buttons in self.auto_buttons.values():
-                buttons[number].setToolTip(
-                    f'Preset {called}' + ('' if saved else ' (empty: save it first, or nothing loads)')
-                )
-        for buttons in self.auto_buttons.values():
-            buttons[OFF].setToolTip('No preset loads by itself for this mode')
+        for box in self.mode_boxes.values():  # each preset by its name, an empty one said so
+            for number in PRESETS:
+                at = box.findData(number)
+                called = preset_label(number, self.names)
+                box.setItemText(at, called if number in self.saved else f'{called} (empty)')
 
     def set_current_preset(self, text):
         """Show the preset in use, `text` (settings.preset_shown), as move mode's panel does."""
@@ -319,15 +371,14 @@ class LayoutsWindow(QWidget):
         self._show_presets()
 
     def set_auto_preset(self, mode, number):
-        """Show a mode's choice (OFF: none), saying nothing back."""
-        buttons = self.auto_buttons.get(mode, {})
-        button = buttons.get(number) or buttons.get(OFF)
-        if button is not None:
-            button.setChecked(True)  # a button group: the others go off
+        """Show a mode's choice (an auto_presets key; OFF: none, or Same as driving), saying nothing back."""
+        box = self.mode_boxes.get(mode)
+        if box is not None:
+            box.setCurrentIndex(max(box.findData(number), 0))  # setCurrentIndex tells no `activated`
 
     def set_auto_presets(self, chosen):
-        """Show every mode's choice (mode -> preset; a mode not in it: Off), saying nothing back."""
-        for mode in self.auto_buttons:
+        """Show every mode's choice (key -> preset; a key not in it: Off, or Same as driving), saying nothing back."""
+        for mode in self.mode_boxes:
             self.set_auto_preset(mode, chosen.get(mode, OFF))
 
     def set_designing(self, designing):

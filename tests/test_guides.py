@@ -183,7 +183,7 @@ class UserGuideWindowTests(GuideTestCase):
 
         window = LayoutsWindow(self.Native(), window_flags(), True)
         names = self.names(window)
-        for expected in ('load screen default', 'design for', 'load by itself', 'off'):
+        for expected in ('load screen default', 'design for', 'load by itself', 'driving', 'watching'):
             self.assertIn(expected, names)  # the window is read as meant
         for _mode, text in EVENT_MODES:
             self.assertIn(label(text), names)  # every kind of event is read from the window

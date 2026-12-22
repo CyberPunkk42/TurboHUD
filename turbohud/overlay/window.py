@@ -77,6 +77,7 @@ from PySide6.QtWidgets import (
 from turbohud.core.arrows import ARROW_SECONDS, POINTS_SECONDS, turning
 from turbohud.core.hud import (
     ANALOGUE_CLOCK,
+    ARENA_CATEGORIES,
     BANNER_SHADE,
     BANNER_TEXT,
     BAR_LAYOUTS,
@@ -469,6 +470,8 @@ STATUS_PART_LABELS = (('health', 'Health'), ('tires', 'Tires'), ('fuel', 'Fuel')
 # Sections drawn as one gauge in Cockpit, their ring from their own bar (SectionWindow._with_gauge_level).
 GAUGE_LEVELS = ('fuel', 'tires', 'health')
 PANEL_LIST_WIDTH = 230  # the Sections page's list of sections
+RACING_PAGE = 'Racing'  # the Sections page's two entries in the page list (the user, 2026-12-22)
+ARENA_PAGE = 'Teams & Arena'
 # Between a group's letter and the list's scroll bar: flush with it, the letter's border looked covered by it
 # (reported by the user on 2026-12-09).
 PANEL_LIST_GAP = 8
@@ -5244,13 +5247,19 @@ class MovePanel(QWidget):
         body.addWidget(nav)
         body.addLayout(page_room, 1)
         column.addWidget(self.body, 1)
+        # The sections in two pages of the list (asked for by the user on 2026-12-22): Racing, and below it Teams &
+        # Arena with the sections made only for those events; one page, each showing its own side (_show_side).
         self._add_page(
             'sections',
-            'Sections',
+            RACING_PAGE,
             'Show each section, and where it goes and how it looks',
             self._sections_page(sections, hints[1:]),
             scrolls=False,
         )
+        if 'arena' in self.section_sides.values():
+            self._add_side_page(
+                'arena', ARENA_PAGE, 'The sections for team events and arena modes: they show only in those'
+            )
         self._add_page(
             'look', 'Look', 'The HUD style, text size and font of every section', self._look_page()
         )
@@ -5404,7 +5413,8 @@ class MovePanel(QWidget):
         column = QVBoxLayout(page)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(12)
-        column.addWidget(self._page_title(label))
+        page.title = self._page_title(label)
+        column.addWidget(page.title)
         column.addWidget(inner, 1)
         button = QPushButton(label)
         button.setCheckable(True)
@@ -5419,19 +5429,57 @@ class MovePanel(QWidget):
         self.pages[key] = page
         self.nav = {k: self.nav[k] for k in keys[:at]} | {key: button} | {k: self.nav[k] for k in keys[at:]}
 
+    def _add_side_page(self, key, label, tip):
+        """A second entry in the page list for the Sections page, under it, showing its `key` side ('arena')."""
+        button = QPushButton(label)
+        button.setCheckable(True)
+        button.setProperty('menu_role', 'nav')
+        button.setToolTip(tip)
+        button.clicked.connect(lambda _checked=False, k=key: self.show_page(k))
+        self.nav_group.addButton(button)
+        keys = list(self.nav)
+        at = keys.index('sections') + 1
+        self.nav_column.insertWidget(at, button)
+        self.pages[key] = self.pages['sections']
+        self.nav = {k: self.nav[k] for k in keys[:at]} | {key: button} | {k: self.nav[k] for k in keys[at:]}
+
+    def _show_side(self, side):
+        """The Sections page's list with only `side`'s sections ('racing' or 'arena') and its title; a section of
+        the other side picked: the side's first instead."""
+        self.side = side
+        for kept, label in self.side_headings:
+            label.setVisible(kept == side)
+        for name, kept in self.section_sides.items():
+            shown = kept == side
+            self.boxes[name].setVisible(shown)
+            self.names[name].setVisible(shown)
+            self.badges[name].setVisible(shown and self.badges[name].text() not in ('', '-'))
+        page = self.pages.get('sections')
+        if page is not None:
+            page.title.setText((ARENA_PAGE if side == 'arena' else RACING_PAGE).upper())
+            MovePanel._space_letters(page.title, 2)
+        if self.details and self.section_sides.get(self.picked_section()) != side:
+            first = next((name for name, kept in self.section_sides.items() if kept == side), None)
+            if first is not None:
+                self.show_section(first)
+
     def show_page(self, key):
-        """Open the page `key` ('sections', 'look', 'layouts', and the settings' pages)."""
+        """Open the page `key` ('sections' for Racing, 'arena' for Teams & Arena, 'look', 'layouts', and the
+        settings' pages)."""
         page = self.pages.get(key)
         if page is None:
             return
+        if key in ('sections', 'arena') and getattr(self, 'section_sides', None) is not None:
+            self._show_side('arena' if key == 'arena' else 'racing')
         if getattr(self, 'folded', False):
             self.set_folded(False)  # a page asked for (Settings... in the icon's menu): shown
         self.stack.setCurrentWidget(page)
         self.nav[key].setChecked(True)
 
     def current_page(self):
-        """The open page's key."""
-        return next(key for key, page in self.pages.items() if page is self.stack.currentWidget())
+        """The open page's key ('arena' while the Sections page shows Teams & Arena)."""
+        key = next(key for key, page in self.pages.items() if page is self.stack.currentWidget())
+        return 'arena' if key == 'sections' and getattr(self, 'side', 'racing') == 'arena' else key
 
     # The Sections page: the list with each section's Show tick, and the picked section's options.
 
@@ -5470,13 +5518,19 @@ class MovePanel(QWidget):
         self.picks = QButtonGroup(self)
         self.details_stack = CardStack()
         row = 0
+        self.section_sides = {}  # name -> 'racing' or 'arena' (the Teams & Arena page's: hud.ARENA_CATEGORIES)
+        self.side_headings = []  # (side, its heading in the list)
+        self.side = 'racing'  # the side the list shows (_show_side)
         for heading, listed in panel_categories(sections):
+            side = 'arena' if heading in ARENA_CATEGORIES else 'racing'
             if heading:
                 label = self._heading(heading.upper())
                 label.setContentsMargins(0, 4 if row else 0, 0, 0)
                 grid.addWidget(label, row, 0, 1, 2)
+                self.side_headings.append((side, label))
                 row += 1
             for section in listed:
+                self.section_sides[section.name] = side
                 box = QCheckBox()
                 box.setProperty('menu_role', 'switch')
                 box.setToolTip(f'Show {section.label.lower()}')
@@ -5921,6 +5975,13 @@ class MovePanel(QWidget):
         detail = self.details.get(name)
         if detail is None:
             return
+        side = self.section_sides.get(name, 'racing')
+        if (
+            side != self.side
+        ):  # clicked on the screen: its own side of the list, and its entry lit where it shows
+            self._show_side(side)
+            if self.stack.currentWidget() is self.pages.get('sections'):
+                self.nav['arena' if side == 'arena' else 'sections'].setChecked(True)
         self.names[name].setChecked(True)
         self.details_stack.setCurrentWidget(detail)
         self.rows_area.ensureWidgetVisible(self.names[name])
@@ -6347,7 +6408,7 @@ class MovePanel(QWidget):
         """The group's letter beside the section's name in the list, as in the mockup; none outside a group."""
         group = self.groups[name].currentText()
         self.badges[name].setText(group)
-        self.badges[name].setVisible(group != '-')
+        self.badges[name].setVisible(group != '-' and self.section_sides.get(name, 'racing') == self.side)
 
     def _update_ungroups(self):
         """A group's button works while a section is in it; Ungroup all while any is in one."""

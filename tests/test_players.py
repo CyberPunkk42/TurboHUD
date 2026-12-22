@@ -2425,15 +2425,21 @@ class EventModeTests(unittest.TestCase):
     snapshot = RaceStartTests.snapshot
 
     def test_each_kind_of_event(self):
+        """Since 2026-12-22 (the user: "CTF loads CTF") each arena mode is a kind, and watching one (a recording,
+        spectating) is its kind's watching layout, no kind of its own."""
+        teams = tuple(race.PlayerState('', 0, 0, (), team=team) for team in (1, 2, 1))
         for state, mode in (
             ({}, 'race'),
-            ({'replay': True}, 'recording'),
-            ({'replay': True, 'hotlapping': True}, 'recording'),  # a qualifying's recording
+            ({'players': teams}, 'teamrace'),  # teams set in TSU
+            ({'replay': True}, 'race/watch'),
+            ({'replay': True, 'hotlapping': True}, 'hotlapping/watch'),  # a qualifying's recording
             ({'hotlapping': True}, 'hotlapping'),
-            ({'on_a_track': False}, 'special'),  # Sumo, King of the Hill, Battle, Tag ...
-            ({'spectating': True}, 'spectating'),
-            ({'spectating': True, 'hotlapping': True}, 'spectating'),  # watching a qualifying
-            ({'spectating': True, 'on_a_track': False}, 'spectating'),  # watching an arena event
+            ({'on_a_track': False, 'arena': 'ctf'}, 'ctf'),
+            ({'on_a_track': False, 'arena': 'sumo'}, 'sumo'),
+            ({'on_a_track': False}, 'arena'),  # an arena whose mode is not told apart
+            ({'replay': True, 'on_a_track': False, 'arena': 'ctf'}, 'ctf/watch'),  # a CTF recording loads CTF
+            ({'spectating': True}, 'race/watch'),
+            ({'spectating': True, 'on_a_track': False, 'arena': 'soccer'}, 'soccer/watch'),
         ):
             with self.subTest(**state):
                 self.assertEqual(race.event_mode(self.snapshot(**state).state), mode)
@@ -2458,11 +2464,11 @@ class EventModeTests(unittest.TestCase):
         modes.began(self.snapshot(racing=False), 2.0)
         self.assertEqual(modes.began(self.snapshot(moved_at=3.0), 3.0), 'race')
         # An arena's mode read a moment later than the race began: told when known.
-        self.assertEqual(modes.began(self.snapshot(on_a_track=False, moved_at=4.0), 4.0), 'special')
+        self.assertEqual(modes.began(self.snapshot(on_a_track=False, arena='ctf', moved_at=4.0), 4.0), 'ctf')
 
     def test_joining_a_spectated_race_as_a_driver_is_told(self):
         modes = race.EventModes()
-        self.assertEqual(modes.began(self.snapshot(spectating=True, moved_at=1.0), 1.0), 'spectating')
+        self.assertEqual(modes.began(self.snapshot(spectating=True, moved_at=1.0), 1.0), 'race/watch')
         self.assertEqual(modes.began(self.snapshot(moved_at=2.0), 2.0), 'race')
 
     def test_not_while_the_clock_stands(self):
@@ -2481,7 +2487,7 @@ class SessionPresetTests(unittest.TestCase):
     (asked for by the user on 2026-11-20)."""
 
     def setUp(self):
-        self.usual = {'race': 4, 'hotlapping': 3, 'recording': 1, 'spectating': 2}
+        self.usual = {'race': 4, 'hotlapping': 3, 'race/watch': 1, 'ctf': 2}
 
     def test_load_by_itself_until_one_is_loaded_by_hand(self):
         session = race.SessionPresets()
@@ -2494,28 +2500,27 @@ class SessionPresetTests(unittest.TestCase):
         session.by_hand(1)
         self.assertEqual(session.preset('hotlapping', self.usual), (1, True))
         self.assertEqual(session.preset('race', self.usual), (5, True))
-        self.assertEqual(session.preset('special', self.usual), (None, False))
+        self.assertEqual(session.preset('sumo', self.usual), (None, False))
 
-    def test_recording_and_spectating_always_take_their_load_by_itself_choice(self):
+    def test_watching_with_a_layout_of_its_own_always_takes_it(self):
         # The user (2026-12-07): preset 2 loaded by hand in a replay stayed for every replay over their Recording one.
         session = race.SessionPresets()
-        for mode, number in (('recording', 3), ('spectating', 5)):
-            session.began(mode)
-            self.assertIsNone(session.by_hand(number, self.usual))  # for this event only
-            self.assertEqual(session.preset(mode, self.usual), (self.usual[mode], False))
+        session.began('race/watch')
+        self.assertIsNone(session.by_hand(3, self.usual))  # for this event only
+        self.assertEqual(session.preset('race/watch', self.usual), (1, False))
 
-    def test_recording_and_spectating_without_a_choice_keep_the_one_by_hand_else_the_races(self):
-        usual = {'race': 4}
+    def test_watching_without_one_takes_its_kinds_driving_layout(self):
+        """A CTF recording loads the CTF layout (the user, 2026-12-22), else the one loaded by hand while watching
+        that kind this session."""
         session = race.SessionPresets()
-        self.assertEqual(session.preset('recording', usual), (4, False))  # the race's
-        self.assertEqual(session.preset('spectating', usual), (4, False))
-        session.began('recording')
-        self.assertEqual(session.by_hand(3, usual), 'recording')  # nothing chosen for it: kept
-        self.assertEqual(session.preset('recording', usual), (3, True))
-        self.assertEqual(session.preset('spectating', usual), (4, False))  # each kind its own
+        self.assertEqual(session.preset('ctf/watch', self.usual), (2, False))  # CTF's
         self.assertEqual(
-            race.SessionPresets().preset('recording', {}), (None, False)
+            session.preset('sumo/watch', self.usual), (None, False)
         )  # none at all: the layout stays
+        session.began('ctf/watch')
+        self.assertEqual(session.by_hand(5, self.usual), 'ctf/watch')  # nothing chosen to watch it: kept
+        self.assertEqual(session.preset('ctf/watch', self.usual), (5, True))
+        self.assertEqual(session.preset('ctf', self.usual), (2, False))  # driving it: its own
 
     def test_the_driven_kinds_keep_the_one_by_hand_over_load_by_itself(self):
         session = race.SessionPresets()

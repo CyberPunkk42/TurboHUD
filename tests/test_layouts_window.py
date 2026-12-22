@@ -42,9 +42,9 @@ class LayoutsWindowTests(unittest.TestCase):
         self.addCleanup(window.close)
         return window
 
-    def test_five_presets_each_with_its_name_box(self):
+    def test_ten_presets_each_with_its_name_box(self):
         window = self.window(names={2: 'Race'})
-        self.assertEqual(list(window.name_boxes), [1, 2, 3, 4, 5])
+        self.assertEqual(list(window.name_boxes), list(range(1, 11)))
         self.assertEqual(window.name_boxes[2].text(), 'Race')
         self.assertEqual(window.name_boxes[1].placeholderText(), 'Name')
 
@@ -168,10 +168,13 @@ class LayoutsWindowTests(unittest.TestCase):
         self.assertFalse(window.preset_loads[1].isEnabled())
         self.assertTrue(window.preset_loads[5].isEnabled())
         self.assertIn('Ctrl+Shift+5', window.preset_loads[5].toolTip())
+        window.set_presets_saved((5, 6))
+        self.assertNotIn('Ctrl+Shift', window.preset_loads[6].toolTip())  # keys for 1 to 5 only
         self.assertNotIn('Ctrl+Shift', self.window(shortcuts=False).preset_loads[5].toolTip())
-        self.assertIn('empty', window.auto_buttons['race'][1].toolTip())  # nothing would load
+        race = window.mode_boxes['race']
+        self.assertIn('empty', race.itemText(race.findData(1)))  # nothing would load
         window.set_presets_saved((1,))
-        self.assertNotIn('empty', window.auto_buttons['race'][1].toolTip())
+        self.assertNotIn('empty', race.itemText(race.findData(1)))
 
     def test_the_buttons_say_which_preset(self):
         window = self.window(saved=(1, 2, 3, 4, 5))
@@ -184,50 +187,52 @@ class LayoutsWindowTests(unittest.TestCase):
         window.preset_deletes[1].click()
         self.assertEqual(got, [('save', 4), ('load', 5), ('delete', 1)])
 
-    def test_a_preset_or_off_for_each_kind_of_event(self):
+    def pick(self, box, number):
+        """Choose `number` in a list as a click would (`activated` is what the window listens to)."""
+        index = box.findData(number)
+        box.setCurrentIndex(index)
+        box.activated.emit(index)
+
+    def test_a_driving_and_a_watching_layout_for_each_kind_of_event(self):
+        """A card per kind (the user's choice of the samples on 2026-12-22), Racing then Teams & arena: Driving Off
+        or a preset, Watching the same as driving or a preset."""
         from turbohud.core.settings import EVENT_MODES
 
-        window = self.window(auto={'recording': 4})
-        self.assertEqual(list(window.auto_buttons), [mode for mode, _label in EVENT_MODES])
-        self.assertTrue(window.auto_buttons['recording'][4].isChecked())
-        self.assertTrue(window.auto_buttons['race'][0].isChecked())  # Off by default
+        window = self.window(auto={'race/watch': 4, 'ctf': 3})
+        keys = [key for mode, _label in EVENT_MODES for key in (mode, mode + '/watch')]
+        self.assertEqual(list(window.mode_boxes), keys)
+        self.assertEqual(window.mode_boxes['race/watch'].currentData(), 4)
+        self.assertEqual(window.mode_boxes['race'].currentData(), 0)  # Off by default
+        self.assertEqual(window.mode_boxes['race'].currentText(), 'Off')
+        self.assertEqual(window.mode_boxes['ctf/watch'].currentText(), 'Same as driving')
+        self.assertEqual(window.mode_boxes['ctf'].currentData(), 3)
+        self.assertEqual(window.mode_boxes['ctf'].count(), 11)  # Off and the ten presets
         got = []
         window.auto_preset_changed.connect(lambda mode, number: got.append((mode, number)))
-        window.auto_buttons['special'][5].click()
-        window.auto_buttons['recording'][0].click()
-        self.assertEqual(got, [('special', 5), ('recording', 0)])
-        self.assertFalse(window.auto_buttons['recording'][4].isChecked())  # one choice a mode
+        self.pick(window.mode_boxes['sumo'], 10)
+        self.pick(window.mode_boxes['race/watch'], 0)
+        self.assertEqual(got, [('sumo', 10), ('race/watch', 0)])
         window.set_auto_preset('race', 2)  # from elsewhere: nothing told
-        self.assertTrue(window.auto_buttons['race'][2].isChecked())
+        self.assertEqual(window.mode_boxes['race'].currentData(), 2)
         self.assertEqual(len(got), 2)
 
     def test_names_and_choices_shown_afresh_say_nothing_back(self):
         # Delete and Undo (2026-12-11): the name boxes and Load by itself as the settings have them now.
-        window = self.window(names={2: 'Race'}, auto={'race': 2, 'recording': 2, 'special': 4})
+        window = self.window(names={2: 'Race'}, auto={'race': 2, 'race/watch': 2, 'ctf': 4})
+        self.assertEqual(window.mode_boxes['race'].currentText(), '2 Race (empty)')
         got = []
         window.auto_preset_changed.connect(lambda mode, number: got.append((mode, number)))
         window.set_preset_names({})
-        window.set_auto_presets({'special': 4})
+        window.set_auto_presets({'ctf': 4})
         self.assertEqual(window.name_boxes[2].text(), '')
-        self.assertTrue(window.auto_buttons['race'][0].isChecked())  # Off
-        self.assertTrue(window.auto_buttons['recording'][0].isChecked())
-        self.assertTrue(window.auto_buttons['special'][4].isChecked())  # not the deleted one's: kept
+        self.assertEqual(window.mode_boxes['race'].currentData(), 0)  # Off
+        self.assertEqual(window.mode_boxes['race/watch'].currentData(), 0)  # Same as driving
+        self.assertEqual(window.mode_boxes['ctf'].currentData(), 4)  # not the deleted one's: kept
         window.set_preset_names({2: 'Race'})  # Undo
-        window.set_auto_presets({'race': 2, 'recording': 2, 'special': 4})
+        window.set_auto_presets({'race': 2, 'race/watch': 2, 'ctf': 4})
         self.assertEqual(window.name_boxes[2].text(), 'Race')
-        self.assertTrue(window.auto_buttons['race'][2].isChecked())
+        self.assertEqual(window.mode_boxes['race'].currentData(), 2)
         self.assertEqual(got, [])
-
-    def test_spectating_has_its_own_row_after_recording(self):
-        window = self.window(auto={'recording': 1, 'spectating': 5})
-        self.assertEqual(list(window.auto_buttons)[:2], ['recording', 'spectating'])
-        self.assertTrue(window.auto_buttons['recording'][1].isChecked())
-        self.assertTrue(window.auto_buttons['spectating'][5].isChecked())
-        got = []
-        window.auto_preset_changed.connect(lambda mode, number: got.append((mode, number)))
-        window.auto_buttons['spectating'][3].click()
-        self.assertEqual(got, [('spectating', 3)])
-        self.assertTrue(window.auto_buttons['recording'][1].isChecked())  # the replay's stays
 
     def test_a_button_for_each_monitor_where_there_is_more_than_one(self):
         window = self.window()
@@ -260,7 +265,7 @@ class LayoutsWindowTests(unittest.TestCase):
         # 800x600, so on the Mac, whose fallback font is wider, the window was 533 px for 580 and squeezed Design
         # (in the app the Layouts page is inside the wider panel, where it was never cut; 2026-12-11).
         window.resize(window.sizeHint())
-        words = ('Save', 'Load', 'Delete', 'Off', 'Load screen default', 'Export…', 'Import…', 'Design')
+        words = ('Save', 'Load', 'Delete', 'Load screen default', 'Export…', 'Import…', 'Design')
         buttons = [b for b in window.findChildren(QPushButton) if b.text() in words]
         self.assertEqual({b.text() for b in buttons}, set(words))
         for button in buttons:
@@ -295,14 +300,14 @@ class LayoutsWindowTests(unittest.TestCase):
         self.addCleanup(panel.close)
         self.addCleanup(panel.layouts.close)
         self.assertEqual(panel.layouts.name_boxes[3].text(), 'Quali')
-        self.assertTrue(panel.layouts.auto_buttons['hotlapping'][3].isChecked())
+        self.assertEqual(panel.layouts.mode_boxes['hotlapping'].currentData(), 3)
         got = []
         panel.preset_renamed.connect(lambda *change: got.append(change))
         panel.auto_preset_changed.connect(lambda *change: got.append(change))
         panel.preset_load_requested.connect(lambda n: got.append(('load', n)))
         panel.layouts.name_boxes[1].setText('Race')
         panel.layouts.name_boxes[1].editingFinished.emit()
-        panel.layouts.auto_buttons['race'][1].click()
+        self.pick(panel.layouts.mode_boxes['race'], 1)
         panel.layouts.preset_loads[1].setEnabled(True)
         panel.layouts.preset_loads[1].click()
         self.assertEqual(got, [(1, 'Race'), ('race', 1), ('load', 1)])

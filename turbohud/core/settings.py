@@ -74,18 +74,46 @@ BLUE_SECONDS = (1.0, 10.0, 0.5)  # the blue flag's warning time: least, most, st
 RADAR_SECONDS = (0.2, 3.0, 0.1)  # the proximity radar's
 READS_PER_SECOND = (20, 10, 5)  # how often a race may be read; fewer ask less of the game
 GROUPS = ('A', 'B', 'C', 'D', 'E', 'F', 'G')  # section groups (E to G since 2026-11-15); '' is none
-PRESETS = (1, 2, 3, 4, 5)  # the layouts a player can keep (5 since 2026-11-15, asked for by players)
+# The layouts a player can keep: 5 since 2026-11-15 (asked for by players), 10 since 2026-12-22 (the user: a layout for
+# each arena mode).
+PRESETS = tuple(range(1, 11))
 PRESET_NAME_MOST = 24  # letters in a preset's name, such as "Race" or "Recordings"
-# The kinds of event a preset can load for by itself as one begins (asked for by players on
-# 2026-11-15; Spectating since 2026-11-19, asked for by the user: a layout to watch a race online
-# apart from a replay's): (key, what the settings call it). turbohud.core.race.event_mode tells them apart.
-EVENT_MODES = (
-    ('recording', 'Recording'),
-    ('spectating', 'Spectating'),
-    ('hotlapping', 'Hotlapping'),
+# The kinds of event a preset can load for by itself as one begins (asked for by players on 2026-11-15), each with a
+# layout to drive it and one to watch it (its recordings and spectating; none: the driving one): (key, what the settings
+# call it). Since 2026-12-22 (the user: "CTF loads CTF, Team deathmatch loads Team deathmatch"; recordings no kind of
+# their own) each of TSU's arena modes is one; turbohud.core.race.event_mode tells them apart.
+RACING_MODES = (
     ('race', 'Race'),
-    ('special', 'Special event'),
+    ('teamrace', 'Team race'),
+    ('hotlapping', 'Hotlapping'),
 )
+ARENA_MODES = (
+    ('ctf', 'Capture the flag'),
+    ('infiltration', 'Infiltration'),
+    ('deathmatch', 'Deathmatch'),
+    ('teamdeathmatch', 'Team deathmatch'),
+    ('sumo', 'Sumo'),
+    ('tag', 'Tag'),
+    ('hill', 'King of the hill'),
+    ('soccer', 'Soccer'),
+    ('collector', 'Coin collector'),
+    ('arena', 'Other arena events'),  # one TurboHUD cannot tell apart yet
+)
+EVENT_MODES = RACING_MODES + ARENA_MODES
+WATCHING = '/watch'  # after a kind, in auto_presets: the layout to watch it ('ctf/watch')
+# Before 2026-12-22: a recording and spectating were kinds of their own, every arena mode one 'special'.
+OLD_WATCH_MODES = ('recording', 'spectating')
+OLD_ARENA_MODE = 'special'
+
+
+def watched_mode(mode):
+    """Whether an auto_presets key (or race.event_mode's answer) is a kind's watching one."""
+    return mode.endswith(WATCHING)
+
+
+def driven_mode(mode):
+    """The kind an auto_presets key is of ('ctf/watch' -> 'ctf')."""
+    return mode[: -len(WATCHING)] if watched_mode(mode) else mode
 
 
 @dataclass(frozen=True)
@@ -385,7 +413,8 @@ class Settings:
     # style. The style in use has its layout in `sections`; none kept for a style: it starts with the clocks
     # alone (style_switch).
     style_layouts: dict = field(default_factory=dict)
-    # Event mode (a key of EVENT_MODES) -> the preset loaded as such an event begins; none: off.
+    # Event mode (a key of EVENT_MODES, or one with WATCHING for watching it) -> the preset loaded as such an event
+    # begins; none: off (a watching one: the driving one's).
     auto_presets: dict = field(default_factory=dict)
     blue_seconds: float = 2.0  # how far behind a car about to lap the player shows the blue flag
     radar_seconds: float = 0.5  # how far ahead or behind a car shows the proximity radar
@@ -815,14 +844,25 @@ def _preset_names(data):
 
 
 def _auto_presets(data):
-    """{event mode: preset number} from the file; an unknown mode or number is left out."""
+    """{event mode: preset number} from the file; an unknown mode or number is left out. A file from before 2026-12-22
+    has a recording's and spectating's choice (the race's watching one now, the recording's first) and one for every
+    arena mode ('special': each arena mode's now), where it has none of the new ones."""
     if not isinstance(data, dict):
         return {}
-    return {
-        mode: data[mode]
-        for mode, _label in EVENT_MODES
-        if data.get(mode) in PRESETS and not isinstance(data.get(mode), bool)
-    }
+
+    def usable(key):
+        value = data.get(key)
+        return value in PRESETS and not isinstance(value, bool)
+
+    keys = [mode for mode, _label in EVENT_MODES]
+    found = {key: data[key] for mode in keys for key in (mode, mode + WATCHING) if usable(key)}
+    old_watch = next((data[key] for key in OLD_WATCH_MODES if usable(key)), None)
+    if old_watch is not None:
+        found.setdefault('race' + WATCHING, old_watch)
+    if usable(OLD_ARENA_MODE):
+        for mode, _label in ARENA_MODES:
+            found.setdefault(mode, data[OLD_ARENA_MODE])
+    return found
 
 
 def preset_label(number, names):

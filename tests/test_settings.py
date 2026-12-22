@@ -360,7 +360,7 @@ class PresetTests(unittest.TestCase):
         path = self.path()
         good = {'x': 1, 'y': 2, 'width': 30, 'height': 40}
         path.write_text(
-            json.dumps({'presets': {'1': 'broken', '2': {}, '3': {'lap': good}, '9': {'lap': good}}})
+            json.dumps({'presets': {'1': 'broken', '2': {}, '3': {'lap': good}, '11': {'lap': good}}})
         )
         self.assertEqual(list(s.load_settings(path).presets), [3])
         path.write_text('{"presets": []}')
@@ -403,24 +403,24 @@ class PresetTests(unittest.TestCase):
         s.save_settings(path, s.Settings(nearby_short=False))
         self.assertFalse(s.load_settings(path).nearby_short)
 
-    def test_five_presets_since_2026_11_15(self):
-        # Asked for by players: five, for recordings, practice, qualifying, racing and the rest.
+    def test_ten_presets_since_2026_12_22(self):
+        # Asked for by players on 2026-11-15: five; by the user on 2026-12-22: a layout for each arena mode, ten.
         path = self.path()
         good = {'x': 1, 'y': 2, 'width': 30, 'height': 40}
-        path.write_text(json.dumps({'presets': {str(n): {'lap': good} for n in range(1, 7)}}))
-        self.assertEqual(list(s.load_settings(path).presets), [1, 2, 3, 4, 5])
+        path.write_text(json.dumps({'presets': {str(n): {'lap': good} for n in range(1, 12)}}))
+        self.assertEqual(list(s.load_settings(path).presets), list(range(1, 11)))
 
     def test_names_and_presets_by_mode_round_trip_and_start_empty(self):
         path = self.path()
         kept = s.Settings(
             presets={4: {'lap': self.PLACE}},
             preset_names={1: 'Race', 4: 'Recordings'},
-            auto_presets={'recording': 4, 'race': 1},
+            auto_presets={'race/watch': 4, 'race': 1, 'ctf': 7, 'ctf/watch': 10},
         )
         s.save_settings(path, kept)
         loaded = s.load_settings(path)
         self.assertEqual(loaded.preset_names, {1: 'Race', 4: 'Recordings'})
-        self.assertEqual(loaded.auto_presets, {'recording': 4, 'race': 1})
+        self.assertEqual(loaded.auto_presets, {'race/watch': 4, 'race': 1, 'ctf': 7, 'ctf/watch': 10})
         self.assertEqual((s.Settings().preset_names, s.Settings().auto_presets), ({}, {}))
 
     def test_a_file_from_before_names_has_none_and_loads_nothing_by_itself(self):
@@ -434,13 +434,20 @@ class PresetTests(unittest.TestCase):
         path.write_text(
             json.dumps(
                 {
-                    'preset_names': {'1': 7, '2': '   ', '3': '  Quali  \n run ', '6': 'Six', '5': 'x' * 40},
+                    'preset_names': {
+                        '1': 7,
+                        '2': '   ',
+                        '3': '  Quali  \n run ',
+                        '11': 'Eleven',
+                        '5': 'x' * 40,
+                    },
                     'auto_presets': {
-                        'race': 6,
+                        'race': 11,
                         'special': True,
                         'recording': '2',
-                        'sumo': 1,
+                        'bowling': 1,
                         'hotlapping': 3,
+                        'sumo/watch': 0,
                     },
                 }
             )
@@ -452,10 +459,23 @@ class PresetTests(unittest.TestCase):
         loaded = s.load_settings(path)
         self.assertEqual((loaded.preset_names, loaded.auto_presets), ({}, {}))
 
-    def test_a_spectating_preset_is_kept_beside_the_recordings(self):
+    def test_the_choices_of_before_2026_12_22_carry_over(self):
+        """A recording's choice (else spectating's) becomes the race's watching one; Special event's, each arena
+        mode's driving one; new choices in the file win."""
         path = self.path()
-        path.write_text(json.dumps({'auto_presets': {'recording': 1, 'spectating': 5}}))
-        self.assertEqual(s.load_settings(path).auto_presets, {'recording': 1, 'spectating': 5})
+        path.write_text(
+            json.dumps({'auto_presets': {'recording': 1, 'spectating': 5, 'special': 3, 'race': 2}})
+        )
+        loaded = s.load_settings(path).auto_presets
+        self.assertEqual(loaded['race/watch'], 1)
+        self.assertEqual(loaded['race'], 2)
+        self.assertEqual(
+            {mode: loaded.get(mode) for mode, _label in s.ARENA_MODES}, dict.fromkeys(dict(s.ARENA_MODES), 3)
+        )
+        self.assertNotIn('recording', loaded)
+        path.write_text(json.dumps({'auto_presets': {'spectating': 5, 'special': 3, 'ctf': 8}}))
+        loaded = s.load_settings(path).auto_presets
+        self.assertEqual((loaded['race/watch'], loaded['ctf'], loaded['sumo']), (5, 8, 3))
 
     def test_a_deleted_preset_goes_whole_its_name_and_load_by_itself_choices_too(self):
         # Asked for by the user on 2026-12-11: the name stayed in its box, Load by itself kept choosing it.

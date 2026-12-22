@@ -1198,7 +1198,6 @@ PANEL_CATEGORIES = (
         (
             'players',
             'points',
-            'teamscore',
             'trackmap',
             'lapline',
             'radar',
@@ -1212,8 +1211,13 @@ PANEL_CATEGORIES = (
             'watched',
         ),
     ),
+    # The Teams & Arena page's (asked for by the user on 2026-12-22): the sections made only for team and arena events.
+    ('Capture the flag', ('teamscore',)),
     ('Other', ('localtime', 'clock')),
 )
+ARENA_CATEGORIES = frozenset(
+    {'Capture the flag'}
+)  # PANEL_CATEGORIES on the Teams & Arena page, not on Racing
 
 
 def speed_section(section, gear, steering=False):
