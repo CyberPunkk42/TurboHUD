@@ -3,9 +3,9 @@ lap line. What they show is turbohud.core.pedalgraph's and lapline's; the box's 
 """
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QPainter, QPen, QPolygonF
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPolygonF
 
-from turbohud.core.hud import CAP_SHARE
+from turbohud.core.hud import CAP_SHARE, TEAM_SCORE_SIZE
 from turbohud.core.pedalgraph import SPAN
 from turbohud.core.turbo import LABEL_COLOUR
 from turbohud.hud.painter import (
@@ -21,6 +21,7 @@ from turbohud.hud.painter import (
 from turbohud.hud.turbo import DOT_EDGE, draw_heading_line
 
 PEDALS_WIDTH, PEDALS_HEIGHT = 300, 136  # its box at scale 1 (hud.EVERY_RACE_SECTION)
+TEAM_SCORE_WIDTH, TEAM_SCORE_HEIGHT = TEAM_SCORE_SIZE
 HEADING_ROOM = 36  # of it, for the heading where the style has one (Turbo)
 SIDE = 15.5  # at its sides
 GRID = (110, 120, 148, 90)
@@ -111,3 +112,192 @@ def draw_lap_line(painter, width, height, view, theme, plain=False):
         x = at.x() - text_advance(text, letters) / 2
         outlined_text(painter, x, y + cap_height(letters) / 2, text, letters, ink, CLEAR)
     painter.restore()
+
+
+TEAM_SCORE_BACK = QColor(12, 14, 18, 210)  # the Team score's box, as in the samples (rgba(12, 14, 18, 0.82))
+TEAM_SCORE_EDGE = '#6b7380'  # round a team's colour, so black shows on the dark box
+TEAM_SCORE_LABEL = '#c9ced6'
+FLAGS_TAKEN = '#ffd000'  # a team's flags out of its base: the yellow of the flag over a carrier's name
+TEAM_SCORE_INK = QColor(0, 0, 0, 200)  # round the words under the box, over the game
+
+
+def _ink_on(colour):
+    """Dark or white letters on a team's `colour`, by how light it is."""
+    tint = QColor(colour)
+    light = 0.299 * tint.red() + 0.587 * tint.green() + 0.114 * tint.blue()
+    return QColor('#0c0e12' if light > 150 else '#ffffff')
+
+
+def _small_flag(painter, x, y, size, colour, edge):
+    """A flag on its pole, `size` high, its pole's foot at (x, y)."""
+    unit = size / 14
+    pole = QPolygonF(
+        [QPointF(x, y), QPointF(x, y - size), QPointF(x + 1.4 * unit, y - size), QPointF(x + 1.4 * unit, y)]
+    )
+    cloth = QPolygonF(
+        [
+            QPointF(x + 1.4 * unit, y - size),
+            QPointF(x + 10 * unit, y - size),
+            QPointF(x + 8 * unit, y - size + 3 * unit),
+            QPointF(x + 10 * unit, y - size + 6 * unit),
+            QPointF(x + 1.4 * unit, y - size + 6 * unit),
+        ]
+    )
+    painter.setPen(Qt.NoPen)
+    painter.setBrush(QColor('#ffffff'))
+    painter.drawPolygon(pole)
+    painter.setPen(QPen(QColor(edge), max(1.0, 1.1 * unit)))
+    painter.setBrush(QColor(colour))
+    painter.drawPolygon(cloth)
+    return 10 * unit  # its width
+
+
+def draw_team_score(painter, width, height, view):
+    """The Team score (core.teamscore) in a box `width` x `height`: with two teams, each team's name on its colour at
+    either end and the scores between them, under each how many of its flags are taken (sample A the user chose on
+    2026-12-22); with more, a strip of the teams in TSU's order, each with its score and its carriers. The player's team
+    has a white line under its name."""
+    scale = min(width / TEAM_SCORE_WIDTH, height / TEAM_SCORE_HEIGHT)
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    if len(view.teams) == 2:
+        _two_teams(painter, width, scale, view)
+    else:
+        _team_strip(painter, width, scale, view)
+    painter.restore()
+
+
+def _team_block(painter, rect, line, size, scale):
+    painter.setPen(QPen(QColor(TEAM_SCORE_EDGE), 1))
+    painter.setBrush(QColor(line.colour))
+    painter.drawRect(rect)
+    name = line.name.upper()
+    x = rect.center().x() - text_advance(name, size) / 2
+    outlined_text(
+        painter, x, rect.center().y() + cap_height(size) / 2, name, size, _ink_on(line.colour), CLEAR
+    )
+    if line.mine:
+        painter.fillRect(
+            QRectF(rect.left(), rect.bottom() - 3 * scale, rect.width(), 3 * scale), QColor('#ffffff')
+        )
+
+
+def _two_teams(painter, width, scale, view):
+    bar, block = 56 * scale, 112 * scale
+    painter.setPen(Qt.NoPen)
+    painter.setBrush(TEAM_SCORE_BACK)
+    box = QRectF(0, 0, width, bar)
+    painter.drawRoundedRect(box, 6 * scale, 6 * scale)
+    rounded = QPainterPath()
+    rounded.addRoundedRect(box, 6 * scale, 6 * scale)
+    painter.save()
+    painter.setClipPath(rounded)  # the team blocks inside its round corners
+    left, right = view.teams
+    name_size, big, small = max(6, round(17 * scale)), max(8, round(34 * scale)), max(6, round(11 * scale))
+    _team_block(painter, QRectF(0, 0, block, bar), left, name_size, scale)
+    _team_block(painter, QRectF(width - block, 0, block, bar), right, name_size, scale)
+    painter.restore()
+    white = QColor('#ffffff')
+    middle = width / 2
+    scores = bar / 2 + cap_height(big) / 2
+    for line, centre in (
+        (left, (block + middle) / 2 - 14 * scale),
+        (right, (middle + width - block) / 2 + 14 * scale),
+    ):
+        text = str(line.score)
+        outlined_text(painter, centre - text_advance(text, big) / 2, scores, text, big, white, CLEAR)
+    top = f'FIRST TO {view.target}' if view.target else 'TEAM SCORE'
+    outlined_text(
+        painter,
+        middle - text_advance(top, small) / 2,
+        bar / 2 - 4 * scale,
+        top,
+        small,
+        QColor(TEAM_SCORE_LABEL),
+        CLEAR,
+    )
+    if view.round:
+        under = f'ROUND {view.round}'
+        size = max(6, round(15 * scale))
+        outlined_text(
+            painter,
+            middle - text_advance(under, size) / 2,
+            bar / 2 + 4 * scale + cap_height(size),
+            under,
+            size,
+            white,
+            CLEAR,
+        )
+    # Under each team: its flags at its base, or how many others carry.
+    note = max(6, round(13 * scale))
+    foot = bar + 8 * scale + cap_height(note)
+    for line, centre in ((left, block / 2), (right, width - block / 2)):
+        taken = view.taken(line)
+        text = 'at base' if not taken else f'{taken} taken'
+        colour = QColor(FLAGS_TAKEN if taken else TEAM_SCORE_LABEL)
+        flag = 14 * scale
+        gap = 5 * scale
+        whole = 10 * flag / 14 + gap + text_advance(text, note)
+        x = centre - whole / 2
+        _small_flag(painter, x, foot + 1 * scale, flag, line.colour, FLAGS_TAKEN if taken else '#ffffff')
+        outlined_text(painter, x + 10 * flag / 14 + gap, foot, text, note, colour, TEAM_SCORE_INK)
+
+
+def _team_strip(painter, width, scale, view):
+    head, cells = 22 * scale, 56 * scale
+    painter.setPen(Qt.NoPen)
+    painter.setBrush(TEAM_SCORE_BACK)
+    painter.drawRoundedRect(QRectF(0, 0, width, head + cells), 6 * scale, 6 * scale)
+    small = max(6, round(11 * scale))
+    top = f'FIRST TO {view.target}' if view.target else 'TEAM SCORE'
+    label = QColor(TEAM_SCORE_LABEL)
+    outlined_text(painter, 10 * scale, head / 2 + cap_height(small) / 2, top, small, label, CLEAR)
+    if view.round:
+        text = f'ROUND {view.round}'
+        outlined_text(
+            painter,
+            width - 10 * scale - text_advance(text, small),
+            head / 2 + cap_height(small) / 2,
+            text,
+            small,
+            label,
+            CLEAR,
+        )
+    across = width / max(len(view.teams), 1)
+    name_size, big = max(6, round(13 * scale)), max(8, round(24 * scale))
+    white = QColor('#ffffff')
+    for index, line in enumerate(view.teams):
+        x = index * across
+        if line.mine:
+            painter.fillRect(QRectF(x, head, across, cells), QColor(255, 255, 255, 28))
+        painter.fillRect(QRectF(x + 3 * scale, head, across - 6 * scale, 5 * scale), QColor(line.colour))
+        if line.colour.upper() == '#000000':
+            painter.setPen(QPen(QColor(TEAM_SCORE_EDGE), 1))
+            painter.setBrush(Qt.NoBrush)
+            painter.drawRect(QRectF(x + 3 * scale, head, across - 6 * scale, 5 * scale))
+            painter.setPen(Qt.NoPen)
+        middle = x + across / 2
+        name = line.short
+        mark = 0.0
+        flag, count = 11 * scale, str(line.carriers)
+        if line.carriers:  # its carriers beside its name, so ten teams still fit
+            mark = 3 * scale + 10 * flag / 14 + 1.5 * scale + text_advance(count, small)
+        left = middle - (text_advance(name, name_size) + mark) / 2
+        name_foot = head + 12 * scale + cap_height(name_size)
+        outlined_text(painter, left, name_foot, name, name_size, label, CLEAR)
+        if line.carriers:
+            fx = left + text_advance(name, name_size) + 3 * scale
+            _small_flag(painter, fx, name_foot, flag, FLAGS_TAKEN, FLAGS_TAKEN)
+            outlined_text(
+                painter,
+                fx + 10 * flag / 14 + 1.5 * scale,
+                name_foot,
+                count,
+                small,
+                QColor(FLAGS_TAKEN),
+                CLEAR,
+            )
+        score = str(line.score)
+        outlined_text(
+            painter, middle - text_advance(score, big) / 2, head + cells - 7 * scale, score, big, white, CLEAR
+        )

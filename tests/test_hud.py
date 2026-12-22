@@ -653,6 +653,7 @@ class SectionTests(unittest.TestCase):
                 'radar',
                 'trackmap',
                 'pedalgraph',
+                'teamscore',
                 'lapline',
                 'compass',
             ],
@@ -1201,7 +1202,7 @@ class CentreTests(unittest.TestCase):
     def test_only_the_drawings_have_centre_buttons(self):
         self.assertEqual(
             {s.name for s in hud.RACE_SECTIONS if s.drawing},
-            {'blueflag', 'deltabar', 'radar', 'trackmap', 'pedalgraph', 'lapline', 'compass'}
+            {'blueflag', 'deltabar', 'radar', 'trackmap', 'pedalgraph', 'lapline', 'compass', 'teamscore'}
             - hud.HIDDEN_SECTIONS,
         )
 
@@ -1460,7 +1461,7 @@ class TextSizeTests(unittest.TestCase):
         drawn = {s.name for s in hud.RACE_SECTIONS if not hud.is_text_section(s)}
         self.assertEqual(
             drawn,
-            {'deltabar', 'trackmap', 'radar', 'blueflag', 'pedalgraph', 'lapline', 'compass'}
+            {'deltabar', 'trackmap', 'radar', 'blueflag', 'pedalgraph', 'lapline', 'compass', 'teamscore'}
             - hud.HIDDEN_SECTIONS,
         )
 

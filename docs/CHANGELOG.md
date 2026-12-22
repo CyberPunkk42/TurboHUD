@@ -6,6 +6,18 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-22: **Team score and battle points** (`feature/ctf-scoreboard`; backlog 18; asked for by the user after the
+  capture the flag samples). A new section, **Team score** (off at first, a drawing, top centre): with two teams sample
+  A, each team's name on its colour, the scores between them, "First to 8" and the round, and under each team its flags
+  at base or how many are taken; with three to ten teams a strip in TSU's order, each team's score and carriers; the
+  player's team marked. Read from TSU (found live with a read-only probe during the user's replay): the battle ranking's
+  `TS.BattleTeamRanking` (`m_teamWins` as ints and `m_teamFlagCarrierCount` as bytes, both by team number) and
+  `TS.BattleStats` (`m_maxMultiroundTeamBattleWins` in a multi-round battle, `m_startedRoundsCount`); the log's `team
+  score:` lines say it as it changes. The Standings' **Pts** column has each driver's battle points
+  (`BattleRankingEntry.m_points`) in a team battle; a missing points field no longer loses the flags. Checked: tests
+  (a made-up battle, the drawing in team colours, the column), the drawing looked at with 2, 4 and 10 teams. Not yet:
+  in TSU, where the score must go up as a round is won. Flags in each base are worked out by TSU, not kept: the
+  carriers stand in for them.
 - 2026-12-22: **The names' frame tests no longer fail at random** (`fix/names-test-deadline`, tests only). Two tests of
   `InStepTests` needed four looks at the view within the real 20 ms of `carnames.FRAME_WAIT`, so a pause of the PC longer than
   that failed them (twice in full runs that day). They now wait up to 30 s, and end as soon as the view changes. Checked: with

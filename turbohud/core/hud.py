@@ -730,6 +730,8 @@ def text_can_centre(section):
 WIDE_LAPS = '100.0'
 SAMPLE_FASTEST_COLOR = '#c77dff'  # race.SESSION_BEST_COLOR (race imports this module): the fastest lap
 
+TEAM_SCORE_SIZE = (420, 92)  # the Team score's box at scale 1 (turbohud.hud.graphs.draw_team_score)
+
 EVERY_RACE_SECTION = (
     Section(
         'lap',
@@ -1039,6 +1041,14 @@ EVERY_RACE_SECTION = (
         tip='Your throttle and brake over the last 10 seconds',
     ),
     Section(
+        'teamscore',
+        'Team score',
+        (),
+        bar=TEAM_SCORE_SIZE,
+        drawing='score',
+        tip="In capture the flag: each team's score in TSU's team colours, and how many of its flags are taken",
+    ),
+    Section(
         'lapline',
         'Lap line',
         (),
@@ -1066,7 +1076,8 @@ RACE_SECTIONS = tuple(section for section in EVERY_RACE_SECTION if section.name 
 # Session points too (2026-12-11): it shows only in sessions of several events, so it is one to turn on.
 # Pit stop (2026-12-16): a large box, so the player turns it on and places it where there is room.
 # The pedal graph and the lap line (2026-12-17): more than most players need on the screen.
-OFF_AT_FIRST = frozenset({'carstatus', 'points', 'pitstop', 'pedalgraph', 'lapline'})
+# The Team score (2026-12-22): it shows only in capture the flag, as Session points only in a session.
+OFF_AT_FIRST = frozenset({'carstatus', 'points', 'pitstop', 'pedalgraph', 'lapline', 'teamscore'})
 OFF_AT_FIRST_AT = {'points': 'players'}  # where one starts, hidden (app.in_fuels_place): else at Fuel's place
 
 
@@ -1187,6 +1198,7 @@ PANEL_CATEGORIES = (
         (
             'players',
             'points',
+            'teamscore',
             'trackmap',
             'lapline',
             'radar',

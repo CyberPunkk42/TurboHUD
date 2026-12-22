@@ -29,6 +29,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Team score** (`feature/ctf-scoreboard`): in the capture the flag replay, turn on **Team score** on the Sections
+     page: Blue and Red with their round wins, "First to 8", the round, flags taken under each team; the Standings' Pts
+     with each driver's points; the log's `team score:` lines as a round is won.
    - **Flag over a carrier's name** (`feature/ctf-flag-carrier`): in a capture the flag replay with the names on, a small
      flag before the name of each driver carrying one, on the right drivers; send the log, its `battle:` lines.
    - **Team colours** (`feature/team-colours`): in a team event (the capture the flag replay), the Standings by team in

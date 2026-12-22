@@ -1185,6 +1185,22 @@ class TsuTeamTests(unittest.TestCase):
         self.assertEqual(race.carried_flags([cars[0], bo, third])['Ada Example'], race.FLAG_OF_SOMEONE)
         self.assertEqual(race.carried_flags(self.cars), {})
 
+    def test_the_points_column_in_a_team_battle(self):
+        """In capture the flag the Standings' Points column has each driver's battle points (the user, 2026-12-22),
+        under its heading, also outside a session; switched off, none."""
+        cars = [
+            dataclasses.replace(car, battle_points=points) for car, points in zip(self.cars, (7, 3, 0, 12))
+        ]
+        rows = race.lap_times_rows(cars, clock=90_000)
+        self.assertEqual(rows[0].points, 'Pts')
+        shown = {row.text.split()[-1]: row.points for row in rows if row.points and row.points != 'Pts'}
+        self.assertEqual(sorted(shown.values()), ['0', '12', '3', '7'])
+        self.assertFalse(
+            any(row.points for row in race.lap_times_rows(self.cars, clock=90_000))
+        )  # not a battle
+        columns = tuple(column for column in race.LAP_COLUMNS if column != 'points')
+        self.assertFalse(any(row.points for row in race.lap_times_rows(cars, clock=90_000, columns=columns)))
+
     def test_nearby_cars_puts_the_race_leader_on_top(self):
         classes = race.car_classes(self.cars, ())
         self.assertIs(race.class_leader(self.cars, classes, self.cars[1]), self.cars[0])

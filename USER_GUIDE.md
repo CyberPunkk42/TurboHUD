@@ -304,7 +304,8 @@ team, each under a line with its name (Blue, Red, Yellow ...), in TSU's colour f
 first car on top, numbered within the team; a driver's clan tag shows in their team's colour. Nearby
 cars and the names above the cars take the team colours too, the radar shows the other teams' cars
 in theirs, and the leader on top of Nearby cars stays the race's. TSU has ten teams: Blue, Red, Yellow, Gray, Mauve,
-White, Emerald, Black, Orange and Green.
+White, Emerald, Black, Orange and Green. In a team battle the **Pts** column has each driver's points in the
+battle, as TSU counts them (see **Team score** for the teams' own score).
 
 **Points (sessions of several events).** In a session with points (a cup), the standings get a **Pts**
 column just after the names. As each driver crosses the finish line it shows their new session total and, in
@@ -312,7 +313,7 @@ brackets, what this event gave them: `55 (+25)`. As they come in, the total coun
 a second, and the `(+25)` lights up green, fading back to the row's colour over 3 seconds. The event's points come from the driver's place in the whole race
 and the host's own points table for that event (a top 3, a top 10, or any other split); the fastest lap's bonus
 counts only for a driver who scores. Once the event is over, TSU's own totals take over, which already hold its
-points. The column only appears in such a session, and the **Points** column switch turns it off.
+points. The column only appears in such a session (or in a team battle, with the battle's points), and the **Points** column switch turns it off.
 **Settings… > Car classes** lists every class a tag can name, in its colour. The tags
 that count are in `settings.json` as `class_tags` (change it while TurboHUD is closed).
 
@@ -481,6 +482,15 @@ white. A car in the pits is faint; one that has finished or is out leaves the li
 **Start**. It needs no learnt track, so it is there from the first lap, also while you watch a replay or spectate; in the
 arena modes, which have no lap, it stays empty. It is off at first: turn it on on the **Sections** page. Drag its right
 edge to make it longer: the cars spread out and keep their size. **Tint** is the panel behind it.
+
+**Team score**
+In capture the flag, each team's score in TSU's colour for it. With two teams, each team's name on its colour at either
+end and the scores between them, with **First to 8** (the round wins that take the battle) and the round under way;
+under each team its flags: **at base**, or in yellow how many of them the other team carries (**2 taken**). With three
+teams or more, a strip of the teams in TSU's order (BLU, RED, YEL ...), each with its score and, in yellow, a flag and
+how many of its drivers carry one. Your own team (in a replay the watched driver's) has a white line under its name,
+or with more teams a lighter box. It shows only in a team battle and stays empty in every other event; it is off at
+first: turn it on on the **Sections** page. It always has its own dark box.
 
 **Radar**
 The cars around you, seen from above, so you know where they are without looking round:
@@ -1286,7 +1296,7 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
 - **Columns:** **Flag**, **Lap** (the lap each driver is on), **Tire**, **Fuel** (each driver's fuel
   as a bar beside the tire; off at first), **Gap** (to the
   car ahead), **Best**, **Last** (the last lap), **Class code** and **Overall place** (in a race with
-  classes), **Points** (in a session of several events, from each driver's finish): which columns the standings show. The place and the name always show. Each
+  classes), **Points** (in a session of several events, from each driver's finish; in a team battle, each driver's battle points): which columns the standings show. The place and the name always show. Each
   column left out makes the box narrower. **Class code** and **Overall place** are greyed out
   while **Classes in the standings** is off, as they show only in a race grouped by class; they
   keep their tick for when it is on again. **Classes in the standings** is what groups the race
