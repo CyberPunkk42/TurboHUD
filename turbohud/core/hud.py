@@ -576,6 +576,7 @@ def content_size(rows, scale, measure, spacing=1.0):
 ALL_ZEROS = str.maketrans('123456789-\u2212', '000000000++')  # and signs as wide as a plus
 
 
+@functools.lru_cache(maxsize=8192)
 def steady_text(text):
     """`text` with its digits as zeros and its signs as plus, to measure it: in a font
     whose digits differ in width, text centred by its real width would shake as a number
@@ -2768,7 +2769,7 @@ def fitting_scale(rows, scale, width, measure, spacing=1.0, pedals=False):
     fit rather than cut off (reported by the user on 2026-11-13). Digits count as zeros."""
     if not rows or width <= 0:
         return scale
-    needed = content_size(steady_rows(rows), scale, measure, spacing)[0]
+    needed = content_size(rows, scale, lambda text, size: measure(steady_text(text), size), spacing)[0]
     needed += pedal_space(scale) if pedals else 0
     return scale if needed <= width else scale * width / needed
 

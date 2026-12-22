@@ -199,6 +199,95 @@ class ComposedTextTests(unittest.TestCase):
         # Only glyphs at places within a device pixel not seen yet: far fewer than 30 texts' worth.
         self.assertLess(len(painter._pieces) - kept, 30)
 
+    def shapes(self, ratio, kept, scale=1.0, tyre='M', step=33, down=0.0):
+        """A flag, a tire, a fuel bar, a badge and a strip on 7 rows, from kept images or each drawn anew."""
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from PySide6.QtCore import QRectF
+        from PySide6.QtGui import QColor, QImage, QPainter
+
+        from turbohud.hud import painter
+
+        image = QImage(round(300 * ratio), round(270 * ratio), QImage.Format_ARGB32_Premultiplied)
+        image.setDevicePixelRatio(ratio)
+        image.fill(0)
+        to = QPainter(image)
+        to.scale(scale, scale)
+        to.translate(0, down)
+        colours = {name: QColor('#40c060') for name in ('ahead', 'behind', 'lift', 'text', 'accent', 'draft')}
+        flag = QImage(
+            round(21 * ratio), round(14 * ratio), QImage.Format_ARGB32_Premultiplied
+        )  # as TSU's own
+        flag.setDevicePixelRatio(ratio)
+        flag.fill(QColor('#c03040'))
+        for row in range(7):
+            if not kept:
+                painter._forget_shapes()
+            line = SimpleNamespace(
+                size=20,
+                baseline=30 + step * row,
+                tyre=tyre,
+                tyre_color='#ffd23f',
+                tyre_left=0.6,
+                fuel_left=0.8,
+            )
+            box = QRectF(0, line.baseline - 22.3, 280, 29.4)
+            painter.draw_strip(to, box, 8.0, QColor(10, 12, 16, 200), 4.0, QColor('#3fa0ff'))
+            with mock.patch.object(painter, '_flag_image', return_value=flag):
+                painter.draw_flag(to, 60, line.baseline, 'DE', 20, QColor(0, 0, 0, 220))
+            painter.draw_tyre(to, 200.4, line, QColor(0, 0, 0, 220))
+            painter.draw_fuel(to, 230.7, line, colours)
+            painter.draw_position(to, 12, 30, line.baseline, 20, '7', QColor('white'), 24.0, slant=5.0)
+        to.end()
+        return image
+
+    def test_kept_shapes_look_as_drawn_anew(self):
+        # The Standings' rings, bars, badges and strips from kept images (2026-12-22): the same picture.
+        from turbohud.hud import painter
+
+        cases = itertools.product((1.0, 1.25, 1.5, 1.75, 2.0), 'SMH', (31, 33, 34), (0.0, 0.5, 7.0))
+        for ratio, tyre, step, down in cases:
+            with self.subTest(ratio=ratio, tyre=tyre, step=step, down=down):
+                look = {'tyre': tyre, 'step': step, 'down': down}
+                images = [self.shapes(ratio, kept=False, **look)]
+                painter._forget_shapes()
+                images.append(self.shapes(ratio, kept=True, **look))
+                anew, kept = (bytes(image.constBits()) for image in images)
+                self.assertTrue(any(kept))
+                if kept != anew:
+                    self.assertLessEqual(max(abs(a - b) for a, b in zip(anew, kept, strict=True)), 4)
+
+    def test_shapes_are_drawn_once_and_cannot_fill_the_memory(self):
+        from unittest import mock
+
+        from turbohud.hud import painter
+
+        painter._forget_shapes()
+        self.shapes(1.0, kept=True)
+        count = len(painter._shapes)
+        self.assertLess(count, 20)  # 35 shapes on 7 rows
+        self.shapes(1.0, kept=True)
+        self.assertEqual(len(painter._shapes), count)
+        with mock.patch.object(painter, 'SHAPES_LIMIT', 40 * 1024):
+            self.shapes(2.0, kept=True)
+            self.assertTrue(painter._shapes_size <= 40 * 1024 or len(painter._shapes) == 1)
+        self.assertEqual(painter._shapes_size, sum(image.sizeInBytes() for image in painter._shapes.values()))
+        painter._forget_shapes()
+        self.shapes(1.0, kept=True, scale=1.3)  # stretched: drawn directly, none kept
+        self.assertEqual(len(painter._shapes), 0)
+
+    def test_a_text_reaches_as_far_as_its_letters(self):
+        from turbohud.hud import painter
+
+        for text in ('+12.3 1:04.7', '12. Driver Example', 'gj', '...'):
+            for size in (13, 20, 36):
+                box = painter.text_path(text, size).boundingRect()
+                edge = painter.outline_width(size) / 2
+                above, below = painter.text_ink(text, size)
+                self.assertAlmostEqual(above, edge - box.top(), places=2)
+                self.assertAlmostEqual(below, box.bottom() + edge, places=2)
+
     def test_glyph_images_cannot_fill_the_memory(self):
         from turbohud.hud import painter
 

@@ -297,8 +297,10 @@ from turbohud.hud.painter import (
     draw_speed_row,
     draw_steer,
     draw_stopwatch,
+    draw_strip,
     draw_tiles,
     global_family,
+    kept_shape,
     load_font_files,
     measures,
     outlined_text,
@@ -2291,17 +2293,31 @@ class SectionWindow(QWidget):
             outline = angular_path(box, self._cut())
         else:
             outline.addRoundedRect(box, radius, radius)
-        painter.save()
-        painter.setClipPath(outline)
         strip = min(bottom, self.height())
-        if style.cut:
-            painter.fillPath(
-                slanted_path(0, 0, width, strip, min(strip * 0.6, self._cut() * 2)),
-                QColor(shaded(readable_fill(style.accent))),
-            )
-        else:
-            painter.fillRect(QRectF(0, 0, width, strip), QColor(shaded(readable_fill(style.accent))))
-        painter.restore()
+        colour = QColor(shaded(readable_fill(style.accent)))
+        lean = min(strip * 0.6, self._cut() * 2) if style.cut else 0.0
+
+        def draw(to):
+            to.save()
+            to.setRenderHint(QPainter.Antialiasing)
+            to.setClipPath(outline)
+            if style.cut:
+                to.fillPath(slanted_path(0, 0, width, strip, lean), colour)
+            else:
+                to.fillRect(QRectF(0, 0, width, strip), colour)
+            to.restore()
+
+        key = (
+            'header',
+            style.name,
+            self.height(),
+            radius,
+            self._cut() if style.cut else 0,
+            lean,
+            strip,
+            colour.rgba(),
+        )
+        kept_shape(painter, key, QRectF(0, 0, width, strip + 1), draw)
 
     def _cut(self):
         """Broadcast Pro's corner cut (Style.cut) at this section's scale, in pixels."""
@@ -2598,11 +2614,8 @@ class SectionWindow(QWidget):
                 colour = QColor(*second_panel(self.style))  # the column headings under the lap row: charcoal
             else:
                 colour = panel
-            painter.fillPath(angular_path(box, slant), colour)
-            if row.class_color:
-                painter.fillPath(rail_path(box, slant, strip), QColor(shaded(row.class_color)))
-            elif row.own:
-                painter.fillPath(rail_path(box, slant, strip), highlight)
+            rail = QColor(shaded(row.class_color)) if row.class_color else highlight if row.own else None
+            draw_strip(painter, box, slant, colour, strip, rail)
             if row.badge:
                 x = left + (FLAG_WIDTH * line.size if row.flag else 0)
                 room = text_advance(BADGE_ROOM[:-1], line.size)
