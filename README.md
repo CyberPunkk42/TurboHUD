@@ -70,7 +70,7 @@ once TSU runs, and the race sections when a race starts.
 | Keys | Does |
 |---|---|
 | **Ctrl+Shift+L** | Move mode: drag, size and arrange the sections, show or hide them |
-| **Ctrl+Shift+1** to **5** | Load one of five layouts |
+| **Ctrl+Shift+1** to **5** | Load layout 1 to 5 (of ten) |
 | **Ctrl+Shift+S** | The standings' narrow view |
 | **Ctrl+Shift+D** | The auto director: while spectating or in a replay, the camera follows the battles (Windows and the Mac) |
 | **Ctrl+Shift+Q** | Quit |

@@ -6,6 +6,23 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-22: **A layout for each kind of event, Racing and Teams & Arena pages** (`feature/event-mode-layouts`;
+  backlog 18, "A layout per arena mode"; asked for by the user: "CTF loads CTF, Team Deathmatch loads team deathmatch",
+  the layout of the samples they picked, https://claude.ai/artifact/B66YJDGzyEGZ4bRpoUAUhz). **Load by itself** is now a
+  card for each kind of event, under Racing (Race, Team race, Hotlapping) and Teams & arena (Capture the flag,
+  Infiltration, Deathmatch, Team deathmatch, Sumo, Tag, King of the hill, Soccer, Coin collector, Other arena events),
+  each with a **Driving** and a **Watching** layout (watching: a recording or spectating; **Same as driving** at first).
+  Recording and Spectating are no kinds of their own any more, and Special event is split: old choices carry over
+  (Recording, else Spectating, as Race's Watching; Special event as each arena kind's Driving; also in the ready-made
+  layout files). Ten presets instead of five (Ctrl+Shift+1 to 5 still load the first five; 6 to 10 from the Layouts
+  page, the panel and `--preset 6` to `10`; the Load buttons name the key only where there is one). The arena kind from
+  TSU's event mode class, a battle's from `EventSettings.battle.m_battleMode` (`TS.BattleMode`: Capture, Infiltration,
+  Deathmatch, TeamDeathmatch, from the game's metadata), logged as `event kind:`; a team race where the players are in
+  two teams or more. The panel's **Sections** page is now two in its list: **Racing**, and **Teams & Arena** below it
+  with the sections made only for those events (Team score, under Capture the flag); a section clicked on the screen
+  opens its own. Checked: tests (the kinds, the battle modes from a made-up event, the watching fallback, the old choices
+  carried over, the cards, the two pages), a 6 s start. Not yet: the battle mode numbers and the other arena classes
+  live in TSU (play a recording of each: CTF, Sumo, King of the hill; the log's `event kind:` line).
 - 2026-12-22: **Team score and battle points** (`feature/ctf-scoreboard`; backlog 18; asked for by the user after the
   capture the flag samples). A new section, **Team score** (off at first, a drawing, top centre): with two teams sample
   A, each team's name on its colour, the scores between them, "First to 8" and the round, and under each team its flags

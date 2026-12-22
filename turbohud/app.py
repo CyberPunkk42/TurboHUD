@@ -1082,7 +1082,8 @@ def run(args, folder):
     names_key = None  # its presses (controller.KeyPress)
     button_timer = QTimer()  # looks for its presses (watch_narrow_button)
     track_map = None  # the live race's TrackMap, for Relearn
-    from turbohud.core.race import WATCH_MODES, SessionPresets, StandingsRoom
+    from turbohud.core.race import SessionPresets, StandingsRoom
+    from turbohud.core.settings import watched_mode
 
     session_presets = SessionPresets()  # the preset each kind of event loads this session
     key_note = None  # the tooltip's warning once macOS refused TurboHUD's keys (KeyAccessWarning)
@@ -4106,7 +4107,11 @@ def run(args, folder):
             log.info('a %s began; preset %d is empty', mode, number)
         else:
             if not by_hand:
-                whose = " (the race's: none chosen for it)" if mode not in settings.auto_presets else ''
+                whose = (
+                    " (driving its kind's: none chosen to watch it)"
+                    if mode not in settings.auto_presets
+                    else ''
+                )
                 log.info('a %s began: preset %d%s', mode, number, whose)
             load_preset(number)
 
@@ -4116,7 +4121,7 @@ def run(args, folder):
         mode = session_presets.by_hand(number, settings.auto_presets)
         if mode is not None:
             log.info('preset %d for every %s this session', number, mode)
-        elif session_presets.mode in WATCH_MODES:
+        elif session_presets.mode is not None and watched_mode(session_presets.mode):
             log.info(
                 'preset %d for this %s only: Load by itself has one for it', number, session_presets.mode
             )

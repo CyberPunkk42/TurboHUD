@@ -72,7 +72,8 @@ from turbohud.core.session import (
     live_standings,
     worth_showing,
 )
-from turbohud.core.settings import LAP_COLUMNS
+from turbohud.core.settings import LAP_COLUMNS, driven_mode, watched_mode
+from turbohud.core.settings import WATCHING as WATCHED_KIND
 from turbohud.core.teamscore import TeamScoreView, team_score_view
 from turbohud.core.trackmap import OFF_TRACK_LAYERS, lap_length, off_the_track
 from turbohud.core.watched import WATCHING
@@ -150,6 +151,8 @@ class LapState:
     replay_controls: bool | None = None
     # The standings of the session the event runs in (core.session.SessionStandings); None: none, or not read.
     session: 'SessionStandings | None' = None
+    # The arena mode (LapReader._arena_kind: 'ctf', 'sumo', 'soccer' ...; settings.ARENA_MODES); '' on a track.
+    arena: str = ''
     # In a team battle (capture the flag): each team's score and flags carried (_team_score); None outside one.
     team_score: 'TeamScoreView | None' = None
 
@@ -701,6 +704,21 @@ EVENT_TYPE_FIELDS = ('m_eventMode', 'm_eventType', 'eventType', 'eventMode', 'm_
 LEVEL_TYPE_FIELD = 'm_initializedLevelType'
 # The event modes driven on a track; TSU's others: Battle, Collector, Hill, Soccer, Sumo, Tag.
 TRACK_MODES = ('TS.RaceEventMode',)
+# TSU's arena modes by the class of its event mode (settings.ARENA_MODES); a battle by its TS.BattleMode as well.
+ARENA_KINDS = {
+    'TS.SumoEventMode': 'sumo',
+    'TS.TagEventMode': 'tag',
+    'TS.HillEventMode': 'hill',
+    'TS.SoccerEventMode': 'soccer',
+    'TS.CollectorEventMode': 'collector',
+}
+BATTLE_MODE = 'TS.BattleEventMode'
+BATTLE_KINDS = {
+    0: 'ctf',
+    1: 'infiltration',
+    2: 'deathmatch',
+    3: 'teamdeathmatch',
+}  # TS.BattleMode's values in order
 REFERENCE_TYPES = (0x12, 0x15, 0x1C)  # class, generic instance, object: a field holding an address
 
 
@@ -889,6 +907,7 @@ class LapReader:
         self._draft = None  # the event's drafting settings, once read (False: none)
         self._ghosted = None  # whether the event's cars are ghosts to each other, once read
         self.event_type = None  # the event's (mode, level type), once read
+        self.arena_kind = ''  # and its arena mode (_arena_kind: 'ctf', 'sumo' ...); '' on a track
         self._draft_time = {}  # lap index -> race time spent in a slipstream (0.1 ms)
         self._draft_clock = None  # race clock at the read before, for that time
         self._player_indices = []
@@ -1210,6 +1229,27 @@ class LapReader:
         for role, fields in listed:
             log.info('event type: not found; %s fields: %s', role, ', '.join(list(fields)[:80]) or 'none')
         return None
+
+    def _arena_kind(self):
+        """The event's arena mode as settings.ARENA_MODES names it, '' on a track (TRACK_MODES) or where the mode is not
+        read: by the class of TSU's event mode (TS.SumoEventMode ...), and for a battle by TS.BattleSettings.m_battleMode
+        (TS.BattleMode: Capture, Infiltration, Deathmatch, TeamDeathmatch, from the game's metadata on 2026-12-22, not
+        yet seen in TSU but for capture the flag's class); 'arena' for one not told apart. Logged."""
+        if self.event_type is None or self.event_type[0] in TRACK_MODES:
+            return ''
+        mode = str(self.event_type[0])
+        kind = ARENA_KINDS.get(mode, 'arena')
+        detail = ''
+        if mode == BATTLE_MODE:
+            try:
+                battle = self.il.ref(self._listener, 'm_eventLogic', 'm_eventSettings', 'battle')
+                value = self.il.memory.i32(battle + self._offset('battle settings', battle, 'm_battleMode'))
+                kind = BATTLE_KINDS.get(value, 'arena')
+                detail = f' (m_battleMode {value})'
+            except (NotFound, OSError) as error:
+                kind, detail = 'arena', f' (battle mode not read: {error})'
+        log.info('event kind: %s from %s%s', kind, mode, detail)
+        return kind
 
     def _on_a_track(self):
         """Whether the event is driven on a track: a race (laps of a circuit) or a special
@@ -1718,6 +1758,7 @@ class LapReader:
             self._kept_slow, self._full = {}, True
             self._lights = None  # whether the lights were still on at the last read (lights_out_seen)
             self.event_type = self._event_type()
+            self.arena_kind = self._arena_kind()
             self._session, self._session_base = None, None  # read afresh (_session_standings)
         if self._replay is not None:
             if self._player != self._followed:
@@ -1785,6 +1826,7 @@ class LapReader:
             draft=self._draft_settings(),
             ghosted=self._is_ghosted(),
             on_a_track=self._on_a_track(),
+            arena=self.arena_kind,
             shortcut_seconds=self._shortcut_seconds(state_object),
             compounds=self._compounds_read(),
             track=self._track_name(state_object),
@@ -2212,6 +2254,7 @@ class LapReader:
             track=self._track_name(state),
             sun_direction=self._sun,  # read with the track's name, just before
             on_a_track=self._on_a_track(),
+            arena=self.arena_kind,
             hotlapping=self._hotlapping_event(state),
             followed=self.spectated_driver(state, players),
             native_hud=self.native_hud(),
@@ -3629,20 +3672,20 @@ class RaceStarts:
 
 
 def event_mode(state):
-    """The kind of event `state` (a LapState) is, as the presets by mode know it
-    (settings.EVENT_MODES): 'recording' for a replay, 'spectating' for an online event the player
-    only watches (of any kind), 'hotlapping' (how qualifying is run), 'special' for an arena mode
-    (Battle, Sumo, King of the Hill, Tag, Soccer and the others, which are no TS.RaceEventMode),
-    else 'race' (a circuit, or A to B)."""
-    if state.replay:
-        return 'recording'
-    if state.spectating:
-        return 'spectating'
-    if state.hotlapping:
-        return 'hotlapping'
-    if not state.on_a_track:
-        return 'special'
-    return 'race'
+    """The kind of event `state` (a LapState) is, as the presets by mode know it (settings.EVENT_MODES): its arena mode
+    ('ctf', 'sumo' ...: LapState.arena; 'arena' for one not told apart), else 'hotlapping' (how qualifying is run),
+    'teamrace' (a race whose teams TSU sets: two teams or more among the cars), or 'race' (a circuit, or A to B). Watched
+    (a replay, or spectating), with settings.WATCHING after it ('ctf/watch'): since 2026-12-22 a recording is no kind
+    of its own (the user: "CTF loads CTF")."""
+    if state.arena or not state.on_a_track:
+        kind = state.arena or 'arena'
+    elif state.hotlapping:
+        kind = 'hotlapping'
+    elif len({getattr(player, 'team', 0) for player in state.players} - {0}) >= 2:
+        kind = 'teamrace'
+    else:
+        kind = 'race'
+    return kind + WATCHED_KIND if state.replay or state.spectating else kind
 
 
 class EventModes:
@@ -3673,17 +3716,16 @@ class EventModes:
 SESSION_GAP = 5.0  # seconds with no session in TSU (its menu) before a session counts as over
 # Kinds of event the player only watches, whose Load by itself choice always wins over one loaded by hand (the user,
 # 2026-12-07: "it should always use the Recording layout or Spectating layout ... if the user saved it as such").
-WATCH_MODES = ('recording', 'spectating')
 
 
 class SessionPresets:
     """The preset each kind of event (event_mode) loads in this session: the player's Load by
     itself choice, until they load another by hand during an event of that kind, which then stays
     for that kind until the session is over (asked for by the user on 2026-11-20: they loaded
-    preset 5 by hand at every event). A recording or spectating (WATCH_MODES) with a Load by itself
-    choice always takes that one: a preset loaded by hand there is for that event only. Without one
-    they take the one loaded by hand there this session, else the race's choice, else none (the
-    layout stays). A session is over once TSU has had no session at all (its menu, or no TSU) for
+    preset 5 by hand at every event). An event watched (a recording or spectating: event_mode with
+    settings.WATCHING) whose kind has a Watching layout always takes that one: a preset loaded by hand
+    there is for that event only. Without one it takes the one loaded by hand there this session, else
+    the kind's driving choice, else none (the layout stays). A session is over once TSU has had no session at all (its menu, or no TSU) for
     SESSION_GAP seconds; between its events TSU sets the next race up."""
 
     def __init__(self, gap=SESSION_GAP):
@@ -3699,7 +3741,7 @@ class SessionPresets:
         """A preset loaded by hand: kept for the kind of event this session is in; the kind, or None
         when it is only loaded: outside a session (in TSU's menu), or in a recording or spectating
         whose Load by itself choice (`usual`, the settings' auto_presets) wins."""
-        if self.mode is None or (self.mode in WATCH_MODES and self.mode in (usual or {})):
+        if self.mode is None or (watched_mode(self.mode) and self.mode in (usual or {})):
             return None
         self.chosen[self.mode] = number
         return self.mode
@@ -3708,13 +3750,11 @@ class SessionPresets:
         """The preset for an event of `mode`, from `usual` (the settings' auto_presets) and what was
         chosen by hand this session (the class's order); None for none. Also whether it was chosen
         by hand."""
-        if mode in WATCH_MODES and mode in usual:
+        if watched_mode(mode) and mode in usual:
             return usual[mode], False
         if mode in self.chosen:
             return self.chosen[mode], True
-        if mode in WATCH_MODES:
-            return usual.get('race'), False
-        return usual.get(mode), False
+        return usual.get(driven_mode(mode)), False  # watched without a layout of its own: the driving one
 
     def over(self, status, now):
         """Whether the session has just ended (`status`: the reader's): it then forgets."""

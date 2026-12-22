@@ -137,6 +137,7 @@ def build(
     tire_ticks=0,
     event_type=None,
     contact_rules=None,  # TS.RaceSettings.contactRules, an enum
+    battle_mode=None,  # TS.BattleSettings.m_battleMode in the event settings (with event_type BattleEventMode)
     logic_only=None,  # an event logic's class name with no m_eventSettings (TS.SoccerLogic, seen 2026-12-11)
     gate_types=None,
     surfaces=None,
@@ -392,6 +393,8 @@ def build(
         settings_fields = [('drafting', 0x10, False)]
         if contact_rules is not None:
             settings_fields.append(('race', 0x28, False))
+        if battle_mode is not None:
+            settings_fields.append(('battle', 0x30, False))
         if event_type is not None:
             # (mode class name, level type): the mode an object, as in TSU (seen 2026-11-08).
             mode_name, level_type = event_type
@@ -406,6 +409,10 @@ def build(
             rules = g.alloc_obj(g.klass('TS', 'RaceSettings', [('contactRules', 0x14, False, 0x11)]))
             g.put(rules + 0x14, struct.pack('<i', contact_rules))
             g.q(settings + 0x28, rules)
+        if battle_mode is not None:
+            battle = g.alloc_obj(g.klass('TS', 'BattleSettings', [('m_battleMode', 0x10, False, 0x08)]))
+            g.put(battle + 0x10, struct.pack('<i', battle_mode))
+            g.q(settings + 0x30, battle)
         g.q(logic + 0x10, settings)
         g.q(controller + 0x70, logic)
     if draft:
@@ -1046,6 +1053,37 @@ class EventTypeTests(unittest.TestCase):
             self.assertFalse(self.on_a_track(mode), mode)
         self.assertFalse(self.on_a_track('BattleEventMode', spectating=True))
 
+    def test_each_arena_mode_is_its_own_kind(self):
+        """Since 2026-12-22 (the user: "CTF loads CTF, Team Deathmatch loads team deathmatch"): the kind from the mode's
+        class, a battle's from its TS.BattleMode; on a track none."""
+        for mode, battle, kind in (
+            ('BattleEventMode', 0, 'ctf'),
+            ('BattleEventMode', 1, 'infiltration'),
+            ('BattleEventMode', 2, 'deathmatch'),
+            ('BattleEventMode', 3, 'teamdeathmatch'),
+            ('BattleEventMode', 9, 'arena'),  # one TSU adds later
+            ('BattleEventMode', None, 'arena'),  # its settings not read
+            ('SumoEventMode', None, 'sumo'),
+            ('HillEventMode', None, 'hill'),
+            ('CollectorEventMode', None, 'collector'),
+            ('NewEventMode', None, 'arena'),
+            ('RaceEventMode', None, ''),
+        ):
+            with self.subTest(mode=mode, battle=battle):
+                reader = build(
+                    [10_000],
+                    laps_completed=0,
+                    clock=20_000,
+                    limit=0,
+                    event_type=(mode, 6),
+                    battle_mode=battle,
+                )
+                with self.assertLogs('turbohud.core.race', 'INFO') as logs:
+                    state = reader.read()
+                self.assertEqual((reader.arena_kind, state.arena), (kind, kind))
+                if kind:
+                    self.assertTrue(any(f'event kind: {kind} from TS.{mode}' in m for m in logs.output))
+
     def test_a_logic_without_event_settings_names_the_mode(self):
         # A Soccer event online (2026-12-11): TS.SoccerLogic has no m_eventSettings, and its map was drawn.
         reader = build([10_000], laps_completed=0, clock=20_000, limit=0, logic_only='SoccerLogic')
@@ -1053,7 +1091,7 @@ class EventTypeTests(unittest.TestCase):
             self.assertFalse(reader.read().on_a_track)
         self.assertEqual(reader.event_type, ('TS.SoccerEventMode', None))
         self.assertTrue(any('TS.SoccerEventMode from its logic TS.SoccerLogic' in m for m in logs.output))
-        self.assertEqual(race.event_mode(reader.read()), 'special')
+        self.assertEqual(race.event_mode(reader.read()), 'soccer')  # its own kind of event since 2026-12-22
 
     def test_the_mode_a_logic_class_names(self):
         self.assertEqual(race.logic_mode('TS.RaceLogic'), 'TS.RaceEventMode')

@@ -509,12 +509,17 @@ itself: the tool runs it in move mode on an off-screen screen of each size, as a
 reads the boxes it gives the sections (in a HUD style, with the default options, they are not those a
 fit works out) and moves apart those that overlap, until none does.
 
-As an event begins, the preset for its kind (`race.event_mode`: race, hotlapping, recording, spectating,
-special; the mode from the logic's `m_eventSettings.m_eventMode`, or from the logic's class where it has none,
-as `TS.SoccerLogic`: `race.logic_mode`) loads, once a kind changes (`race.EventModes`): the player's Load by itself choice, or the one they
-loaded by hand during an event of that kind this session (`race.SessionPresets`). A recording or spectating
-(`race.WATCH_MODES`) with a Load by itself choice always takes it, one loaded by hand there being for that event
-only; without one, the one loaded by hand there this session, else the race's choice, else none. The auto director
+As an event begins, the preset for its kind loads (`race.event_mode`, the kinds in `settings.EVENT_MODES`: race,
+teamrace (two teams or more set in TSU), hotlapping, and the arena modes: ctf, infiltration, deathmatch,
+teamdeathmatch, sumo, tag, hill, soccer, collector, else arena; the mode from the logic's
+`m_eventSettings.m_eventMode` class, or from the logic's class where it has none, as `TS.SoccerLogic`:
+`race.logic_mode`; TSU's Battle modes told apart by `m_eventSettings.battle.m_battleMode`, `race.BATTLE_KINDS`, whose
+numbers are not yet all seen live: `race._arena_kind` logs `event kind:`). Watching it (a recording, spectating)
+adds `/watch` (`ctf/watch`): the same kind, its watching layout. It loads once a kind changes (`race.EventModes`): the
+player's Load by itself choice, or the one they loaded by hand during an event of that kind this session
+(`race.SessionPresets`). Watching with a choice of its own always takes it, one loaded by hand there being for that
+event only; without one, the one loaded by hand there this session, else the kind's driving choice, else none. Choices
+from before 2026-12-22 (recording, spectating, special) carry over in `settings._auto_presets`. The auto director
 changes nothing in this (the user, 2026-12-18). A session is
 over once TSU has had none for 5 s (its menu); the next starts with the Load by itself choices again.
 
@@ -906,8 +911,9 @@ turbohud/
                         map), the one-window canvas (Mac), the grid and the move-mode panel:
                         TurboHUD's one window (since 2026-12-08), as the mockup the user chose:
                         Rajdhani and Orbitron (assets/fonts), a title bar with a fold button,
-                        pages in a list at its left (Sections: each section's Show switch, the
-                        picked one's options beside the list; Look: global style, size and
+                        pages in a list at its left (Racing and Teams & Arena: one sections page,
+                        each its side of hud.PANEL_CATEGORIES (ARENA_CATEGORIES), each section's
+                        Show switch, the picked one's options beside the list; Look: global style, size and
                         font), a bar at the bottom; it takes in the settings' tabs and the
                         layouts as pages. Styled by one sheet from its theme (menu_sheet),
                         widgets by their menu_role. Its size and place dragged by hand are kept
@@ -918,7 +924,8 @@ turbohud/
                         warning times, reads a second), taken in as pages of the panel, each
                         section's options on its card there (MovePanel.adopt_settings; embed
                         hides what the panel has itself)
-    layouts_window.py   presets (named, the one in use), Load by itself, layout files and the
+    layouts_window.py   presets 1 to 10 (named, the one in use), Load by itself (a card per kind of
+                        event, Driving and Watching), layout files and the
                         design screen: the panel's Layouts page (embed)
     dialogs.py          file and message windows that open above TurboHUD's own
     class_sheet.py      the list of car classes, opened from the settings

@@ -46,7 +46,7 @@ running TurboHUD: **Quit it and update**). Later, the icon's menu has
   grid; online, finding the race takes up to about 10 seconds; a replay started from TSU's menu up
   to about a minute (on the Mac up to about two).
 - Nothing showing? Rest the pointer on the icon: it says what TurboHUD is waiting for.
-- The first start lays out the HUD for your screen and fills the five presets (Recording,
+- The first start lays out the HUD for your screen and fills presets 1 to 5 (Recording,
   Spectator/RD, Practice/Hotlapping, Race, Special Event), each loading by itself for its kind
   of event: see the **Layouts** page in move mode to change them.
 
@@ -61,7 +61,7 @@ running TurboHUD: **Quit it and update**). Later, the icon's menu has
    show them too, and you can type them.
 3. The panel is one window with pages in a list at its left (its colours: the **Theme** page, 12 neon
    themes, the one picked kept); drag it aside by its background or size it by its corner grip, and it
-   opens there and at that size next time. On **Sections**, switch a section on to
+   opens there and at that size next time. On **Racing** (and **Teams & Arena** for team and arena events), switch a section on to
    show it, and click its name to see its options beside the list: its group (**Ungroup** **A** to
    **G** and **Ungroup all** below; **Ctrl+click** several sections on the screen, then **Group selected** or
    **Ctrl+G** groups them, **Ungroup selected** or **Ctrl+Shift+G** ungroups them), centring, tint, text in the middle, what Vehicle status **Shows**, the Clock as **Analogue**, in Turbo each section's **Turbo colours** and the speed's **Speedometer** (Touring, Formula, Rally, Hypercar, Virtual) and **Dial colours**, the Pit stop's **Turbo layout** (large, strip), text size, line spacing and **Font** (its own, or
@@ -75,9 +75,11 @@ running TurboHUD: **Quit it and update**). Later, the icon's menu has
    sets every section on global at once, and each global style keeps its own layout (a style not
    used yet starts with only the clocks on, for you to place its sections). Its bottom bar has
    **Undo** and **Redo**; below the page list it says which preset the layout is in (**Preset: 3 Race**). Its **Layouts** page
-   keeps five named layouts, each with its own fonts and styles (**Save** / **Load** presets 1 to 5; **Ctrl+S** saves the one in use), can load one by itself as a recording,
-   spectating, hotlapping, race or special event begins (and starts in the Race one; one you load
-   yourself during an event then stays for that kind of event for the session), and has
+   keeps ten named layouts, each with its own fonts and styles (**Save** / **Load** presets 1 to 10; **Ctrl+S** saves the one in use), can load one by itself as each kind of
+   event begins, with a card for each (race, team race, hotlapping, capture the flag, sumo, soccer and the other arena
+   modes) and a **Driving** and a **Watching** layout on it (watching: a recording or spectating; **Same as driving** at
+   first). It starts in the Race one; one you load yourself while driving then stays for that kind of event for the
+   session. It has
    **Load screen default**, **Export…**, **Import…** and **Design for** for layout files per screen
    size (in `customization/display_presets`; TurboHUD's own never replace yours; while designing, **Load design…**
    brings a saved design back into the frame).
@@ -153,7 +155,7 @@ Hover over a section's name in the move-mode panel for a short explanation.
   **Fuel in Nearby cars** (off at first) adds a bar of each car's fuel beside its tire, as the Standings' Fuel column.
 - **Lap line** (off at first): the lap as a line from start to finish, each car a dot with its place where it is on it:
   you yellow, the leader purple, cars you have lapped blue.
-- **Team score** (off at first): in capture the flag, each team's score in TSU's colours, the wins that take the
+- **Team score** (off at first, on the panel's **Teams & Arena** page): in capture the flag, each team's score in TSU's colours, the wins that take the
   battle and the round, and how many of each team's flags are taken. In a team battle the Standings' **Pts** column has
   each driver's points.
 - **Session points** (off at first): in a session of several events, where you stand in its points if this
@@ -190,7 +192,7 @@ Hover over a section's name in the move-mode panel for a short explanation.
 |---|---|---|
 | **Ctrl+Shift+L** | Move mode on / off | Windows, Mac, Hyprland |
 | **Ctrl+Shift+F12** | The same, if another program has Ctrl+Shift+L (see below) | Windows, Hyprland |
-| **Ctrl+Shift+1** to **Ctrl+Shift+5** | Load layout preset 1 to 5, also during a race | Windows, Mac, Hyprland |
+| **Ctrl+Shift+1** to **Ctrl+Shift+5** | Load layout preset 1 to 5, also during a race (6 to 10: the Layouts page) | Windows, Mac, Hyprland |
 | **Ctrl+Shift+S** | The Standings' narrow view on / off (its columns, and a controller button for it: the Standings' card) | Windows, Mac, Hyprland |
 | **Ctrl+Shift+D** | The Auto director on / off: while spectating, the camera follows the battles (Windows and the Mac) | Windows, Mac, Hyprland |
 | **Ctrl+Shift+Q** | Quit TurboHUD | Windows, Mac, Hyprland |

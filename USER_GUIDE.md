@@ -172,8 +172,9 @@ uninstalled** says it is done. The unpacked download, if you kept it, is yours t
 
 ## 3. The sections
 
-In move mode the panel's Sections page lists the sections under four headings (section 4):
-**Timing**, **Car**, **Race** and **Other**. Hover over a section's name in the panel, or over the section itself in
+In move mode the panel's **Racing** page lists the sections under four headings (section 4):
+**Timing**, **Car**, **Race** and **Other**; the **Teams & Arena** page below it lists the sections made only for team
+events and arena modes (now **Team score**, under **Capture the flag**). Hover over a section's name in the panel, or over the section itself in
 move mode, for a line on what it shows. The colours below are the default ones; the text, highlight and
 outline colours can be changed in the settings.
 
@@ -490,7 +491,7 @@ under each team its flags: **at base**, or in yellow how many of them the other 
 teams or more, a strip of the teams in TSU's order (BLU, RED, YEL ...), each with its score and, in yellow, a flag and
 how many of its drivers carry one. Your own team (in a replay the watched driver's) has a white line under its name,
 or with more teams a lighter box. It shows only in a team battle and stays empty in every other event; it is off at
-first: turn it on on the **Sections** page. It always has its own dark box.
+first: turn it on on the panel's **Teams & Arena** page. It always has its own dark box.
 
 **Radar**
 The cars around you, seen from above, so you know where they are without looking round:
@@ -707,13 +708,15 @@ from its name while they show, and no name ever runs into the next column.
   screen opening or closing) show no label.
 
 **The panel.** One window holds everything: a bar along the top with TurboHUD's name, **MOVE MODE** and
-how to move a section; a list of **pages** at its left (**Sections**, **Look**, **Colours**,
+how to move a section; a list of **pages** at its left (**Racing**, **Teams & Arena**, **Look**, **Colours**,
 **Race**, **Layouts** and **Theme**), the open one beside it under its name; and a bar at the
 bottom that is always there. Click a page's name to open it. Below the list, **Car classes** shows
 every car class a clan tag can name, in its colour, and **About** shows TurboHUD's name and version;
 under them, in the theme's accent colour, the preset the layout is in now (see **The preset in use** below).
 
-**Sections** lists every section under the headings Timing, Car, Race, Other:
+**Racing** lists the sections under the headings Timing, Car, Race, Other, and **Teams & Arena** the sections made
+only for team events and arena modes (**Team score**, under Capture the flag); both work alike, and a section clicked
+on the screen opens the page it is on. Elsewhere this guide calls them the **Sections** page:
 - **Show**: the switch before a section's name shows it (lit: shown); clicking it also picks that
   section, its options beside the list, as clicking its name does. A section in a group has
   the group's letter after its name. **All** and **None** show or hide every
@@ -852,7 +855,7 @@ keep the change). **Preset: none**: the layout is in none of them.
 
 **The bar at the bottom**
 - **Undo** goes back one change to the layout at a time (moving, sizing, showing, groups,
-  centring, fonts, styles, presets, their names and **Load by itself**'s choices); a drag or a run of
+  centring, fonts, styles, presets, their names and the **Load by itself** choices); a drag or a run of
   nudges is one change. **Redo** goes forward again. Colours and options are not in it, and it starts
   afresh at each start.
 - **Relearn map**: the same as **Relearn this track's map** in the icon's menu.
@@ -871,15 +874,15 @@ a single screen; **▼** opens it again at its size. It stays folded when move m
 open it or TurboHUD starts anew; opening the settings from the icon's menu opens it.
 
 **The Layouts page**:
-- **Presets** (1 to 5): each has a **Name** box: call it what it is for, such as Race,
+- **Presets** (1 to 10): each has a **Name** box: call it what it is for, such as Race,
   Hotlapping, Practice or Recordings (up to 24 letters). **Enter** (or clicking elsewhere) keeps
   the name. **Save** keeps the layout as it is now in that preset (replacing what was there);
   **Ctrl+S** (Cmd+S on a Mac) does the same for the preset in use, the one named below the page list,
   while a TurboHUD window has the keyboard in move mode (in no other program). Loading another preset
   puts back what was last saved in it, so save the changes you want to keep first;
-  **Load** puts the sections back as it has them (also Ctrl+Shift+1 to 5, at any time, also
+  **Load** puts the sections back as it has them (presets 1 to 5 also with Ctrl+Shift+1 to 5, at any time, also
   during a race), **Delete** deletes it, all of it: its layout, fonts, styles and colours, its name, and
-  any **Load by itself** choice of it, which goes back to **Off** (**Undo** brings it all back). A line in the accent colour below the presets confirms each for a few
+  any **Load by itself** choice of it, which goes back to **Off** (or **Same as driving**) (**Undo** brings it all back). A line in the accent colour below the presets confirms each for a few
   seconds, such as "✓ Preset 2 named Race" or "✓ Preset 2 Race saved". A preset holds where
   each section sits, its size, whether it shows and its group, which **Standings** columns
   show (the Standings' card, **Columns**), so each preset can have its own standings, what
@@ -889,17 +892,24 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
   mix); other colours and options stay as they are. A preset saved before 2026-11-20 keeps no
   columns and no fonts: loading it shows every column and leaves the global font as it is, and one
   saved before 2026-12-08 leaves the **Global style** as it is, until you save it again.
-- **Load by itself**: "As an event begins, the preset chosen for its mode". For each kind of
-  event, pick a preset (**1** to **5**) or **Off** (all are Off at first):
-  - **Recording**: a recording (replay) TSU plays.
-  - **Spectating**: an online event you only watch, with no car of your own (of any kind: a
-    race, hotlapping or an arena event). Every section shows as if you drove the car TSU's
-    spectator camera follows: its speed, slipstream, laps, delta and vehicle status. Joining it as a driver then loads the preset for its
-    kind.
-  - **Hotlapping**: a hotlapping event, which is how qualifying is run.
+- **Load by itself**: "As an event begins, the preset chosen for its kind". A card for each kind of event, under
+  **Racing** and **Teams & arena**, each with two lists:
+  - **Driving**: the preset (**1** to **10**) that loads as you drive such an event, or **Off** (all are Off at
+    first).
+  - **Watching**: the preset that loads as you watch one: a recording (replay) TSU plays, or an online event you
+    spectate with no car of your own. **Same as driving** (the default) takes the **Driving** one. Spectating,
+    every section shows as if you drove the car TSU's spectator camera follows: its speed, slipstream, laps, delta
+    and vehicle status; joining as a driver then loads the **Driving** preset.
+
+  The kinds under **Racing**:
   - **Race**: laps of a circuit, or a race from A to B.
-  - **Special event**: an arena event: Battle (deathmatch and team deathmatch), Sumo, King of
-    the Hill, Tag, Soccer and the others.
+  - **Team race**: a race with teams set in TSU (as its own teams, whatever clan tags the drivers wear).
+  - **Hotlapping**: a hotlapping event, which is how qualifying is run.
+
+  Under **Teams & arena**: **Capture the flag**, **Infiltration**, **Deathmatch**, **Team deathmatch** (TSU's Battle
+  modes), **Sumo**, **Tag**, **King of the hill**, **Soccer**, **Coin collector**, and **Other arena events** for an
+  arena event TurboHUD cannot tell apart. So a capture the flag event, or its recording, loads the capture the flag
+  preset, and the next race the race one.
 
   The preset loads once, as an event of another kind than the last one begins (also one
   already running when TurboHUD starts). So a section you move during a race stays where you
@@ -907,7 +917,7 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
   mode, or when the chosen preset is empty. TurboHUD cannot tell practice from a race, so a
   practice preset is one you load yourself.
 
-  A preset you load yourself during an event (its key, the panel or the command line) takes
+  A preset you load yourself during an event you drive (its key, the panel or the command line) takes
   the place of the one chosen here for that kind of event, for the rest of the session: load
   preset 5 during a race, and every race of the session starts in 5, while hotlapping keeps its
   own until you load another during a hotlapping event too. The session is over once TSU has
@@ -915,19 +925,21 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
   first event loads its preset even when it is of the same kind as the last one. Loaded in
   TSU's menu, a preset is only loaded.
 
-  **Recording** and **Spectating** work differently: when you have chosen a preset for them,
-  they always take it. A preset you load yourself during a recording or while spectating is
-  for that one only, and the next recording or spectated event starts in the preset chosen
-  here again. With **Off** for them, they keep the preset you loaded yourself during one this
-  session; before you have, they take the **Race** preset (with that **Off** too, the layout
-  stays as it is). The **Auto director** (section 6) changes nothing in this: on or off, a recording takes the
-  **Recording** preset and a live race you spectate, AI or online, the **Spectating** one.
+  Watching works differently: when you have chosen a **Watching** preset for a kind, watching it always takes that
+  preset. A preset you load yourself while watching is for that event only, and the next one starts in the preset
+  chosen here again. With **Same as driving**, watching keeps the preset you loaded yourself while watching that kind
+  this session; before you have, it takes the **Driving** one (with that **Off** too, the layout stays as it is). The
+  **Auto director** (section 6) changes nothing in this.
+
+  Choices from before (a **Recording**, **Spectating** and **Special event** row) carry over: the Recording preset
+  (else the Spectating one) becomes **Race**'s **Watching**, and the Special event preset each arena kind's
+  **Driving**.
 
   The **Race** preset is also the default layout: TurboHUD starts in it, whatever layout it had
   when it was last quit. With Race on **Off** (or its preset empty), it starts as it was left.
 - **Files and screens**: **Show the HUD on:** (only with more than one monitor) has a button for each monitor,
   numbered from left to right; the lit one is where the HUD is. Click the one you play on: every section and all
-  five presets move there, fitted to its size where it differs; one step for **Undo**. If you dragged the
+  presets move there, fitted to its size where it differs; one step for **Undo**. If you dragged the
   sections there yourself, click the lit one once, so the presets follow. A monitor connected while
   TurboHUD runs is listed after a restart.
   **Load screen default** is TurboHUD's layout for this screen's size
@@ -970,12 +982,12 @@ like `2560x1440 (TurboHUD default).json`.
 
 - **First start.** When your main screen has one of those sizes, TurboHUD lays out the HUD as
   that layout has it; for another size it takes the nearest one, fitted to your screen. It also
-  fills the five presets with ready-made ones: **1 Recording**, **2 Spectator/RD**,
+  fills presets 1 to 5 with ready-made ones: **1 Recording**, **2 Spectator/RD**,
   **3 Practice/Hotlapping**, **4 Race** and **5 Special Event**, each with its own Standings
   columns, HUD style and font. They are made for each of the sizes above, with no sections on top of
   each other; for another size the nearest are fitted to your screen, sections that would overlap
-  moved apart. TurboHUD chooses them under **Load by itself** for those kinds of event
-  (Race also being the layout TurboHUD starts in). Save over any of them, rename them or set
+  moved apart. TurboHUD chooses them under **Load by itself** (Recording to watch a race, Practice/Hotlapping for
+  hotlapping, Race to drive one, Special Event for every arena kind; Race also being the layout TurboHUD starts in). Save over any of them, rename them or set
   **Load by itself** to **Off**: presets and choices of your own are never replaced.
 - **Your own layout always wins.** Once you have placed sections, TurboHUD's layouts never
   move them again, also not after an update. A layout file of your own for your screen's
@@ -1392,7 +1404,7 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   on Windows, the Mac and Hyprland: other Linux desktops do not say which program is in front, and
   the option is not there.
 - **Hide TSU's own HUD:** on by default, on Windows and the Mac (not on Linux yet). Once each event (races,
-  practice, qualifying, special events, hotlapping and spectating), about a second after the cars are on the
+  practice, qualifying, arena events, hotlapping and spectating), about a second after the cars are on the
   grid, or in a race as the lights go out (TSU lets the key go by before), TurboHUD presses Space, TSU's own key for
   hiding its HUD, as you would (or the key you gave that job in TSU's settings, which it finds by itself). It presses only while TSU's HUD shows (Space shows a hidden one again),
   only while TSU itself is the program in front; in a replay too, as Space hides TSU's HUD there as well.
@@ -1548,7 +1560,7 @@ Below the list of pages:
 |---|---|---|
 | **Ctrl+Shift+L** | Move mode on / off | Windows, Mac, Hyprland |
 | **Ctrl+Shift+F12** | The same, when another program has Ctrl+Shift+L | Windows, Hyprland |
-| **Ctrl+Shift+1** to **Ctrl+Shift+5** | Load layout preset 1 to 5 | Windows, Mac, Hyprland |
+| **Ctrl+Shift+1** to **Ctrl+Shift+5** | Load layout preset 1 to 5 (6 to 10: the Layouts page) | Windows, Mac, Hyprland |
 | **Ctrl+Shift+S** | The Standings' narrow view on / off | Windows, Mac, Hyprland |
 | **Ctrl+Shift+D** | The **Auto director** on / off (it works the camera on Windows and the Mac) | Windows, Mac, Hyprland |
 | **Ctrl+Shift+Q** | Quit TurboHUD | Windows, Mac, Hyprland |
@@ -1582,7 +1594,7 @@ on every system and tell the TurboHUD that is running what to do:
 | `TurboHUD --toggle` | move mode on or off |
 | `TurboHUD --move` / `--lock` | move mode on / off |
 | `TurboHUD --settings` | move mode, with the panel's Look page open |
-| `TurboHUD --preset 1` | load layout preset 1 (or 2 to 5) |
+| `TurboHUD --preset 1` | load layout preset 1 (or 2 to 10) |
 | `TurboHUD --standings` | the Standings' narrow view on or off |
 | `TurboHUD --director` | the Auto director on or off |
 | `TurboHUD --quit` | quit TurboHUD |

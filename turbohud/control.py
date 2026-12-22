@@ -36,6 +36,11 @@ COMMANDS = (
     'preset3',
     'preset4',
     'preset5',
+    'preset6',
+    'preset7',
+    'preset8',
+    'preset9',
+    'preset10',
     'standings',
     'director',
 )

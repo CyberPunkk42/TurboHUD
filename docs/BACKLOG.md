@@ -196,9 +196,8 @@ kind first, as for item 16 (Soccer is done).
    assist). TSU keeps only totals per player and the last goal's time, so TurboHUD makes the list: when
    `m_lastGoalTime` changes, the player whose `m_goals` rose scored (`m_assists`: the assist), at that time less
    `m_startTime`. Goals before TurboHUD saw the match are in the score only.
-   **A layout per arena mode** (the user, 2026-12-22): Soccer, Team battle and the others each a slot of their own
-   under **Load by itself**, not one Special for all; needs the arena mode read (`event_mode`), and a choice for their
-   replays (now always Recording).
+   A layout per kind of event is done (`feature/event-mode-layouts`); left: the battle mode numbers (`race.BATTLE_KINDS`)
+   and the other arena classes checked live (the log's `event kind:` line in a recording of each).
 3. **Ball radar** (Soccer): where the ball is from you, an arrow at the edge when off it, and its distance.
 4. **Event status**, one section by mode: lives or hits left and who is still in (Battle, Sumo), who is "it" and
    your time as it (Tag), who holds the hill and for how long (King of the Hill), items collected (Collector).

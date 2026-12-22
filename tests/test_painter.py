@@ -1,6 +1,7 @@
 import importlib.util
 import itertools
 import os
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -1717,7 +1718,7 @@ class MovePanelPresetTests(unittest.TestCase):
         labels = {label.text(): label for label in panel.findChildren(QLabel)}
         self.assertEqual(labels['TURBOHUD'].property('menu_role'), 'brand')
         self.assertEqual(labels['MOVE MODE'].property('menu_role'), 'badge')
-        self.assertEqual(labels['SECTIONS'].property('menu_role'), 'page_title')  # each page under its name
+        self.assertEqual(labels['RACING'].property('menu_role'), 'page_title')  # each page under its name
         sheet = panel.styleSheet()
         self.assertIn(f'font-family: "{PANEL_FONT}"', sheet)
         self.assertIn(f'font-family: "{PANEL_TITLE_FONT}"', sheet)
@@ -2033,7 +2034,7 @@ class MovePanelPresetTests(unittest.TestCase):
         found = [
             b
             for b in panel.layouts.findChildren(QPushButton)
-            if b.text() == text and f'preset {number}' in b.toolTip()
+            if b.text() == text and re.search(rf'preset {number}\b', b.toolTip())  # not preset 10's for 1
         ]
         self.assertEqual(len(found), 1)
         return found[0]
@@ -2483,9 +2484,29 @@ class MovePanelPresetTests(unittest.TestCase):
     # One window (asked for by the user on 2026-12-08): pages in a list at the left; on Sections, the
     # picked section's options beside the list of sections.
 
+    def test_racing_and_teams_and_arena_show_their_own_sections(self):
+        """The Sections page as two in the list (the user, 2026-12-22): Racing, and Teams & Arena with the sections made
+        only for those events; a section clicked on the screen opens its own side."""
+        panel = self.panel()
+        panel.show()
+        panel.show_page('sections')
+        self.assertTrue(panel.boxes['laptimes'].isVisibleTo(panel))
+        self.assertFalse(panel.boxes['teamscore'].isVisibleTo(panel))
+        self.assertEqual(panel.pages['sections'].title.text(), 'RACING')
+        panel.show_page('arena')
+        self.assertEqual(panel.current_page(), 'arena')
+        self.assertTrue(panel.boxes['teamscore'].isVisibleTo(panel))
+        self.assertFalse(panel.boxes['laptimes'].isVisibleTo(panel))
+        self.assertEqual(panel.picked_section(), 'teamscore')
+        self.assertEqual(panel.pages['sections'].title.text(), 'TEAMS & ARENA')
+        panel.show_section('laptimes')  # clicked on the screen
+        self.assertEqual(panel.current_page(), 'sections')
+        self.assertTrue(panel.nav['sections'].isChecked())
+        self.assertTrue(panel.boxes['laptimes'].isVisibleTo(panel))
+
     def test_its_pages_and_the_one_shown(self):
         panel = self.panel()
-        self.assertEqual(list(panel.nav), ['sections', 'look', 'layouts', 'theme'])
+        self.assertEqual(list(panel.nav), ['sections', 'arena', 'look', 'layouts', 'theme'])
         self.assertEqual(panel.current_page(), 'sections')
         panel.nav['look'].click()
         self.assertEqual(panel.current_page(), 'look')
@@ -2806,7 +2827,7 @@ class MovePanelPresetTests(unittest.TestCase):
         self.addCleanup(window.close)
         panel.adopt_settings(window)
         self.assertEqual(
-            list(panel.nav), ['sections', 'look', 'colours', 'race', 'layouts', 'theme']
+            list(panel.nav), ['sections', 'arena', 'look', 'colours', 'race', 'layouts', 'theme']
         )  # no Section options page: each section's options on its card (asked for by the user on 2026-12-09)
         self.assertEqual(window.tabs.count(), 0)  # every tab taken in
         look = panel.pages['look']

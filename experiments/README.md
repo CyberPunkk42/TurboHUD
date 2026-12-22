@@ -944,6 +944,12 @@ between them, and with `--watch` (a line every 2 s) across a finish:
   (`m_teamBattle`, `m_captureTime`, `m_capturePlayerIndex`, `m_captureTeamId`, `m_startTime`, `m_extraTimeStarted`);
   `TS.BattleLogic` (`m_baseTeams`, `m_hasBaseCollectibles`, `m_battleStats`); `TS.BattleSettings`
   (`battleFlagCapturePoints`, `flagLostByEnemyTouch`, `flagLostByWeaponHit`, `maxBattleMinutes`).
+- **Which battle** (from the game's metadata, 2026-12-22): `EventSettings.battle` is `TS.BattleSettings`, whose
+  `m_battleMode` is a `TS.BattleMode`: Capture, Infiltration, Deathmatch, TeamDeathmatch (taken as 0 to 3, not yet
+  seen live; `race._arena_kind` logs `event kind:` with the number). The other arena modes are classes of their own:
+  `TS.SumoEventMode`, `TagEventMode`, `HillEventMode`, `SoccerEventMode`, `CollectorEventMode`.
+- Recordings (`.tsz`) are zips; their `properties.bin` holds the level's properties only, the event's mode is in
+  `rec.tsu`, not decoded: a recording's mode is seen by playing it.
 - Offline, TSU's `global-metadata.dat` (v29) says which class declares a field: its fields table (12 bytes each: name,
   type, token) and type definitions (88 bytes; the field start at the 9th int, the count at the 19th 16-bit value).
 

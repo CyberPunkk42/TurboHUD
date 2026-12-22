@@ -3,9 +3,10 @@
 Kept short: the state now and what to do next. Every change, with how it was checked, is in
 `docs/CHANGELOG.md`; open work in `docs/BACKLOG.md`; how it works in `docs/HOW_IT_WORKS.md`.
 
-## Current state (2026-12-21)
+## Current state (2026-12-22)
 - **The app** (`turbohud/`, Python with Qt): a see-through, click-through HUD over TSU, locked or in move mode
-  (Ctrl+Shift+L), with a tray icon and one window in move mode (pages Sections, Look, Colours, Race, Layouts, Theme).
+  (Ctrl+Shift+L), with a tray icon and one window in move mode (pages Racing, Teams & Arena, Look, Colours, Race, Layouts,
+  Theme).
 - **Live race data on all three systems**: offline, hotlapping, Custom races, hosting, online as a client or spectator,
   and replays. Linux through the memory probe Steam starts with TSU; macOS (CrossOver) and Windows through the Rust
   reader (`reader/`).
@@ -13,7 +14,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
   Session points. A compass is built but hidden (backlog 13).
 - **Looks**: six HUD styles (Classic, Broadcast, Cockpit, Minimal, Broadcast Pro, Turbo), for all or per section, each
   with its own layout and colours; Turbo has five speedometers, colour sets for each section, two Pit stop layouts and the car from above.
-- **Layouts**: five named presets, one per kind of event by itself, shipped layouts and starting presets for six screen
+- **Layouts**: ten named presets; a Driving and a Watching one by itself for each kind of event (race, team race,
+  hotlapping and each arena mode), shipped layouts and starting presets for six screen
   sizes, layout files, a design screen.
 - **While watching**: the Battle and Watched driver banners, the auto director, and a TSU camera each for
   spectating and recordings, Shift+5 at first (both Windows and the Mac), with the player's own keys in TSU.
@@ -29,7 +31,10 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
-   - **Team score** (`feature/ctf-scoreboard`): in the capture the flag replay, turn on **Team score** on the Sections
+   - **A layout per kind of event** (`feature/event-mode-layouts`): the Layouts page's cards (old choices carried over);
+     a preset chosen for Capture the flag loads in a CTF recording; play a recording of Sumo and King of the hill too and
+     send the log's `event kind:` lines (they confirm the battle and arena modes). The Racing and Teams & Arena pages.
+   - **Team score** (`feature/ctf-scoreboard`): in the capture the flag replay, turn on **Team score** on the Teams & Arena
      page: Blue and Red with their round wins, "First to 8", the round, flags taken under each team; the Standings' Pts
      with each driver's points; the log's `team score:` lines as a round is won.
    - **Flag over a carrier's name** (`feature/ctf-flag-carrier`): in a capture the flag replay with the names on, a small
