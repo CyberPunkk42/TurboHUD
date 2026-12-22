@@ -801,6 +801,10 @@ class PlayerState:
     # Its team in a team event (TS.EventPlayerInfo.m_team, 1 to 10, in TSU's colour: class_registry.TEAM_COLOURS); 0
     # outside one. The teams are the race's classes then (car_classes).
     team: int = 0
+    # In a team battle (capture the flag): whether it carries a flag (TS.BattleRankingEntry.m_carryingFlag), and the
+    # flags it has brought home (m_multiRoundCapturesOrInfiltrations); None outside one.
+    carrying_flag: bool = False
+    captures: int | None = None
     compound: int | None = None  # its tire compound's index (tireCompoundAndChangeTicks); None: not read
     # How much of its tires it has left, 0 to 1 (VehicleState.tireWear against its compound's limit, read once
     # a second); None without tire wear in the event or not read (asked for by a player on 2026-12-06).
@@ -932,6 +936,8 @@ class LapReader:
         self._track_for, self._track = None, ''  # see _track_name
         self._sun = None  # the track's sunDirection (_read_sun), read with its name
         self._hotlapping_for, self._hotlapping = None, False  # see _hotlapping_event
+        self._battle_for, self._battle = None, 0  # see _battle_ranking
+        self._battle_said = None  # the flags and captures last logged (_with_battle)
         self._camera_logged = 'unread'  # the camera view last logged (cockpit_camera)
         self.wants_names = False  # the names above the cars are on (car_names)
         self._name_spots = (
@@ -2526,7 +2532,59 @@ class LapReader:
             except (NotFound, OSError):
                 continue  # one unreadable player must not hide the others
         self._player_indices = indices  # each one's place in the game's list
-        return tuple(self._positions_together(found))
+        return tuple(self._with_battle(state, self._positions_together(found), indices))
+
+    def _battle_ranking(self, state):
+        """The TS.BattleRanking of a team battle (capture the flag: EventState.m_eventStats.battleStats, with m_teamBattle
+        set, .m_ranking; from the game's metadata on 2026-12-22), or 0. Looked for once a race and, while not found, at
+        each full read, as TSU may fill the stats in only as the battle starts."""
+        if self._battle_for == state and (self._battle or not self._full):
+            return self._battle
+        self._battle_for, self._battle = state, 0
+        try:
+            stats = self._ref('state', state, 'm_eventStats')
+            battle = self._ref('event stats', stats, 'battleStats')
+            if self._number('battle stats', battle, 'm_teamBattle'):
+                self._battle = self._ref('battle stats', battle, 'm_ranking')
+                log.info('battle: a team battle; who carries a flag read from its ranking')
+        except (NotFound, ReadError, OSError):
+            pass
+        return self._battle
+
+    def _with_battle(self, state, found, indices):
+        """`found` with each driver's flag and captures in a team battle (TS.BattleRankingEntry: m_carryingFlag,
+        m_multiRoundCapturesOrInfiltrations, by m_playerIndex, taken as the place in the game's player list: `indices`).
+        Not yet seen in TSU: the log says what was read whenever it changes, numbers only."""
+        ranking = self._battle_ranking(state)
+        if not ranking:
+            return found
+        by_index = {}
+        try:
+            for entry in self._items(self._ref('battle ranking', ranking, 'm_entries')):
+                if not entry:
+                    continue
+                index = self._number('battle entry', entry, 'm_playerIndex')
+                carrying = self._number('battle entry', entry, 'm_carryingFlag')
+                captures = self._number('battle entry', entry, 'm_multiRoundCapturesOrInfiltrations')
+                by_index[index] = (carrying, captures)
+        except (NotFound, ReadError, OSError):
+            return found
+        said = tuple(sorted(by_index.items()))
+        if said != self._battle_said:
+            self._battle_said = said
+            log.info(
+                'battle: by player index (flag, captures): %s; the list has players at %s',
+                ', '.join(f'{index} ({carrying}, {captures})' for index, (carrying, captures) in said),
+                ', '.join(str(index) for index in indices),
+            )
+        return [
+            dataclasses.replace(
+                player, carrying_flag=by_index[index][0] > 0, captures=int(by_index[index][1])
+            )
+            if index in by_index
+            else player
+            for player, index in zip(found, indices)
+        ]
 
     def _positions_together(self, found):
         """Every car's position read again at the end, all in one request, so that they are of the
@@ -6184,6 +6242,24 @@ def team_colors(players, classes=None):
         taken.add(color)
         colors.update({id(player): color for player in teams[tag]})
     return colors
+
+
+FLAG_OF_SOMEONE = '#FFFFFF'  # a carried flag whose team is not known (more than two teams)
+
+
+def carried_flags(players):
+    """{name: '#rrggbb'} of each driver carrying a flag in a team battle (PlayerState.carrying_flag), in the colour of
+    the flag: with two teams the other team's (TSU's colour), else white. For the small flag over their name above the car
+    (asked for by the user on 2026-12-22)."""
+    teams = {player.team for player in players} - {0}
+    found = {}
+    for player in players:
+        if player.carrying_flag:
+            other = teams - {player.team} if len(teams) == 2 and player.team in teams else set()
+            found[player.name] = (
+                class_colors({team_tag(other.pop())}).popitem()[1] if other else FLAG_OF_SOMEONE
+            )
+    return found
 
 
 def name_labels(players, order=None, class_tags=(), team_tags=True):

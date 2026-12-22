@@ -1181,6 +1181,7 @@ def run(args, folder):
             Standings,
             SteeringValues,
             YellowFlags,
+            carried_flags,
             name_labels,
             on_grid,
             poses_of,
@@ -2468,9 +2469,10 @@ def run(args, folder):
         save()
 
     @functools.lru_cache(maxsize=NAME_TAGS_KEPT)
-    def drawn_tag(place, color, name, size, family, ratio):
-        """A tag for Windows' name windows: its pixels; for the Mac's: the image, sharp at the screen's `ratio`."""
-        image = name_tag(place, color, name, round(size * ratio), family)
+    def drawn_tag(place, color, name, size, family, ratio, flag=''):
+        """A tag for Windows' name windows: its pixels; for the Mac's: the image, sharp at the screen's `ratio`. `flag`:
+        the colour of a flag the driver carries (race.carried_flags)."""
+        image = name_tag(place, color, name, round(size * ratio), family, flag)
         if sys.platform == 'win32':
             return Tag(image.width(), image.height(), bytes(image.constBits()))
         image.setDevicePixelRatio(ratio)
@@ -2508,9 +2510,16 @@ def run(args, folder):
         )
         family = global_family()
         codes = driver_codes.codes(player.name for player in players) if settings.car_name_codes else None
+        flags = carried_flags(players)
         tags = {
             name: drawn_tag(
-                place, color, tag_text(name, codes), size, family, getattr(car_names, 'ratio', 1.0)
+                place,
+                color,
+                tag_text(name, codes),
+                size,
+                family,
+                getattr(car_names, 'ratio', 1.0),
+                flags.get(name, ''),
             )
             for name, (place, color) in labels.items()
         }

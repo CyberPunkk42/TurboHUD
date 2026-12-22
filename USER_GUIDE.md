@@ -1478,7 +1478,9 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   more often; if TSU stutters, switch it off.
 - **Names above the cars:** off by default, on Windows and the Mac. On, each driver's place and name stand above their car, with a
   line between them in the team's colour, as in the Standings (the class's colour in a multi-class race, white without a team):
-  letters with a thin dark outline and nothing behind them, so they do not block the view. The farther a car is from yours, the
+  letters with a thin dark outline and nothing behind them, so they do not block the view. In capture the flag a driver
+  carrying a flag has a small flag before their place, in the flag's colour (the other team's with two teams, white
+  with more), edged in yellow. The farther a car is from yours, the
   fainter its name, and far away it is gone. From the driver's seat the
   nearest 3 cars in view have one, in the other cameras the nearest 10, your own among them. A name of one of the
   3 nearest cars that would lie over a nearer car's name goes up a line, so two or three cars battling each have theirs; it

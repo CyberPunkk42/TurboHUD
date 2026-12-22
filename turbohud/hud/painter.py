@@ -697,12 +697,16 @@ def _filled_image(text, size, color, outline, ratio):
 
 
 NAME_TAG_LINE = 'white'  # the line of a driver without a team
+FLAG_RIM = (
+    '#FFD000'  # the edge of a carried flag on a name tag: a black or dark green flag shows on any picture
+)
 
 
-def name_tag(place, color, name, size, family):
+def name_tag(place, color, name, size, family, flag=''):
     """A driver's tag above their car (core.carnames) as an image, at `size` pixels: the place, a line as high as the
     letters in the team's `color` ('' without one), and the name. Each has a thin dark outline and nothing behind it, so
-    it blocks no view (the user, 2026-12-20). `place` None: the name alone."""
+    it blocks no view (the user, 2026-12-20). `place` None: the name alone. `flag`: the colour of a flag they carry in
+    capture the flag ('' for none), a small flag first, edged in yellow so a dark one shows too (the user, 2026-12-22)."""
     white, dark = QColor('white'), QColor(0, 0, 0, 220)
     metrics, edge = _metrics(size, family), outline_width(size)
     high = metrics.capHeight() or 0.7 * size
@@ -715,6 +719,25 @@ def name_tag(place, color, name, size, family):
         parts.append((shape.translated(x, 0), around.translated(x, 0), white))
         x += _advance(text, size, family)
 
+    if flag:
+        tall, stick = 1.15 * high, max(1.5, round(0.1 * size))
+        wide = 0.8 * tall
+        pole = QPainterPath()
+        pole.addRect(QRectF(x, -tall, stick, tall))
+        cloth = QPainterPath()
+        cloth.moveTo(x + stick, -tall)
+        cloth.lineTo(x + stick + wide, -tall)
+        cloth.lineTo(x + stick + 0.7 * wide, -tall + 0.28 * tall)
+        cloth.lineTo(x + stick + wide, -tall + 0.56 * tall)
+        cloth.lineTo(x + stick, -tall + 0.56 * tall)
+        cloth.closeSubpath()
+        stroker = QPainterPathStroker()
+        stroker.setWidth(edge)
+        rim = stroker.createStroke(cloth).united(cloth)
+        stroker.setWidth(2 * edge)
+        for shape, shape_color in ((pole, white), (rim, QColor(FLAG_RIM)), (cloth, QColor(flag))):
+            parts.append((shape, stroker.createStroke(shape).united(shape), shape_color))
+        x += stick + wide + gap
     if place is not None:
         letters(str(place))
         x += gap
