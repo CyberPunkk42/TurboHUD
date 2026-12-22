@@ -333,7 +333,7 @@ class SettingsWindowTests(unittest.TestCase):
         ):
             self.assertTrue(any(heading in text for text in headings), heading)
         tabs = [window.tabs.tabText(index) for index in range(window.tabs.count())]
-        self.assertEqual(tabs, ['Look', 'Sections', 'Race'])  # no Colours tab without its choices
+        self.assertEqual(tabs, ['Look', 'Sections', 'General'])  # no Colours tab without its choices
         self.assertEqual(set(window.options), {key for key, *_rest in options})
 
     # Asked for by drivers on 2026-11-28: TurboHUD closed once TSU closes.
@@ -342,9 +342,9 @@ class SettingsWindowTests(unittest.TestCase):
 
         window = self.window(options=(('quit_with_tsu', 'Quit TurboHUD when TSU quits', False, 'tip'),))
         tabs = [window.tabs.tabText(index) for index in range(window.tabs.count())]
-        race = window.tabs.widget(tabs.index('Race'))
-        self.assertIs(window.options['quit_with_tsu'].parent(), race)
-        headings = [label.text() for label in race.findChildren(QLabel) if '<small>' in label.text()]
+        general = window.tabs.widget(tabs.index('General'))
+        self.assertIs(window.options['quit_with_tsu'].parent(), general)
+        headings = [label.text() for label in general.findChildren(QLabel) if '<small>' in label.text()]
         self.assertTrue(any('TURBOHUD' in text for text in headings), headings)
         self.assertFalse(any('MORE' in text for text in headings))  # not one of the rest
         got = []
@@ -372,8 +372,8 @@ class SettingsWindowTests(unittest.TestCase):
         self.assertEqual(window.key_access_button.text(), KEY_ACCESS_BUTTON)
         self.assertEqual(window.key_access_state.text(), 'Keys for TSU: not allowed yet')
         tabs = [window.tabs.tabText(index) for index in range(window.tabs.count())]
-        race = window.tabs.widget(tabs.index('Race'))
-        self.assertTrue(race.isAncestorOf(window.key_access_button))
+        general = window.tabs.widget(tabs.index('General'))
+        self.assertTrue(general.isAncestorOf(window.key_access_button))
         asked = []
         window.key_access_requested.connect(lambda: asked.append(1))
         window.key_access_button.click()
@@ -398,9 +398,9 @@ class SettingsWindowTests(unittest.TestCase):
         )
         window = self.window(options=options)
         tabs = [window.tabs.tabText(index) for index in range(window.tabs.count())]
-        race = window.tabs.widget(tabs.index('Race'))
-        self.assertIs(window.options['hide_behind'].parent(), race)
-        layout = race.layout()
+        general = window.tabs.widget(tabs.index('General'))
+        self.assertIs(window.options['hide_behind'].parent(), general)
+        layout = general.layout()
         places = {key: layout.indexOf(box) for key, box in window.options.items()}
         self.assertLess(places['hide_behind'], places['quit_with_tsu'])
         got = []

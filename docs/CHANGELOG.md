@@ -6,12 +6,15 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
-- 2026-12-22: **Files and screens, and Design, pages of their own** (`feature/files-and-design-pages`; the user: they drowned in
-  the Layouts page). At its foot, below ten presets and thirteen cards, they are now two entries in the panel's list at the
-  left, under **Layouts**, which keeps the presets and **Load by itself**. The same buttons, doing the same; still
-  `LayoutsWindow`'s (`files_page`, `design_page`), which `embed` hands to the panel. The guides say where each is now.
-  Also: the list says **Teams & Arena** again, not "Teams  Arena" (Qt takes a lone & for a shortcut letter).
-  Checked: tests (each page's buttons, nothing cut off), pictures of the three pages. Not yet: over TSU.
+- 2026-12-22: **A Screen page, and Race is now General** (`feature/files-and-design-pages`; the user: files, screens and Design
+  drowned in the Layouts page, and **Race** beside the new **Racing** page misled). At the foot of the Layouts page, below
+  ten presets and thirteen cards, were the monitor buttons, the layout files and Design: now a page of their own, **Screen**
+  (the user's name), under **Layouts** in the list at the left, with the headings Monitor (only with more than one),
+  Layout files and Design for another screen. The same buttons, doing the same; still `LayoutsWindow`'s (`screen_page`),
+  which `embed` hands to the panel. The settings' **Race** page (reads a second, hiding, the camera and auto director,
+  names, rumble, quitting) is **General** (`GENERAL_TAB`). The guides and the installer's note say so. Also: the list says
+  **Teams & Arena** again, not "Teams  Arena" (Qt takes a lone & for a shortcut letter). Checked: tests (the Screen page's
+  buttons, nothing cut off), pictures of the pages. Not yet: over TSU.
 - 2026-12-22: **A layout for each kind of event, Racing and Teams & Arena pages** (`feature/event-mode-layouts`;
   backlog 18, "A layout per arena mode"; asked for by the user: "CTF loads CTF, Team Deathmatch loads team deathmatch",
   the layout of the samples they picked, https://claude.ai/artifact/B66YJDGzyEGZ4bRpoUAUhz). **Load by itself** is now a

@@ -5,8 +5,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 
 ## Current state (2026-12-22)
 - **The app** (`turbohud/`, Python with Qt): a see-through, click-through HUD over TSU, locked or in move mode
-  (Ctrl+Shift+L), with a tray icon and one window in move mode (pages Racing, Teams & Arena, Look, Colours, Race, Layouts,
-  Files and screens, Design, Theme).
+  (Ctrl+Shift+L), with a tray icon and one window in move mode (pages Racing, Teams & Arena, Look, Colours, General, Layouts,
+  Screen, Theme).
 - **Live race data on all three systems**: offline, hotlapping, Custom races, hosting, online as a client or spectator,
   and replays. Linux through the memory probe Steam starts with TSU; macOS (CrossOver) and Windows through the Rust
   reader (`reader/`).
@@ -31,8 +31,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
-   - **Files and screens, and Design, as pages** (`feature/files-and-design-pages`): both in the list at the left, under
-     Layouts; Export, Import, the monitor buttons and a design work from there as before.
+   - **A Screen page, and General** (`feature/files-and-design-pages`): in the list at the left, **Screen** under Layouts
+     with the monitor buttons, Export, Import and a design, working as before; **Race** is now **General**.
    - **A layout per kind of event** (`feature/event-mode-layouts`): the Layouts page's cards (old choices carried over);
      a preset chosen for Capture the flag loads in a CTF recording; play a recording of Sumo and King of the hill too and
      send the log's `event kind:` lines (they confirm the battle and arena modes). The Racing and Teams & Arena pages.
@@ -52,16 +52,16 @@ for the branch name).
      near the picture's edges instead of popping, and fewer going up a line in a pack; a close battle of 2 or 3 still
      each with a name. If some is left, a trace (`TURBOHUD_TRACE_NAMES=~/names-trace.csv sh run_turbohud.sh`) for
      `experiments/names_trace_replay.py`. Since `fix/mac-names-smooth` also: gone after a race, smoother in groups.
-   - **Three-letter names above the cars** (`feature/name-codes-above-cars`): with the names on, the option on the Race page
+   - **Three-letter names above the cars** (`feature/name-codes-above-cars`): with the names on, the option on the General page
      turns each into its Standings code, and back to the whole name when off.
-   - **Names' key and controller button** (`feature/names-key`): Set… on the Race page, then the key or button in TSU
+   - **Names' key and controller button** (`feature/names-key`): Set… on the General page, then the key or button in TSU
      turns the names on and off; not while TurboHUD's own windows are in front.
    - **Rumble when cars touch** (`feature/contact-rumble`; the Mac too since `feature/mac-contact-rumble`): with the rumble
      on, a hit for a brush and a harder one for a crash; none while spectating or in ghost races; on the Mac, also whether
      TSU runs as smoothly with it on.
    - **Radar from TSU's frames** (`fix/radar-precise`, Windows): cars where TSU draws them, an orange outline on contact;
      a bump or side by side touching shows; the log's `names above the cars: read` line has your car near its race position.
-   - **Leader row in the Standings** (`feature/leader-row-option`): off on the Race page, the Leader row and its room go,
+   - **Leader row in the Standings** (`feature/leader-row-option`): off on the General page, the Leader row and its room go,
      in both views; on again, back.
    - **Names above the cars** (Windows; the user saw them smooth driving, from the cockpit and outside, and spectating on
      2026-12-20): none left over TSU's menu after a race, in a replay and online. The

@@ -70,7 +70,7 @@ LOGIN_LABEL = 'Start TurboHUD when I log in'
 START_TSU_LABEL = 'Start TSU with TurboHUD'
 START_TSU_TIP = (
     'Starting TurboHUD also starts Turbo Sliders Unlimited through Steam, and TurboHUD quits when you close '
-    'the game. Not when TurboHUD starts at login. Change it later in Settings > Race.'
+    'the game. Not when TurboHUD starts at login. Change it later in Settings > General.'
 )
 ASK_LABEL = "Don't ask again"
 STEAM_HEADING = "Live race data: TSU's launch option in Steam"
