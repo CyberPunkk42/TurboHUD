@@ -1545,6 +1545,25 @@ class CarTests(unittest.TestCase):
         reader = build([10_000], laps_completed=0, clock=20_000, limit=0, name='Fahrer')
         self.assertEqual(next(p for p in reader.read().players if p.local).team, 0)  # no team settings read
 
+    def test_the_teams_are_read_again_after_a_failed_read(self):
+        reader = build([10_000], laps_completed=0, clock=20_000, limit=0, name='Fahrer', teams=(2, 2))
+        ref = reader._ref
+
+        def failing(role, obj, name):
+            if name == 'teams':
+                raise il.ReadError('gone for a moment')
+            return ref(role, obj, name)
+
+        with mock.patch.object(reader, '_ref', failing):
+            self.assertEqual(next(p for p in reader.read().players if p.local).team, 0)
+        self.assertEqual(next(p for p in reader.read().players if p.local).team, 2)
+
+    def test_a_driver_whose_name_cannot_be_read_is_left_out_of_that_read(self):
+        reader = build([10_000], laps_completed=0, clock=20_000, limit=0, name='Fahrer')
+        with mock.patch.object(reader, '_string', side_effect=il.ReadError('gone for a moment')):
+            self.assertNotIn('', [p.name for p in reader.read().players])
+        self.assertEqual([p.name for p in reader.read().players], ['Fahrer'])
+
     def test_a_team_battle_says_who_carries_a_flag(self):
         """Capture the flag (BattleRankingEntry, from the game's metadata on 2026-12-22): the flag and the captures by the
         player's place in the game's list, logged as numbers."""

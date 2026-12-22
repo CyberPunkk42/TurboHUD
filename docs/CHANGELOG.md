@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-22: **A class is never taken for one of TSU's teams** (`fix/team-codes`; found reading `feature/team-colours`, the
+  way chosen by the user: the class names stay, the teams get a code of their own). `GRN` is Group N and was also the code of
+  TSU's Green team, so in a normal race of several classes Group N was called Green, in its dark green, came first in the
+  Standings, and its drivers had the race's leader on top of Nearby cars; a class `RED` of a player's own list the same. A
+  team's code is now `team:GRN` inside TurboHUD (`class_registry.TEAM_MARK`; class codes and clan tags are compared in
+  capitals, so none can be one), shown as TSU's short name as before. Also: the number of teams is read again at the next full
+  read after a failed one (it was given up for the race), and a driver whose name cannot be read is left out of that read
+  again, not shown without a name. Checked: tests, which fail without the change. Not yet: in TSU.
 - 2026-12-22: **The name stays put when a flag comes or goes** (`fix/flag-tag-steady`; the user, in a capture the flag
   replay: the name jumped aside for a moment when a driver took or lost a flag). The tag is centred over the car, and
   the flag made it wider, so the place and name went half a flag aside (11.5 pixels at 40). A flagged tag now has as

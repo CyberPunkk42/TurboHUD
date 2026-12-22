@@ -75,10 +75,21 @@ class TeamTests(unittest.TestCase):
 
     def test_tsus_teams_their_codes_names_and_colours(self):
         self.assertEqual(len(reg.TEAMS), 10)
-        self.assertEqual((reg.team_tag(1), reg.team_tag(2), reg.team_tag(10)), ('BLU', 'RED', 'GRN'))
+        self.assertEqual([reg.shown_code(reg.team_tag(team)) for team in (1, 2, 10)], ['BLU', 'RED', 'GRN'])
         self.assertEqual((reg.team_tag(0), reg.team_tag(11)), ('', ''))
-        self.assertEqual(reg.car_class('blu').name, 'Blue')
-        self.assertEqual(reg.class_colors({'YEL', 'BLK'}), {'YEL': '#F3EB11', 'BLK': '#000000'})
+        yellow, black = reg.team_tag(3), reg.team_tag(8)
+        self.assertEqual(reg.car_class(yellow).name, 'Yellow')
+        self.assertEqual(reg.class_colors({yellow, black}), {yellow: '#F3EB11', black: '#000000'})
+
+    def test_no_class_or_clan_tag_is_ever_a_team(self):
+        """GRN is Group N and TSU's Green team; the settings file's own list can have RED (2026-12-22: Group N was shown
+        as the Green team in any race)."""
+        self.assertEqual(reg.car_class('GRN').name, 'Group N')
+        self.assertNotEqual(reg.class_colors({'GRN', 'GT3'})['GRN'], reg.TEAMS[9][2])
+        self.assertEqual(reg.car_class('RED').name, 'RED')  # a class of one's own
+        for tag in reg.TEAM_TAGS:
+            self.assertNotIn(tag, reg.CLASS_TAGS)
+            self.assertNotEqual(reg.class_tag(tag), tag)  # what is typed or read is compared in capitals
 
 
 class ColourTests(unittest.TestCase):
