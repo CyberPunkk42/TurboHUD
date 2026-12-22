@@ -327,7 +327,7 @@ size; health, tires and fuel each with its bar right under it. It shows only the
 for the others. Its box then shrinks to those rows (its top left corner and any width you added stay), so
 in move mode the frame fits what is drawn; a section below it does not move up. Between races it keeps
 its size; in move mode without a race the preview shows all four rows, and the box grows to them. Off at first: switch it on on the panel's Sections page and switch off the four separate sections it
-stands for. It starts where the Fuel section is. A preset saved before Vehicle status came hides it.
+stands for. It starts where the Fuel section is. A layout saved before Vehicle status came hides it.
 
 **Fuel**
 The fuel left in percent, how many laps it lasts at your recent use (`~6.2 laps`; from 100 laps on in
@@ -690,8 +690,8 @@ from its name while they show, and no name ever runs into the next column.
   room, and where a box is shorter than what it shows (more drafting cars than Draft was made for, a
   short Standings box) its text is drawn smaller to fit. In Broadcast Pro, Vehicle status shares the room
   you add among its items, each on an equally taller strip with its text in the middle, as Health, Fuel,
-  Tires and Fuel to finish fill theirs; its VEHICLE heading stays as it is. Widened, these sections and the Clock fill the box: the name on its red tab at the left edge, the value at the right. It is saved with presets and layouts. Dragging a corner (the text
-  size) lets the box follow its text again. Presets saved before keep the old behaviour (the room
+  Tires and Fuel to finish fill theirs; its VEHICLE heading stays as it is. Widened, these sections and the Clock fill the box: the name on its red tab at the left edge, the value at the right. It is saved with your layouts and layout files. Dragging a corner (the text
+  size) lets the box follow its text again. Layouts saved before keep the old behaviour (the room
   added over the rows): drag the edge once and save them again.
 
   A box made wider before this showed its content at the left; drag one of its side edges once and
@@ -704,7 +704,7 @@ from its name while they show, and no name ever runs into the next column.
   the screen has it over its top-left corner). It goes 2 seconds after the last move, and never
   shows while locked. On the design
   screen it gives the place and size on the screen size you design for, as **Save design**
-  writes them. Sections TurboHUD moves itself (a preset, **Undo**, **Redo**, the design
+  writes them. Sections TurboHUD moves itself (a layout loaded, **Undo**, **Redo**, the design
   screen opening or closing) show no label.
 
 **The panel.** One window holds everything: a bar along the top with TurboHUD's name, **MOVE MODE** and
@@ -712,7 +712,7 @@ how to move a section; a list of **pages** at its left (**Racing**, **Teams & Ar
 **General**, **Layouts**, **Screen** and **Theme**), the open one beside it under its name; and a bar at the
 bottom that is always there. Click a page's name to open it. Below the list, **Car classes** shows
 every car class a clan tag can name, in its colour, and **About** shows TurboHUD's name and version;
-under them, in the theme's accent colour, the preset the layout is in now (see **The preset in use** below).
+under them, in the theme's accent colour, the layout in use (see **The layout in use** below).
 
 **Racing** lists the sections under the headings Timing, Car, Race, Other, and **Teams & Arena** the sections made
 only for team events and arena modes (**Team score**, under Capture the flag); both work alike, and a section clicked
@@ -750,7 +750,7 @@ on the screen opens the page it is on. Elsewhere this guide calls them the **Sec
   - **Tint %**: how strong this section's tint is, and its style's panel. With **Global**
     ticked (the default) it follows the **Tint strength** slider on the **Look** page; untick it and
     drag its own slider, or type a number in the box beside it (0 clear, 50 as made, 100 solid): each
-    follows the other. Kept with its place, in every preset. Sections in a group under one tint share
+    follows the other. Kept with its place, in every saved layout. Sections in a group under one tint share
     the global strength.
   - **Mid text**: puts the text in the middle of its box instead of at the left. The Race leader,
     Battle and Watched driver banners' text is always in the middle; the Race leader has
@@ -759,7 +759,7 @@ on the screen opens the page it is on. Elsewhere this guide calls them the **Sec
     **Race Winner** with the checkered flag by itself when the leader finishes.
   - **Shows** (Vehicle status only): tick **Health**, **Tires**, **Fuel** and **Finish** (fuel to finish) to
     choose what Vehicle status shows, of what the race has; its box fits them at once. At least one stays
-    ticked. Each preset keeps its own choice (save the preset after changing it); a preset saved before
+    ticked. Each saved layout keeps its own choice (save the layout after changing it); a layout saved before
     2026-12-10 shows all four until saved again.
   - **Analogue** (Clock only): the clock as a round face with an hour and a minute hand instead of
     digits, in every style; its box becomes square at once (**Size px** or a corner drag sizes it).
@@ -768,7 +768,7 @@ on the screen opens the page it is on. Elsewhere this guide calls them the **Sec
     Turbo style. **Global** (the default) follows the Look page; **Turbo**, **Ice**, **Acid**, **Neon** and **Mono** are
     the same sets as the speedometer's; with **Your own** you pick the **Highlight** (your own row, your place) and the
     **Lines** (the line round the panel, under a heading, a banner's block) below it. Colours with a meaning (gaining
-    green, losing red, purple for the fastest, the flags) stay. Presets and layout files keep it.
+    green, losing red, purple for the fastest, the flags) stay. Saved layouts and layout files keep it.
   - **Speedometer** (Speed and pedals only): which one the Turbo style shows; its box is fitted to it at once. Set
     **Tint %** to 0 and the last four have no background at all, only the drawing over the game.
     - **Touring** (the default): the dash, with the gear in a ring of the revs, the speed, your running lap, the pedals and the fuel.
@@ -817,7 +817,7 @@ on the screen opens the page it is on. Elsewhere this guide calls them the **Sec
   you choose (places, sizes, which sections show, their options). A style you have not used yet
   starts with every section off but the clocks (**Time since start** and **Clock**, as they were),
   and a message says so: turn on the sections you want on the **Sections** page and place them.
-  A preset loads its own style with its own places, as always.
+  A layout you load brings its own style with its own places, as always.
 - **Global text size (px)**: the text size of every section set to global. **All global**
   sets every text section back to the global size.
 - **Global font**: the font of every section whose **Font** is global: change it here to change
@@ -828,7 +828,7 @@ on the screen opens the page it is on. Elsewhere this guide calls them the **Sec
   move mode starts (section 6).
 
 **Theme** dresses the panel in a neon colour theme: a main colour (the open page, the switches and ticks, **Lock HUD**, the
-edge of the window) and an accent (the preset in use), over a near-black ground. Click one to use it at once;
+edge of the window) and an accent (the layout in use), over a near-black ground. Click one to use it at once;
 TurboHUD keeps it and opens in it the next time. **Ice** (the first) is the default. The HUD's own colours
 stay as they are (the Look page). The themes:
 - **Ice** Cyan · magenta
@@ -845,18 +845,19 @@ stay as they are (the Look page). The themes:
 - **Hot pink** Pink · cyan
 
 **Colours** and **General** are the settings (section 6); each section's own options are on its card on
-**Sections**. **Layouts** has the
-presets and which preset loads for each kind of event, and **Screen** the monitor the HUD
+**Sections**. **Layouts** has your
+layouts and which one loads for each kind of event, and **Screen** the monitor the HUD
 is on, layout files and the design screen (see below).
 
-**The preset in use**, below the page list in the theme's accent colour, such as **Preset: 3 Race**:
+**The layout in use**, below the page list in the theme's accent colour, such as **Layout: Race**:
 the one whose sections are all where they are now (loaded, saved, or put back by Undo).
-**(changed)** after it: you have moved on from the preset loaded or saved last (save it again to
-keep the change). **Preset: none**: the layout is in none of them.
+**(changed)** after it: you have moved on from the layout loaded or saved last (save it again to
+keep the change). **Layout: none**: the HUD is in none of them.
 
 **The bar at the bottom**
 - **Undo** goes back one change to the layout at a time (moving, sizing, showing, groups,
-  centring, fonts, styles, presets, their names and the **Load by itself** choices); a drag or a run of
+  centring, fonts, styles, your layouts, their names and which one loads for each kind of event; the key of a
+  deleted layout comes back with it); a drag or a run of
   nudges is one change. **Redo** goes forward again. Colours and options are not in it, and it starts
   afresh at each start.
 - **Relearn map**: the same as **Relearn this track's map** in the icon's menu.
@@ -875,75 +876,90 @@ a single screen; **▼** opens it again at its size. It stays folded when move m
 open it or TurboHUD starts anew; opening the settings from the icon's menu opens it.
 
 **The Layouts page**:
-- **Presets** (1 to 10): each has a **Name** box: call it what it is for, such as Race,
-  Hotlapping, Practice or Recordings (up to 24 letters). **Enter** (or clicking elsewhere) keeps
-  the name. **Save** keeps the layout as it is now in that preset (replacing what was there);
-  **Ctrl+S** (Cmd+S on a Mac) does the same for the preset in use, the one named below the page list,
-  while a TurboHUD window has the keyboard in move mode (in no other program). Loading another preset
-  puts back what was last saved in it, so save the changes you want to keep first;
-  **Load** puts the sections back as it has them (presets 1 to 5 also with Ctrl+Shift+1 to 5, at any time, also
-  during a race), **Delete** deletes it, all of it: its layout, fonts, styles and colours, its name, and
-  any **Load by itself** choice of it, which goes back to **Off** (or **Same as driving**) (**Undo** brings it all back). A line in the accent colour below the presets confirms each for a few
-  seconds, such as "✓ Preset 2 named Race" or "✓ Preset 2 Race saved". A preset holds where
-  each section sits, its size, whether it shows and its group, which **Standings** columns
-  show (the Standings' card, **Columns**), so each preset can have its own standings, what
-  **Vehicle status** shows (its **Shows** line), and the
-  fonts: the global font and each section's own **Font**, and the styles: the **Global style**
-  and each section's own **Style**, so each preset can have its own look (all Broadcast, say, or a
-  mix); other colours and options stay as they are. A preset saved before 2026-11-20 keeps no
-  columns and no fonts: loading it shows every column and leaves the global font as it is, and one
-  saved before 2026-12-08 leaves the **Global style** as it is, until you save it again.
-- **Load by itself**: "As an event begins, the preset chosen for its kind". A card for each kind of event, under
-  **Racing** and **Teams & arena**, each with two lists:
-  - **Driving**: the preset (**1** to **10**) that loads as you drive such an event, or **Off** (all are Off at
-    first).
-  - **Watching**: the preset that loads as you watch one: a recording (replay) TSU plays, or an online event you
-    spectate with no car of your own. **Same as driving** (the default) takes the **Driving** one. Spectating,
-    every section shows as if you drove the car TSU's spectator camera follows: its speed, slipstream, laps, delta
-    and vehicle status; joining as a driver then loads the **Driving** preset.
+- **The event you are in** is at the top, such as **You are in: Capture the flag, watching** (**You are not in an
+  event** in TSU's menu), with the layout in use beside it. Two buttons keep the HUD as it is now:
+  - **Save as Capture the flag's own layout** (named after your event) makes a new layout of it, which loads by itself
+    for this kind of event from now on. It shows only while the event has no layout of its own. With **for watching**
+    at its end the new one is for watching only: the one for driving stays.
+  - **Update "Race"** (named after the layout in use) keeps it in that layout, as **Ctrl+S** does.
+- **Which layout loads**: "As an event begins, by itself. An event without a layout of its own uses the one above it."
+  A table with a line for each kind of **Event** and two lists on it:
+  - **Driving**: the layout that loads as you drive such an event. **Same as Race** or **Same as Arena**: it has none of
+    its own and takes that one's. **Off** (Race and All arena events only): none loads, the HUD stays as it is.
+  - **Watching**: the layout that loads as you watch one: a recording (replay) TSU plays, or an online event you
+    spectate with no car of your own. **Same as Race** or **Same as Arena** takes that line's **Watching** layout;
+    **Same as driving**, where there is none, the one for driving. Spectating, every section shows as if you drove the
+    car TSU's spectator camera follows: its speed, slipstream, laps, delta and vehicle status; joining as a driver
+    then loads the **Driving** layout.
 
-  The kinds under **Racing**:
-  - **Race**: laps of a circuit, or a race from A to B.
+  The racing events:
+  - **Race**: laps of a circuit, and every racing event below without a layout of its own.
   - **Team race**: a race with teams set in TSU (as its own teams, whatever clan tags the drivers wear).
+  - **Rally**: TSU has no rally mode, so TurboHUD goes by the class tags: a race in which at least half of the drivers
+    wear the clan tag of a **Rally & Off-Road** class (WRX, R1 to R5, RX1 to RX3 and the others under **Car classes**).
+    The track does not matter: from A to B, or a stage of 2 laps or more. This is settled in the race's first 10
+    seconds, so drivers who come and go later change nothing. Without the tags, load your rally layout yourself (its
+    key): it then stays for the races of that session.
+  - **Special Event**: a race from A to B that is no rally.
   - **Hotlapping**: a hotlapping event, which is how qualifying is run.
 
-  Under **Teams & arena**: **Capture the flag**, **Infiltration**, **Deathmatch**, **Team deathmatch** (TSU's Battle
-  modes), **Sumo**, **Tag**, **King of the hill**, **Soccer**, **Coin collector**, and **Other arena events** for an
-  arena event TurboHUD cannot tell apart. So a capture the flag event, or its recording, loads the capture the flag
-  preset, and the next race the race one.
+  **All arena events** is for every one of these without a layout of its own, and for an arena event TurboHUD cannot
+  tell apart: **Capture the flag**, **Infiltration**, **Deathmatch**, **Team deathmatch** (TSU's Battle modes),
+  **Sumo**, **Tag**, **King of the hill**, **Soccer** and **Coin collector**.
 
-  The preset loads once, as an event of another kind than the last one begins (also one
+  The layout loads once, as an event of another kind than the last one begins (also one
   already running when TurboHUD starts). So a section you move during a race stays where you
   put it through the next races, until an event of another kind comes. Nothing loads in move
-  mode, or when the chosen preset is empty. TurboHUD cannot tell practice from a race, so a
-  practice preset is one you load yourself.
+  mode. TurboHUD cannot tell practice from a race, so a practice layout is one you load yourself.
 
-  A preset you load yourself during an event you drive (its key, the panel or the command line) takes
+  A layout you load yourself during an event you drive (its key, the panel or the command line) takes
   the place of the one chosen here for that kind of event, for the rest of the session: load
-  preset 5 during a race, and every race of the session starts in 5, while hotlapping keeps its
+  another during a race, and every race of the session starts in it, while hotlapping keeps its
   own until you load another during a hotlapping event too. The session is over once TSU has
   been back in its menu for a few seconds; the next one starts with the choices here, and its
-  first event loads its preset even when it is of the same kind as the last one. Loaded in
-  TSU's menu, a preset is only loaded.
+  first event loads its layout even when it is of the same kind as the last one. Loaded in
+  TSU's menu, a layout is only loaded.
 
-  Watching works differently: when you have chosen a **Watching** preset for a kind, watching it always takes that
-  preset. A preset you load yourself while watching is for that event only, and the next one starts in the preset
-  chosen here again. With **Same as driving**, watching keeps the preset you loaded yourself while watching that kind
-  this session; before you have, it takes the **Driving** one (with that **Off** too, the layout stays as it is). The
+  Watching works differently: where a **Watching** layout is chosen, for the kind or the line it follows, watching
+  always takes that one. A layout you load yourself while watching is then for that event only. Where watching is the
+  same as driving, it keeps the layout you loaded yourself while watching that kind this session. The
   **Auto director** (section 6) changes nothing in this.
 
-  Choices from before (a **Recording**, **Spectating** and **Special event** row) carry over: the Recording preset
-  (else the Spectating one) becomes **Race**'s **Watching**, and the Special event preset each arena kind's
-  **Driving**.
+  The **Race** layout is also the default one: TurboHUD starts in it, whatever layout it had
+  when it was last quit. With Race on **Off**, it starts as it was left.
+- **My layouts**: as many as you like, a line for each (**None yet: + New layout keeps the HUD as it is now** without
+  one). **+ New layout** keeps the HUD as it is now as one more; type its name straight away.
+  - The name box: call it what it is for, such as Race, Hotlapping, Practice or Recordings (up to 24 letters).
+    **Enter** (or clicking elsewhere) keeps the name; without one it is **Layout 3**, say.
+  - The key: **Ctrl+Shift+1** to **9** and **0**, or **No key**. It loads the layout at any time, also during a race.
+    A key another layout has (its name is behind it in the list) moves here. A new layout gets the first free one.
+    On a Linux desktop without shortcuts the list names the command instead (**--preset 1**, see section 7).
+  - **Save** keeps the HUD as it is now in that layout (replacing what was there); **Ctrl+S** (Cmd+S on a Mac) does
+    the same for the layout in use, while a TurboHUD window has the keyboard in move mode (in no other program).
+    Loading another layout puts back what was last saved in it, so save the changes you want to keep first.
+  - **Load** puts the sections back as it has them.
+  - **Delete** deletes all of it: its sections, fonts, styles and colours, its name and its key; an event it was
+    chosen for has no layout of its own then. **Undo** brings it all back.
 
-  The **Race** preset is also the default layout: TurboHUD starts in it, whatever layout it had
-  when it was last quit. With Race on **Off** (or its preset empty), it starts as it was left.
+  A line in the accent colour below them confirms each for a few seconds, such as "✓ Layout 2 named Race" or
+  "✓ Race saved". A layout holds where
+  each section sits, its size, whether it shows and its group, which **Standings** columns
+  show (the Standings' card, **Columns**), what
+  **Vehicle status** shows (its **Shows** line), and the
+  fonts: the global font and each section's own **Font**, and the styles: the **Global style**
+  and each section's own **Style**, so each layout can have its own look (all Broadcast, say, or a
+  mix); other colours and options stay as they are. One saved before 2026-11-20 keeps no
+  columns and no fonts: loading it shows every column and leaves the global font as it is, and one
+  saved before 2026-12-08 leaves the **Global style** as it is, until you save it again.
+
+  Your ten layouts from before 2026-12-23 stay, with their names and choices: 1 to 9 on their own number's key, 10 on
+  0. An event that was **Off** now follows **Race** or **All arena events**.
 
 **The Screen page**:
 - **Monitor**, **Show the HUD on:** (only with more than one monitor) has a button for each monitor,
   numbered from left to right; the lit one is where the HUD is. Click the one you play on: every section and all
-  presets move there, fitted to its size where it differs; one step for **Undo**. If you dragged the
-  sections there yourself, click the lit one once, so the presets follow. A monitor connected while
+  your layouts move there, fitted to its size where it differs; one step for **Undo**. If you dragged the
+  sections there yourself, click the lit one once, so the layouts follow. A monitor connected while
   TurboHUD runs is listed after a restart.
 - **Layout files**: **Load screen default** is TurboHUD's layout for this screen's size
   (your own for that size first, see section 5).
@@ -951,8 +967,8 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
   made for another.
 - **Design for another screen**: **Design for:** picks a screen size, this screen's first, marked "(this
   screen)". **Design** shows that size as a frame on your screen, to scale, with a layout
-  inside to arrange: with a preset in use (the one named below the page list, a Recording preset say), that
-  preset's sections, fitted to that size where it is not your screen's (as they are where it is); with none,
+  inside to arrange: with a layout in use (the one named below the page list, a Recording one say), its
+  sections, fitted to that size where it is not your screen's (as they are where it is); with none,
   your own layout file for that size, else TurboHUD's. **Load design…** (only while designing) loads a layout
   file into the frame instead, a design you saved before say, to go on with it: fitted to the size you design
   for where the file was made for another, as it is where it was made for that size; one step for **Undo**.
@@ -963,7 +979,7 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
   then, in that size's pixels (every 20 and 100 of them, its middle in yellow). While designing, the panel's
   title bar says **DESIGN MODE · 1920x1080** (the size picked in **Design for**) instead of **MOVE MODE**, its
   tooltip the scale it is shown at and what it started from, and the frame's label **Design mode: 1920 x 1080,
-  shown at 75%** (with ", from preset 2 Recording" when it started from a preset, or the file's name after
+  shown at 75%** (with ", from Recording" when it started from a layout of yours, or the file's name after
   **Load design…**). The label sits just above the
   frame's top right corner, or below the frame where there is no room above, so it is never over the sections;
   where the frame fills the screen's height (designing for your own screen size) it is inside the frame at the top
@@ -986,13 +1002,13 @@ like `2560x1440 (TurboHUD default).json`.
 
 - **First start.** When your main screen has one of those sizes, TurboHUD lays out the HUD as
   that layout has it; for another size it takes the nearest one, fitted to your screen. It also
-  fills presets 1 to 5 with ready-made ones: **1 Recording**, **2 Spectator/RD**,
-  **3 Practice/Hotlapping**, **4 Race** and **5 Special Event**, each with its own Standings
+  makes your first five layouts, on Ctrl+Shift+1 to 5: **Recording**, **Spectator/RD**,
+  **Practice/Hotlapping**, **Race** and **Special Event**, each with its own Standings
   columns, HUD style and font. They are made for each of the sizes above, with no sections on top of
   each other; for another size the nearest are fitted to your screen, sections that would overlap
-  moved apart. TurboHUD chooses them under **Load by itself** (Recording to watch a race, Practice/Hotlapping for
-  hotlapping, Race to drive one, Special Event for every arena kind; Race also being the layout TurboHUD starts in). Save over any of them, rename them or set
-  **Load by itself** to **Off**: presets and choices of your own are never replaced.
+  moved apart. TurboHUD chooses them under **Which layout loads** (Recording to watch a race, Practice/Hotlapping for
+  hotlapping, Race to drive one, Special Event for all arena events; Race also being the layout TurboHUD starts in). Save over any of them, rename them, delete them or choose
+  others: layouts and choices of your own are never replaced.
 - **Your own layout always wins.** Once you have placed sections, TurboHUD's layouts never
   move them again, also not after an update. A layout file of your own for your screen's
   size in that folder (any name without "(TurboHUD default)") is taken instead of
@@ -1185,7 +1201,7 @@ the mph, the tints, the grid and the Auto director.
 
   A style only changes how a section looks: every section shows what it shows in Classic, with
   the same options, colours (lap colours, colour-blind friendly and Legacy colours), columns, text
-  sizes, line spacing, groups and presets. **Mid text** on Vehicle status keeps its rows centred as in
+  sizes, line spacing, groups and saved layouts. **Mid text** on Vehicle status keeps its rows centred as in
   Classic in the Minimal look, and centres the cards in Cockpit.
 
   Broadcast, Cockpit, Broadcast Pro and Turbo draw a section's panel always, in move mode too, so there its **Tint**
@@ -1194,7 +1210,7 @@ the mph, the tints, the grid and the Auto director.
   for the **Radar**'s face in Cockpit and Turbo. The blue flag looks the same in every style except Turbo, and the radar in
   every style except Cockpit and Turbo. A section's own **Font** wins over its style's.
   A layout file you export keeps each section's style (sections on global get the global one), and
-  each preset keeps its sections' styles and the global one.
+  each saved layout keeps its sections' styles and the global one.
 
 **Style colours** (under **HUD STYLE** on the Look page)
 - **Colours of:** the HUD style whose colours you choose (Broadcast, Cockpit, Minimal, Broadcast Pro or Turbo;
@@ -1216,7 +1232,7 @@ the mph, the tints, the grid and the Auto director.
   that mean something stay in every palette: the fastest lap's purple, green for gaining, red for losing, the
   yellow and blue flags, and the penalty's orange. **Colour-blind friendly colours** change those as before; an
   accent you choose stays as chosen.
-- Each preset keeps the styles' colours it was saved with and brings them back when loaded (a preset saved before
+- Each saved layout keeps the styles' colours it was saved with and brings them back when loaded (a layout saved before
   leaves the colours as they are), and so does a layout file you export or a design you save. Undo does not take
   back a colour change: pick the palette again.
 
@@ -1317,12 +1333,12 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   while **Classes in the standings** is off, as they show only in a race grouped by class; they
   keep their tick for when it is on again. **Classes in the standings** is what groups the race
   by class; **Class code** only shows each driver's class after the name, the class lines
-  dividing the list either way. A preset keeps the columns shown when it was saved and
+  dividing the list either way. A saved layout keeps the columns shown when it was saved and
   loads them again (see the Layouts page, section 4), as do layout files (**Export…**, **Import…** on the Screen page).
 - **Narrow view (Ctrl+Shift+S)** and the columns in its row: the Standings with only these
   columns (the place and the name always show), the box as narrow as they need. Tick it, or press
   **Ctrl+Shift+S** at any time, to switch to it; again to go back to the columns above. By default
-  only **Gap** is ticked in its row. It is the same for every preset; a preset keeps the columns
+  only **Gap** is ticked in its row. It is the same for every saved layout; a saved layout keeps the columns
   above, not these.
 - **Controller button for the narrow view** (none at first): a button of your controller
   that does the same as **Ctrl+Shift+S**. Click **Set…**, then press the button you want within 10 seconds;
@@ -1480,7 +1496,7 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   choose it each time. **Spectating camera** is for races you spectate, **Recording camera** for recordings (replays).
   Click **Set…** and press the key TSU has that camera on, **0** to **9**, alone or with Shift, in the number row above
   the letters, not on the number pad. Ctrl+Shift with a number does not work here: those are TurboHUD's own shortcuts
-  (Ctrl+Shift+1 to 5 load the layout presets). Escape, or **Set…** again, leaves it as it was. TurboHUD presses that
+  (Ctrl+Shift+0 to 9 load your layouts). Escape, or **Set…** again, leaves it as it was. TurboHUD presses that
   key once as you begin to spectate or the recording begins, with the Auto director on or off, and leaves the camera
   to you after that, until the next one. Both are **Shift+5** until you choose another; **Clear** sets **None**, and
   then nothing is pressed. It never presses while you drive, and it waits while a replay is paused, until TSU is the
@@ -1488,7 +1504,7 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   is no camera's key in TSU's settings, TurboHUD presses the key you gave that camera instead (5: TSU's camera preset 5),
   and for Shift the key you hold for the spectator cameras. With a key it cannot press (Alt, Escape, a mouse button, or
   Ctrl and Shift together) it presses nothing, and its log says so. The two
-  belong to no layout: loading a preset or a layout file never changes them. On the Mac they need the Accessibility
+  belong to no layout: loading a layout or a layout file never changes them. On the Mac they need the Accessibility
   permission, as **Hide TSU's own HUD** does.
 - **Controller: Rumble on curbs and terrain:** off by default. On, your controller rumbles finely while a wheel is on a
   curb and strongly on terrain, more the faster you drive and the more wheels are on it. **Rumble strength** sets how
@@ -1564,7 +1580,7 @@ Below the list of pages:
 |---|---|---|
 | **Ctrl+Shift+L** | Move mode on / off | Windows, Mac, Hyprland |
 | **Ctrl+Shift+F12** | The same, when another program has Ctrl+Shift+L | Windows, Hyprland |
-| **Ctrl+Shift+1** to **Ctrl+Shift+5** | Load layout preset 1 to 5 (6 to 10: the Layouts page) | Windows, Mac, Hyprland |
+| **Ctrl+Shift+1** to **Ctrl+Shift+9**, **Ctrl+Shift+0** | Load the layout you gave that key on the Layouts page | Windows, Mac, Hyprland |
 | **Ctrl+Shift+S** | The Standings' narrow view on / off | Windows, Mac, Hyprland |
 | **Ctrl+Shift+D** | The **Auto director** on / off (it works the camera on Windows and the Mac) | Windows, Mac, Hyprland |
 | **Ctrl+Shift+Q** | Quit TurboHUD | Windows, Mac, Hyprland |
@@ -1598,7 +1614,7 @@ on every system and tell the TurboHUD that is running what to do:
 | `TurboHUD --toggle` | move mode on or off |
 | `TurboHUD --move` / `--lock` | move mode on / off |
 | `TurboHUD --settings` | move mode, with the panel's Look page open |
-| `TurboHUD --preset 1` | load layout preset 1 (or 2 to 10) |
+| `TurboHUD --preset 1` | load the layout with that key (0 to 9) |
 | `TurboHUD --standings` | the Standings' narrow view on or off |
 | `TurboHUD --director` | the Auto director on or off |
 | `TurboHUD --quit` | quit TurboHUD |
@@ -1616,7 +1632,7 @@ TurboHUD writes only its own files, in its settings folder:
 - macOS: `~/Library/Application Support/TurboHUD`
 - Linux: `~/.config/TurboHUD`
 
-There you find `settings.json` (your layout, each HUD style's own layout, presets, colours and options,
+There you find `settings.json` (your layout, each HUD style's own layout, saved layouts, colours and options,
 and the panel's theme, size and place), `tracks/` (the
 learnt track maps), `flags/` (TSU's flag pictures, read from your copy of the game and made
 small), `cars/` (TSU's cars from above, drawn from your copy of the game), and the logs: `turbohud.log`, plus `bottle_reader.log` on the Mac and

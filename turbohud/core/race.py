@@ -39,6 +39,7 @@ from turbohud.core.battle import GROUP, class_title
 from turbohud.core.class_registry import (
     CATEGORIES,
     CLASS_TAGS,
+    RALLY_TAGS,
     TEAM_TAGS,
     class_colors,
     class_tag,
@@ -72,7 +73,7 @@ from turbohud.core.session import (
     live_standings,
     worth_showing,
 )
-from turbohud.core.settings import LAP_COLUMNS, driven_mode, watched_mode
+from turbohud.core.settings import LAP_COLUMNS, auto_preset_key, watched_mode
 from turbohud.core.settings import WATCHING as WATCHED_KIND
 from turbohud.core.teamscore import TeamScoreView, team_score_view
 from turbohud.core.trackmap import OFF_TRACK_LAYERS, lap_length, off_the_track
@@ -153,6 +154,9 @@ class LapState:
     session: 'SessionStandings | None' = None
     # The arena mode (LapReader._arena_kind: 'ctf', 'sumo', 'soccer' ...; settings.ARENA_MODES); '' on a track.
     arena: str = ''
+    special_stage: bool = (
+        False  # a track from A to B, TSU's special event (SPECIAL_STAGE); False where not read
+    )
     # In a team battle (capture the flag): each team's score and flags carried (_team_score); None outside one.
     team_score: 'TeamScoreView | None' = None
 
@@ -702,6 +706,8 @@ def times_of_laps(checkpoints):
 EVENT_TYPE_FIELDS = ('m_eventMode', 'm_eventType', 'eventType', 'eventMode', 'm_gameMode', 'gameMode')
 # Logged next to it: what kind of level the event runs on (a track, an arena), perhaps the better sign.
 LEVEL_TYPE_FIELD = 'm_initializedLevelType'
+# TS.LevelType's number of a track from A to B, from the game's metadata (2026-12-23; a circuit's 0 is seen live, this not).
+SPECIAL_STAGE = 1
 # The event modes driven on a track; TSU's others: Battle, Collector, Hill, Soccer, Sumo, Tag.
 TRACK_MODES = ('TS.RaceEventMode',)
 # TSU's arena modes by the class of its event mode (settings.ARENA_MODES); a battle by its TS.BattleMode as well.
@@ -1250,6 +1256,14 @@ class LapReader:
                 kind, detail = 'arena', f' (battle mode not read: {error})'
         log.info('event kind: %s from %s%s', kind, mode, detail)
         return kind
+
+    def _on_a_special_stage(self):
+        """Whether the event's track runs from A to B (SPECIAL_STAGE)."""
+        return (
+            self.event_type is not None
+            and self.event_type[0] in TRACK_MODES
+            and self.event_type[1] == SPECIAL_STAGE
+        )
 
     def _on_a_track(self):
         """Whether the event is driven on a track: a race (laps of a circuit) or a special
@@ -1827,6 +1841,7 @@ class LapReader:
             ghosted=self._is_ghosted(),
             on_a_track=self._on_a_track(),
             arena=self.arena_kind,
+            special_stage=self._on_a_special_stage(),
             shortcut_seconds=self._shortcut_seconds(state_object),
             compounds=self._compounds_read(),
             track=self._track_name(state_object),
@@ -2255,6 +2270,7 @@ class LapReader:
             sun_direction=self._sun,  # read with the track's name, just before
             on_a_track=self._on_a_track(),
             arena=self.arena_kind,
+            special_stage=self._on_a_special_stage(),
             hotlapping=self._hotlapping_event(state),
             followed=self.spectated_driver(state, players),
             native_hud=self.native_hud(),
@@ -3671,10 +3687,19 @@ class RaceStarts:
         return began
 
 
-def event_mode(state):
+def is_rally(players):
+    """Whether the race is a rally: at least half of its drivers wear the clan tag of a rally class (class_registry's
+    Rally & Off-Road: WRC, R5, RX1 ...). TSU has no such mode (the user, 2026-12-23: by the class tags, else the player
+    loads the layout by hand), and the track says nothing: from A to B, or a stage of several laps."""
+    wearing = sum(class_tag(player.tag or '') in RALLY_TAGS for player in players)
+    return wearing > 0 and wearing * 2 >= len(players)
+
+
+def event_mode(state, rallies=True):
     """The kind of event `state` (a LapState) is, as the presets by mode know it (settings.EVENT_MODES): its arena mode
     ('ctf', 'sumo' ...: LapState.arena; 'arena' for one not told apart), else 'hotlapping' (how qualifying is run),
-    'teamrace' (a race whose teams TSU sets: two teams or more among the cars), or 'race' (a circuit, or A to B). Watched
+    'teamrace' (a race whose teams TSU sets: two teams or more among the cars), 'rally' (is_rally, on any track; not told
+    without `rallies`), 'specialevent' (a track from A to B), or 'race'. Watched
     (a replay, or spectating), with settings.WATCHING after it ('ctf/watch'): since 2026-12-22 a recording is no kind
     of its own (the user: "CTF loads CTF")."""
     if state.arena or not state.on_a_track:
@@ -3683,9 +3708,18 @@ def event_mode(state):
         kind = 'hotlapping'
     elif len({getattr(player, 'team', 0) for player in state.players} - {0}) >= 2:
         kind = 'teamrace'
+    elif rallies and is_rally(state.players):
+        kind = 'rally'
+    elif state.special_stage:
+        kind = 'specialevent'
     else:
         kind = 'race'
     return kind + WATCHED_KIND if state.replay or state.spectating else kind
+
+
+RALLY_SETTLE = (
+    10.0  # seconds from an event's start within which its drivers' tags may make it a rally, or not
+)
 
 
 class EventModes:
@@ -3693,18 +3727,28 @@ class EventModes:
     the preset for it then loads (asked for by players on 2026-11-15). So a section moved during
     an event stays through the next ones of the same mode, and a replay that was rewound (TSU
     rebuilds it for a moment) does not count as a new one. An event already running when TurboHUD
-    starts counts. A mode read late (an arena's, after the first look) is told when it is known."""
+    starts counts. A mode read late (an arena's, after the first look) is told when it is known. Whether it is a rally hangs on
+    who is in it, so that is settled RALLY_SETTLE seconds after it began: drivers who come and go later move no layout
+    in the middle of a race."""
 
     def __init__(self):
         self._told = None  # the mode told last
+        self._event = None  # the event in view (its mode without rallies, its track), and when it began
+        self._since = 0.0
 
     def reset(self):
         """A new session: its first event is told whatever its mode."""
-        self._told = None
+        self._told = self._event = None
 
     def began(self, snapshot, now):
         """The new event's mode, or None."""
         if not on_grid(snapshot, now):
+            self._event = None
+            return None
+        event = (event_mode(snapshot.state, rallies=False), snapshot.state.track)
+        if event != self._event:
+            self._event, self._since = event, now
+        elif now - self._since > RALLY_SETTLE:
             return None
         mode = event_mode(snapshot.state)
         if mode == self._told:
@@ -3723,9 +3767,9 @@ class SessionPresets:
     itself choice, until they load another by hand during an event of that kind, which then stays
     for that kind until the session is over (asked for by the user on 2026-11-20: they loaded
     preset 5 by hand at every event). An event watched (a recording or spectating: event_mode with
-    settings.WATCHING) whose kind has a Watching layout always takes that one: a preset loaded by hand
+    settings.WATCHING) whose kind, or its group, has a Watching layout always takes that one: a preset loaded by hand
     there is for that event only. Without one it takes the one loaded by hand there this session, else
-    the kind's driving choice, else none (the layout stays). A session is over once TSU has had no session at all (its menu, or no TSU) for
+    the driving choice, its kind's or its group's (settings.auto_preset_key), else none (the layout stays). A session is over once TSU has had no session at all (its menu, or no TSU) for
     SESSION_GAP seconds; between its events TSU sets the next race up."""
 
     def __init__(self, gap=SESSION_GAP):
@@ -3741,7 +3785,7 @@ class SessionPresets:
         """A preset loaded by hand: kept for the kind of event this session is in; the kind, or None
         when it is only loaded: outside a session (in TSU's menu), or in a recording or spectating
         whose Load by itself choice (`usual`, the settings' auto_presets) wins."""
-        if self.mode is None or (watched_mode(self.mode) and self.mode in (usual or {})):
+        if self.mode is None or self._watching_choice(self.mode, usual or {}):
             return None
         self.chosen[self.mode] = number
         return self.mode
@@ -3750,11 +3794,15 @@ class SessionPresets:
         """The preset for an event of `mode`, from `usual` (the settings' auto_presets) and what was
         chosen by hand this session (the class's order); None for none. Also whether it was chosen
         by hand."""
-        if watched_mode(mode) and mode in usual:
-            return usual[mode], False
-        if mode in self.chosen:
+        if mode in self.chosen and not self._watching_choice(mode, usual):
             return self.chosen[mode], True
-        return usual.get(driven_mode(mode)), False  # watched without a layout of its own: the driving one
+        return usual.get(auto_preset_key(mode, usual)), False
+
+    @staticmethod
+    def _watching_choice(mode, usual):
+        """Whether an event of `mode` takes a Watching layout."""
+        key = auto_preset_key(mode, usual)
+        return key is not None and watched_mode(key)
 
     def over(self, status, now):
         """Whether the session has just ended (`status`: the reader's): it then forgets."""

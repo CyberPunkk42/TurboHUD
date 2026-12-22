@@ -1597,7 +1597,7 @@ class MovePanelPresetTests(unittest.TestCase):
 
     def test_a_long_preset_name_goes_on_in_a_second_line(self):
         panel = self.panel()
-        panel.set_current_preset('Preset: 3 Endurance Qualifying 24h (changed)')
+        panel.set_current_preset('Layout: Endurance Qualifying 24h (changed)')
         self.assertEqual(panel.current_preset.text().replace('\n', ' '), panel.layouts.current.text())
         self.assertIn('\n', panel.current_preset.text())
         self.assertFalse(panel.current_preset.wordWrap())
@@ -1701,9 +1701,9 @@ class MovePanelPresetTests(unittest.TestCase):
 
     def test_it_shows_the_preset_in_use(self):
         panel = self.panel()
-        self.assertEqual(panel.current_preset.text(), 'Preset: none')
-        panel.set_current_preset('Preset: 3 Race (changed)')
-        self.assertEqual(panel.current_preset.text(), 'Preset: 3 Race (changed)')
+        self.assertEqual(panel.current_preset.text(), 'Layout: none')
+        panel.set_current_preset('Layout: Race (changed)')
+        self.assertEqual(panel.current_preset.text(), 'Layout: Race (changed)')
 
     def test_it_looks_like_the_mockup(self):
         # Reported by the user on 2026-12-09: the window was not like the mockup they chose (its title bar,
@@ -2034,7 +2034,7 @@ class MovePanelPresetTests(unittest.TestCase):
         found = [
             b
             for b in panel.layouts.findChildren(QPushButton)
-            if b.text() == text and re.search(rf'preset {number}\b', b.toolTip())  # not preset 10's for 1
+            if b.text() == text and re.search(rf'Layout {number}\b', b.toolTip())  # not layout 10's for 1
         ]
         self.assertEqual(len(found), 1)
         return found[0]
@@ -2059,7 +2059,9 @@ class MovePanelPresetTests(unittest.TestCase):
 
     def test_only_a_saved_preset_can_be_loaded(self):
         panel = self.panel(saved_presets=(2,))
-        self.assertFalse(self.button(panel, 1, 'Load').isEnabled())
+        self.assertEqual(
+            list(panel.layouts.preset_loads), [2]
+        )  # a line only for those there are (2026-12-23)
         self.assertTrue(self.button(panel, 2, 'Load').isEnabled())
         panel.set_presets_saved((1, 2))
         self.assertTrue(self.button(panel, 1, 'Load').isEnabled())
@@ -2194,8 +2196,8 @@ class MovePanelPresetTests(unittest.TestCase):
         self.assertIn('3840x2160', panel.mode_badge.toolTip())
         self.assertIn('50%', panel.mode_badge.toolTip())
         self.assertIn('yellow frame', panel.mode_hint[0].text())
-        panel.set_designing(True, (1920, 1080), 1.0, 'preset 2 Recording')  # started from the preset in use
-        self.assertIn('started from preset 2 Recording', panel.mode_badge.toolTip())
+        panel.set_designing(True, (1920, 1080), 1.0, 'Recording')  # started from the preset in use
+        self.assertIn('started from Recording', panel.mode_badge.toolTip())
         # Loading a full-size layout would cover the design: off while designing; Export saves it.
         self.assertFalse(layouts.layout_buttons['Load screen default'].isEnabled())
         self.assertFalse(layouts.layout_buttons['Import…'].isEnabled())
@@ -2322,18 +2324,17 @@ class MovePanelPresetTests(unittest.TestCase):
         got = []
         panel.preset_delete_requested.connect(got.append)
         deletes = panel.layouts.preset_deletes
-        self.assertFalse(deletes[1].isEnabled())
-        self.assertTrue(deletes[2].isEnabled())
+        self.assertEqual(list(deletes), [2])
+        self.assertEqual(deletes[2].text(), 'Delete')  # a word, as Save and Load
         deletes[2].click()
         self.assertEqual(got, [2])
         panel.set_presets_saved(())
-        self.assertFalse(deletes[2].isEnabled())
-        self.assertEqual(deletes[2].text(), 'Delete')  # a word, as Save and Load
+        self.assertEqual(deletes, {})
 
     def test_a_preset_can_go_back_to_empty(self):
         panel = self.panel(saved_presets=(1, 2))
         panel.set_presets_saved((2,))
-        self.assertFalse(self.button(panel, 1, 'Load').isEnabled())
+        self.assertEqual(list(panel.layouts.preset_loads), [2])
         self.assertTrue(self.button(panel, 2, 'Load').isEnabled())
 
     def test_undo_starts_greyed_out_and_asks_when_clicked(self):
@@ -2921,7 +2922,10 @@ class MovePanelPresetTests(unittest.TestCase):
             self.assertLessEqual(QFontInfo(widget.font()).pixelSize(), PANEL_NAV_PX)
 
     def test_load_names_its_shortcut_where_there_are_shortcuts(self):
-        self.assertIn('Ctrl+Shift+2', self.button(self.panel(), 2, 'Load').toolTip())
+        self.assertIn(
+            'Ctrl+Shift+2',
+            self.button(self.panel(saved_presets=(2,), preset_keys={2: 2}), 2, 'Load').toolTip(),
+        )
 
 
 if __name__ == '__main__':

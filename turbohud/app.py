@@ -54,14 +54,20 @@ from turbohud.core.settings import (
     LAP_COLUMNS,
     LAYOUT_VERSION,
     LOG_FILE,
-    PRESETS,
+    PRESET_KEYS,
     SETTINGS_FILE,
     STATUS_PARTS,
     SectionPlace,
+    auto_preset_key,
     current_preset,
     fit_on_screens,
+    free_key,
     kept_on_screen,
+    key_name,
+    keys_back,
     load_settings,
+    own_layout_key,
+    own_layout_name,
     preset_label,
     preset_places,
     preset_shown,
@@ -70,6 +76,8 @@ from turbohud.core.settings import (
     standings_columns,
     start_preset,
     style_switch,
+    usual_keys,
+    with_key,
     without_preset,
 )
 from turbohud.core.tsu_keys import PlayerKeys
@@ -398,6 +406,7 @@ def with_starting_presets(settings, screen, layout, measure, ink, folder=None):
         settings,
         presets=fitted,
         preset_names={**names, **settings.preset_names},
+        preset_keys=usual_keys(fitted),
         auto_presets=settings.auto_presets or auto,
         preset_styles={**styles, **settings.preset_styles},
         preset_fonts={**fonts, **settings.preset_fonts},
@@ -439,7 +448,10 @@ def parse_args(argv):
         '--settings', action='store_true', help='open a running TurboHUD\'s settings window'
     )
     commands.add_argument(
-        '--preset', type=int, choices=PRESETS, help='load a layout preset in a running TurboHUD'
+        '--preset',
+        type=preset_key,
+        choices=PRESET_KEYS,
+        help='load the layout with this key (Ctrl+Shift+0 to 9) in a running TurboHUD',
     )
     commands.add_argument(
         '--standings',
@@ -1000,6 +1012,7 @@ def run(args, folder):
         native_for,
     )
     from turbohud.overlay.dialogs import on_top, open_path, save_path, warn
+    from turbohud.overlay.layouts_window import NEW_LAYOUT
     from turbohud.overlay.settings_window import SettingsWindow
     from turbohud.overlay.window import (
         DESIGN_LABEL_ROOM,
@@ -1283,6 +1296,7 @@ def run(args, folder):
                 set_locked(True)  # move mode forgotten: the race is no time for it
             if session_presets.over(snapshot.status, time.monotonic()):
                 event_modes.reset()  # the next session's first event loads its preset, whatever its kind
+                show_event()
                 log.info('the session is over: presets as Load by itself has them again')
             mode = event_modes.began(snapshot, time.monotonic())
             if mode is not None:
@@ -1290,6 +1304,7 @@ def run(args, folder):
                 position_arrows.reset()
                 points_changes.reset()
                 session_presets.began(mode)
+                show_event()
                 QTimer.singleShot(0, lambda: preset_for_mode(mode))  # after this read is shown
             track_map.others = settings.map_others
             radar.within = settings.radar_seconds
@@ -1695,7 +1710,15 @@ def run(args, folder):
         settings."""
         if panel is None:
             return
-        panel.set_current_preset(preset_shown(preset_in_use(), settings.preset_names))
+        current = preset_in_use()
+        panel.set_current_preset(
+            preset_shown(current, settings.preset_names), None if current is None else current[0]
+        )
+
+    def show_event():
+        """The kind of event one is in, on the Layouts page."""
+        if panel is not None:
+            panel.set_event(session_presets.mode)
 
     def panel_spot():
         """Where the move-mode panel goes: where the player last dragged it (wholly on a screen), else on the
@@ -3244,6 +3267,7 @@ def run(args, folder):
             settings.preset_colours,
             settings.preset_names,
             settings.auto_presets,
+            settings.preset_keys,
         )
 
     def undoable(action):
@@ -4035,8 +4059,7 @@ def run(args, folder):
         if panel is not None:
             panel.show_preset_status(text)
 
-    @undoable
-    def save_preset(number):
+    def keep_preset(number):
         """Keep the layout as it is now in a preset, and in the settings as well."""
         nonlocal settings, last_preset
         last_preset = number
@@ -4057,8 +4080,53 @@ def run(args, folder):
         )
         write_settings()
         panel.set_presets_saved(settings.presets)
-        preset_status(f'Preset {preset_label(number, settings.preset_names)} saved')
+        preset_status(f'{preset_label(number, settings.preset_names)} saved')
         log.info('preset %d saved', number)
+
+    save_preset = undoable(keep_preset)
+
+    def add_preset(name, mode=None):
+        """The layout as it is now kept as one more preset called `name` ('': none), with the first free key, and
+        chosen for an auto_presets key `mode` where one is given; its number."""
+        nonlocal settings
+        number = max(settings.presets, default=0) + 1
+        key = free_key(settings.preset_keys)
+        settings = replace(
+            settings,
+            preset_names={**settings.preset_names, number: name} if name else settings.preset_names,
+            preset_keys=with_key(settings.preset_keys, number, key),
+            auto_presets={**settings.auto_presets, mode: number} if mode else settings.auto_presets,
+        )
+        keep_preset(number)
+        panel.set_preset_choices(settings.preset_names, settings.auto_presets, settings.preset_keys)
+        log.info('preset %d is new: %r, %s', number, name, 'no key' if key is None else key_name(key))
+        return number
+
+    @undoable
+    def new_preset():
+        panel.layouts.edit_name(add_preset(''))  # a name for it is typed next
+
+    @undoable
+    def save_own_layout():
+        """A layout of its own for the kind of event one is in, from the one it is in now (the user's choice of the
+        samples, 2026-12-23)."""
+        mode = session_presets.mode
+        if mode is None:
+            return
+        key = own_layout_key(mode, settings.auto_presets)
+        name = own_layout_name(key, settings.preset_names)
+        session_presets.chosen.pop(mode, None)  # one loaded by hand before gives way to it
+        add_preset(name, key)
+        preset_status(f'{name} saved: it loads by itself for this kind of event')
+        log.info('as a %s begins: the new one', key)
+
+    def set_preset_key(number, key):
+        """The Ctrl+Shift key that loads a preset (NO_KEY: none), from the preset that had it."""
+        nonlocal settings
+        key = key if key in PRESET_KEYS else None
+        settings = replace(settings, preset_keys=with_key(settings.preset_keys, number, key))
+        write_settings()
+        log.info('preset %d: %s', number, 'no key' if key is None else key_name(key))
 
     @undoable
     def delete_preset(number):
@@ -4069,8 +4137,8 @@ def run(args, folder):
         settings = without_preset(settings, number)
         write_settings()
         panel.set_presets_saved(settings.presets)
-        panel.set_preset_choices(settings.preset_names, settings.auto_presets)
-        preset_status(f'Preset {label} deleted')
+        panel.set_preset_choices(settings.preset_names, settings.auto_presets, settings.preset_keys)
+        preset_status(f'{label} deleted')
         log.info(
             'preset %d deleted%s', number, f'; Load by itself off for {", ".join(modes)}' if modes else ''
         )
@@ -4089,11 +4157,13 @@ def run(args, folder):
         """The preset that loads as an event of `mode` begins (0: none)."""
         nonlocal settings
         chosen = {kept: n for kept, n in settings.auto_presets.items() if kept != mode}
-        if number in PRESETS:
+        if number in settings.presets:
             chosen[mode] = number
         settings = replace(settings, auto_presets=chosen)
         write_settings()
-        log.info('as a %s begins: %s', mode, f'preset {number}' if number in PRESETS else 'no preset')
+        log.info(
+            'as a %s begins: %s', mode, f'preset {number}' if number in chosen.values() else 'none of its own'
+        )
 
     def preset_for_mode(mode):
         """An event of `mode` began (race.EventModes): its preset, where one is chosen and saved:
@@ -4111,13 +4181,18 @@ def run(args, folder):
             log.info('a %s began; preset %d is empty', mode, number)
         else:
             if not by_hand:
-                whose = (
-                    " (driving its kind's: none chosen to watch it)"
-                    if mode not in settings.auto_presets
-                    else ''
-                )
+                key = auto_preset_key(mode, settings.auto_presets)
+                whose = '' if key == mode else f' (no layout of its own: the one for {key})'
                 log.info('a %s began: preset %d%s', mode, number, whose)
             load_preset(number)
+
+    def load_key(key):
+        """The layout the player gave Ctrl+Shift+`key`, if any."""
+        number = settings.preset_keys.get(key)
+        if number is None:
+            log.info('%s: no layout has it', key_name(key))
+        else:
+            load_preset_by_hand(number)
 
     def load_preset_by_hand(number):
         """A preset the player loads (its key, the command line, the panel): during a session, kept
@@ -4157,7 +4232,7 @@ def run(args, folder):
         apply_places(places)
         settings = replace(settings, sections={**settings.sections, **places})
         write_settings()
-        preset_status(f'Preset {preset_label(number, settings.preset_names)} loaded')
+        preset_status(f'{preset_label(number, settings.preset_names)} loaded')
         log.info('preset %d loaded', number)
 
     def apply_places(places):
@@ -4236,7 +4311,8 @@ def run(args, folder):
         state = history.redo(layout_state())
         if state is None:
             return
-        sections, kept, font_size, family, fonts, hud_style, styles, colours, names, auto = state
+        sections, kept, font_size, family, fonts, hud_style, styles, colours, names, auto, keys = state
+        keys = keys_back(keys, settings.preset_keys, settings.presets, kept)
         settings = replace(
             settings,
             font_size=font_size,
@@ -4245,6 +4321,7 @@ def run(args, folder):
             preset_colours=colours,
             preset_names=names,
             auto_presets=auto,
+            preset_keys=keys,
         )
         if family != settings.font_family:
             use_global_family(family)
@@ -4255,7 +4332,7 @@ def run(args, folder):
         settings = replace(settings, sections={**settings.sections, **sections}, presets=kept)
         write_settings()
         panel.set_presets_saved(kept)
-        panel.set_preset_choices(names, auto)
+        panel.set_preset_choices(names, auto, keys)
         show_history(state)
         log.info('redone; %d more to go forward', len(history.future))
 
@@ -4433,7 +4510,7 @@ def run(args, folder):
         if current is not None:
             # A preset in use (a Recording one, say): its sections, fitted to that size where it is not this
             # screen's (asked for by the user on 2026-12-11).
-            source = f'preset {preset_label(current[0], settings.preset_names)}'
+            source = preset_label(current[0], settings.preset_names)
             laid = layout_presets.design_places(
                 layout_state()[0], source_screen, size, known, text_width, text_ink
             )
@@ -4618,7 +4695,7 @@ def run(args, folder):
         one the panel shows (current_preset); none in use: said, nothing saved."""
         current = preset_in_use()
         if current is None:
-            preset_status('No preset in use: save into one with its Save button')
+            preset_status(f'No layout in use: {NEW_LAYOUT} keeps it')
             log.info('Ctrl+S: no preset in use, nothing saved')
             return
         log.info('Ctrl+S: saving preset %d', current[0])
@@ -4675,7 +4752,8 @@ def run(args, folder):
         previous = history.undo(layout_state())
         if previous is None:
             return
-        sections, presets, font_size, family, fonts, hud_style, styles, colours, names, auto = previous
+        sections, presets, font_size, family, fonts, hud_style, styles, colours, names, auto, keys = previous
+        keys = keys_back(keys, settings.preset_keys, settings.presets, presets)
         settings = replace(
             settings,
             font_size=font_size,
@@ -4684,6 +4762,7 @@ def run(args, folder):
             preset_colours=colours,
             preset_names=names,
             auto_presets=auto,
+            preset_keys=keys,
         )
         if family != settings.font_family:
             use_global_family(family)
@@ -4694,7 +4773,7 @@ def run(args, folder):
         settings = replace(settings, sections={**settings.sections, **sections}, presets=presets)
         write_settings()
         panel.set_presets_saved(presets)
-        panel.set_preset_choices(names, auto)
+        panel.set_preset_choices(names, auto, keys)
         show_history(previous)
         log.info('undone; %d more to go back', len(history.past))
 
@@ -4800,9 +4879,9 @@ def run(args, folder):
             log.info('%s pressed', DIRECTOR_KEY)
             QTimer.singleShot(0, lambda: set_auto_director(not settings.auto_director))
         elif number in HOTKEY_PRESETS:
-            preset = HOTKEY_PRESETS[number]
-            log.info('Ctrl+Shift+%d pressed', preset)
-            QTimer.singleShot(0, lambda: load_preset_by_hand(preset))
+            key = HOTKEY_PRESETS[number]
+            log.info('%s pressed', key_name(key))
+            QTimer.singleShot(0, lambda: load_key(key))
 
     shortcuts = native.register_hotkeys(on_hotkey)
     lock_keys = getattr(native, 'lock_keys', [])
@@ -4833,14 +4912,14 @@ def run(args, folder):
             'standings': lambda: set_standings_narrow(not settings.standings_narrow),
             'director': lambda: set_auto_director(not settings.auto_director),
             'quit': app.quit,
-            **{f'preset{number}': partial(load_preset_by_hand, number) for number in PRESETS},
+            **{f'preset{key}': partial(load_key, key) for key in PRESET_KEYS},
         }
         action = actions.get(command)
         if action is None:
             return f'unknown command {command!r}'
-        for number in PRESETS:
-            if command == f'preset{number}' and number not in settings.presets:
-                return f'preset {number} is empty: save it first'
+        for key in PRESET_KEYS:
+            if command == f'preset{key}' and key not in settings.preset_keys:
+                return f'no layout has the key {key}: give it one on the Layouts page'
         log.info('command: %s', command)
         QTimer.singleShot(0, action)  # answer first, then act
         return 'ok'
@@ -4863,8 +4942,10 @@ def run(args, folder):
         settings.auto_presets,
         settings.menu_theme,
         settings.panel_size,
+        settings.preset_keys,
     )
     show_current_preset()
+    show_event()
     make_settings()
     panel.preset_save_requested.connect(save_preset)
     panel.menu_theme_changed.connect(set_menu_theme)
@@ -4872,6 +4953,9 @@ def run(args, folder):
     panel.place_kept.connect(keep_panel_place)
     panel.preset_renamed.connect(rename_preset)
     panel.auto_preset_changed.connect(set_auto_preset)
+    panel.preset_key_changed.connect(set_preset_key)
+    panel.preset_new_requested.connect(new_preset)
+    panel.own_layout_requested.connect(save_own_layout)
     panel.preset_load_requested.connect(load_preset_by_hand)
     panel.preset_delete_requested.connect(delete_preset)
     panel.ungroup_requested.connect(ungroup)
@@ -5246,12 +5330,17 @@ def run(args, folder):
     return 0
 
 
+def preset_key(text):
+    """--preset's key; 10, preset 10's until 2026-12-23, is the 0 it has now."""
+    return int(text) % 10 if text.strip() == '10' else int(text)
+
+
 def command_of(args):
     """The command for a running TurboHUD that the arguments ask for, or None."""
     for name in ('toggle', 'lock', 'settings', 'standings', 'director', 'quit'):
         if getattr(args, name):
             return name
-    return f'preset{args.preset}' if args.preset else None
+    return None if args.preset is None else f'preset{args.preset}'
 
 
 UNINSTALL_WAIT = 10  # seconds for a running TurboHUD to quit before --uninstall (or an update) goes on

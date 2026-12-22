@@ -360,7 +360,17 @@ class PresetTests(unittest.TestCase):
         path = self.path()
         good = {'x': 1, 'y': 2, 'width': 30, 'height': 40}
         path.write_text(
-            json.dumps({'presets': {'1': 'broken', '2': {}, '3': {'lap': good}, '11': {'lap': good}}})
+            json.dumps(
+                {
+                    'presets': {
+                        '1': 'broken',
+                        '2': {},
+                        '3': {'lap': good},
+                        'x': {'lap': good},
+                        '0': {'lap': good},
+                    }
+                }
+            )
         )
         self.assertEqual(list(s.load_settings(path).presets), [3])
         path.write_text('{"presets": []}')
@@ -403,17 +413,85 @@ class PresetTests(unittest.TestCase):
         s.save_settings(path, s.Settings(nearby_short=False))
         self.assertFalse(s.load_settings(path).nearby_short)
 
-    def test_ten_presets_since_2026_12_22(self):
-        # Asked for by players on 2026-11-15: five; by the user on 2026-12-22: a layout for each arena mode, ten.
+    def test_as_many_presets_as_one_likes_since_2026_12_23(self):
+        # Asked for by the user: more kinds of event than layouts (five from 2026-11-15, ten from 2026-12-22).
         path = self.path()
-        good = {'x': 1, 'y': 2, 'width': 30, 'height': 40}
-        path.write_text(json.dumps({'presets': {str(n): {'lap': good} for n in range(1, 12)}}))
-        self.assertEqual(list(s.load_settings(path).presets), list(range(1, 11)))
+        kept = s.Settings(presets={n: {'lap': self.PLACE} for n in range(1, 41)}, preset_names={40: 'Rally'})
+        s.save_settings(path, kept)
+        loaded = s.load_settings(path)
+        self.assertEqual((list(loaded.presets), loaded.preset_names), (list(range(1, 41)), {40: 'Rally'}))
+
+    def test_the_keys_round_trip_and_one_of_before_gives_the_usual_ones(self):
+        path = self.path()
+        kept = s.Settings(presets={n: {'lap': self.PLACE} for n in (1, 4, 10, 11)}, preset_keys={7: 11, 0: 4})
+        s.save_settings(path, kept)
+        self.assertEqual(s.load_settings(path).preset_keys, {7: 11, 0: 4})
+        data = json.loads(path.read_text())
+        del data['preset_keys']  # a file from before 2026-12-23: 1 to 5 loaded their own number
+        path.write_text(json.dumps(data))
+        self.assertEqual(s.load_settings(path).preset_keys, {1: 1, 4: 4, 0: 10})
+        data['preset_keys'] = {'1': 99, '2': True, '3': 4, '5': 4, 'x': 1}
+        path.write_text(json.dumps(data))
+        self.assertEqual(
+            s.load_settings(path).preset_keys, {3: 4}
+        )  # one key a layout, none for a missing one
+
+    def test_a_key_moves_to_the_layout_it_is_given_to(self):
+        keys = {1: 1, 2: 2, 3: 3}
+        self.assertEqual(s.with_key(keys, 3, 1), {2: 2, 1: 3})
+        self.assertEqual(s.with_key(keys, 2, None), {1: 1, 3: 3})
+        self.assertEqual(s.free_key(keys), 4)
+        self.assertEqual(s.free_key({key: 1 for key in range(1, 10)}), 0)
+        self.assertIsNone(s.free_key(dict.fromkeys(range(10), 1)))
+
+    def test_undo_brings_a_deleted_layouts_key_back_and_moves_no_other(self):
+        then, now = {1: 1, 2: 2}, {1: 3}  # 2 deleted, then the key 1 given to 3
+        self.assertEqual(s.keys_back(then, now, {1, 3}, {1, 2, 3}), {1: 3, 2: 2})
+        self.assertEqual(s.keys_back(then, {2: 3}, {1, 3}, {1, 2, 3}), {2: 3})  # taken since: not back
+        self.assertEqual(s.keys_back(then, {1: 1, 4: 4}, {1, 4}, {1}), {1: 1})  # a new layout undone
+
+    def test_a_kind_without_its_own_layout_takes_its_groups(self):
+        """The user's choice of the samples (2026-12-23): Watching follows the group's Watching one, else driving."""
+        chosen = {'race': 1, 'race/watch': 2, 'hotlapping': 3, 'arena': 4, 'soccer': 5, 'ctf/watch': 6}
+        for mode, key in (
+            ('race', 'race'),
+            ('rally', 'race'),
+            ('specialevent/watch', 'race/watch'),
+            ('hotlapping', 'hotlapping'),
+            ('hotlapping/watch', 'race/watch'),
+            ('sumo', 'arena'),
+            ('sumo/watch', 'arena'),
+            ('soccer/watch', 'soccer'),
+            ('ctf/watch', 'ctf/watch'),
+            ('ctf', 'arena'),
+        ):
+            with self.subTest(mode=mode):
+                self.assertEqual(s.auto_preset_key(mode, chosen), key)
+        self.assertIsNone(s.auto_preset_key('sumo/watch', {'race': 1}))
+
+    def test_saving_a_layout_of_its_own_for_the_event_one_is_in(self):
+        for mode, chosen, key in (
+            ('ctf', {'arena': 4}, 'ctf'),
+            ('ctf/watch', {'arena': 4}, 'ctf'),  # CTF loads CTF, driven and watched
+            ('ctf/watch', {'ctf': 6}, 'ctf/watch'),  # the driving one stays
+            ('rally/watch', {'race/watch': 2}, 'rally/watch'),  # else the group's Watching one would win
+            ('arena/watch', {}, 'arena'),
+        ):
+            with self.subTest(mode=mode, chosen=chosen):
+                self.assertEqual(s.own_layout_key(mode, chosen), key)
+                self.assertEqual(
+                    s.auto_preset_key(mode, {**chosen, key: 9}), key
+                )  # it loads there from now on
+        self.assertEqual(s.own_layout_name('ctf', {}), 'Capture the flag')
+        self.assertEqual(s.own_layout_name('ctf', {1: 'capture the flag'}), 'Capture the flag 2')
+        for mode, _label in s.EVENT_MODES:
+            name = s.own_layout_name(mode + s.WATCHING, {})
+            self.assertEqual(s.preset_name(name), name)  # never too long
 
     def test_names_and_presets_by_mode_round_trip_and_start_empty(self):
         path = self.path()
         kept = s.Settings(
-            presets={4: {'lap': self.PLACE}},
+            presets={n: {'lap': self.PLACE} for n in (1, 4, 7, 10)},
             preset_names={1: 'Race', 4: 'Recordings'},
             auto_presets={'race/watch': 4, 'race': 1, 'ctf': 7, 'ctf/watch': 10},
         )
@@ -431,9 +509,11 @@ class PresetTests(unittest.TestCase):
 
     def test_broken_names_and_choices_are_left_out(self):
         path = self.path()
+        good = {'x': 1, 'y': 2, 'width': 30, 'height': 40}
         path.write_text(
             json.dumps(
                 {
+                    'presets': {str(n): {'lap': good} for n in (1, 2, 3, 5)},
                     'preset_names': {
                         '1': 7,
                         '2': '   ',
@@ -460,22 +540,41 @@ class PresetTests(unittest.TestCase):
         self.assertEqual((loaded.preset_names, loaded.auto_presets), ({}, {}))
 
     def test_the_choices_of_before_2026_12_22_carry_over(self):
-        """A recording's choice (else spectating's) becomes the race's watching one; Special event's, each arena
-        mode's driving one; new choices in the file win."""
+        """A recording's choice (else spectating's) becomes the race's watching one; Special event's (any arena then)
+        All arena events'; new choices in the file win."""
         path = self.path()
+        good = {'x': 1, 'y': 2, 'width': 30, 'height': 40}
+        presets = {str(n): {'lap': good} for n in range(1, 11)}
         path.write_text(
-            json.dumps({'auto_presets': {'recording': 1, 'spectating': 5, 'special': 3, 'race': 2}})
+            json.dumps(
+                {
+                    'presets': presets,
+                    'auto_presets': {'recording': 1, 'spectating': 5, 'special': 3, 'race': 2},
+                }
+            )
         )
         loaded = s.load_settings(path).auto_presets
         self.assertEqual(loaded['race/watch'], 1)
         self.assertEqual(loaded['race'], 2)
-        self.assertEqual(
-            {mode: loaded.get(mode) for mode, _label in s.ARENA_MODES}, dict.fromkeys(dict(s.ARENA_MODES), 3)
+        self.assertEqual(loaded, {'race': 2, 'race/watch': 1, 'arena': 3})
+        path.write_text(
+            json.dumps({'presets': presets, 'auto_presets': {'spectating': 5, 'special': 3, 'ctf': 8}})
         )
-        self.assertNotIn('recording', loaded)
-        path.write_text(json.dumps({'auto_presets': {'spectating': 5, 'special': 3, 'ctf': 8}}))
-        loaded = s.load_settings(path).auto_presets
-        self.assertEqual((loaded['race/watch'], loaded['ctf'], loaded['sumo']), (5, 8, 3))
+        self.assertEqual(s.load_settings(path).auto_presets, {'race/watch': 5, 'arena': 3, 'ctf': 8})
+
+    def test_a_days_choices_for_every_arena_mode_become_the_groups(self):
+        """2026-12-22 wrote the old Special event choice on each arena mode: those now follow All arena events, with the
+        same layout; a file written since keeps what the player chose."""
+        path = self.path()
+        good = {'x': 1, 'y': 2, 'width': 30, 'height': 40}
+        data = {
+            'presets': {str(n): {'lap': good} for n in range(1, 11)},
+            'auto_presets': {**dict.fromkeys(dict(s.ARENA_MODES), 5), 'ctf': 8, 'race': 5},
+        }
+        path.write_text(json.dumps(data))
+        self.assertEqual(s.load_settings(path).auto_presets, {'race': 5, 'arena': 5, 'ctf': 8})
+        path.write_text(json.dumps({**data, 'preset_keys': {}}))
+        self.assertEqual(s.load_settings(path).auto_presets['sumo'], 5)
 
     def test_a_deleted_preset_goes_whole_its_name_and_load_by_itself_choices_too(self):
         # Asked for by the user on 2026-12-11: the name stayed in its box, Load by itself kept choosing it.
@@ -486,6 +585,7 @@ class PresetTests(unittest.TestCase):
             preset_styles={2: 'broadcast', 3: 'classic'},
             preset_colours={2: {'broadcast': ('#ff0000', '')}, 3: {}},
             auto_presets={'race': 2, 'practice': 2, 'recording': 3},
+            preset_keys={2: 2, 0: 3},
         )
         gone = s.without_preset(kept, 2)
         self.assertEqual(gone.presets, {3: {'lap': self.PLACE}})
@@ -494,13 +594,14 @@ class PresetTests(unittest.TestCase):
         self.assertEqual(gone.preset_styles, {3: 'classic'})
         self.assertEqual(gone.preset_colours, {3: {}})
         self.assertEqual(gone.auto_presets, {'recording': 3})  # race and practice: off
+        self.assertEqual(gone.preset_keys, {0: 3})
         self.assertIsNone(s.start_preset(gone))  # nothing loads at start for a race either
         self.assertEqual(kept.preset_names[2], 'Race')  # the settings given stay as they were (for Undo)
         self.assertEqual(s.without_preset(kept, 5), kept)  # an empty preset: nothing to delete
 
-    def test_a_preset_is_named_by_its_number_and_name(self):
-        self.assertEqual(s.preset_label(3, {3: 'Race'}), '3 Race')
-        self.assertEqual(s.preset_label(2, {3: 'Race'}), '2')
+    def test_a_preset_is_named_by_its_name(self):
+        self.assertEqual(s.preset_label(3, {3: 'Race'}), 'Race')
+        self.assertEqual(s.preset_label(2, {3: 'Race'}), 'Layout 2')
         self.assertEqual(s.preset_name('  Hot   laps '), 'Hot laps')
         self.assertEqual(s.preset_name(None), '')
 
@@ -562,9 +663,9 @@ class CurrentPresetTests(unittest.TestCase):
         self.assertEqual(s.current_preset(self.layout(), presets, self.SCREENS), (3, False))
 
     def test_how_the_panel_names_it(self):
-        self.assertEqual(s.preset_shown(None, {}), 'Preset: none')
-        self.assertEqual(s.preset_shown((3, False), {3: 'Race'}), 'Preset: 3 Race')
-        self.assertEqual(s.preset_shown((2, True), {}), 'Preset: 2 (changed)')
+        self.assertEqual(s.preset_shown(None, {}), 'Layout: none')
+        self.assertEqual(s.preset_shown((3, False), {3: 'Race'}), 'Layout: Race')
+        self.assertEqual(s.preset_shown((2, True), {}), 'Layout: Layout 2 (changed)')
 
 
 class PanelSizeTests(unittest.TestCase):
@@ -1153,7 +1254,10 @@ class StyleColoursSavedTests(unittest.TestCase):
     def test_in_the_settings_and_each_preset(self):
         path = self.folder / 'settings.json'
         colours = {'broadcast2': ('#00d8ff', '#05121a'), 'minimal': ('#39ff6a', '')}
-        s.save_settings(path, s.Settings(style_colours=colours, preset_colours={1: colours, 2: {}}))
+        saved = {n: {'lap': s.SectionPlace(1, 2, 30, 40)} for n in (1, 2)}
+        s.save_settings(
+            path, s.Settings(presets=saved, style_colours=colours, preset_colours={1: colours, 2: {}})
+        )
         loaded = s.load_settings(path)
         self.assertEqual(loaded.style_colours, colours)
         self.assertEqual(loaded.preset_colours, {1: colours, 2: {}})  # 2 kept as made, not left out

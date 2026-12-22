@@ -4,7 +4,7 @@
     run_turbohud.sh --move       move mode on (a plain second start does the same)
     run_turbohud.sh --lock       move mode off
     run_turbohud.sh --settings   open the settings window
-    run_turbohud.sh --preset 1   load layout preset 1 (or 2 to 5)
+    run_turbohud.sh --preset 1   load the layout on Ctrl+Shift+1 (or 2 to 9, 0)
     run_turbohud.sh --standings  the Standings' narrow view on or off
     run_turbohud.sh --director   the auto director on or off
     run_turbohud.sh --quit       quit TurboHUD
@@ -31,16 +31,7 @@ COMMANDS = (
     'settings',
     'quit',
     'ping',
-    'preset1',
-    'preset2',
-    'preset3',
-    'preset4',
-    'preset5',
-    'preset6',
-    'preset7',
-    'preset8',
-    'preset9',
-    'preset10',
+    *(f'preset{key}' for key in range(10)),  # the layout with that key (Settings.preset_keys)
     'standings',
     'director',
 )

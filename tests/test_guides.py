@@ -20,7 +20,7 @@ from turbohud.core.hud import CLOCK_SECTIONS, PANEL_CATEGORIES, RACE_SECTIONS, h
 
 QUICK_START = ROOT / 'QUICK_START.md'
 USER_GUIDE = ROOT / 'USER_GUIDE.md'
-SHORTCUTS = ('Ctrl+Shift+L', 'Ctrl+Shift+F12', 'Ctrl+Shift+1', 'Ctrl+Shift+5', 'Ctrl+Shift+S', 'Ctrl+Shift+Q')
+SHORTCUTS = ('Ctrl+Shift+L', 'Ctrl+Shift+F12', 'Ctrl+Shift+0', 'Ctrl+Shift+9', 'Ctrl+Shift+S', 'Ctrl+Shift+Q')
 COMMANDS = (
     '--toggle',
     '--move',
@@ -183,7 +183,7 @@ class UserGuideWindowTests(GuideTestCase):
 
         window = LayoutsWindow(self.Native(), window_flags(), True)
         names = self.names(window)
-        for expected in ('load screen default', 'design for', 'load by itself', 'driving', 'watching'):
+        for expected in ('load screen default', 'design for', 'which layout loads', 'driving', 'watching'):
             self.assertIn(expected, names)  # the window is read as meant
         for _mode, text in EVENT_MODES:
             self.assertIn(label(text), names)  # every kind of event is read from the window

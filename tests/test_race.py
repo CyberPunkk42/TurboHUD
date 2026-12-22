@@ -1042,6 +1042,25 @@ class EventTypeTests(unittest.TestCase):
         self.assertTrue(self.on_a_track('RaceEventMode'))
         self.assertTrue(self.on_a_track('RaceEventMode', spectating=True))
 
+    def test_a_track_from_a_to_b_is_a_special_stage(self):
+        """TSU's special event (asked for by the user on 2026-12-23), by the level type beside the event's mode."""
+        for mode, level, spectating, expected in (
+            ('RaceEventMode', 0, False, False),  # a circuit
+            ('RaceEventMode', race.SPECIAL_STAGE, False, True),
+            ('RaceEventMode', race.SPECIAL_STAGE, True, True),
+            ('SumoEventMode', race.SPECIAL_STAGE, False, False),
+        ):
+            with self.subTest(mode=mode, level=level, spectating=spectating):
+                reader = build(
+                    [10_000],
+                    laps_completed=0,
+                    clock=20_000,
+                    limit=0,
+                    event_type=(mode, level),
+                    local_index=-1 if spectating else 0,
+                )
+                self.assertEqual(reader.read().special_stage, expected)
+
     def test_the_arena_modes_are_not(self):
         for mode in (
             'BattleEventMode',

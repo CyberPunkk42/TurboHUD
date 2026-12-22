@@ -372,6 +372,8 @@ class SectionFontSettingsTests(unittest.TestCase):
     def test_a_broken_font_in_the_file_is_global(self):
         self.path.write_text(
             '{"sections": {"lap": {"x": 1, "y": 2, "width": 90, "height": 30, "family": 7}},'
+            ' "presets": {"1": {"lap": {"x": 1, "y": 2, "width": 90, "height": 30}},'
+            ' "2": {"lap": {"x": 1, "y": 2, "width": 90, "height": 30}}},'
             ' "preset_fonts": {"1": 3, "2": "Alpha Sans", "11": "Beta"}}'
         )
         read = settings.load_settings(self.path)
@@ -389,7 +391,9 @@ class SectionFontSettingsTests(unittest.TestCase):
 
     def test_a_preset_saved_before_keeps_no_style_and_a_broken_one_is_left_out(self):
         self.path.write_text(
-            '{"preset_styles": {"1": "nonesuch", "2": "broadcast", "4": 5, "11": "classic"}}'
+            '{"presets": {"1": {"lap": {"x": 1, "y": 2, "width": 90, "height": 30}},'
+            ' "2": {"lap": {"x": 1, "y": 2, "width": 90, "height": 30}}},'
+            ' "preset_styles": {"1": "nonesuch", "2": "broadcast", "4": 5, "11": "classic"}}'
         )
         self.assertEqual(settings.load_settings(self.path).preset_styles, {2: 'broadcast'})
         self.path.write_text('{"presets": {"1": {"lap": {"x": 1, "y": 2, "width": 90, "height": 30}}}}')

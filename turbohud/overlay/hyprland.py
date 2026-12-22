@@ -9,7 +9,7 @@ window.
 
 Shortcuts (asked for by the user on 2026-11-15): Wayland lets no app catch keys meant for
 another window, so while TurboHUD runs it adds its own keys to Hyprland's live keymap
-(Ctrl+Shift+L, Q, 1 to 5 and S, as on Windows and the Mac), each running TurboHUD's command line
+(Ctrl+Shift+L, Q, 0 to 9, S and D, as on Windows and the Mac), each running TurboHUD's command line
 (turbohud.control). Only keys nothing else uses get one; at quit TurboHUD takes them away
 again. They live in Hyprland's memory only: a config reload drops them (TurboHUD adds them
 again), and a restart of Hyprland ends them, also after a crash of TurboHUD.
@@ -56,11 +56,9 @@ LOCK_BIND_BACKUP = 'CTRL + SHIFT + F12'
 SHORTCUTS = (
     (LOCK_BIND, ('--toggle',)),
     ('CTRL + SHIFT + Q', ('--quit',)),
-    ('CTRL + SHIFT + 1', ('--preset', '1')),
-    ('CTRL + SHIFT + 2', ('--preset', '2')),
-    ('CTRL + SHIFT + 3', ('--preset', '3')),
-    ('CTRL + SHIFT + 4', ('--preset', '4')),
-    ('CTRL + SHIFT + 5', ('--preset', '5')),
+    *(
+        (f'CTRL + SHIFT + {key}', ('--preset', str(key))) for key in (1, 2, 3, 4, 5, 6, 7, 8, 9, 0)
+    ),  # the layouts
     ('CTRL + SHIFT + S', ('--standings',)),  # the Standings' narrow view (asked for on 2026-12-04)
     ('CTRL + SHIFT + D', ('--director',)),  # the auto director (asked for on 2026-12-06)
 )

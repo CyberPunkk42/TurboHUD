@@ -1,14 +1,13 @@
-"""The layouts window, opened from the move-mode panel: the presets, each with a name, which
-preset loads by itself as an event of each mode begins, layout files and the design screen.
+"""The layouts window, opened from the move-mode panel: the event one is in and its layout, which layout loads by itself
+for each kind of event, the player's layouts, layout files and the design screen.
 
-Asked for by players on 2026-11-15: five presets that can be named (for recordings, practice,
-qualifying, racing ...), loaded by themselves by the kind of event (ten since 2026-12-22, and a card per kind of event,
-with a list for its driving and its watching layout: the user's choice of the samples); and the user: the presets and
-the design screen in a window of their own, so the panel is not crowded. Like the settings window,
-choices are buttons rather than drop-downs where it can be (a drop-down's list is one more window,
-which a tiling desktop could place anywhere); only Design for keeps its list of sizes. In TurboHUD's window
-the monitor, the layout files and the design screen are a page of their own, Screen, since 2026-12-22 (the user: they
-drowned below the presets and the cards).
+Asked for by players on 2026-11-15: presets that can be named (for recordings, practice, qualifying, racing ...), loaded
+by themselves by the kind of event, with one for driving it and one for watching it since 2026-12-22. Since 2026-12-23
+(the user: more kinds of event than layouts; their choice of the samples) as many as one likes, called layouts here and
+presets in the code, each with a key of the player's choice; a kind without one of its own takes its group's. The user:
+the presets and the design screen in a window of their own, so the panel is not crowded. In TurboHUD's window the
+monitor, the layout files and the design screen are a page of their own, Screen, since 2026-12-22 (the user: they
+drowned below the presets).
 """
 
 import logging
@@ -31,29 +30,43 @@ from PySide6.QtWidgets import (
 from turbohud.core.presets import SCREENS
 from turbohud.core.settings import (
     ARENA_MODES,
+    GROUP_MODE,
+    GROUP_NAMES,
+    PRESET_KEYS,
     PRESET_NAME_MOST,
-    PRESETS,
     RACING_MODES,
     WATCHING,
+    event_label,
+    key_name,
+    own_layout_key,
     preset_label,
     preset_name,
+    watched_mode,
+    with_key,
 )
-from turbohud.overlay import HOTKEY_PRESETS
 from turbohud.overlay.settings_window import HEADING, READS_BUTTON
 
 log = logging.getLogger(__name__)
 
 WORD_BUTTON = 54  # as the panel's word buttons (window.PANEL_WORD_BUTTON)
-NAME_WIDTH = 230  # the name boxes: PRESET_NAME_MOST letters
-OFF = 0  # a mode's choice when no preset loads for it
+NAME_WIDTH = 200  # the name boxes: PRESET_NAME_MOST letters
+OFF = 0  # a mode's choice when it has no layout of its own
+NO_KEY = -1  # a layout's choice of key when it has none
+CHOICE_LETTERS = 14  # the least room in a list of layouts, so three columns fit the page
+CHILD_INDENT = 18  # pixels a kind of event stands in under its group's
 # The line below the presets that says what was just done (asked for by the user on 2026-11-17):
 # shown this long, in this neon electric blue (the user's choice), bright on the window's dark blue.
 STATUS_SHOWN_MS = 3000
 STATUS_COLOUR = '#1fd5ff'
 # What each mode covers, for its tooltip.
 MODE_TIPS = {
-    'race': 'A race: laps of a circuit, or from A to B',
+    'race': 'A race: laps of a circuit',
     'teamrace': "A race with teams set in TSU (not by the drivers' tags)",
+    'rally': (
+        'A race in which at least half of the drivers wear the clan tag of a rally class (WRC, R5, RX1 ...), from A to B'
+        ' or on a stage of several laps. Without the tags, load your rally layout yourself: it stays for the session'
+    ),
+    'specialevent': 'A race from A to B',
     'hotlapping': 'A hotlapping event, as qualifying is run',
     'ctf': "A battle in which the teams capture each other's flags",
     'infiltration': "A battle in which the teams get into each other's base",
@@ -64,10 +77,11 @@ MODE_TIPS = {
     'hill': 'King of the hill: hold the hill',
     'soccer': 'Soccer: goals with a ball',
     'collector': 'Collect the coins',
-    'arena': 'An arena event TurboHUD cannot tell apart yet',
+    'arena': 'Every arena event without a layout of its own, also one TurboHUD cannot tell apart yet',
 }
-SAME_AS_DRIVING = 'Same as driving'  # a Watching list's first choice: the Driving layout
-MODE_CARDS_A_LINE = 2  # kinds of event side by side, so the page grows no wider
+SAME_AS_DRIVING = 'Same as driving'  # a Watching list's first choice, where its group has no Watching layout
+NOT_IN_AN_EVENT = 'You are not in an event'
+NEW_LAYOUT = '+ New layout'
 CARD_EDGE = '#3a4150'
 
 
@@ -83,17 +97,20 @@ SCREENS_A_LINE = 3  # monitor buttons side by side, so the page grows no wider
 
 
 class LayoutsWindow(QWidget):
-    """Presets 1 to 10 with a name, Save, Load and Delete each; per kind of event the presets that
-    load as one begins, to drive it (or Off) and to watch it (or the same); Load screen default, Export and Import; the design
-    screen. The move-mode panel passes its signals on to the app."""
+    """The event one is in, with a layout of its own at one click; per kind of event the layouts that load as one
+    begins, to drive it and to watch it; the player's layouts with a name, a key, Save, Load and Delete each; Load screen
+    default, Export and Import; the design screen. The move-mode panel passes its signals on to the app."""
 
-    preset_save_requested = Signal(int)  # the preset's number
+    preset_save_requested = Signal(int)  # the layout's number
     preset_load_requested = Signal(int)
     preset_delete_requested = Signal(int)
-    preset_renamed = Signal(int, str)  # the preset's number, its name ('' for none)
+    preset_renamed = Signal(int, str)  # the layout's number, its name ('' for none)
+    preset_key_changed = Signal(int, int)  # the layout's number, one of PRESET_KEYS (NO_KEY: none)
+    preset_new_requested = Signal()  # the layout as it is now kept as a new one
+    own_layout_requested = Signal()  # the same, for the kind of event one is in
     auto_preset_changed = Signal(
         str, int
-    )  # an event mode (EVENT_MODES, or with WATCHING), the preset (OFF: none)
+    )  # an event mode (EVENT_MODES, or with WATCHING), the layout's number (OFF: none)
     screen_default_requested = Signal()
     screen_chosen = Signal(int)  # a monitor to move the HUD to: its place in set_screens' list
     export_requested = Signal()
@@ -105,12 +122,18 @@ class LayoutsWindow(QWidget):
 
     focusable = True  # it takes clicks and typed names
 
-    def __init__(self, native, flags, shortcuts, saved_presets=(), names=None, auto_presets=None):
+    def __init__(
+        self, native, flags, shortcuts, saved_presets=(), names=None, auto_presets=None, preset_keys=None
+    ):
         super().__init__(None, flags)
         self.native = native
         self.shortcuts = shortcuts
         self.saved = set(saved_presets)
         self.names = dict(names or {})
+        self.chosen = dict(auto_presets or {})  # an auto_presets key -> the layout's number
+        self.keys = dict(preset_keys or {})  # a key -> the layout's number
+        self.mode = None  # the kind of event one is in (race.event_mode), None: none
+        self.in_use = None  # the number of the layout in use
         self.setWindowTitle('TurboHUD - Layouts')
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
@@ -122,48 +145,53 @@ class LayoutsWindow(QWidget):
         self.title = QLabel('<b>TurboHUD - Layouts</b>')
         outer.addWidget(self.title)
 
-        outer.addWidget(self._heading('Presets'))
-        # The preset in use, as move mode's panel shows it (asked for by the user on 2026-11-21):
-        # set_current_preset.
-        self.current = QLabel('Preset: none')
-        self.current.setStyleSheet(f'color: {STATUS_COLOUR}; font-weight: bold;')
-        self.current.setToolTip(
-            'The preset the layout is in now; (changed): moved on from the one loaded or saved last'
+        outer.addWidget(self._event_card())
+        outer.addWidget(self._heading('Which layout loads'))
+        about = QLabel(
+            'As an event begins, by itself. An event without a layout of its own uses the one above it.'
         )
-        outer.addWidget(self.current)
-        grid = QGridLayout()
-        grid.setHorizontalSpacing(4)
-        grid.setVerticalSpacing(3)
-        self.name_boxes, self.preset_saves, self.preset_loads, self.preset_deletes = {}, {}, {}, {}
-        for line, number in enumerate(PRESETS):
-            grid.addWidget(QLabel(f'<b>{number}</b>'), line, 0, Qt.AlignRight)
-            name = QLineEdit(self.names.get(number, ''))
-            name.setMaxLength(PRESET_NAME_MOST)
-            name.setPlaceholderText('Name')
-            name.setFixedWidth(NAME_WIDTH)
-            name.setToolTip(f'A name for preset {number}, such as Race or Recordings')
-            name.editingFinished.connect(lambda n=number: self._renamed(n))
-            # Enter ends the typing: the box lets go of the keyboard, so its cursor goes (2026-11-17).
-            name.returnPressed.connect(name.clearFocus)
-            grid.addWidget(name, line, 1)
-            self.name_boxes[number] = name
-            for column, (text, store, signal) in enumerate(
-                (
-                    ('Save', self.preset_saves, self.preset_save_requested),
-                    ('Load', self.preset_loads, self.preset_load_requested),
-                    ('Delete', self.preset_deletes, self.preset_delete_requested),
-                ),
-                start=2,
-            ):
-                button = QPushButton(text)
-                button.setMinimumWidth(WORD_BUTTON)
-                button.clicked.connect(lambda _checked=False, n=number, s=signal: s.emit(n))
-                grid.addWidget(button, line, column)
-                store[number] = button
-            self.preset_deletes[number].setAccessibleName(f'Delete preset {number}')
-        grid.setColumnStretch(5, 1)
-        outer.addLayout(grid)
-        # What was just done to a preset ("Preset 2 saved"), for a few seconds; the line keeps its
+        about.setWordWrap(True)
+        outer.addWidget(about)
+        # One table, a kind of event under its group (the user's choice of the samples, 2026-12-23).
+        self.mode_boxes = {}  # an auto_presets key (a mode, or one with WATCHING) -> its list
+        table = QGridLayout()
+        table.setHorizontalSpacing(8)
+        table.setVerticalSpacing(3)
+        for column, text in enumerate(('Event', 'Driving', 'Watching')):
+            head = QLabel(f'<b>{text}</b>')
+            head.setStyleSheet(f'color: {HEADING};')
+            table.addWidget(head, 0, column)
+        for line, (mode, text) in enumerate((*RACING_MODES, *ARENA_MODES), start=1):
+            name = QLabel(text if mode in GROUP_MODE else f'<b>{text}</b>')
+            name.setContentsMargins(CHILD_INDENT if mode in GROUP_MODE else 0, 0, 0, 0)
+            name.setToolTip(MODE_TIPS[mode])
+            table.addWidget(name, line, 0)
+            for column, key in enumerate((mode, mode + WATCHING), start=1):
+                table.addWidget(self._mode_box(key, text), line, column)
+        table.setColumnStretch(1, 1)
+        table.setColumnStretch(2, 1)
+        outer.addLayout(table)
+
+        outer.addWidget(self._heading('My layouts'))
+        self.no_layouts = QLabel(f'None yet: {NEW_LAYOUT} keeps the HUD as it is now')
+        outer.addWidget(self.no_layouts)
+        self.rows = QGridLayout()  # a line for each layout (_make_rows)
+        self.rows.setHorizontalSpacing(4)
+        self.rows.setVerticalSpacing(3)
+        self.rows.setColumnStretch(5, 1)
+        self.name_boxes, self.key_boxes = {}, {}
+        self.preset_saves, self.preset_loads, self.preset_deletes = {}, {}, {}
+        outer.addLayout(self.rows)
+        self.new_layout = QPushButton(NEW_LAYOUT)
+        self.new_layout.setToolTip(
+            'Keep the HUD as it is now as one more layout; there may be as many as you like'
+        )
+        self.new_layout.clicked.connect(self.preset_new_requested)
+        new_row = QHBoxLayout()
+        new_row.addWidget(self.new_layout)
+        new_row.addStretch()
+        outer.addLayout(new_row)
+        # What was just done to a layout ("Race saved"), for a few seconds; the line keeps its
         # height while empty, so the window does not change size.
         self.status = QLabel('')
         self.status.setStyleSheet(f'color: {STATUS_COLOUR};')
@@ -172,27 +200,6 @@ class LayoutsWindow(QWidget):
         self.status_timer = QTimer(self)
         self.status_timer.setSingleShot(True)
         self.status_timer.timeout.connect(lambda: self.status.setText(''))
-
-        outer.addWidget(self._heading('Load by itself'))
-        about = QLabel('As an event begins, the preset chosen for its kind')
-        about.setWordWrap(True)
-        outer.addWidget(about)
-        # A card per kind of event, two a line (the user's choice of the samples on 2026-12-22: CTF loads CTF, Team
-        # deathmatch loads Team deathmatch; a recording is no kind of its own).
-        self.mode_boxes = {}  # an auto_presets key (a mode, or one with WATCHING) -> its list
-        chosen = dict(auto_presets or {})
-        for title, modes in (('Racing', RACING_MODES), ('Teams & arena', ARENA_MODES)):
-            group = QLabel(f'<b>{title}</b>')
-            group.setStyleSheet(f'color: {STATUS_COLOUR}; padding-top: 4px;')
-            outer.addWidget(group)
-            cards = QGridLayout()
-            cards.setHorizontalSpacing(8)
-            cards.setVerticalSpacing(8)
-            for index, (mode, text) in enumerate(modes):
-                cards.addWidget(
-                    self._mode_card(mode, text, chosen), index // MODE_CARDS_A_LINE, index % MODE_CARDS_A_LINE
-                )
-            outer.addLayout(cards)
 
         # The monitor, the layout files and Design in a widget of their own, which embed hands on as a page.
         self.screen_page = QWidget()
@@ -287,38 +294,174 @@ class LayoutsWindow(QWidget):
         row.addWidget(self.close_button)
         outer.addLayout(row)
         self.set_designing(False)
-        self._show_presets()
-        self.set_current_preset('Preset: none')
+        self._make_rows()
+        self.set_current_preset('Layout: none')
         self.adjustSize()
 
-    def _mode_card(self, mode, text, chosen):
-        """A kind of event's card: its name, and a list of the presets for Driving and one for Watching it."""
+    def _event_card(self):
+        """The event one is in and the layout in use, with a layout of its own for the event at one click."""
         card = QFrame()
-        card.setObjectName('modeCard')
-        card.setStyleSheet(f'QFrame#modeCard {{ border: 1px solid {CARD_EDGE}; border-radius: 6px; }}')
-        card.setToolTip(MODE_TIPS[mode])
+        card.setObjectName('eventCard')
+        card.setStyleSheet(f'#eventCard {{ border: 1px solid {CARD_EDGE}; border-radius: 6px; }}')
         inside = QGridLayout(card)
         inside.setContentsMargins(10, 8, 10, 8)
-        inside.setHorizontalSpacing(6)
-        inside.setVerticalSpacing(4)
-        inside.addWidget(QLabel(f'<b>{text}</b>'), 0, 0, 1, 2)
-        for line, (label, key, none) in enumerate(
-            (('Driving', mode, 'Off'), ('Watching', mode + WATCHING, SAME_AS_DRIVING)), start=1
-        ):
-            inside.addWidget(QLabel(label), line, 0)
-            box = QComboBox()
-            box.setAccessibleName(f'{text}: {label.lower()} layout')
-            box.addItem(none, OFF)
-            for number in PRESETS:
-                box.addItem(preset_label(number, self.names), number)
-            box.setCurrentIndex(max(box.findData(chosen.get(key, OFF)), 0))
-            box.activated.connect(
-                lambda index, k=key, b=box: self.auto_preset_changed.emit(k, b.itemData(index))
-            )
-            inside.addWidget(box, line, 1)
-            self.mode_boxes[key] = box
+        inside.setHorizontalSpacing(12)
+        self.event_line = QLabel(NOT_IN_AN_EVENT)
+        self.event_line.setTextFormat(Qt.PlainText)
+        inside.addWidget(self.event_line, 0, 0)
+        # The layout in use, as move mode's panel shows it (asked for by the user on 2026-11-21):
+        # set_current_preset.
+        self.current = QLabel('')
+        self.current.setTextFormat(Qt.PlainText)
+        self.current.setStyleSheet(f'color: {STATUS_COLOUR}; font-weight: bold;')
+        self.current.setToolTip('The layout in use; (changed): moved on from the one loaded or saved last')
+        inside.addWidget(self.current, 0, 1)
+        buttons = QHBoxLayout()
+        buttons.setSpacing(8)
+        self.own_layout = QPushButton('')
+        self.own_layout.setToolTip(
+            'Keep the HUD as it is now as a new layout, which loads by itself for this kind of event from now on'
+        )
+        self.own_layout.clicked.connect(self.own_layout_requested)
+        self.update_layout = QPushButton('')
+        self.update_layout.setToolTip('Keep the HUD as it is now in the layout in use, also with Ctrl+S')
+        self.update_layout.clicked.connect(lambda: self.preset_save_requested.emit(self.in_use))
+        for button in (self.own_layout, self.update_layout):
+            button.setMinimumWidth(WORD_BUTTON)
+            buttons.addWidget(button)
+        buttons.addStretch()
+        inside.addLayout(buttons, 1, 0, 1, 2)
         inside.setColumnStretch(1, 1)
         return card
+
+    def _mode_box(self, key, text):
+        """The list of layouts for the choice `key` of the kind of event called `text`."""
+        box = QComboBox()
+        box.setAccessibleName(f'{text}: {"watching" if watched_mode(key) else "driving"} layout')
+        box.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        box.setMinimumContentsLength(CHOICE_LETTERS)
+        box.activated.connect(lambda index, k=key, b=box: self._mode_chosen(k, b.itemData(index)))
+        self.mode_boxes[key] = box
+        return box
+
+    def _mode_chosen(self, key, number):
+        self.chosen = {k: n for k, n in self.chosen.items() if k != key}
+        if number != OFF:
+            self.chosen[key] = number
+        self._show_choices()
+        self.auto_preset_changed.emit(key, number)
+
+    def _without_own(self, key):
+        """A list's first choice, no layout of its own: what then loads (settings.auto_preset_key)."""
+        mode = key.removesuffix(WATCHING)
+        group = GROUP_MODE.get(mode)
+        if watched_mode(key) and (
+            group is None or (group + WATCHING not in self.chosen and mode in self.chosen)
+        ):
+            return SAME_AS_DRIVING
+        return 'Off' if group is None else f'Same as {GROUP_NAMES[group]}'
+
+    def _show_choices(self):
+        """Every list of the table with the layouts there are, its choice, and what loads without one."""
+        for key, box in self.mode_boxes.items():
+            box.clear()  # tells no `activated`
+            box.addItem(self._without_own(key), OFF)
+            for number in sorted(self.saved):
+                box.addItem(preset_label(number, self.names), number)
+            box.setCurrentIndex(max(box.findData(self.chosen.get(key, OFF)), 0))
+            own = box.currentData() != OFF
+            if box.property('inherits') is not (not own):
+                box.setProperty('inherits', not own)  # paler (window.menu_sheet)
+                box.style().unpolish(box)
+                box.style().polish(box)
+        self._show_event()
+
+    def _show_event(self):
+        """The card's lines and buttons."""
+        self.own_layout.setVisible(self.mode is not None)
+        if self.mode is None:
+            self.event_line.setText(NOT_IN_AN_EVENT)
+        else:
+            called, watching = event_label(self.mode)
+            self.event_line.setText(f'You are in: {called}{", watching" if watching else ""}')
+            key = own_layout_key(self.mode, self.chosen)
+            self.own_layout.setText(
+                f"Save as {called}'s own layout{' for watching' if watched_mode(key) else ''}"
+            )
+            self.own_layout.setVisible(key not in self.chosen)
+        self.update_layout.setVisible(self.in_use is not None)
+        if self.in_use is not None:
+            called = preset_label(self.in_use, self.names).replace('&', '&&')  # a lone & would mark a letter
+            self.update_layout.setText(f'Update "{called}"')
+
+    def set_event(self, mode):
+        """Show the kind of event one is in (race.event_mode), None for none."""
+        self.mode = mode
+        self._show_event()
+
+    def _make_rows(self):
+        """A line for each layout there is, in their order; those there already keep their boxes."""
+        stores = (self.name_boxes, self.key_boxes, self.preset_saves, self.preset_loads, self.preset_deletes)
+        for number in [n for n in self.name_boxes if n not in self.saved]:
+            for store in stores:
+                widget = store.pop(number)
+                self.rows.removeWidget(widget)
+                widget.hide()
+                widget.deleteLater()  # later: its own Delete button may have asked for this
+        for number in sorted(self.saved - set(self.name_boxes)):
+            self._make_row(number)
+        for line, number in enumerate(sorted(self.saved)):
+            for column, store in enumerate(stores):
+                self.rows.addWidget(store[number], line, column)
+        for store in stores:  # read in the order shown
+            for number in sorted(store):
+                store[number] = store.pop(number)
+        self.no_layouts.setVisible(not self.saved)
+        self._show_presets()
+
+    def _make_row(self, number):
+        name = QLineEdit(self.names.get(number, ''), self)
+        name.setMaxLength(PRESET_NAME_MOST)
+        name.setPlaceholderText(preset_label(number, {}))
+        name.setFixedWidth(NAME_WIDTH)
+        name.setToolTip('A name for this layout, such as Race or Recordings')
+        name.editingFinished.connect(lambda: self._renamed(number))
+        # Enter ends the typing: the box lets go of the keyboard, so its cursor goes (2026-11-17).
+        name.returnPressed.connect(name.clearFocus)
+        self.name_boxes[number] = name
+        keys = QComboBox(self)
+        keys.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        keys.setMinimumContentsLength(len(key_name(0)))
+        keys.setToolTip(
+            'The key that loads this layout, at any time, also during a race. One another layout has moves here'
+        )
+        keys.activated.connect(lambda index: self._key_chosen(number, keys.itemData(index)))
+        self.key_boxes[number] = keys
+        for text, store, signal in (
+            ('Save', self.preset_saves, self.preset_save_requested),
+            ('Load', self.preset_loads, self.preset_load_requested),
+            ('Delete', self.preset_deletes, self.preset_delete_requested),
+        ):
+            button = QPushButton(text, self)
+            button.setMinimumWidth(WORD_BUTTON)
+            button.clicked.connect(lambda _checked=False, s=signal: s.emit(number))
+            store[number] = button
+
+    def _key_chosen(self, number, key):
+        self.keys = with_key(self.keys, number, None if key == NO_KEY else key)
+        self._show_presets()
+        self.preset_key_changed.emit(number, key)
+
+    def _key_text(self, key):
+        """A key as its list shows it; where the system has no shortcuts, the command that does the same."""
+        return key_name(key) if self.shortcuts else f'--preset {key}'
+
+    def edit_name(self, number):
+        """The cursor in a layout's name box, its name chosen, so typing replaces it."""
+        box = self.name_boxes.get(number)
+        if box is not None:
+            box.setFocus()
+            box.selectAll()
 
     @staticmethod
     def _heading(text):
@@ -338,65 +481,70 @@ class LayoutsWindow(QWidget):
             self.names[number] = name
         self._show_presets()
         self.preset_renamed.emit(number, name)
-        self.show_status(f'Preset {number} named {name}' if name else f'Preset {number}: name removed')
+        self.show_status(
+            f'{preset_label(number, {})} named {name}'
+            if name
+            else f'{preset_label(number, {})}: name removed'
+        )
 
     def show_status(self, text):
-        """`text` below the presets, with a tick, for STATUS_SHOWN_MS."""
+        """`text` below the layouts, with a tick, for STATUS_SHOWN_MS."""
         self.status.setText(f'\u2713 {text}')
         self.status_timer.start(STATUS_SHOWN_MS)
 
     def _show_presets(self):
-        """Load and Delete only for a saved preset; the tooltips with each preset's name."""
-        for number in PRESETS:
+        """Each layout's name in its buttons' tooltips and in every list, and its key."""
+        of_number = {number: key for key, number in self.keys.items()}
+        for number in sorted(self.saved):
             called = preset_label(number, self.names)
-            saved = number in self.saved
+            key = of_number.get(number)
+            keys = self.key_boxes[number]
+            keys.clear()
+            keys.setAccessibleName(f'{called}: key')
+            keys.addItem('No key', NO_KEY)
+            for each in PRESET_KEYS:
+                owner = self.keys.get(each)
+                taken = '' if owner in (None, number) else f' (now {preset_label(owner, self.names)})'
+                keys.addItem(self._key_text(each) + taken, each)
+            keys.setCurrentIndex(max(keys.findData(key), 0) if key is not None else 0)
+            keys.view().setMinimumWidth(keys.view().sizeHintForColumn(0) + 24)  # the taken ones' names
             self.preset_saves[number].setToolTip(
-                f'Keep the layout as it is now in preset {called}, replacing what was there'
+                f'Keep the HUD as it is now in {called}, replacing what was there'
             )
-            load = self.preset_loads[number]
-            load.setEnabled(saved)
-            load.setToolTip(
-                f'Put the sections as preset {called} has them'
-                + (
-                    f', also with Ctrl+Shift+{number}'
-                    if self.shortcuts and number in HOTKEY_PRESETS.values()
-                    else ''
-                )
-            )
-            self.preset_deletes[number].setEnabled(saved)
-            self.preset_deletes[number].setToolTip(f'Delete preset {called}; Undo brings it back')
-        for box in self.mode_boxes.values():  # each preset by its name, an empty one said so
-            for number in PRESETS:
-                at = box.findData(number)
-                called = preset_label(number, self.names)
-                box.setItemText(at, called if number in self.saved else f'{called} (empty)')
+            also = f', also with {key_name(key)}' if self.shortcuts and key is not None else ''
+            self.preset_loads[number].setToolTip(f'Put the sections as {called} has them{also}')
+            self.preset_deletes[number].setToolTip(f'Delete {called}; Undo brings it back')
+            self.preset_deletes[number].setAccessibleName(f'Delete {called}')
+        self._show_choices()
 
-    def set_current_preset(self, text):
-        """Show the preset in use, `text` (settings.preset_shown), as move mode's panel does."""
+    def set_current_preset(self, text, number=None):
+        """Show the layout in use, `text` (settings.preset_shown), as move mode's panel does, and its `number`."""
         self.current.setText(text)
+        self.in_use = number
+        self._show_event()
 
     def set_presets_saved(self, numbers):
+        """The layouts there are now: a line for each."""
         self.saved = set(numbers)
-        self._show_presets()
+        self._make_rows()
 
     def set_preset_names(self, names):
-        """Show the presets' names (set elsewhere), saying nothing back."""
+        """Show the layouts' names (set elsewhere), saying nothing back."""
         self.names = dict(names)
         for number, box in self.name_boxes.items():
             if box.text() != self.names.get(number, ''):
                 box.setText(self.names.get(number, ''))
         self._show_presets()
 
-    def set_auto_preset(self, mode, number):
-        """Show a mode's choice (an auto_presets key; OFF: none, or Same as driving), saying nothing back."""
-        box = self.mode_boxes.get(mode)
-        if box is not None:
-            box.setCurrentIndex(max(box.findData(number), 0))  # setCurrentIndex tells no `activated`
-
     def set_auto_presets(self, chosen):
-        """Show every mode's choice (key -> preset; a key not in it: Off, or Same as driving), saying nothing back."""
-        for mode in self.mode_boxes:
-            self.set_auto_preset(mode, chosen.get(mode, OFF))
+        """Show every kind of event's choice (key -> layout), saying nothing back."""
+        self.chosen = dict(chosen)
+        self._show_choices()
+
+    def set_preset_keys(self, keys):
+        """Show the layouts' keys (key -> layout), saying nothing back."""
+        self.keys = dict(keys)
+        self._show_presets()
 
     def set_designing(self, designing):
         """Save design and Cancel only while the design screen shows; meanwhile Load screen default
@@ -421,7 +569,7 @@ class LayoutsWindow(QWidget):
             button.setCheckable(True)
             button.setStyleSheet(READS_BUTTON)
             button.setToolTip(
-                f'Move the whole HUD and all presets to this monitor ({name}), fitted to its size; one step for Undo.'
+                f'Move the whole HUD and all layouts to this monitor ({name}), fitted to its size; one step for Undo.'
                 ' The monitors are numbered from left to right'
             )
             self.screen_group.addButton(button, index)
@@ -455,10 +603,9 @@ class LayoutsWindow(QWidget):
 
     def embed(self):
         """Made a page of TurboHUD's window (window.MovePanel, since 2026-12-08): no title, Close or frame
-        of its own; that window shows the preset in use too, so its line here goes. screen_page is taken out,
-        for a page of its own there."""
+        of its own. screen_page is taken out, for a page of its own there."""
         self.embedded = True
-        for widget in (self.title, self.close_button, self.current):
+        for widget in (self.title, self.close_button):
             widget.hide()
         self.layout().removeWidget(self.screen_page)
         self.screen_page.setParent(None)

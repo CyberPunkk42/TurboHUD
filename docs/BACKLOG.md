@@ -12,7 +12,7 @@ where AMD Software has Ctrl+Shift+L), Custom races, one tint per group (off by d
   Exclusive may not work; an overlay that injects into the game is out of scope.
 - A whole race offline and hosting; a Single Player event; stutter during the search at an online
   race's start (4 threads, about 6 s).
-- The layout list there: presets, groups, Undo, the design screen, the Layouts window, Ctrl+Shift+1 to 5.
+- The layout list there: presets, groups, Undo, the design screen, the Layouts page, Ctrl+Shift+0 to 9.
 - One tint per group over TSU; if right, on by default there (`group_tint_default`).
 
 ## 1b. CrossOver: all of TurboHUD inside the bottle (a trial)
@@ -196,7 +196,8 @@ kind first, as for item 16 (Soccer is done).
    assist). TSU keeps only totals per player and the last goal's time, so TurboHUD makes the list: when
    `m_lastGoalTime` changes, the player whose `m_goals` rose scored (`m_assists`: the assist), at that time less
    `m_startTime`. Goals before TurboHUD saw the match are in the score only.
-   A layout per kind of event is done (`feature/event-mode-layouts`); left: the battle mode numbers (`race.BATTLE_KINDS`)
+   A layout per kind of event is done (`feature/event-mode-layouts`, `feature/layout-per-event`); left: a Rockets section for
+   events with them, after a probe (the user, 2026-12-22: in any event, to shoot, push off, boost or jump); the battle mode numbers (`race.BATTLE_KINDS`)
    and the other arena classes checked live (the log's `event kind:` line in a recording of each).
 3. **Ball radar** (Soccer): where the ball is from you, an arrow at the edge when off it, and its distance.
 4. **Event status**, one section by mode: lives or hits left and who is still in (Battle, Sumo), who is "it" and

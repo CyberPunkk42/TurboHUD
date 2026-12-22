@@ -166,8 +166,8 @@ CAMERA_ROWS = (
 CAMERA_TIP = (
     "TurboHUD presses this key of TSU's once {when}, then leaves the camera to you.\n"
     'Use the number row above the letters, not the number pad: 0 to 9, alone or with Shift.\n'
-    "Ctrl+Shift with a number does not work here: those are TurboHUD's own shortcuts (Ctrl+Shift+1 to 5 load the"
-    ' layout presets).\n'
+    "Ctrl+Shift with a number does not work here: those are TurboHUD's own shortcuts (Ctrl+Shift+0 to 9 load"
+    ' your layouts).\n'
     "Cameras on other keys in TSU's settings: choose the number the camera has with TSU's own keys, and TurboHUD"
     ' finds your key.\n'
     'Shift+5 until you choose another; Clear: nothing is pressed. The same in every layout'

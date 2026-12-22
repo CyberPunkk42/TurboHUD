@@ -361,7 +361,13 @@ class CommandLineTests(unittest.TestCase):
     def test_only_presets_that_exist(self):
         with self.assertRaises(SystemExit):
             app.parse_args(['--preset', '11'])
-        self.assertTrue(set(control.COMMANDS) >= {f'preset{n}' for n in settings.PRESETS})
+        self.assertTrue(set(control.COMMANDS) >= {f'preset{key}' for key in settings.PRESET_KEYS})
+
+    def test_the_command_takes_a_layouts_key(self):
+        """0 to 9 as Ctrl+Shift with it (asked for by the user on 2026-12-23); 10, preset 10's before, is its 0 now."""
+        for given, sent in (('9', 'preset9'), ('0', 'preset0'), ('10', 'preset0')):
+            self.assertEqual(app.command_of(app.parse_args(['--preset', given])), sent)
+        self.assertIsNone(app.command_of(app.parse_args([])))
 
     def test_an_empty_preset_is_reported(self):
         self.assertEqual(
@@ -500,6 +506,7 @@ class StartingPresetsTests(unittest.TestCase):
                 started = self.start(settings.Settings(), screen)
                 self.assertEqual(sorted(started.presets), [1, 2, 3, 4, 5])
                 self.assertEqual(started.auto_presets.get('race'), 4)
+                self.assertEqual(started.preset_keys, {1: 1, 2: 2, 3: 3, 4: 4, 5: 5})
                 for places in started.presets.values():
                     for place in places.values():
                         self.assertGreaterEqual(place.x, screen[0])

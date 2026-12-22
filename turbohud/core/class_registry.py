@@ -210,6 +210,7 @@ def class_tag(text):
 
 BY_TAG = {class_tag(car_class.code): car_class for car_class in CLASSES}
 CLASS_TAGS = tuple(BY_TAG)  # every code, compared as class_tag gives it
+RALLY_TAGS = frozenset(tag for tag, each in BY_TAG.items() if each.category is RALLY)  # race.is_rally
 
 
 # TSU's teams, 1 to 10 (TS.TeamSettings: sm_teamColorStrings, sm_teamNames, sm_shortTeamNames; read from the game on

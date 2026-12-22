@@ -29,7 +29,7 @@ VK_F12 = 0x7B
 VK_Q = 0x51
 VK_S = 0x53
 VK_D = 0x44
-VK_ZERO = 0x30  # the keys 1, 2 and 3 follow it
+VK_ZERO = 0x30  # the keys 1 to 9 follow it
 WM_HOTKEY = 0x0312
 GW_HWNDNEXT = 2
 SWP_NOSIZE = 0x1
@@ -496,8 +496,8 @@ class Native:
         ok = bool(self.lock_keys) and register(VK_Q, HOTKEY_QUIT)
         # Not in `ok`: without them, a preset still loads from the panel, the narrow view from
         # the settings window.
-        for number, preset in HOTKEY_PRESETS.items():
-            if not user32.RegisterHotKey(None, number, modifiers, VK_ZERO + preset):
+        for number, key in HOTKEY_PRESETS.items():
+            if not user32.RegisterHotKey(None, number, modifiers, VK_ZERO + key):
                 log.warning('hotkey %d not available (error %d)', number, ctypes.get_last_error())
         register(VK_S, HOTKEY_STANDINGS)
         register(VK_D, HOTKEY_DIRECTOR)

@@ -4375,7 +4375,7 @@ def design_badge(size):
 
 
 def design_label(size, scale, source=''):
-    """The design frame's own label, at its top right; `source` the preset it started from ("preset 2 Recording"),
+    """The design frame's own label, at its top right; `source` the preset it started from ("Recording"),
     '' for the layout file for that size."""
     start = f', from {source}' if source else ''
     return f'Design mode: {size[0]} x {size[1]}, shown at {scale * 100:.0f}%{start}'
@@ -4621,6 +4621,7 @@ def menu_sheet(theme):
         ' border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; }'
         f' QFrame#section_list {{ border: 1px solid {_rgb(mix_menu(main, (18, 20, 28), 0.22))};'
         f' border-radius: 8px; background: {_rgb(mix_menu(main, (4, 5, 9), 0.04))}; }}'
+        f' QFrame#eventCard {{ border: 1px solid {_rgb(accent, 150)}; border-radius: 8px; }}'
         f' QFrame#section_card {{ border: 1px solid {_rgb(main, 64)}; border-radius: 10px;'
         f' background: {_rgb(main, 8)}; }}'
         f' QCheckBox:disabled {{ color: {faint}; }}'
@@ -4671,6 +4672,8 @@ def menu_sheet(theme):
         f' QComboBox:hover, QSpinBox:hover, QDoubleSpinBox:hover, QLineEdit:hover, QLineEdit:focus'
         f' {{ border-color: {_rgb(main)}; }}'
         f' QComboBox:disabled, QSpinBox:disabled, QLineEdit:disabled {{ color: {faint}; }}'
+        # A kind of event without a layout of its own (the Layouts page): paler, what it takes is another's.
+        f' QComboBox[inherits="true"] {{ color: {muted}; border-style: dashed; }}'
         ' QComboBox::drop-down { border: none; width: 18px; }'
         # Arrows in the theme's colour: a style sheet drops the system's own.
         f' QComboBox::down-arrow {{ image: url({arrow_image("down", main)}); width: 9px; height: 6px; }}'
@@ -5091,6 +5094,11 @@ class MovePanel(QWidget):
     preset_delete_requested = Signal(int)
     preset_renamed = Signal(int, str)  # the preset's number, its name
     auto_preset_changed = Signal(str, int)  # an event mode, the preset loaded as one begins (0: none)
+    preset_key_changed = Signal(
+        int, int
+    )  # the preset's number, its Ctrl+Shift key (layouts_window.NO_KEY: none)
+    preset_new_requested = Signal()  # the layout kept as one more preset
+    own_layout_requested = Signal()  # and that one for the kind of event one is in
     ungroup_requested = Signal(str)  # a group's sections out of it (asked for by the user on 2026-12-09)
     ungroup_all_requested = Signal()  # every section out of its group (asked for by the user on 2026-11-20)
     # The sections selected on the screen (Ctrl+click) in one group, or out of theirs (asked for by the user on
@@ -5161,6 +5169,7 @@ class MovePanel(QWidget):
         auto_presets=None,
         menu_theme=DEFAULT_MENU_THEME,
         size=None,
+        preset_keys=None,
     ):
         super().__init__(None, window_flags())
         self.native = native
@@ -5230,14 +5239,14 @@ class MovePanel(QWidget):
         self.nav_column.addLayout(self.extra)
         # The preset in use (asked for by the user on 2026-11-19), at the foot of the page list as in the
         # mockup, in the theme's accent.
-        self.current_preset = QLabel('Preset: none')
+        self.current_preset = QLabel('Layout: none')
         self.current_preset.setProperty('menu_role', 'status')
         self.current_preset.setContentsMargins(10, 6, 0, 0)
         # One line, as the Sections page's help: a label whose words wrap asks a top-level window for a height
         # to suit its width, which Windows gives it whenever TurboHUD resizes it (seen by the user on 2026-12-09:
         # 773 px where 660 was asked for).
         self.current_preset.setToolTip(
-            'The preset the layout is in now; (changed): moved on from the one loaded or saved last'
+            'The layout in use; (changed): moved on from the one loaded or saved last'
         )
         self.nav_column.addWidget(self.current_preset)
         self.stack = QStackedWidget()
@@ -5267,7 +5276,7 @@ class MovePanel(QWidget):
         # 2026-12-08): two pages, one under the other in the list (the user, 2026-12-22: files and Design drowned
         # below the presets), their signals passed on as the panel's.
         self.layouts = LayoutsWindow(
-            native, window_flags(), shortcuts, saved_presets, preset_names, auto_presets
+            native, window_flags(), shortcuts, saved_presets, preset_names, auto_presets, preset_keys
         )
         self.layouts.embed()
         take_on_theme(self.layouts)
@@ -5278,6 +5287,9 @@ class MovePanel(QWidget):
             'preset_delete_requested',
             'preset_renamed',
             'auto_preset_changed',
+            'preset_key_changed',
+            'preset_new_requested',
+            'own_layout_requested',
             'screen_default_requested',
             'screen_chosen',
             'export_requested',
@@ -5291,7 +5303,7 @@ class MovePanel(QWidget):
         self._add_page(
             'layouts',
             'Layouts',
-            'Presets, and which loads for each kind of event',
+            'Your layouts, and which one loads for each kind of event',
             self.layouts,
         )
         self._add_page(
@@ -6655,10 +6667,16 @@ class MovePanel(QWidget):
     def set_presets_saved(self, numbers):
         self.layouts.set_presets_saved(numbers)
 
-    def set_preset_choices(self, names, auto_presets):
-        """Show the presets' names and Load by itself's choices (set elsewhere: Delete, Undo), saying nothing back."""
+    def set_preset_choices(self, names, auto_presets, keys):
+        """Show the presets' names, keys and Load by itself's choices (set elsewhere: Delete, Undo), saying nothing
+        back."""
         self.layouts.set_preset_names(names)
         self.layouts.set_auto_presets(auto_presets)
+        self.layouts.set_preset_keys(keys)
+
+    def set_event(self, mode):
+        """The kind of event one is in (race.event_mode), None for none: the Layouts page says so."""
+        self.layouts.set_event(mode)
 
     def show_preset_status(self, text):
         """What was just done to a preset, below the presets on the Layouts page."""
@@ -6668,13 +6686,13 @@ class MovePanel(QWidget):
         """The Layouts page."""
         self.show_page('layouts')
 
-    def set_current_preset(self, text):
+    def set_current_preset(self, text, number=None):
         """Show which preset is in use (settings.preset_shown), in the bar and on the Layouts page."""
         self.current_preset.ensurePolished()
         edges, own = self.nav_column.contentsMargins(), self.current_preset.contentsMargins().left()
         room = PANEL_NAV_WIDTH - edges.left() - edges.right() - own - 2  # a pixel a side to spare
         self.current_preset.setText(in_lines(text, self.current_preset.fontMetrics(), room))
-        self.layouts.set_current_preset(text)
+        self.layouts.set_current_preset(text, number)
 
     def set_undo_available(self, available):
         self.undo.setEnabled(available)
