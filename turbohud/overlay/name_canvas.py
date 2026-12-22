@@ -295,16 +295,21 @@ class NameCanvas(QWidget):
 
 
 class Refreshes(QObject):
-    """Calls `step` at each refresh of the screen a window was asked for (QEvent.UpdateRequest) and asks for the next."""
+    """Calls `step` at each refresh of the screen a window was asked for (QEvent.UpdateRequest) and asks for the next.
 
-    def __init__(self, window, step):
+    Qt repaints a widget's whole window at each such refresh: over a Retina TSU it cleared the window's picture twice and
+    handed it to macOS 120 times a second, about 50% of a core and two thirds of TurboHUD's thread in a replay (2026-12-22),
+    for nothing while the names are layers of their own. While `quiet()` says so the refresh goes no further than `step`."""
+
+    def __init__(self, window, step, quiet=lambda: False):
         super().__init__()
-        self.window, self.step = window, step
+        self.window, self.step, self.quiet = window, step, quiet
         window.installEventFilter(self)
 
     def eventFilter(self, watched, event):
         if event.type() == QEvent.UpdateRequest:
             self.step(by_screen=True)
+            return self.quiet()
         return False
 
     def ask(self):
@@ -543,7 +548,10 @@ class CarNames:
             self._canvas.show()
             self.native.raise_window(self._canvas)
             if self._refreshes is None:
-                self._refreshes = Refreshes(self._canvas.windowHandle(), self._step)
+                canvas = self._canvas
+                self._refreshes = Refreshes(
+                    canvas.windowHandle(), self._step, lambda: canvas.layers is not None
+                )
         left, top = self._canvas.x(), self._canvas.y()
         grain = None if self._canvas.layers is not None else self.ratio  # the layers take places as they are
         shown = self._steps.step(read, (left, top, area[2], area[3]), cockpit, self._tags, now, grain)

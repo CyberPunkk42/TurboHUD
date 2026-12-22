@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-22: **The Mac's names no longer make Qt repaint their window 120 times a second** (`fix/mac-names-no-repaint`; the
+  user: look at the names in a replay and at what they cost). In a replay of 14 cars TurboHUD took 63% of a core with the names
+  shown and 14% the moment TSU went behind (the HUD hidden), while its HUD frames took 8% of the time. A 5 s `sample` of it:
+  78% of its thread in Qt repainting the names' window at each refresh of the screen the names ask for
+  (`QWindow.requestUpdate`, which Qt answers by repainting a widget's whole window): the window's picture, TSU's size on a
+  Retina screen, cleared by Qt and again by `NameCanvas.paintEvent`, then handed to macOS. The names are Core Animation layers
+  there, which Qt never paints, so `Refreshes` now ends the refresh after placing them while the layers are in use; Qt
+  painting them (no layers) is as before. Checked: tests, offscreen. Not yet: TurboHUD's CPU with the names in TSU.
 - 2026-12-21: The documents brought up to the app (`docs/match-app-state`, asked for by the user). `RESUME.md`'s current state
   has the names above the cars and the contact rumble, its list one entry for the names' flicker; the User Guide no longer calls
   the Mac's names unseen; `docs/HOW_IT_WORKS.md` has the names on the Mac, how they are chosen now (nearest 3 up a line, the

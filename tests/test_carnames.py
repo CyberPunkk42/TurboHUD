@@ -994,6 +994,28 @@ class NameCanvasTests(unittest.TestCase):
         names._stand_in()
         self.assertEqual((len(names._pace.gaps), names._pace.by_screen), (3, 2))
 
+    def test_layers_keep_qt_from_repainting_at_each_refresh(self):
+        """Qt repainted the whole window at each refresh, about 50% of a core over a Retina TSU (2026-12-22): not while
+        the names are layers, which Qt never paints. (Offscreen Qt does not repaint at a refresh, so this looks at
+        whether the refresh goes on to Qt.)"""
+        from PySide6.QtCore import QEvent
+
+        names = self.names()
+        canvas, refreshes = names._canvas, names._refreshes
+        window = canvas.windowHandle()
+        refresh = QEvent(QEvent.UpdateRequest)
+        self.assertFalse(refreshes.eventFilter(window, refresh))  # Qt paints them: on to Qt
+
+        class Layers:
+            def put(self, shown, ahead, now):
+                self.shown = shown
+
+        canvas.layers = Layers()
+        self.assertTrue(refreshes.eventFilter(window, refresh))  # no further than the names
+        self.assertIn('A', canvas.layers.shown)  # still placed at each refresh
+        self.assertEqual(names._pace.by_screen, 2)
+        self.assertFalse(refreshes.eventFilter(window, QEvent(QEvent.Paint)))  # anything else goes on
+
     def test_off_a_late_refresh_shows_nothing(self):
         names = self.names()
         names.set_on(False)
