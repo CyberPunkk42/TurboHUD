@@ -931,6 +931,22 @@ between them, and with `--watch` (a line every 2 s) across a finish:
 - Still open: an aborted event (`m_pointsForAbortedEvent`), `m_lastPointsForgot`, team points, `eventScoring` (not
   a simple field, not printed yet).
 
+## Teams and capture the flag (2026-12-22, the Mac, a capture the flag replay of 16 cars; scratch probes, numbers only)
+- **Each car's team**: `EventPlayerInfo.m_team`, a byte at 0x21: 1 or 2 here, 8 cars each. The event's
+  `EventSettings.teams` (`TS.TeamSettings`): `teamCount` 2, `teamPaintStrength` 47, `teamWinPlayerPoints` 10.
+- **TSU's teams** (static in `TS.TeamSettings`, the names from the game's string literals): `sm_teamColorStrings`
+  #007FFF, #FF3716, #F3EB11, #808080, #ECA9F1, #FFFFFF, #57DAA1, #000000, #F9A950, #113E06; `sm_teamNames` Blue, Red,
+  Yellow, Gray, Mauve, White, Emerald, Black, Orange, Green; `sm_shortTeamNames` BLU, RED, YEL, GRY, MAU, WHI, EME, BLK,
+  ORA, GRN; `MaxTeamCount` 10. A search by class for `TS.TeamInfo` found only false hits.
+- **Capture the flag** (from the game's metadata, not yet read live): `TS.BattleRankingEntry` per driver (`m_team`,
+  `m_carryingFlag`, `m_multiRoundCapturesOrInfiltrations`, `m_kills`, `m_weaponHits`, `m_deaths`, `m_points`);
+  `TS.BattleTeamRanking` (`m_teams`, `m_teamFlagCarrierCount`, `m_teamWins`, `m_teamAliveCount`); `TS.BattleStats`
+  (`m_teamBattle`, `m_captureTime`, `m_capturePlayerIndex`, `m_captureTeamId`, `m_startTime`, `m_extraTimeStarted`);
+  `TS.BattleLogic` (`m_baseTeams`, `m_hasBaseCollectibles`, `m_battleStats`); `TS.BattleSettings`
+  (`battleFlagCapturePoints`, `flagLostByEnemyTouch`, `flagLostByWeaponHit`, `maxBattleMinutes`).
+- Offline, TSU's `global-metadata.dat` (v29) says which class declares a field: its fields table (12 bytes each: name,
+  type, token) and type definitions (88 bytes; the field start at the 9th int, the count at the 19th 16-bit value).
+
 ## A Soccer event (2026-12-11, Windows, spectating and then playing online; a scratch probe, numbers only)
 - **Which event**: the live event is the `TS.ClientEventController` whose `TS.SoccerLogic` has its ball; an old
   event's controller lingers. `TS.SoccerLogic` has no `m_eventSettings` (so TurboHUD takes the mode from the logic's

@@ -6,6 +6,16 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-22: **TSU's teams in team events** (`feature/team-colours`, backlog 18.1; the user, in a capture the flag replay:
+  the Standings coloured by clan tags, not divided into the two teams in their colours). A probe of the replay found each
+  car's team (`EventPlayerInfo.m_team`), the event's `TeamSettings.teamCount` and TSU's ten team colours and names
+  (`experiments/README.md`, "Teams and capture the flag"). The reader now reads the team where `teamCount` is 2 or more
+  (`PlayerState.team`, the count once a race), and the teams are then the race's classes (`car_classes`): the Standings
+  by team in TSU's order, each under a line in TSU's colour, numbered within the team, a clan tag in its team's colour;
+  the names above the cars and Nearby cars in the team colours, the radar with the other teams' cars in theirs
+  (`class_registry.TEAMS`). Battles and the auto director's are not kept within a team, and Nearby cars' top car stays the
+  race's leader. Checked: tests (the reader on a made-up team event). Not yet: in TSU, and whether a normal race keeps
+  `teamCount` under 2 (as TSU's `NoTeams` and `AddEmptyTeamsToHaveAtLeastTwoTeams` suggest).
 - 2026-12-22: **The Mac's names no longer make Qt repaint their window 120 times a second** (`fix/mac-names-no-repaint`; the
   user: look at the names in a replay and at what they cost). In a replay of 14 cars TurboHUD took 63% of a core with the names
   shown and 14% the moment TSU went behind (the HUD hidden), while its HUD frames took 8% of the time. A 5 s `sample` of it:

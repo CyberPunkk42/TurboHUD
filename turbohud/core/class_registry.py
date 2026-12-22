@@ -212,10 +212,35 @@ BY_TAG = {class_tag(car_class.code): car_class for car_class in CLASSES}
 CLASS_TAGS = tuple(BY_TAG)  # every code, compared as class_tag gives it
 
 
+# TSU's teams, 1 to 10 (TS.TeamSettings: sm_teamColorStrings, sm_teamNames, sm_shortTeamNames; read from the game on
+# 2026-12-22). In a team event the teams are the race's classes (race.car_classes), each under its short name, in its colour.
+TEAMS = (
+    ('BLU', 'Blue', '#007FFF'),
+    ('RED', 'Red', '#FF3716'),
+    ('YEL', 'Yellow', '#F3EB11'),
+    ('GRY', 'Gray', '#808080'),
+    ('MAU', 'Mauve', '#ECA9F1'),
+    ('WHI', 'White', '#FFFFFF'),
+    ('EME', 'Emerald', '#57DAA1'),
+    ('BLK', 'Black', '#000000'),
+    ('ORA', 'Orange', '#F9A950'),
+    ('GRN', 'Green', '#113E06'),
+)
+TEAM_TAGS = tuple(short for short, _name, _color in TEAMS)
+
+
+def team_tag(team):
+    """The class code of TSU's team `team` (1 to 10), or '' for none."""
+    return TEAM_TAGS[team - 1] if 0 < team <= len(TEAMS) else ''
+
+
 def car_class(tag):
     """The CarClass a class code names (in any case, with or without brackets); a code from
-    the settings file's own list that is not in CLASSES is of the custom category."""
+    the settings file's own list that is not in CLASSES is of the custom category, and a team's
+    (team_tag) is named as TSU names the team."""
     code = class_tag(tag)
+    if code in TEAM_TAGS:
+        return CarClass(code, TEAMS[TEAM_TAGS.index(code)][1], CUSTOM)
     return BY_TAG.get(code) or CarClass(code, code, CUSTOM)
 
 
@@ -230,10 +255,12 @@ def class_colors(tags):
     In each category the class first in CLASSES (GT3 before GT4) has the category's colour;
     each other class has the next category's colour, in CATEGORIES' order and round, that
     no class in the race has (asked for by the user on 2026-11-12, so GT3 and GT4 differ).
-    With more classes than colours, the rest have their own category's colour."""
+    With more classes than colours, the rest have their own category's colour. A team (team_tag)
+    has TSU's colour for it."""
     order = {tag: index for index, tag in enumerate(CLASS_TAGS)}
-    present = sorted(set(tags), key=lambda tag: (order.get(tag, len(order)), tag))
-    colors, taken = {}, set()
+    colors = {tag: TEAMS[TEAM_TAGS.index(tag)][2] for tag in set(tags) if tag in TEAM_TAGS}
+    present = sorted(set(tags) - colors.keys(), key=lambda tag: (order.get(tag, len(order)), tag))
+    taken = set(colors.values())
     for tag in present:  # the first class of each category keeps its colour
         category = car_class(tag).category
         if category.color not in taken:

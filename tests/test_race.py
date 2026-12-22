@@ -158,6 +158,7 @@ def build(
     steering=None,
     joystick=None,
     replay_waits=None,
+    teams=None,  # (TeamSettings.teamCount, the named driver's EventPlayerInfo.m_team): a team event
 ):
     """A fake race; `car` is the car's (x, z) and `gates` the checkpoint lines, both
     optional like in a game without them."""
@@ -188,6 +189,7 @@ def build(
             ('times', 0x58, False),
             ('m_level', 0x80, False),
             ('m_eventStats', 0x90, False),
+            *([('m_eventSettings', 0x98, False)] if teams is not None else []),
         ],
     )
     player_fields = [('m_stats', 0x30, False), ('m_localHumanIndex', 0x50, False)]
@@ -262,6 +264,12 @@ def build(
             g.q(controller + 0x68, recorder)
             g.recorder = recorder
     state = g.alloc_obj(state_class)
+    if teams is not None:
+        team_settings = g.alloc_obj(g.klass('TS', 'TeamSettings', [('teamCount', 0x10, False, 0x05)]))
+        g.put(team_settings + 0x10, bytes([teams[0]]))
+        event_settings = g.alloc_obj(g.klass('TS', 'EventSettings', [('teams', 0x60, False)]))
+        g.q(event_settings + 0x60, team_settings)
+        g.q(state + 0x98, event_settings)
     g.q(controller + 0x48, state)
     if camera is not None:  # (cameraPosition, distance): controller.m_audio.m_raceCameras.m_cameras[0] ...
         position, distance = camera
@@ -431,7 +439,12 @@ def build(
         g.replay_player, g.chooser = replay_player, chooser
         g.replay_state_times = state + 0x58  # where the fake keeps the race clock's times
     if name is not None:
-        info = g.alloc_obj(g.klass('TS', 'EventPlayerInfo', [('m_profile', 0x10, False)]))
+        info = g.alloc_obj(
+            g.klass('TS', 'EventPlayerInfo', [('m_profile', 0x10, False), ('m_team', 0x21, False, 0x05)])
+        )
+        g.put(
+            info + 0x21, bytes([teams[1] if teams is not None else 1])
+        )  # TSU leaves a team outside team events
         profile = g.alloc_obj(
             g.klass(
                 'TS',
@@ -1492,6 +1505,17 @@ class CarTests(unittest.TestCase):
         reader = build([10_000], laps_completed=0, clock=20_000, limit=0, car=(0.0, 0.0), gates=STRAIGHT)
         car = reader.read().car
         self.assertEqual((car.throttle, car.brake), (None, None))
+
+    def test_a_team_event_gives_each_driver_their_tsu_team(self):
+        """The capture the flag replay of 2026-12-22: teamCount 2, each car's EventPlayerInfo.m_team 1 or 2."""
+        reader = build([10_000], laps_completed=0, clock=20_000, limit=0, name='Fahrer', teams=(2, 2))
+        with self.assertLogs('turbohud.core.race', 'INFO') as said:
+            self.assertEqual(next(p for p in reader.read().players if p.local).team, 2)
+        self.assertIn("teams: 2, in TSU's colours", '\n'.join(said.output))
+        reader = build([10_000], laps_completed=0, clock=20_000, limit=0, name='Fahrer', teams=(1, 1))
+        self.assertEqual(next(p for p in reader.read().players if p.local).team, 0)  # one team: no team event
+        reader = build([10_000], laps_completed=0, clock=20_000, limit=0, name='Fahrer')
+        self.assertEqual(next(p for p in reader.read().players if p.local).team, 0)  # no team settings read
 
     def test_reader_reads_the_players(self):
         reader = build([10_000, 944_595], laps_completed=1, clock=1_000_000, limit=0, name='Fahrer Ö')
