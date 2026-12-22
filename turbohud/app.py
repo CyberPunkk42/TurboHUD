@@ -142,34 +142,38 @@ FINAL_LAP_LABEL = 'Final lap in the race leader banner'  # the option, in the se
 WATCHED_AT_ONCE_LABEL = 'Show the watched driver at once'  # the option, in the settings window
 WATCHED_STAYS_LABEL = 'Keep the watched driver shown'  # the option, in the settings window
 GAUGES_STACKED_LABEL = 'Vehicle status gauges one under another'  # the option, in the settings window
-QUIT_WITH_TSU_LABEL = 'Quit TurboHUD when TSU quits'  # the option, in the settings window's Race tab
+QUIT_WITH_TSU_LABEL = 'Quit TurboHUD when TSU quits'  # the option, in the settings window's General tab
 # The sections whose box is as tall as the rows a race gives them (fit_standings_rows), by name for the log.
 ROW_FITTED = {'laptimes': 'standings', 'players': 'nearby cars'}
-START_TSU_LABEL = 'Start TSU with TurboHUD'  # the option, in the settings window's Race tab and the installer
-START_MESSAGE_LABEL = 'Say when TurboHUD starts'  # the option, in the settings window's Race tab
-HIDE_BEHIND_LABEL = 'Hide the HUD when TSU is not in front'  # the option, in the settings window's Race tab
+START_TSU_LABEL = (
+    'Start TSU with TurboHUD'  # the option, in the settings window's General tab and the installer
+)
+START_MESSAGE_LABEL = 'Say when TurboHUD starts'  # the option, in the settings window's General tab
+HIDE_BEHIND_LABEL = (
+    'Hide the HUD when TSU is not in front'  # the option, in the settings window's General tab
+)
 TYRE_WEAR_LABEL = 'Tire wear in the Standings'  # on the compound rings, as Tire wear in Nearby cars
 # The option, in the settings window; Nearby cars too since 2026-12-12 (asked for by the user).
 LEADER_ROW_LABEL = 'Leader row in the Standings'  # your own gap to the leader, over the first place
 STANDINGS_ARROWS_LABEL = 'Overtake arrows in the Standings and Nearby cars'
 TEAM_TAGS_LABEL = 'Team colours from clan tags'  # the option, in the settings window (2026-12-12)
 DRIVER_CODES_LABEL = 'Three-letter names in the Standings (F1 style)'  # the option, in the settings window
-AUTO_DIRECTOR_LABEL = 'Auto director: the camera follows the battles'  # the option, in the Race tab
+AUTO_DIRECTOR_LABEL = 'Auto director: the camera follows the battles'  # the option, in the General tab
 NAME_TEXT_SHARE = 1 / 75  # a name above a car: its letters' size, as a share of TSU's picture's height
 NAME_TEXT_LEAST = 12  # pixels
 NAME_TAGS_KEPT = 200  # drawn names kept
-CAR_NAMES_LABEL = 'Names above the cars'  # the option, on the Race page
+CAR_NAMES_LABEL = 'Names above the cars'  # the option, on the General page
 CAR_NAME_CODES_LABEL = 'Three-letter names above the cars'  # with it, the Standings' codes
-HINTS_LABEL = 'Short hints'  # the option, in the Race tab
+HINTS_LABEL = 'Short hints'  # the option, in the General tab
 # What each hint says (core.hints); {key} TSU's key for it, or the shortcut for the auto director.
 HINT_TEXTS = {
     'tsu_hud': "TSU's own HUD is on. Press {key} to hide it.",
     'director': 'Auto director is off. {key}: the camera follows the battles.',
 }
-RUMBLE_LABEL = 'Rumble on curbs and terrain'  # the option, on the Race page
+RUMBLE_LABEL = 'Rumble on curbs and terrain'  # the option, on the General page
 RUMBLE_CONTACT_LABEL = 'Rumble when cars touch'  # with it, a hit on another car (Windows and the Mac)
-HIDE_TSU_HUD_LABEL = "Hide TSU's own HUD"  # the option, in the settings window's Race tab
-START_AT_LOGIN_LABEL = 'Start TurboHUD when I log in'  # the option, in the settings window's Race tab
+HIDE_TSU_HUD_LABEL = "Hide TSU's own HUD"  # the option, in the settings window's General tab
+START_AT_LOGIN_LABEL = 'Start TurboHUD when I log in'  # the option, in the settings window's General tab
 INSTALL_LABEL = 'Install TurboHUD…'  # the tray menu, for the built app run from elsewhere
 UNINSTALL_LABEL = 'Uninstall TurboHUD…'  # the tray menu, for the installed app
 REMOVE_SETTINGS_LABEL = 'Also remove my settings and layouts'  # in the uninstall box, off by default
@@ -4276,14 +4280,14 @@ def run(args, folder):
         write_settings()
         log.info('layout: %s', what)
 
-    # The monitors as the Layouts page numbers them: from left to right, then from the top.
+    # The monitors as the Screen page numbers them: from left to right, then from the top.
     monitors = sorted(
         {s.geometry().getRect(): s.model() or s.name() for s in QGuiApplication.screens()}.items()
     )
-    hud_screen = None  # the screen the Layouts page shows the HUD on
+    hud_screen = None  # the screen the Screen page shows the HUD on
 
     def show_hud_screen(found=None):
-        """The monitor the HUD is on (`found`, else busiest_screen) on the Layouts page."""
+        """The monitor the HUD is on (`found`, else busiest_screen) on the Screen page."""
         nonlocal hud_screen
         hud_screen = found or busiest_screen()
         panel.set_own_screen(hud_screen[2:])
@@ -4298,7 +4302,7 @@ def run(args, folder):
 
     @undoable
     def move_to_monitor(index):
-        """The whole HUD and every preset on the monitor chosen on the Layouts page (a player's HUD came up on the
+        """The whole HUD and every preset on the monitor chosen on the Screen page (a player's HUD came up on the
         wrong one, 2026-12-20). The presets too: they keep places on the desktop, so loading one, also by itself as a
         race begins, would take the HUD back."""
         nonlocal settings

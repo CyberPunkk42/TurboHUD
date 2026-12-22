@@ -87,7 +87,7 @@ GROUPS = {
         'quit_with_tsu',
         'start_message',
         'start_at_login',
-    ),  # TurboHUD itself, in the Race tab
+    ),  # TurboHUD itself, in the General tab
 }
 # The section each option of the Sections tab belongs to (asked for by the user on 2026-12-09: on its card in move
 # mode), and the headings of their blocks.
@@ -224,6 +224,8 @@ TAB_STYLE = (
     f' QTabBar::tab:selected {{ color: #0f1e37; background: {TAB_EDGE}; }}'
     ' QTabBar::tab:!selected:hover { color: white; background: rgba(120, 170, 230, 80); }'
 )
+# Race until 2026-12-22, when the sections' page became Racing: two names too alike (the user).
+GENERAL_TAB = 'General'
 TAB_PAGE = 'tab_page'  # each tab's page, see-through to the window's own background (_tab)
 SWATCH = 22  # pixels
 CHOSEN_RING = (120, 190, 255)
@@ -661,28 +663,32 @@ class SettingsWindow(QWidget):
         self.read_buttons = {}
         rumbles = rumble_strength is not None
         if rest or app_keys or rumbles or reads_per_second is not None or cameras is not None:
-            race = self._tab('Race', 'How often the race is read, when TurboHUD quits, and any other option')
+            general = self._tab(
+                GENERAL_TAB, 'How often the race is read, when TurboHUD quits, and any other option'
+            )
             if reads_per_second is not None:
-                race.addWidget(self._heading('Reading the race'))
-                race.addLayout(self._reads_row(reads_per_second))
+                general.addWidget(self._heading('Reading the race'))
+                general.addLayout(self._reads_row(reads_per_second))
             if app_keys:
-                race.addWidget(self._heading('TurboHUD'))
-                self._boxes(race, listed, app_keys)
+                general.addWidget(self._heading('TurboHUD'))
+                self._boxes(general, listed, app_keys)
                 if 'car_names' in app_keys and (names_key is not None or names_button is not None):
-                    self._names_rows(race, names_key, names_button)
+                    self._names_rows(general, names_key, names_button)
                 if getattr(native, 'show_key_access', None) and any(k in app_keys for k in KEY_ACCESS_KEYS):
-                    race.addLayout(self._key_access_row(native))
+                    general.addLayout(self._key_access_row(native))
             if cameras is not None:
-                race.addWidget(self._heading(CAMERA_HEADING))
-                self._camera_key_rows(race, cameras)
+                general.addWidget(self._heading(CAMERA_HEADING))
+                self._camera_key_rows(general, cameras)
             if rumbles:
-                race.addWidget(self._heading(RUMBLE_HEADING))
-                self._boxes(race, listed, tuple(key for key in ('rumble', 'rumble_contact') if key in listed))
-                race.addLayout(self._rumble_row(rumble_strength))
+                general.addWidget(self._heading(RUMBLE_HEADING))
+                self._boxes(
+                    general, listed, tuple(key for key in ('rumble', 'rumble_contact') if key in listed)
+                )
+                general.addLayout(self._rumble_row(rumble_strength))
             if rest:
-                race.addWidget(self._heading('More'))
-                self._boxes(race, listed, rest)
-            race.addStretch()
+                general.addWidget(self._heading('More'))
+                self._boxes(general, listed, rest)
+            general.addStretch()
         row = QHBoxLayout()
         close = QPushButton('Close')
         close.clicked.connect(self.close_window)

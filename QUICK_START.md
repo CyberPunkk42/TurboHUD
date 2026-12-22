@@ -41,7 +41,7 @@ running TurboHUD: **Quit it and update**). Later, the icon's menu has
 - TurboHUD has no window of its own: look for its icon (a speedometer) in the taskbar's
   notification area (Windows; maybe behind the **^** arrow), the menu bar (Mac) or your panel's
   tray (Linux). Once TSU runs, a small **Clock** shows. At each start the icon says "TurboHUD is
-  running" (off with **Say when TurboHUD starts** in Settings > Race).
+  running" (off with **Say when TurboHUD starts** in Settings > General).
 - Start TSU, before or after TurboHUD. The race sections appear when the cars stand on the
   grid; online, finding the race takes up to about 10 seconds; a replay started from TSU's menu up
   to about a minute (on the Mac up to about two).
@@ -54,7 +54,7 @@ running TurboHUD: **Quit it and update**). Later, the icon's menu has
 
 1. Press **Ctrl+Shift+L** (or **Move mode** in the icon's menu). A grid helps line things up,
    and outside a race every section shows a made-up race at Laguna Seca, so you see it filled.
-2. HUD on the wrong monitor? On the **Layouts** page, **Show the HUD on:** moves it and all presets to another.
+2. HUD on the wrong monitor? On the **Screen** page, **Show the HUD on:** moves it and all presets to another.
    Drag a section (it stays wholly on its screen), or click it and nudge it with the arrow keys (Shift: 10 px). A corner sizes
    its text, an edge sets the box's height or width, kept as set, the content in the middle.
    While it moves, a label shows its X and Y on its screen and its size; its card's **X**, **Y**, **W** and **H** boxes
@@ -79,7 +79,7 @@ running TurboHUD: **Quit it and update**). Later, the icon's menu has
    event begins, with a card for each (race, team race, hotlapping, capture the flag, sumo, soccer and the other arena
    modes) and a **Driving** and a **Watching** layout on it (watching: a recording or spectating; **Same as driving** at
    first). It starts in the Race one; one you load yourself while driving then stays for that kind of event for the
-   session. It has
+   session. The **Screen** page has
    **Load screen default**, **Export…**, **Import…** and **Design for** for layout files per screen
    size (in `customization/display_presets`; TurboHUD's own never replace yours; while designing, **Load design…**
    brings a saved design back into the frame).
@@ -90,7 +90,7 @@ running TurboHUD: **Quit it and update**). Later, the icon's menu has
 ## 4. Settings
 
 Icon menu, **Settings...** opens move mode on the panel's **Look** page; the settings are its pages **Look**,
-**Colours** and **Race** (each section's own options are on its card): colours, **Colour-blind friendly colours**
+**Colours** and **General** (each section's own options are on its card): colours, **Colour-blind friendly colours**
 (**Off**, **All sections** or **Chosen sections**; never the blue and yellow flags) and **TSU Legacy colours** for
 the car sections' bars, the HUD **Style** (Classic, TurboHUD's own look, or the modern Broadcast,
 Cockpit, Minimal, Broadcast Pro, a TV package with angular red and black graphics, or Turbo, dark cards with a red line and wide slanted numbers), each style's colours
@@ -102,7 +102,7 @@ the sections (how strong on the **Tint strength** slider, or for one section wit
 section's panel (**Section borders**, or one section's own **Border**), which standings columns show, the radar (cockpit cameras or every camera, its
 slipstream cones, Cockpit's bands and lines or the plain radar, how soon it shows), the yellow and blue flags, how often the race is read,
 **Hide the HUD when TSU is not in front** (after Alt+Tab; on by default, but off on the Mac),
-**Hide TSU's own HUD** (Windows and the Mac, where macOS asks you to allow TurboHUD under Accessibility, a notice from the menu bar icon says when it is missing, and **Accessibility settings** on the Race page opens the place: TurboHUD presses Space, or your own key for it in TSU, once a race; the same key brings it back; on by default), **Names above the cars** (Windows and the Mac, off by default: the nearest 3 cars from the driver's seat, 10 in the other cameras; with the place and the team's colour, fainter the farther away, nothing behind them; a small flag before a flag carrier's name in capture the flag; a **Key for the names above the cars** and a **Controller button for the names above the cars** switch them on and off in TSU; **Three-letter names above the cars** shows the Standings' codes, such as SUN, instead of the whole names), **Short hints** (a line for a few seconds on how to hide TSU's own HUD again, or to switch the Auto director on),
+**Hide TSU's own HUD** (Windows and the Mac, where macOS asks you to allow TurboHUD under Accessibility, a notice from the menu bar icon says when it is missing, and **Accessibility settings** on the General page opens the place: TurboHUD presses Space, or your own key for it in TSU, once a race; the same key brings it back; on by default), **Names above the cars** (Windows and the Mac, off by default: the nearest 3 cars from the driver's seat, 10 in the other cameras; with the place and the team's colour, fainter the farther away, nothing behind them; a small flag before a flag carrier's name in capture the flag; a **Key for the names above the cars** and a **Controller button for the names above the cars** switch them on and off in TSU; **Three-letter names above the cars** shows the Standings' codes, such as SUN, instead of the whole names), **Short hints** (a line for a few seconds on how to hide TSU's own HUD again, or to switch the Auto director on),
 **Auto director: the camera follows the battles** (Windows and the Mac, where macOS asks you to allow TurboHUD under Accessibility; while spectating or in a replay: TurboHUD turns TSU's camera to the
 highest-placed battle and stays with it until a driver gets 0.5 s away, a pass sticks or 30 s pass with no swap, and goes at once to cars 0.1 s apart, else through the field from the top class down;
 at the finish a battle or the leader from 30 s out, the leader from 7 s, then a battle or the cars about to finish;

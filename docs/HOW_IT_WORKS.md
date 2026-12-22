@@ -920,13 +920,13 @@ turbohud/
                         (Settings.panel_size, panel_place); no label in it wraps, as Windows
                         gives a top-level window whose layout has a height for its width that
                         height whenever TurboHUD resizes it
-    settings_window.py  tabs Look, Colours, Sections and Race (text colours, sizes, options,
+    settings_window.py  tabs Look, Colours, Sections and General (text colours, sizes, options,
                         warning times, reads a second), taken in as pages of the panel, each
                         section's options on its card there (MovePanel.adopt_settings; embed
                         hides what the panel has itself)
     layouts_window.py   presets 1 to 10 (named, the one in use), Load by itself (a card per kind of
                         event, Driving and Watching), layout files and the
-                        design screen: the panel's Layouts page (embed)
+                        design screen: the panel's Layouts and Screen pages (embed)
     dialogs.py          file and message windows that open above TurboHUD's own
     class_sheet.py      the list of car classes, opened from the settings
     install_window.py   the install window: menu entry, Start TSU with TurboHUD, start at login, the Steam

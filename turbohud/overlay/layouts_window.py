@@ -6,7 +6,9 @@ qualifying, racing ...), loaded by themselves by the kind of event (ten since 20
 with a list for its driving and its watching layout: the user's choice of the samples); and the user: the presets and
 the design screen in a window of their own, so the panel is not crowded. Like the settings window,
 choices are buttons rather than drop-downs where it can be (a drop-down's list is one more window,
-which a tiling desktop could place anywhere); only Design for keeps its list of sizes.
+which a tiling desktop could place anywhere); only Design for keeps its list of sizes. In TurboHUD's window
+the monitor, the layout files and the design screen are a page of their own, Screen, since 2026-12-22 (the user: they
+drowned below the presets and the cards).
 """
 
 import logging
@@ -69,6 +71,12 @@ MODE_CARDS_A_LINE = 2  # kinds of event side by side, so the page grows no wider
 CARD_EDGE = '#3a4150'
 
 
+SCREEN_PAGE = (
+    'Screen'  # the page of TurboHUD's window with the three below (the user's name for it, 2026-12-22)
+)
+MONITOR_TITLE = 'Monitor'  # shown only with the monitors' buttons (set_screens)
+FILES_TITLE = 'Layout files'
+DESIGN_TITLE = 'Design for another screen'
 DESIGN_LOAD = 'Load design…'
 SCREEN_LABEL = 'Show the HUD on:'
 SCREENS_A_LINE = 3  # monitor buttons side by side, so the page grows no wider
@@ -186,7 +194,15 @@ class LayoutsWindow(QWidget):
                 )
             outer.addLayout(cards)
 
-        outer.addWidget(self._heading('Files and screens'))
+        # The monitor, the layout files and Design in a widget of their own, which embed hands on as a page.
+        self.screen_page = QWidget()
+        screen = QVBoxLayout(self.screen_page)
+        screen.setContentsMargins(0, 0, 0, 0)
+        screen.setSpacing(6)
+        outer.addWidget(self.screen_page)
+        self.monitor_heading = self._heading(MONITOR_TITLE)
+        self.monitor_heading.hide()
+        screen.addWidget(self.monitor_heading)
         # Which monitor the HUD is on (a player's HUD came up on the one they do not play on, 2026-12-20): a button
         # for each, only where there is more than one (set_screens).
         self.screen_row = QWidget()
@@ -200,7 +216,8 @@ class LayoutsWindow(QWidget):
         self.screen_group.idClicked.connect(self.screen_chosen)
         self.screen_buttons = []
         self.screen_row.hide()
-        outer.addWidget(self.screen_row)
+        screen.addWidget(self.screen_row)
+        screen.addWidget(self._heading(FILES_TITLE))
         files = QHBoxLayout()
         self.layout_buttons = {}
         for text, tip, signal in (
@@ -226,9 +243,9 @@ class LayoutsWindow(QWidget):
             files.addWidget(button)
             self.layout_buttons[text] = button
         files.addStretch()
-        outer.addLayout(files)
+        screen.addLayout(files)
+        screen.addWidget(self._heading(DESIGN_TITLE))
 
-        outer.addWidget(self._heading('Design'))
         designing = QHBoxLayout()
         designing.addWidget(QLabel('Design for:'))
         self.design_size = QComboBox()
@@ -261,7 +278,7 @@ class LayoutsWindow(QWidget):
             button.setMinimumWidth(WORD_BUTTON)
             designing.addWidget(button)
         designing.addStretch()
-        outer.addLayout(designing)
+        screen.addLayout(designing)
 
         row = QHBoxLayout()
         row.addStretch()
@@ -410,7 +427,8 @@ class LayoutsWindow(QWidget):
             self.screen_group.addButton(button, index)
             self.screen_grid.addWidget(button, index // SCREENS_A_LINE, 1 + index % SCREENS_A_LINE)
             self.screen_buttons.append(button)
-        self.screen_row.setVisible(len(self.screen_buttons) > 1)
+        for widget in (self.monitor_heading, self.screen_row):
+            widget.setVisible(len(self.screen_buttons) > 1)
 
     def set_current_screen(self, index):
         """Show which monitor the HUD is on, saying nothing back."""
@@ -430,18 +448,23 @@ class LayoutsWindow(QWidget):
         # The list is wider now: the window grows with it, or the buttons beside it were cut off
         # (reported by the user on 2026-11-15).
         self.design_size.updateGeometry()
-        self.layout().invalidate()
-        self.layout().activate()
+        for part in (self.screen_page, self):
+            part.layout().invalidate()
+            part.layout().activate()
         self.resize(self.sizeHint())
 
     def embed(self):
         """Made a page of TurboHUD's window (window.MovePanel, since 2026-12-08): no title, Close or frame
-        of its own; that window shows the preset in use too, so its line here goes."""
+        of its own; that window shows the preset in use too, so its line here goes. screen_page is taken out,
+        for a page of its own there."""
         self.embedded = True
         for widget in (self.title, self.close_button, self.current):
             widget.hide()
-        self.layout().setContentsMargins(2, 0, 2, 0)
-        self.layout().addStretch()  # its rows at the top of the page, the room below them
+        self.layout().removeWidget(self.screen_page)
+        self.screen_page.setParent(None)
+        for page in (self, self.screen_page):
+            page.layout().setContentsMargins(2, 0, 2, 0)
+            page.layout().addStretch()  # its rows at the top of the page, the room below them
 
     def mousePressEvent(self, event):
         # Dragged by its background, out of the way of a section if need be.

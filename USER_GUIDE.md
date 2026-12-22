@@ -30,10 +30,10 @@ shows. To your controller it sends only the rumble, and only with **Rumble on cu
   the race is over, and go away in the lobby and the menus. Online, finding the race takes a
   few seconds after the event starts.
 - **When you switch away from TSU.** After Alt+Tab to another program, the HUD hides until TSU
-  is in front again (**Hide the HUD when TSU is not in front**, Settings > Race; section 6).
+  is in front again (**Hide the HUD when TSU is not in front**, Settings > General; section 6).
 - **TSU's own HUD.** On Windows and the Mac, TurboHUD hides TSU's own HUD once a race, by pressing Space for you
   (TSU's own key for it). Press Space to bring it back for that race (**Hide TSU's own HUD**,
-  Settings > Race; section 6).
+  Settings > General; section 6).
 - **What TurboHUD is waiting for.** Rest the pointer on the TurboHUD icon: its tooltip says
   "TurboHUD - " and what it is doing ("waiting for game", "waiting for race", racing,
   replay ...), and warns when something is wrong (for example when another program has
@@ -102,10 +102,10 @@ main screen (the largest, where the HUD first goes) and in front:
 - **Add TurboHUD to the app menu** (Linux) or **Add TurboHUD to the Start menu** (Windows): on by
   default. The app menu entry also has **Move mode on or off** and **Quit TurboHUD**.
 - **Start TSU with TurboHUD**: on by default for a first install (an update shows what you chose; also
-  in Settings > Race). One click for both: starting TurboHUD from its menu entry also starts the game
+  in Settings > General). One click for both: starting TurboHUD from its menu entry also starts the game
   through Steam, and TurboHUD quits when you close the game. The window says so under the box, and
   again once installed.
-- **Start TurboHUD when I log in**: off by default (also in Settings > Race).
+- **Start TurboHUD when I log in**: off by default (also in Settings > General).
 - **Live race data: TSU's launch option in Steam** (Linux): the line for TSU's Launch Options, for the
   installed TurboHUD. **Copy** puts it on the clipboard; in Steam, right-click Turbo Sliders
   Unlimited > Properties > General > Launch Options and paste it there, in place of an older
@@ -228,7 +228,7 @@ place and the name always show; every other column can be turned off under **Set
   and for a car out of the race). In a race with classes, to the car ahead in the same class.
   Above the first place, the **Leader** row shows your own gap to the leader (of your class);
   `-` while you lead. It shows in both views whenever you have a car in the race, also with the **Gap**
-  column off: the time is then right after the word. **Leader row in the Standings** (on the Race page, on by default)
+  column off: the time is then right after the word. **Leader row in the Standings** (on the General page, on by default)
   turns it off, and its room goes with it.
   In white, yours in yellow; never purple, even beside the purple name of the fastest lap's holder.
   During a pit stop, and for 6 seconds after the exit, it shows the pit stop instead, in
@@ -671,7 +671,7 @@ from its name while they show, and no name ever runs into the next column.
 
 **On the screen**
 - **Drag** a section to move it anywhere, also to another screen (the whole HUD at once:
-  **Show the HUD on:** on the **Layouts** page, section 4).
+  **Show the HUD on:** on the **Screen** page, section 4).
   A section left partly past a screen's edge goes back wholly onto that screen once you let go (a
   group as one, keeping its shape).
 - **Click** a section to select it (a frame in the highlight colour), then **nudge** it with
@@ -709,7 +709,7 @@ from its name while they show, and no name ever runs into the next column.
 
 **The panel.** One window holds everything: a bar along the top with TurboHUD's name, **MOVE MODE** and
 how to move a section; a list of **pages** at its left (**Racing**, **Teams & Arena**, **Look**, **Colours**,
-**Race**, **Layouts** and **Theme**), the open one beside it under its name; and a bar at the
+**General**, **Layouts**, **Screen** and **Theme**), the open one beside it under its name; and a bar at the
 bottom that is always there. Click a page's name to open it. Below the list, **Car classes** shows
 every car class a clan tag can name, in its colour, and **About** shows TurboHUD's name and version;
 under them, in the theme's accent colour, the preset the layout is in now (see **The preset in use** below).
@@ -844,9 +844,10 @@ stay as they are (the Look page). The themes:
 - **Blaze** Orange · pink
 - **Hot pink** Pink · cyan
 
-**Colours** and **Race** are the settings (section 6); each section's own options are on its card on
+**Colours** and **General** are the settings (section 6); each section's own options are on its card on
 **Sections**. **Layouts** has the
-presets, which preset loads for each kind of event, layout files and the design screen (see below).
+presets and which preset loads for each kind of event, and **Screen** the monitor the HUD
+is on, layout files and the design screen (see below).
 
 **The preset in use**, below the page list in the theme's accent colour, such as **Preset: 3 Race**:
 the one whose sections are all where they are now (loaded, saved, or put back by Undo).
@@ -937,15 +938,18 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
 
   The **Race** preset is also the default layout: TurboHUD starts in it, whatever layout it had
   when it was last quit. With Race on **Off** (or its preset empty), it starts as it was left.
-- **Files and screens**: **Show the HUD on:** (only with more than one monitor) has a button for each monitor,
+
+**The Screen page**:
+- **Monitor**, **Show the HUD on:** (only with more than one monitor) has a button for each monitor,
   numbered from left to right; the lit one is where the HUD is. Click the one you play on: every section and all
   presets move there, fitted to its size where it differs; one step for **Undo**. If you dragged the
   sections there yourself, click the lit one once, so the presets follow. A monitor connected while
   TurboHUD runs is listed after a restart.
-  **Load screen default** is TurboHUD's layout for this screen's size
-  (your own for that size first, see section 5). **Export…** saves the layout to a file, to
-  share or keep. **Import…** loads one, fitted to this screen if it was made for another.
-- **Design**: **Design for:** picks a screen size, this screen's first, marked "(this
+- **Layout files**: **Load screen default** is TurboHUD's layout for this screen's size
+  (your own for that size first, see section 5).
+  **Export…** saves the layout to a file, to share or keep. **Import…** loads one, fitted to this screen if it was
+  made for another.
+- **Design for another screen**: **Design for:** picks a screen size, this screen's first, marked "(this
   screen)". **Design** shows that size as a frame on your screen, to scale, with a layout
   inside to arrange: with a preset in use (the one named below the page list, a Recording preset say), that
   preset's sections, fitted to that size where it is not your screen's (as they are where it is); with none,
@@ -1007,10 +1011,10 @@ that font as their own, so the layout looks as it was made, and your global font
 
 ## 6. The settings
 
-The settings are pages of the move-mode panel (section 4): **Look**, **Colours** and **Race**, each with its
+The settings are pages of the move-mode panel (section 4): **Look**, **Colours** and **General**, each with its
 options under headings; each section's own options are on its card on the **Sections** page. **Settings…** in the icon's menu (or
-`TurboHUD --settings`) starts move mode with the panel on its **Look** page. "Settings > Race" in this
-guide means the panel's Race page. **Options** in the icon's menu (section 2) has a few of these too, those for the whole HUD:
+`TurboHUD --settings`) starts move mode with the panel on its **Look** page. "Settings > General" in this
+guide means the panel's General page. **Options** in the icon's menu (section 2) has a few of these too, those for the whole HUD:
 the mph, the tints, the grid and the Auto director.
 
 ### Look
@@ -1314,7 +1318,7 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   keep their tick for when it is on again. **Classes in the standings** is what groups the race
   by class; **Class code** only shows each driver's class after the name, the class lines
   dividing the list either way. A preset keeps the columns shown when it was saved and
-  loads them again (see the Layouts page, section 4), as do layout files (**Export…**, **Import…**).
+  loads them again (see the Layouts page, section 4), as do layout files (**Export…**, **Import…** on the Screen page).
 - **Narrow view (Ctrl+Shift+S)** and the columns in its row: the Standings with only these
   columns (the place and the name always show), the box as narrow as they need. Tick it, or press
   **Ctrl+Shift+S** at any time, to switch to it; again to go back to the columns above. By default
@@ -1389,7 +1393,7 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
 - **Shows for a car within:** how far behind you a car about to lap you shows the blue
   flag, 1 to 10 seconds (2 by default).
 
-### Race
+### General
 
 **Reading the race**
 - **Race reads a second:** 20, 10 (the default) or 5. Fewer ask less of the game, but the delta and the
@@ -1422,7 +1426,7 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   open Accessibility), and in the log (`Space not pressed: TurboHUD has no Accessibility permission`). After an
   update macOS may ask again, and an entry already there may no longer count for the new TurboHUD: remove
   **TurboHUD** from the list with **–**, add it again with **+** (from Applications), switch it on, then start
-  TurboHUD again. Under these options the Race page has **Accessibility settings** (the Mac only), and beside
+  TurboHUD again. Under these options the General page has **Accessibility settings** (the Mac only), and beside
   it whether TurboHUD's keys are allowed (**Keys for TSU: allowed** or **not allowed yet**, as TurboHUD started):
   it opens System Settings at Privacy & Security > Accessibility and shows TurboHUD in Finder, to drag into the
   list. It only opens them: you allow TurboHUD there, TurboHUD changes nothing.

@@ -2183,7 +2183,7 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.redo.click()
         layouts = panel.layouts  # since 2026-11-15 in a window of their own
         for text in ('Load screen default', 'Export…', 'Import…'):
-            next(b for b in layouts.findChildren(type(panel.undo)) if b.text() == text).click()
+            layouts.layout_buttons[text].click()
         self.assertFalse(layouts.design_save.isEnabled())  # only while designing
         self.assertFalse(layouts.design_load.isEnabled())
         layouts.design_size.setCurrentText('3840x2160')
@@ -2506,7 +2506,10 @@ class MovePanelPresetTests(unittest.TestCase):
 
     def test_its_pages_and_the_one_shown(self):
         panel = self.panel()
-        self.assertEqual(list(panel.nav), ['sections', 'arena', 'look', 'layouts', 'theme'])
+        self.assertEqual(list(panel.nav), ['sections', 'arena', 'look', 'layouts', 'screen', 'theme'])
+        self.assertEqual(
+            panel.nav['arena'].text(), 'Teams && Arena'
+        )  # shown as Teams & Arena: a lone & is not
         self.assertEqual(panel.current_page(), 'sections')
         panel.nav['look'].click()
         self.assertEqual(panel.current_page(), 'look')
@@ -2827,7 +2830,8 @@ class MovePanelPresetTests(unittest.TestCase):
         self.addCleanup(window.close)
         panel.adopt_settings(window)
         self.assertEqual(
-            list(panel.nav), ['sections', 'arena', 'look', 'colours', 'race', 'layouts', 'theme']
+            list(panel.nav),
+            ['sections', 'arena', 'look', 'colours', 'general', 'layouts', 'screen', 'theme'],
         )  # no Section options page: each section's options on its card (asked for by the user on 2026-12-09)
         self.assertEqual(window.tabs.count(), 0)  # every tab taken in
         look = panel.pages['look']
@@ -2837,7 +2841,7 @@ class MovePanelPresetTests(unittest.TestCase):
         self.assertTrue(window.style_choice.isHidden())  # the panel's own Global style instead
         self.assertTrue(window.font_choice.isHidden())
         self.assertTrue(panel.details['laptimes'].isAncestorOf(window.options['classes']))
-        self.assertTrue(panel.pages['race'].isAncestorOf(window.read_buttons[20]))
+        self.assertTrue(panel.pages['general'].isAncestorOf(window.read_buttons[20]))
         about = []
         window.about_requested.connect(lambda: about.append(True))
         next(b for b in panel.findChildren(QPushButton) if b.text() == 'About').click()

@@ -337,6 +337,34 @@ class LayoutsWindowTests(unittest.TestCase):
         for widget in (panel.layouts.title, panel.layouts.close_button):
             self.assertTrue(widget.isHidden())
 
+    def test_the_screen_and_design_are_a_page_of_their_own(self):
+        # The user, 2026-12-22: at the foot of the Layouts page they drowned below the presets and the cards.
+        from PySide6.QtWidgets import QPushButton
+        from shiboken6 import delete
+
+        from turbohud.core.hud import RACE_SECTIONS
+        from turbohud.overlay.window import MovePanel
+
+        panel = MovePanel(FakeNative(), RACE_SECTIONS, True)
+        self.addCleanup(delete, panel)  # not only closed: its wheel filter on the app slowed each later test
+        self.addCleanup(panel.close)
+        monitors = [((0, 0, 1920, 1080), 'Left'), ((1920, 0, 2560, 1440), 'Right')]
+        panel.set_screens(monitors)
+        panel.show()
+        self.assertEqual(panel.nav['screen'].text(), 'Screen')
+        screen = {'1: 1920x1080', '2: 2560x1440', 'Load screen default', 'Export…', 'Import…'}
+        screen |= {'Design', 'Load design…', 'Save design…', 'Cancel'}
+        shown = {}
+        for key in ('layouts', 'screen'):
+            panel.nav[key].click()
+            self.assertEqual(panel.current_page(), key)
+            shown[key] = {b.text() for b in panel.pages[key].findChildren(QPushButton) if b.isVisible()}
+        self.assertEqual(shown['screen'], screen)
+        self.assertFalse(shown['layouts'] & screen)
+        self.assertTrue(panel.layouts.monitor_heading.isVisible())
+        panel.set_screens(monitors[:1])  # one monitor: nothing to choose, so no heading either
+        self.assertFalse(panel.layouts.monitor_heading.isVisible())
+
 
 if __name__ == '__main__':
     unittest.main()
