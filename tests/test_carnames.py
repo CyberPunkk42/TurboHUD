@@ -907,6 +907,22 @@ class WindowTests(unittest.TestCase):
         self.assertNotIn(QColor('#ff0000'), self.colours(name_tag(None, '#ff0000', 'A I', 40, '')))
         self.assertGreater(image.width(), name_tag(None, '', 'A I', 40, '').width())
 
+    def test_a_carried_flag_first(self):
+        """The small flag over a flag carrier's name (the user, 2026-12-22): the flag's colour, edged in yellow, so a
+        black one shows too."""
+        from PySide6.QtGui import QColor
+
+        from turbohud.hud.painter import FLAG_RIM, name_tag
+
+        plain = name_tag(3, '#ff0000', 'A I', 40, '')
+        flagged = name_tag(3, '#ff0000', 'A I', 40, '', '#007fff')
+        self.assertGreater(flagged.width(), plain.width())
+        colours = self.colours(flagged)
+        self.assertIn(QColor('#007fff'), colours)
+        self.assertIn(QColor(FLAG_RIM), colours)
+        self.assertNotIn(QColor(FLAG_RIM), self.colours(plain))
+        self.assertIn(QColor(FLAG_RIM), self.colours(name_tag(None, '', 'A', 40, '', '#000000')))
+
     def colours(self, image):
         return [image.pixelColor(x, y) for x in range(image.width()) for y in range(image.height())]
 

@@ -1166,6 +1166,19 @@ class TsuTeamTests(unittest.TestCase):
         classes = race.car_classes(self.cars, ())
         self.assertEqual(race.radar_class_colors(classes), {'BLU': '#007FFF', 'RED': '#FF3716'})
 
+    def test_a_carried_flag_is_the_other_teams(self):
+        ada, bo, cy, di = self.cars
+        cars = [
+            dataclasses.replace(ada, carrying_flag=True),
+            dataclasses.replace(bo, carrying_flag=True),
+            cy,
+            di,
+        ]
+        self.assertEqual(race.carried_flags(cars), {'Ada Example': '#007FFF', 'Bo Sample': '#FF3716'})
+        third = dataclasses.replace(di, team=3)  # three teams: whose flag is not known
+        self.assertEqual(race.carried_flags([cars[0], bo, third])['Ada Example'], race.FLAG_OF_SOMEONE)
+        self.assertEqual(race.carried_flags(self.cars), {})
+
     def test_nearby_cars_puts_the_race_leader_on_top(self):
         classes = race.car_classes(self.cars, ())
         self.assertIs(race.class_leader(self.cars, classes, self.cars[1]), self.cars[0])

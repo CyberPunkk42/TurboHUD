@@ -6,6 +6,15 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-22: **A small flag over a flag carrier's name** (`feature/ctf-flag-carrier`, on `feature/team-colours`; backlog 18;
+  asked for by the user after the capture the flag samples). In a team battle the reader reads TSU's ranking
+  (`EventStats.battleStats.m_ranking.m_entries`, `TS.BattleRankingEntry`, found in the game's metadata, not yet read
+  live): who carries a flag (`m_carryingFlag`) and their captures, matched to the drivers by `m_playerIndex` as their place
+  in the game's player list (`PlayerState.carrying_flag`, `captures`). Their tag above the car then starts with a small
+  flag in the flag's colour, the other team's with two teams, else white, edged in yellow so a black flag shows
+  (`painter.name_tag`, `race.carried_flags`). The log's `battle:` lines say what was read whenever it changes (numbers
+  only). Checked: tests (a made-up battle), the tags drawn. Not yet: in TSU, where the log must show the flags with the
+  right drivers.
 - 2026-12-22: **TSU's teams in team events** (`feature/team-colours`, backlog 18.1; the user, in a capture the flag replay:
   the Standings coloured by clan tags, not divided into the two teams in their colours). A probe of the replay found each
   car's team (`EventPlayerInfo.m_team`), the event's `TeamSettings.teamCount` and TSU's ten team colours and names

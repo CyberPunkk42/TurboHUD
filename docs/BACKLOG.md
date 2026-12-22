@@ -188,6 +188,9 @@ Sections for team events and arena modes, in this order (after item 16). TSU has
 kind first, as for item 16 (Soccer is done).
 1. **Team colours**: done for the Standings, Nearby cars, radar and the names (`feature/team-colours`); the track map
    still has no colour per car.
+   Capture the flag: the reader reads who carries a flag and the captures (`feature/ctf-flag-carrier`, a small flag
+   over the carrier's name); next, once seen right in TSU, the sections of the samples
+   (https://claude.ai/artifact/CK29KZQ61C4WsGCev3uzSV): score bug, flag alerts, bases, the Standings' carrier mark, feed.
 2. **Team score**: a score bug, each team's name in its colour and its score ("RED 2 - 1 BLUE"), and the time left;
    in Soccer a scoreboard as on TV (the user, 2026-12-11): each goal's scorer and minute under their team (and the
    assist). TSU keeps only totals per player and the last goal's time, so TurboHUD makes the list: when

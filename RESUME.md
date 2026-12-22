@@ -29,6 +29,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Flag over a carrier's name** (`feature/ctf-flag-carrier`): in a capture the flag replay with the names on, a small
+     flag before the name of each driver carrying one, on the right drivers; send the log, its `battle:` lines.
    - **Team colours** (`feature/team-colours`): in a team event (the capture the flag replay), the Standings by team in
      TSU's colours, the names above the cars and Nearby cars in them; the log's `teams: 2, in TSU's colours`; in a normal
      race `teams: none` and everything as before.

@@ -159,6 +159,7 @@ def build(
     joystick=None,
     replay_waits=None,
     teams=None,  # (TeamSettings.teamCount, the named driver's EventPlayerInfo.m_team): a team event
+    battle=None,  # (m_carryingFlag, captures) of the local driver (index 1 of the list) in a team battle's ranking
 ):
     """A fake race; `car` is the car's (x, z) and `gates` the checkpoint lines, both
     optional like in a game without them."""
@@ -293,6 +294,33 @@ def build(
         g.q(cameras + 0x10, g.list_of([race_camera]))
         g.q(audio + 0x88, cameras)
         g.q(controller + 0x10, audio)
+    if battle is not None:  # EventState.m_eventStats.battleStats (m_teamBattle, m_ranking.m_entries)
+        stats = g.alloc_obj(g.klass('TS', 'EventStats', [('battleStats', 0x38, False)]))
+        battle_stats = g.alloc_obj(
+            g.klass('TS', 'BattleStats', [('m_ranking', 0x10, False), ('m_teamBattle', 0x2C, False, 0x02)])
+        )
+        g.put(battle_stats + 0x2C, bytes([1]))
+        ranking = g.alloc_obj(g.klass('TS', 'BattleRanking', [('m_entries', 0x10, False)]))
+        entry_class = g.klass(
+            'TS',
+            'BattleRankingEntry',
+            [
+                ('m_playerIndex', 0x10, False, 0x08),
+                ('m_carryingFlag', 0x3C, False, 0x02),
+                ('m_multiRoundCapturesOrInfiltrations', 0x38, False, 0x08),
+            ],
+        )
+        entries = []
+        for index, (carrying, captures) in ((0, (False, 0)), (1, battle)):
+            entry = g.alloc_obj(entry_class)
+            g.put(entry + 0x10, struct.pack('<i', index))
+            g.put(entry + 0x38, struct.pack('<i', captures))
+            g.put(entry + 0x3C, bytes([carrying]))
+            entries.append(entry)
+        g.q(ranking + 0x10, g.list_of(entries))
+        g.q(battle_stats + 0x10, ranking)
+        g.q(stats + 0x38, battle_stats)
+        g.q(state + 0x90, stats)
     if hotlapping is not None:  # EventState.m_eventStats.raceStats.m_hotlappingOnCircuit
         stats = g.alloc_obj(g.klass('TS', 'EventStats', [('raceStats', 0x30, False)]))
         race_stats = g.alloc_obj(g.klass('TS', 'RaceStats', [('m_hotlappingOnCircuit', 0x3C, False)]))
@@ -1516,6 +1544,22 @@ class CarTests(unittest.TestCase):
         self.assertEqual(next(p for p in reader.read().players if p.local).team, 0)  # one team: no team event
         reader = build([10_000], laps_completed=0, clock=20_000, limit=0, name='Fahrer')
         self.assertEqual(next(p for p in reader.read().players if p.local).team, 0)  # no team settings read
+
+    def test_a_team_battle_says_who_carries_a_flag(self):
+        """Capture the flag (BattleRankingEntry, from the game's metadata on 2026-12-22): the flag and the captures by the
+        player's place in the game's list, logged as numbers."""
+        reader = build([10_000], laps_completed=0, clock=20_000, limit=0, name='Fahrer', battle=(True, 2))
+        with self.assertLogs('turbohud.core.race', 'INFO') as said:
+            me = next(p for p in reader.read().players if p.local)
+        self.assertEqual((me.carrying_flag, me.captures), (True, 2))
+        self.assertIn(
+            'battle: by player index (flag, captures): 0 (False, 0), 1 (True, 2)', '\n'.join(said.output)
+        )
+        reader = build([10_000], laps_completed=0, clock=20_000, limit=0, name='Fahrer', battle=(False, 0))
+        self.assertFalse(next(p for p in reader.read().players if p.local).carrying_flag)
+        reader = build([10_000], laps_completed=0, clock=20_000, limit=0, name='Fahrer')
+        me = next(p for p in reader.read().players if p.local)
+        self.assertEqual((me.carrying_flag, me.captures), (False, None))  # no battle: nothing
 
     def test_reader_reads_the_players(self):
         reader = build([10_000, 944_595], laps_completed=1, clock=1_000_000, limit=0, name='Fahrer Ö')
