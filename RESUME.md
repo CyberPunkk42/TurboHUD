@@ -39,10 +39,8 @@ for the branch name).
      race `teams: none` and everything as before, a GRN class as Group N too (`fix/team-codes`).
    - **Names cheaper on the Mac** (`fix/mac-names-no-repaint`): TurboHUD's CPU in a replay with the names on, about 63% of a
      core before; the log's `names above the cars: ... pictures` lines still about 8.3 ms apart, names as smooth as before.
-   - **The Standings drawn faster** (`fix/standings-drawing`): they look as before in each style, also with overtake arrows and
-     the narrow view; the log's `drawing by section` has `laptimes` well under the 12 to 19 ms of before; a slower PC too.
-   - **Black cover at every long move** (`fix/director-cover-rest`): spectating with the auto director, a jump past several cars
-     is always dark, also a few seconds after another.
+   - **The Standings drawn faster** (`fix/standings-drawing`; seen in an AI race on 2026-12-22, in Broadcast Pro, in half
+     the time): on a slower PC, the log's `drawing by section` (`laptimes`) from before and after.
    - **Names' flicker** (`fix/names-stacking-test`, backlog 23): from camera 3 on the Mac and on Windows, names fading out
      near the picture's edges instead of popping, and fewer going up a line in a pack; a close battle of 2 or 3 still
      each with a name. If some is left, a trace (`TURBOHUD_TRACE_NAMES=~/names-trace.csv sh run_turbohud.sh`) for
