@@ -13,7 +13,9 @@ leader, the final lap, the winner, a new fastest lap and, while watching, a batt
 As options, each driver's name (or three-letter code) above their car on Windows and the Mac, with TSU's own HUD
 hidden; and your controller rumbling on curbs, on terrain and when you touch another car, which TSU itself does not do.
 All of it comes in six looks to mix as you like: Classic, Broadcast, Cockpit, Minimal, Broadcast Pro and
-Turbo, the last five in ready-made motorsport or neon palettes or colours of your own.
+Turbo, the last five in ready-made motorsport or neon palettes or colours of your own. Keep as many layouts as you
+like: one loads by itself for each kind of event (race, rally, hotlapping, capture the flag, soccer and more), to drive it
+or to watch it.
 
 It works offline, in hotlaps and Custom races, online (as a guest, a host or a spectator)
 and in TSU's replays, on **Windows**, **macOS** (TSU in CrossOver, Apple silicon) and **Linux** (TSU's
@@ -70,14 +72,14 @@ once TSU runs, and the race sections when a race starts.
 | Keys | Does |
 |---|---|
 | **Ctrl+Shift+L** | Move mode: drag, size and arrange the sections, show or hide them |
-| **Ctrl+Shift+1** to **9**, **0** | Load the layout you gave that key |
+| **Ctrl+Shift+1** to **9**, **0** | Load the layout you gave that key (two controller buttons can step through them too) |
 | **Ctrl+Shift+S** | The standings' narrow view |
 | **Ctrl+Shift+D** | The auto director: while spectating or in a replay, the camera follows the battles (Windows and the Mac) |
 | **Ctrl+Shift+Q** | Quit |
 
 The keys work on Windows, macOS and Hyprland (for example Omarchy); on other Linux desktops use
 the icon's menu or the `TurboHUD --toggle` style commands in the User Guide. Move mode opens
-TurboHUD's window: its sections, look, colour theme, settings and layouts on pages. Everything else is in
+TurboHUD's window ([pictures](docs/screenshots/windows)): its sections, look, colour theme, settings and layouts on pages. Everything else is in
 the icon's menu (**Settings…**, **Options**, **Move mode**).
 
 ## Guides

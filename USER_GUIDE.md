@@ -189,7 +189,7 @@ leader starts a new lap that you are not on yet, "Leader 4" fades in at its end,
 is waiting for. Spectating, it says "Spectating" with the lap of the car the camera follows (the
 leader's while TurboHUD cannot tell which car that is). In the Broadcast, Cockpit, Minimal,
 Broadcast Pro and Turbo styles the **Standings** show this on their top line too ("LAP 10/15" at the left,
-"7:14 LEFT" at the right); switch Race progress off on the **Sections** page if you don't want it twice.
+"7:14 LEFT" at the right); switch Race progress off on the **Racing** page if you don't want it twice.
 
 **Current lap**
 The time of the lap you are driving, counting up, in white. When you cross the line, it
@@ -326,7 +326,7 @@ size; health, tires and fuel each with its bar right under it. It shows only the
 (no Tires row without tire wear, no Health row without damage), from the top of the box, with no gap
 for the others. Its box then shrinks to those rows (its top left corner and any width you added stay), so
 in move mode the frame fits what is drawn; a section below it does not move up. Between races it keeps
-its size; in move mode without a race the preview shows all four rows, and the box grows to them. Off at first: switch it on on the panel's Sections page and switch off the four separate sections it
+its size; in move mode without a race the preview shows all four rows, and the box grows to them. Off at first: switch it on on the panel's **Racing** page and switch off the four separate sections it
 stands for. It starts where the Fuel section is. A layout saved before Vehicle status came hides it.
 
 **Fuel**
@@ -425,7 +425,7 @@ or a controller TurboHUD can't see, they move in TSU's steps.
 Your throttle and brake over the last 10 seconds, the newest at the right: the throttle a green line, the brake a red
 dashed one, at the top when pressed all the way. It shows where you lift, how hard you brake and whether the two overlap.
 Watching a replay or spectating, it is the driver's the camera follows, and starts again when the camera turns to another
-one; in a paused replay it stands still. It is off at first: turn it on on the **Sections** page. **Tint** is the panel
+one; in a paused replay it stands still. It is off at first: turn it on on the **Racing** page. **Tint** is the panel
 behind it. The pedals are read as for **Speed and pedals**: from your controller
 where TurboHUD sees it, else in TSU's steps of a third.
 
@@ -449,7 +449,7 @@ standings' or a little smaller (never below 10 px); to make it larger in your ow
 its **Size px** in move mode, or drag a corner of it.
 
 **Session points**
-Off at first: turn it on in move mode's **Sections** (it starts where Nearby cars is). In a session of
+Off at first: turn it on on the **Racing** page (it starts where Nearby cars is). In a session of
 several events with points (a cup, an event series the host set up), it shows where you stand if the event
 running ended now: the points leader, the driver just above you, you, and the driver just below. Each row has the
 place, the flag, the name, the points so far plus this event's in green (`+12`), the total, and the points between
@@ -481,7 +481,7 @@ The lap as a straight line from **Start** to **Finish**, each car a dot with its
 you larger in the **Highlight** colour (yellow at first), the leader purple, a car a lap or more behind you blue, the others
 white. A car in the pits is faint; one that has finished or is out leaves the line. Before the start the cars stand at
 **Start**. It needs no learnt track, so it is there from the first lap, also while you watch a replay or spectate; in the
-arena modes, which have no lap, it stays empty. It is off at first: turn it on on the **Sections** page. Drag its right
+arena modes, which have no lap, it stays empty. It is off at first: turn it on on the **Racing** page. Drag its right
 edge to make it longer: the cars spread out and keep their size. **Tint** is the panel behind it.
 
 **Team score**
@@ -577,11 +577,11 @@ back, or a moment's shuffle in the order, shows nothing; none when you take the 
 while driving), **Final Lap - name** with the leader's name as the final lap begins, and **Race Winner - name**, your own win too, on a black
 banner with a waving checkered flag at its right end as soon as the winner crosses the line. The
 text is always in the middle of the banner (of the room before the flag on the winner's). In move
-mode, **Preview winner** (the **🏁** button in the Race leader's options on the panel's Sections page) switches the banner
+mode, **Preview winner** (the **🏁** button in the Race leader's options on the panel's **Racing** page) switches the banner
 shown between a new leader's and the winner's, to see both while placing it; it changes nothing in a race. Each fades in, stays and fades out, 6
 seconds in all, each fade taking two thirds of a second. Not at the start (the leader off the grid is no change), nor in hotlapping or
 the arena modes; spectating, it shows too. Between banners nothing of it is drawn. Switch it off
-on the panel's Sections page if you do not want it; switched on again, it starts from the leader at that moment.
+on the panel's **Racing** page if you do not want it; switched on again, it starts from the leader at that moment.
 
 The final lap begins as the leader starts the last of the race's laps or, in a timed race, the moment the time runs
 out: every car finishes the lap it is on, and that was its last. **Final lap in the race leader banner** (on the Race
@@ -597,7 +597,7 @@ modes. In the **Broadcast** style it is the TV pill: **FASTEST LAP** in a purple
 driver and the time in the middle of the rest of the pill (as in every Cockpit banner after its title box), its box
 exactly as large as the pill; in **Broadcast Pro** FASTEST LAP is on a dark slab outlined in purple; the
 other styles draw it as their other banners, with a purple accent. It starts in the middle, below the
-Battle banner. Switch it off on the panel's Sections page if you do not want it.
+Battle banner. Switch it off on the panel's **Racing** page if you do not want it.
 
 **Battle**
 The first part of a Race Director mode: only while you watch, in a replay or spectating, never
@@ -716,7 +716,7 @@ under them, in the theme's accent colour, the layout in use (see **The layout in
 
 **Racing** lists the sections under the headings Timing, Car, Race, Other, and **Teams & Arena** the sections made
 only for team events and arena modes (**Team score**, under Capture the flag); both work alike, and a section clicked
-on the screen opens the page it is on. Elsewhere this guide calls them the **Sections** page:
+on the screen opens the page it is on. Where it matters not which, this guide calls them the **Sections** page:
 - **Show**: the switch before a section's name shows it (lit: shown); clicking it also picks that
   section, its options beside the list, as clicking its name does. A section in a group has
   the group's letter after its name. **All** and **None** show or hide every
@@ -845,8 +845,8 @@ stay as they are (the Look page). The themes:
 - **Hot pink** Pink · cyan
 
 **Colours** and **General** are the settings (section 6); each section's own options are on its card on
-**Sections**. **Layouts** has your
-layouts and which one loads for each kind of event, and **Screen** the monitor the HUD
+**Racing** or **Teams & Arena**. **Layouts** has your
+layouts, their keys and controller buttons, and which one loads for each kind of event, and **Screen** the monitor the HUD
 is on, layout files and the design screen (see below).
 
 **The layout in use**, below the page list in the theme's accent colour, such as **Layout: Race**:

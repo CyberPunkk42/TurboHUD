@@ -11,7 +11,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   two buttons, **Previous layout** and **Next layout**, chosen as the narrow view's is; they go round the ticked ones in
   the list's order, from the layout loaded last, and count as loaded by hand. The game gets the press too, so TSU's own L1
   and R1 would change the camera as well: the page and the guide say to choose others. One button cannot be both. Checked:
-  tests, the real app off-screen with a made-up controller. Not yet: with a real one in TSU.
+  tests, the real app off-screen with a made-up controller. Not yet: with a real one in TSU. All documents gone through:
+  the guide names the Racing page where it said Sections, Hyprland's keys, the README's layouts; the window's help line and
+  a tooltip said "preset". The window pictures in `docs/screenshots/windows` drawn anew from a first start, with the
+  General, Screen and Teams & Arena pages.
 - 2026-12-23: **As many layouts as one likes, one for each kind of event** (`feature/layout-per-event`; the user: more
   game modes than layouts; the sample they chose, then Rally, Special Event and ten keys). The ten numbered presets are
   now **My layouts**, without a limit: a name, a key, Save, Load, Delete, and **+ New layout**. **Ctrl+Shift+1** to **9**

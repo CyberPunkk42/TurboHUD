@@ -6145,7 +6145,9 @@ class MovePanel(QWidget):
         typeface.addWidget(QLabel('Global font:'))
         self.global_family = QComboBox()
         self.global_family.setSizeAdjustPolicy(QComboBox.AdjustToContents)
-        self.global_family.setToolTip('The font of every section set to global; a preset keeps it')
+        self.global_family.setToolTip(
+            'The font of every section set to global; each of your layouts keeps it'
+        )
         fill_fonts(self.global_family, {}, '')
         self.global_family.currentIndexChanged.connect(
             lambda index: self.global_family_changed.emit(self.global_family.itemData(index))
