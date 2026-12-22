@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-22: **The faster Standings and the black cover seen in TSU** (`docs/race-tried`, notes only). The user watched an
+  AI race of 20 with the auto director for 16 minutes, run from source: all worked well as far as they could tell. The
+  Standings (Broadcast Pro) took 6.9 ms a frame over the first 5 minutes, 14.7 in the same minutes of that evening's earlier
+  race, and 5.9 over the whole race; memory levelled off at about 425 MB (460 before), the kept shapes 0.7 MB of it after 5
+  minutes. The log does not say whether the cover showed. Not yet: a slower PC.
 - 2026-12-22: **Team score and battle points** (`feature/ctf-scoreboard`; backlog 18; asked for by the user after the
   capture the flag samples). A new section, **Team score** (off at first, a drawing, top centre): with two teams sample
   A, each team's name on its colour, the scores between them, "First to 8" and the round, and under each team its flags
