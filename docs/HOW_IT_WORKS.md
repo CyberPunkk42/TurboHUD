@@ -926,7 +926,8 @@ turbohud/
                         hides what the panel has itself)
     layouts_window.py   presets 1 to 10 (named, the one in use), Load by itself (a card per kind of
                         event, Driving and Watching), layout files and the
-                        design screen: the panel's Layouts page (embed)
+                        design screen: the panel's Layouts, Files and screens and Design
+                        pages (embed)
     dialogs.py          file and message windows that open above TurboHUD's own
     class_sheet.py      the list of car classes, opened from the settings
     install_window.py   the install window: menu entry, Start TSU with TurboHUD, start at login, the Steam

@@ -671,7 +671,7 @@ from its name while they show, and no name ever runs into the next column.
 
 **On the screen**
 - **Drag** a section to move it anywhere, also to another screen (the whole HUD at once:
-  **Show the HUD on:** on the **Layouts** page, section 4).
+  **Show the HUD on:** on the **Files and screens** page, section 4).
   A section left partly past a screen's edge goes back wholly onto that screen once you let go (a
   group as one, keeping its shape).
 - **Click** a section to select it (a frame in the highlight colour), then **nudge** it with
@@ -709,7 +709,7 @@ from its name while they show, and no name ever runs into the next column.
 
 **The panel.** One window holds everything: a bar along the top with TurboHUD's name, **MOVE MODE** and
 how to move a section; a list of **pages** at its left (**Racing**, **Teams & Arena**, **Look**, **Colours**,
-**Race**, **Layouts** and **Theme**), the open one beside it under its name; and a bar at the
+**Race**, **Layouts**, **Files and screens**, **Design** and **Theme**), the open one beside it under its name; and a bar at the
 bottom that is always there. Click a page's name to open it. Below the list, **Car classes** shows
 every car class a clan tag can name, in its colour, and **About** shows TurboHUD's name and version;
 under them, in the theme's accent colour, the preset the layout is in now (see **The preset in use** below).
@@ -846,7 +846,8 @@ stay as they are (the Look page). The themes:
 
 **Colours** and **Race** are the settings (section 6); each section's own options are on its card on
 **Sections**. **Layouts** has the
-presets, which preset loads for each kind of event, layout files and the design screen (see below).
+presets and which preset loads for each kind of event, **Files and screens** the layout files and the monitor the HUD
+is on, and **Design** the design screen (see below).
 
 **The preset in use**, below the page list in the theme's accent colour, such as **Preset: 3 Race**:
 the one whose sections are all where they are now (loaded, saved, or put back by Undo).
@@ -937,15 +938,20 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
 
   The **Race** preset is also the default layout: TurboHUD starts in it, whatever layout it had
   when it was last quit. With Race on **Off** (or its preset empty), it starts as it was left.
-- **Files and screens**: **Show the HUD on:** (only with more than one monitor) has a button for each monitor,
+
+**The Files and screens page**:
+- **Show the HUD on:** (only with more than one monitor) has a button for each monitor,
   numbered from left to right; the lit one is where the HUD is. Click the one you play on: every section and all
   presets move there, fitted to its size where it differs; one step for **Undo**. If you dragged the
   sections there yourself, click the lit one once, so the presets follow. A monitor connected while
   TurboHUD runs is listed after a restart.
-  **Load screen default** is TurboHUD's layout for this screen's size
-  (your own for that size first, see section 5). **Export…** saves the layout to a file, to
-  share or keep. **Import…** loads one, fitted to this screen if it was made for another.
-- **Design**: **Design for:** picks a screen size, this screen's first, marked "(this
+- **Load screen default** is TurboHUD's layout for this screen's size
+  (your own for that size first, see section 5).
+- **Export…** saves the layout to a file, to share or keep. **Import…** loads one, fitted to this screen if it was
+  made for another.
+
+**The Design page**, to make a layout for another screen size:
+- **Design for:** picks a screen size, this screen's first, marked "(this
   screen)". **Design** shows that size as a frame on your screen, to scale, with a layout
   inside to arrange: with a preset in use (the one named below the page list, a Recording preset say), that
   preset's sections, fitted to that size where it is not your screen's (as they are where it is); with none,
@@ -1314,7 +1320,7 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   keep their tick for when it is on again. **Classes in the standings** is what groups the race
   by class; **Class code** only shows each driver's class after the name, the class lines
   dividing the list either way. A preset keeps the columns shown when it was saved and
-  loads them again (see the Layouts page, section 4), as do layout files (**Export…**, **Import…**).
+  loads them again (see the Layouts page, section 4), as do layout files (**Export…**, **Import…** on the Files and screens page).
 - **Narrow view (Ctrl+Shift+S)** and the columns in its row: the Standings with only these
   columns (the place and the name always show), the box as narrow as they need. Tick it, or press
   **Ctrl+Shift+S** at any time, to switch to it; again to go back to the columns above. By default

@@ -318,7 +318,7 @@ from turbohud.hud.painter import (
     text_width,
     using,
 )
-from turbohud.overlay.layouts_window import LayoutsWindow
+from turbohud.overlay.layouts_window import DESIGN_TITLE, FILES_TITLE, LayoutsWindow
 from turbohud.overlay.settings_window import Swatch, readable_tick
 
 TINT = (23, 56, 97, 153)  # move mode's background: red, green, blue, opacity (0-255)
@@ -4389,7 +4389,7 @@ def design_tip(size, scale, source=''):
         else ' It started from your layout file for that size, else TurboHUD\'s.'
     )
     return (
-        f'Designing a layout for {size[0]}x{size[1]} (chosen in Design for, on the Layouts page), shown at'
+        f'Designing a layout for {size[0]}x{size[1]} (chosen in Design for, on the Design page), shown at'
         f' {scale * 100:.0f}% inside the yellow frame.{start} Save design… keeps it for that size; Cancel brings'
         ' your own layout back'
     )
@@ -5264,12 +5264,14 @@ class MovePanel(QWidget):
             'look', 'Look', 'The HUD style, text size and font of every section', self._look_page()
         )
         # The presets, layout files and the design screen (a window of their own from 2026-11-15 to
-        # 2026-12-08): a page, its signals passed on as the panel's.
+        # 2026-12-08): three pages, one under the other in the list (the user, 2026-12-22: files and Design drowned
+        # below the presets), their signals passed on as the panel's.
         self.layouts = LayoutsWindow(
             native, window_flags(), shortcuts, saved_presets, preset_names, auto_presets
         )
         self.layouts.embed()
-        take_on_theme(self.layouts)
+        for part in (self.layouts, self.layouts.files_page, self.layouts.design_page):
+            take_on_theme(part)
         for name in (
             'preset_save_requested',
             'preset_load_requested',
@@ -5289,10 +5291,19 @@ class MovePanel(QWidget):
         self._add_page(
             'layouts',
             'Layouts',
-            'Presets, which loads for each kind of event, layout files, Design',
+            'Presets, and which loads for each kind of event',
             self.layouts,
         )
-        # This window's colours last, under Layouts (asked for by the user on 2026-12-09).
+        self._add_page(
+            'files',
+            FILES_TITLE,
+            "Layout files, this screen's default layout, and which monitor the HUD is on",
+            self.layouts.files_page,
+        )
+        self._add_page(
+            'design', DESIGN_TITLE, 'Make a layout for another screen size', self.layouts.design_page
+        )
+        # This window's colours last, under the layouts' pages (asked for by the user on 2026-12-09).
         self._add_page('theme', 'Theme', "This window's colours", self._theme_page())
         column.addWidget(self._bottom_bar(sections))
         if sections:
@@ -5416,7 +5427,7 @@ class MovePanel(QWidget):
         page.title = self._page_title(label)
         column.addWidget(page.title)
         column.addWidget(inner, 1)
-        button = QPushButton(label)
+        button = QPushButton(label.replace('&', '&&'))  # one & alone is Qt's mark for a shortcut letter
         button.setCheckable(True)
         button.setProperty('menu_role', 'nav')
         button.setToolTip(tip)
@@ -5431,7 +5442,7 @@ class MovePanel(QWidget):
 
     def _add_side_page(self, key, label, tip):
         """A second entry in the page list for the Sections page, under it, showing its `key` side ('arena')."""
-        button = QPushButton(label)
+        button = QPushButton(label.replace('&', '&&'))  # one & alone is Qt's mark for a shortcut letter
         button.setCheckable(True)
         button.setProperty('menu_role', 'nav')
         button.setToolTip(tip)
@@ -5464,8 +5475,8 @@ class MovePanel(QWidget):
                 self.show_section(first)
 
     def show_page(self, key):
-        """Open the page `key` ('sections' for Racing, 'arena' for Teams & Arena, 'look', 'layouts', and the
-        settings' pages)."""
+        """Open the page `key` ('sections' for Racing, 'arena' for Teams & Arena, 'look', 'layouts', 'files',
+        'design', and the settings' pages)."""
         page = self.pages.get(key)
         if page is None:
             return

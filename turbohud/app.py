@@ -4276,14 +4276,14 @@ def run(args, folder):
         write_settings()
         log.info('layout: %s', what)
 
-    # The monitors as the Layouts page numbers them: from left to right, then from the top.
+    # The monitors as the Files and screens page numbers them: from left to right, then from the top.
     monitors = sorted(
         {s.geometry().getRect(): s.model() or s.name() for s in QGuiApplication.screens()}.items()
     )
-    hud_screen = None  # the screen the Layouts page shows the HUD on
+    hud_screen = None  # the screen the Files and screens page shows the HUD on
 
     def show_hud_screen(found=None):
-        """The monitor the HUD is on (`found`, else busiest_screen) on the Layouts page."""
+        """The monitor the HUD is on (`found`, else busiest_screen) on the Files and screens page."""
         nonlocal hud_screen
         hud_screen = found or busiest_screen()
         panel.set_own_screen(hud_screen[2:])
@@ -4298,7 +4298,7 @@ def run(args, folder):
 
     @undoable
     def move_to_monitor(index):
-        """The whole HUD and every preset on the monitor chosen on the Layouts page (a player's HUD came up on the
+        """The whole HUD and every preset on the monitor chosen on the Files and screens page (a player's HUD came up on the
         wrong one, 2026-12-20). The presets too: they keep places on the desktop, so loading one, also by itself as a
         race begins, would take the HUD back."""
         nonlocal settings

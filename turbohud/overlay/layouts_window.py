@@ -6,7 +6,9 @@ qualifying, racing ...), loaded by themselves by the kind of event (ten since 20
 with a list for its driving and its watching layout: the user's choice of the samples); and the user: the presets and
 the design screen in a window of their own, so the panel is not crowded. Like the settings window,
 choices are buttons rather than drop-downs where it can be (a drop-down's list is one more window,
-which a tiling desktop could place anywhere); only Design for keeps its list of sizes.
+which a tiling desktop could place anywhere); only Design for keeps its list of sizes. In TurboHUD's window
+the files and screens and the design screen are pages of their own since 2026-12-22 (the user: they drowned below the
+presets and the cards).
 """
 
 import logging
@@ -69,6 +71,8 @@ MODE_CARDS_A_LINE = 2  # kinds of event side by side, so the page grows no wider
 CARD_EDGE = '#3a4150'
 
 
+FILES_TITLE = 'Files and screens'
+DESIGN_TITLE = 'Design'
 DESIGN_LOAD = 'Load design…'
 SCREEN_LABEL = 'Show the HUD on:'
 SCREENS_A_LINE = 3  # monitor buttons side by side, so the page grows no wider
@@ -186,7 +190,17 @@ class LayoutsWindow(QWidget):
                 )
             outer.addLayout(cards)
 
-        outer.addWidget(self._heading('Files and screens'))
+        # Files and screens, and Design: each a widget of its own, which embed gives a page of its own.
+        self.files_page, self.design_page = QWidget(), QWidget()
+        self.part_headings = []
+        for title, part in ((FILES_TITLE, self.files_page), (DESIGN_TITLE, self.design_page)):
+            heading = self._heading(title)
+            self.part_headings.append(heading)
+            outer.addWidget(heading)
+            column = QVBoxLayout(part)
+            column.setContentsMargins(0, 0, 0, 0)
+            column.setSpacing(6)
+            outer.addWidget(part)
         # Which monitor the HUD is on (a player's HUD came up on the one they do not play on, 2026-12-20): a button
         # for each, only where there is more than one (set_screens).
         self.screen_row = QWidget()
@@ -200,7 +214,7 @@ class LayoutsWindow(QWidget):
         self.screen_group.idClicked.connect(self.screen_chosen)
         self.screen_buttons = []
         self.screen_row.hide()
-        outer.addWidget(self.screen_row)
+        self.files_page.layout().addWidget(self.screen_row)
         files = QHBoxLayout()
         self.layout_buttons = {}
         for text, tip, signal in (
@@ -226,9 +240,8 @@ class LayoutsWindow(QWidget):
             files.addWidget(button)
             self.layout_buttons[text] = button
         files.addStretch()
-        outer.addLayout(files)
+        self.files_page.layout().addLayout(files)
 
-        outer.addWidget(self._heading('Design'))
         designing = QHBoxLayout()
         designing.addWidget(QLabel('Design for:'))
         self.design_size = QComboBox()
@@ -261,7 +274,7 @@ class LayoutsWindow(QWidget):
             button.setMinimumWidth(WORD_BUTTON)
             designing.addWidget(button)
         designing.addStretch()
-        outer.addLayout(designing)
+        self.design_page.layout().addLayout(designing)
 
         row = QHBoxLayout()
         row.addStretch()
@@ -430,18 +443,24 @@ class LayoutsWindow(QWidget):
         # The list is wider now: the window grows with it, or the buttons beside it were cut off
         # (reported by the user on 2026-11-15).
         self.design_size.updateGeometry()
-        self.layout().invalidate()
-        self.layout().activate()
+        for part in (self.design_page, self):
+            part.layout().invalidate()
+            part.layout().activate()
         self.resize(self.sizeHint())
 
     def embed(self):
         """Made a page of TurboHUD's window (window.MovePanel, since 2026-12-08): no title, Close or frame
-        of its own; that window shows the preset in use too, so its line here goes."""
+        of its own; that window shows the preset in use too, so its line here goes. files_page and design_page are
+        taken out, for pages of their own there."""
         self.embedded = True
-        for widget in (self.title, self.close_button, self.current):
+        for widget in (self.title, self.close_button, self.current, *self.part_headings):
             widget.hide()
-        self.layout().setContentsMargins(2, 0, 2, 0)
-        self.layout().addStretch()  # its rows at the top of the page, the room below them
+        for part in (self.files_page, self.design_page):
+            self.layout().removeWidget(part)
+            part.setParent(None)
+        for page in (self, self.files_page, self.design_page):
+            page.layout().setContentsMargins(2, 0, 2, 0)
+            page.layout().addStretch()  # its rows at the top of the page, the room below them
 
     def mousePressEvent(self, event):
         # Dragged by its background, out of the way of a section if need be.

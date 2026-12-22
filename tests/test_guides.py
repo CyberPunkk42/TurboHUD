@@ -47,7 +47,7 @@ def plain(text):
 def label(text):
     """A widget's text as a name to look for, or None for what is no name (a symbol, a number,
     a window title)."""
-    text = plain(text).rstrip(':').strip()
+    text = plain(text).replace('&&', '&').rstrip(':').strip()  # a button's && is shown as &
     if len(text) <= 1 or text.isdigit() or text.startswith('turbohud - '):
         return None
     return text

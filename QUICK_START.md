@@ -54,7 +54,7 @@ running TurboHUD: **Quit it and update**). Later, the icon's menu has
 
 1. Press **Ctrl+Shift+L** (or **Move mode** in the icon's menu). A grid helps line things up,
    and outside a race every section shows a made-up race at Laguna Seca, so you see it filled.
-2. HUD on the wrong monitor? On the **Layouts** page, **Show the HUD on:** moves it and all presets to another.
+2. HUD on the wrong monitor? On the **Files and screens** page, **Show the HUD on:** moves it and all presets to another.
    Drag a section (it stays wholly on its screen), or click it and nudge it with the arrow keys (Shift: 10 px). A corner sizes
    its text, an edge sets the box's height or width, kept as set, the content in the middle.
    While it moves, a label shows its X and Y on its screen and its size; its card's **X**, **Y**, **W** and **H** boxes
@@ -79,8 +79,8 @@ running TurboHUD: **Quit it and update**). Later, the icon's menu has
    event begins, with a card for each (race, team race, hotlapping, capture the flag, sumo, soccer and the other arena
    modes) and a **Driving** and a **Watching** layout on it (watching: a recording or spectating; **Same as driving** at
    first). It starts in the Race one; one you load yourself while driving then stays for that kind of event for the
-   session. It has
-   **Load screen default**, **Export…**, **Import…** and **Design for** for layout files per screen
+   session. The **Files and screens** page has
+   **Load screen default**, **Export…** and **Import…**, and the **Design** page **Design for**, for layout files per screen
    size (in `customization/display_presets`; TurboHUD's own never replace yours; while designing, **Load design…**
    brings a saved design back into the frame).
 4. Press **Ctrl+Shift+L** again (or **Lock HUD**) to finish (the **▲** in the panel's title bar folds it out of

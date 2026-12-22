@@ -6,7 +6,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
 ## Current state (2026-12-22)
 - **The app** (`turbohud/`, Python with Qt): a see-through, click-through HUD over TSU, locked or in move mode
   (Ctrl+Shift+L), with a tray icon and one window in move mode (pages Racing, Teams & Arena, Look, Colours, Race, Layouts,
-  Theme).
+  Files and screens, Design, Theme).
 - **Live race data on all three systems**: offline, hotlapping, Custom races, hosting, online as a client or spectator,
   and replays. Linux through the memory probe Steam starts with TSU; macOS (CrossOver) and Windows through the Rust
   reader (`reader/`).
@@ -31,6 +31,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Files and screens, and Design, as pages** (`feature/files-and-design-pages`): both in the list at the left, under
+     Layouts; Export, Import, the monitor buttons and a design work from there as before.
    - **A layout per kind of event** (`feature/event-mode-layouts`): the Layouts page's cards (old choices carried over);
      a preset chosen for Capture the flag loads in a CTF recording; play a recording of Sumo and King of the hill too and
      send the log's `event kind:` lines (they confirm the battle and arena modes). The Racing and Teams & Arena pages.
