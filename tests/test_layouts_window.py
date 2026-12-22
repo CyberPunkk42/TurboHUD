@@ -34,11 +34,11 @@ class LayoutsWindowTests(unittest.TestCase):
 
         cls.app = QApplication.instance() or QApplication([])
 
-    def window(self, shortcuts=True, saved=(1, 2, 3, 4, 5), names=None, auto=None, keys=None):
+    def window(self, shortcuts=True, saved=(1, 2, 3, 4, 5), names=None, auto=None, keys=None, **more):
         from turbohud.overlay.layouts_window import LayoutsWindow
         from turbohud.overlay.window import window_flags
 
-        window = LayoutsWindow(FakeNative(), window_flags(), shortcuts, saved, names, auto, keys)
+        window = LayoutsWindow(FakeNative(), window_flags(), shortcuts, saved, names, auto, keys, **more)
         self.addCleanup(window.close)
         return window
 
@@ -65,7 +65,7 @@ class LayoutsWindowTests(unittest.TestCase):
         lines = [
             window.rows.getItemPosition(window.rows.indexOf(window.name_boxes[n]))[0] for n in (1, 2, 3, 4)
         ]
-        self.assertEqual(lines, [0, 1, 2, 3])
+        self.assertEqual(lines, [1, 2, 3, 4])  # below the headings
         self.assertIs(window.name_boxes[1], first)  # what is typed in the others stays
         window.preset_delete_requested.connect(lambda n: window.set_presets_saved({1, 3, 4}))
         window.preset_deletes[2].click()  # goes while its own button is being clicked
@@ -93,6 +93,37 @@ class LayoutsWindowTests(unittest.TestCase):
         self.assertEqual(window.key_boxes[2].currentText(), 'Ctrl+Shift+5')
         self.assertEqual(len(got), 3)
         self.assertEqual(self.window(shortcuts=False, keys={4: 4}).key_boxes[4].currentText(), '--preset 4')
+
+    def test_the_reachable_ticks_and_the_two_controller_buttons(self):
+        # Asked for by the user on 2026-12-23: as TSU's shoulder buttons step through its reachable cameras.
+        from turbohud.overlay.settings_window import BUTTON_SET, BUTTON_WAITING
+
+        window = self.window(saved=(1, 2), reachable=(2,), layout_buttons={'back': 'LB', 'next': ''})
+        self.assertEqual([b.isChecked() for b in window.reach_boxes.values()], [False, True])
+        got = []
+        window.reachable_changed.connect(lambda *change: got.append(change))
+        window.layout_button_wanted.connect(lambda *change: got.append(change))
+        window.layout_button_cleared.connect(got.append)
+        window.reach_boxes[1].click()
+        self.assertEqual(window.reachable, {1, 2})
+        window.set_reachable((2,))
+        self.assertFalse(window.reach_boxes[1].isChecked())
+        self.assertEqual(got, [(1, True)])
+        (back, back_set, back_clear), (after, after_set, after_clear) = window.step_buttons.values()
+        self.assertEqual((back.text(), after.text(), after_clear.isEnabled()), ('LB', 'None', False))
+        back_set.click()
+        after_set.click()  # one at a time: the first no longer waits
+        self.assertEqual(got[1:], [('back', True), ('back', False), ('next', True)])
+        self.assertEqual((back_set.text(), after_set.text()), (BUTTON_SET, BUTTON_WAITING))
+        window.show_layout_button('next', 'RB')
+        self.assertEqual((after.text(), after_set.text(), after_set.isChecked()), ('RB', BUTTON_SET, False))
+        back_clear.click()
+        self.assertEqual(got[-1], 'back')
+
+    def test_without_a_controller_read_no_ticks_and_no_buttons(self):
+        window = self.window(saved=(1,))
+        self.assertTrue(window.reach_boxes[1].isHidden() and window.row_heads[0].isHidden())
+        self.assertEqual(window.step_buttons, {})
 
     def test_the_event_one_is_in_gets_a_layout_of_its_own_at_one_click(self):
         window = self.window(names={5: 'Arena & all'}, auto={'arena': 5})

@@ -3,7 +3,7 @@
 Kept short: the state now and what to do next. Every change, with how it was checked, is in
 `docs/CHANGELOG.md`; open work in `docs/BACKLOG.md`; how it works in `docs/HOW_IT_WORKS.md`.
 
-## Current state (2026-12-22)
+## Current state (2026-12-23)
 - **The app** (`turbohud/`, Python with Qt): a see-through, click-through HUD over TSU, locked or in move mode
   (Ctrl+Shift+L), with a tray icon and one window in move mode (pages Racing, Teams & Arena, Look, Colours, General, Layouts,
   Screen, Theme).
@@ -23,7 +23,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 - **Names above the cars** (Windows and the Mac, off at first): place, team colour and name, or the Standings'
   three-letter code; fading near the picture's edges, only the nearest 3 going up a line; a key (Windows) and a controller
   button switch them. On the Mac still some flicker to judge (backlog 23). Not on Linux.
-- **Controllers**: smooth pedal and steering bars and a button for the Standings' narrow view on all three systems; rumble on
+- **Controllers**: smooth pedal and steering bars and buttons for the Standings' narrow view and to step through the
+  layouts on all three systems; rumble on
   curbs and terrain, off at first, and when your car touches another (Windows and the Mac).
 - **Releases**: the last is v2026.12.20. A `v...` tag builds all three systems
   on GitHub and drafts the release (ask the owner before pushing one); the app installs and updates itself.
@@ -32,6 +33,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Controller buttons for the layouts** (`feature/layout-buttons`): tick some layouts **Reachable**, **Set…** Previous
+     and Next layout (buttons TSU does not use, L4 and R4 on the Steam Controller say) and step through them while driving.
    - **As many layouts as one likes** (`feature/layout-per-event`): the Layouts page: **Save as ...'s own layout** in an
      event, the table (Same as Race / Arena), **+ New layout**, the keys (does Ctrl+Shift+0 arrive on Windows? it can be
      the system's own for keyboard languages). A rally with rally class tags loads the Rally one; an A to B track Special
@@ -39,7 +42,7 @@ for the branch name).
    - **A Screen page, and General** (`feature/files-and-design-pages`): in the list at the left, **Screen** under Layouts
      with the monitor buttons, Export, Import and a design, working as before; **Race** is now **General**.
    - **A layout per kind of event** (`feature/event-mode-layouts`): old choices carried over;
-     a preset chosen for Capture the flag loads in a CTF recording; play a recording of Sumo and King of the hill too and
+     a layout chosen for Capture the flag loads in a CTF recording; play a recording of Sumo and King of the hill too and
      send the log's `event kind:` lines (they confirm the battle and arena modes). The Racing and Teams & Arena pages.
    - **Team score** (`feature/ctf-scoreboard`): in the capture the flag replay, turn on **Team score** on the Teams & Arena
      page: Blue and Red with their round wins, "First to 8", the round, flags taken under each team; the Standings' Pts

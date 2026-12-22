@@ -272,7 +272,7 @@ before (`Pipe.find_pointers_any`).
 
 ## Other inputs
 
-- **Gamepad, for the throttle, brake and steering bars and the narrow view's button.** TSU rounds throttle, brake
+- **Gamepad, for the throttle, brake and steering bars and the buttons one chooses.** TSU rounds throttle, brake
   and steering to thirds, so the bars would move in steps. TurboHUD therefore also reads
   your gamepad's triggers and left stick: on Linux through the joystick interface
   (`/dev/input/js*`), which your user may read anyway, opening only devices that name
@@ -281,7 +281,8 @@ before (`Pipe.find_pointers_any`).
   Controller's own reports (`turbohud/tsu/steampad.py`: opened for reading and shared, nothing sent by it;
   Steam gives its Xbox-style copy only to the games it starts). The button chosen for the
   Standings' narrow view (`controller.NarrowButton`) is looked for every 20 ms, only where one is
-  chosen, and counts only with TSU in front. The steering bar shows the
+  chosen, and counts only with TSU in front; so are the names' and the two that step through the reachable layouts
+  (`settings.next_reachable`), all from one look at the presses. The steering bar shows the
   stick while it is off the middle, else TSU's own value (a keyboard). On the Mac all of it comes
   through SDL 2, every 20 ms on the rumble's thread (`tsu/rumble.py`, `SdlPad`), which runs there with the rumble off too.
 - **Rumble in the controller** (`core/rumble.py`, `tsu/rumble.py`, off by default): the only thing TurboHUD sends to a
@@ -315,7 +316,7 @@ windows: move mode's place labels are one window each, titled with their section
 when they shared one title a label opening again was taken for another (2026-12-05).
 
 Shortcuts: Wayland lets no program catch keys meant for another window, so while TurboHUD
-runs it adds Ctrl+Shift+L, Q, S, D and 1 to 5 to Hyprland's live keys (`hyprctl eval` with
+runs it adds Ctrl+Shift+L, Q, S, D and 0 to 9 to Hyprland's live keys (`hyprctl eval` with
 `hl.bind`, on older Hyprland `hyprctl keyword bindd`), each running the command below. It
 first looks at `hyprctl binds` and leaves every key something else has (Ctrl+Shift+F12 for
 move mode where Ctrl+Shift+L is taken). Its binds are labelled "TurboHUD shortcut", and it
@@ -900,7 +901,7 @@ turbohud/
     gamelog.py          TSU's log: whether an event runs
     gameflags.py        TSU's own flag images, read from the player's copy of the game
     gamecars.py         TSU's cars from above, drawn from the meshes in the player's copy of the game
-    controller.py       Linux: the gamepad's triggers, stick and buttons; the narrow view's button
+    controller.py       Linux: the gamepad's triggers, stick and buttons; the buttons one chooses
     xinput.py           Windows: the same of an Xbox-style controller
     steampad.py         Windows: the same of the Steam Controller, from its own reports
     rumble.py           the controllers' motors, and on the Mac what the player does with them, through SDL 2

@@ -62,8 +62,8 @@ Checked by hand on the Mac (2026-11-05 and later). Still to try:
   (beneath the sections since `fix/grid-beneath-sections`; on Windows still to see); the Options submenu in the menu bar (and Windows' tray); the
   save and open windows above TurboHUD. Resizing by hand (the tester, 2026-12-07: most sections snapped back; the
   Standings and Nearby cars fixed for races on every system): a Mac log of resizes, now logged, to find the rest.
-- Named presets and a preset per kind of event (2026-11-15): the panel's Layouts page, typing
-  a name there (focus on Hyprland), Ctrl+Shift+4 and 5 on each system, and each kind in TSU (a recording,
+- Named layouts and one per kind of event: the panel's Layouts page, typing
+  a name there (focus on Hyprland), Ctrl+Shift+6 to 0 on each system, the two controller buttons on the Mac and Linux, and each kind in TSU (a recording,
   hotlapping, a race, an arena event; the log says `event type:` and `a ... began`).
 - The place label in move mode (2026-11-16): by hand on the Mac and Hyprland; on the design screen it
   gives the designed size's numbers; none after a preset, Undo or Redo.
@@ -121,7 +121,7 @@ opens a recording, and teaching the Rust reader several values a search pass (a 
 
 ## 8. Race Director mode: tuning
 Only while watching (a recording, or spectating live), never while driving; kept light. All parts are built and seen
-working by the user: the Battle and Watched driver banners, the Spectating presets, the auto director (Windows and the
+working by the user: the Battle and Watched driver banners, the Watching layouts, the auto director (Windows and the
 Mac). Left: tune them from what the user sees (`BATTLE_*` in `turbohud/core/battle.py`; in `turbohud/core/director.py`
 `SHOT_*`, `BATTLE_OVER`, `NO_SWAP`, `POSITION_HELD`, `HOT_GAP`, `HOT_LEAST`, `RECENT`, `FRONT_HOLD`, `HANDS_OFF` and the
 finish's `FINISH_*`). The battle limits of 2026-12-11 are not yet seen in TSU, nor the camera keys for spectating and
@@ -142,7 +142,7 @@ the settings and presets are kept. To offer it: set it True, and bring back its 
 
 ## 14. Checks on the Mac and Windows, and rare cases not yet seen (from RESUME.md, 2026-11-20)
 Each one's details are in its changelog entry.
-- **The Mac and Windows**: the radar on the closest car; TurboHUD's memory in a long race; the Race preset at
+- **The Mac and Windows**: the radar on the closest car; TurboHUD's memory in a long race; the Race layout at
   start; the panel's pages (Mac); the place label following a drag and staying above the
   sections (Mac); a replay found in about 5 s (Mac, reader rebuilt); one tint per group (Windows, then on by
   default there).
