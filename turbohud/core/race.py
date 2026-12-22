@@ -73,6 +73,7 @@ from turbohud.core.session import (
     worth_showing,
 )
 from turbohud.core.settings import LAP_COLUMNS
+from turbohud.core.teamscore import TeamScoreView, team_score_view
 from turbohud.core.trackmap import OFF_TRACK_LAYERS, lap_length, off_the_track
 from turbohud.core.watched import WATCHING
 
@@ -149,6 +150,8 @@ class LapState:
     replay_controls: bool | None = None
     # The standings of the session the event runs in (core.session.SessionStandings); None: none, or not read.
     session: 'SessionStandings | None' = None
+    # In a team battle (capture the flag): each team's score and flags carried (_team_score); None outside one.
+    team_score: 'TeamScoreView | None' = None
 
     @property
     def lap_times(self):
@@ -805,6 +808,7 @@ class PlayerState:
     # flags it has brought home (m_multiRoundCapturesOrInfiltrations); None outside one.
     carrying_flag: bool = False
     captures: int | None = None
+    battle_points: int | None = None  # and its points there (m_points), for the Standings' Points column
     compound: int | None = None  # its tire compound's index (tireCompoundAndChangeTicks); None: not read
     # How much of its tires it has left, 0 to 1 (VehicleState.tireWear against its compound's limit, read once
     # a second); None without tire wear in the event or not read (asked for by a player on 2026-12-06).
@@ -938,6 +942,7 @@ class LapReader:
         self._hotlapping_for, self._hotlapping = None, False  # see _hotlapping_event
         self._battle_for, self._battle = None, 0  # see _battle_ranking
         self._battle_said = None  # the flags and captures last logged (_with_battle)
+        self._score_said = None  # and the team score (_team_score)
         self._camera_logged = 'unread'  # the camera view last logged (cockpit_camera)
         self.wants_names = False  # the names above the cars are on (car_names)
         self._name_spots = (
@@ -1788,6 +1793,7 @@ class LapReader:
             cockpit=self.cockpit_camera(),
             native_hud=self.native_hud(),
             session=self._session_standings(),
+            team_score=self._team_score(state_object, players),
         )
         self._fuel_rates.update(players)
         car = state.car
@@ -2210,6 +2216,7 @@ class LapReader:
             followed=self.spectated_driver(state, players),
             native_hud=self.native_hud(),
             session=self._session_standings(),
+            team_score=self._team_score(state, players),
         )
 
     def spectated_driver(self, state, players):
@@ -2567,7 +2574,11 @@ class LapReader:
                 index = self._number('battle entry', entry, 'm_playerIndex')
                 carrying = self._number('battle entry', entry, 'm_carryingFlag')
                 captures = self._number('battle entry', entry, 'm_multiRoundCapturesOrInfiltrations')
-                by_index[index] = (carrying, captures)
+                try:
+                    points = self._number('battle entry', entry, 'm_points')
+                except NotFound:  # the flags still count without it
+                    points = None
+                by_index[index] = (carrying, captures, points)
         except (NotFound, ReadError, OSError):
             return found
         said = tuple(sorted(by_index.items()))
@@ -2575,17 +2586,79 @@ class LapReader:
             self._battle_said = said
             log.info(
                 'battle: by player index (flag, captures): %s; the list has players at %s',
-                ', '.join(f'{index} ({carrying}, {captures})' for index, (carrying, captures) in said),
+                ', '.join(
+                    f'{index} ({carrying}, {captures})' for index, (carrying, captures, _points) in said
+                ),
                 ', '.join(str(index) for index in indices),
             )
         return [
             dataclasses.replace(
-                player, carrying_flag=by_index[index][0] > 0, captures=int(by_index[index][1])
+                player,
+                carrying_flag=by_index[index][0] > 0,
+                captures=int(by_index[index][1]),
+                battle_points=None if by_index[index][2] is None else int(by_index[index][2]),
             )
             if index in by_index
             else player
             for player, index in zip(found, indices)
         ]
+
+    def _team_score(self, state, players):
+        """The TeamScoreView of a team battle (core.teamscore): from the battle ranking's TS.BattleTeamRanking
+        (m_teamWins, m_teamFlagCarrierCount: lists by team number) and TS.BattleStats (m_maxMultiroundTeamBattleWins in
+        a multi-round battle, m_startedRoundsCount); None outside one or where not read. The log says it as it
+        changes."""
+        ranking = self._battle_ranking(state)
+        teams = self._teams  # read with the players (_read_teams)
+        if not ranking or teams < 2:
+            return None
+        try:
+            team_ranking = self._ref('battle ranking', ranking, 'm_teamRanking')
+            wins = self._small_numbers(self._ref('team ranking', team_ranking, 'm_teamWins'))
+            carriers = self._small_numbers(self._ref('team ranking', team_ranking, 'm_teamFlagCarrierCount'))
+            battle = self._ref('event stats', self._ref('state', state, 'm_eventStats'), 'battleStats')
+            target = 0
+            if self._number('battle stats', battle, 'm_multiRoundTeamBattle'):
+                target = self._number('battle stats', battle, 'm_maxMultiroundTeamBattleWins')
+            started = self._number('battle stats', battle, 'm_startedRoundsCount')
+        except (NotFound, ReadError, OSError, struct.error):
+            return None
+        mine = next((player.team for player in players if player.local), 0)
+        view = team_score_view(teams, wins, carriers, target, started, mine)
+        said = (
+            None if view is None else (view.target, view.round, *((t.score, t.carriers) for t in view.teams))
+        )
+        if said != self._score_said:
+            self._score_said = said
+            if view is not None:
+                log.info(
+                    'team score: %s (wins, carriers by team), first to %s, round %s',
+                    ', '.join(f'{line.team} ({line.score}, {line.carriers})' for line in view.teams),
+                    view.target or '-',
+                    view.round,
+                )
+        return view
+
+    def _small_numbers(self, lst):
+        """The numbers in a List<T> of a simple type (bytes or ints: TSU keeps both, as its element array's class
+        says)."""
+        memory = self.il.memory
+        array, size = struct.unpack('<Qi', memory.read(lst + LIST_ITEMS, 12))
+        if not array or not 0 <= size <= 64:
+            raise NotFound('implausible list')
+        kind = self.il.class_name(array).rsplit('.', 1)[-1]  # 'System.Int32[]'
+        code = {
+            'Byte[]': 'B',
+            'SByte[]': 'b',
+            'Int16[]': 'h',
+            'UInt16[]': 'H',
+            'Int32[]': 'i',
+            'UInt32[]': 'I',
+        }.get(kind)
+        if code is None:
+            raise NotFound(f'a list of {kind}')
+        width = struct.calcsize(code)
+        return struct.unpack(f'<{size}{code}', memory.read(array + ARRAY_DATA, width * size)) if size else ()
 
     def _positions_together(self, found):
         """Every car's position read again at the end, all in one request, so that they are of the
@@ -3872,6 +3945,8 @@ def race_sections(
         line = lap_line(state, order, clock_now(snapshot, now), retired)
         if line is not None:
             sections['lapline'] = line  # in the section's own slot: a LapLineView, not rows
+        if state.team_score is not None:
+            sections['teamscore'] = state.team_score  # a TeamScoreView, not rows
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
         sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps))
         if state.replay or state.spectating:
@@ -4012,6 +4087,8 @@ def _watching_sections(
         line = lap_line(state, order, clock_now(snapshot, now), retired)
         if line is not None:
             sections['lapline'] = line
+        if state.team_score is not None:
+            sections['teamscore'] = state.team_score
         if track_map is not None and state.on_a_track:
             shown = track_map.update(state, order)
             if shown is not None:
@@ -5923,6 +6000,11 @@ def lap_times_rows(
     # for this event and their session total, from the moment they cross the line (core.session.finish_points).
     scored = finish_points(session, order_overall, fastest_driver(players)) if 'points' in columns else {}
     show_points = 'points' in columns and worth_showing(session)
+    # In a team battle (capture the flag) each driver's points there instead (asked for by the user on 2026-12-22).
+    battle = 'points' in columns and any(
+        getattr(player, 'battle_points', None) is not None for player in order
+    )
+    show_points = show_points or battle
     rows = [
         Row(
             'Driver',
@@ -6009,7 +6091,7 @@ def lap_times_rows(
                 **_tag_column(player, group, colors, clan_tags, show_class, teams.get(id(player), '')),
                 **_tyre_column(player, compounds, wet, wear),
                 fuel_left=_fuel_column(player),
-                points=_points_column(scored.get(id(player))),
+                points=_battle_points(player) if battle else _points_column(scored.get(id(player))),
             )
         )
         if rows[-1].points and points_changes is not None:
@@ -6089,6 +6171,12 @@ def _points_column(scored):
         return ''
     gain, total = scored
     return f'{total} (+{gain})'
+
+
+def _battle_points(player):
+    """The Standings' Points column in a team battle: the driver's points there ('' where not read)."""
+    points = getattr(player, 'battle_points', None)
+    return '' if points is None else str(points)
 
 
 def _fuel_column(player):

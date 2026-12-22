@@ -159,7 +159,8 @@ def build(
     joystick=None,
     replay_waits=None,
     teams=None,  # (TeamSettings.teamCount, the named driver's EventPlayerInfo.m_team): a team event
-    battle=None,  # (m_carryingFlag, captures) of the local driver (index 1 of the list) in a team battle's ranking
+    battle=None,  # (m_carryingFlag, captures[, m_points]) of the local driver (index 1 of the list) in a team battle's ranking
+    team_score=None,  # with `battle`: (m_teamWins, m_teamFlagCarrierCount by team number, wins to take it, rounds started)
 ):
     """A fake race; `car` is the car's (x, z) and `gates` the checkpoint lines, both
     optional like in a game without them."""
@@ -297,10 +298,46 @@ def build(
     if battle is not None:  # EventState.m_eventStats.battleStats (m_teamBattle, m_ranking.m_entries)
         stats = g.alloc_obj(g.klass('TS', 'EventStats', [('battleStats', 0x38, False)]))
         battle_stats = g.alloc_obj(
-            g.klass('TS', 'BattleStats', [('m_ranking', 0x10, False), ('m_teamBattle', 0x2C, False, 0x02)])
+            g.klass(
+                'TS',
+                'BattleStats',
+                [
+                    ('m_ranking', 0x10, False),
+                    ('m_teamBattle', 0x2C, False, 0x02),
+                    ('m_multiRoundTeamBattle', 0x2D, False, 0x02),
+                    ('m_maxMultiroundTeamBattleWins', 0x34, False, 0x08),
+                    ('m_startedRoundsCount', 0x70, False, 0x08),
+                ],
+            )
         )
         g.put(battle_stats + 0x2C, bytes([1]))
-        ranking = g.alloc_obj(g.klass('TS', 'BattleRanking', [('m_entries', 0x10, False)]))
+        ranking = g.alloc_obj(
+            g.klass('TS', 'BattleRanking', [('m_entries', 0x10, False), ('m_teamRanking', 0x30, False)])
+        )
+        if team_score is not None:  # TS.BattleTeamRanking: its wins as ints, its carriers as bytes, as in TSU
+
+            def numbers(values, kind, code):
+                array = g.alloc_obj(g.klass('System', kind, []), 0x40 + 4 * len(values))
+                g.put(array + il.ARRAY_DATA, struct.pack(f'<{len(values)}{code}', *values))
+                lst = g.alloc_obj(g.list_class)
+                g.q(lst + il.LIST_ITEMS, array)
+                g.put(lst + il.LIST_SIZE, struct.pack('<i', len(values)))
+                return lst
+
+            wins, carriers, target, started = team_score
+            team_ranking = g.alloc_obj(
+                g.klass(
+                    'TS',
+                    'BattleTeamRanking',
+                    [('m_teamWins', 0x20, False), ('m_teamFlagCarrierCount', 0x38, False)],
+                )
+            )
+            g.q(team_ranking + 0x20, numbers(wins, 'Int32[]', 'i'))
+            g.q(team_ranking + 0x38, numbers(carriers, 'Byte[]', 'B'))
+            g.q(ranking + 0x30, team_ranking)
+            g.put(battle_stats + 0x2D, bytes([target > 0]))
+            g.put(battle_stats + 0x34, struct.pack('<i', target))
+            g.put(battle_stats + 0x70, struct.pack('<i', started))
         entry_class = g.klass(
             'TS',
             'BattleRankingEntry',
@@ -308,12 +345,14 @@ def build(
                 ('m_playerIndex', 0x10, False, 0x08),
                 ('m_carryingFlag', 0x3C, False, 0x02),
                 ('m_multiRoundCapturesOrInfiltrations', 0x38, False, 0x08),
+                *((('m_points', 0x18, False, 0x08),) if len(battle) > 2 else ()),
             ],
         )
         entries = []
-        for index, (carrying, captures) in ((0, (False, 0)), (1, battle)):
+        for index, (carrying, captures, *points) in ((0, (False, 0, 5)), (1, battle)):
             entry = g.alloc_obj(entry_class)
             g.put(entry + 0x10, struct.pack('<i', index))
+            g.put(entry + 0x18, struct.pack('<i', points[0] if points else 0))
             g.put(entry + 0x38, struct.pack('<i', captures))
             g.put(entry + 0x3C, bytes([carrying]))
             entries.append(entry)
@@ -1579,6 +1618,45 @@ class CarTests(unittest.TestCase):
         reader = build([10_000], laps_completed=0, clock=20_000, limit=0, name='Fahrer')
         me = next(p for p in reader.read().players if p.local)
         self.assertEqual((me.carrying_flag, me.captures), (False, None))  # no battle: nothing
+
+    def test_a_team_battle_gives_the_points_and_the_team_score(self):
+        """Each driver's points (m_points) and each team's score and carriers (TS.BattleTeamRanking, lists by team
+        number: the wins as ints, the carriers as bytes, as seen in TSU on 2026-12-22), logged as they change."""
+        reader = build(
+            [10_000],
+            laps_completed=0,
+            clock=20_000,
+            limit=0,
+            name='Fahrer',
+            teams=(2, 2),
+            battle=(True, 0, 7),
+            team_score=((0, 3, 1, 0), (0, 0, 2, 0), 8, 5),
+        )
+        with self.assertLogs('turbohud.core.race', 'INFO') as said:
+            state = reader.read()
+        me = next(p for p in state.players if p.local)
+        self.assertEqual(me.battle_points, 7)
+        view = state.team_score
+        self.assertEqual(
+            [(line.team, line.score, line.carriers, line.mine) for line in view.teams],
+            [(1, 3, 0, False), (2, 1, 2, True)],
+        )
+        self.assertEqual((view.target, view.round), (8, 5))
+        self.assertIn(
+            'team score: 1 (3, 0), 2 (1, 2) (wins, carriers by team), first to 8, round 5',
+            '\n'.join(said.output),
+        )
+        sections = race.race_sections(race.Snapshot(race.RACING, state, running=True), now=0.0)
+        self.assertIs(sections['teamscore'], view)
+        # A battle without the team ranking, or no battle: no score, and the flags still read without the points.
+        reader = build(
+            [10_000], laps_completed=0, clock=20_000, limit=0, name='Fahrer', teams=(2, 2), battle=(True, 0)
+        )
+        state = reader.read()
+        self.assertIsNone(state.team_score)
+        self.assertEqual(
+            [(p.carrying_flag, p.battle_points) for p in state.players if p.local], [(True, None)]
+        )
 
     def test_reader_reads_the_players(self):
         reader = build([10_000, 944_595], laps_completed=1, clock=1_000_000, limit=0, name='Fahrer Ö')

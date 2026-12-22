@@ -254,6 +254,7 @@ from turbohud.core.styles import (
     title_of,
     turbo_blue_row,
 )
+from turbohud.core.teamscore import TEAM_SCORE_SAMPLE, TeamScoreView
 from turbohud.core.trackmap import MapDot, TrackMapView, map_transform, outline_from_path, road_width
 from turbohud.core.turbo import FITTED, card, card_for_box
 from turbohud.core.turbo import TITLE as TURBO_TITLE
@@ -265,6 +266,7 @@ from turbohud.hud.graphs import (
     PEDALS_WIDTH,
     draw_lap_line,
     draw_pedals,
+    draw_team_score,
 )
 from turbohud.hud.painter import (
     AHEAD_COLOR,
@@ -1620,6 +1622,9 @@ class SectionWindow(QWidget):
             return
         if self.section.drawing == 'line':
             self._paint_lap_line(painter)
+            return
+        if self.section.drawing == 'score':
+            self._paint_team_score(painter)
             return
         if self.section.drawing == 'pedals':
             self._paint_pedals(painter)
@@ -3840,6 +3845,15 @@ class SectionWindow(QWidget):
             painter.setPen(Qt.NoPen)
             painter.setBrush(QColor(*tinted(MAP_BACK, self.tint_level)))
             painter.drawRoundedRect(QRectF(self.rect()), 10, 10)
+
+    def _paint_team_score(self, painter):
+        """The Team score (core.teamscore), in capture the flag only. In move mode a sample, with a border."""
+        view = self.rows if isinstance(self.rows, TeamScoreView) else None
+        if view is None and not self.locked:
+            view = TEAM_SCORE_SAMPLE
+        if view is not None:
+            draw_team_score(painter, self.width(), self.height(), view)
+        self._paint_drawing_border(painter)
 
     def _paint_drawing_border(self, painter):
         if not self.locked:  # to place it
