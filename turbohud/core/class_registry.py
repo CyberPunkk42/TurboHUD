@@ -214,6 +214,8 @@ CLASS_TAGS = tuple(BY_TAG)  # every code, compared as class_tag gives it
 
 # TSU's teams, 1 to 10 (TS.TeamSettings: sm_teamColorStrings, sm_teamNames, sm_shortTeamNames; read from the game on
 # 2026-12-22). In a team event the teams are the race's classes (race.car_classes), each under its short name, in its colour.
+# Some short names are also a class's code (GRN is Group N) or could be in the settings file's own list, so a team's code
+# here is TEAM_MARK and the short name: class_tag gives capitals only, so no class code or clan tag is ever one.
 TEAMS = (
     ('BLU', 'Blue', '#007FFF'),
     ('RED', 'Red', '#FF3716'),
@@ -226,11 +228,12 @@ TEAMS = (
     ('ORA', 'Orange', '#F9A950'),
     ('GRN', 'Green', '#113E06'),
 )
-TEAM_TAGS = tuple(short for short, _name, _color in TEAMS)
+TEAM_MARK = 'team:'
+TEAM_TAGS = tuple(TEAM_MARK + short for short, _name, _color in TEAMS)
 
 
 def team_tag(team):
-    """The class code of TSU's team `team` (1 to 10), or '' for none."""
+    """The code of TSU's team `team` (1 to 10) among a race's classes ('team:BLU'; shown_code: 'BLU'), or '' for none."""
     return TEAM_TAGS[team - 1] if 0 < team <= len(TEAMS) else ''
 
 
@@ -238,14 +241,15 @@ def car_class(tag):
     """The CarClass a class code names (in any case, with or without brackets); a code from
     the settings file's own list that is not in CLASSES is of the custom category, and a team's
     (team_tag) is named as TSU names the team."""
+    if tag in TEAM_TAGS:
+        short, name, _color = TEAMS[TEAM_TAGS.index(tag)]
+        return CarClass(short, name, CUSTOM)
     code = class_tag(tag)
-    if code in TEAM_TAGS:
-        return CarClass(code, TEAMS[TEAM_TAGS.index(code)][1], CUSTOM)
     return BY_TAG.get(code) or CarClass(code, code, CUSTOM)
 
 
 def shown_code(tag):
-    """How a class code is shown: as in CLASSES ('GrT'), or in capitals."""
+    """How a class code is shown: as in CLASSES ('GrT'), or in capitals; a team's as TSU's short name."""
     return car_class(tag).code
 
 

@@ -428,7 +428,7 @@ TIRE_CHANGE_END = 2400 >> COMPOUND_BITS  # ticks: a 12 s tire change's end (seen
 TIRE_CHANGE_FIELDS = (('tireChangeTicks', 1), ('tireChangeTime', TICKS_PER_SECOND))
 MAX_CHANGE_TICKS = 3600 * TICKS_PER_SECOND  # more than this is no change length (a field misread)
 MAX_COMPOUNDS = 3  # TS.TireWearSettings.MaxTireCompoundCount: an event has 1 to 3 compounds
-# TS.TeamSettings.MaxTeamCount: TSU has a colour and a name for 10 teams (class_registry.TEAM_COLOURS).
+# TS.TeamSettings.MaxTeamCount: TSU has a colour and a name for 10 teams (class_registry.TEAMS).
 TEAMS_MOST = 10
 # The names an event gives its compounds (TS.TireWearSettings.compound1Name on, a TS.TireCompoundName: its names
 # in the metadata's order, 2026-12-16).
@@ -798,7 +798,7 @@ class PlayerState:
     wrecked: bool = False  # it has lost all its hit points (only where damage is on)
     tag: str = ''  # the clan tag (TS.PlayerProfile.teamTag: 'FTR' for [FTR]); it may name a class
     car: str = ''  # the car's name (TS.VehicleProperties.name): the class of a driver without a tag
-    # Its team in a team event (TS.EventPlayerInfo.m_team, 1 to 10, in TSU's colour: class_registry.TEAM_COLOURS); 0
+    # Its team in a team event (TS.EventPlayerInfo.m_team, 1 to 10, in TSU's colour: class_registry.TEAMS); 0
     # outside one. The teams are the race's classes then (car_classes).
     team: int = 0
     # In a team battle (capture the flag): whether it carries a flag (TS.BattleRankingEntry.m_carryingFlag), and the
@@ -927,7 +927,7 @@ class LapReader:
         self._tags = {}  # profile object -> (its clan tag, when read): see _kept_text
         self._shortcut_for, self._shortcut_length = None, 0.0  # see _shortcut_seconds
         self._compounds_for, self._compounds = None, None  # see _read_compounds
-        self._teams_for, self._teams = None, 0  # see _team_count
+        self._teams_for, self._teams, self._teams_read = None, 0, False  # see _read_teams
         self._tire_limits = tire_limits((None,) * MAX_COMPOUNDS)  # see _read_compounds
         self._compound_names = ('',) * MAX_COMPOUNDS  # see _read_compounds
         self._change_ticks = TIRE_CHANGE_END  # the event's tire change length in ticks: see _read_compounds
@@ -2520,6 +2520,7 @@ class LapReader:
             players = il.list_items(self._ref('state', state, 'players'))
         except (NotFound, OSError):
             return ()
+        self._read_teams(state)
         found, indices = [], []
         self._position_spots = []  # (place in `found`, where its car's position is), for _positions_together
         for index, player in enumerate(players):
@@ -2709,10 +2710,10 @@ class LapReader:
             name = self._string(memory.u64(profile + self._offset('profile', profile, 'm_name')))
             flag = memory.i32(profile + self._offset('profile', profile, 'flag'))
             tag = self._team_tag(profile)
-            if self._team_count():
+            if self._teams:
                 team = memory.u8(info + self._offset('player info', info, 'm_team'))
                 team = team if 0 < team <= self._teams else 0
-        except (NotFound, ReadError):
+        except NotFound:  # (a ReadError leaves the driver out of this read: _players)
             pass
         stats = self._ref('player', player, 'm_stats')
         laps_completed = memory.u16(stats + self._offset('stats', stats, 'm_lapsCompleted'))
@@ -2814,22 +2815,22 @@ class LapReader:
             profile=profile,
         )
 
-    def _team_count(self):
-        """The event's number of teams (TS.EventSettings.teams.teamCount, probed in a capture the flag replay on
-        2026-12-22: 2 there, each car's EventPlayerInfo.m_team 1 or 2), read once a race; 0 outside a team event, where
-        TSU keeps fewer than 2 and the cars' teams count for nothing."""
-        if self._state == self._teams_for:
-            return self._teams
-        self._teams_for, self._teams = self._state, 0
+    def _read_teams(self, state):
+        """Keeps in `_teams` the event's number of teams (TS.EventSettings.teams.teamCount, probed in a capture the flag replay on
+        2026-12-22: 2 there, each car's EventPlayerInfo.m_team 1 or 2), read once a race and, while that fails, again at each
+        full read; 0 outside a team event, where TSU keeps fewer than 2 and the cars' teams count for nothing."""
+        if self._teams_for == state and (self._teams_read or not self._full):
+            return
+        self._teams_for, self._teams, self._teams_read = state, 0, False
         try:
-            settings = self._ref('state', self._state, 'm_eventSettings')
+            settings = self._ref('state', state, 'm_eventSettings')
             teams = self._ref('event settings', settings, 'teams')
             count = self.il.memory.u8(teams + self._offset('team settings', teams, 'teamCount'))
         except (NotFound, ReadError):
-            return self._teams
+            return
+        self._teams_read = True
         self._teams = count if 2 <= count <= TEAMS_MOST else 0
         log.info('teams: %s', f'{count}, in TSU\'s colours' if self._teams else f'none ({count})')
-        return self._teams
 
     def _read_compounds(self, updater):
         """The event's number of tire compounds (TS.EventSettings.tireWear.tireCompoundCount,

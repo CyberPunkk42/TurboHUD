@@ -1122,6 +1122,9 @@ class TeamTagTests(unittest.TestCase):
         self.assertEqual(len(coloured), 2)
 
 
+BLUE_TEAM, RED_TEAM = race.team_tag(1), race.team_tag(2)
+
+
 class TsuTeamTests(unittest.TestCase):
     """A team event: the drivers split into TSU's own teams, in TSU's colours, not by clan tags (the user, 2026-12-22,
     in a capture the flag replay)."""
@@ -1139,8 +1142,10 @@ class TsuTeamTests(unittest.TestCase):
 
     def test_the_teams_are_the_classes_in_tsus_colours(self):
         classes = race.car_classes(self.cars, ())
-        self.assertEqual([classes[id(car)] for car in self.cars], ['RED', 'BLU', 'RED', 'BLU'])
-        self.assertEqual(race.class_colors({'BLU', 'RED'}), {'BLU': '#007FFF', 'RED': '#FF3716'})
+        self.assertEqual([classes[id(car)] for car in self.cars], [RED_TEAM, BLUE_TEAM, RED_TEAM, BLUE_TEAM])
+        self.assertEqual(
+            race.class_colors({BLUE_TEAM, RED_TEAM}), {BLUE_TEAM: '#007FFF', RED_TEAM: '#FF3716'}
+        )
         self.assertEqual(race.team_colors(self.cars, classes), {})  # no clan colours over them
         alone = [dataclasses.replace(car, team=0) for car in self.cars]
         self.assertEqual(race.car_classes(alone, ()), {})  # no team event: as before
@@ -1158,13 +1163,14 @@ class TsuTeamTests(unittest.TestCase):
         bo = named[0]
         self.assertEqual((bo.tag, bo.tag_color), ('abc', '#007FFF'))  # the clan tag, in the team's colour
         self.assertEqual(named[3].tag, '')  # no clan tag: none
+        self.assertEqual([row.rule for row in rows if row.rule], ['BLU', 'RED'])  # TSU's short names, no code
 
     def test_the_names_above_the_cars_and_the_radar_take_the_team(self):
         labels = race.name_labels(self.cars, team_tags=False)
         self.assertEqual(labels['Ada Example'], (1, '#FF3716'))
         self.assertEqual(labels['Di Demo'], (2, '#007FFF'))  # second in Blue
         classes = race.car_classes(self.cars, ())
-        self.assertEqual(race.radar_class_colors(classes), {'BLU': '#007FFF', 'RED': '#FF3716'})
+        self.assertEqual(race.radar_class_colors(classes), {BLUE_TEAM: '#007FFF', RED_TEAM: '#FF3716'})
 
     def test_a_carried_flag_is_the_other_teams(self):
         ada, bo, cy, di = self.cars
@@ -1182,6 +1188,20 @@ class TsuTeamTests(unittest.TestCase):
     def test_nearby_cars_puts_the_race_leader_on_top(self):
         classes = race.car_classes(self.cars, ())
         self.assertIs(race.class_leader(self.cars, classes, self.cars[1]), self.cars[0])
+
+    def test_a_class_with_a_teams_short_name_stays_a_class(self):
+        """GRN is Group N as well as TSU's Green team; in a normal race it is the class."""
+        tags = ('GT3', 'GRN', 'GT3', 'GRN')
+        cars = [
+            dataclasses.replace(car, team=0, tag=tag, car=f'car {tag}') for car, tag in zip(self.cars, tags)
+        ]
+        classes = race.car_classes(cars, race.CLASS_TAGS)
+        self.assertEqual([classes[id(car)] for car in cars], list(tags))
+        self.assertIs(
+            race.class_leader(cars, classes, cars[3]), cars[1]
+        )  # their class's leader, not the race's
+        rows = race.lap_times_rows(cars, cars, class_tags=race.CLASS_TAGS)
+        self.assertEqual([row.rule for row in rows if row.rule], ['GT3', 'GRN'])
 
 
 class RadarClassTests(unittest.TestCase):
