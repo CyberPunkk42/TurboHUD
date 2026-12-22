@@ -923,6 +923,27 @@ class WindowTests(unittest.TestCase):
         self.assertNotIn(QColor(FLAG_RIM), self.colours(plain))
         self.assertIn(QColor(FLAG_RIM), self.colours(name_tag(None, '', 'A', 40, '', '#000000')))
 
+    def test_the_name_stays_put_when_a_flag_comes(self):
+        """The tag is centred over the car: with a flag first, as much room after the name, so the place and name do not
+        jump aside when a driver takes or loses a flag (the user, 2026-12-22)."""
+        from PySide6.QtGui import QColor
+
+        from turbohud.hud.painter import name_tag
+
+        def line_from_middle(image):
+            xs = [
+                x
+                for x in range(image.width())
+                for y in range(image.height())
+                if image.pixelColor(x, y) == QColor('#ff0000')
+            ]
+            return sum(xs) / len(xs) - image.width() / 2
+
+        for size in (20, 40, 61):
+            plain = line_from_middle(name_tag(3, '#ff0000', 'A Long Name', size, ''))
+            flagged = line_from_middle(name_tag(3, '#ff0000', 'A Long Name', size, '', '#007fff'))
+            self.assertAlmostEqual(plain, flagged, delta=1.0)
+
     def colours(self, image):
         return [image.pixelColor(x, y) for x in range(image.width()) for y in range(image.height())]
 

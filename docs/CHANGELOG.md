@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-22: **The name stays put when a flag comes or goes** (`fix/flag-tag-steady`; the user, in a capture the flag
+  replay: the name jumped aside for a moment when a driver took or lost a flag). The tag is centred over the car, and
+  the flag made it wider, so the place and name went half a flag aside (11.5 pixels at 40). A flagged tag now has as
+  much empty room after the name as the flag takes before it (`painter.name_tag`). Checked: a test (the team line as far
+  from the middle with and without a flag, within a pixel; 11.5 off before). Not yet: in TSU.
 - 2026-12-22: **A small flag over a flag carrier's name** (`feature/ctf-flag-carrier`, on `feature/team-colours`; backlog 18;
   asked for by the user after the capture the flag samples). In a team battle the reader reads TSU's ranking
   (`EventStats.battleStats.m_ranking.m_entries`, `TS.BattleRankingEntry`, found in the game's metadata, not yet read
