@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-22: **The auto director's black cover at every long move** (`fix/director-cover-rest`, the user: spectating an AI race,
+  sometimes no black screen, the cars in between seen). The cover rested `COVER_REST` (12 s) after each covered move, so a long
+  move soon after another was made in the open: in the user's log 10 cars 6 s after 9. The rest was meant for a car not reached
+  (2026-12-06, the screen black again and again), and now comes only after such a move. Checked: tests (the new one fails
+  without the fix). Not yet: in TSU.
 - 2026-12-21: The documents brought up to the app (`docs/match-app-state`, asked for by the user). `RESUME.md`'s current state
   has the names above the cars and the contact rumble, its list one entry for the names' flicker; the User Guide no longer calls
   the Mac's names unseen; `docs/HOW_IT_WORKS.md` has the names on the Mac, how they are chosen now (nearest 3 up a line, the

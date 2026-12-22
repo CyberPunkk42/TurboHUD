@@ -97,7 +97,7 @@ HANDS_OFF = 30.0  # seconds left alone after the player turned the camera themse
 FADE = 0.25  # seconds TurboHUD's black cover takes to fade in before the presses (and out after them)
 COVER_FROM = 2  # a move of this many cars or more is made behind the cover; one car is a plain cut
 COVER_MOST = 4.0  # seconds the cover stays at most, whatever happens
-COVER_REST = 12.0  # seconds after the cover went before it may come again (never a screen black on and off)
+COVER_REST = 12.0  # seconds after a covered move that missed its car before the cover may come again
 NOT_SHOWN = frozenset({'PC', 'SC'})  # pace and safety cars' class codes: never a shot
 NOT_SHOWN_NAME = re.compile(r'^\W*(pace|safety)\s*car\b', re.IGNORECASE)  # or by name, as PACECAR 1
 KEY_PAIRS = (('down', 'up'),)  # (next car, previous car): TSU's keys, spectating and in a replay
@@ -159,7 +159,7 @@ class AutoDirector:
         self._order = ()  # the drivers' names in race order (Battles.order), the way TSU's keys go
         self._cover_since = None  # when the cover was asked for, while a move is made behind it
         self._covered = False  # the cover was used for this target: once a move at most (COVER_MOST in all)
-        self._cover_ended = None  # when the cover last went: not again within COVER_REST
+        self._cover_ended = None  # when it last went with the car not reached: not again within COVER_REST
         self._unreached = {}  # name -> when it was not reached: not a target again within RECENT
         self._front = None  # (name, since when) of a new car at the front of the group shown
         self._round_started = False  # the round of the field has begun (at the leader)
@@ -187,7 +187,10 @@ class AutoDirector:
             done = self._target is None or self._shot_since is not None or followed == self._target[0]
             stopped = not wanted or self.given_up or self._hands_off_until is not None
             if done or stopped or now - self._cover_since > COVER_MOST:
-                self._cover_since, self._cover_ended = None, now
+                # The rest only after a move that missed its car: after one that reached it, the next long move a few
+                # seconds later showed every car it passed (the user's AI race, 2026-12-22).
+                reached = self._target is not None and followed == self._target[0]
+                self._cover_since, self._cover_ended = None, None if reached else now
         return key
 
     def _update(self, wanted, state, battles, now):
