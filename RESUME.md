@@ -33,6 +33,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Escape after Set…** (`fix/esc-cancels-set`): **Set…** for a layout button, then Escape: back to **Set…**, the old button kept.
    - **King of the hill** (`feature/hill-section`): turn it on on the Teams & Arena page and play the McHill recording: who is on the
      hill, the countdown to its next move and the time left against TSU's own; the log's `hill:` lines. One with teams too.
    - **The 8BitDo's extra buttons** (`feature/8bitdo-extra-buttons`, the Mac, by Bluetooth): PL and PR work (the user,

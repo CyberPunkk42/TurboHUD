@@ -168,6 +168,8 @@ class SettingsWindowTests(unittest.TestCase):
         self.assertEqual(len(got), 2)
 
     def test_a_controller_button_for_the_narrow_view(self):
+        from PySide6.QtCore import Qt
+
         from turbohud.overlay.settings_window import BUTTON_SET, BUTTON_WAITING
 
         self.assertFalse(hasattr(self.window(options=self.NARROW_OPTIONS), 'narrow_button'))  # none is read
@@ -185,6 +187,9 @@ class SettingsWindowTests(unittest.TestCase):
         window.narrow_button_set.click()
         window.narrow_button_set.click()  # clicked again: no longer
         self.assertEqual((wanted, window.narrow_button_set.text()), ([True, True, False], BUTTON_SET))
+        window.narrow_button_set.click()
+        self.press_key(window.narrow_button_set, Qt.Key_Escape)  # so does Escape
+        self.assertEqual((wanted[3:], window.narrow_button_set.text()), ([True, False], BUTTON_SET))
         window.narrow_button_clear.click()
         self.assertEqual(cleared, [True])
 
@@ -215,6 +220,8 @@ class SettingsWindowTests(unittest.TestCase):
         self.assertEqual(button_shown.text(), 'LB')
         button_choose.click()
         self.assertEqual(wanted, [True])
+        self.press_key(button_choose, Qt.Key_Escape)
+        self.assertEqual((wanted, button_shown.text()), ([True, False], 'LB'))
 
     def press_key(self, button, key, scan=0, code=0, shift=False):
         from PySide6.QtCore import QEvent, Qt

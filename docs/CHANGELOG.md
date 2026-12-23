@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-23: **Escape stops waiting for a controller button** (`fix/esc-cancels-set`, reported by the user). After **Set…** for the
+  previous or next layout, the narrow view or the names above the cars, only another click or 10 seconds ended the wait; the
+  keyboard keys' **Set…** had it already. All four are now one `ControllerSetButton`; the button chosen before stays. Checked:
+  tests. Not yet: in the running app.
 - 2026-12-23: **The Xbox Elite Series 2 on the Mac, in the User Guide** (`docs/xbox-elite-paddles`, asked for by the user). No change
   to the app. Tried with the user's (firmware 5.21, macOS 27.3) through TurboHUD's SDL 2: by cable alone (twice) the 14 normal
   buttons, triggers and sticks, but the paddles send nothing, or copy A, X, B and Y with a profile on (seen

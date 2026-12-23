@@ -120,6 +120,31 @@ class LayoutsWindowTests(unittest.TestCase):
         back_clear.click()
         self.assertEqual(got[-1], 'back')
 
+    def test_escape_stops_waiting_for_a_controller_button(self):
+        # Reported by the user on 2026-12-23: only another click did.
+        from PySide6.QtCore import QEvent, Qt
+        from PySide6.QtGui import QKeyEvent
+
+        from turbohud.overlay.settings_window import BUTTON_SET, BUTTON_WAITING
+
+        window = self.window(saved=(1, 2), layout_buttons={'back': 'LB', 'next': ''})
+        got = []
+        window.layout_button_wanted.connect(lambda *change: got.append(change))
+        for which, (shown, choose, _clear) in window.step_buttons.items():
+            before = shown.text()
+            choose.click()
+            self.assertEqual(choose.text(), BUTTON_WAITING)
+            self.assertIs(choose.window().focusWidget(), choose)  # the keys come to it
+            for key in (
+                Qt.Key_N,
+                Qt.Key_Escape,
+                Qt.Key_Escape,
+            ):  # another key changes nothing, nor a second Escape
+                self.app.sendEvent(choose, QKeyEvent(QEvent.KeyPress, key, Qt.NoModifier))
+            self.assertEqual(got, [(which, True), (which, False)])
+            self.assertEqual((choose.text(), choose.isChecked(), shown.text()), (BUTTON_SET, False, before))
+            got.clear()
+
     def test_a_message_has_a_tick_only_for_something_done(self):
         window = self.window(saved=(1,))
         window.show_status('Race loaded')

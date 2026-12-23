@@ -969,7 +969,7 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
 - **Controller buttons**: "They step through the layouts ticked Reachable, from the last on to the first again.", as
   TSU's own shoulder buttons do through its reachable cameras. **Previous layout** loads the ticked one above the layout
   in use in the list, **Next layout** the one below it. Click **Set…**, then press the button you want within 10
-  seconds; **Clear** takes it away again (**None** at first). One button cannot be both. They work while TSU is in front
+  seconds (Escape, or **Set…** again, leaves it as it was); **Clear** takes it away again (**None** at first). One button cannot be both. They work while TSU is in front
   and, to try them at once, in move mode with TurboHUD's window in front (on Linux desktops other than Hyprland, always);
   not on the design screen. As **Load** does, a step puts back what was last saved in that layout, so save your changes
   first (**Undo** brings them back). TurboHUD only listens: the game gets the press too, so with TSU's
@@ -1363,8 +1363,8 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   only **Gap** is ticked in its row. It is the same for every saved layout; a saved layout keeps the columns
   above, not these.
 - **Controller button for the narrow view** (none at first): a button of your controller
-  that does the same as **Ctrl+Shift+S**. Click **Set…**, then press the button you want within 10 seconds;
-  **Clear** takes it away again. It works while TSU is in front (on Linux desktops other than Hyprland,
+  that does the same as **Ctrl+Shift+S**. Click **Set…**, then press the button you want within 10 seconds
+  (Escape, or **Set…** again, leaves it as it was); **Clear** takes it away again. It works while TSU is in front (on Linux desktops other than Hyprland,
   always). TurboHUD only listens: the game gets the press too, so choose a button that does nothing in TSU.
   On Windows it can be an Xbox-style controller or the Steam Controller of 2026 (its back buttons L4, L5,
   R4 and R5 too), on Linux any gamepad, its buttons shown by number. The triggers and the Steam button
@@ -1563,8 +1563,8 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   TSU stutters, switch it off. If no names show at all after an update of TSU, TurboHUD needs an update too.
   - **Key for the names above the cars** (Windows, none at first) and **Controller button for the names above the
     cars** (where TurboHUD reads a controller, none at first): pressed in TSU, each turns the names on or off, as the
-    tick does. Click **Set…**, then press the key (or, within 10 seconds, the button) you want; Escape stops waiting
-    for a key, **Clear** takes it away again. They work while TSU is in front. TurboHUD only listens: TSU gets the key
+    tick does. Click **Set…**, then press the key (or, within 10 seconds, the button) you want; Escape stops
+    waiting, **Clear** takes it away again. They work while TSU is in front. TurboHUD only listens: TSU gets the key
     or the press too, so choose one that does nothing in TSU, and a key you do not type in its chat.
   - **Three-letter names above the cars:** off by default. Each name above a car is the driver's three-letter code,
     the same one as in the Standings (**Three-letter names in the Standings (F1 style)**, your own codes from
