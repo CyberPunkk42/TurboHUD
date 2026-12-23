@@ -756,15 +756,14 @@ on the screen opens the page it is on. Where it matters not which, this guide ca
     dark square; for the radar, a dark face behind it in the Cockpit and Turbo styles (off at first: only its
     lines, and Cockpit's dots, over the road). A section that has its style's own panel keeps it, whatever its Tint
     (section 6, the HUD styles).
-  - **Tint %**: how strong this section's tint is, and its style's panel. With **Global**
+  - **Tint %**: how strong the background behind this section is, its tint or its style's panel; on every section. With **Global**
     ticked (the default) it follows the **Tint strength** slider on the **Look** page; untick it and
     drag its own slider, or type a number in the box beside it (0 clear, 50 as made, 100 solid): each
     follows the other. Kept with its place, in every saved layout. Sections in a group under one tint share
-    the global strength.
-  - **Opacity %**: how much of the whole section shows, its text, lines and warnings too, for every section: 100 at first, 30
-    the faintest, as fainter text can hardly be read while driving. Drag the slider, or type a number in the box beside
-    it. **Tint %** changes only what is behind the text. It fades the section in move mode too, so you see it at once. Kept with its
-    place, in every saved layout. One tint shared by a group stays as it is.
+    the global strength. On the flags, the Penalties, the banners, the Delta bar, the Team score and the King of the hill it is
+    the box behind them: at 0 it is gone and their text, coloured labels and lines stay, the text with a dark edge; the yellow
+    flag's and the Penalties' dark text then takes the flag's colour. With **Global** ticked, the boxes there that have a strength of
+    their own stay as made, whatever the slider on the **Look** page.
   - **Mid text**: puts the text in the middle of its box instead of at the left. The Race leader,
     Battle and Watched driver banners' text is always in the middle; the Race leader has
     **Preview winner** **🏁** instead: in move mode only, it shows the Race Winner banner so you can

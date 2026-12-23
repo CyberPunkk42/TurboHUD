@@ -33,8 +33,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
-   - **Opacity % for every section** (`feature/section-opacity`): in move mode, a section's slider at 50, then locked over TSU: text
-     and box fade together; Undo; another layout and back. With many faded, the log's `drawing by section`.
+   - **The dropdowns' lists** (`overlay/dropdown.py`): right on the Mac (the user, 2026-12-23); left: Windows and Linux.
    - **King of the hill** (`feature/hill-section`): turn it on on the Teams & Arena page and play the McHill recording: who is on the
      hill, the countdown to its next move and the time left against TSU's own; the log's `hill:` lines. One with teams too.
    - **My laps in Cockpit** (`fix/my-laps-dashes`): times and dashes end in line, with a margin at the right.

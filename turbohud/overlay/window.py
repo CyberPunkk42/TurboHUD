@@ -201,7 +201,7 @@ from turbohud.core.rev_colours import (
     SET_LINES,
     section_scheme,
 )
-from turbohud.core.settings import GROUPS, OPACITY_LEAST
+from turbohud.core.settings import GROUPS
 from turbohud.core.speedometers import DEFAULT_SPEEDOMETER, SPEEDOMETERS
 from turbohud.core.styles import (
     ACCENT_SWATCHES,
@@ -305,6 +305,8 @@ from turbohud.hud.painter import (
     draw_strip,
     draw_tiles,
     global_family,
+    grounded,
+    grounds,
     kept_shape,
     load_font_files,
     measures,
@@ -320,6 +322,7 @@ from turbohud.hud.painter import (
     text_width,
     using,
 )
+from turbohud.overlay.dropdown import Dropdown
 from turbohud.overlay.layouts_window import SCREEN_PAGE, LayoutsWindow
 from turbohud.overlay.settings_window import Swatch, readable_tick
 
@@ -449,6 +452,8 @@ def head_words_size(words, size, room, strip, measure, cap):
 BADGE_ALPHA = 150  # a class colour's badge: strong enough to see the class, the white number on it reads
 ROW_LINE = (255, 255, 255, 16)  # the faint line between the rows of a Broadcast list
 BANNER_BLOCK = 0.14  # the Broadcast banner's accent block at its left, as a share of its height
+FLAG_INK = '#111111'  # the dark text of the yellow flag and the Penalties (race.YELLOW_TEXT, SHORTCUT_TEXT)
+INK_SWAP = 25  # a flag's tint strength under which its dark text takes its box's colour
 BANNER_PANEL_ALPHA = 230  # the Cockpit banner's pill: nearly solid, as it sits over the road
 MAP_STYLE_ROAD = {'cockpit': (201, 211, 224, 205), 'minimal': (255, 255, 255, 230)}  # no dark edge
 TURBO_MAP_SIDE, TURBO_MAP_HEADING = (
@@ -501,7 +506,6 @@ SELECTED_TIP = (
 PANEL_LETTER_BUTTON = 36  # a group's letter, with the window's own button padding
 PANEL_SMALL_BUTTON = 32  # its one-character buttons (centre, match a group, delete a preset)
 PANEL_FONT_LEAST = 192  # its font lists, wider where a font's name needs it
-PANEL_FONT_OPEN = 220  # an open font list: wide enough for most fonts' names in full
 FONT_GLOBAL = 'global'  # a section's font list: the global font (FONT_GLOBAL_KEY its item's data)
 FONT_GLOBAL_KEY = '\x00global'  # not a font's name: Qt keeps no None as an item's data
 SYSTEM_FONT = 'System font'
@@ -826,6 +830,18 @@ def winner_banner(width, height, flag_width, ratio=1.0):
 PEDALS_SAMPLE = (0.7, 0.0)  # the Broadcast bar's pedals in move mode: some throttle, no brake
 
 
+def in_box_colour(row, colour):
+    """A flag's row (dark on its coloured box) in the box's `colour`, for a box too clear to read dark text on."""
+    changes = {
+        name: colour
+        for name in ('color', 'right_color', 'middle_color', 'tail_color')
+        if getattr(row, name) == FLAG_INK
+    }
+    if row.level and row.level[1] == FLAG_INK:
+        changes['level'] = (row.level[0], colour, *row.level[2:])
+    return replace(row, **changes)
+
+
 class SectionWindow(QWidget):
     drawing_time = 0.0  # seconds all sections have spent drawing, for the log
     drawing_by: ClassVar[
@@ -867,9 +883,6 @@ class SectionWindow(QWidget):
         self.moving = False  # dragged by the desktop's own move now (mousePressEvent)
         # Its own tint strength, 0 to 100 (SectionPlace.tint_strength); None: the Look page's, for all.
         self.tint_level = None
-        self.section_opacity = (
-            100  # percent of the whole section that shows, its text too (SectionPlace.opacity)
-        )
         # The Clock as a round face with hands, in every style (Settings.analogue_clock; the app sets it).
         self.analogue = False
         self.pit_layout = DEFAULT_PIT_LAYOUT  # the Pit stop's in the Turbo style (Settings.pit_layout)
@@ -1209,7 +1222,7 @@ class SectionWindow(QWidget):
             return
         now = time.monotonic()
         width = self._blend_width(now)  # in the middle of another one: on from there
-        self._blend = (self._picture(self._own_tint, dimmed=False), width, self._blend_room(now), now)
+        self._blend = (self._picture(self._own_tint), width, self._blend_room(now), now)
         self._blend_timer.start()
 
     def _blend_width(self, now):
@@ -1499,21 +1512,17 @@ class SectionWindow(QWidget):
         top = min(blank_top(self.rows or (), scale, self.laid.spacing), max(0, height - 1))
         return x, y + top, width, height - top
 
-    def draw(self, painter, own_tint=True, faded=True, blended=True, dimmed=True):
+    def draw(self, painter, own_tint=True, faded=True, blended=True):
         """Draw the section into `painter`, its top-left corner at (0, 0) and as large as
         this window: on the window itself, or on a HudCanvas that holds every section.
         `own_tint` False: no tint of its own, as its group's one tint is behind it.
         `faded` False: the race leader banner at full strength (_paint_faded fades it).
         `blended` False: as it is now, also while it blends (_paint_blend blends it).
-        `dimmed` False: whole, not at its own opacity (_paint_dimmed lays it on at that).
         In its own font where it has one (own_family), else its style's. Nothing while veiled (TSU
         not in front)."""
         if not self.wanted or self.veiled:
             return
         self._own_tint = own_tint
-        if dimmed and self.section_opacity < 100:
-            self._paint_dimmed(painter, own_tint, faded, blended)
-            return
         if blended and self._blend is not None:
             self._paint_blend(painter, own_tint)
             return
@@ -1523,7 +1532,12 @@ class SectionWindow(QWidget):
             # 2026-12-15).
             self._paint_faded(painter, own_tint)
             return
-        with using(self.family), colours(COLOUR_BLIND if self.colour_blind else {}), styled(self.style):
+        with (
+            using(self.family),
+            colours(COLOUR_BLIND if self.colour_blind else {}),
+            styled(self.style),
+            grounds(None if has_tint(self.section) else self.tint_level),
+        ):
             painter.save()  # _draw may move the painter (a piece in the middle of a taller box)
             # Width added by hand: its content at its own width in the middle (width() and rect() say that
             # width meanwhile); the move-mode frame, the tint and a style's panel fill the box (_whole_box).
@@ -1751,7 +1765,16 @@ class SectionWindow(QWidget):
                 down = self._spread_rows(section, rows, scale, down)
         style = self.style
         if section.background and rows:  # its own colour, also in move mode, to see it
-            if section.banner and winner and style.name == CLASSIC and self._paint_winner(painter, inset):
+            faint = (
+                self.tint_level is not None and self.tint_level < TINT_DEFAULT
+            )  # the picture has no clear box
+            if (
+                section.banner
+                and winner
+                and style.name == CLASSIC
+                and not faint
+                and self._paint_winner(painter, inset)
+            ):
                 pass  # the user's picture: black, the checkered flag at the right end
             elif section.banner:
                 if section.layout == BROADCAST_FASTEST:
@@ -1766,6 +1789,8 @@ class SectionWindow(QWidget):
                     self._paint_checkers(painter, inset)  # where the picture is missing
             else:
                 self._paint_backdrop(painter, section.background)
+                if self.tint_level is not None and self.tint_level < INK_SWAP:
+                    rows = [in_box_colour(row, section.background) for row in rows]
                 self._paint_drain(painter, rows)
             if self.opacity is not None and not section.banner:
                 self._paint_blue_frame(painter, scale)  # the blue flag too (turbohud.core.flagstack)
@@ -1953,7 +1978,7 @@ class SectionWindow(QWidget):
         inner = QPainter(both)
         inner.setClipRect(QRectF(0, 0, self._blend_width(now), self.height()))
         names = self._blend_room(now)
-        after = self._picture(own_tint, blended=False, dimmed=False)
+        after = self._picture(own_tint, blended=False)
         # Dimmed by itself, then added: added at an opacity, Qt cuts the sum off first, and half and half made 3/4.
         dim = QPainter(after)
         dim.setCompositionMode(QPainter.CompositionMode_DestinationIn)
@@ -1988,21 +2013,10 @@ class SectionWindow(QWidget):
         opacity = min(max(self.banner.opacity, 0.0), 1.0)
         if opacity <= 0.0 or self.width() <= 0 or self.height() <= 0:
             return
-        whole = self._picture(own_tint, faded=False, dimmed=False)
+        whole = self._picture(own_tint, faded=False)
         painter.save()
         painter.setOpacity(painter.opacity() * opacity)
         painter.drawImage(QRectF(0, 0, self.width(), self.height()), whole)
-        painter.restore()
-
-    def _paint_dimmed(self, painter, own_tint, faded, blended):
-        """The section at its own opacity: drawn whole on a picture, then laid on, as _paint_faded, so that nothing
-        shows through its letters that its box hides."""
-        if self.drawn_width() <= 0 or self.height() <= 0:
-            return
-        whole = self._picture(own_tint, faded=faded, blended=blended, dimmed=False)
-        painter.save()
-        painter.setOpacity(painter.opacity() * self.section_opacity / 100)
-        painter.drawImage(QPointF(0, 0), whole)
         painter.restore()
 
     def _paint_backdrop(self, painter, color=None, height=None, top=0):
@@ -2016,7 +2030,7 @@ class SectionWindow(QWidget):
         that much at its top (hud.blank_top)."""
         with self._whole_box(painter):
             painter.setPen(Qt.NoPen)
-            painter.setBrush(QColor(color) if color else QColor(*tinted(BACKDROP, self.tint_level)))
+            painter.setBrush(grounded(color) if color else QColor(*tinted(BACKDROP, self.tint_level)))
             box = QRectF(self.rect())
             if height is not None:
                 box.setHeight(min(height, box.height()))
@@ -2026,7 +2040,7 @@ class SectionWindow(QWidget):
                 # 2026-12-10), a dark rail of its panel's colour at its left.
                 painter.drawRect(box)
                 painter.fillRect(
-                    QRectF(box.left(), box.top(), self._rail(), box.height()), QColor(*self.style.panel[:3])
+                    QRectF(box.left(), box.top(), self._rail(), box.height()), grounded(self.style.panel[:3])
                 )
             else:
                 painter.drawRoundedRect(box, 6, 6)
@@ -2852,11 +2866,11 @@ class SectionWindow(QWidget):
             self._paint_styled_banner(painter, style)
             return
         if self.section.name == 'leader':
-            brush = QColor(LEADER_GREY)
+            brush = grounded(LEADER_GREY)
         else:
             brush = QLinearGradient(0, 0, self.width(), 0)
-            brush.setColorAt(0.0, QColor(BANNER_SHADE[0]))
-            brush.setColorAt(1.0, QColor(BANNER_SHADE[1]))
+            brush.setColorAt(0.0, grounded(BANNER_SHADE[0]))
+            brush.setColorAt(1.0, grounded(BANNER_SHADE[1]))
         painter.setPen(Qt.NoPen)
         painter.setBrush(brush)
         painter.drawRoundedRect(QRectF(self._piece_rect()), 6, 6)
@@ -2876,7 +2890,7 @@ class SectionWindow(QWidget):
         elif style.name == 'cockpit':
             radius = box.height() / 2
             painter.setPen(QPen(QColor(*style.edge), 1) if style.edge else Qt.NoPen)
-            painter.setBrush(QColor(*style.panel[:3], BANNER_PANEL_ALPHA))
+            painter.setBrush(grounded((*style.panel[:3], BANNER_PANEL_ALPHA)))
             painter.drawRoundedRect(box.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius)
             dot = box.height() * 0.12
             painter.setPen(Qt.NoPen)
@@ -2903,7 +2917,7 @@ class SectionWindow(QWidget):
         start = 0.0
         painter.translate(start, 0)
         painter.setPen(Qt.NoPen)
-        painter.setBrush(QColor(*style.panel[:3], 235))
+        painter.setBrush(grounded((*style.panel[:3], 235)))
         painter.drawRoundedRect(QRectF(0, 0, end, self._piece_height()), style.radius, style.radius)
         slab = QPainterPath()
         slab.addRoundedRect(QRectF(0, 0, end, self._piece_height()), style.radius, style.radius)
@@ -3083,7 +3097,7 @@ class SectionWindow(QWidget):
         painter.save()
         painter.setRenderHint(QPainter.Antialiasing)
         painter.setPen(QPen(QColor(*style.edge), 1) if style.edge else Qt.NoPen)
-        painter.setBrush(QColor(*style.panel[:3], BANNER_PANEL_ALPHA))
+        painter.setBrush(grounded((*style.panel[:3], BANNER_PANEL_ALPHA)))
         painter.drawPath(card)
         title = title_of(row) if row is not None else ''
         if title:
@@ -3124,7 +3138,7 @@ class SectionWindow(QWidget):
         slab = slanted_path(0, top, slab_end, height, slant)
         painter.setPen(Qt.NoPen)
         painter.setRenderHint(QPainter.Antialiasing)
-        painter.fillPath(slab, QColor(*style.panel[:3], 235))
+        painter.fillPath(slab, grounded((*style.panel[:3], 235)))
         painter.fillPath(slanted_path(0, top, block, height, slant), QColor(*BADGE2_FILL))
         painter.fillPath(slanted_path(block - slant, top, block + thin, height, slant, slant), red)
         tab = QRectF()
@@ -3194,7 +3208,7 @@ class SectionWindow(QWidget):
         painter.save()
         painter.setRenderHint(QPainter.Antialiasing)
         painter.setPen(Qt.NoPen)
-        painter.fillPath(slab, QColor(*FASTEST_SLAB) if fastest else QColor(*style.panel[:3], 235))
+        painter.fillPath(slab, grounded(FASTEST_SLAB if fastest else (*style.panel[:3], 235)))
         painter.setClipPath(slab)
         title = title_of(row) if row is not None else ''
         if title:
@@ -3222,7 +3236,7 @@ class SectionWindow(QWidget):
         painter.save()
         painter.setRenderHint(QPainter.Antialiasing)
         painter.setPen(Qt.NoPen)
-        painter.fillPath(outline, QColor(*self.style.panel[:3], 235))
+        painter.fillPath(outline, grounded((*self.style.panel[:3], 235)))
         painter.setPen(QPen(colour, edge))
         painter.setBrush(Qt.NoBrush)
         painter.drawPath(outline)
@@ -3973,9 +3987,9 @@ class SectionWindow(QWidget):
         painter.save()
         painter.setOpacity(painter.opacity() * opacity)
         ground = QLinearGradient(rect.topLeft(), rect.bottomLeft())
-        ground.setColorAt(0.0, QColor(*BLUE_FLAG_TOP))
-        ground.setColorAt(1.0, QColor(*BLUE_FLAG))
-        painter.setPen(QPen(QColor(*(BLUE_FLAG_EDGE if self.locked else BORDER)), edge))
+        ground.setColorAt(0.0, grounded(BLUE_FLAG_TOP))
+        ground.setColorAt(1.0, grounded(BLUE_FLAG))
+        painter.setPen(QPen(grounded(BLUE_FLAG_EDGE) if self.locked else QColor(*BORDER), edge))
         painter.setBrush(ground)
         painter.drawRoundedRect(rect, radius, radius)
         painter.restore()
@@ -4706,6 +4720,8 @@ def menu_sheet(theme):
         f' QComboBox:disabled, QSpinBox:disabled, QLineEdit:disabled {{ color: {faint}; }}'
         # A kind of event without a layout of its own (the Layouts page): paler, what it takes is another's.
         f' QComboBox[inherits="true"] {{ color: {muted}; border-style: dashed; }}'
+        # Its list under it, not the Mac's own menu over it, which has no theme (overlay.dropdown).
+        ' QComboBox { combobox-popup: 0; }'
         ' QComboBox::drop-down { border: none; width: 18px; }'
         # Arrows in the theme's colour: a style sheet drops the system's own.
         f' QComboBox::down-arrow {{ image: url({arrow_image("down", main)}); width: 9px; height: 6px; }}'
@@ -4718,7 +4734,10 @@ def menu_sheet(theme):
         f' QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {{ image: url({arrow_image("down", main)});'
         ' width: 9px; height: 6px; }'
         f' QComboBox QAbstractItemView {{ color: {text}; background: {_rgb(theme.ground)}; border: 1px solid'
-        f' {border}; selection-background-color: {_rgb(main)}; selection-color: {on_main}; }}'
+        f' {_rgb(main)}; outline: none; selection-background-color: {_rgb(main)}; selection-color: {on_main}; }}'
+        ' QComboBox QAbstractItemView::item { padding: 3px 8px; border: none; }'
+        f' QComboBox QAbstractItemView::item:selected {{ background: {_rgb(main)}; color: {on_main}; }}'
+        f' QComboBoxPrivateContainer {{ background: {_rgb(theme.ground)}; border: none; }}'
         f' QSlider::groove:horizontal {{ height: 4px; background: {border}; border-radius: 2px; }}'
         f' QSlider::sub-page:horizontal {{ background: {_rgb(main)}; border-radius: 2px; }}'
         f' QSlider::handle:horizontal {{ background: {_rgb(main)}; width: 14px; margin: -5px 0; border-radius: 7px; }}'
@@ -4890,9 +4909,8 @@ class FittedSpinBox(QSpinBox):
         super().changeEvent(event)
 
 
-OPACITY_TIP = (
-    f'How much of the whole section shows, its text too: 100 all of it, {OPACITY_LEAST} the faintest'
-)
+TINT_STRENGTH_TIP = "How strong this section's tint and panel are: Global (the Look page's), or its own"
+BOX_STRENGTH_TIP = "How strong the box behind this section is: Global (its style's, as made), or its own; its text always shows"
 
 
 class TintStrength(QWidget):
@@ -4977,19 +4995,6 @@ class TintStrength(QWidget):
     def _global(self, on):
         self._enable()
         self.changed.emit(-1 if on else self.box.value())
-
-
-class SectionOpacity(TintStrength):
-    """A section's opacity on its card (asked for by the user on 2026-12-23): the slider and its box as Tint %'s, with no
-    Global. `changed` says it, in percent."""
-
-    def __init__(self):
-        super().__init__()
-        self.follows.hide()
-        for widget in (self.slider, self.box):
-            widget.setRange(OPACITY_LEAST, 100)
-            widget.setToolTip(OPACITY_TIP)
-        self.show_strength(100)
 
 
 VALUE_WIDGETS = (QAbstractSpinBox, QComboBox, QAbstractSlider)  # what a turn of the wheel would change
@@ -5079,7 +5084,7 @@ class SectionColours(QWidget):
         self.own = [DEFAULT_REV_COLOURS[0], SET_LINES['turbo']]
         self.column = QVBoxLayout(self)
         self.column.setContentsMargins(0, 0, 0, 0)
-        self.box = QComboBox()
+        self.box = Dropdown()
         self.box.setSizeAdjustPolicy(QComboBox.AdjustToContents)
         self.box.setToolTip(SECTION_COLOURS_TIP)
         self.box.setIconSize(QSize(*REV_ICON))
@@ -5186,7 +5191,6 @@ class MovePanel(QWidget):
     winner_preview_changed = Signal(bool)  # the race leader banner's 🏁: the winner's banner in move mode
     font_size_changed = Signal(str, int)  # section name, its own text size in pixels; 0: the global one
     tint_strength_changed = Signal(str, int)  # section name, its own tint strength; -1: the global one
-    opacity_changed = Signal(str, int)  # section name, how much of it shows, in percent
     global_font_changed = Signal(int)  # the global text size in pixels
     all_global_requested = Signal()  # every text section follows the global text size
     # A section's own font (asked for by the user on 2026-11-20): its name and the family, '' the
@@ -5248,7 +5252,6 @@ class MovePanel(QWidget):
         self.tints = {}
         self.font_sizes = {}
         self.tint_strengths = {}  # section name -> its TintStrength (Global: the Look page's)
-        self.opacities = {}  # section name -> its SectionOpacity
         self.places = {}  # section name -> {'x', 'y', 'w', 'h': its number box} (show_places)
         self.spacings = {}
         self.families = {}  # section name -> its font list
@@ -5745,7 +5748,7 @@ class MovePanel(QWidget):
         _show_data(getattr(self, 'speedometer', None), key)
 
     def _speedometer_line(self):
-        self.speedometer = QComboBox()
+        self.speedometer = Dropdown()
         self.speedometer.setSizeAdjustPolicy(QComboBox.AdjustToContents)
         self.speedometer.setToolTip(SPEEDOMETER_TIP)
         for key, (name, _layout, tip) in SPEEDOMETERS.items():
@@ -5763,7 +5766,7 @@ class MovePanel(QWidget):
             box.show_colours(colours)
 
     def _pit_layout_line(self):
-        self.pit_layout = QComboBox()
+        self.pit_layout = Dropdown()
         self.pit_layout.setSizeAdjustPolicy(QComboBox.AdjustToContents)
         self.pit_layout.setToolTip(PIT_LAYOUT_TIP)
         for key, (name, _layout, tip) in PIT_LAYOUTS.items():
@@ -5792,7 +5795,7 @@ class MovePanel(QWidget):
 
     def _rev_colours_line(self):
         """The colours of the Turbo style's speedometer, for Speed and pedals' card (the user, 2026-12-17)."""
-        self.rev_palette = QComboBox()
+        self.rev_palette = Dropdown()
         self.rev_palette.setSizeAdjustPolicy(QComboBox.AdjustToContents)
         self.rev_palette.setToolTip(DIAL_COLOURS_TIP)
         self.rev_palette.setIconSize(QSize(*REV_ICON))
@@ -5828,7 +5831,7 @@ class MovePanel(QWidget):
             about.setWordWrap(True)
             form.addWidget(about, 1, 0, 1, 2)
         lines = []
-        style = QComboBox()
+        style = Dropdown()
         fill_styles(style, True)
         style.setToolTip('How this section looks: its own HUD style, or Global (Look > Global style)')
         style.currentIndexChanged.connect(
@@ -5838,7 +5841,7 @@ class MovePanel(QWidget):
         )
         self.styles[section.name] = style
         lines.append(('Style', 'Its HUD style, or the global one: mix them as you like', style))
-        border = QComboBox()
+        border = Dropdown()
         for text, value in BORDER_CHOICES:
             border.addItem(text, value)
         border.setToolTip(BORDER_TIP)
@@ -5850,7 +5853,7 @@ class MovePanel(QWidget):
         )
         self.borders[section.name] = border
         lines.append(('Border', BORDER_TIP, border))
-        group = QComboBox()
+        group = Dropdown()
         group.addItems(['-', *GROUPS])
         group.setToolTip('Sections in the same group move together')
         group.setFixedWidth(PANEL_COMBO_WIDTH)
@@ -5909,24 +5912,15 @@ class MovePanel(QWidget):
             lines.append(
                 ('Tint', 'A light tint behind the text while locked; on the track map, its dark square', tint)
             )
-            # Its strength (asked for by the user on 2026-12-09: a slider, or a number typed): its own, or
-            # Global, the Look page's slider.
-            strength = TintStrength()
-            strength.changed.connect(
-                lambda value, name=section.name: self.tint_strength_changed.emit(name, value)
-            )
-            self.tint_strengths[section.name] = strength
-            lines.append(
-                (
-                    'Tint %',
-                    "How strong this section's tint and panel are: Global (the Look page's), or its own",
-                    strength,
-                )
-            )
-        opacity = SectionOpacity()
-        opacity.changed.connect(lambda value, name=section.name: self.opacity_changed.emit(name, value))
-        self.opacities[section.name] = opacity
-        lines.append(('Opacity %', OPACITY_TIP, opacity))
+        # Its strength (asked for by the user on 2026-12-09: a slider, or a number typed): its own, or Global, the Look
+        # page's slider. On every section since 2026-12-23: a flag's, a banner's or a drawing's box too.
+        tip = TINT_STRENGTH_TIP if has_tint(section) else BOX_STRENGTH_TIP
+        strength = TintStrength()
+        strength.changed.connect(
+            lambda value, name=section.name: self.tint_strength_changed.emit(name, value)
+        )
+        self.tint_strengths[section.name] = strength
+        lines.append(('Tint %', tip, strength))
         if text_can_centre(section):
             middle = readable_tick(QCheckBox())
             middle.setToolTip('Put the text in the middle of the box, not at its left')
@@ -6001,12 +5995,11 @@ class MovePanel(QWidget):
             self.spacings[section.name] = spacing
             lines.append(('Lines %', 'The room between its rows, in percent of the usual', spacing))
         if is_text_section(section):
-            family = QComboBox()
+            family = Dropdown()
             # As wide as its longest name: at a fixed width a long one was cut off (reported by the user on
             # 2026-12-15).
             family.setSizeAdjustPolicy(QComboBox.AdjustToContents)
             family.setMinimumWidth(PANEL_FONT_LEAST)
-            family.view().setMinimumWidth(PANEL_FONT_OPEN)
             family.setToolTip(f'The font of {section.label.lower()}: its own, or the global one')
             fill_fonts(family, {}, None, True)
             family.currentIndexChanged.connect(
@@ -6176,7 +6169,7 @@ class MovePanel(QWidget):
         self.look_column.addWidget(self._heading('HUD STYLE'))
         looks = QHBoxLayout()
         looks.addWidget(QLabel('Global style:'))
-        self.global_style = QComboBox()
+        self.global_style = Dropdown()
         fill_styles(self.global_style)
         self.global_style.setToolTip(
             "The HUD style of every section set to Global; a section's own Style (Sections page) wins over it"
@@ -6206,7 +6199,7 @@ class MovePanel(QWidget):
         self.look_column.addLayout(every)
         typeface = QHBoxLayout()
         typeface.addWidget(QLabel('Global font:'))
-        self.global_family = QComboBox()
+        self.global_family = Dropdown()
         self.global_family.setSizeAdjustPolicy(QComboBox.AdjustToContents)
         self.global_family.setToolTip(
             'The font of every section set to global; each of your layouts keeps it'
@@ -6555,10 +6548,6 @@ class MovePanel(QWidget):
         if box is not None:
             box.show_strength(strength)
 
-    def set_opacity(self, name, opacity):
-        """Show a section's opacity, saying nothing back."""
-        self.opacities[name].show_strength(opacity)
-
     def set_text_centred(self, name, centred):
         box = self.centres.get(name)
         if box is not None and box.isChecked() != centred:
@@ -6634,7 +6623,7 @@ class MovePanel(QWidget):
         self.look_column.addWidget(self._heading('STYLE COLOURS'))
         row = QHBoxLayout()
         row.addWidget(QLabel('Colours of:'))
-        self.colours_of = QComboBox()
+        self.colours_of = Dropdown()
         for name in COLOURED_STYLES:
             self.colours_of.addItem(STYLES[name].label, name)
         self.colours_of.setToolTip(
@@ -6643,7 +6632,7 @@ class MovePanel(QWidget):
         self.colours_of.currentIndexChanged.connect(lambda _index: self._show_style_colours())
         row.addWidget(self.colours_of)
         row.addWidget(QLabel('Palette:'))
-        self.palette_choice = QComboBox()
+        self.palette_choice = Dropdown()
         self.palette_choice.setSizeAdjustPolicy(QComboBox.AdjustToContents)
         self.palette_choice.setToolTip(
             'Ready-made colours for this style: motorsport ones, then neon ones as the window\'s themes. The'

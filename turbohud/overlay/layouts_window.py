@@ -45,6 +45,7 @@ from turbohud.core.settings import (
     watched_mode,
     with_key,
 )
+from turbohud.overlay.dropdown import Dropdown
 from turbohud.overlay.settings_window import (
     BUTTON_CLEAR,
     BUTTON_NONE,
@@ -300,7 +301,7 @@ class LayoutsWindow(QWidget):
 
         designing = QHBoxLayout()
         designing.addWidget(QLabel('Design for:'))
-        self.design_size = QComboBox()
+        self.design_size = Dropdown()
         # As wide as its longest size, "(this screen)" included (set_own_screen).
         self.design_size.setSizeAdjustPolicy(QComboBox.AdjustToContents)
         for width, height in SCREENS:
@@ -381,7 +382,7 @@ class LayoutsWindow(QWidget):
 
     def _mode_box(self, key, text):
         """The list of layouts for the choice `key` of the kind of event called `text`."""
-        box = QComboBox()
+        box = Dropdown()
         box.setAccessibleName(f'{text}: {"watching" if watched_mode(key) else "driving"} layout')
         box.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         box.setMinimumContentsLength(CHOICE_LETTERS)
@@ -544,7 +545,7 @@ class LayoutsWindow(QWidget):
         # Enter ends the typing: the box lets go of the keyboard, so its cursor goes (2026-11-17).
         name.returnPressed.connect(name.clearFocus)
         self.name_boxes[number] = name
-        keys = QComboBox(self)
+        keys = Dropdown(self)
         keys.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         keys.setMinimumContentsLength(len(key_name(0)))
         keys.setToolTip(
@@ -623,7 +624,6 @@ class LayoutsWindow(QWidget):
                 taken = '' if owner in (None, number) else f' (now {preset_label(owner, self.names)})'
                 keys.addItem(self._key_text(each) + taken, each)
             keys.setCurrentIndex(max(keys.findData(key), 0) if key is not None else 0)
-            keys.view().setMinimumWidth(keys.view().sizeHintForColumn(0) + 24)  # the taken ones' names
             self.preset_saves[number].setToolTip(
                 f'Keep the HUD as it is now in {called}, replacing what was there'
             )
