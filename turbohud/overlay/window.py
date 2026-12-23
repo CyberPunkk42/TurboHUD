@@ -74,7 +74,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from turbohud.core.arrows import ARROW_SECONDS, POINTS_SECONDS, turning
+from turbohud.core.arrows import ARROW_SECONDS, POINTS_SECONDS, points_shown, turning
 from turbohud.core.hill import HILL_SAMPLE, HillView
 from turbohud.core.hud import (
     ANALOGUE_CLOCK,
@@ -201,7 +201,7 @@ from turbohud.core.rev_colours import (
     SET_LINES,
     section_scheme,
 )
-from turbohud.core.settings import GROUPS
+from turbohud.core.settings import GROUPS, STANDINGS
 from turbohud.core.soccer import SOCCER_SAMPLE, SoccerView
 from turbohud.core.speedometers import DEFAULT_SPEEDOMETER, SPEEDOMETERS
 from turbohud.core.styles import (
@@ -373,6 +373,17 @@ def _points_ages(rows, now):
     if not isinstance(rows, (list, tuple)):
         return []
     return [now - row.points_since for row in rows if getattr(row, 'points_since', 0.0)]
+
+
+def _points_shown(rows, now):
+    """How the new Standings' points still coming in look at monotonic time `now` (arrows.points_shown), by row; [] for none."""
+    if not isinstance(rows, (list, tuple)):
+        return []
+    return [
+        (index, points_shown(row.points, now - row.points_since))
+        for index, row in enumerate(rows)
+        if getattr(row, 'points_since', 0.0) and now - row.points_since < POINTS_SECONDS
+    ]
 
 
 BLUE_FRAME_EDGE = 3  # the blue frame's top and bottom on the yellow box, in pixels at scale 1
@@ -956,6 +967,7 @@ class SectionWindow(QWidget):
         # the app's frames (FRAME_MS, 50 ms) being too few for a smooth turn; stopped once none is left.
         self._turn_timer = QTimer(self)
         self._turn_timer.setInterval(TURN_MS)
+        self._points_drawn = []  # the new points as _turn last had them drawn
         self._turn_timer.timeout.connect(self._turn)
         # Going over from the picture it had to the one it has now (blend): (that picture, its width, the room
         # its names had before them for flags, since when).
@@ -1219,11 +1231,16 @@ class SectionWindow(QWidget):
         counting up, their glow fading); stop once none is left."""
         now = time.monotonic()
         arrows = _arrow_ages(self.rows, now)
-        points = [elapsed for elapsed in _points_ages(self.rows, now) if elapsed < POINTS_SECONDS]
+        points = _points_shown(self.rows, now)
         if not points and not any(elapsed < ARROW_SECONDS for elapsed in arrows):
             self._turn_timer.stop()
-        elif (points or any(turning(elapsed) for elapsed in arrows)) and self.wanted and not self.veiled:
-            self.update()
+        elif (
+            (points != self._points_drawn or any(turning(elapsed) for elapsed in arrows))
+            and self.wanted
+            and not self.veiled
+        ):
+            self.update()  # only as they look different: the whole list is drawn again
+        self._points_drawn = points
 
     def blend(self):
         """Call before the section's box and columns change: what it shows now goes over into what it shows then,
@@ -1550,6 +1567,8 @@ class SectionWindow(QWidget):
         not in front)."""
         if not self.wanted or self.veiled or self.aside:
             return
+        if self.locked and not self.rows and self.section.name in STANDINGS and self._blend is None:
+            return  # the other Standings show, often in the same place
         self._own_tint = own_tint
         if blended and self._blend is not None:
             self._paint_blend(painter, own_tint)

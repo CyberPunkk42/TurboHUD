@@ -4932,6 +4932,45 @@ class ReplayBackTests(unittest.TestCase):
         self.assertTrue(reader.read().replay)
         self.assertEqual(self.searches(reader), searches)
 
+    def test_no_search_runs_while_a_recording_may_be_loading(self):
+        # The user (2026-12-23): a recording started again took long to show, a search of 8 s running meanwhile.
+        reader, now = self.build()
+        reader.game.q(reader.game.replay_player + 0x18, 0)
+        searches = self.searches(reader)
+        for passed in (0.0, 1.0, race.REPLAY_LOADS - 0.1):
+            now[0] = passed
+            with self.assertRaises((race.NotFound, OSError)):
+                reader.read()
+            self.assertEqual(self.searches(reader), searches)
+        now[0] = race.REPLAY_LOADS + 0.1  # none came: a race may be on
+        with self.assertRaises((race.NotFound, OSError)):
+            reader.read()
+        self.assertGreater(self.searches(reader), searches)
+
+    def test_a_replay_back_during_a_search_ends_it(self):
+        reader, now = self.build()
+        game, memory = reader.game, reader.il.memory
+        runner = game.read(game.replay_player + 0x18, 8)
+        game.q(game.replay_player + 0x18, 0)
+        with self.assertRaises((race.NotFound, OSError)):
+            reader.read()
+        now[0] += race.REPLAY_LOADS + 1
+        given, forgotten = [], []
+        memory.forget = lambda: forgotten.append(True)
+
+        def hits(values, address=None):
+            for number in range(100):
+                now[0] += 0.2
+                if number == 10:
+                    game.put(game.replay_player + 0x18, runner)  # loaded
+                given.append(number)
+                yield 0x10, values[0]  # nothing there
+
+        memory.find_pointers_any = hits
+        self.assertTrue(reader.read().replay)
+        self.assertLess(len(given), 16)
+        self.assertTrue(forgotten)  # seen as it is now, not as the read began
+
     def test_after_a_minute_only_a_search_finds_it(self):
         reader, now = self.build()
         game = reader.game

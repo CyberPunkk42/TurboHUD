@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-23: **Smoother in arena events, and no search while a recording loads** (`fix/arena-stutter`, reported by the user: a capture
+  the flag recording took long to show and stuttered). Points come in all the time there, and for each the whole Arena standings were
+  drawn 60 times a second, 15 ms of a frame in the log; now only as a number or one of 8 shades of its green changes, and the other
+  Standings, empty beneath them, not at all. A replay gone or standing set off a search of all the game's memory at once, about 8 s, beside
+  TSU loading the next; it now waits 12 s (`REPLAY_LOADS`), and one that runs ends as the replay is back. An online race begun within
+  those 12 s may show that much later. Checked: tests; 20 drivers' points off screen, 11 ms a frame before, 5 after. Not yet: in TSU.
 - 2026-12-23: **No laps in the Arena standings** (`feature/arena-standings-columns`, asked for by the user). No arena event is run by
   laps, so there the list has no Lap and Gap columns and no Leader row, in both views, and its card no switches for them
   (`settings.LAPS_ONLY`); its heading has the kind of event and the time left, without the lap and the leader's lap, in every

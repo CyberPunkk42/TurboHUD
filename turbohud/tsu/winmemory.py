@@ -173,6 +173,10 @@ class PageCache:
         self._used = set()
         self._pages.clear()
 
+    def forget(self):
+        """Read afresh from here on, in the middle of a race read (a search lasts seconds)."""
+        self._pages.clear()
+
     def prefetch(self):
         """Fetch the pages the last read of this kind used, in one go (with `fetch_many`)."""
         last = self._last.get(self._kind)
@@ -631,6 +635,7 @@ def connect(name='TSU.exe'):
             ),
             find_pointers_near=lambda value, address: paced(near(data(), address), value),
         )
+        memory.forget = cache.forget
         il2cpp = Il2Cpp(memory, metadata, base)
         reader = LapReader(
             il2cpp,
