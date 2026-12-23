@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-23: **A section picked in the list is selected on the screen** (`fix/list-selects-on-screen`, reported by the user).
+  A click on its name or its Show switch only opened its options: no frame round it, and the arrow keys went on nudging the
+  one clicked on the screen before. The list now says what was clicked (`MovePanel.section_picked`) and the app selects it as
+  a click on the screen does; a hidden one is not nudged. Checked: tests, the real app off-screen. Not yet: over TSU.
 - 2026-12-23: **What kind of event a recording's file tells** (`docs/recording-kinds`, notes only; the user named their
   recordings of arena events). The start of `rec.tsu` holds the level's kind (`experiments/README.md`), and the game's metadata
   its numbers: a track from A to B is 1 and the battle modes 0 to 3, as TurboHUD had taken them. TSU's 13 demo recordings, whose

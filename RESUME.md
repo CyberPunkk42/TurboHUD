@@ -33,6 +33,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **The list selects on the screen** (`fix/list-selects-on-screen`): click a section's name: its frame, and the arrow keys.
    - **Controller buttons for the layouts** (`feature/layout-buttons`): tick some layouts **Reachable**, **Set…** Previous
      and Next layout (buttons TSU does not use, L4 and R4 on the Steam Controller say) and step through them while driving.
    - **As many layouts as one likes** (`feature/layout-per-event`): the Layouts page: **Save as ...'s own layout** in an
