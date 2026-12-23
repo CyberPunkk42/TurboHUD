@@ -1899,7 +1899,10 @@ class StyleListTests(unittest.TestCase):
         from turbohud.core.hud import RACE_SECTIONS
 
         panel = self.panel()
-        self.assertEqual(set(panel.styles), {s.name for s in RACE_SECTIONS})
+        self.assertEqual(
+            set(panel.styles), {s.name for s in RACE_SECTIONS} - {'pitchmap'}
+        )  # its looks instead
+        self.assertIn('lettering', panel.styles['soccer'].toolTip())
         box = panel.styles['laptimes']
         self.assertEqual(
             [box.itemText(i) for i in range(box.count())],

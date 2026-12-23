@@ -126,6 +126,61 @@ class ResizedTests(unittest.TestCase):
 
         cls.app = QApplication.instance() or QApplication([])
 
+    def test_every_option_of_a_card_does_something(self):
+        """The user, 2026-12-24: the Soccer score's Turbo colours and Border did nothing. Measured: a drawing has Style, Border
+        and Turbo colours where they change its picture, in move mode or locked, and only there."""
+        from PySide6.QtGui import QImage, QPainter
+
+        from turbohud.core.preview import preview_sections
+        from turbohud.core.settings import Theme
+        from turbohud.hud.painter import load_font_files
+        from turbohud.overlay.window import SectionWindow
+
+        # A style's font is all it changes in some: without the files every font here is the same one.
+        load_font_files(sorted((Path(__file__).resolve().parents[1] / 'assets' / 'fonts').glob('*.ttf')))
+        sample = preview_sections()
+
+        def picture(window, **options):
+            for name, value in options.items():
+                setattr(window, name, value)
+            image = QImage(window.width(), window.height(), QImage.Format_ARGB32_Premultiplied)
+            image.fill(0)
+            painter = QPainter(image)
+            window.draw(painter)
+            painter.end()
+            return bytes(image.constBits())
+
+        for section in (section for section in RACE_SECTIONS if section.drawing):
+            window = SectionWindow(Native(), Theme(), section)
+            self.addCleanup(window.deleteLater)
+            window.resize(*(section.bar or (420, 260)))
+            window.wanted = window.backdrop = True
+            looks, border, colours = set(), False, False
+            for locked in (True, False):
+                window.locked = locked
+                window.show_content(
+                    sample.get(section.name) or [],
+                    sample.get('pedals'),
+                    1.0 if section.name == 'blueflag' else None,
+                    sample.get('radar'),
+                    sample.get('trackmap'),
+                    sample.get('levels', {}).get(section.name),
+                    sample.get('deltaview'),
+                )
+                for style in STYLES:
+                    plain = picture(window, hud_style=style, own_border=True, own_colours=None)
+                    looks.add((locked, plain))
+                    border |= picture(window, own_border=False) != plain
+                    if style == styles.TURBO:
+                        colours = colours or picture(window, own_border=True, own_colours='neon') != plain
+            with self.subTest(section=section.name):
+                self.assertTrue(any(looks_of.strip(b'\0') for _locked, looks_of in looks))
+                self.assertEqual(
+                    hud.has_style(section), len(looks) > 2
+                )  # one picture locked and one not: no style
+                self.assertEqual(hud.has_border(section), border)
+                self.assertEqual(hud.has_turbo_colours(section), colours)
+
     def drawn(self, section, width, height):
         """Its sample in move mode without the frame round the box, always on a picture of the same size."""
         from PySide6.QtGui import QImage, QPainter

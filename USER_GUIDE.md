@@ -812,12 +812,14 @@ on the screen opens the page it is on. Where it matters not which, this guide ca
   never changes a value under it (on any page of the window): a number changes with its arrows or by typing it, a
   list by clicking it, a slider by dragging it.
   - **Border**: the thin line round this section's panel (the Cockpit style draws one): **Global** (the default:
-    **Section borders** on the Look page), **On** or **Off**, whatever the others do.
+    **Section borders** on the Look page), **On** or **Off**, whatever the others do. Only on the cards of sections
+    that some style draws a line round.
   - **Style**: this section's own HUD style, or **Global** (the default) to follow the **Global
     style** (the Look page). Mix them as you like: for example the Standings in **Broadcast**, the
     delta bar in **Cockpit** and Vehicle status and the speed in **Minimal**. The styles are described in
     section 6. A style with a font of its own draws the section in it, unless the section has its
-    own **Font**, and its box is fitted to it at once.
+    own **Font**, and its box is fitted to it at once. In the arena events' own sections (Soccer score, Team score, King of
+    the hill, the Rockets sections, Pitch close-up) a style changes only the lettering; the Pitch map has a **Look** instead.
   - **Group**: put sections in the same group (A to G) to move them together; resizing one
     resizes the others by the same amount.
   - **Centre**: **↔** centres the section across the screen it is on, **↕** down it.
@@ -853,7 +855,8 @@ on the screen opens the page it is on. Where it matters not which, this guide ca
   - **Analogue** (Clock only): the clock as a round face with an hour and a minute hand instead of
     digits, in every style; its box becomes square at once (**Size px** or a corner drag sizes it).
     With **Tint** on, a dark disc behind it.
-  - **Turbo colours** (every section but Speed and pedals, which has **Dial colours**): this section's colours in the
+  - **Turbo colours** (not on Speed and pedals, which has **Dial colours**, nor on the arena events' own sections, which have the teams'
+    colours or one look): this section's colours in the
     Turbo style. **Global** (the default) follows the Look page; **Turbo**, **Ice**, **Acid**, **Neon** and **Mono** are
     the same sets as the speedometer's; with **Your own** you pick the **Highlight** (your own row, your place) and the
     **Lines** (the line round the panel, under a heading, a banner's block) below it. Colours with a meaning (gaining
