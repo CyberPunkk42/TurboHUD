@@ -8,6 +8,8 @@
 So that they never sit in the way (the user: "could be annoying"), each shows at most once while TurboHUD runs, one at
 a time, and no more at all once the player has done what it says: hidden TSU's HUD themselves, or had the auto
 director on (`known`, kept in the settings). No Qt here.
+
+The same line says a layout's name as it loads during an event (LayoutName, asked for by the user on 2026-12-23).
 """
 
 import logging
@@ -19,6 +21,7 @@ FADE_SECONDS = 0.4
 SETTLE_SECONDS = 3.0  # TSU's HUD hidden, or a race watched, for this long before its hint may come
 OWN_PRESS_SECONDS = 5.0  # TSU's HUD hidden this soon after TurboHUD pressed Space: not the player's doing
 HINTS = ('tsu_hud', 'director')
+LAYOUT_SECONDS = 2.5  # how long a layout's name shows once it is loaded, its fading included
 
 
 class Hints:
@@ -94,3 +97,27 @@ class Hints:
             return 0.0
         shown = now - self._since
         return max(min(shown / FADE_SECONDS, (SHOW_SECONDS - shown) / FADE_SECONDS, 1.0), 0.0)
+
+
+class LayoutName:
+    """The layout just loaded, said for LAYOUT_SECONDS. Stepping on while it shows changes the text without a fade."""
+
+    def __init__(self):
+        self.text = ''
+        self._began = self._until = 0.0
+
+    def loaded(self, number, name, now):
+        """Layout `number` was loaded; `name` the player's name for it, '' for none."""
+        if self.level(now) <= 0.0:
+            self._began = now
+        self.text = f'Layout {number}: {name}' if name else f'Layout {number}'
+        self._until = now + LAYOUT_SECONDS
+
+    def clear(self):
+        self.text = ''
+
+    def level(self, now):
+        """How much of it shows: 0 to 1, faded in and out."""
+        if not self.text:
+            return 0.0
+        return max(min((now - self._began) / FADE_SECONDS, (self._until - now) / FADE_SECONDS, 1.0), 0.0)

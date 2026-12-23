@@ -11,7 +11,7 @@ from types import SimpleNamespace
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
-from turbohud.core.hints import FADE_SECONDS, SETTLE_SECONDS, SHOW_SECONDS, Hints
+from turbohud.core.hints import FADE_SECONDS, LAYOUT_SECONDS, SETTLE_SECONDS, SHOW_SECONDS, Hints, LayoutName
 from turbohud.core.settings import Settings, load_settings, save_settings
 
 
@@ -116,6 +116,32 @@ class HintTests(unittest.TestCase):
             path.write_text(json.dumps({'hints': 'no', 'hints_known': ['nonsense', 'tsu_hud', 3]}))
             loaded = load_settings(path)
             self.assertEqual((loaded.hints, loaded.hints_known), (True, ('tsu_hud',)))
+
+
+class LayoutNameTests(unittest.TestCase):
+    def test_a_loaded_layouts_number_and_name_for_a_moment(self):
+        said = LayoutName()
+        self.assertEqual(said.level(10.0), 0.0)
+        said.loaded(2, 'Spectator', 10.0)
+        self.assertEqual((said.text, said.level(10.0)), ('Layout 2: Spectator', 0.0))
+        self.assertEqual(said.level(10.0 + FADE_SECONDS), 1.0)
+        self.assertEqual(said.level(10.0 + LAYOUT_SECONDS), 0.0)
+
+    def test_stepping_on_changes_the_text_without_a_flicker(self):
+        said = LayoutName()
+        said.loaded(2, 'Spectator', 10.0)
+        said.loaded(3, '', 11.0)
+        self.assertEqual((said.text, said.level(11.0)), ('Layout 3', 1.0))
+        self.assertEqual(said.level(10.0 + LAYOUT_SECONDS), 1.0)  # its own time from the last step
+        said.clear()
+        self.assertEqual(said.level(11.0), 0.0)
+
+    def test_the_option_is_kept(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'settings.json'
+            self.assertTrue(Settings().layout_name)
+            save_settings(path, Settings(layout_name=False))
+            self.assertFalse(load_settings(path).layout_name)
 
 
 class HintWindowTests(unittest.TestCase):

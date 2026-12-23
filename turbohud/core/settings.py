@@ -450,6 +450,9 @@ class Settings:
     # Short hints over the game (core.hints, asked for by the user on 2026-12-15), and those no longer needed.
     hints: bool = True
     hints_known: tuple = ()
+    layout_name: bool = (
+        True  # a layout's name for a moment as it loads during an event (the user, 2026-12-23)
+    )
     # The HUD draws nothing while another program than TSU or TurboHUD is in front, as after Alt+Tab
     # (asked for by the user on 2026-12-06; core.front). Its default by system: hide_behind_default.
     hide_behind: bool = field(default_factory=hide_behind_default)
@@ -1106,6 +1109,7 @@ def load_settings(path):
         car_names=data.get('car_names') is True,
         car_name_codes=data.get('car_name_codes') is True,
         hints_known=_hints_known(data.get('hints_known')),
+        layout_name=data.get('layout_name') is not False,
         auto_director=data.get('auto_director') is True,
         spectating_camera=_camera_key(data.get('spectating_camera')),
         recording_camera=_camera_key(data.get('recording_camera')),
@@ -1208,6 +1212,7 @@ def save_settings(path, settings):
         'car_names': settings.car_names,
         'car_name_codes': settings.car_name_codes,
         'hints_known': list(settings.hints_known),
+        'layout_name': settings.layout_name,
         'auto_director': settings.auto_director,
         'spectating_camera': settings.spectating_camera,
         'recording_camera': settings.recording_camera,

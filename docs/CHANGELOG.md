@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-23: **A layout's name as it loads** (`feature/layout-name-shown`, asked for by the user). During an event the line of
+  the short hints says "Layout 2: Spectator" for 2.5 s, whatever loaded it (`hints.LayoutName`); no section of its own, as
+  there is nothing to place. Option **Layout name when it changes** on the General page, on by default; not on Hyprland, as
+  the hints. Checked: tests, a picture of the line. Not yet: over TSU.
 - 2026-12-23: **Arena events watched: the auto director, teams and Deathmatch** (`fix/arena-events`, reported by the user while
   playing TSU's demo recordings). The auto director aimed at cars by the race order, which in an arena is not TSU's: it missed,
   and ran through the field again and again with no black screen (16 cars a second in Collector). There it now goes to TSU's next
