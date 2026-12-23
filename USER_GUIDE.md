@@ -721,8 +721,9 @@ on the screen opens the page it is on. Where it matters not which, this guide ca
   section, its options beside the list, as clicking its name does. A section in a group has
   the group's letter after its name. **All** and **None** show or hide every
   section at once.
-- **Click a section's name** to see its options beside the list (clicking a section on the screen
-  picks it there too). Each section has only the options it uses. The mouse wheel scrolls the page and
+- **Click a section's name** to see its options beside the list and select it on the screen:
+  it gets the highlight frame, and the arrow keys nudge it (clicking a section on the screen picks it in the list too).
+  A hidden section shows no frame and is not nudged. Each section has only the options it uses. The mouse wheel scrolls the page and
   never changes a value under it (on any page of the window): a number changes with its arrows or by typing it, a
   list by clicking it, a slider by dragging it.
   - **Border**: the thin line round this section's panel (the Cockpit style draws one): **Global** (the default:

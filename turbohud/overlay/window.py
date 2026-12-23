@@ -5083,6 +5083,7 @@ class MovePanel(QWidget):
     lock_requested = Signal()
     quit_requested = Signal()
     wanted_changed = Signal(str, bool)  # section name, shown
+    section_picked = Signal(str)  # a section clicked in the list: selected on the screen too
     all_wanted = Signal(bool)  # every section shown (All) or hidden (None)
     group_changed = Signal(str, str)  # section name, group ('' for none)
     align_requested = Signal(str, bool, bool)  # section name, centre across, centre down
@@ -5576,13 +5577,13 @@ class MovePanel(QWidget):
                 )
                 # Clicked, it picks its section too, as its name does (asked for by the user on 2026-12-11); only a
                 # click: All, None and the app setting it leave the section picked as it was.
-                box.clicked.connect(lambda _checked=False, n=section.name: self.show_section(n))
+                box.clicked.connect(lambda _checked=False, n=section.name: self._pick(n))
                 self.boxes[section.name] = box
                 name = QPushButton(section.label)
                 name.setCheckable(True)
                 name.setProperty('menu_role', 'row')
                 name.setToolTip(section.tip or section.label)
-                name.clicked.connect(lambda _checked=False, n=section.name: self.show_section(n))
+                name.clicked.connect(lambda _checked=False, n=section.name: self._pick(n))
                 self.picks.addButton(name)
                 self.names[section.name] = name
                 badge = QLabel()
@@ -6021,6 +6022,12 @@ class MovePanel(QWidget):
         self.names[name].setChecked(True)
         self.details_stack.setCurrentWidget(detail)
         self.rows_area.ensureWidgetVisible(self.names[name])
+
+    def _pick(self, name):
+        """A section clicked in the list: picked here, and selected on the screen as a click there does (reported by the
+        user on 2026-12-23: no frame round it, and the arrow keys nudged the one clicked on the screen before)."""
+        self.show_section(name)
+        self.section_picked.emit(name)
 
     def picked_section(self):
         """The section whose options show."""

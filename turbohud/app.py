@@ -4747,7 +4747,7 @@ def run(args, folder):
         """Move the section clicked last by (dx, dy): as a drag, so its group follows and a run
         of nudges is one step for Undo (asked for by the user on 2026-11-13)."""
         window = windows.get(selected)
-        if window is None:
+        if window is None or not window.wanted:  # a hidden one picked in the list: never moved unseen
             return
         x, y, width, height = window.placement()
         target = (x + dx, y + dy, width, height)
@@ -5086,6 +5086,7 @@ def run(args, folder):
     panel.lock_requested.connect(lambda: set_locked(True))
     panel.quit_requested.connect(app.quit)
     panel.wanted_changed.connect(set_wanted)
+    panel.section_picked.connect(select)
     panel.all_wanted.connect(set_all_wanted)
     panel.group_changed.connect(set_group)
     panel.ungroup_all_requested.connect(ungroup_all)

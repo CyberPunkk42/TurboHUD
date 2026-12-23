@@ -2505,6 +2505,19 @@ class MovePanelPresetTests(unittest.TestCase):
         self.assertTrue(panel.nav['sections'].isChecked())
         self.assertTrue(panel.boxes['laptimes'].isVisibleTo(panel))
 
+    def test_a_section_clicked_in_the_list_is_selected_on_the_screen(self):
+        # Reported by the user on 2026-12-23: its options opened, but no frame showed round it on the screen.
+        panel = self.panel()
+        picked = []
+        panel.section_picked.connect(picked.append)
+        panel.names['laptimes'].click()
+        panel.boxes['fuel' if 'fuel' in panel.boxes else 'current'].click()
+        self.assertEqual(picked[0], 'laptimes')
+        self.assertEqual(picked[1], panel.picked_section())
+        panel.show_section('laptimes')  # clicked on the screen: says nothing back
+        panel._set_all(True)
+        self.assertEqual(len(picked), 2)
+
     def test_its_pages_and_the_one_shown(self):
         panel = self.panel()
         self.assertEqual(list(panel.nav), ['sections', 'arena', 'look', 'layouts', 'screen', 'theme'])
