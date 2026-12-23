@@ -945,8 +945,8 @@ between them, and with `--watch` (a line every 2 s) across a finish:
   `TS.BattleLogic` (`m_baseTeams`, `m_hasBaseCollectibles`, `m_battleStats`); `TS.BattleSettings`
   (`battleFlagCapturePoints`, `flagLostByEnemyTouch`, `flagLostByWeaponHit`, `maxBattleMinutes`).
 - **Which battle** (from the game's metadata, 2026-12-22): `EventSettings.battle` is `TS.BattleSettings`, whose
-  `m_battleMode` is a `TS.BattleMode`: Capture, Infiltration, Deathmatch, TeamDeathmatch (0 to 3 in the metadata, not yet
-  seen live; `race._arena_kind` logs `event kind:` with the number). The other arena modes are classes of their own:
+  `m_battleMode` is a `TS.BattleMode`: Capture, Infiltration, Deathmatch, TeamDeathmatch (0 to 3 in the metadata; 0 and
+  2 seen live on 2026-12-23, not always readable as a replay opens; `race._arena_kind` logs `event kind:` with the number). The other arena modes are classes of their own:
   `TS.SumoEventMode`, `TagEventMode`, `HillEventMode`, `SoccerEventMode`, `CollectorEventMode`.
 - Recordings (`.tsz`) are zips; their `properties.bin` holds the level's properties only, the event's mode is in
   `rec.tsu`, whose start tells the kind of level (2026-12-23, 2348 of 2393 recordings; of the other 45, 39 are the demos' pointers and 6 no
@@ -962,6 +962,9 @@ between them, and with `--watch` (a line every 2 s) across a finish:
   name's length at byte 10). Their titles say what they are, and each level's kind fits: 1 to 3 and 13 races on a circuit,
   4 Special Stage, 5 and 6 Sumo (6 in teams), 7 Tag, 8 Soccer, 9 Collector, 10 CaptureBattle, 11 and 12 WeaponBattle (capture;
   deathmatch); 11 to 13 with weapons. So playing them shows every mode but King of the hill, infiltration and team deathmatch.
+  Played on 2026-12-23, 4 to 12 and a King of the hill: each mode's class and `m_initializedLevelType` as above. The hill's
+  two teams (`teamCount` 2) were numbers 1 and 7: TSU's teams can be any of the ten. TSU's Down and Up follow its own
+  ranking there, not the checkpoints passed.
 - Offline, TSU's `global-metadata.dat` (v29) says which class declares a field: its fields table (12 bytes each: name,
   type, token) and type definitions (88 bytes; the field start at the 9th int, the count at the 19th 16-bit value).
 

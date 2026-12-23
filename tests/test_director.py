@@ -536,6 +536,57 @@ class DirectorTest(unittest.TestCase):
         self.assertGreaterEqual(presses[1][0] - presses[0][0], d.FADE)
         self.assertFalse(self.director.cover)
 
+    def watch_a_field(self, order, seconds, **state):
+        """20 cars, the race order naming only `order`: [(time, behind the cover)] of the presses, the dark seconds."""
+        self.tsu.order = [f'Car {i:02}' for i in range(20)]
+        self.tsu.on = 'Car 07'
+        presses, dark = [], 0.0
+        for i in range(int(seconds / 0.05)):
+            before = len(self.tsu.pressed)
+            self.director.update(
+                True, spectating(self.tsu.on, replay=True), FakeBattles(order=order), i * 0.05
+            )
+            dark += 0.05 if self.director.cover else 0.0
+            if len(self.tsu.pressed) > before:
+                presses.append((i * 0.05, self.director.cover))
+        return presses, dark
+
+    def test_the_tries_after_a_miss_are_never_seen(self):
+        # The user's arena replays (2026-12-23): a car not reached, and the tries after it ran through the field
+        # uncovered for as long as it went on.
+        for order in (('Car 03', 'Car 13'), ('Car 03', 'Ghost'), ('Ghost', 'Spook')):
+            with self.subTest(order=order):
+                self.setUp()
+                presses, dark = self.watch_a_field(order, 120)
+                seen = [at for at, covered in presses if not covered]
+                self.assertTrue(all(b - a >= d.STAY for a, b in itertools.pairwise(seen)), seen)
+                self.assertLess(len(presses), 60)  # it gives up, and stays where it is
+                self.assertLess(dark, 10.0)
+
+    def test_in_an_arena_event_tsus_next_car_every_20_s(self):
+        self.tsu.order = [f'Car {i:02}' for i in range(20)]
+        self.tsu.on = 'Car 07'
+        battles = FakeBattles(order=('Car 03', 'Car 13'), held=[(1, ('Car 03', 'Car 13'))])
+        seen = []
+        for i in range(int(90 / 0.1)):
+            state = spectating(self.tsu.on, replay=True)
+            state.arena = 'collector'
+            self.director.update(True, state, battles, i * 0.1)
+            self.assertFalse(self.director.cover)
+            if not seen or seen[-1] != self.tsu.on:
+                seen.append(self.tsu.on)
+        self.assertEqual(seen, ['Car 07', 'Car 08', 'Car 09', 'Car 10', 'Car 11'])
+        self.assertEqual(self.tsu.pressed, ['down'] * 4)
+
+    def test_in_an_arena_event_keys_not_taken_are_tried_again_later(self):
+        self.director.keys_known = True
+        self.director.press = lambda key: self.tsu.pressed.append(key) or True
+        for i in range(int(60 / 0.1)):
+            state = spectating('Alpha', replay=True)
+            state.arena = 'tag'
+            self.director.update(True, state, FakeBattles(), i * 0.1)
+        self.assertTrue(3 <= len(self.tsu.pressed) <= 18, len(self.tsu.pressed))
+
     def test_without_battles_the_field_from_the_leader_20_s_each(self):
         # The user (2026-12-06): no battle, then P1 to the last car, about 20 s on each, as a TV director.
         self.tsu.on = 'Charlie'

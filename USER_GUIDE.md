@@ -1486,7 +1486,9 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   to the next or previous car, so a longer move passes the cars in between: TurboHUD fades its own
   black screen in over the game for a moment, makes the move behind it and fades out on the new
   car, like a cut on TV (the HUD stays on top). One car on is a plain switch (if it lands on the
-  wrong car, the rest of the move is made behind the black screen). Each shot lasts at least 12 seconds, so the
+  wrong car, the rest of the move is made behind the black screen). If it still does not get to the car, the black
+  screen goes and it stays on the car it is on for about 12 seconds. In arena events (sumo, tag, capture the flag
+  and the others) there are no such battles for places: it goes to TSU's next car every 20 seconds. Each shot lasts at least 12 seconds, so the
   camera does not flick about. It turns the camera with TSU's own keys
   for the next and previous car, as you would: Down and Up (one place down or up the race order), pressing
   only as often as there are places between the two cars. If you have other keys in TSU's settings, it finds

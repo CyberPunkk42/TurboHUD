@@ -20,6 +20,10 @@ class TeamScoreTests(unittest.TestCase):
         self.assertEqual(
             (view.teams[2].short, view.teams[2].name, view.teams[2].colour), ('YEL', 'Yellow', '#F3EB11')
         )
+        picked = team_score_view(2, (0, 2, 9, 0, 0, 0, 0, 5), (0,) * 8, 0, 0, mine=7, numbers={7, 1})
+        self.assertEqual([(t.team, t.score, t.mine) for t in picked.teams], [(1, 2, False), (7, 5, True)])
+        alone = team_score_view(2, (0, 2, 0), (0, 0, 0), 0, 0, numbers={7})  # the other team without a driver
+        self.assertEqual([t.team for t in alone.teams], [1, 7])
         self.assertIsNone(team_score_view(1, (0, 1), (0, 0), 8, 1))
 
     def test_flags_taken_only_with_two_teams(self):
