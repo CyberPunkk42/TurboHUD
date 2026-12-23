@@ -914,6 +914,7 @@ class LapReader:
         self._draft = None  # the event's drafting settings, once read (False: none)
         self._ghosted = None  # whether the event's cars are ghosts to each other, once read
         self.event_type = None  # the event's (mode, level type), once read
+        self._battle_mode_due = False  # a battle's mode could not be read yet (_arena_kind)
         self.arena_kind = ''  # and its arena mode (_arena_kind: 'ctf', 'sumo' ...); '' on a track
         self._draft_time = {}  # lap index -> race time spent in a slipstream (0.1 ms)
         self._draft_clock = None  # race clock at the read before, for that time
@@ -1240,13 +1241,13 @@ class LapReader:
     def _arena_kind(self):
         """The event's arena mode as settings.ARENA_MODES names it, '' on a track (TRACK_MODES) or where the mode is not
         read: by the class of TSU's event mode (TS.SumoEventMode ...), and for a battle by TS.BattleSettings.m_battleMode
-        (TS.BattleMode: Capture, Infiltration, Deathmatch, TeamDeathmatch, 0 to 3 in the game's metadata; not
-        yet seen in TSU but for capture the flag's class); 'arena' for one not told apart. Logged."""
+        (TS.BattleMode: Capture, Infiltration, Deathmatch, TeamDeathmatch, 0 to 3 in the game's metadata; 0 and 2
+        seen in TSU's demo recordings on 2026-12-23); 'arena' for one not told apart. Logged."""
         if self.event_type is None or self.event_type[0] in TRACK_MODES:
             return ''
         mode = str(self.event_type[0])
         kind = ARENA_KINDS.get(mode, 'arena')
-        detail = ''
+        detail, again, self._battle_mode_due = '', self._battle_mode_due, False
         if mode == BATTLE_MODE:
             try:
                 battle = self.il.ref(self._listener, 'm_eventLogic', 'm_eventSettings', 'battle')
@@ -1254,6 +1255,11 @@ class LapReader:
                 kind = BATTLE_KINDS.get(value, 'arena')
                 detail = f' (m_battleMode {value})'
             except (NotFound, OSError) as error:
+                # TSU may set the class up only as the battle starts (the user's Deathmatch replay, 2026-12-23): asked
+                # again at each full read.
+                self._battle_mode_due = True
+                if again:
+                    return 'arena'  # logged once
                 kind, detail = 'arena', f' (battle mode not read: {error})'
         log.info('event kind: %s from %s%s', kind, mode, detail)
         return kind
@@ -1772,9 +1778,11 @@ class LapReader:
             self._player = self._watched = None
             self._kept_slow, self._full = {}, True
             self._lights = None  # whether the lights were still on at the last read (lights_out_seen)
-            self.event_type = self._event_type()
+            self.event_type, self._battle_mode_due = self._event_type(), False
             self.arena_kind = self._arena_kind()
             self._session, self._session_base = None, None  # read afresh (_session_standings)
+        elif self._battle_mode_due and self._full:
+            self.arena_kind = self._arena_kind()
         if self._replay is not None:
             if self._player != self._followed:
                 # Another driver followed: the per-lap fuel, tires and draft were the last one's.
@@ -2684,7 +2692,8 @@ class LapReader:
         except (NotFound, ReadError, OSError, struct.error):
             return None
         mine = next((player.team for player in players if player.local), 0)
-        view = team_score_view(teams, wins, carriers, target, started, mine)
+        numbers = {player.team for player in players} - {0}
+        view = team_score_view(teams, wins, carriers, target, started, mine, numbers)
         said = (
             None if view is None else (view.target, view.round, *((t.score, t.carriers) for t in view.teams))
         )
@@ -2845,7 +2854,7 @@ class LapReader:
             tag = self._team_tag(profile)
             if self._teams:
                 team = memory.u8(info + self._offset('player info', info, 'm_team'))
-                team = team if 0 < team <= self._teams else 0
+                team = team if 0 < team <= TEAMS_MOST else 0  # any of TSU's ten: two teams were 1 and 7
         except NotFound:  # (a ReadError leaves the driver out of this read: _players)
             pass
         stats = self._ref('player', player, 'm_stats')

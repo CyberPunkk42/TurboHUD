@@ -25,7 +25,12 @@ A move past COVER_FROM cars or more is made behind a black cover TurboHUD fades 
 app draws it, overlay.window.CoverWindow): TSU shows every car it passes for an instant, which the user found
 ugly; behind the cover the move looks like one cut, as on TV. One car on is a plain cut; if that press misses
 the target (TSU's order differs from TurboHUD's for two close cars), the cover comes before the next press (the
-user's AI race on build .99, 2026-12-06: nine cars flashed past on a one-car move).
+user's AI race on build .99, 2026-12-06: nine cars flashed past on a one-car move). A miss and the try after it are
+one move behind one cover; after MISSES_MOST misses in a row, or COVER_MOST seconds, the cover goes and the camera
+stays on the car it is on for STAY seconds (the user, 2026-12-23: the tries after a miss were seen).
+
+In an arena event the race order says nothing about TSU's: there it goes to TSU's next car every SHOT_QUIET
+seconds, one plain cut each (_arena_round).
 
 The round of the field passes by the cars shown in the last RECENT seconds: as a battle came and went, the
 camera went to and fro between the same two cars every 12 s (the user's AI race, 2026-12-06).
@@ -97,7 +102,8 @@ HANDS_OFF = 30.0  # seconds left alone after the player turned the camera themse
 FADE = 0.25  # seconds TurboHUD's black cover takes to fade in before the presses (and out after them)
 COVER_FROM = 2  # a move of this many cars or more is made behind the cover; one car is a plain cut
 COVER_MOST = 4.0  # seconds the cover stays at most, whatever happens
-COVER_REST = 12.0  # seconds after a covered move that missed its car before the cover may come again
+MISSES_MOST = 2  # cars in a row not reached before the camera stays where it is
+STAY = 12.0  # seconds it stays there: no press, no cover
 NOT_SHOWN = frozenset({'PC', 'SC'})  # pace and safety cars' class codes: never a shot
 NOT_SHOWN_NAME = re.compile(r'^\W*(pace|safety)\s*car\b', re.IGNORECASE)  # or by name, as PACECAR 1
 KEY_PAIRS = (('down', 'up'),)  # (next car, previous car): TSU's keys, spectating and in a replay
@@ -158,8 +164,10 @@ class AutoDirector:
         self._expected = 0  # the presses by which the target should be reached on that way
         self._order = ()  # the drivers' names in race order (Battles.order), the way TSU's keys go
         self._cover_since = None  # when the cover was asked for, while a move is made behind it
-        self._covered = False  # the cover was used for this target: once a move at most (COVER_MOST in all)
-        self._cover_ended = None  # when it last went with the car not reached: not again within COVER_REST
+        self._misses = 0  # targets in a row not reached: MISSES_MOST and the camera stays where it is
+        self._stay_until = None  # until when it stays there (_stay)
+        self._turned = True  # the last presses turned the camera; not: no cover until one does
+        self._arena_car = self._arena_since = None  # in an arena event: the car shown and since when
         self._unreached = {}  # name -> when it was not reached: not a target again within RECENT
         self._front = None  # (name, since when) of a new car at the front of the group shown
         self._round_started = False  # the round of the field has begun (at the leader)
@@ -184,13 +192,12 @@ class AutoDirector:
         key = self._update(wanted, state, battles, now)
         if self._cover_since is not None:
             followed = getattr(state, 'followed', None) if state is not None else None
-            done = self._target is None or self._shot_since is not None or followed == self._target[0]
+            reached = self._target is not None and followed == self._target[0]
             stopped = not wanted or self.given_up or self._hands_off_until is not None
-            if done or stopped or now - self._cover_since > COVER_MOST:
-                # The rest only after a move that missed its car: after one that reached it, the next long move a few
-                # seconds later showed every car it passed (the user's AI race, 2026-12-22).
-                reached = self._target is not None and followed == self._target[0]
-                self._cover_since, self._cover_ended = None, None if reached else now
+            if reached or self._shot_since is not None or stopped:
+                self._cover_since = None
+            elif self._target is None or now - self._cover_since > COVER_MOST:
+                self._stay(now)
         return key
 
     def _update(self, wanted, state, battles, now):
@@ -219,40 +226,24 @@ class AutoDirector:
         if self._hands_off_until is not None and now < self._hands_off_until:
             return None
         self._hands_off_until = None
+        if getattr(state, 'arena', '') or not getattr(state, 'on_a_track', True):
+            return self._arena_round(followed, state, now)
+        if self._stay_until is not None and now < self._stay_until:
+            return None
+        self._stay_until = None
         self._choose(followed, battles, now, state)
         if self._target is None or followed is None or followed == self._target[0]:
             return None
-        if self._pressed is not None:
+        if self._pressed is not None or not self._may_press(state, now):
             return None  # one press at a time
-        if getattr(state, 'native_hud', None) is True:
-            self._waiting("TSU's own HUD shows (the keys work only without it: Hide TSU's own HUD)")
-            return None
-        if self.tsu_in_front() is not True:
-            self._waiting('TSU is not in front')
-            return None
-        self._waiting(None)
-        if replay and getattr(state, 'replay_controls', None) is True and self.click is not None:
-            # TSU's replay control bar takes the keys while it shows (the user, 2026-12-07: it stayed, and no key
-            # turned the camera): a left click closes it, as the player would. Not again before it can have gone (a
-            # click on a closed bar opens it).
-            if self._bar_clicked_at is None or now - self._bar_clicked_at >= BAR_CLICK_GAP:
-                self._bar_clicked_at = now
-                if self.click():
-                    log.info("auto director: TSU's replay controls clicked away")
-            return None
         places = self._places(followed, self._target[0])
         far = self._presses == 0 and places is not None and places >= COVER_FROM
-        rested = self._cover_ended is None or now - self._cover_ended >= COVER_REST
-        if (
-            self.keys_known
-            and self._cover_since is None
-            and not self._covered
-            and rested
-            and (far or self._presses > 0)
-        ):
-            # Dark first, then the presses: the cars between are not seen. Once a move: a target not reached kept
-            # the screen black for 20 s and more in the user's replay on build .101 (2026-12-06).
-            self._cover_since, self._covered = now, True
+        unseen = far or self._presses > 0 or self._misses > 0
+        if self.keys_known and self._turned and self._cover_since is None and unseen:
+            # Dark first, then the presses: the cars between are not seen. A miss and the next try are one move
+            # behind one cover; when that goes with no car reached, the camera stays (_stay), so no press of a long
+            # move is ever seen and the screen is not kept black (the user's replay on build .101, 2026-12-06).
+            self._cover_since = now
         if self._cover_since is not None and now - self._cover_since < FADE:
             return None
         expected = self._places(followed, self._target[0])
@@ -268,6 +259,43 @@ class AutoDirector:
         if self._heading is None:
             self._expected = self._presses + (expected if expected is not None else len(self._order))
         self._heading = way if self.keys_known else None
+        return self._press(key, way, followed, now)
+
+    def _may_press(self, state, now):
+        """Whether TSU takes the keys now; its replay control bar in the way is clicked away."""
+        if getattr(state, 'native_hud', None) is True:
+            self._waiting("TSU's own HUD shows (the keys work only without it: Hide TSU's own HUD)")
+            return False
+        if self.tsu_in_front() is not True:
+            self._waiting('TSU is not in front')
+            return False
+        self._waiting(None)
+        if self._replay and getattr(state, 'replay_controls', None) is True and self.click is not None:
+            # TSU's replay control bar takes the keys while it shows (the user, 2026-12-07: it stayed, and no key
+            # turned the camera): a left click closes it, as the player would. Not again before it can have gone (a
+            # click on a closed bar opens it).
+            if self._bar_clicked_at is None or now - self._bar_clicked_at >= BAR_CLICK_GAP:
+                self._bar_clicked_at = now
+                if self.click():
+                    log.info("auto director: TSU's replay controls clicked away")
+            return False
+        return True
+
+    def _arena_round(self, followed, state, now):
+        """In an arena event (sumo, tag, capture the flag ...): TSU's next car every SHOT_QUIET seconds, one press, one
+        cut. The race order (by checkpoints) says nothing there about TSU's: aimed at a car, the camera ran through
+        the field without end (the user's Collector replay, 2026-12-23: 16 cars a second)."""
+        self._target = self._shot_since = self._cover_since = None
+        if followed != self._arena_car:
+            self._arena_car, self._arena_since = followed, now
+        if followed is None or self._pressed is not None or now - self._arena_since < SHOT_QUIET:
+            return None
+        if not self._may_press(state, now):
+            return None
+        return self._press(self.keys[self._pair][0], 'next', followed, now)
+
+    def _press(self, key, way, followed, now):
+        """Press `key`; returns it, or None where it could not be sent."""
         if not self.press(key):
             # Not sent (on the Mac, no Accessibility permission yet): again in a moment, once it may be given.
             log.info('auto director: %s could not be pressed: again in %d s', key, KEY_RETRY)
@@ -289,14 +317,14 @@ class AutoDirector:
             return False
         at, key, way, before = self._pressed
         if followed is not None and followed != before:
-            self._ignored, self._stuck_on = 0, None
+            self._ignored, self._stuck_on, self._turned = 0, None, True
             (self._after if way == 'next' else self._before)[before] = followed
             if not self.keys_known:
                 self.keys_known = True
                 log.info('auto director: %s turns the camera to the next car', key)
             (self._before if way == 'next' else self._after).setdefault(followed, before)
             if self._target is not None and followed == self._target[0]:
-                self._shot_since = now
+                self._shot_since, self._misses = now, 0
                 log.info('auto director: on %s (%s)', followed, self._target[1])
             self._pressed = None
             return now - at < PRESS_GAP
@@ -321,10 +349,14 @@ class AutoDirector:
     def _leave_stuck(self, now):
         """The target's presses do not move the camera: on to another car; True if the one before it did not move it
         either, so the keys are not taken at all: wait, and hold it against neither car."""
-        if self._target is None:
-            return False
+        if self._target is None:  # in an arena event: no car aimed at
+            log.info('auto director: the camera does not move: again in %d s', KEY_RETRY)
+            self._ignored = 0
+            self.given_up, self._retry_at = True, now + KEY_RETRY
+            return True
         name, before = self._target[0], self._stuck_on
         self._target, self._shot_since, self._ignored = None, None, 0
+        self._cover_since, self._turned = None, False  # nothing moves: nothing to hide
         if before is None:
             log.info('auto director: %s not reached, the camera does not move: on to another', name)
             self._unreached[name] = now
@@ -335,6 +367,12 @@ class AutoDirector:
         self._stuck_on = None
         self.given_up, self._retry_at = True, now + KEY_RETRY
         return True
+
+    def _stay(self, now):
+        """No car reached behind the cover: the cover goes and the camera stays on the car it is on for STAY seconds."""
+        log.info('auto director: no car reached: stays where it is for %d s', STAY)
+        self._target = self._shot_since = self._cover_since = None
+        self._misses, self._stay_until = 0, now + STAY
 
     def _waiting(self, why):
         """Say once in the log why the presses wait (`why`), or that they go on (None) after a wait: a camera that
@@ -372,11 +410,15 @@ class AutoDirector:
         battle of the highest place, else the next car of the round, from the top class down."""
         if self._target is not None and self._shot_since is None:
             if followed == self._target[0]:
-                self._shot_since = now  # there already, or got there
+                self._shot_since, self._misses = now, 0  # there already, or got there
             elif self._presses > max(len(battles.order) if battles is not None else 0, 1) + 2:
                 log.info('auto director: %s not reached: on to another', self._target[0])
                 self._unreached[self._target[0]] = now
                 self._target = None
+                self._misses += 1
+                if self._misses >= MISSES_MOST:
+                    self._stay(now)
+                    return
         on_it = self._shot_since is not None
         lasted = now - self._shot_since if on_it else 0.0
         if on_it:
@@ -446,6 +488,11 @@ class AutoDirector:
             if (shown is None or now - shown >= RECENT) and name not in late:
                 index += step
                 break
+        else:
+            step = next((s for s in range(len(line)) if line[(index + s) % len(line)] not in late), None)
+            if step is None:
+                return  # no car the camera gets to: it stays where it is
+            index += step
         name = line[index % len(line)]
         group = classes.get(name)
         self._set((name, f'P{order.index(name) + 1}, {group + ", " if group else ""}no battle'))
@@ -632,7 +679,7 @@ class AutoDirector:
 
     def _set(self, target, hot=False):
         self._target, self._shot_since, self._presses, self._ignored = target, None, 0, 0
-        self._heading, self._covered, self._calm_since = None, False, None
+        self._heading, self._calm_since = None, None
         self._hot, self._place, self._swap = hot, None, None
         log.info('auto director: to %s (%s)', target[0], target[1])
 

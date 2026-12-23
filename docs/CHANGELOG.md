@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-23: **Arena events watched: the auto director, teams and Deathmatch** (`fix/arena-events`, reported by the user while
+  playing TSU's demo recordings). The auto director aimed at cars by the race order, which in an arena is not TSU's: it missed,
+  and ran through the field again and again with no black screen (16 cars a second in Collector). There it now goes to TSU's next
+  car every 20 s; anywhere, the tries after a miss stay behind the black screen, and after two misses, or 4 s, it stays where it
+  is for 12 s. A team event whose teams are not 1 and 2 (King of the hill: Blue and Emerald, 1 and 7) lost a team, so the
+  Standings were not split: any of TSU's ten counts, also in the Team score. A battle whose mode cannot be read as it opens
+  is asked again, so Deathmatch gets its layout. Checked: tests, the team numbers and the mode read from the running TSU.
+  Not yet: the new version over TSU.
 - 2026-12-23: **Fewer and faster tests** (`chore/faster-tests`, asked for by the user). `tools/run_tests.py` picked a test for a
   file its comments only mention, so a change to notes ran `test_painter`, half of all the work; now only names in its strings count.
   And the move-mode window is built in 0.87 s, not 1.18 (each test of it builds one, and so does a start): a number box

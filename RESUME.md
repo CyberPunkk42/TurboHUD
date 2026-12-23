@@ -33,6 +33,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Arena events watched** (`fix/arena-events`), after a restart of TurboHUD: McHill - HalfPipe with the Standings in Blue
+     and Emerald; demo 12 loads the Deathmatch layout; the auto director in demo 9 goes to the next car every 20 s, one cut.
    - **The list selects on the screen** (`fix/list-selects-on-screen`): click a section's name: its frame, and the arrow keys.
    - **Controller buttons for the layouts** (`feature/layout-buttons`): tick some layouts **Reachable**, **Set…** Previous
      and Next layout (buttons TSU does not use, L4 and R4 on the Steam Controller say) and step through them in
@@ -44,8 +46,8 @@ for the branch name).
    - **A Screen page, and General** (`feature/files-and-design-pages`): in the list at the left, **Screen** under Layouts
      with the monitor buttons, Export, Import and a design, working as before; **Race** is now **General**.
    - **A layout per kind of event** (`feature/event-mode-layouts`): old choices carried over;
-     a layout chosen for Capture the flag loads in a CTF recording; play TSU's demo recordings 4 to 13 and one of King of
-     the hill and send the log's `event kind:` and `event type:` lines. The Racing and Teams & Arena pages.
+     a layout chosen for Capture the flag loads in a CTF recording; TSU's demos 4 to 12 and a King of the hill
+     were told right on 2026-12-23; infiltration and team deathmatch not yet seen. The Racing and Teams & Arena pages.
    - **Team score** (`feature/ctf-scoreboard`): in the capture the flag replay, turn on **Team score** on the Teams & Arena
      page: Blue and Red with their round wins, "First to 8", the round, flags taken under each team; the Standings' Pts
      with each driver's points; the log's `team score:` lines as a round is won.

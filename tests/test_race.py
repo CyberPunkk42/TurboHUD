@@ -1103,6 +1103,29 @@ class EventTypeTests(unittest.TestCase):
                 if kind:
                     self.assertTrue(any(f'event kind: {kind} from TS.{mode}' in m for m in logs.output))
 
+    def test_a_battle_mode_not_there_yet_is_asked_for_again(self):
+        # TSU's Deathmatch demo (2026-12-23): m_battleMode was not set up as the replay opened, and stayed "arena".
+        reader = build(
+            [10_000],
+            laps_completed=0,
+            clock=20_000,
+            limit=0,
+            event_type=('BattleEventMode', 7),
+            battle_mode=2,
+        )
+        ref = reader.il.ref
+
+        def not_yet(obj, *names):
+            if 'battle' in names:
+                raise il.NotFound('no field m_battleMode')
+            return ref(obj, *names)
+
+        with self.assertLogs('turbohud.core.race', 'INFO') as logs:
+            with mock.patch.object(reader.il, 'ref', not_yet):
+                self.assertEqual([reader.read().arena for _ in range(3)], ['arena'] * 3)
+            self.assertEqual([reader.read().arena for _ in range(3)], ['deathmatch'] * 3)
+        self.assertEqual(sum('event kind:' in m for m in logs.output), 2)  # each said once
+
     def test_a_logic_without_event_settings_names_the_mode(self):
         # A Soccer event online (2026-12-11): TS.SoccerLogic has no m_eventSettings, and its map was drawn.
         reader = build([10_000], laps_completed=0, clock=20_000, limit=0, logic_only='SoccerLogic')
@@ -1636,6 +1659,9 @@ class CarTests(unittest.TestCase):
         with self.assertLogs('turbohud.core.race', 'INFO') as said:
             self.assertEqual(next(p for p in reader.read().players if p.local).team, 2)
         self.assertIn("teams: 2, in TSU's colours", '\n'.join(said.output))
+        # King of the hill (2026-12-23): two teams, Blue and Emerald, numbers 1 and 7.
+        reader = build([10_000], laps_completed=0, clock=20_000, limit=0, name='Fahrer', teams=(2, 7))
+        self.assertEqual(next(p for p in reader.read().players if p.local).team, 7)
         reader = build([10_000], laps_completed=0, clock=20_000, limit=0, name='Fahrer', teams=(1, 1))
         self.assertEqual(next(p for p in reader.read().players if p.local).team, 0)  # one team: no team event
         reader = build([10_000], laps_completed=0, clock=20_000, limit=0, name='Fahrer')

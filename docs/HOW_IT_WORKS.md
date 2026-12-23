@@ -745,7 +745,10 @@ the highest battle, else the leader; from `FINISH_LEADER` (7 s) the leader; over
 them, then a battle, else the car nearest its finish within `FINISH_NEAR` (7 s) until it is in. The leader is the
 first car in `race.ranked` order that is no pace or safety car. A move of `COVER_FROM` cars or more is made behind a black cover (`AutoDirector.cover`, drawn by
 `overlay.window.CoverWindow` below the sections, faded in over `FADE` before the presses and out once the car
-is reached, at most `COVER_MOST`; not again for `COVER_REST` after a move that missed its car), as TSU shows every car it passes. Down and Up go one place down and up
+is reached, at most `COVER_MOST`), as TSU shows every car it passes. A miss and the next try are one move behind one cover; after
+`MISSES_MOST` misses in a row, or `COVER_MOST`, the cover goes and the camera stays where it is for `STAY` seconds (`_stay`).
+In an arena event the race order (by checkpoints) is not TSU's, so there it goes to TSU's next car every `SHOT_QUIET`
+seconds, one plain cut each (`_arena_round`). Down and Up go one place down and up
 the race order in TSU, so it presses towards the target by the race order, the way chosen once per target and
 kept (TSU's order and TurboHUD's can differ for two close cars, and turning back went to and fro). The keys are Down and Up (`KEY_PAIRS`, the user, 2026-12-07: no more trying Right first), each press checked
 against the camera's car (`LapState.followed`); a press that turns nothing, or is not sent (the Mac without the

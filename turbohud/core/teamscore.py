@@ -43,19 +43,19 @@ class TeamScoreView:
         return next(other.carriers for other in self.teams if other is not line)
 
 
-def team_score_view(teams, wins, carriers, target, started, mine=0):
+def team_score_view(teams, wins, carriers, target, started, mine=0, numbers=()):
     """The TeamScoreView of a battle of `teams` teams from TSU's lists by team number (index 0 unused): `wins`,
-    `carriers`; `target` the wins that take it, `started` the rounds started, `mine` the player's team (0: none). None
-    with fewer than two teams."""
+    `carriers`; `target` the wins that take it, `started` the rounds started, `mine` the player's team (0: none), `numbers`
+    the teams the drivers are in (TSU may pick any, as 1 and 7), filled up from 1. None with fewer than two teams."""
     if teams < 2:
         return None
 
     def at(values, team):
         return int(values[team]) if team < len(values) else 0
 
-    lines = tuple(
-        TeamLine(team, at(wins, team), at(carriers, team), team == mine) for team in range(1, teams + 1)
-    )
+    used = sorted(numbers)[:teams]
+    used += [team for team in range(1, len(TEAMS) + 1) if team not in used][: teams - len(used)]
+    lines = tuple(TeamLine(team, at(wins, team), at(carriers, team), team == mine) for team in sorted(used))
     return TeamScoreView(lines, max(int(target), 0), max(int(started), 0))
 
 
