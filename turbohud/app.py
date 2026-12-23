@@ -195,6 +195,7 @@ BANNERS = {
     'battle': 'battlebanner',
     'watched': 'watchedbanner',
     'fastest': 'fastestbanner',
+    'flagalert': 'flagalertbanner',
 }
 
 
@@ -348,7 +349,8 @@ def in_fuels_place(places):
     Session points at Nearby cars'), for when it is turned on. Nothing where that place is missing."""
     from turbohud.core.hud import EVERY_RACE_SECTION, OFF_AT_FIRST, OFF_AT_FIRST_AT
 
-    drawings = {section.name for section in EVERY_RACE_SECTION if section.bar}  # a first place of their own
+    # The drawings and the banners have a first place of their own.
+    drawings = {section.name for section in EVERY_RACE_SECTION if section.bar or section.banner}
     found = {}
     for name in OFF_AT_FIRST - drawings:
         where = places.get(OFF_AT_FIRST_AT.get(name, 'fuel'))
@@ -1190,6 +1192,7 @@ def run(args, folder):
         from turbohud.core.arrows import PointsChanges, PositionArrows
         from turbohud.core.battle import Battles
         from turbohud.core.fastest import FastestLaps
+        from turbohud.core.flagalerts import FlagAlerts
         from turbohud.core.leader import LeadChanges
         from turbohud.core.pedalgraph import PedalTrace
         from turbohud.core.race import (
@@ -1277,6 +1280,7 @@ def run(args, folder):
         lead_changes = LeadChanges()
         lead_changes.final_lap = settings.final_lap
         fastest_laps = FastestLaps()
+        flag_alerts = FlagAlerts()
         battles = Battles()
         position_arrows = PositionArrows()  # the Standings' overtake arrows
         points_changes = PointsChanges()  # when the Standings' points came, for their transition
@@ -1333,6 +1337,10 @@ def run(args, folder):
             timing_fastest = fastest is not None and fastest.wanted
             if not timing_fastest:
                 fastest_laps.reset()
+            alerting = windows.get('flagalert')
+            telling_flags = alerting is not None and alerting.wanted
+            if not telling_flags:
+                flag_alerts.reset()
             battle = windows.get('battle')
             watching_battles = battle is not None and battle.wanted
             battles.live = battle is not None and battle.style.name in LIVE_BATTLE_STYLES
@@ -1365,6 +1373,7 @@ def run(args, folder):
                 watched_driver if naming_watched else None,
                 compass_sun=settings.compass_sun,
                 fastest_laps=fastest_laps if timing_fastest else None,
+                flag_alerts=flag_alerts if telling_flags else None,
                 position_arrows=position_arrows if settings.standings_arrows else None,
                 leader_row=settings.leader_row,
                 points_changes=points_changes,

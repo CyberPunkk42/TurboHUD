@@ -174,7 +174,7 @@ uninstalled** says it is done. The unpacked download, if you kept it, is yours t
 
 In move mode the panel's **Racing** page lists the sections under four headings (section 4):
 **Timing**, **Car**, **Race** and **Other**; the **Teams & Arena** page below it lists the sections made only for team
-events and arena modes (now **Team score**, under **Capture the flag**, and **King of the hill**). Hover over a section's name in the panel, or over the section itself in
+events and arena modes (now **Team score** and **Flag alerts**, under **Capture the flag**, and **King of the hill**). Hover over a section's name in the panel, or over the section itself in
 move mode, for a line on what it shows. The colours below are the default ones; the text, highlight and
 outline colours can be changed in the settings.
 
@@ -308,6 +308,9 @@ in theirs, and the leader on top of Nearby cars stays the race's. TSU has ten te
 White, Emerald, Black, Orange and Green. In a team battle the **Pts** column has each driver's points in the
 battle, as TSU counts them (see **Team score** for the teams' own score); in a session of several events it has the
 session's points instead, with the battle's in them.
+
+In capture the flag a driver carrying a flag has it in place of their country's flag, in the colour of the team it was taken
+from (needs the **Flag** column), and the last lap's column, empty there, is **Flags**: how many each driver has brought home.
 
 **Arena events.** In King of the hill, Sumo, Tag, a deathmatch and the other arena events the drivers stand in TSU's own
 order for that event, not by laps.
@@ -502,6 +505,17 @@ teams or more, a strip of the teams in TSU's order (BLU, RED, YEL ...), each wit
 how many of its drivers carry one. Your own team (in a replay the watched driver's) has a white line under its name,
 or with more teams a lighter box. It shows only in a team battle and stays empty in every other event; it is off at
 first: turn it on on the panel's **Teams & Arena** page. It always has its own dark box.
+
+Under its middle is the time left in the battle, yellow in the last 30 seconds; **EXTRA** and yellow in extra time. With
+three teams or more it is at the top of the strip.
+
+**Flag alerts**
+In capture the flag, a banner for 4 seconds with what happened to a flag and by whom: **Your flag is taken - name**, **Red flag is
+taken**, **Red flag is dropped** (its carrier lost it), **Your team captures the flag** or **Red captures the flag**. While you watch (a
+replay or spectating) no flag is yours: the teams are named. Two alerts close together come one after the other. With three
+teams or more TSU does not say whose flag it is: **A flag is taken**. A flag already carried when TurboHUD looks first, or as a
+replay jumps, is not told. It is off at first: turn it on on the panel's **Teams & Arena** page; it starts at the top in the
+middle, under the Team score.
 
 **King of the hill**
 In a King of the hill event: at the top the time left; under it who is on the hill now (**+2**: two more cars are on it

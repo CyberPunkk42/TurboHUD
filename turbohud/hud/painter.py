@@ -1342,14 +1342,46 @@ def draw_checkered(painter, x, baseline, size, outline):
     painter.restore()
 
 
+CARRIED_EDGE = '#ffd000'  # round a carried flag, as over a carrier's name above the cars
+
+
+def draw_carried(painter, x, baseline, size, colour, outline):
+    """A flag on its pole in a country flag's place (flags.carried_mark): this driver carries it."""
+    height = 0.95 * size
+    unit = height / 14
+    box = flag_box(x, baseline, size, 10 * unit, height)
+    left, top, foot = box.left(), box.top(), box.bottom()
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setPen(QPen(outline, max(1.0, unit)))
+    painter.setBrush(QColor('white'))
+    painter.drawRect(QRectF(left, top, 1.6 * unit, foot - top))
+    cloth = QPolygonF(
+        [
+            QPointF(left + 1.6 * unit, top),
+            QPointF(left + 11 * unit, top),
+            QPointF(left + 8.6 * unit, top + 3.8 * unit),
+            QPointF(left + 11 * unit, top + 7.6 * unit),
+            QPointF(left + 1.6 * unit, top + 7.6 * unit),
+        ]
+    )
+    painter.setPen(QPen(QColor(CARRIED_EDGE), max(1.0, 1.1 * unit)))
+    painter.setBrush(QColor(colour))
+    painter.drawPolygon(cloth)
+    painter.restore()
+
+
 def draw_flag(painter, x, baseline, code, size, outline):
     """A country flag from its code: TSU's own image where it was read from the game
     (all of the same height, and none wider than its box), else an emoji where a colour
     emoji font is installed, else the code as text."""
-    from turbohud.core.flags import CHECKERED
+    from turbohud.core.flags import CARRIED, CHECKERED
 
     if code == CHECKERED:
         draw_checkered(painter, x, baseline, size, outline)
+        return
+    if code.startswith(CARRIED):
+        draw_carried(painter, x, baseline, size, code.removeprefix(CARRIED), outline)
         return
     ratio = painter.device().devicePixelRatioF() if painter.device() is not None else 1.0
     image = _flag_image(code, round(FLAG_HEIGHT * size * ratio), round(FLAG_BOX_WIDTH * size * ratio))

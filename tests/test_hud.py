@@ -656,6 +656,7 @@ class SectionTests(unittest.TestCase):
                 'radar',
                 'trackmap',
                 'pedalgraph',
+                'flagalert',
                 'teamscore',
                 'hill',
                 'lapline',

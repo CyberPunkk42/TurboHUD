@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-23: **Capture the flag: flag alerts, the time left, the flags in the Standings** (`feature/ctf-alerts`, backlog 18, asked
+  for by the user). A new section, **Flag alerts** (off at first, a banner in every style, `core/flagalerts.py`): a flag taken,
+  dropped or brought home, and by whom. A drop is told half a second later, as TSU may count a capture after the flag is gone, and
+  not as a round ends. The Team score has the time left, extra time too (`TS.BattleStats`; the log's `battle clock:` line). In the Standings a
+  carrier has the flag in their country's place, and the Last column is Flags, how many each brought home. Checked: tests, and
+  pictures in every style. Not yet: in TSU, most of all whether the time left is TSU's own clock.
 - 2026-12-23: **A session's points in every kind of event, and the event's name** (`feature/event-points`, asked for by the
   user; backlog 16). Session points and the Standings' Points column went by the race order and the table alone, meaningless
   in an arena event. Now: TSU's own ranking of the event orders the Standings, Nearby cars and Session points; the host's

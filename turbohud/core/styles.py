@@ -618,6 +618,8 @@ LAYOUTS = {
     ('cockpit', 'leader'): COCKPIT_BANNER,
     ('cockpit', 'fastest'): COCKPIT_BANNER,
     ('cockpit', 'battle'): COCKPIT_BANNER,
+    ('cockpit', 'flagalert'): COCKPIT_BANNER,
+    ('broadcast', 'flagalert'): BROADCAST_FASTEST,
     ('cockpit', 'watched'): COCKPIT_BANNER,
     ('broadcast', 'shortcut'): BROADCAST_PENALTY,
     ('cockpit', 'shortcut'): COCKPIT_PENALTY,
@@ -626,6 +628,7 @@ LAYOUTS = {
     (BROADCAST2, 'leader'): BROADCAST2_LEADER,
     (BROADCAST2, 'fastest'): BROADCAST2_FASTEST,
     (BROADCAST2, 'battle'): BROADCAST2_BANNER,
+    (BROADCAST2, 'flagalert'): BROADCAST2_BANNER,
     (BROADCAST2, 'watched'): BROADCAST2_BANNER,
     (BROADCAST2, 'speed'): BROADCAST2_BAR,
     (BROADCAST2, 'shortcut'): BROADCAST2_PENALTY,
@@ -641,7 +644,7 @@ LAYOUTS = {
     },
     **{
         (TURBO, name): TURBO_BANNER
-        for name in ('yellowflag', 'shortcut', 'leader', 'fastest', 'battle', 'watched')
+        for name in ('yellowflag', 'shortcut', 'leader', 'fastest', 'battle', 'watched', 'flagalert')
     },
     (TURBO, 'lap'): TURBO_TILES,
     (TURBO, 'localtime'): TURBO_CLOCK,

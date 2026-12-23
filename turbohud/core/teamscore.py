@@ -34,6 +34,10 @@ class TeamScoreView:
     teams: tuple  # TeamLine, in TSU's team order
     target: int = 0  # the wins that take the battle; 0: not known (one round)
     round: int = 0  # the round under way, from 1; 0: not known
+    left: int | None = (
+        None  # the time left (0.1 ms), of the extra time in `extra`; None: not known, or no limit
+    )
+    extra: bool = False
 
     def taken(self, line):
         """How many of `line`'s team's flags others carry now: with two teams, the other team's carriers; None with more,
@@ -41,6 +45,15 @@ class TeamScoreView:
         if len(self.teams) != 2:
             return None
         return next(other.carriers for other in self.teams if other is not line)
+
+
+def battle_left(clock, start, regular, extra, in_extra):
+    """The time left (0.1 ms) at race clock `clock` of a battle begun at `start` that takes `regular`, and, once its extra
+    time is on (`in_extra`), `extra` more; None without a limit."""
+    if regular <= 0 or (in_extra and extra <= 0):
+        return None
+    whole = extra if in_extra else regular
+    return min(max(start + regular + (extra if in_extra else 0) - clock, 0), whole)
 
 
 def team_score_view(teams, wins, carriers, target, started, mine=0, numbers=()):
@@ -59,4 +72,6 @@ def team_score_view(teams, wins, carriers, target, started, mine=0, numbers=()):
     return TeamScoreView(lines, max(int(target), 0), max(int(started), 0))
 
 
-TEAM_SCORE_SAMPLE = TeamScoreView((TeamLine(1, 3, 1, True), TeamLine(2, 2, 2)), target=8, round=6)
+TEAM_SCORE_SAMPLE = TeamScoreView(
+    (TeamLine(1, 3, 1, True), TeamLine(2, 2, 2)), target=8, round=6, left=1_540_000
+)

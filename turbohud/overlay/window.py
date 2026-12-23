@@ -605,8 +605,15 @@ RADAR_COCKPIT_DOTS = (255, 255, 255, 80)
 RADAR_COCKPIT_OTHER = '#c3cad6'  # in Cockpit a car not counting is lighter than RADAR_OTHER, to be seen
 RADAR_COCKPIT_CAR_PEN = (0, 0, 0, 235), 1.6  # and each car's dark outline, firmer: it shows on any road
 FASTEST_ACCENT = '#c77dff'  # the fastest lap banner's block, dot or line: race.SESSION_BEST_COLOR
+FLAG_ALERT = '#b45309'  # the flag alerts' block, dot or line: an amber white reads on
 # The Cockpit banners' title boxes (hud.COCKPIT_BANNER): the fastest lap's purple, the others each its own colour.
-COCKPIT_BANNER_BOXES = {'leader': '#2563eb', 'fastest': '#9d4edd', 'battle': '#e5484d', 'watched': '#c2410c'}
+COCKPIT_BANNER_BOXES = {
+    'leader': '#2563eb',
+    'fastest': '#9d4edd',
+    'battle': '#e5484d',
+    'watched': '#c2410c',
+    'flagalert': FLAG_ALERT,
+}
 RADAR_ME = '#f2f2f2'
 # Two cars' outlines touching (race.CONTACT_GAP): the other car's outline in this colour, this thick (the user, 2026-12-21:
 # players saw no contact on the radar where there was).
@@ -2881,6 +2888,8 @@ class SectionWindow(QWidget):
         # The fastest lap banner in the fastest lap's purple, as in F1's graphics; the others in the style's.
         passed = self._live_battle() is not None and self.banner.passed  # a live battle after the pass
         accent = FASTEST_ACCENT if self.section.name == 'fastest' or passed else style.accent
+        if self.section.name == 'flagalert':
+            accent = FLAG_ALERT
         painter.setPen(Qt.NoPen)
         if style.name in ('broadcast', BROADCAST2):
             painter.setBrush(QColor(*style.panel))
@@ -3079,7 +3088,8 @@ class SectionWindow(QWidget):
             slab.addRoundedRect(QRectF(start, 0, end, self._piece_height()), style.radius, style.radius)
             painter.save()
             painter.setClipPath(slab)  # its left corners as round as the slab's, as in the concept
-            painter.fillRect(QRectF(start, 0, right, self._piece_height()), QColor(shaded(FASTEST_ACCENT)))
+            colour = FLAG_ALERT if self.section.name == 'flagalert' else FASTEST_ACCENT
+            painter.fillRect(QRectF(start, 0, right, self._piece_height()), QColor(shaded(colour)))
             painter.restore()
         return start
 

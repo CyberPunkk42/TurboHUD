@@ -498,6 +498,8 @@ def preview_sections(
     sections['pedalgraph'] = PEDALS_SAMPLE
     if not sections.get('lapline'):
         sections['lapline'] = LAP_LINE_SAMPLE
+    if not sections.get('flagalert'):
+        sections['flagalert'] = race.flag_alert_rows('Your flag is taken', NAMES[1])
     if not sections.get('teamscore'):
         sections['teamscore'] = TEAM_SCORE_SAMPLE
     if not sections.get('hill'):

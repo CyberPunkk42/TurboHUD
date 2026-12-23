@@ -159,8 +159,9 @@ Hover over a section's name in the move-mode panel for a short explanation.
 - **Lap line** (off at first): the lap as a line from start to finish, each car a dot with its place where it is on it:
   you yellow, the leader purple, cars you have lapped blue.
 - **Team score** (off at first, on the panel's **Teams & Arena** page): in capture the flag, each team's score in TSU's colours, the wins that take the
-  battle and the round, and how many of each team's flags are taken. In a team battle the Standings' **Pts** column has
-  each driver's points.
+  battle, the round and the time left, and how many of each team's flags are taken. In a team battle the Standings' **Pts** column
+  has each driver's points; in capture the flag they also show who carries a flag and how many each brought home.
+- **Flag alerts** (off at first, on the same page): in capture the flag, a banner as a flag is taken, dropped or brought home.
 - **King of the hill** (off at first, on the same page): in that event, who is on the hill, when it moves, the time left and
   each driver's time on it; a taller box shows more drivers.
 - **Session points** (off at first): in a session of several events, where you stand in its points if this
