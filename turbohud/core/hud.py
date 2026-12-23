@@ -1188,6 +1188,18 @@ EVERY_RACE_SECTION += tuple(
     for section in EVERY_RACE_SECTION
     if section.name == 'laptimes'
 )
+# And their own watched driver (asked for by the user on 2026-12-24): only the name, as there is no place to tell.
+EVERY_RACE_SECTION += tuple(
+    replace(
+        section,
+        name='arenawatched',
+        label='Arena watched driver',
+        samples=((replace(section.samples[0][-1], text='Playername1234567'),),),
+        tip='While watching an arena event: the name of the driver the camera follows',
+    )
+    for section in EVERY_RACE_SECTION
+    if section.name == 'watched'
+)
 # Sections built but not offered yet (asked for by the user on 2026-11-20: the compass, not for players
 # for now). Left out of RACE_SECTIONS, they get no window, no row in the panel and no options; their
 # places in the settings and the presets are kept for when they come (app.save, save_preset).
@@ -1340,7 +1352,7 @@ PANEL_CATEGORIES = (
         ),
     ),
     # The Teams & Arena page's (asked for by the user on 2026-12-22): the sections made only for team and arena events.
-    ('Every arena event', ('arenatimes',)),
+    ('Every arena event', ('arenatimes', 'arenawatched')),
     ('Rockets', tuple(ROCKETS_SIZES)),  # in any event that has them, a race too
     ('Capture the flag', ('teamscore', 'flagalert')),
     ('King of the hill', ('hill',)),
@@ -2089,6 +2101,7 @@ TURBO_CLOCK = 'turbo-clock'
 TURBO_LAPS = 'turbo-laps'
 TURBO_CAR = 'turbo-car'  # Vehicle status round the car
 TURBO_BANNER = 'turbo-banner'  # every banner, the Yellow flag and the Penalties
+TURBO_NAME = 'turbo-name'  # the Arena watched driver: only a name
 TURBO_DASH = (
     'turbo-dash'  # Speed and pedals: the gear in a ring of the revs, the speed, the pedals and the fuel
 )
@@ -2108,11 +2121,13 @@ TURBO_CARDS = (
     TURBO_LAPS,
     TURBO_CAR,
     TURBO_BANNER,
+    TURBO_NAME,
     *TURBO_SPEEDS,
     *PIT_STOPS,
 )
 GRAPHIC_LAYOUTS = (
     TURBO_BANNER,
+    TURBO_NAME,
     LEADER_LAYOUT,
     FASTEST_LAYOUT,
     COCKPIT_BANNER,
@@ -3146,6 +3161,7 @@ def drawing_place(section, size, screen, margin=LAYOUT_MARGIN):
         down = {
             'battle': BATTLE_DOWN,
             'watched': WATCHED_DOWN,
+            'arenawatched': WATCHED_DOWN,
             'fastest': FASTEST_DOWN,
             'flagalert': FLAG_ALERT_DOWN,
         }.get(section.name, BANNER_DOWN)

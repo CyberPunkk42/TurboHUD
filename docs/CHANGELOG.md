@@ -9,6 +9,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 - 2026-12-24: **No white frame in the menu with the arrow keys** (`fix/menu-focus-border`, reported by the user). Moving through the page
   list with Up and Down drew the system's focus frame inside the picked page; now only the theme's own mark moves. The same in the section
   list, the themes and the settings' choice buttons. Checked: a test. Not yet: on the user's screen.
+- 2026-12-24: **Arena watched driver** (`feature/arena-watched`, asked for by the user). Arena events have a watched driver of their own, as the
+  Arena standings: on the Teams & Arena page, only the driver's name, with its own place, style, font and two options; the Watched driver is
+  for races now. An older layout gets a copy of its Watched driver. Turbo has a slim card for it (`TURBO_NAME`), the other styles their
+  banner. Checked: tests, pictures of every style. Not yet: a recording of an arena event.
 - 2026-12-24: **No option without effect on a section's card** (`fix/options-without-effect`, reported by the user on the Soccer score).
   Measured by drawing every section in every style: Turbo colours and Border did nothing on the Team score, King of the hill, Soccer score, the
   four Rockets sections, Pitch map and Pitch close-up, nor Border on the Blue flag and the Cockpit radar, nor Style on the Pitch map. Those are

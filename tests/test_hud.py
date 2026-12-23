@@ -681,6 +681,7 @@ class SectionTests(unittest.TestCase):
                 'lapline',
                 'compass',
                 'arenatimes',
+                'arenawatched',
             ],
         )
         self.assertEqual(len(set(names)), len(names))

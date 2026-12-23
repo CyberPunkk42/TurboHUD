@@ -372,7 +372,9 @@ def with_standings_options(settings, name, **changes):
 def with_arena_standings(places):
     """`places` {name: SectionPlace} of a layout from before the Arena standings came (2026-12-23), when the Standings
     showed in arena events too: they start where those are, as they are, but in no group (moved, it would move both).
-    Without the columns an arena event has no use for (LAPS_ONLY)."""
+    Without the columns an arena event has no use for (LAPS_ONLY). The Arena watched driver (2026-12-24) the same."""
+    if 'watched' in places and 'arenawatched' not in places:
+        places = {**places, 'arenawatched': replace(places['watched'], group='')}
     if RACE_STANDINGS in places and ARENA_STANDINGS not in places:
         places = {**places, ARENA_STANDINGS: replace(places[RACE_STANDINGS], group='')}
     arena = places.get(ARENA_STANDINGS)
@@ -460,11 +462,13 @@ class Settings:
     # The Watched driver banner names a driver as soon as the camera follows it, with no fade in (asked
     # for by a player on 2026-12-06); off: after the camera stayed a second on it, fading in.
     watched_at_once: bool = False
+    arena_watched_at_once: bool = False  # the Arena watched driver's own, as arena_watched_stays (2026-12-24)
     # The Race leader banner tells the final lap too, as it begins (asked for by the user on 2026-12-15).
     final_lap: bool = True
     # The Watched driver banner stays for as long as the camera follows that driver (asked for by the user on
     # 2026-12-06, for streams without the Standings); off: a few seconds, as the other banners.
     watched_stays: bool = True
+    arena_watched_stays: bool = True
     # Vehicle status in the Cockpit style: its gauges one under another in their panel (asked for by the user
     # on 2026-12-06); off: side by side.
     gauges_stacked: bool = False
@@ -1220,8 +1224,10 @@ def load_settings(path):
         radar_cockpit_only=data.get('radar_cockpit_only') is not False,
         sector_bars=data.get('sector_bars') is not False,
         watched_at_once=data.get('watched_at_once') is True,
+        arena_watched_at_once=data.get('arena_watched_at_once', data.get('watched_at_once')) is True,
         final_lap=data.get('final_lap') is not False,
         watched_stays=data.get('watched_stays') is not False,
+        arena_watched_stays=data.get('arena_watched_stays', data.get('watched_stays')) is not False,
         gauges_stacked=data.get('gauges_stacked') is True,
         analogue_clock=data.get('analogue_clock') is True,
         speedometer=speedometer_value(data.get('speedometer')),
@@ -1319,8 +1325,10 @@ def save_settings(path, settings):
         'radar_cockpit_only': settings.radar_cockpit_only,
         'sector_bars': settings.sector_bars,
         'watched_at_once': settings.watched_at_once,
+        'arena_watched_at_once': settings.arena_watched_at_once,
         'final_lap': settings.final_lap,
         'watched_stays': settings.watched_stays,
+        'arena_watched_stays': settings.arena_watched_stays,
         'gauges_stacked': settings.gauges_stacked,
         'analogue_clock': settings.analogue_clock,
         'speedometer': settings.speedometer,

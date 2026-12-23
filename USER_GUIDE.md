@@ -174,7 +174,7 @@ uninstalled** says it is done. The unpacked download, if you kept it, is yours t
 
 In move mode the panel's **Racing** page lists the sections under four headings (section 4):
 **Timing**, **Car**, **Race** and **Other**; the **Teams & Arena** page below it lists the sections made only for team
-events and arena modes (now **Arena standings**, under **Every arena event**, the four **Rockets** sections, **Team score** and **Flag alerts**, under **Capture the flag**, **King of the hill**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**). Hover over a section's name in the panel, or over the section itself in
+events and arena modes (now **Arena standings** and **Arena watched driver**, under **Every arena event**, the four **Rockets** sections, **Team score** and **Flag alerts**, under **Capture the flag**, **King of the hill**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**). Hover over a section's name in the panel, or over the section itself in
 move mode, for a line on what it shows. The colours below are the default ones; the text, highlight and
 outline colours can be changed in the settings.
 
@@ -517,6 +517,11 @@ teams or more TSU does not say whose flag it is: **A flag is taken**. A flag alr
 replay jumps, is not told. It is off at first: turn it on on the panel's **Teams & Arena** page; it starts at the top in the
 middle, under the Team score.
 
+**Arena watched driver**
+The **Watched driver** of arena events (Soccer, Sumo, King of the hill ...), on the **Teams & Arena** page: while you watch, only the
+name of the driver the camera follows, in the look of its HUD style. Its place, style, font and options (**Show the watched driver at
+once**, **Keep the watched driver shown**) are its own. The first time it is a copy of your Watched driver, in every saved layout too.
+
 **Arena standings**
 The **Standings** of arena events (Soccer, Sumo, King of the hill, Capture the flag, a deathmatch ...): the same list with the
 same columns and options, set up on its own. An arena event is not run by laps, so this one has no **Lap** and **Gap** columns and no **Leader
@@ -709,7 +714,7 @@ the passer is 0.5 s ahead. With no pass it fades away when the gap opens past 1 
 **Watched driver**
 The Race Director mode's second part: only while you watch, in a replay or spectating an online
 race, never while you drive. Each time the camera turns to another driver, the Battle's grey-to-black banner names them in two rows:
-**Watching** in gold, and the driver with their place, **P3 name** (no place in the arena modes).
+**Watching** in gold, and the driver with their place, **P3 name**. In arena events the **Arena watched driver** shows instead.
 The camera must stay on a driver for 1 second first, so flicking through the drivers names only
 the one you stop at. It fades in, stays and fades out, 6 seconds in all; a driver you turn to while
 it shows takes its place at once. With **Show the watched driver at once** (the Watched driver's card) it
@@ -800,7 +805,7 @@ every car class a clan tag can name, in its colour, and **About** shows TurboHUD
 under them, in the theme's accent colour, the layout in use (see **The layout in use** below).
 
 **Racing** lists the sections under the headings Timing, Car, Race, Other, and **Teams & Arena** the sections made
-only for team events and arena modes (**Arena standings**, under Every arena event, the four **Rockets** sections, **Team score**, under Capture the flag, **King of the hill**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**); both work alike, and a section clicked
+only for team events and arena modes (**Arena standings** and **Arena watched driver**, under Every arena event, the four **Rockets** sections, **Team score**, under Capture the flag, **King of the hill**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**); both work alike, and a section clicked
 on the screen opens the page it is on. Where it matters not which, this guide calls them the **Sections** page:
 - **Show**: the switch before a section's name shows it (lit: shown); clicking it also picks that
   section, its options beside the list, as clicking its name does. A section in a group has
@@ -1497,6 +1502,9 @@ controller button is one for both).
 - **Keep the watched driver shown:** on by default. The **Watched driver** banner stays for as long
   as the camera follows that driver, instead of a few seconds each time, and fades out once the
   camera turns away. Handy with the Standings off, so viewers of a stream always see who is shown.
+
+**Arena watched driver**
+- The same two options for arena events, apart from the Watched driver's.
 
 **Vehicle status**
 - **Vehicle status gauges one under another:** off by default. In the **Cockpit** style, **Vehicle status**
