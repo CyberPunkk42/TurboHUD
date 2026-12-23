@@ -882,6 +882,8 @@ class SectionWindow(QWidget):
         # Draws nothing while another program than TSU is in front (core.front): its window stays, so
         # nothing needs placing again when TSU comes back.
         self.veiled = False
+        self._lead = 0.0  # see _whole_box
+        self.aside = False  # not shown in move mode now (set_aside)
         # The last size TurboHUD asked for (width, height), for a window held to its size as it opens
         # on Hyprland (overlay.linux.FloatAtOpen), which then gives it this size.
         self.asked_size = None
@@ -1274,6 +1276,23 @@ class SectionWindow(QWidget):
         self.veiled = veiled
         self.update()
 
+    def set_aside(self, aside):
+        """Out of the way in move mode, or back: of the two Standings only one shows, as both may be at the same place. It
+        draws nothing and lets clicks through; it still counts as shown (`wanted`)."""
+        if aside == self.aside:
+            return
+        self.aside = aside
+        if self.wanted and not self.locked:
+            in_place = _set_input(self, self.native, aside)
+            movable = getattr(self.native, 'set_movable', None)
+            if movable is not None:
+                movable(self, not aside)
+            if aside:
+                self.hide_place()
+            if not in_place:
+                self.show_on_top()
+        self.update()
+
     def set_locked(self, locked):
         if locked == self.locked:
             return
@@ -1283,7 +1302,7 @@ class SectionWindow(QWidget):
             self.hide_place()  # move mode's place is not shown over the race
         if not self.wanted:
             return  # hidden: stays click-through and empty in both modes
-        in_place = _set_input(self, self.native, locked)
+        in_place = _set_input(self, self.native, locked or self.aside)
         movable = getattr(self.native, 'set_movable', None)
         if movable is not None:
             movable(self, not locked)
@@ -1304,7 +1323,7 @@ class SectionWindow(QWidget):
         self.wanted = wanted
         if not wanted:
             self.hide_place()  # its label goes with it
-        in_place = _set_input(self, self.native, self.locked or not wanted)
+        in_place = _set_input(self, self.native, self.locked or not wanted or self.aside)
         movable = getattr(self.native, 'set_movable', None)
         if movable is not None:
             movable(self, wanted and not self.locked)
@@ -1529,7 +1548,7 @@ class SectionWindow(QWidget):
         `blended` False: as it is now, also while it blends (_paint_blend blends it).
         In its own font where it has one (own_family), else its style's. Nothing while veiled (TSU
         not in front)."""
-        if not self.wanted or self.veiled:
+        if not self.wanted or self.veiled or self.aside:
             return
         self._own_tint = own_tint
         if blended and self._blend is not None:
@@ -1605,18 +1624,19 @@ class SectionWindow(QWidget):
     @contextlib.contextmanager
     def _whole_box(self, painter):
         """While its content is drawn in the middle of a box made wider by hand (draw): the whole box, for what
-        fills it (the move-mode frame, the tint, a style's panel and its row marks)."""
+        fills it (the move-mode frame, the tint, a style's panel and its row marks). Meanwhile `_lead` is how far in the
+        content starts: a mark that belongs to the text (a position's badge) goes along with it."""
         shift, width = self._shift, self._content_width
         if width is None:
             yield
             return
         painter.save()
         painter.translate(-shift, 0)
-        self._shift, self._content_width = 0.0, None
+        self._shift, self._content_width, self._lead = 0.0, None, shift
         try:
             yield
         finally:
-            self._shift, self._content_width = shift, width
+            self._shift, self._content_width, self._lead = shift, width, 0.0
             painter.restore()
 
     def _piece_height(self):
@@ -2285,10 +2305,11 @@ class SectionWindow(QWidget):
         painter.setPen(Qt.NoPen)
         for index, (row, line, middle, half) in enumerate(zip(rows, lines, middles, halves)):
             if row.heading:
-                self._paint_heading_right(painter, row, line, width - margin, down)
-                end = margin + text_advance(row.text, line.size)
+                start, right = self._lead + margin, width - self._lead - margin
+                self._paint_heading_right(painter, row, line, right, down)
+                end = start + text_advance(row.text, line.size)
                 turbo.draw_heading_line(
-                    painter, margin, end, width - margin, line.baseline + down, line.size, self.style.accent
+                    painter, start, end, right, line.baseline + down, line.size, self.style.accent
                 )
                 continue
             if not row.badge:
@@ -2306,7 +2327,7 @@ class SectionWindow(QWidget):
                 painter.fillRect(strip, QColor(shaded(row.class_color)))
             draw_position(
                 painter,
-                margin + (FLAG_WIDTH * line.size if row.flag else 0),
+                self._lead + margin + (FLAG_WIDTH * line.size if row.flag else 0),
                 text_advance(BADGE_ROOM[:-1], line.size),
                 line.baseline + down,
                 line.size,
@@ -2655,8 +2676,8 @@ class SectionWindow(QWidget):
                 colour = self.theme.accent_color if not row.rule_color else row.rule_color
                 draw_rule_at(
                     painter,
-                    left,
-                    width - left,
+                    self._lead + left,
+                    width - self._lead - left,
                     (above + box.top()) / 2,
                     line,
                     label,
@@ -2674,7 +2695,7 @@ class SectionWindow(QWidget):
             rail = QColor(shaded(row.class_color)) if row.class_color else highlight if row.own else None
             draw_strip(painter, box, slant, colour, strip, rail)
             if row.badge:
-                x = left + (FLAG_WIDTH * line.size if row.flag else 0)
+                x = self._lead + left + (FLAG_WIDTH * line.size if row.flag else 0)
                 room = text_advance(BADGE_ROOM[:-1], line.size)
                 draw_position(
                     painter,
@@ -2748,7 +2769,9 @@ class SectionWindow(QWidget):
             painter.save()
             painter.setRenderHint(QPainter.Antialiasing)
             painter.setPen(Qt.NoPen)
-            self._paint_bands(painter, rows, lines, bands, down, width, height or self.height(), scale)
+            with self._whole_box(painter):  # the head across the whole panel, also one widened by hand
+                across = self.width() if self._lead else width
+                self._paint_bands(painter, rows, lines, bands, down, across, height or self.height(), scale)
             painter.restore()
         if len(rows) < 3:
             return  # the badges and the own row only in a list
@@ -2769,8 +2792,10 @@ class SectionWindow(QWidget):
                 # As tall as the row, its middle at the middle of the name's capitals (asked for by the user on
                 # 2026-12-12: 2 px shorter, it made the row look narrower, and the name should not sit low in it).
                 middle = down + line.baseline - cap_height(line.size) / 2
-                band = QRectF(inset, middle - tall / 2, width - 2 * inset, tall)
-                painter.drawRoundedRect(band, tall * 0.3, tall * 0.3)
+                # Never up to a class line above it (the user, 2026-12-23: it covered the foot of BLU).
+                half = min(middle - top, bottom - middle) if row.rule else tall / 2
+                band = QRectF(inset, middle - half, width - 2 * inset, 2 * half)
+                painter.drawRoundedRect(band, half * 0.6, half * 0.6)
             if not row.badge:
                 continue
             x = left + (FLAG_WIDTH * line.size if row.flag else 0)
@@ -2845,7 +2870,7 @@ class SectionWindow(QWidget):
                 painter.fillRect(strip, QColor(*HEAD_STRIP))
                 if box:
                     painter.fillRect(QRectF(width - box, strip.y(), box, strip.height()), QColor(row.band))
-                room = width - box - 2 * margin
+                room = width - self._lead - box - 2 * margin
                 # Each line of words in the middle of its own row's part of the strip, all at one size.
                 parts = [(row.band_text, above, lines_below[0][0] if more else below)]
                 if more:
@@ -2856,7 +2881,9 @@ class SectionWindow(QWidget):
                 )
                 for words, start, end in parts:
                     at = (start + end) / 2 + cap_height(size) / 2
-                    outlined_text(painter, margin, at, words, size, QColor(self.theme.text_color), CLEAR)
+                    outlined_text(
+                        painter, self._lead + margin, at, words, size, QColor(self.theme.text_color), CLEAR
+                    )
                 outlined_text(painter, width - box + margin, baseline, row.band_label, line.size, ink, CLEAR)
             else:  # the yellow band: the flag and its sector once, in the middle (styles.yellow_band)
                 painter.fillRect(strip, QColor(row.band))
@@ -6096,6 +6123,14 @@ class MovePanel(QWidget):
         self.names[name].setChecked(True)
         self.details_stack.setCurrentWidget(detail)
         self.rows_area.ensureWidgetVisible(self.names[name])
+
+    def set_side(self, side):
+        """The Racing ('racing') or the Teams & Arena ('arena') list, for the kind of event now, as move mode opens."""
+        if side == self.side or side not in self.section_sides.values():
+            return
+        self._show_side(side)
+        if self.stack.currentWidget() is self.pages.get('sections'):
+            self.nav['arena' if side == 'arena' else 'sections'].setChecked(True)
 
     def _pick(self, name):
         """A section clicked in the list: picked here, and selected on the screen as a click there does (reported by the

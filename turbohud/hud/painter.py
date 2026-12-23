@@ -27,7 +27,6 @@ from turbohud.core.hud import (
     BAR_LAP_LABEL,
     BAR_THROTTLE,
     CAP_SHARE,
-    COLUMN_GAP,
     FLAG_WIDTH,
     FUEL_WIDTH,
     GAUGE_STROKE,
@@ -1684,6 +1683,9 @@ def _ink_middle(text, size, family):
     return None if ink.isEmpty() else ink.center().x()
 
 
+NAME_GAP_LEAST = 0.18  # what is left of COLUMN_GAP after a long name before it is cut, in font sizes
+
+
 def draw_hud(
     painter, lines, theme, scale=None, left=0, width=None, centre=False, reserve=(), snug=False, rules=True
 ):
@@ -1714,7 +1716,9 @@ def draw_hud(
 
         if snug and not centre:
             reserve = unused_dropped(lines, reserve)
-        placed = list(lines) + list(reserve)
+        # Not a line across the columns (a heading in larger letters): its size widened the gaps between them, more than
+        # the box has room for (lines_width), and the names were cut (2026-12-23).
+        placed = [line for line in (*lines, *reserve) if not line.across]
         if snug and not centre:
             width = snug_width(lines, reserve, width, margin, steady_advance)
         middle_end = middle_right(placed, width, margin, steady_advance)
@@ -1749,15 +1753,13 @@ def draw_hud(
         # stays put: only the number changes.
         slot = text_advance(steady_text(line.slot), line.size) if line.slot else None
         number_x = text_x + slot - text_advance(line.text, line.size) if line.slot else text_x
-        if (
-            columns_start is not None
-            and not line.slot
-            and not line.rule
-            and not line.across
-            and not (centre or line.centred)
-        ):
-            # Never into the first column: a name of wide letters is cut there.
-            gap = COLUMN_GAP * line.size
+        if columns_start is not None and not line.slot and not line.across and not (centre or line.centred):
+            # Never into the first column: a name of wide letters is cut there, also in the first row of a class. It may
+            # use some of the gap before it: the box is made by its letters' ink, a little less than their advance, and
+            # the longest name it is made for was cut (2026-12-23).
+            # A three-letter code (core.codes) may use all of it: cut, it would say nothing.
+            name = line.text.removeprefix(position_part(line.text)).strip()
+            gap = NAME_GAP_LEAST * line.size if len(name) > 3 else 0
             fitted = fitted_name(
                 line.text, line.tail, columns_start - gap - text_x, line.size, steady_advance
             )

@@ -150,7 +150,9 @@ COLUMN_GAP = 0.6
 # classes stand a little apart and no band reaches the line (the user, 2026-12-07: the watched driver's band
 # overlapped it).
 RULE_MIDDLE = 1.06
-RULE_GAP = 0.4
+RULE_GAP = (
+    0.56  # its label (painter.RULE_LABEL) clear of both rows: at 0.4 a lit row covered its foot (2026-12-23)
+)
 
 
 def rule_height(line):
@@ -1093,6 +1095,18 @@ EVERY_RACE_SECTION = (
         tip="Which way your car points, in degrees clockwise from north (from the track's sun)",
     ),
 )
+# The Standings of arena events (asked for by the user on 2026-12-23): the same section, with its own place, look, columns
+# and options (settings.StandingsOptions). TurboHUD shows the one of the two the event is for.
+EVERY_RACE_SECTION += tuple(
+    replace(
+        section,
+        name='arenatimes',
+        label='Arena standings',
+        tip="Every driver in an arena event, in TSU's own order: the Standings of those events, set up on their own",
+    )
+    for section in EVERY_RACE_SECTION
+    if section.name == 'laptimes'
+)
 # Sections built but not offered yet (asked for by the user on 2026-11-20: the compass, not for players
 # for now). Left out of RACE_SECTIONS, they get no window, no row in the panel and no options; their
 # places in the settings and the presets are kept for when they come (app.save, save_preset).
@@ -1243,13 +1257,14 @@ PANEL_CATEGORIES = (
         ),
     ),
     # The Teams & Arena page's (asked for by the user on 2026-12-22): the sections made only for team and arena events.
+    ('Every arena event', ('arenatimes',)),
     ('Capture the flag', ('teamscore', 'flagalert')),
     ('King of the hill', ('hill',)),
     ('Soccer', ('soccer',)),
     ('Other', ('localtime', 'clock')),
 )
 ARENA_CATEGORIES = frozenset(
-    {'Capture the flag', 'King of the hill', 'Soccer'}
+    {'Every arena event', 'Capture the flag', 'King of the hill', 'Soccer'}
 )  # PANEL_CATEGORIES on the Teams & Arena page, not on Racing
 
 
@@ -2608,7 +2623,7 @@ def content_shift(section, height, scale, ink):
 
 def _with_old_lap_rows(section):
     """The lap times section as it was before layout 3; any other section as it is."""
-    if section.name != 'laptimes':
+    if section.name not in ('laptimes', 'arenatimes'):
         return section
     rows = section.samples[0][: 1 + OLD_LAP_TIME_ROWS]  # the heading and the drivers
     return replace(section, samples=(rows,))
@@ -2618,7 +2633,7 @@ def more_lap_rows_place(section, place, scale, ink):
     """`place` (x, y, width, height) of a section saved before the lap times list had room
     for more drivers (layout 3): as tall as needs be for the text to stay the same size.
     The box grows downwards, so the rows it had stay where they were."""
-    if section.name != 'laptimes':
+    if section.name not in ('laptimes', 'arenatimes'):
         return place
     x, y, width, height = place
     old_normal = tight_height(_with_old_lap_rows(section), scale, ink)
@@ -2981,8 +2996,10 @@ def first_launch(sections, sizes, origin=(0, 0), reference=REFERENCE_SCREEN, mar
     at the left of a `reference`-sized screen whose top-left corner is `origin`,
     vertically centred, so the middle stays free. What does not fit in the height starts
     another column to the right; nothing overlaps. Bars (the blue flag) and the banners (race
-    leader, battle, watched driver) are not in the column: see drawing_place."""
-    sections = [section for section in sections if not section.bar and not section.banner]
+    leader, battle, watched driver) are not in the column: see drawing_place. The Arena standings go where the
+    Standings do, as only one of the two shows at a time."""
+    arena = any(section.name == 'arenatimes' for section in sections)
+    sections = [s for s in sections if not s.bar and not s.banner and s.name != 'arenatimes']
     room = reference[1] - 2 * margin
     columns, column, height = [], [], 0
     for section in sections:
@@ -3004,6 +3021,8 @@ def first_launch(sections, sizes, origin=(0, 0), reference=REFERENCE_SCREEN, mar
             places[section.name] = (x, y, width, section_height)
             y += section_height + gap
         x += max(sizes[s.name][0] for s in column) + gap
+    if arena and 'laptimes' in places:
+        places['arenatimes'] = places['laptimes']
     return places
 
 

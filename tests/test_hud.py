@@ -329,7 +329,16 @@ class PanelCategoryTests(unittest.TestCase):
         found = hud.panel_categories(hud.RACE_SECTIONS)
         self.assertEqual(
             [heading for heading, _sections in found],
-            ['Timing', 'Car', 'Race', 'Capture the flag', 'King of the hill', 'Soccer', 'Other'],
+            [
+                'Timing',
+                'Car',
+                'Race',
+                'Every arena event',
+                'Capture the flag',
+                'King of the hill',
+                'Soccer',
+                'Other',
+            ],
         )
         names = [section.name for _heading, sections in found for section in sections]
         self.assertEqual(sorted(names), sorted(section.name for section in hud.RACE_SECTIONS))
@@ -509,6 +518,8 @@ class FirstLaunchTests(unittest.TestCase):
         places = hud.first_launch(hud.RACE_SECTIONS, self.SIZES)
         # Pit stop (2026-12-16), a tall box off at first, stands beside the column, last: the others stay put.
         self.assertGreater(places.pop('pitstop')[0], 40)
+        # The Arena standings, shown in place of the Standings: at the same spot (2026-12-23).
+        self.assertEqual(places.pop('arenatimes'), places['laptimes'])
         boxes = [places[s.name] for s in hud.RACE_SECTIONS if s.name in places]
         self.assertNotIn('blueflag', places)  # a bar: top centre instead
         self.assertNotIn('battle', places)  # a banner: below the race leader banner instead
@@ -662,6 +673,7 @@ class SectionTests(unittest.TestCase):
                 'soccer',
                 'lapline',
                 'compass',
+                'arenatimes',
             ],
         )
         self.assertEqual(len(set(names)), len(names))
@@ -1391,7 +1403,7 @@ class SnugColumnsTests(unittest.TestCase):
         self.assertGreaterEqual(down + top, hud.LIST_ROOM_ABOVE)  # its first row that far down
 
     def test_only_the_lap_times_are_snug(self):
-        self.assertEqual([s.name for s in hud.RACE_SECTIONS if s.snug], ['laptimes'])
+        self.assertEqual([s.name for s in hud.RACE_SECTIONS if s.snug], ['laptimes', 'arenatimes'])
 
 
 class OverallColumnTests(unittest.TestCase):

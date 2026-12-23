@@ -18,6 +18,19 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   not as a round ends. The Team score has the time left, extra time too (`TS.BattleStats`; the log's `battle clock:` line). In the Standings a
   carrier has the flag in their country's place, and the Last column is Flags, how many each brought home. Checked: tests, and
   pictures in every style. Not yet: in TSU, most of all whether the time left is TSU's own clock.
+- 2026-12-23: **No text over another** (`feature/arena-standings`, reported by the user in a Soccer match, who asked for a check of every
+  section). In a team event with **Class code** off the clan tags had no room and lay over the names (`standings_facts` took a
+  driver of a team for one of a class). Also: the heading's larger letters widened the gaps between the columns, so names were cut
+  in boxes made for them; the first name of a class was never cut and ran into the next column; a lit row covered the foot of the
+  class line's label; in a box widened by hand Broadcast Pro's places lay under the flags, and Cockpit's head bar stopped short of
+  the panel. The Soccer score shows no empty panel before the first goal, and your team's line is under its name, in the Team
+  score too. Checked: a new test notes every text as it is drawn, every section in every style (`tests/test_every_section.py`),
+  and the app off screen in 72 combinations of style, size, names and options. Not yet: in TSU.
+- 2026-12-23: **Arena standings** (`feature/arena-standings`, asked for by the user: the Standings on the Teams & Arena page too, the two
+  independent). The same list for arena events, with its own place, look, columns, narrow view and options; TurboHUD shows the one
+  the event is for, and in move mode the open page's. It starts as a copy of the Standings in every layout, in no group. The narrow
+  view's key, button and command switch the one of the event. Checked: tests (each option of one leaves the other), and the app
+  driven with made-up events. Not yet: in TSU.
 - 2026-12-23: **The privacy check answers --help itself** (`fix/privacy-check-help`, reported by the user: the browser opened Git's
   manual page). `tools/privacy_check.py` handed any word it did not know to `git rev-parse`, and Git for Windows opens its manual
   for `--help`. It now prints its own usage, and an unknown option is an error that never reaches Git. The check at a push is as
