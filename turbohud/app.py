@@ -52,6 +52,7 @@ from turbohud.core.native_hud import NativeHudHider
 from turbohud.core.settings import (
     GROUPS,
     LAP_COLUMNS,
+    LAPS_ONLY,
     LAYOUT_VERSION,
     LOG_FILE,
     PRESET_KEYS,
@@ -2236,14 +2237,18 @@ def run(args, folder):
                     ),
                 )
             )
-            listed.append(
-                (
-                    standings_key(name, 'leader_row'),
-                    LEADER_ROW_LABEL,
-                    options_of.leader_row,
-                    'Above the first place, your own gap to the leader (of your class), in both views',
+            if name != 'arenatimes':  # no laps there, so no gap to a leader (settings.LAPS_ONLY)
+                listed.append(
+                    (
+                        standings_key(name, 'leader_row'),
+                        LEADER_ROW_LABEL,
+                        options_of.leader_row,
+                        'Above the first place, your own gap to the leader (of your class), in both views',
+                    )
                 )
-            )
+            offered = [
+                option for option in LAP_COLUMN_OPTIONS if name != 'arenatimes' or option[0] not in LAPS_ONLY
+            ]
             listed.append(
                 (
                     standings_key(name, 'standings_arrows'),
@@ -2256,7 +2261,7 @@ def run(args, folder):
                     ),
                 )
             )
-            for column, label, tip in LAP_COLUMN_OPTIONS:
+            for column, label, tip in offered:
                 listed.append(
                     (standings_key(name, f'column_{column}'), label, column in options_of.lap_columns, tip)
                 )
@@ -2271,7 +2276,7 @@ def run(args, folder):
                     ),
                 )
             )
-            for column, label, tip in LAP_COLUMN_OPTIONS:
+            for column, label, tip in offered:
                 listed.append(
                     (
                         standings_key(name, f'narrow_{column}'),

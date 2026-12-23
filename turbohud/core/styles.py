@@ -585,6 +585,9 @@ BADGE_ROOM = '    '  # the position's room before a name: three digits wid
 # part the box was too narrow for it and the Standings' text shrank to fit (reported by the user on
 # 2026-12-06: smaller in the narrow view than in the full one).
 LIST_LAP_SAMPLE = Row('Lap 13/13  -  21:00 left', 'title', tail=' · Leader 13')
+ARENA_LAP_SAMPLE = Row(
+    'INFILTRATION  -  21:00 left', 'title'
+)  # the Arena standings' (arena_title), its longest kind
 CAR_HEADING = Row('VEHICLE', 'small', '#9fb8d8')  # the concept's pale blue: no strip, a quiet label
 CAR2_HEADING = Row('VEHICLE', 'small', 'accent')  # Broadcast Pro: on the red strip (styles.has_heading)
 
@@ -1012,6 +1015,8 @@ def turbo_contents(contents, name, layout):
     if layout == TURBO_LIST:
         kind = contents.get('eventkind', [])
         title = kind[0].text if kind else 'RACE'
+        if name == 'arenatimes':
+            title, lap = arena_kind(title), [without_lap(row) for row in lap]
         if not lap:
             return [turbo_heading(title), *rows]
         # As in the concept: the event, the lap and the time left; the final lap too, the leader's lap not.
@@ -1123,6 +1128,20 @@ def _penalty_row(row):
     return replace(row, text=title.strip().upper(), right=seconds.strip(), centred=False)
 
 
+def arena_kind(word):
+    """The kind of event over the Arena standings: race.event_kind's `word`, but ARENA for move mode's preview, a race."""
+    return 'ARENA' if word == 'RACE' else word
+
+
+def without_lap(row):
+    """The lap title `row` (race.lap_title_row) for an arena event, which has no laps (the user, 2026-12-23): 'Lap 1/5  -
+    7:14 left' -> '7:14 left', 'Finished - 0 laps' -> 'Finished', without the leader's lap."""
+    parts = row.text.removeprefix('Spectating  -  ').split('  -  ')
+    kept = [part for part in parts if not part.startswith('Lap ')]
+    text = 'Finished' if row.text.startswith('Finished') else '  -  '.join(kept)
+    return replace(row, text=text, tail='')
+
+
 def list_with_lap(contents, layout='', name='laptimes'):
     """The Standings' rows (`name`: the Arena standings') in a HUD style from the app's `contents` {section name: rows}: the Race progress
     row (the lap and the time left) on top, as in the concepts, then the Standings'. In Cockpit (COCKPIT_LIST)
@@ -1132,13 +1151,19 @@ def list_with_lap(contents, layout='', name='laptimes'):
     lap = contents.get('lap', [])
     if not (rows and lap):
         return rows
-    if layout != COCKPIT_LIST:
-        return [lap[0], *rows]
     kind = contents.get('eventkind', [])
+    word = kind[0].text if kind else 'RACE'
+    title = lap[0]
+    if name == 'arenatimes':
+        word, title = arena_kind(word), without_lap(title)
+        if layout != COCKPIT_LIST:  # the kind of event in the lap's place
+            title = replace(title, text='  -  '.join(part for part in (word, title.text) if part))
+    if layout != COCKPIT_LIST:
+        return [title, *rows]
     flag = contents.get('yellowflag', [])
     grid = bool(contents.get('onthegrid'))
     final = bool(contents.get('finallap'))
-    head = cockpit_head(lap[0], kind[0].text if kind else 'RACE', bool(flag), grid, final)
+    head = cockpit_head(title, word, bool(flag), grid, final)
     return [head, *rows, yellow_band(flag)] if flag else [head, *rows]
 
 
@@ -1201,7 +1226,7 @@ def cockpit_head(row, kind, yellow=False, grid=False, final=False):
     else:
         flag = None if grid else 'final' if final else 'green'
     tail = '' if flag == 'final' else row.tail  # the lap title's own "Final lap": once is enough
-    words = f'{kind}  |  {lap}' + (f'  ·  {left}' if left else '') + tail
+    words = kind + (f'  |  {lap}' if lap else '') + (f'  ·  {left}' if left else '') + tail
     label, box, ink = FLAG_BOXES[flag] if flag else ('', BAND_INK, BAND_INK)
     return Row(
         BAND_ROOM, 'small', BAND_INK, band=box, band_text=words.upper(), band_label=label, band_ink=ink
@@ -1446,10 +1471,11 @@ def laid_out(section, layout):
     ):
         return _turbo_section(section, samples, layout)
     if layout in LIST_LAYOUTS:
+        heading = ARENA_LAP_SAMPLE if section.name == 'arenatimes' else LIST_LAP_SAMPLE
         head = (
             cockpit_head(LIST_LAP_SAMPLE, 'HOTLAP', True)  # only room: the head never widens the Standings
             if layout == COCKPIT_LIST
-            else laid_out_rows([LIST_LAP_SAMPLE], layout)[0]
+            else laid_out_rows([heading], layout)[0]
         )
         band = (YELLOW_BAND,) if layout == COCKPIT_LIST else ()  # room for the yellow band at the foot
         # Room for the head bar's second line (split_head) too: the box fitted to the rows (hud.first_rows) is
@@ -1480,7 +1506,9 @@ def _turbo_section(section, samples, layout):
         elif section.name in TURBO_CARD_SAMPLES:
             samples = ((TURBO_CARD_SAMPLES[section.name],),)
         return replace(section, samples=samples, layout=layout, background='', level=False)
-    if layout == TURBO_LIST:
+    if layout == TURBO_LIST and section.name == 'arenatimes':
+        head = turbo_heading('INFILTRATION', '21:00 LEFT')
+    elif layout == TURBO_LIST:
         head = turbo_heading('HOTLAP', 'LAP 13/13  21:00 LEFT')
     else:
         head = turbo_heading(TURBO_NAMES[layout])

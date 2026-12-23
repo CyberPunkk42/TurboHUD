@@ -941,13 +941,15 @@ class ArenaStandingsTests(unittest.TestCase):
             'standings_arrows': False,
             'leader_row': False,
             'driver_codes': True,
-            'lap_columns': ('gap',),
+            'lap_columns': ('tyre',),
             'narrow_columns': ('best',),
             'standings_narrow': True,
         }
         self.assertEqual(set(changes), {field.name for field in dataclasses.fields(s.StandingsOptions)})
         for key, value in changes.items():
             for name, other in (s.STANDINGS, s.STANDINGS[::-1]):
+                if (key, name) == ('leader_row', 'arenatimes'):
+                    continue  # never there (LAPS_ONLY)
                 with self.subTest(option=key, of=name):
                     self.assertNotEqual(getattr(s.standings_options(start, name), key), value)
                     changed = s.with_standings_options(start, name, **{key: value})
@@ -971,10 +973,15 @@ class ArenaStandingsTests(unittest.TestCase):
             }
         )
         self.assertEqual(kept.arena_standings, s.standings_options(kept, 'laptimes'))
+        arena = s.standings_options(kept, 'arenatimes')  # an arena event has no laps
+        self.assertFalse(arena.leader_row)
+        self.assertFalse({'lap', 'gap'} & {*arena.lap_columns, *arena.narrow_columns})
         self.assertTrue(kept.arena_standings.tyre_wear)
         for places in (kept.sections, kept.presets[1], kept.style_layouts['cockpit']):
             # In no group: moving the Standings' group would move them too.
-            self.assertEqual(places['arenatimes'], dataclasses.replace(places['laptimes'], group=''))
+            race = places['laptimes']
+            columns = race.columns and s.without_laps(race.columns)
+            self.assertEqual(places['arenatimes'], dataclasses.replace(race, group='', columns=columns))
         self.assertEqual(set(kept.colour_blind_sections), {'laptimes', 'arenatimes'})
 
     def test_later_each_keeps_its_own(self):
