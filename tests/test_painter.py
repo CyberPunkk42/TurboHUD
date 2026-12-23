@@ -1820,6 +1820,27 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.pitch_look.setCurrentIndex(panel.pitch_look.findData('dark'))
         self.assertEqual(said, ['dark'])
 
+    def test_the_arrow_keys_move_the_page_lists_mark_alone(self):
+        """Reported by the user on 2026-12-24: a white frame inside the page picked with the arrow keys."""
+        from PySide6.QtCore import Qt
+        from PySide6.QtTest import QTest
+
+        panel = self.panel()
+        panel.show()
+        panel.activateWindow()
+        self.app.processEvents()
+        first, second = list(panel.nav.values())[:2]
+        first.setFocus(Qt.TabFocusReason)
+        self.app.processEvents()
+        QTest.keyClick(first, Qt.Key_Down)
+        self.app.processEvents()
+        self.assertEqual((panel.current_page(), second.isChecked()), (list(panel.nav)[1], True))
+        self.assertTrue(second.hasFocus())
+        focused = second.grab().toImage()
+        second.clearFocus()
+        self.app.processEvents()
+        self.assertEqual(second.grab().toImage(), focused)
+
     def test_the_pitch_maps_direction_follows_its_box(self):
         panel = self.panel()
         said = []

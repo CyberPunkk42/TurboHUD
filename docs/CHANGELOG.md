@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **No white frame in the menu with the arrow keys** (`fix/menu-focus-border`, reported by the user). Moving through the page
+  list with Up and Down drew the system's focus frame inside the picked page; now only the theme's own mark moves. The same in the section
+  list, the themes and the settings' choice buttons. Checked: a test. Not yet: on the user's screen.
 - 2026-12-23: **Pitch map and Pitch close-up** (`feature/pitch-map`, backlog 18, asked for by the user, who chose from samples and wanted
   every stadium drawn as it is). In a Soccer match: the stadium from above with the cars and the ball, in three looks (Grass, Dark, Lines
   only), upright or lying (Direction on its card, which turns the box), your own goal always at the bottom or left; and, a section of its own in place of a ball radar, the pitch around your car, turning with
