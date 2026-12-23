@@ -68,6 +68,17 @@ class ChangedTests(unittest.TestCase):
                 now = {**off, name: replace(off[name], visible=True)}
                 self.assertEqual(current_preset(now, {1: older}, screens, 1), (1, True))
 
+    def test_every_action_keeps_what_it_changed_but_the_box(self):
+        from turbohud.app import with_options
+
+        kept = {'lap': SectionPlace(1, 2, 3, 4)}
+        now = {'lap': SectionPlace(9, 9, 9, 9, visible=False, font=17), 'hill': SectionPlace(5, 5, 5, 5)}
+        self.assertEqual(
+            with_options(kept, now),
+            {'lap': SectionPlace(1, 2, 3, 4, visible=False, font=17), 'hill': now['hill']},
+        )
+        self.assertEqual(with_options(kept, kept), kept)
+
     def test_the_styles_colours_changed_are_a_change(self):
         screens = [(0, 0, 1920, 1080)]
         kept = {'lap': SectionPlace(200, 200, 300, 200)}

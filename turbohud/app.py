@@ -343,6 +343,17 @@ def with_layout(settings, places, screen, sections, measure=None, ink=None):
     return replace(settings, sections=laid, font_size=font_size)
 
 
+def with_options(kept, now):
+    """`kept` {name: SectionPlace} with everything but the boxes as in `now`; a section new to it with its box."""
+    places = dict(kept)
+    for name, place in now.items():
+        old = kept.get(name)
+        if old is not None:
+            place = replace(place, x=old.x, y=old.y, width=old.width, height=old.height)
+        places[name] = place
+    return places
+
+
 def in_fuels_place(places):
     """{name: place} for each section off at first (hud.OFF_AT_FIRST: Vehicle status, Session points) that `places`
     {name: place} has none for, at the Fuel section's place with its text size (or the one hud.OFF_AT_FIRST_AT names:
@@ -3386,8 +3397,20 @@ def run(args, folder):
             state = layout_state()
             history.record(state)
             show_history(state)
+            if not acting and design is None:
+                keep_options(state[0])
 
         return run
+
+    def keep_options(sections):
+        """What an action changed in `sections` {name: SectionPlace} besides their boxes, kept in the settings at once
+        where it did not do so itself, so the panel says (changed) whatever the action (reported by the user on 2026-12-23: a
+        section turned on or off waited for the lock). The boxes stay the settings': the desktop's may lag behind."""
+        nonlocal settings
+        kept = with_options(settings.sections, sections)
+        if kept != settings.sections:
+            settings = replace(settings, sections=kept, backdrop=all_tinted())
+            write_settings()
 
     @undoable
     def set_group(name, group):

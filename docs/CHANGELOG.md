@@ -10,7 +10,8 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   Flag alerts turned on, moved and made larger, no (changed)). Only the sections a layout was saved with were compared, so in every
   layout older than a section nothing done to it counted. Such a section now counts as off, as loading the layout leaves it; the
   layout TurboHUD starts in turns it off too, as loading does. The styles' colours, which a layout keeps, are compared
-  now. `tests/test_every_section.py` asks it of every section, and that one added later is off at first.
+  now. And the note is worked out after every action: a section turned on or off was kept only once the HUD was locked (`keep_options`).
+  Checked in the running app on a copy of the settings, with every kind of change. `tests/test_every_section.py` asks it of every section, and that one added later is off at first.
 - 2026-12-23: **Capture the flag: flag alerts, the time left, the flags in the Standings** (`feature/ctf-alerts`, backlog 18, asked
   for by the user). A new section, **Flag alerts** (off at first, a banner in every style, `core/flagalerts.py`): a flag taken,
   dropped or brought home, and by whom. A drop is told half a second later, as TSU may count a capture after the flag is gone, and
