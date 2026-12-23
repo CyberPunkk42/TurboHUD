@@ -9,14 +9,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 - 2026-12-23: **The dropdowns' lists in the theme's look** (`feature/background-slider`, reported by the user while trying it, on
   the Mac: the Style list over its box in the system's white frame, Broadcast Pro cut off). Every dropdown is now a
   `Dropdown` (`overlay/dropdown.py`): its list opens under the box, or above it where there is no room, as wide as its longest
-  line, its colour samples and separators kept. Checked: tests, and pictures of 11 of them in Qt's macOS style. Not yet: on
-  the screen, Windows and Linux.
+  line, its colour samples and separators kept. Checked: tests, and pictures of 11 of them in Qt's macOS style; the user
+  tried them on the Mac: they work. Not yet: Windows and Linux.
 - 2026-12-23: **Tint % on every section, no Opacity %** (`feature/background-slider`). The user tried the opacity slider merged
   earlier the same day (`b4feb58`: a whole section fading, its text too) and wanted only the background to go, so it is
   taken out again; an `opacity` saved meanwhile is ignored. Instead the 10 sections without **Tint %** have it: Yellow flag,
   Penalties, Race leader, Fastest lap, Battle, Watched driver, Blue flag, Delta bar, Team score, King of the hill. Below 50 their box
   fades and their text gets a dark edge; dark text on a flag takes the flag's colour under 25. As made until moved. Checked: tests,
-  and pictures of all ten in the six styles at 0 and 25. Not yet: over TSU.
+  and pictures of all ten in the six styles at 0 and 25; the user tried it: it works.
 - 2026-12-23: **Escape stops waiting for a controller button** (`fix/esc-cancels-set`, reported by the user). After **Set…** for the
   previous or next layout, the narrow view or the names above the cars, only another click or 10 seconds ended the wait; the
   keyboard keys' **Set…** had it already. All four are now one `ControllerSetButton`; the button chosen before stays. Checked:
