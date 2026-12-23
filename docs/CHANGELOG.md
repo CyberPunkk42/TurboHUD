@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-23: **An opacity slider for every section** (`feature/section-opacity`, asked for by the user, from the ideas in the
+  backlog). **Opacity %** on each section's card in move mode, 30 to 100: the whole section, its text too, where **Tint %** is
+  only what is behind the text (and 10 sections have none). Drawn as one picture laid on at that, on every system; at 100, as before,
+  no picture is made. Kept with its place in the settings, each layout and layout files. Checked: tests. Not yet: over TSU, and
+  what it costs to draw with many sections faded.
 - 2026-12-23: **Escape stops waiting for a controller button** (`fix/esc-cancels-set`, reported by the user). After **Set…** for the
   previous or next layout, the narrow view or the names above the cars, only another click or 10 seconds ended the wait; the
   keyboard keys' **Set…** had it already. All four are now one `ControllerSetButton`; the button chosen before stays. Checked:
@@ -25,7 +30,7 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   L4 and R4 can be chosen wherever a controller button can, as **PL (controller)**. SDL 2 does not name them, so they are read from
   the controller's own report (`EightBitDo.held`), whose layout is in SDL 3's `SDL_hidapi_8bitdo.c`; by Bluetooth, firmware 1.03 or
   newer. Checked: a test; the user's controller sends that report, read beside a running TurboHUD; the user
-  tried PL and PR: they work. Not yet: L4 and R4.
+  tried all four: they work.
 - 2026-12-23: **My laps' right margin in Cockpit** (`fix/my-laps-dashes`, reported by the user with a picture). The card counted
   its left margin twice (`painter.draw_laps`), so all four laps sat too far right and the Best and Fastest times, or their
   dashes, ended on its edge. A finished lap now ends exactly at its column's right (it stopped short, a dash did not), and a lap

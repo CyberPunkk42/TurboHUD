@@ -761,6 +761,10 @@ on the screen opens the page it is on. Where it matters not which, this guide ca
     drag its own slider, or type a number in the box beside it (0 clear, 50 as made, 100 solid): each
     follows the other. Kept with its place, in every saved layout. Sections in a group under one tint share
     the global strength.
+  - **Opacity %**: how much of the whole section shows, its text, lines and warnings too, for every section: 100 at first, 30
+    the faintest, as fainter text can hardly be read while driving. Drag the slider, or type a number in the box beside
+    it. **Tint %** changes only what is behind the text. It fades the section in move mode too, so you see it at once. Kept with its
+    place, in every saved layout. One tint shared by a group stays as it is.
   - **Mid text**: puts the text in the middle of its box instead of at the left. The Race leader,
     Battle and Watched driver banners' text is always in the middle; the Race leader has
     **Preview winner** **🏁** instead: in move mode only, it shows the Race Winner banner so you can

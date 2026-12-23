@@ -201,7 +201,7 @@ from turbohud.core.rev_colours import (
     SET_LINES,
     section_scheme,
 )
-from turbohud.core.settings import GROUPS
+from turbohud.core.settings import GROUPS, OPACITY_LEAST
 from turbohud.core.speedometers import DEFAULT_SPEEDOMETER, SPEEDOMETERS
 from turbohud.core.styles import (
     ACCENT_SWATCHES,
@@ -867,6 +867,9 @@ class SectionWindow(QWidget):
         self.moving = False  # dragged by the desktop's own move now (mousePressEvent)
         # Its own tint strength, 0 to 100 (SectionPlace.tint_strength); None: the Look page's, for all.
         self.tint_level = None
+        self.section_opacity = (
+            100  # percent of the whole section that shows, its text too (SectionPlace.opacity)
+        )
         # The Clock as a round face with hands, in every style (Settings.analogue_clock; the app sets it).
         self.analogue = False
         self.pit_layout = DEFAULT_PIT_LAYOUT  # the Pit stop's in the Turbo style (Settings.pit_layout)
@@ -1206,7 +1209,7 @@ class SectionWindow(QWidget):
             return
         now = time.monotonic()
         width = self._blend_width(now)  # in the middle of another one: on from there
-        self._blend = (self._picture(self._own_tint), width, self._blend_room(now), now)
+        self._blend = (self._picture(self._own_tint, dimmed=False), width, self._blend_room(now), now)
         self._blend_timer.start()
 
     def _blend_width(self, now):
@@ -1496,17 +1499,21 @@ class SectionWindow(QWidget):
         top = min(blank_top(self.rows or (), scale, self.laid.spacing), max(0, height - 1))
         return x, y + top, width, height - top
 
-    def draw(self, painter, own_tint=True, faded=True, blended=True):
+    def draw(self, painter, own_tint=True, faded=True, blended=True, dimmed=True):
         """Draw the section into `painter`, its top-left corner at (0, 0) and as large as
         this window: on the window itself, or on a HudCanvas that holds every section.
         `own_tint` False: no tint of its own, as its group's one tint is behind it.
         `faded` False: the race leader banner at full strength (_paint_faded fades it).
         `blended` False: as it is now, also while it blends (_paint_blend blends it).
+        `dimmed` False: whole, not at its own opacity (_paint_dimmed lays it on at that).
         In its own font where it has one (own_family), else its style's. Nothing while veiled (TSU
         not in front)."""
         if not self.wanted or self.veiled:
             return
         self._own_tint = own_tint
+        if dimmed and self.section_opacity < 100:
+            self._paint_dimmed(painter, own_tint, faded, blended)
+            return
         if blended and self._blend is not None:
             self._paint_blend(painter, own_tint)
             return
@@ -1946,7 +1953,7 @@ class SectionWindow(QWidget):
         inner = QPainter(both)
         inner.setClipRect(QRectF(0, 0, self._blend_width(now), self.height()))
         names = self._blend_room(now)
-        after = self._picture(own_tint, blended=False)
+        after = self._picture(own_tint, blended=False, dimmed=False)
         # Dimmed by itself, then added: added at an opacity, Qt cuts the sum off first, and half and half made 3/4.
         dim = QPainter(after)
         dim.setCompositionMode(QPainter.CompositionMode_DestinationIn)
@@ -1981,10 +1988,21 @@ class SectionWindow(QWidget):
         opacity = min(max(self.banner.opacity, 0.0), 1.0)
         if opacity <= 0.0 or self.width() <= 0 or self.height() <= 0:
             return
-        whole = self._picture(own_tint, faded=False)
+        whole = self._picture(own_tint, faded=False, dimmed=False)
         painter.save()
         painter.setOpacity(painter.opacity() * opacity)
         painter.drawImage(QRectF(0, 0, self.width(), self.height()), whole)
+        painter.restore()
+
+    def _paint_dimmed(self, painter, own_tint, faded, blended):
+        """The section at its own opacity: drawn whole on a picture, then laid on, as _paint_faded, so that nothing
+        shows through its letters that its box hides."""
+        if self.drawn_width() <= 0 or self.height() <= 0:
+            return
+        whole = self._picture(own_tint, faded=faded, blended=blended, dimmed=False)
+        painter.save()
+        painter.setOpacity(painter.opacity() * self.section_opacity / 100)
+        painter.drawImage(QPointF(0, 0), whole)
         painter.restore()
 
     def _paint_backdrop(self, painter, color=None, height=None, top=0):
@@ -4872,6 +4890,11 @@ class FittedSpinBox(QSpinBox):
         super().changeEvent(event)
 
 
+OPACITY_TIP = (
+    f'How much of the whole section shows, its text too: 100 all of it, {OPACITY_LEAST} the faintest'
+)
+
+
 class TintStrength(QWidget):
     """A section's tint strength on its card (asked for by the user on 2026-12-09): Global ticked, the Look page's
     slider for all; else its own, set on the slider or typed in the box beside it, each following the other.
@@ -4954,6 +4977,19 @@ class TintStrength(QWidget):
     def _global(self, on):
         self._enable()
         self.changed.emit(-1 if on else self.box.value())
+
+
+class SectionOpacity(TintStrength):
+    """A section's opacity on its card (asked for by the user on 2026-12-23): the slider and its box as Tint %'s, with no
+    Global. `changed` says it, in percent."""
+
+    def __init__(self):
+        super().__init__()
+        self.follows.hide()
+        for widget in (self.slider, self.box):
+            widget.setRange(OPACITY_LEAST, 100)
+            widget.setToolTip(OPACITY_TIP)
+        self.show_strength(100)
 
 
 VALUE_WIDGETS = (QAbstractSpinBox, QComboBox, QAbstractSlider)  # what a turn of the wheel would change
@@ -5150,6 +5186,7 @@ class MovePanel(QWidget):
     winner_preview_changed = Signal(bool)  # the race leader banner's 🏁: the winner's banner in move mode
     font_size_changed = Signal(str, int)  # section name, its own text size in pixels; 0: the global one
     tint_strength_changed = Signal(str, int)  # section name, its own tint strength; -1: the global one
+    opacity_changed = Signal(str, int)  # section name, how much of it shows, in percent
     global_font_changed = Signal(int)  # the global text size in pixels
     all_global_requested = Signal()  # every text section follows the global text size
     # A section's own font (asked for by the user on 2026-11-20): its name and the family, '' the
@@ -5211,6 +5248,7 @@ class MovePanel(QWidget):
         self.tints = {}
         self.font_sizes = {}
         self.tint_strengths = {}  # section name -> its TintStrength (Global: the Look page's)
+        self.opacities = {}  # section name -> its SectionOpacity
         self.places = {}  # section name -> {'x', 'y', 'w', 'h': its number box} (show_places)
         self.spacings = {}
         self.families = {}  # section name -> its font list
@@ -5885,6 +5923,10 @@ class MovePanel(QWidget):
                     strength,
                 )
             )
+        opacity = SectionOpacity()
+        opacity.changed.connect(lambda value, name=section.name: self.opacity_changed.emit(name, value))
+        self.opacities[section.name] = opacity
+        lines.append(('Opacity %', OPACITY_TIP, opacity))
         if text_can_centre(section):
             middle = readable_tick(QCheckBox())
             middle.setToolTip('Put the text in the middle of the box, not at its left')
@@ -6512,6 +6554,10 @@ class MovePanel(QWidget):
         box = self.tint_strengths.get(name)
         if box is not None:
             box.show_strength(strength)
+
+    def set_opacity(self, name, opacity):
+        """Show a section's opacity, saying nothing back."""
+        self.opacities[name].show_strength(opacity)
 
     def set_text_centred(self, name, centred):
         box = self.centres.get(name)

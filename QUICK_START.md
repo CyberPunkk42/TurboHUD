@@ -101,7 +101,7 @@ Cockpit, Minimal, Broadcast Pro, a TV package with angular red and black graphic
 all sections bigger or smaller, the **Font** of every section
 on global (one of the free fonts TurboHUD comes with, such as Bebas Neue or Orbitron, or your own:
 **Add font...** picks a `.ttf` or `.otf` file and uses it at once; **Fonts folder...** opens `customization/fonts`), km/h or mph, a tint behind
-the sections (how strong on the **Tint strength** slider, or for one section with its **Tint %** slider), the line round each
+the sections (how strong on the **Tint strength** slider, or for one section with its **Tint %** slider; its **Opacity %** slider fades the whole section, text too), the line round each
 section's panel (**Section borders**, or one section's own **Border**), which standings columns show, the radar (cockpit cameras or every camera, its
 slipstream cones, Cockpit's bands and lines or the plain radar, how soon it shows), the yellow and blue flags, how often the race is read,
 **Hide the HUD when TSU is not in front** (after Alt+Tab; on by default, but off on the Mac),
