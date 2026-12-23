@@ -99,7 +99,10 @@ The owner approves every change by merging it locally. There are no pull request
   up: `.buildtools/venv/bin/python -B tools/run_tests.py` on macOS and Linux,
   `.buildtools\venv\Scripts\python.exe -B tools/run_tests.py` on Windows (a Python without PySide6
   fails the Qt tests). It runs only the tests the branch's changes reach (what it changed since
-  `main`, committed or not), many at once; `--all` runs every test, `--list` says which it would run.
+  `main`, committed or not), many at once; `--all` runs every test, `--list` says which it would run. Use `--all` only
+  before a release tag, or when the runner itself changed. After a merge, run nothing again if `main` is then the very
+  tree tested on the branch (`git diff --quiet <branch> main`); else what the merge brought together
+  (`--base` the branch).
 - Line endings: `.gitattributes` stores files byte for byte. Keep each file's endings when editing;
   a script that reads and writes text can silently convert a whole file (`git diff --stat` shows
   it).

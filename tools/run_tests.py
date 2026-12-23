@@ -11,7 +11,8 @@ runs N at once (the number of cores if not given).
 Which tests a change reaches:
 - a changed test file: itself;
 - a changed Python file: each test that imports it, directly or through other modules (imports inside
-  functions count too), and each test that names the file, such as one that reads the app's source;
+  functions count too), and each test that names the file in a string, such as one that reads the app's
+  source (a comment or docstring that mentions it does not count);
 - a changed guide or other document (.md, or anything under docs/): the tests that name it, and
   test_guides;
 - anything else (an asset, a font, the Rust reader, pyproject.toml) or a deleted Python file: every
@@ -112,6 +113,21 @@ def reached(start, graph):
     return seen
 
 
+def strings_of(path, root):
+    """The strings in `path`, a line each, without its docstrings (and so its comments): what it can open by name."""
+    text = (root / path).read_text(encoding='utf-8', errors='replace')
+    try:
+        tree = ast.parse(text, path)
+    except (SyntaxError, ValueError):
+        return text
+    said = {id(node.value) for node in ast.walk(tree) if isinstance(node, ast.Expr)}
+    return '\n'.join(
+        node.value
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in said
+    )
+
+
 def is_document(path):
     return path.endswith('.md') or path.startswith('docs/')
 
@@ -122,7 +138,7 @@ def affected(changed, root=ROOT):
     files = code_files(root)
     graph = {path: imports_of(path, root, files) for path in files}
     reach = {test: reached(test, graph) for test in tests}
-    texts = {test: (root / test).read_text(encoding='utf-8', errors='replace') for test in tests}
+    texts = {test: strings_of(test, root) for test in tests}
     chosen, why = set(), []
     for path in sorted(changed):
         name = path.rsplit('/', 1)[-1]

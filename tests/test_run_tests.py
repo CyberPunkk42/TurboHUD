@@ -65,6 +65,16 @@ class AffectedTests(unittest.TestCase):
         # Such as a test reading the app's source.
         self.assertEqual(self.affected('turbohud/app.py'), ['tests/test_names.py'])
 
+    def test_a_file_only_mentioned_does_not_reach_a_test(self):
+        # Notes named in a comment or docstring made test_painter, half of all the work, run for nothing (2026-12-23).
+        (self.root / 'tests/test_other.py').write_text(
+            '"""See HOW_IT_WORKS.md."""\n# and app.py\ndef test():\n    """README.md too."""\n'
+        )
+        for path in ('docs/HOW_IT_WORKS.md', 'README.md', 'turbohud/app.py'):
+            self.assertNotIn('tests/test_other.py', self.affected(path))
+        (self.root / 'tests/test_other.py').write_text("def test():\n    open(f'{ROOT}/README.md')\n")
+        self.assertIn('tests/test_other.py', self.affected('README.md'))
+
     def test_a_changed_test_runs_itself(self):
         self.assertEqual(self.affected('tests/test_other.py'), ['tests/test_other.py'])
 
