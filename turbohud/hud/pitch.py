@@ -22,6 +22,9 @@ WALL = {'grass': '#f4f8f4', 'dark': '#a4acb5', 'lines': '#f2f5f2', 'close': '#b9
 BLOCK = {'grass': '#1d4d27', 'dark': '#565e68', 'lines': '#8b938c', 'close': '#54665a'}
 INK = '#05070e'
 MINE = '#ffd000'
+MINE_YELLOW = '#ffffff'  # on a yellow car of the player's own
+YELLOW = 3  # its team's number
+DARK_TEAM, DARK_EDGE = 70, '#d5dbe2'  # a team's colour darker than this (Black, Green) gets a light edge
 END_TINT = 0.45  # the lying pitch's ends are tinted over this share of a half
 CLOSE_REACH = 36.0  # units from the middle of the close-up to its nearer sides
 AROUND = 2.0  # units kept round the close-up's image
@@ -98,7 +101,8 @@ def _paint_pitch(painter, pitch, to, look, scale):
     for goal in pitch.goals:
         net = to.map(QPolygonF([QPointF(u, -v) for u, v in goal.net]))
         colour = team_colour(goal.team)
-        painter.setPen(QPen(colour.lighter(125), 1.8 * scale))
+        dark = colour.value() < DARK_TEAM
+        painter.setPen(QPen(QColor(DARK_EDGE) if dark else colour.lighter(125), 1.8 * scale))
         colour.setAlpha(190)
         painter.setBrush(colour)
         painter.drawPolygon(net)
@@ -141,8 +145,13 @@ def _paint_car(painter, at, degrees, size, car, scale):
     painter.rotate(degrees)
     size *= 1.2 if car.mine else 1
     shape = [(0, -size), (size * 0.72, size * 0.8), (0, size * 0.42), (-size * 0.72, size * 0.8)]
-    painter.setPen(QPen(QColor(MINE if car.mine else INK), (2.2 if car.mine else 1.1) * scale))
-    painter.setBrush(team_colour(car.team))
+    colour = team_colour(car.team)
+    if car.mine:
+        edge = MINE_YELLOW if car.team == YELLOW else MINE
+    else:
+        edge = DARK_EDGE if colour.value() < DARK_TEAM else INK
+    painter.setPen(QPen(QColor(edge), (2.2 if car.mine else 1.1) * scale))
+    painter.setBrush(colour)
     painter.drawPolygon(QPolygonF([QPointF(x, y) for x, y in shape]))
     painter.restore()
 

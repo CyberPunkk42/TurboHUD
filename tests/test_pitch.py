@@ -119,6 +119,24 @@ class MakePitchTests(unittest.TestCase):
         self.assertEqual(size(made.walls), (100, 180))
 
 
+class GoalTeamsTests(unittest.TestCase):
+    def test_the_goals_are_those_of_the_teams_playing(self):
+        for numbers, teams, whose in (
+            ((1, 2), (1, 2), (1, 2)),
+            ((1, 2), (3, 7), (3, 7)),  # Yellow and Emerald, the list only counting them
+            ((3, 7), (3, 7), (3, 7)),  # or naming them
+            ((7, 3), (3, 7), (7, 3)),
+            ((2, 1), (3, 7), (7, 3)),
+            ((0, 1), (3, 7), (3, 7)),
+            ((1, 2), (2, 3), (2, 3)),
+            ((1, 2), (1, 7), (1, 7)),
+            ((1, 2), (), (1, 2)),  # nobody there yet
+            ((1, 2), (7,), (1, 2)),
+        ):
+            with self.subTest(numbers=numbers, teams=teams):
+                self.assertEqual(p.goals_of(numbers, teams), whose)
+
+
 class PitchMotionTests(unittest.TestCase):
     PITCH = p.make_pitch((), GOALS, AREA)
 
@@ -278,6 +296,25 @@ class DrawingTests(unittest.TestCase):
         self.assertEqual(seen[None], (255, True, True))
         self.assertTrue(100 < seen[25][0] < 160 and seen[25][1:] == (True, True), seen)
         self.assertEqual(seen[0], (0, True, True))
+
+    def test_cars_and_goals_are_in_their_teams_colours(self):
+        """Any two of TSU's ten teams (asked for by the user on 2026-12-24)."""
+        from dataclasses import replace
+
+        from turbohud.core.class_registry import TEAMS
+        from turbohud.hud.pitch import draw_pitch
+
+        goals = tuple(replace(goal, team=team) for goal, team in zip(p.PITCH_SAMPLE.pitch.goals, (3, 7)))
+        pitch = replace(p.PITCH_SAMPLE.pitch, goals=goals)
+        cars = (p.Dot((-30, 40), (0.0, 1.0), 7), p.Dot((30, -40), (0.0, 1.0), 3, True))
+        for team, foot, head in ((3, 3, 7), (7, 7, 3)):
+            image = self.drawn(draw_pitch, (182, 298), p.PitchView(pitch, cars, (), team), 'grass')
+            with self.subTest(team=team):
+                self.assertTrue(self.near(image, 91, 276, TEAMS[foot - 1][2]))
+                self.assertTrue(self.near(image, 91, 22, TEAMS[head - 1][2]))
+                x, y = (47, 91) if team == 3 else (135, 207)
+                self.assertTrue(self.near(image, x, y, TEAMS[6][2]))
+                self.assertTrue(self.near(image, 182 - x, 298 - y, TEAMS[2][2]))
 
     def test_the_close_up_marks_a_ball_and_goal_off_it_and_needs_a_car(self):
         from dataclasses import replace
