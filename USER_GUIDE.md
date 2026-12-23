@@ -552,12 +552,12 @@ In a Soccer match: the whole stadium from above, with every car and the ball. Ea
 goals, so a custom one looks as it is; one without lines gets the usual ones of a football pitch. The cars are arrows in their team's
 colour that point where they drive, yours (in a replay the watched driver's) with a yellow edge. Your own goal is always at the bottom, whichever
 team you are in. The ball is drawn larger the higher it is, with its shadow on the ground below it. **Look**, on its card, has three:
-- **Grass**: like a real pitch, upright.
-- **Dark**: low and wide, the ends in the teams' colours; your goal is at the left.
-- **Lines only**: upright, just the lines, the cars and the ball over the game, without a box.
+- **Grass**: like a real pitch, without a box behind it. **Tint %** changes only the green: at 0 the lines, the goals, the cars and the ball are left.
+- **Dark**: a dark box, the ends in the teams' colours.
+- **Lines only**: just the lines, the cars and the ball over the game, without a box.
 
-Choosing one turns the box to stand or lie as the look does. You can also do that yourself, in any look: in a box wider than it is tall
-the pitch lies, with your goal at the left. Walls and ramps made from TSU's ready-made models are not drawn: how large they are is not in the level.
+**Direction**, below it, turns the map: **Upright**, or **Lying** with your goal at the left, in any look. It turns the section's box, so each layout keeps
+its own; dragging the box wider than it is tall does the same. Walls and ramps made from TSU's ready-made models are not drawn: how large they are is not in the level.
 It shows only in this event and is off at first: turn it on on the panel's **Teams & Arena** page.
 
 **Pitch close-up**
@@ -837,7 +837,7 @@ on the screen opens the page it is on. Where it matters not which, this guide ca
     ticked (the default) it follows the **Tint strength** slider on the **Look** page; untick it and
     drag its own slider, or type a number in the box beside it (0 clear, 50 as made, 100 solid): each
     follows the other. Kept with its place, in every saved layout. Sections in a group under one tint share
-    the global strength. On the flags, the Penalties, the banners, the Delta bar, the Team score, the King of the hill, the Soccer score, the Rockets sections (the bar has no box), the Pitch map (none in Lines only) and the Pitch close-up it is
+    the global strength. On the flags, the Penalties, the banners, the Delta bar, the Team score, the King of the hill, the Soccer score, the Rockets sections (the bar has no box), the Pitch map (in Grass only the green, in Lines only none) and the Pitch close-up it is
     the box behind them: at 0 it is gone and their text, coloured labels and lines stay, the text with a dark edge; the yellow
     flag's and the Penalties' dark text then takes the flag's colour. With **Global** ticked, the boxes there that have a strength of
     their own stay as made, whatever the slider on the **Look** page.

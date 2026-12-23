@@ -1820,6 +1820,15 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.pitch_look.setCurrentIndex(panel.pitch_look.findData('dark'))
         self.assertEqual(said, ['dark'])
 
+    def test_the_pitch_maps_direction_follows_its_box(self):
+        panel = self.panel()
+        said = []
+        panel.pitch_turned.connect(said.append)
+        panel.show_places({'pitchmap': (0, 0, 300, 180)})
+        self.assertEqual((panel.pitch_direction.currentText(), said), ('Lying', []))
+        panel.pitch_direction.setCurrentIndex(0)
+        self.assertEqual(said, [False])
+
     def test_every_other_section_has_its_turbo_colours(self):
         # Asked for by the user on 2026-12-19; Speed and pedals has Dial colours.
         panel = self.panel()

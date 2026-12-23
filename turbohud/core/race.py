@@ -4851,9 +4851,7 @@ def pitch_shown(snapshot, now, motion):
     state = snapshot.state
     if motion is None:
         return {}
-    view = motion.view(
-        state.pitch, state.players, state.balls, state.followed, now, snapshot.running and not state.paused
-    )
+    view = motion.view(state.pitch, state.players, state.balls, state.followed, now, state.clock)
     if view is None:
         return {}
     return {'pitchmap': view, 'pitchclose': view} if view.me is not None else {'pitchmap': view}

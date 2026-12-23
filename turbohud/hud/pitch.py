@@ -56,12 +56,13 @@ def _paint_pitch(painter, pitch, to, look, scale):
     painter.setPen(Qt.NoPen)
     painter.save()
     painter.setClipPath(walls, Qt.IntersectClip)
+    grass = grounded(GRASS)
     if look in ('grass', 'close'):
-        painter.fillPath(walls, QColor(GRASS) if look == 'grass' else grounded(CLOSE_GRASS))
+        painter.fillPath(walls, grass if look == 'grass' else grounded(CLOSE_GRASS))
         long = (head - foot) / STRIPES
         for at in range(0, STRIPES, 2):
             stripe = QRectF(left, -(foot + (at + 1) * long), right - left, long)
-            painter.fillPath(to.map(_rect_path(stripe)), QColor(*STRIPE))
+            painter.fillPath(to.map(_rect_path(stripe)), grounded(STRIPE))
     if look in ('dark', 'close'):
         for goal in pitch.goals:
             u, v = middle_between(*goal.ends)
@@ -76,10 +77,12 @@ def _paint_pitch(painter, pitch, to, look, scale):
             painter.fillPath(walls, shade)
     line, wall = QColor(LINE[look]), QColor(WALL[look])
     thin = max(0.7, 0.8 * scale)
-    if look == 'lines':  # over the game: on a dark edge
-        painter.setPen(QPen(QColor(0, 0, 0, 120), thin + 2.4 * scale))
+    # Over the game itself the lines are on a dark edge: the less grass, the more of it.
+    edge = QColor(0, 0, 0, {'lines': 120, 'grass': round(120 * (1 - grass.alphaF()))}.get(look, 0))
+    if edge.alpha():
+        painter.setPen(_round_pen(edge, thin + 2.4 * scale))
         painter.drawPath(lines)
-    painter.setPen(QPen(line, thin))
+    painter.setPen(_round_pen(line, thin))
     painter.setBrush(line)
     painter.drawPath(lines)
     painter.setPen(Qt.NoPen)
@@ -87,10 +90,10 @@ def _paint_pitch(painter, pitch, to, look, scale):
     painter.drawPath(blocks)
     painter.restore()
     painter.setBrush(Qt.NoBrush)
-    if look == 'lines':
-        painter.setPen(QPen(QColor(0, 0, 0, 120), 4 * scale))
+    if edge.alpha():
+        painter.setPen(_round_pen(edge, 4 * scale))
         painter.drawPath(walls)
-    painter.setPen(QPen(wall, 1.6 * scale))
+    painter.setPen(_round_pen(wall, 1.6 * scale))
     painter.drawPath(walls)
     for goal in pitch.goals:
         net = to.map(QPolygonF([QPointF(u, -v) for u, v in goal.net]))
@@ -120,6 +123,10 @@ def _ground_image(pitch, fit, scale, ratio, _grass):
     _paint_pitch(painter, pitch, to, 'close', scale)
     painter.end()
     return image
+
+
+def _round_pen(colour, width):
+    return QPen(colour, width, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
 
 
 def _rect_path(rect):
@@ -190,7 +197,9 @@ def draw_pitch(painter, width, height, view, look):
 
     def still(inside):
         inside.setRenderHint(QPainter.Antialiasing)
-        if look != 'lines':
+        if (
+            look == 'dark'
+        ):  # the grass is its own ground: the box's strength is the grass's alone (the user, 2026-12-23)
             _panel(inside, width, height, scale)
         _paint_pitch(inside, view.pitch, to, look, scale)
 

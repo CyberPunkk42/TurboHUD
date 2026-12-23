@@ -506,7 +506,8 @@ SECTORS_SAMPLE = Sectors(
 )  # the sector bars in move mode
 PIT_LAYOUT_TIP = 'The Pit stop in the Turbo style: a tall card, or a low and wide strip'
 DIAL_COLOURS_TIP = 'What the revs are lit in, from the first to the last, in the Turbo style; its highlight and lines go with them'
-PITCH_LOOK_TIP = 'How the Pitch map is drawn: grass, dark and lying, or only the lines'
+PITCH_LOOK_TIP = 'How the Pitch map is drawn: grass, dark, or only the lines'
+PITCH_DIRECTION_TIP = 'The pitch upright, your goal at the bottom, or lying, your goal at the left'
 SPEEDOMETER_TIP = 'The speedometer in the Turbo style. At Tint % 0 it has no background'
 SECTION_COLOURS_TIP = (
     "This section's highlight and lines in the Turbo style: Global (the Look page's), a set, or your own"
@@ -5282,6 +5283,7 @@ class MovePanel(QWidget):
 
     analogue_clock_changed = Signal(bool)  # the Clock as a round face (Settings.analogue_clock)
     pit_layout_changed = Signal(str)  # the Pit stop's in the Turbo style (Settings.pit_layout)
+    pitch_turned = Signal(bool)  # the Pitch map to lie (True) or stand: its box turned
     pitch_look_changed = Signal(str)  # the Pitch map's (Settings.pitch_look)
     speedometer_changed = Signal(str)  # the speed's in the Turbo style (Settings.speedometer)
     section_colours_changed = Signal(
@@ -5854,6 +5856,17 @@ class MovePanel(QWidget):
         """Show the Pitch map's look on its card, saying nothing back."""
         _show_data(getattr(self, 'pitch_look', None), key)
 
+    def _pitch_direction_line(self):
+        self.pitch_direction = Dropdown()
+        self.pitch_direction.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+        self.pitch_direction.setToolTip(PITCH_DIRECTION_TIP)
+        for name, lying in (('Upright', False), ('Lying', True)):
+            self.pitch_direction.addItem(name, lying)
+        self.pitch_direction.currentIndexChanged.connect(
+            lambda index: self.pitch_turned.emit(self.pitch_direction.itemData(index))
+        )
+        return 'Direction', PITCH_DIRECTION_TIP, self.pitch_direction
+
     def _pitch_look_line(self):
         self.pitch_look = Dropdown()
         self.pitch_look.setSizeAdjustPolicy(QComboBox.AdjustToContents)
@@ -6078,6 +6091,7 @@ class MovePanel(QWidget):
             lines.append(self._pit_layout_line())
         if section.name == 'pitchmap':
             lines.append(self._pitch_look_line())
+            lines.append(self._pitch_direction_line())
         if section.name == 'localtime':
             analogue = readable_tick(QCheckBox())
             analogue.setToolTip('The clock as a round face with hands, not digits')
@@ -6671,6 +6685,8 @@ class MovePanel(QWidget):
                 box.blockSignals(True)
                 box.setValue(value)
                 box.blockSignals(False)
+            if name == 'pitchmap':  # its box says which way the pitch lies
+                _show_data(getattr(self, 'pitch_direction', None), numbers[2] > numbers[3])
 
     def set_tint_strength(self, name, strength):
         """Show a section's own tint strength (None: global), saying nothing back."""

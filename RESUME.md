@@ -34,8 +34,9 @@ Built and tested, not yet seen by the user in TSU. What to look for is in each o
 for the branch name).
 1. **Newest**
    - **Pitch map and Pitch close-up** (`feature/pitch-map`): both on the Teams & Arena page, a Turbo Stadium v3 recording, then other stadiums and a
-     match online: walls, lines and goals as in the game, your goal at the bottom, cars and ball moving smoothly, the ball larger in the air;
-     the three looks on the map's card. The log's `pitch:` line says what was read.
+     match online: walls, lines and goals as in the game, your goal at the bottom, cars and ball moving smoothly, the ball larger in the air,
+     also in a recording played slower or faster;
+     the three looks and the direction on the map's card, Tint % on the grass. The log's `pitch:` line says what was read.
    - **Rockets sections** (`feature/rockets`): the four on the Teams & Arena page, a Turbo Stadium v3 recording and a match of your own: READY as you
      can boost, the seconds against TSU's own, the wait after a goal; TSU's demos 11 to 13 for rockets to shoot. The log's `rockets:` lines.
    - **Arena events smoother** (`fix/arena-stutter`): the capture the flag recording again, closed and started anew: the HUD there soon

@@ -2782,17 +2782,12 @@ def run(args, folder):
         log.info('turbo pit stop: %s', key)
 
     def set_pitch_look(key):
-        """The Pitch map's look (its card in the move-mode panel); its box turned to lie or stand as the look does."""
+        """The Pitch map's look (its card in the move-mode panel)."""
         nonlocal settings
         settings = replace(settings, pitch_look=key)
         window = windows.get('pitchmap')
         if window is not None:
             window.pitch_look = key
-            box = tuple(window.placement())
-            turned = turned_box(box, key)
-            if turned != box:
-                resize_sections({'pitchmap': turned})
-                fitted_by_itself({'pitchmap': turned})
             window.update()
         save()
         log.info('pitch map: %s', key)
@@ -3673,6 +3668,13 @@ def run(args, folder):
             window.rows_fit = (fit[0], box[3], *fit[2:])
         save()
         log.info('section %s: size typed, to %s', name, box)
+
+    @undoable
+    def turn_pitch(lying):
+        """The Pitch map to lie or stand (its card's Direction; the user, 2026-12-23): its box turned, so a layout keeps it."""
+        resize_sections({'pitchmap': turned_box(tuple(windows['pitchmap'].placement()), lying)})
+        save()
+        log.info('pitch map: %s', 'lying' if lying else 'upright')
 
     def set_seconds(name, seconds):
         """When the blue flag or the proximity radar shows, from the settings window."""
@@ -5215,6 +5217,7 @@ def run(args, folder):
     panel.speedometer_changed.connect(set_speedometer)
     panel.set_pitch_look(settings.pitch_look)
     panel.pitch_look_changed.connect(set_pitch_look)
+    panel.pitch_turned.connect(turn_pitch)
     panel.set_pit_layout(settings.pit_layout)
     panel.pit_layout_changed.connect(set_pit_layout)
     panel.rev_colours_changed.connect(set_rev_colours)

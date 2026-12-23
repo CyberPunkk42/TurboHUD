@@ -27,6 +27,8 @@ THIN = 1.6  # a flat block no wider than this is a line
 GAP = 3.0  # a gap in a wall narrower than this is no way out
 CELLS = 150  # the longer side of the filled floor, in cells
 MOST_LINES = 0.15  # flat meshes covering more of the pitch than this are its floor, not its lines
+NOTCH = 3  # notches in the walls' line up to twice this many cells wide are filled
+EVENED = 4  # cells before and after a point of that line it is evened out over
 LEAST = 0.3  # a floor filled to less of the playable area than this: the middle is walled in, not the pitch
 GOAL_DEPTH = 5.0
 POST = 3.0  # a part no larger than this is a post or a corner flag, no wall
@@ -144,6 +146,25 @@ def _narrow(polygon):
     return 0.0 if least is math.inf else least
 
 
+def _grown(cells, across, steps):
+    """`cells`, in rows of `across`, grown by `steps`, round at the corners."""
+    count = len(cells)
+    for step in range(steps):
+        near = (-1, 1, -across, across)
+        if not step % 2:
+            near += (-across - 1, 1 - across, across - 1, across + 1)
+        more = bytearray(cells)
+        for at, inside in enumerate(cells):
+            if inside:
+                x = at % across
+                for by in near:
+                    there = at + by
+                    if 0 <= there < count and abs(there % across - x) < 2:
+                        more[there] = 1
+        cells = more
+    return cells
+
+
 class _Floor:
     """The floor inside `bounds` (left, foot, right, head) as cells, some of them stopped by walls."""
 
@@ -211,23 +232,19 @@ class _Floor:
                     todo.append(there)
         return reached
 
-    def grown(self, cells, steps):
-        """`cells` grown by `steps`, round at the corners: back over the gap kept to the walls."""
-        across, along = self.across, self.along
-        for step in range(steps):
-            near = (-1, 1, -across, across) + (
-                () if step % 2 else (-across - 1, 1 - across, across - 1, across + 1)
-            )
-            more = bytearray(cells)
-            for at, inside in enumerate(cells):
-                if inside:
-                    x = at % across
-                    for by in near:
-                        there = at + by
-                        if 0 <= there < across * along and abs(there % across - x) < 2:
-                            more[there] = 1
-            cells = more
-        return cells
+    def smoothed(self, cells, steps):
+        """`cells` with their small notches filled: grown by `steps` and taken back as far. Past the floor's edge its outermost
+        cells go on, so that a wall near the edge stays one."""
+        wide, room = self.across, 2 * steps + 1
+        rows = [cells[at : at + wide] for at in range(0, len(cells), wide)]
+        rows = [row[:1] * room + row + row[-1:] * room for row in rows]
+        rows = rows[:1] * room + rows + rows[-1:] * room
+        larger = wide + 2 * room
+        found = _grown(b''.join(rows), larger, steps)
+        found = _grown(bytes(not inside for inside in found), larger, steps)
+        return bytearray(
+            not found[(row + room) * larger + room + x] for row in range(self.along) for x in range(wide)
+        )
 
     def contour(self, cells):
         """The outer edge of `cells` as ((u, v), ...), its steps smoothed away."""
@@ -262,7 +279,23 @@ class _Floor:
         # Along the playable area's own edge exactly on it, so a straight side stays straight.
         best = [(_to_edge(x, across), _to_edge(y, along)) for x, y in best]
         points = [(self.left + x * self.cell, self.foot + y * self.cell) for x, y in best]
-        return simplified(points, self.cell * 0.97)  # a slanted wall's steps are smaller, a real step is not
+        for _ in range(2):  # the cells' steps along a slanted or curved wall become a smooth line
+            points = _evened(points, EVENED)
+        return simplified(points, self.cell * 0.12)
+
+
+def _evened(points, reach):
+    """A closed line with each point in the middle of those up to `reach` before and after it."""
+    count, whole = len(points), 2 * reach + 1
+    if count <= whole:
+        return points
+    us, vs = (sum(point[axis] for point in points[-reach:] + points[: reach + 1]) for axis in (0, 1))
+    found = []
+    for at in range(count):
+        found.append((us / whole, vs / whole))
+        gone, come = points[at - reach], points[(at + reach + 1) % count]
+        us, vs = us + come[0] - gone[0], vs + come[1] - gone[1]
+    return found
 
 
 def _to_edge(at, last):
@@ -443,7 +476,13 @@ def make_pitch(parts, goals, areas=(), half=None):
                     standing.append(outline(shape))
             if standing:
                 stand(standing)
-            if sum(abs(_area(shape)) for shape in lying) < size * MOST_LINES:
+            left, foot, right, head = bounds
+            within = all(
+                left - 0.5 < u < right + 0.5 and foot - 0.5 < v < head + 0.5
+                for shape in lying
+                for u, v in shape
+            )  # not lettering that lies half outside
+            if within and sum(abs(_area(shape)) for shape in lying) < size * MOST_LINES:
                 flat += lying
 
     ground = _Floor(bounds)
@@ -456,7 +495,8 @@ def make_pitch(parts, goals, areas=(), half=None):
     if share < LEAST:
         round_it = corners
     else:
-        cells = ground.grown(cells, max(1, round(GAP / 2 / ground.cell)))
+        cells = _grown(cells, ground.across, max(1, round(GAP / 2 / ground.cell)))
+        cells = ground.smoothed(cells, NOTCH)
         round_it = corners if sum(cells) / len(cells) > 0.997 else ground.contour(cells)
 
     def middle_of(shape):
@@ -487,15 +527,18 @@ def _covers(shape, bounds, size):
 
 # The two sections (asked for by the user on 2026-12-23, who chose from samples).
 LOOKS = {  # the Pitch map's, for the player to choose (Settings.pitch_look): key -> (name, what it is)
-    'grass': ('Grass', 'Like a real pitch, upright: your goal at the bottom'),
-    'dark': ('Dark', 'Low and wide, the ends in the teams\' colours: your goal at the left'),
-    'lines': ('Lines only', 'Upright, just the lines and the cars, without a box'),
+    'grass': ('Grass', 'Like a real pitch; Tint % makes only the grass see-through'),
+    'dark': ('Dark', 'A dark box, the ends in the teams\' colours'),
+    'lines': ('Lines only', 'Just the lines and the cars, without a box'),
 }
 DEFAULT_LOOK = 'grass'
-LYING = 'dark'  # the look whose box is wide
 BALL_RADIUS = 1.5  # lying on the floor its middle is this far over it (measured)
 BALL_HIGH = 15.0  # from this height on the ball is drawn at its largest
-MOST_CARRY = 0.15  # seconds a car or the ball is carried on: TSU keeps their places about 12 times a second
+MOST_CARRY = (
+    0.15  # race seconds a car or the ball is carried on: TSU keeps their places about 12 times a second
+)
+SECOND = 10_000  # the race clock's units in a second
+PACE_STEPS = 5  # changes of the race clock its pace is taken from
 JUMP = 25.0  # moved further than this at once it was put there
 STEP = (
     0.05  # places change by this much at a time, headings by a degree: drawn no more often than an eye sees
@@ -506,11 +549,14 @@ def look_value(value):
     return value if isinstance(value, str) and value in LOOKS else DEFAULT_LOOK
 
 
-def turned_box(box, look):
-    """`box` (x, y, width, height) as the `look` stands: wide for the lying one, else tall. Round the same middle."""
+def turned_box(box, lying):
+    """`box` (x, y, width, height) for the pitch to lie in or, not `lying`, to stand in, round the same middle: the map lies in a
+    box wider than tall."""
     x, y, width, height = box
-    if (width > height) == (look == LYING) or width == height:
+    if (width > height) == lying:
         return box
+    if width == height:  # a square stands
+        return (x - width // 4, y, width + width // 2, height)
     return (x + (width - height) // 2, y + (height - width) // 2, height, width)
 
 
@@ -564,44 +610,84 @@ def _stepped(value, step=STEP):
     return round(round(value / step) * step, 3)
 
 
+@dataclass(frozen=True)
+class _Seen:
+    """A car or the ball as last read."""
+
+    place: tuple
+    velocity: tuple
+    way: tuple | None  # where it last pointed
+    came: float  # when the place came, and the race clock then
+    clock: int
+    gap: float  # race seconds from the place before to this one: about when the next is due
+    miss: tuple  # from the place to where it was shown just before
+
+    def at(self, now, pace):
+        """Where it is shown at `now`: carried on, what it was off by gone when the next place is due."""
+        ahead = min(max(now - self.came, 0.0) * pace, self.gap)
+        left = 1 - ahead / self.gap if self.gap else 0.0
+        return tuple(at + v * ahead + off * left for at, v, off in zip(self.place, self.velocity, self.miss))
+
+
 class PitchMotion:
-    """Carries the cars and the ball on between the game's updates, so that they move smoothly."""
+    """Carries the cars and the ball on between the game's updates, so that they move smoothly: at the pace the race clock
+    goes, so in a recording played slower or faster too (at full pace they shot ahead and jumped back, seen as flicker by the user on
+    2026-12-23), and never further than one update's time. What an update puts elsewhere than shown is made up for by the next."""
 
     def __init__(self):
-        self.seen = {}  # who -> (place, when it came, the velocity it came with, the way it last pointed)
+        self.seen = {}  # who -> _Seen
+        self.steps = []  # (now, clock) of the last changes of the race clock
 
-    def _moved(self, who, place, velocity, forward, now, running):
+    def _pace(self, now, clock):
+        """Race seconds to a second."""
+        if self.steps and (
+            clock < self.steps[-1][1] or clock - self.steps[-1][1] > SECOND
+        ):  # moved in a replay
+            self.steps.clear()
+            self.seen.clear()
+        if not self.steps or clock != self.steps[-1][1]:
+            self.steps = [*self.steps[1 - PACE_STEPS :], (now, clock)]
+        (began, first), (ended, last) = self.steps[0], self.steps[-1]
+        return (last - first) / SECOND / (ended - began) if ended > began else 0.0
+
+    def _moved(self, who, place, velocity, forward, now, clock, pace):
         """(place now, way) of `who`, last read at `place`, (x, z) in the game."""
         last = self.seen.get(who)
-        if last is None or last[0] != place:
-            way = last[3] if last else None
+        if last is None or last.place != place:
+            way, gap, miss = None, 0.0, (0.0, 0.0)
+            if last is not None:
+                way, gap = last.way, (clock - last.clock) / SECOND
+                shown = last.at(now, pace)
+                if math.dist(place, shown) < JUMP:
+                    miss = (shown[0] - place[0], shown[1] - place[1])
             if velocity is None:  # online a client gets places only
                 velocity = (0.0, 0.0)
-                if last is not None and 0.02 < now - last[1] < 0.5 and math.dist(place, last[0]) < JUMP:
-                    velocity = tuple((b - a) / (now - last[1]) for a, b in zip(last[0], place))
+                if last is not None and 0.01 < gap < 0.5 and math.dist(place, last.place) < JUMP:
+                    velocity = tuple((b - a) / gap for a, b in zip(last.place, place))
             speed = math.hypot(*velocity)
             if speed > 1.5:
                 way = (velocity[0] / speed, velocity[1] / speed)
-            last = self.seen[who] = (place, now, velocity, way)
-        (x, z), came, (vx, vz), way = last
+            last = self.seen[who] = _Seen(place, velocity, way, now, clock, min(gap, MOST_CARRY), miss)
+        way = last.way
         if forward is not None and any(forward):
             long = math.hypot(*forward)
             way = (forward[0] / long, forward[1] / long)
-        ahead = min(max(now - came, 0.0), MOST_CARRY) if running else 0.0
-        return (x + vx * ahead, z + vz * ahead), way
+        return last.at(now, pace), way
 
-    def view(self, pitch, players, balls, followed=None, now=0.0, running=True):
-        """The PitchView of `players` (race.PlayerState) and `balls` ((x, y, z, velocity x, velocity z), ...); `followed`:
-        the driver a spectator watches."""
+    def view(self, pitch, players, balls, followed=None, now=0.0, clock=0):
+        """The PitchView of `players` (race.PlayerState) and `balls` ((x, y, z, velocity x, velocity z), ...) read at `clock`
+        and drawn at `now`; `followed`: the driver a spectator watches."""
         if pitch is None:
             self.seen.clear()
+            self.steps.clear()
             return None
+        pace = self._pace(now, clock)
         cars, team = [], 0
         for player in players:
             if player.position is None:
                 continue
             place, way = self._moved(
-                player.name, tuple(player.position), player.velocity, player.forward, now, running
+                player.name, tuple(player.position), player.velocity, player.forward, now, clock, pace
             )
             mine = player.local or (followed is not None and player.name == followed)
             if mine:
@@ -613,7 +699,7 @@ class PitchMotion:
         cars.sort(key=lambda car: car.mine)
         shown = []
         for index, (x, y, z, vx, vz) in enumerate(balls):
-            place, _way = self._moved(('ball', index), (x, z), (vx, vz), None, now, running)
+            place, _way = self._moved(('ball', index), (x, z), (vx, vz), None, now, clock, pace)
             place = tuple(_stepped(value) for value in pitch.place(*place))
             shown.append(Ball(place, _stepped(max(y - pitch.floor - BALL_RADIUS, 0.0), 0.1)))
         return PitchView(pitch, tuple(cars), tuple(shown), team)

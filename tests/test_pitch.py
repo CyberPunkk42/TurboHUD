@@ -1,12 +1,15 @@
 """The pitch of a Soccer match: made from a level's parts (made-up ones here), its cars and ball, and the two sections."""
 
 import importlib.util
+import math
 import os
 import sys
 import unittest
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import itertools
 
 from turbohud.core import pitch as p
 from turbohud.core.race import PlayerState
@@ -62,6 +65,11 @@ class MakePitchTests(unittest.TestCase):
         self.assertEqual(size(made.walls), (100, 180))
         self.assertEqual(made.blocks, ())
 
+    def test_a_thin_wall_by_the_edge_of_the_area_bounds_it(self):
+        made = p.make_pitch((box(46, 0, 1, 10, 180),), GOALS[::-1], AREA)
+        self.assertLess(max(u for u, _v in made.walls), 47)
+        self.assertGreater(max(u for u, _v in made.walls), 44)
+
     def test_a_small_gap_in_a_wall_is_closed(self):
         halves = (box(-30, 60, 58, 10, 2), box(30, 60, 58, 10, 2))  # 2 wide between them, the goals inside
         near = tuple((team, (a[0], 5, a[2] / 2), (b[0], 5, b[2] / 2)) for team, a, b in GOALS[::-1])
@@ -79,6 +87,23 @@ class MakePitchTests(unittest.TestCase):
         self.assertEqual(len(made.lines), 4)  # not the usual ones
         self.assertEqual(tuple(round(side, 1) for side in size(made.lines[0])), (70, 0.5))
         self.assertEqual([tuple(round(side) for side in size(shape)) for shape in made.blocks], [(6, 6)])
+
+    def test_a_round_corner_is_a_smooth_line(self):
+        """No steps or spikes of the cells it is found by (the user, 2026-12-23): it only ever turns one way, gently."""
+        wall = [
+            box(20 + 30 * math.sin(math.radians(at)), 60 + 30 * math.cos(math.radians(at)), 6, 10, 2, turn=at)
+            for at in range(0, 91, 9)
+        ]
+        spike = box(-30, 88, 1, 10, 5)  # sticks out of the straight side: filled
+        made = p.make_pitch((*wall, spike), GOALS[::-1], AREA)
+        walls = made.walls if p._area(list(made.walls)) > 0 else made.walls[::-1]
+        turns = []
+        for a, b, c in zip(walls, walls[1:] + walls[:1], walls[2:] + walls[:2]):
+            before, after = (math.atan2(f[1] - e[1], f[0] - e[0]) for e, f in ((a, b), (b, c)))
+            turns.append((math.degrees(after - before) + 180) % 360 - 180)
+        self.assertGreater(min(turns), -12)
+        self.assertLess(max(turns), 50)
+        self.assertFalse(p.inside(made.walls, 47, 87))
 
     def test_a_middle_walled_in_leaves_the_whole_area(self):
         round_the_middle = [
@@ -111,25 +136,51 @@ class PitchMotionTests(unittest.TestCase):
         view = p.PitchMotion().view(self.PITCH, (watched,), ())
         self.assertEqual((view.me, view.target, view.turned), (None, None, False))
 
-    def test_cars_and_ball_are_carried_on_but_not_while_paused_nor_for_long(self):
+    def test_cars_and_ball_move_evenly_at_any_pace_of_the_recording(self):
+        """TSU's places come every 0.08 s of the race; the HUD draws 60 times a second. At full pace beside a recording played
+        slower they shot ahead and jumped back (the user, 2026-12-23)."""
+        for pace in (0.1, 0.25, 1.0, 2.0):
+            with self.subTest(pace=pace):
+                motion, places = p.PitchMotion(), []
+                for frame in range(240):
+                    now = frame / 60
+                    step = int(now * pace / 0.08) * 0.08
+                    car = self.player('Me', (0, 60 - 20 * step), 2, local=True, velocity=(0, -20))
+                    ball = (-40 + 20 * step, 5, 0, 20, 0)
+                    view = motion.view(self.PITCH, (car,), (ball,), None, now, round(step * p.SECOND))
+                    places.append((view.cars[0].place[1], -view.balls[0].place[0]))
+                even = 20 * pace / 60
+                late = places[round(len(places) * 0.4) :]
+                for one, after in itertools.pairwise(late):
+                    for moved in (after[0] - one[0], after[1] - one[1]):
+                        self.assertGreater(moved, -0.051)  # never back, but for the rounding
+                        self.assertLess(moved, even * 2 + 0.11)
+
+    def test_a_bounce_is_no_jump_and_a_pause_stands_still(self):
+        motion, places = p.PitchMotion(), []
+        for frame in range(200):
+            now = frame / 60
+            clock = min(int(now / 0.08), 25) * 800  # paused from 2 s on
+            at = clock / p.SECOND
+            x, speed = (30 * at, 30) if at < 1.04 else (30 * (2.08 - at), -30)
+            view = motion.view(self.PITCH, (), ((x, 5, 0, speed, 0),), None, now, clock)
+            places.append(view.balls[0].place[0])
+        self.assertLess(max(abs(b - a) for a, b in itertools.pairwise(places)), 1.6)
+        self.assertEqual(len(set(places[140:])), 1)
+
+    def test_a_car_put_elsewhere_or_a_replay_moved_is_there_at_once(self):
         motion = p.PitchMotion()
-        car = self.player('Me', (0, 0), 2, local=True, velocity=(0, -20), forward=(0, -1))
-        ball = (10, 5 + p.BALL_RADIUS, 0, 40, 0)
-
-        def at(now, running=True):
-            view = motion.view(self.PITCH, (car,), (ball,), None, now, running)
-            return view.cars[0].place[1], view.balls[0].place[0]
-
-        self.assertEqual(at(1.0), (0, -10))
-        self.assertEqual(at(1.05), (1, -12))
-        self.assertEqual(at(1.05, running=False), (0, -10))
-        self.assertEqual(at(9.0), (20 * p.MOST_CARRY, -10 - 40 * p.MOST_CARRY))
+        for clock, x in ((10_000, 0), (10_800, 1), (11_600, 45), (90_000, -40), (5_000, 30)):
+            view = motion.view(self.PITCH, (self.player('A', (x, 0), 1),), (), None, clock / p.SECOND, clock)
+        self.assertEqual(view.cars[0].place[0], -30)
 
     def test_a_car_known_by_its_places_only_points_where_it_drives(self):
         """As online, where a client gets no speeds; and keeps pointing there once it stands."""
         motion = p.PitchMotion()
         for now, x in ((1.0, 0), (1.1, 2), (1.5, 2)):
-            view = motion.view(self.PITCH, (self.player('A', (x, 0), 1),), (), None, now)
+            view = motion.view(
+                self.PITCH, (self.player('A', (x, 0), 1),), (), None, now, round(now * p.SECOND)
+            )
         self.assertEqual([round(value) for value in view.cars[0].way], [-1, 0])
 
     def test_the_balls_height_is_over_the_floor(self):
@@ -140,11 +191,12 @@ class PitchMotionTests(unittest.TestCase):
     def test_nothing_without_a_pitch(self):
         self.assertIsNone(p.PitchMotion().view(None, (), ()))
 
-    def test_the_box_lies_for_the_lying_look(self):
-        lying = p.turned_box((100, 100, 180, 300), 'dark')
+    def test_the_box_is_turned_round_its_middle(self):
+        lying = p.turned_box((100, 100, 180, 300), True)
         self.assertEqual(lying, (40, 160, 300, 180))
-        self.assertEqual(p.turned_box(lying, 'dark'), lying)
-        self.assertEqual(p.turned_box(lying, 'lines'), (100, 100, 180, 300))
+        self.assertEqual(p.turned_box(lying, True), lying)
+        self.assertEqual(p.turned_box(lying, False), (100, 100, 180, 300))
+        self.assertEqual(p.turned_box((100, 100, 200, 200), True), (50, 100, 300, 200))
         self.assertEqual(p.look_value('x'), 'grass')
 
 
@@ -210,6 +262,22 @@ class DrawingTests(unittest.TestCase):
                     image = self.drawn(draw_pitch, (298, 182), view, look)
                     self.assertTrue(self.near(image, 22, 91, mine))
                     self.assertTrue(self.near(image, 276, 91, theirs))
+
+    def test_only_the_grass_gets_clearer_with_its_strength(self):
+        from dataclasses import replace
+
+        from turbohud.hud.painter import grounds
+        from turbohud.hud.pitch import draw_pitch
+
+        view, seen = replace(p.PITCH_SAMPLE, cars=(), balls=()), {}
+        for strength in (None, 25, 0):
+            with grounds(strength):
+                image = self.drawn(draw_pitch, (182, 298), view, 'grass')
+            grass, line = image.pixelColor(20 + 45, 20 + 125), image.pixelColor(20 + 45, 20 + 149)
+            seen[strength] = (grass.alpha(), line.alpha() > 200, line.lightness() > 180)
+        self.assertEqual(seen[None], (255, True, True))
+        self.assertTrue(100 < seen[25][0] < 160 and seen[25][1:] == (True, True), seen)
+        self.assertEqual(seen[0], (0, True, True))
 
     def test_the_close_up_marks_a_ball_and_goal_off_it_and_needs_a_car(self):
         from dataclasses import replace
