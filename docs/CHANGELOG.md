@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-23: **The 8BitDo Ultimate 2's extra buttons on the Mac** (`feature/8bitdo-extra-buttons`, asked for by the user). PL, PR,
+  L4 and R4 can be chosen wherever a controller button can, as **PL (controller)**. SDL 2 does not name them, so they are read from
+  the controller's own report (`EightBitDo.held`), whose layout is in SDL 3's `SDL_hidapi_8bitdo.c`; by Bluetooth, firmware 1.03 or
+  newer. Checked: a test; the user's controller sends that report, read beside a running TurboHUD. Not yet: the
+  four buttons pressed.
 - 2026-12-23: **My laps' right margin in Cockpit** (`fix/my-laps-dashes`, reported by the user with a picture). The card counted
   its left margin twice (`painter.draw_laps`), so all four laps sat too far right and the Best and Fastest times, or their
   dashes, ended on its edge. A finished lap now ends exactly at its column's right (it stopped short, a dash did not), and a lap

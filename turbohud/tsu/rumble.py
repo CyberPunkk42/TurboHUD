@@ -87,6 +87,13 @@ EIGHTBITDO_LEAST, EIGHTBITDO_EVERY = (
     0.2,
 )  # seconds between two reports: changed strengths, the same again
 
+# Its extra buttons, which SDL 2 does not name: number here (past SDL's) -> (byte, bit) of its report 1 of 34 bytes, sent
+# since its firmware 1.03 (SDL 3's SDL_hidapi_8bitdo.c; the report's form read from the user's on 2026-12-23).
+EIGHTBITDO_BUTTONS = {100: 'L4', 101: 'R4', 102: 'PL', 103: 'PR'}
+EIGHTBITDO_BITS = {100: (10, 0x01), 101: (10, 0x02), 102: (8, 0x20), 103: (8, 0x04)}
+EIGHTBITDO_STATE, EIGHTBITDO_STATE_SIZE = 1, 34
+EIGHTBITDO_READS = 64  # reports taken at once, at most
+
 VALVE = 0x28DE
 STEAM_PRODUCTS = (0x1302, 0x1303, 0x1304, 0x1305)  # cable, Bluetooth, its receivers (turbohud.tsu.steampad)
 VENDOR_PAGE = 0xFF00
@@ -228,7 +235,7 @@ class SdlPad:
             new = held - self._held.get(controller, held)  # held since before the first look: no press
             self._held[controller] = held
             self._axes[controller] = now
-            kind, names = ('steam', STEAM_BUTTONS) if steam else ('pad', BUTTONS)
+            kind, names = ('steam', STEAM_BUTTONS) if steam else ('pad', {**BUTTONS, **EIGHTBITDO_BUTTONS})
             self._pressed += [f'{kind}:{names[button]}' for button in sorted(new) if button in names]
 
     def gone(self, controller):
@@ -257,13 +264,16 @@ class SdlPad:
 
 
 class EightBitDo:
-    """The rumble of an 8BitDo that SDL cannot make rumble, through its HID device `handle`."""
+    """An 8BitDo's rumble, which SDL cannot give it, and its extra buttons, through its HID device `handle`."""
 
     STILL = bytes((EIGHTBITDO_REPORT, 0, 0, 0, 0))
 
     def __init__(self, sdl, handle):
         self.sdl, self.handle = sdl, handle
         self._sent, self._at = self.STILL, None  # the last report, and when
+        self._extra = frozenset()  # its extra buttons held at the last read
+        self._buffer = ctypes.create_string_buffer(64)
+        sdl.SDL_hid_set_nonblocking(handle, 1)
 
     @classmethod
     def found(cls, sdl):
@@ -291,6 +301,21 @@ class EightBitDo:
                 return
         self._sent, self._at = report, now
         self.sdl.SDL_hid_write(self.handle, report, len(report))
+
+    def held(self):
+        """Its extra buttons (EIGHTBITDO_BUTTONS) held in any report since the last call, so a quick press is not
+        missed; without a new report those of the last one."""
+        seen = None
+        for _ in range(EIGHTBITDO_READS):
+            size = self.sdl.SDL_hid_read(self.handle, self._buffer, len(self._buffer))
+            if size <= 0:
+                break
+            data = self._buffer.raw
+            if size < EIGHTBITDO_STATE_SIZE or data[0] != EIGHTBITDO_STATE:
+                continue
+            self._extra = frozenset(b for b, (byte, bit) in EIGHTBITDO_BITS.items() if data[byte] & bit)
+            seen = (seen or frozenset()) | self._extra
+        return self._extra if seen is None else seen
 
     def close(self):
         self.rumble(*STILL, 0.0)
@@ -340,6 +365,9 @@ class SdlPads:
                         self._steam.add(number)
         for number, handle in self._mapped.items():
             held = frozenset(b for b in BUTTONS if sdl.SDL_GameControllerGetButton(handle, b))
+            own = self._own.get(self._open[number][0]) if self._open.get(number) else None
+            if own is not None:
+                held |= own.held()
             axes = [sdl.SDL_GameControllerGetAxis(handle, axis) for axis in PAD_AXES]
             self.pad.feed(number, held, axes, number in self._steam)
 

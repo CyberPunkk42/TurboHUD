@@ -292,7 +292,7 @@ before (`Pipe.find_pointers_any`).
   10 reads a second are too late for a curb. One thread drives the controllers: SDL 2 for all but the Steam
   Controller, which SDL 2 does not know and which gets its own report through SDL's HID calls, every 40 ms, as it stops
   by itself after 50. An 8BitDo Ultimate 2 Wireless by Bluetooth on the Mac, where SDL has no rumble for it, gets its own
-  report too (`EightBitDo`). Only a controller used in the last 30 s rumbles. Without news of the wheels for 0.3 s (a pause, the
+  report too (`EightBitDo`), and its extra buttons PL, PR, L4 and R4, which SDL 2 does not name, are read from its own. Only a controller used in the last 30 s rumbles. Without news of the wheels for 0.3 s (a pause, the
   race over), watching, in a replay, or with another program in front, the motors stop. A PlayStation controller by
   Bluetooth rumbles only where Steam has already switched it to its full reports: TurboHUD does not, as games that read
   the old ones would lose it.

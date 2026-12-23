@@ -33,6 +33,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **The 8BitDo's extra buttons** (`feature/8bitdo-extra-buttons`, the Mac, by Bluetooth): **Set…** for a layout button, then PL, PR,
+     L4 or R4; each does its job once a press, also with TSU in front.
    - **My laps in Cockpit** (`fix/my-laps-dashes`): times and dashes end in line, with a margin at the right.
    - **The layout's name as it changes** (`feature/layout-name-shown`): step through the layouts in an event and a recording:
      "Layout 2: ..." at the top middle for 2.5 s; the tick on the General page.

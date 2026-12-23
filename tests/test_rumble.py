@@ -184,6 +184,7 @@ class FakeSdl:
         self.hints, self.rumbled, self.written, self.opened = {}, [], [], []
         self.names = {}  # a controller's, else 'Pad'
         self.eightbitdo = False  # whether its HID device is there
+        self.eightbitdo_reports = []  # what it has sent
         self.mapped = []  # opened as gamepads, for their buttons
         self.ended = False
         self.threads = set()
@@ -290,7 +291,7 @@ class FakeSdl:
         return 0
 
     def SDL_hid_read(self, handle, buffer, _size):
-        reports = self.steam[handle]
+        reports = self.eightbitdo_reports if handle == b'8bitdo' else self.steam[handle]
         if reports is None:
             return -1
         if not reports:
@@ -416,6 +417,38 @@ class SdlPadTests(unittest.TestCase):
         )
         windows = set(steampad.BUTTONS.values()) - {'Left pad', 'Right pad'}
         self.assertEqual(set(pads.STEAM_BUTTONS.values()), windows)  # so a setting means the same there
+
+    def test_an_8bitdos_extra_buttons(self):
+        """PL, PR, L4 and R4 from its own report (SDL 3's SDL_hidapi_8bitdo.c), beside those SDL names."""
+
+        def report(eighth=0, tenth=0, size=34):
+            data = bytearray(size)
+            data[0], data[8], data[10] = 1, eighth, tenth
+            return bytes(data)
+
+        sdl = FakeSdl({1: [True, [0] * 21, [0]], 2: [True, [0] * 21, [0]]})
+        sdl.names[1], sdl.eightbitdo = b'8BitDo Ultimate 2 Wireless', True
+        pad = pads.SdlPad()
+        known = pads.SdlPads(sdl, pad)
+        sdl.eightbitdo_reports[:] = [report(eighth=0x20)]
+        known.look(0.0, True)
+        self.assertEqual(pad.pressed(), [])  # PL held as it was found
+        sdl.eightbitdo_reports[:] = [report()]
+        known.look(0.1, True)
+        sdl.eightbitdo_reports[:] = [report(eighth=0x20), report()]  # pressed and let go between two looks
+        known.look(0.2, True)
+        known.look(0.3, True)  # no new report
+        self.assertEqual(pad.pressed(), ['pad:PL'])
+        sdl.eightbitdo_reports[:] = [report(eighth=0x04 | 0x01, tenth=0x03)]
+        sdl.joysticks[1][1][0] = 1
+        known.look(0.4, True)
+        known.look(0.5, True)  # still held
+        self.assertEqual(pad.pressed(), ['pad:A', 'pad:L4', 'pad:R4', 'pad:PR'])
+        sdl.eightbitdo_reports[:] = [report()]
+        known.look(0.6, True)
+        sdl.eightbitdo_reports[:] = [report(eighth=0x20, size=12)]  # older firmware: another form
+        known.look(0.7, True)
+        self.assertEqual(pad.pressed(), [])
 
     def test_presses_nobody_asks_for_do_not_pile_up(self):
         pad = pads.SdlPad()
