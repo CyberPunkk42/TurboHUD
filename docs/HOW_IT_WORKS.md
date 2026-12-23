@@ -51,6 +51,7 @@ off. On Linux and Windows each section keeps its own window for now.
 | Flag alerts | off at first, only in capture the flag; a banner for 4 s as a flag is taken, dropped or brought home (`core/flagalerts.py`, from who carries a flag and each driver's captures) |
 | King of the hill | off at first, only in that event; who is on the hill, each driver's time on it in TSU's order, the time left and when the hill moves (`LapReader._hill_view`: `TS.HillStats`, `core/hill.py`); a drawing (`hud/graphs.py`) in every style |
 | Soccer score | off at first, only in a Soccer match; the score, the time left, each goal's scorer, minute and assist, a goal called out for 6 s (`LapReader._soccer_view`: `TS.SoccerStats`; `core/soccer.py`: `GoalList` makes the list, as TSU keeps only totals); a drawing (`hud/graphs.py`) in every style |
+| Pitch map, Pitch close-up | off at first, only in a Soccer match; the stadium from above in three looks (`Settings.pitch_look`), or the pitch round the player's car (`LapReader._soccer_pitch`, once an event: the level's parts, goal lines and playable area; `_balls`; `core/pitch.py`: `make_pitch` fills the floor from the middle until it meets the walls, `PitchMotion` carries cars and ball on between TSU's updates); drawings (`hud/pitch.py`), the pitch kept as an image |
 | Rockets panel, dial, rack, bar | off at first, only in an event with boosters or rockets; the seconds until the next can go and how many are left, of the player's car or the watched driver's (`LapReader._rockets`: `TS.PlayerWeapons`, one loading time for both kinds; `core/rockets.py`); four drawings of the same (`hud/rockets.py`) in every style, each a section of its own so they combine |
 | Radar | your car and the cars around you, when one is within 0.5 s behind, beside or ahead: red beside, yellow closing in, grey not counting, a class colour for another class, arrows for cars behind past its edge; in Cockpit and Turbo the side of the nearest car beside you lit, red alongside and yellow just ahead or behind (`race.RadarBands`); the slipstream behind cars ahead and the car you draft outlined; cars at their real size, zoomed in on the closest car, to 3.5 car lengths at the closest (cars further behind arrows at its edge), out quickly and in gently; every car's position read in one request at the end of a read, so all are of the same moment; by default only in cockpit cameras |
 | Track map | the track from above, with you, the race leader (gold), the next car ahead (red), the next car behind (green), backmarkers between you and the car ahead (small, bluish), and as an option the other cars (faint grey) |
@@ -870,6 +871,7 @@ turbohud/
     pitstops.py         the Pit stop's strip (Turbo) and its Cockpit card
     hill.py             the King of the hill's times
     soccer.py           the Soccer score: its clock, and its list of goals made from TSU's totals
+    pitch.py            the pitch of a Soccer match from the level's parts, and its cars and ball
     rockets.py          the Rockets sections: when the next booster or rocket can go
     lapline.py          how far round the lap each checkpoint is, for the Lap line
     pedalgraph.py       the pedals' last seconds, for the Pedal graph
@@ -929,6 +931,7 @@ turbohud/
                         colour map (`colours`, `shaded`: hud.COLOUR_BLIND) and its HUD style
                         (`styled`: bars, tire rings, the delta bar)
   hud/graphs.py         the Pedal graph, the Lap line, the Team score, the King of the hill and the Soccer score
+  hud/pitch.py          the Pitch map and the Pitch close-up
   hud/rockets.py        the four Rockets sections
   hud/turbo.py          the Turbo style's panel, cards, headings, delta bar and radar face
   overlay/

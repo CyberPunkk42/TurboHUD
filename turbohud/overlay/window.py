@@ -177,6 +177,7 @@ from turbohud.core.menu_themes import DEFAULT_MENU_THEME, MENU_THEMES, menu_pale
 from turbohud.core.menu_themes import mix as mix_menu
 from turbohud.core.pedalgraph import PEDALS_SAMPLE as PEDAL_GRAPH_SAMPLE
 from turbohud.core.pedalgraph import PedalView
+from turbohud.core.pitch import DEFAULT_LOOK, LOOKS, PITCH_SAMPLE, PitchView
 from turbohud.core.pitstops import DEFAULT_PIT_LAYOUT, PIT_LAYOUTS
 from turbohud.core.race import (
     CAR_LENGTH,
@@ -325,6 +326,7 @@ from turbohud.hud.painter import (
     text_width,
     using,
 )
+from turbohud.hud.pitch import draw_close, draw_pitch
 from turbohud.hud.rockets import draw_rockets
 from turbohud.overlay.dropdown import Dropdown
 from turbohud.overlay.layouts_window import SCREEN_PAGE, LayoutsWindow
@@ -504,6 +506,7 @@ SECTORS_SAMPLE = Sectors(
 )  # the sector bars in move mode
 PIT_LAYOUT_TIP = 'The Pit stop in the Turbo style: a tall card, or a low and wide strip'
 DIAL_COLOURS_TIP = 'What the revs are lit in, from the first to the last, in the Turbo style; its highlight and lines go with them'
+PITCH_LOOK_TIP = 'How the Pitch map is drawn: grass, dark and lying, or only the lines'
 SPEEDOMETER_TIP = 'The speedometer in the Turbo style. At Tint % 0 it has no background'
 SECTION_COLOURS_TIP = (
     "This section's highlight and lines in the Turbo style: Global (the Look page's), a set, or your own"
@@ -910,6 +913,7 @@ class SectionWindow(QWidget):
         # The Clock as a round face with hands, in every style (Settings.analogue_clock; the app sets it).
         self.analogue = False
         self.pit_layout = DEFAULT_PIT_LAYOUT  # the Pit stop's in the Turbo style (Settings.pit_layout)
+        self.pitch_look = DEFAULT_LOOK  # the Pitch map's (Settings.pitch_look)
         self.speedometer = DEFAULT_SPEEDOMETER  # the speed's in the Turbo style (Settings.speedometer)
         self.rev_colours = DEFAULT_REV_COLOURS  # what it is lit in (Settings.rev_palette)
         self.delta_view = None  # the delta bar's content (a DeltaBarView)
@@ -1710,6 +1714,9 @@ class SectionWindow(QWidget):
             return
         if self.section.drawing == 'rockets':
             self._paint_rockets(painter)
+            return
+        if self.section.drawing in ('pitch', 'pitchclose'):
+            self._paint_pitch(painter)
             return
         if self.section.drawing == 'pedals':
             self._paint_pedals(painter)
@@ -3988,6 +3995,17 @@ class SectionWindow(QWidget):
             draw_rockets(painter, self.width(), self.height(), view, self.section.name)
         self._paint_drawing_border(painter)
 
+    def _paint_pitch(self, painter):
+        """The Pitch map or the Pitch close-up (core.pitch), in a Soccer match only. In move mode a sample, with a border."""
+        view = self.rows if isinstance(self.rows, PitchView) else None
+        if view is None and not self.locked:
+            view = PITCH_SAMPLE
+        if view is not None and self.section.drawing == 'pitch':
+            draw_pitch(painter, self.width(), self.height(), view, self.pitch_look)
+        elif view is not None:
+            draw_close(painter, self.width(), self.height(), view)
+        self._paint_drawing_border(painter)
+
     def _paint_drawing_border(self, painter):
         if not self.locked:  # to place it
             painter.setPen(QPen(QColor(*BORDER), 2))
@@ -5264,6 +5282,7 @@ class MovePanel(QWidget):
 
     analogue_clock_changed = Signal(bool)  # the Clock as a round face (Settings.analogue_clock)
     pit_layout_changed = Signal(str)  # the Pit stop's in the Turbo style (Settings.pit_layout)
+    pitch_look_changed = Signal(str)  # the Pitch map's (Settings.pitch_look)
     speedometer_changed = Signal(str)  # the speed's in the Turbo style (Settings.speedometer)
     section_colours_changed = Signal(
         str, object
@@ -5831,6 +5850,22 @@ class MovePanel(QWidget):
         """Show the speed's Turbo speedometer on its card, saying nothing back."""
         _show_data(getattr(self, 'speedometer', None), key)
 
+    def set_pitch_look(self, key):
+        """Show the Pitch map's look on its card, saying nothing back."""
+        _show_data(getattr(self, 'pitch_look', None), key)
+
+    def _pitch_look_line(self):
+        self.pitch_look = Dropdown()
+        self.pitch_look.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+        self.pitch_look.setToolTip(PITCH_LOOK_TIP)
+        for key, (name, tip) in LOOKS.items():
+            self.pitch_look.addItem(name, key)
+            self.pitch_look.setItemData(self.pitch_look.count() - 1, tip, Qt.ToolTipRole)
+        self.pitch_look.currentIndexChanged.connect(
+            lambda index: self.pitch_look_changed.emit(self.pitch_look.itemData(index))
+        )
+        return 'Look', PITCH_LOOK_TIP, self.pitch_look
+
     def _speedometer_line(self):
         self.speedometer = Dropdown()
         self.speedometer.setSizeAdjustPolicy(QComboBox.AdjustToContents)
@@ -6041,6 +6076,8 @@ class MovePanel(QWidget):
             lines.append(('Turbo\ncolours', SECTION_COLOURS_TIP, own))
         if section.name == 'pitstop':
             lines.append(self._pit_layout_line())
+        if section.name == 'pitchmap':
+            lines.append(self._pitch_look_line())
         if section.name == 'localtime':
             analogue = readable_tick(QCheckBox())
             analogue.setToolTip('The clock as a round face with hands, not digits')

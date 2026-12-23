@@ -174,7 +174,7 @@ uninstalled** says it is done. The unpacked download, if you kept it, is yours t
 
 In move mode the panel's **Racing** page lists the sections under four headings (section 4):
 **Timing**, **Car**, **Race** and **Other**; the **Teams & Arena** page below it lists the sections made only for team
-events and arena modes (now **Arena standings**, under **Every arena event**, the four **Rockets** sections, **Team score** and **Flag alerts**, under **Capture the flag**, **King of the hill** and **Soccer score**). Hover over a section's name in the panel, or over the section itself in
+events and arena modes (now **Arena standings**, under **Every arena event**, the four **Rockets** sections, **Team score** and **Flag alerts**, under **Capture the flag**, **King of the hill**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**). Hover over a section's name in the panel, or over the section itself in
 move mode, for a line on what it shows. The colours below are the default ones; the text, highlight and
 outline colours can be changed in the settings.
 
@@ -547,6 +547,24 @@ from before TurboHUD saw the match, and those skipped in a replay, are in the sc
 goals, wider for longer names, or drag a corner to make all of it larger. It shows only in this event and is off at first:
 turn it on on the panel's **Teams & Arena** page. It always has its own dark box.
 
+**Pitch map**
+In a Soccer match: the whole stadium from above, with every car and the ball. Each stadium is drawn from its own walls, lines and
+goals, so a custom one looks as it is; one without lines gets the usual ones of a football pitch. The cars are arrows in their team's
+colour that point where they drive, yours (in a replay the watched driver's) with a yellow edge. Your own goal is always at the bottom, whichever
+team you are in. The ball is drawn larger the higher it is, with its shadow on the ground below it. **Look**, on its card, has three:
+- **Grass**: like a real pitch, upright.
+- **Dark**: low and wide, the ends in the teams' colours; your goal is at the left.
+- **Lines only**: upright, just the lines, the cars and the ball over the game, without a box.
+
+Choosing one turns the box to stand or lie as the look does. You can also do that yourself, in any look: in a box wider than it is tall
+the pitch lies, with your goal at the left. Walls and ramps made from TSU's ready-made models are not drawn: how large they are is not in the level.
+It shows only in this event and is off at first: turn it on on the panel's **Teams & Arena** page.
+
+**Pitch close-up**
+In a Soccer match: the pitch around your car, turning with it, so ahead is always up. While the ball is off it, a small ball at its edge
+shows where it is and how far; a bar in the other team's colour does the same for the goal you shoot at. It can be on together with the
+Pitch map, and is off at first too: turn it on on the panel's **Teams & Arena** page. While spectating it shows the driver you watch.
+
 **Rockets panel**, **Rockets dial**, **Rockets rack**, **Rockets bar**
 In any event with boosters or rockets, a race too: when you can boost or shoot next, and how many you have left. All four show
 the same in another look; each has its own switch, place and size, so turn on the one you like or combine them:
@@ -782,7 +800,7 @@ every car class a clan tag can name, in its colour, and **About** shows TurboHUD
 under them, in the theme's accent colour, the layout in use (see **The layout in use** below).
 
 **Racing** lists the sections under the headings Timing, Car, Race, Other, and **Teams & Arena** the sections made
-only for team events and arena modes (**Arena standings**, under Every arena event, the four **Rockets** sections, **Team score**, under Capture the flag, **King of the hill** and **Soccer score**); both work alike, and a section clicked
+only for team events and arena modes (**Arena standings**, under Every arena event, the four **Rockets** sections, **Team score**, under Capture the flag, **King of the hill**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**); both work alike, and a section clicked
 on the screen opens the page it is on. Where it matters not which, this guide calls them the **Sections** page:
 - **Show**: the switch before a section's name shows it (lit: shown); clicking it also picks that
   section, its options beside the list, as clicking its name does. A section in a group has
@@ -819,7 +837,7 @@ on the screen opens the page it is on. Where it matters not which, this guide ca
     ticked (the default) it follows the **Tint strength** slider on the **Look** page; untick it and
     drag its own slider, or type a number in the box beside it (0 clear, 50 as made, 100 solid): each
     follows the other. Kept with its place, in every saved layout. Sections in a group under one tint share
-    the global strength. On the flags, the Penalties, the banners, the Delta bar, the Team score, the King of the hill, the Soccer score and the Rockets sections (the bar has no box) it is
+    the global strength. On the flags, the Penalties, the banners, the Delta bar, the Team score, the King of the hill, the Soccer score, the Rockets sections (the bar has no box), the Pitch map (none in Lines only) and the Pitch close-up it is
     the box behind them: at 0 it is gone and their text, coloured labels and lines stay, the text with a dark edge; the yellow
     flag's and the Penalties' dark text then takes the flag's colour. With **Global** ticked, the boxes there that have a strength of
     their own stay as made, whatever the slider on the **Look** page.

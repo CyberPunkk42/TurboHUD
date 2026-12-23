@@ -202,24 +202,20 @@ kind first, as for item 16 (Soccer is done).
    A layout per kind of event is done (`feature/event-mode-layouts`, `feature/layout-per-event`); the Rockets sections too
    (`feature/rockets`), left there: see a limited number fall and rockets to shoot (TSU's demos 11 to 13), front and rear apart; infiltration and
    team deathmatch checked live (the log's `event kind:` line; the other modes were on 2026-12-23: `experiments/README.md`).
-3. **Ball radar** (Soccer): where the ball is from you, an arrow at the edge when off it, and its distance.
+3. **Pitch map and Pitch close-up** (Soccer, the ball radar in it): built (`feature/pitch-map`), to be seen in TSU, online too. Left: the size of
+   TSU's ready-made models (ramps, pillars), which are not drawn; a map of the other arenas from the same parts (`core/pitch.py`).
 4. **Event status**, one section by mode: lives or hits left and who is still in (Battle, Sumo), who is "it" and
    your time as it (Tag), items collected (Collector). King of the hill is done (`feature/hill-section`), but for how TSU
    itself counts a team's time (`TS.HillRanking.m_teamRanking`, seen only as null): to compare in one with teams.
 - Later: a team roster (players under their team, with goals, hits or points), a goal banner ("GOAL! name", the
-  new score), an arena map with the goals and the ball, a feed of knock-outs, a warning for a car heading at you
+  new score), a feed of knock-outs, a warning for a car heading at you
   fast (Sumo, Battle).
 - **Soccer, probed 2026-12-11** (`experiments/README.md`, "A Soccer event"): the score, goals and assists per
   player, the goal lines, each car's team and the ball's position (also its height) are all read live.
-- **Soccer, a player's ideas** (2026-12-23), after the score, in this order: the map with the ball radar; the ball's speed at a goal
-  (its velocity's scale to be checked); rumble for a goal, one's own touches of the ball and the last 30 seconds; a feed (hat-trick
+- **Soccer, a player's ideas** (2026-12-23), after the score, in this order (the map is built): the ball's speed at a goal
+  (its velocity is read: 512 to a unit a second); rumble for a goal, one's own touches of the ball and the last 30 seconds; a feed (hat-trick
   first, then clears and saves once told reliably from recordings) and, off at first, a commentator's lines on the same events.
   The kickoff's 3-2-1 needs a probe. No quick chat: TurboHUD sends nothing.
-- **The Soccer map** (the user asked for the goals on it, and the pitch as its walls bound it): the pitch from the
-  level's playable area and the goal lines (`experiments/README.md`), with the usual markings scaled to it (halfway
-  line, centre circle, boxes); later perhaps TSU's own line objects, for custom stadiums. The ball by its height: a
-  shadow on the ground under it and the ball a little larger the higher it is (the user first thought smaller; to
-  settle when built).
 
 ## 19. Chat (the user, 2026-12-11)
 - **A section that shows TSU's chat**, reading only (nothing sent). TSU's metadata names `ChatController`,

@@ -77,6 +77,9 @@ from turbohud.core.hud import (
 )
 from turbohud.core.il2cpp import ARRAY_DATA, ARRAY_LENGTH, LIST_ITEMS, SIMPLE_TYPES, NotFound, ReadError
 from turbohud.core.lapline import LapLineView, LineCar, lap_share
+from turbohud.core.pitch import BOXES as PITCH_BOXES
+from turbohud.core.pitch import MARKS as PITCH_MARKS
+from turbohud.core.pitch import Part, Pitch, make_pitch
 from turbohud.core.rockets import SECTIONS as ROCKETS_SECTIONS
 from turbohud.core.rockets import UNLIMITED, Load, Rockets
 from turbohud.core.session import (
@@ -180,6 +183,9 @@ class LapState:
     soccer: 'SoccerView | None' = None
     # The player's boosters and rockets (_rockets); None in an event without them.
     rockets: 'Rockets | None' = None
+    # In a Soccer match: the stadium from above (_soccer_pitch), and each ball's (x, y, z, velocity x, velocity z), y up.
+    pitch: 'Pitch | None' = None
+    balls: tuple = ()
 
     @property
     def lap_times(self):
@@ -810,6 +816,10 @@ COCKPIT_MOST_DISTANCE = 4.0
 REPLAY_SEARCH_MOST = 60.0
 RECORDING_OPENED = 'a recording was opened'  # why a replay search came at once, not on its timer
 QUANTIZED_ZERO, QUANTIZED_SCALE = 1 << 20, 1024  # TS.QuantizedVehicleState positions
+# And TS.QuantizedDynamicObjectState's, the ball's (measured on 2026-12-23): its height has a zero of its own, its velocity too.
+QUANTIZED_LEVEL = 1 << 18
+QUANTIZED_STILL, QUANTIZED_SPEED = 1 << 17, 512
+MESH_MOST = 60_000  # a level mesh with more corners is not read
 RECORDER_STALE = 10_000  # race clock (1 s) without a new recorder tick: it does not run
 VEHICLE_BODIES = 18  # TS.VehicleModelType's values: the car bodies TSU has (turbohud.tsu.gamecars.BODIES)
 PIT_STOPPED_SPEED = 0.5  # game units a second: slower than this in the pits, the car stands
@@ -1004,6 +1014,7 @@ class LapReader:
             None,
         )  # the match's goals, and what was last logged (_soccer_view)
         self._rockets_said = None  # what was last logged of the boosters (_rockets)
+        self._pitch_for, self._pitch, self._pitch_said = None, None, None  # see _soccer_pitch
         self._scores_for, self._scores = None, {}  # an arena event's ranking (_event_scores)
         self._scores_said = None  # its rules, last logged
         self._expected = None  # what the event running should give, for _check_points
@@ -1909,6 +1920,8 @@ class LapReader:
             hill=self._hill_view(state_object, players, clock),
             soccer=self._soccer_view(state_object, players, clock),
             rockets=self._rockets(state_object, players),
+            pitch=self._soccer_pitch(state_object),
+            balls=self._balls(),
         )
         self._fuel_rates.update(players)
         car = state.car
@@ -2378,6 +2391,8 @@ class LapReader:
             hill=self._hill_view(state, players, clock),
             soccer=self._soccer_view(state, players, clock),
             rockets=self._rockets(state, players, followed),
+            pitch=self._soccer_pitch(state),
+            balls=self._balls(),
         )
 
     def spectated_driver(self, state, players):
@@ -3125,6 +3140,188 @@ class LapReader:
             self._rockets_said = said
             log.info('rockets: %s', said)
         return found
+
+    def _soccer_pitch(self, state):
+        """The Pitch (core.pitch) of a Soccer match, made from the level's parts and the goal lines once an event (some
+        50 to 150 ms) and kept; asked for again each second until it is there. None in any other event."""
+        if self.arena_kind != 'soccer':
+            return None
+        try:
+            level = self._ref('state', state, 'm_level')
+            if self._pitch_for == (state, level) and (self._pitch is not None or not self._full):
+                return self._pitch
+            if self._pitch_for != (state, level):
+                self._pitch_for, self._pitch = (state, level), None
+            logic = self._ref('controller', self._listener, 'm_eventLogic')
+            goals = self._goal_lines(logic)
+            objects = self._ref('soccer level', level, 'm_objects')
+            parts = self._pitch_parts(objects)
+            self._pitch = make_pitch(parts, goals, self._playable_areas(objects))
+            said = 'no goals yet'
+            if self._pitch is not None:
+                said = 'from {} of the level\'s parts: {} corners, {} lines, {} blocks, goals of teams {}'.format(
+                    len(parts),
+                    len(self._pitch.walls),
+                    len(self._pitch.lines),
+                    len(self._pitch.blocks),
+                    ', '.join(str(goal.team) for goal in self._pitch.goals),
+                )
+        except (NotFound, ReadError, OSError, IndexError, struct.error) as error:
+            said = f'not read ({error})'
+        if said != self._pitch_said:
+            self._pitch_said = said
+            log.info('pitch: %s', said)
+        return self._pitch
+
+    def _goal_lines(self, logic):
+        """((team, (x, y, z), (x, y, z)), ...): each goal line's ends and the team that defends it (checked on 2026-12-23: its
+        cars start on that side)."""
+        teams = self._small_numbers(self._ref('soccer logic', logic, 'm_goalTeams'))
+        found = []
+        for line, team in zip(self._items(self._ref('soccer logic', logic, 'm_goalLines')), teams):
+            gate = self._ref('goal line', line, 'm_properties')
+            ends = [
+                struct.unpack('<3f', self.il.memory.read(gate + self._offset('goal gate', gate, name), 12))
+                for name in ('position1', 'position2')
+            ]
+            if all(math.isfinite(value) for end in ends for value in end):
+                found.append((int(team), *ends))
+        return tuple(found)
+
+    def _playable_areas(self, objects):
+        """The corners of the level's playable areas, ((x, z), ...) each; () where it has none."""
+        try:
+            areas = self._items(self._ref('level objects', objects, 'm_playableAreas'))
+            return tuple(
+                tuple(
+                    struct.unpack(
+                        '<2f',
+                        self.il.memory.read(area + self._offset('playable area', area, f'm_corner{n}'), 8),
+                    )
+                    for n in range(1, 5)
+                )
+                for area in areas
+                if area
+            )
+        except (NotFound, ReadError, OSError, struct.error):
+            return ()
+
+    def _pitch_parts(self, objects):
+        """The level's parts whose size is known, as core.pitch.Parts: simple solids, painted lines, and the level's own
+        meshes. TSU's ready-made models are left out: how large one is is not in the level."""
+        il, memory = self.il, self.il.memory
+        meshes, found = None, []
+        for item in self._items(self._ref('level objects', objects, 'm_objects')):
+            if not item:
+                continue
+            prefab = memory.u16(item + self._offset('level object', item, 'm_prefabId'))
+            own = self._ref('level object', item, 'm_properties')
+            try:
+                shape = memory.u64(own + self._offset(f'part {il.class_name(own)}', own, 'dynamicMesh'))
+            except NotFound:
+                shape = 0
+            name = il.class_name(shape).rsplit('.', 1)[-1] if shape else ''
+            kind = (
+                'box'
+                if name in PITCH_BOXES
+                else 'round'
+                if name == 'SphereMesh'
+                else 'mesh'
+                if name == 'CustomMesh'
+                else 'mark'
+                if prefab in PITCH_MARKS
+                else None
+            )
+            if kind is None:
+                continue
+            # Position, rotation and scale follow each other in every part's properties.
+            place = struct.unpack(
+                '<9f', memory.read(own + self._offset(f'part {il.class_name(own)}', own, 'position'), 36)
+            )
+            if not all(math.isfinite(value) for value in place):
+                continue
+            if kind != 'mesh':
+                found.append(Part(kind, place, prefab))
+                continue
+            if meshes is None:
+                meshes = self._level_meshes(objects)
+            at = memory.u8(shape + self._offset('custom mesh', shape, 'customMesh')) - 1
+            if 0 <= at < len(meshes) and meshes[at] is not None:
+                found.append(Part(kind, place, prefab, *meshes[at]))
+        return found
+
+    def _level_meshes(self, objects):
+        """The level's own meshes, (corners, triangles) each (core.pitch.Part), None for one that is empty or not read."""
+        memory = self.il.memory
+        try:
+            own = self._ref('level objects', objects, 'm_levelMeshes')
+            own = self._ref('level meshes', own, 'm_customMeshes')
+            datas = self._items(self._ref('custom meshes', own, 'm_datas'))
+        except (NotFound, ReadError, OSError):
+            return ()
+
+        def values(data, name, code, each):
+            array = memory.u64(data + self._offset('mesh data', data, name))
+            if not array:
+                return ()
+            count = memory.i32(array + ARRAY_LENGTH)
+            if not 0 <= count <= MESH_MOST * each:
+                raise NotFound('implausible mesh')
+            return struct.unpack(f'<{count * each}{code}', memory.read(array + ARRAY_DATA, 4 * count * each))
+
+        found = []
+        for data in datas:
+            try:
+                flat = values(data, 'm_vertices', 'f', 3) if data else ()
+                corners = tuple(zip(flat[::3], flat[1::3], flat[2::3]))
+                triangles = (
+                    values(data, 'm_triangles', 'i', 1) + values(data, 'm_triangles2', 'i', 1) if data else ()
+                )
+                right = corners and all(0 <= at < len(corners) for at in triangles)
+                found.append((corners, triangles) if right else None)
+            except (NotFound, ReadError, OSError, struct.error):
+                found.append(None)
+        return found
+
+    def _balls(self):
+        """Each ball of a Soccer match, (x, y, z, velocity x, velocity z): the first of the dynamic objects' last states, as the
+        event's recorder keeps them (a replay's recording the same), about 12 times a second. () where there are none."""
+        if self._pitch is None or self.arena_kind != 'soccer':
+            return ()
+        memory = self.il.memory
+        try:
+            logic = self._ref('controller', self._listener, 'm_eventLogic')
+            count = len(self._items(self._ref('soccer logic', logic, 'm_balls')))
+            if self._replay is not None:
+                keeper = self._ref('replay', self._replay, 'm_recording')
+                states = self._ref('recording', keeper, 'm_lastQuantizedObjectStates')
+            else:
+                keeper = self._ref('ball keeper', self._listener, 'm_eventRecorder')
+                states = self._ref('recorder', keeper, 'm_lastQuantizedObjectStates')
+            found = []
+            for state in self._items(states)[:count]:
+                if not state:
+                    continue
+                x, y, z = struct.unpack(
+                    '<3I', memory.read(state + self._offset('object state', state, 'm_positionX'), 12)
+                )
+                if not (x or z):
+                    continue
+                vx, _vy, vz = struct.unpack(
+                    '<3I', memory.read(state + self._offset('object state', state, 'm_velocityX'), 12)
+                )
+                found.append(
+                    (
+                        (x - QUANTIZED_ZERO) / QUANTIZED_SCALE,
+                        (y - QUANTIZED_LEVEL) / QUANTIZED_SCALE,
+                        (z - QUANTIZED_ZERO) / QUANTIZED_SCALE,
+                        (vx - QUANTIZED_STILL) / QUANTIZED_SPEED,
+                        (vz - QUANTIZED_STILL) / QUANTIZED_SPEED,
+                    )
+                )
+            return tuple(found)
+        except (NotFound, ReadError, OSError, struct.error):
+            return ()
 
     def _small_numbers(self, lst):
         """The numbers in a List<T> or a T[] of a simple type (bytes or ints: TSU keeps both, as its element array's
@@ -4309,6 +4506,7 @@ def race_sections(
     leader_row=True,
     poses=None,
     flag_alerts=None,
+    pitch_motion=None,
 ):
     """{section name: rows} for a live-reader snapshot (see core.hud.RACE_SECTIONS); a
     section with nothing to show has no rows. Nothing before the grid: in the menus, the
@@ -4336,6 +4534,7 @@ def race_sections(
     code (F1's way), else by name; `nearby_codes` (the same) Nearby cars. `points_changes` (a core.arrows.PointsChanges):
     when each driver's Standings points came, for their transition. `team_tags`: drivers sharing a clan tag in their
     team's colour in a race of one class (team_colors). `nearby_fuel`: each car's fuel bar in Nearby cars.
+    `pitch_motion` (a core.pitch.PitchMotion): the two pitch sections of a Soccer match.
     `tyre_wear`, `nearby_tyre_wear`: the tires left on the compound rings in the Standings and in Nearby cars, each
     its own option (the user, 2026-12-15)."""
     if not on_grid(snapshot, now):
@@ -4369,6 +4568,7 @@ def race_sections(
             nearby_tyre_wear,
             leader_row=leader_row,
             flag_alerts=flag_alerts,
+            pitch_motion=pitch_motion,
         )
     if state.finished or state.laps_to_finish and state.laps_completed >= state.laps_to_finish:
         # Finished: the lap sections say so, and the rest stays (the player list above
@@ -4482,6 +4682,7 @@ def race_sections(
         if state.soccer is not None:
             sections['soccer'] = state.soccer  # a SoccerView, not rows
         sections.update(rockets_shown(state, clock_now(snapshot, now)))
+        sections.update(pitch_shown(snapshot, now, pitch_motion))
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
         sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps))
         if state.replay or state.spectating:
@@ -4563,6 +4764,7 @@ def _watching_sections(
     nearby_tyre_wear=True,
     leader_row=True,
     flag_alerts=None,
+    pitch_motion=None,
 ):
     """What a spectator sees: the race, with the leader's lap, the player list with the
     gaps to the leader, the lap times and the map; nothing about a car of their own. The watched
@@ -4631,6 +4833,7 @@ def _watching_sections(
         if state.soccer is not None:
             sections['soccer'] = state.soccer
         sections.update(rockets_shown(state, clock_now(snapshot, now)))
+        sections.update(pitch_shown(snapshot, now, pitch_motion))
         if track_map is not None and state.on_a_track:
             shown = track_map.update(state, order)
             if shown is not None:
@@ -4641,6 +4844,19 @@ def _watching_sections(
 def rockets_shown(state, clock):
     """{section: RocketsView} of the four Rockets sections at `clock`; {} in an event without them."""
     return {} if state.rockets is None else dict.fromkeys(ROCKETS_SECTIONS, state.rockets.at(clock))
+
+
+def pitch_shown(snapshot, now, motion):
+    """{section: PitchView} of the Pitch map and, with a car to follow, the Pitch close-up; {} outside a Soccer match."""
+    state = snapshot.state
+    if motion is None:
+        return {}
+    view = motion.view(
+        state.pitch, state.players, state.balls, state.followed, now, snapshot.running and not state.paused
+    )
+    if view is None:
+        return {}
+    return {'pitchmap': view, 'pitchclose': view} if view.me is not None else {'pitchmap': view}
 
 
 def leader_banner(state, order, clock, lead_changes):

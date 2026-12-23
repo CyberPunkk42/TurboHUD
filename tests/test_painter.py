@@ -1809,6 +1809,17 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.speedometer.setCurrentIndex(panel.speedometer.findData('virtual'))
         self.assertEqual(said, ['virtual'])
 
+    def test_the_pitch_map_has_its_looks(self):
+        panel = self.panel()
+        said = []
+        panel.pitch_look_changed.connect(said.append)
+        panel.set_pitch_look('lines')
+        self.assertEqual(
+            (panel.pitch_look.currentText(), said), ('Lines only', [])
+        )  # set by the app: not said back
+        panel.pitch_look.setCurrentIndex(panel.pitch_look.findData('dark'))
+        self.assertEqual(said, ['dark'])
+
     def test_every_other_section_has_its_turbo_colours(self):
         # Asked for by the user on 2026-12-19; Speed and pedals has Dial colours.
         panel = self.panel()
@@ -2114,6 +2125,8 @@ class MovePanelPresetTests(unittest.TestCase):
             'rocketdial',
             'rocketrack',
             'rocketbar',
+            'pitchmap',
+            'pitchclose',
         }
         by_text = {s.name for s in RACE_SECTIONS if SectionWindow(Native(), Theme(), s).text}
         self.assertEqual(by_text, {s.name for s in RACE_SECTIONS} - drawn)

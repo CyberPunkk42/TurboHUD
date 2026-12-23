@@ -743,6 +743,7 @@ ROCKETS_SIZES = {  # and the Rockets sections' (turbohud.hud.rockets.draw_rocket
     'rocketrack': (236, 64),
     'rocketbar': (220, 30),
 }
+PITCH_SIZES = {'pitchmap': (182, 298), 'pitchclose': (212, 212)}  # and the pitch's (turbohud.hud.pitch)
 
 EVERY_RACE_SECTION = (
     Section(
@@ -1117,6 +1118,22 @@ EVERY_RACE_SECTION = (
         tip='In an event with boosters or rockets: a thin bar without a box, to stand close to your car',
     ),
     Section(
+        'pitchmap',
+        'Pitch map',
+        (),
+        bar=PITCH_SIZES['pitchmap'],
+        drawing='pitch',
+        tip='In a Soccer match: the whole stadium from above with every car and the ball, your goal at the bottom',
+    ),
+    Section(
+        'pitchclose',
+        'Pitch close-up',
+        (),
+        bar=PITCH_SIZES['pitchclose'],
+        drawing='pitchclose',
+        tip='In a Soccer match: the pitch around your car, turning with it, and where the ball and the goal to shoot at are',
+    ),
+    Section(
         'lapline',
         'Lap line',
         (),
@@ -1157,10 +1174,11 @@ RACE_SECTIONS = tuple(section for section in EVERY_RACE_SECTION if section.name 
 # Pit stop (2026-12-16): a large box, so the player turns it on and places it where there is room.
 # The pedal graph and the lap line (2026-12-17): more than most players need on the screen.
 # The Team score (2026-12-22): it shows only in capture the flag, as Session points only in a session; and King of the
-# hill, the Flag alerts, the Soccer score and the Rockets sections (2026-12-23) only in those events.
+# hill, the Flag alerts, the Soccer score, the Rockets sections and the pitch's (2026-12-23) only in those events.
 OFF_AT_FIRST = frozenset(
     {'carstatus', 'points', 'pitstop', 'pedalgraph', 'lapline', 'teamscore', 'hill', 'flagalert', 'soccer'}
     | set(ROCKETS_SIZES)
+    | set(PITCH_SIZES)
 )
 OFF_AT_FIRST_AT = {'points': 'players'}  # where one starts, hidden (app.in_fuels_place): else at Fuel's place
 
@@ -1300,7 +1318,7 @@ PANEL_CATEGORIES = (
     ('Rockets', tuple(ROCKETS_SIZES)),  # in any event that has them, a race too
     ('Capture the flag', ('teamscore', 'flagalert')),
     ('King of the hill', ('hill',)),
-    ('Soccer', ('soccer',)),
+    ('Soccer', ('soccer', *PITCH_SIZES)),
     ('Other', ('localtime', 'clock')),
 )
 ARENA_CATEGORIES = frozenset(
@@ -3113,6 +3131,12 @@ def drawing_place(section, size, screen, margin=LAYOUT_MARGIN):
         x, y, screen_width, screen_height = screen
         across, down = ROCKETS_PLACES[section.name]
         return (x + round(screen_width * across - width / 2), y + round(screen_height * down), width, height)
+    if section.drawing in ('pitch', 'pitchclose'):  # the map at the right edge, the close-up at its left
+        width, height = size
+        x, y, screen_width, screen_height = screen
+        beside = PITCH_SIZES['pitchmap'][0] + margin if section.drawing == 'pitchclose' else 0
+        down = min(round(screen_height * PITCH_DOWN), screen_height - margin - height)
+        return (x + screen_width - margin - width - beside, y + down, width, height)
     if section.drawing == 'delta':  # below where the blue flag goes
         x, y, width, height = top_centre(size, screen)
         return (x, y + round(screen[3] * DELTA_BAR_DOWN), width, height)
@@ -3142,6 +3166,7 @@ ROCKETS_PLACES = {  # the Rockets sections' first places: the middle's and the t
     'rocketrack': (0.33, 0.7),
     'rocketbar': (0.5, 0.57),  # just under the car, above the radar
 }
+PITCH_DOWN = 0.62  # the pitch sections' first place: this share of the screen down, at its right edge
 PEDALS_DOWN = 0.7  # the pedal graph's first place: this share of the screen down, at its right edge
 COMPASS_DOWN = 0.12  # the compass's first place: this share of the screen down, at its right edge
 COMPASS_TEXT_SHARE = 0.17  # the compass's readout (047° NE): this share of its box's height, above the dial

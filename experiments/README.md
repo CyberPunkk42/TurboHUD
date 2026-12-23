@@ -1113,3 +1113,18 @@ The user's AI race of 20 from camera 3 on the Mac (218 s, 7363 reads), per minut
 Most names went at an edge of the picture (about 230 of 300; sides 264 times, top 81), where TurboHUD took a name away in a
 single picture: the edge pops, seen as flicker. Since then a name fades out near an edge (`carnames.EDGE_FADE`), so these are no
 longer seen; and only the nearest 3 go up a line (`carnames.STACKED_MOST`). Cars missing from a read and back: 11 in all.
+
+## A Soccer stadium from its own parts (2026-12-23, the user's PC)
+Question: can any stadium be drawn, not only a standard pitch? Read live in a Turbo Stadium v3 recording, and from the level files of nine
+Soccer levels (copies, read only):
+- `EventState.m_level.m_objects` (`TS.LevelObjects`): `m_objects`, a list of `TS.LevelObject` (`m_prefabId`, `m_properties` with `position`,
+  `rotation`, `scale`, `dynamicMesh`); `m_playableAreas` (`m_corner1` to `m_corner4`, x and z); `m_levelMeshes.m_customMeshes.m_datas` (`m_vertices`,
+  `m_triangles`, `m_triangles2`), which a `TS.CustomMesh` part names by `customMesh`, counted from 1. 202 parts take 11 ms to read, 60 meshes 36 ms.
+- A solid (`TS.CuboidMesh`, `SlabMesh` ...) is a cube of side 1 round its position, times its scale, turned round z, then x, then y. A ready-made
+  model's size is not in the level: its scale says nothing alone.
+- Level makers paint the lines with prefab 210 (StartLine: 0.5 wide, 7 long at scale 1), 220 (StartGridLine, turned round one point: a spot) and
+  604, 605 and 610; Turbo Stadium v3 has them as meshes of its own. The lengths are from lines that have to meet.
+- `TS.SoccerLogic.m_goalLines` and `m_goalTeams`: the team is the one that defends the goal (its cars start on that side). Goals can lie along x.
+- The ball: `m_lastQuantizedObjectStates` of the recorder or the recording, new about 12 times a second. x and z as the cars'
+  ((value - 2**20) / 1024), the height with a zero of its own ((value - 2**18) / 1024), the velocity (value - 2**17) / 512 a second. It lies 1.5 over
+  the floor and rose to 20 over it. Read with the cars' zero its height came out at -675, taken at first for a ball fallen out of the level.

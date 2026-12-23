@@ -1143,6 +1143,15 @@ class AnalogueClockSettingTests(unittest.TestCase):
             path.write_text(json.dumps({'speedometer': 'dash-rings'}), encoding='utf-8')
             self.assertEqual(s.load_settings(path).speedometer, 'touring')  # one that is gone: the dash
 
+    def test_the_pitch_maps_look_is_kept(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'settings.json'
+            self.assertEqual(s.Settings().pitch_look, 'grass')
+            s.save_settings(path, s.Settings(pitch_look='dark'))
+            self.assertEqual(s.load_settings(path).pitch_look, 'dark')
+            path.write_text(json.dumps({'pitch_look': 3}))
+            self.assertEqual(s.load_settings(path).pitch_look, 'grass')
+
     def test_the_turbo_pit_stop_layout_is_kept(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'settings.json'

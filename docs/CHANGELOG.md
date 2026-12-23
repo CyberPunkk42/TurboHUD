@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-23: **Pitch map and Pitch close-up** (`feature/pitch-map`, backlog 18, asked for by the user, who chose from samples and wanted
+  every stadium drawn as it is). In a Soccer match: the stadium from above with the cars and the ball, in three looks (Grass, Dark, Lines
+  only), your own goal always at the bottom or left; and, a section of its own in place of a ball radar, the pitch around your car, turning with
+  it, with the way and the distance to the ball and to the goal to shoot at. The pitch is worked out once an event from the level's own
+  parts (`core/pitch.py`): its walls, painted lines, meshes and goal lines; what TSU's ready-made models cover is not known and left out. The ball larger the
+  higher it is. Off at first, on the Teams & Arena page. Checked: tests; nine stadiums' level files drawn in every look; the level's
+  parts, the goals' teams, and the ball's place, height and speed read from a Turbo Stadium v3 recording by the probes; about 0.3 ms a frame for the
+  map and 1 to 2 ms for the close-up. Not yet: the finished sections in TSU, online, a match with several balls or goals.
 - 2026-12-23: **Rockets sections** (`feature/rockets`, backlog 18, asked for by the user, who saw four samples and wanted them all, to combine).
   In any event with boosters or rockets: the seconds until the next can go, and how many are left. Four sections of the same, each with its
   own switch, place and size: Rockets panel, dial, rack and bar, off at first, on the Teams & Arena page. The numbers are TSU's own

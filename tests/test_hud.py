@@ -676,6 +676,8 @@ class SectionTests(unittest.TestCase):
                 'rocketdial',
                 'rocketrack',
                 'rocketbar',
+                'pitchmap',
+                'pitchclose',
                 'lapline',
                 'compass',
                 'arenatimes',
@@ -1250,6 +1252,8 @@ class CentreTests(unittest.TestCase):
                 'rocketdial',
                 'rocketrack',
                 'rocketbar',
+                'pitchmap',
+                'pitchclose',
             }
             - hud.HIDDEN_SECTIONS,
         )
@@ -1567,6 +1571,8 @@ class TextSizeTests(unittest.TestCase):
                 'rocketdial',
                 'rocketrack',
                 'rocketbar',
+                'pitchmap',
+                'pitchclose',
             }
             - hud.HIDDEN_SECTIONS,
         )
