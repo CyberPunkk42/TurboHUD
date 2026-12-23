@@ -11,6 +11,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   And the move-mode window is built in 0.87 s, not 1.18 (each test of it builds one, and so does a start): a number box
   found its width a pixel at a time (`spin_box_width`), now in a step or two. `AGENTS.md`: every test only before a release,
   none again after a merge that changed nothing. Checked: tests; its 168 number boxes as wide as before in four themes.
+- 2026-12-23: **The overall place no longer over the Gap** (`fix/overall-over-gap`, reported by the user with a picture). With
+  Class code, Lap, Tire and Fuel off, the Standings' Overall place ended where the Gap does, and so did the Points in a race
+  without classes: `hud.overall_right` did not know the Gap. Checked: a test of every choice of columns (it fails without the
+  fix), a picture of the user's columns in Turbo. Not yet: in TSU.
 - 2026-12-23: **The layouts' controller buttons in move mode too** (`feature/layout-buttons-move-mode`, asked for by the user: to
   try them at once). They counted only with TSU in front; now also with TurboHUD in front in move mode, never with another
   program there, nor on the design screen. With no other layout ticked, the Layouts page says so. Checked: tests, the real app

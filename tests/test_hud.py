@@ -1405,6 +1405,49 @@ class OverallColumnTests(unittest.TestCase):
             hud.line_width(hud.replace(line, points=''), self.measure) + len('55 (+25)') + hud.COLUMN_GAP,
         )
 
+    def test_no_column_lies_over_another_whichever_are_shown(self):
+        # Reported by the user on 2026-12-23: the overall place drawn over the Gap, with no tag, Lap or Tire shown.
+        import itertools
+
+        from turbohud.core.race import standings_section
+        from turbohud.core.settings import LAP_COLUMNS
+
+        standings = next(s for s in hud.RACE_SECTIONS if s.name == 'laptimes')
+
+        def spans(lines):
+            measure, end = self.measure, hud.middle_right(lines, 1000, 0, self.measure)
+            tyre = hud.tyre_right(lines, end, measure)
+            before = hud.before_right(lines, end, measure, tyre)
+            tag = hud.tag_left(lines, before, measure)
+            overall = hud.overall_right(lines, end, tyre, before, tag, measure)
+            ends = {
+                'points': hud.points_right(lines, overall, measure, end, tyre, before, tag),
+                'overall': overall,
+                'before': before,
+                'lead': hud.lead_right(lines, end, measure),
+                'middle': end,
+            }
+            for name, right in ends.items():
+                wide = max((measure(getattr(r, name), r.size) for r in lines if getattr(r, name)), default=0)
+                if wide:
+                    yield right - wide, right, name
+            if tag is not None:
+                yield tag, tag + max(measure(r.tag, r.size) for r in lines), 'tag'
+            if hud.tyre_width(lines) is not None:
+                yield tyre - hud.tyre_width(lines), tyre, 'tyre'
+
+        shown = [
+            [name for name, on in zip(LAP_COLUMNS, ticks, strict=True) if on]
+            for ticks in itertools.product((True, False), repeat=len(LAP_COLUMNS))
+            if ticks[0]  # the flag is before the name: no column of these
+        ]
+        for used in ({'overall', 'points'}, {'points'}, {'overall', 'tag', 'fuel', 'points'}):
+            for columns in shown:
+                lines = hud.hud_lines(standings_section(standings, columns, used=used).samples[0])
+                placed = sorted(spans(lines))
+                for (_, right, one), (left, _, other) in itertools.pairwise(placed):
+                    self.assertGreater(left, right, f'{one} and {other} with {columns}, {used}')
+
     def test_it_counts_in_the_width(self):
         line = hud.Line('1. Name', 1, 'text', 10, overall='P12', middle='1:00.0')
         without = hud.replace(line, overall='')

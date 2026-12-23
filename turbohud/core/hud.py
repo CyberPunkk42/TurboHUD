@@ -530,7 +530,7 @@ def fitted_name(text, tail, room, size, measure):
 
 def overall_right(lines, middle_end, tyre_end, before_end, tag_start, measure, name='overall'):
     """Where the `overall` column ends (it is right-aligned there): a gap before the leftmost
-    of the other columns (the tag, `before`, the tire, the middle one); None without it. `name` another column
+    of the other columns (the tag, `before`, the tire, the gap (`lead`), the middle one); None without it. `name` another column
     there (points_right)."""
     if not any(getattr(line, name) for line in lines):
         return None
@@ -546,6 +546,8 @@ def overall_right(lines, middle_end, tyre_end, before_end, tag_start, measure, n
         start = before_end - widest('before')
     elif tyre_width(lines) is not None:
         start = tyre_end - tyre_width(lines)
+    elif widest('lead') is not None:
+        start = lead_right(lines, middle_end, measure) - widest('lead')
     else:
         start = middle_end - (widest('middle') or 0)
     return start - max(COLUMN_GAP * line.size for line in lines)
