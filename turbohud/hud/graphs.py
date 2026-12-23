@@ -14,6 +14,7 @@ from turbohud.hud.painter import (
     CLEAR,
     cap_height,
     current_style,
+    grounded,
     outlined_text,
     panel_edge,
     pick_colour,
@@ -187,7 +188,7 @@ def _team_block(painter, rect, line, size, scale):
 def _two_teams(painter, width, scale, view):
     bar, block = 56 * scale, 112 * scale
     painter.setPen(Qt.NoPen)
-    painter.setBrush(TEAM_SCORE_BACK)
+    painter.setBrush(grounded(TEAM_SCORE_BACK))
     box = QRectF(0, 0, width, bar)
     painter.drawRoundedRect(box, 6 * scale, 6 * scale)
     rounded = QPainterPath()
@@ -248,7 +249,7 @@ def _two_teams(painter, width, scale, view):
 def _team_strip(painter, width, scale, view):
     head, cells = 22 * scale, 56 * scale
     painter.setPen(Qt.NoPen)
-    painter.setBrush(TEAM_SCORE_BACK)
+    painter.setBrush(grounded(TEAM_SCORE_BACK))
     painter.drawRoundedRect(QRectF(0, 0, width, head + cells), 6 * scale, 6 * scale)
     small = max(6, round(11 * scale))
     top = f'FIRST TO {view.target}' if view.target else 'TEAM SCORE'
@@ -342,7 +343,7 @@ def draw_hill(painter, width, height, view):
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing)
     painter.setPen(Qt.NoPen)
-    painter.setBrush(TEAM_SCORE_BACK)
+    painter.setBrush(grounded(TEAM_SCORE_BACK))
     painter.drawRoundedRect(QRectF(0, 0, width, HILL_HEIGHT * scale), 6 * scale, 6 * scale)
     middle = HILL_HEAD / 2 * scale
     words(side, middle, 'KING OF THE HILL', small, label)
@@ -353,7 +354,7 @@ def draw_hill(painter, width, height, view):
     holders = view.holders
     painter.fillRect(
         QRectF(0, top, width, HILL_STATUS * scale),
-        QColor(255, 208, 0, 46) if holders else QColor(255, 255, 255, 18),
+        grounded((255, 208, 0, 46) if holders else (255, 255, 255, 18)),
     )
     middle, end = top + HILL_STATUS / 2 * scale, right
     if view.moves is not None:

@@ -6,11 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
-- 2026-12-23: **An opacity slider for every section** (`feature/section-opacity`, asked for by the user, from the ideas in the
-  backlog). **Opacity %** on each section's card in move mode, 30 to 100: the whole section, its text too, where **Tint %** is
-  only what is behind the text (and 10 sections have none). Drawn as one picture laid on at that, on every system; at 100, as before,
-  no picture is made. Kept with its place in the settings, each layout and layout files. Checked: tests. Not yet: over TSU, and
-  what it costs to draw with many sections faded.
+- 2026-12-23: **Tint % on every section, no Opacity %** (`feature/background-slider`). The user tried the opacity slider merged
+  earlier the same day (`b4feb58`: a whole section fading, its text too) and wanted only the background to go, so it is
+  taken out again; an `opacity` saved meanwhile is ignored. Instead the 10 sections without **Tint %** have it: Yellow flag,
+  Penalties, Race leader, Fastest lap, Battle, Watched driver, Blue flag, Delta bar, Team score, King of the hill. Below 50 their box
+  fades and their text gets a dark edge; dark text on a flag takes the flag's colour under 25. As made until moved. Checked: tests,
+  and pictures of all ten in the six styles at 0 and 25. Not yet: over TSU.
 - 2026-12-23: **Escape stops waiting for a controller button** (`fix/esc-cancels-set`, reported by the user). After **Set…** for the
   previous or next layout, the narrow view or the names above the cars, only another click or 10 seconds ended the wait; the
   keyboard keys' **Set…** had it already. All four are now one `ControllerSetButton`; the button chosen before stays. Checked:

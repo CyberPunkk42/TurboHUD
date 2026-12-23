@@ -68,6 +68,7 @@ from turbohud.core.styles import (
     SEGMENTS,
     SHADOW_OUTLINE,
     STYLES,
+    TINT_DEFAULT,
     TURBO,
     TURBO_INK,
     card_parts,
@@ -81,6 +82,7 @@ from turbohud.core.styles import (
     second_panel,
     segment_boxes,
     segment_shares,
+    tinted,
 )
 
 # On Linux the desktop's default font may be a monospace or icon font; prefer a plain
@@ -232,6 +234,7 @@ _styles = []  # the styles `styled` set, innermost last; none: Classic
 
 
 PANEL_EDGE = (5, 7, 14)  # the dark edge round the Turbo style's text where its panel is see-through
+DARK_INK = 90  # text darker than this (QColor.lightness) is on a coloured block: no dark edge
 PANEL_CLEAR = 0.45  # it is whole once this much of the panel is clear, as in the concepts
 
 
@@ -259,6 +262,40 @@ class styled:
     def __exit__(self, *_exc):
         _styles.pop()
         return False
+
+
+_grounds = [None]
+
+
+class grounds:
+    """`with grounds(strength):` draws the boxes of a flag, a banner or a drawing (hud.has_tint: no tint of their own) at
+    the section's own tint strength, 0 to 100 (asked for by the user on 2026-12-23); None: as made. They nest."""
+
+    def __init__(self, strength):
+        self.strength = strength
+
+    def __enter__(self):
+        _grounds.append(self.strength)
+        return self
+
+    def __exit__(self, *_exc):
+        _grounds.pop()
+        return False
+
+
+def grounded(colour):
+    """A box's `colour` ('#rrggbb', a tuple or a QColor) as a QColor at the strength of `grounds`."""
+    colour = QColor(*colour) if isinstance(colour, tuple) else QColor(colour)
+    return colour if _grounds[-1] is None else QColor(*tinted(colour.getRgb(), _grounds[-1]))
+
+
+def _ground_edge(color, outline):
+    """The outline of light text over a box fading away (grounds): dark, stronger the clearer the box, as panel_edge."""
+    strength = _grounds[-1]
+    if strength is None or strength >= TINT_DEFAULT or color.lightness() < DARK_INK:
+        return outline
+    alpha = round(255 * min(1.0, (1 - strength / TINT_DEFAULT) / PANEL_CLEAR))
+    return QColor(*PANEL_EDGE, alpha) if alpha > outline.alpha() else outline
 
 
 def current_style():
@@ -920,6 +957,7 @@ def composed_image(text, size, color, outline, ratio):
 def outlined_text(painter, x, y, text, size, color, outline):
     """Text with a dark outline, readable over any part of the game, on whole device
     pixels: the same text then looks the same wherever it is."""
+    outline = _ground_edge(color, outline)
     ratio = painter.device().devicePixelRatioF()
     image, left, top = text_image(text, size, color.rgba(), outline.rgba(), ratio)
     painter.drawImage(QPointF(round((x + left) * ratio) / ratio, round((y + top) * ratio) / ratio), image)
@@ -1801,7 +1839,7 @@ def draw_delta_bar(painter, width, height, fill, trend, text, theme, rows=()):
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing)
     painter.setPen(Qt.NoPen)
-    painter.setBrush(QColor(*DELTA_BAR_TRACK))
+    painter.setBrush(grounded(DELTA_BAR_TRACK))
     painter.drawPath(outline)
     painter.setClipPath(outline)  # the fill's outer end follows the round end; the middle stays straight
     painter.fillRect(QRectF(*filled), QColor(delta_bar_color(trend)).darker(DELTA_BAR_DARKER))
@@ -2482,7 +2520,7 @@ def draw_penalty(painter, box, rows, width, height, theme, orange, broadcast, an
     else:
         slab.addRoundedRect(QRectF(0.5, 0.5, width - 1, height - 1), style.radius, style.radius)
     if broadcast:
-        painter.fillPath(slab, QColor(*style.panel[:3], 235))
+        painter.fillPath(slab, grounded((*style.panel[:3], 235)))
         painter.setClipPath(slab)  # the block's and the bar's corners as round as the slab's
         if angular:  # the block's right end leaning into the gap after PENALTY
             lean = min(box.pad, height * 0.3)
