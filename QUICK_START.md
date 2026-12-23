@@ -163,6 +163,8 @@ Hover over a section's name in the move-mode panel for a short explanation.
   each driver's points.
 - **King of the hill** (off at first, on the same page): in that event, who is on the hill, when it moves, the time left and
   each driver's time on it; a taller box shows more drivers.
+- **Soccer score** (off at first, on the same page): in a Soccer match, the score, the time left, who scored in which minute
+  and with whose assist; a goal is called out for some seconds.
 - **Session points** (off at first): in a session of several events, where you stand in its points if this
   event ended now, by the host's own points table, in races and arena events: the leader, the drivers just above and below
   you, the points between you.

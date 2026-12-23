@@ -87,6 +87,7 @@ from turbohud.core.session import (
 )
 from turbohud.core.settings import LAP_COLUMNS, auto_preset_key, watched_mode
 from turbohud.core.settings import WATCHING as WATCHED_KIND
+from turbohud.core.soccer import GoalList, SoccerView, Tally, fresh_goal, match_left
 from turbohud.core.teamscore import TeamScoreView, team_score_view
 from turbohud.core.trackmap import OFF_TRACK_LAYERS, lap_length, off_the_track
 from turbohud.core.watched import WATCHING
@@ -173,6 +174,8 @@ class LapState:
     team_score: 'TeamScoreView | None' = None
     # In a King of the hill: who is on it and each driver's time (_hill_view); None in any other event.
     hill: 'HillView | None' = None
+    # In a Soccer match: its score, clock and goals (_soccer_view); None in any other event.
+    soccer: 'SoccerView | None' = None
 
     @property
     def lap_times(self):
@@ -987,6 +990,10 @@ class LapReader:
         self._battle_said = None  # the flags and captures last logged (_with_battle)
         self._score_said = None  # and the team score (_team_score)
         self._hill_said = None  # who is on the hill, last logged (_hill_view)
+        self._goal_list, self._soccer_said = (
+            GoalList(),
+            None,
+        )  # the match's goals, and what was last logged (_soccer_view)
         self._scores_for, self._scores = None, {}  # an arena event's ranking (_event_scores)
         self._scores_said = None  # its rules, last logged
         self._expected = None  # what the event running should give, for _check_points
@@ -1881,6 +1888,7 @@ class LapReader:
             session=self._session_standings(players, gates, self._hotlapping_event(state_object)),
             team_score=self._team_score(state_object, players),
             hill=self._hill_view(state_object, players, clock),
+            soccer=self._soccer_view(state_object, players, clock),
         )
         self._fuel_rates.update(players)
         car = state.car
@@ -2347,6 +2355,7 @@ class LapReader:
             session=self._session_standings(players, gates, self._hotlapping_event(state)),
             team_score=self._team_score(state, players),
             hill=self._hill_view(state, players, clock),
+            soccer=self._soccer_view(state, players, clock),
         )
 
     def spectated_driver(self, state, players):
@@ -2930,11 +2939,101 @@ class LapReader:
             )
         return HillView(tuple(drivers), left, moves) if drivers else None
 
+    def _soccer_view(self, state, players, clock):
+        """The SoccerView of a Soccer match (core.soccer): TS.SoccerStats' times and goals, each player's from its ranking,
+        and the goals seen so far (GoalList). None in any other event or where they are not read; the log says each change
+        of the score, numbers only."""
+        if self.arena_kind != 'soccer':
+            return None
+        try:
+            stats = self._ref('event stats', self._ref('state', state, 'm_eventStats'), 'soccerStats')
+            by_index = dict(zip(self._player_indices, players))
+            tallies, places = (
+                {},
+                {},
+            )  # player index -> (name, goals, assists); team number -> its place among the teams
+            for entry in self._items(
+                self._ref('soccer ranking', self._ref('soccer stats', stats, 'm_ranking'), 'm_entries')
+            ):
+                if not entry:
+                    continue
+                index = self._number('soccer entry', entry, 'm_playerIndex')
+                team = self._number('soccer entry', entry, 'm_team')
+                if 1 <= team <= TEAMS_MOST:
+                    places[team] = self._number('soccer entry', entry, 'm_eventTeamIndex')
+                tallies[index] = (
+                    by_index[index].name if index in by_index else '',
+                    self._number('soccer entry', entry, 'm_goals'),
+                    self._number('soccer entry', entry, 'm_assists'),
+                )
+            ranking = self._ref('soccer stats', stats, 'm_teamRanking')
+            totals = self._small_numbers(self._ref('soccer teams', ranking, 'm_teamGoalsScoredTotal'))
+            own_drivers = self._small_numbers(self._ref('soccer teams', ranking, 'm_teamGoalsScoredSelf'))
+            start = self._number('soccer stats', stats, 'm_startTime')
+            regular = self._number('soccer stats', stats, 'm_maxRegularTimeWithoutStartTime')
+            extra_time = self._number('soccer stats', stats, 'm_maxExtraTime')
+            extra = bool(self._number('soccer stats', stats, 'm_extraTimeStarted'))
+            target = self._number('soccer stats', stats, 'm_maxGoals')
+            last_goal = self._number('soccer stats', stats, 'm_lastGoalTime')
+        except (NotFound, ReadError, OSError, struct.error) as error:
+            if self._soccer_said != 'unread':
+                self._soccer_said = 'unread'
+                log.info('soccer: the score not read (%s)', error)
+            return None
+        # By team number where the lists are longer than the teams, as the battles' are; else by the team's place.
+        numbered = len(totals) > max(self._teams, len(places))
+
+        def by_team(values):
+            found = {team: team if numbered else place for team, place in places.items()}
+            return {team: int(values[at]) for team, at in found.items() if 0 <= at < len(values)}
+
+        tally = Tally(by_team(totals), by_team(own_drivers), tallies, last_goal)
+        if numbered or not places:
+            scores = totals
+        else:
+            scores = [tally.totals.get(team, 0) for team in range(TEAMS_MOST + 1)]
+        mine = next((player.team for player in players if player.local), 0)
+        score = team_score_view(self._teams, scores, (), target, 0, mine, set(places))
+        if score is None:
+            return None
+        goals = self._goal_list.update(stats, clock, start, tally)
+        said = (tuple(totals), tuple(own_drivers), len(goals), extra)
+        if said != self._soccer_said:
+            self._soccer_said = said
+            log.info(
+                'soccer: goals %s, by the own drivers %s, by %s, teams at %s; %s listed%s; start %s, regular %s, extra %s, '
+                'last goal %s, clock %s',
+                list(totals),
+                list(own_drivers),
+                'team number' if numbered else 'place',
+                places,
+                len(goals),
+                f' (the last: scorer {"known" if goals[-1].scorer else "not known"}, own {goals[-1].own})'
+                if goals
+                else '',
+                start,
+                regular,
+                f'{extra_time} (running)' if extra else extra_time,
+                last_goal,
+                clock,
+            )
+        return SoccerView(
+            score.teams,
+            match_left(clock, start, regular, extra_time, extra),
+            extra,
+            score.target,
+            goals,
+            fresh_goal(goals, clock, start),
+        )
+
     def _small_numbers(self, lst):
-        """The numbers in a List<T> of a simple type (bytes or ints: TSU keeps both, as its element array's class
-        says)."""
+        """The numbers in a List<T> or a T[] of a simple type (bytes or ints: TSU keeps both, as its element array's
+        class says)."""
         memory = self.il.memory
-        array, size = struct.unpack('<Qi', memory.read(lst + LIST_ITEMS, 12))
+        if self.il.class_name(lst).endswith('[]'):
+            array, size = lst, memory.i32(lst + ARRAY_LENGTH)
+        else:
+            array, size = struct.unpack('<Qi', memory.read(lst + LIST_ITEMS, 12))
         if not array or not 0 <= size <= 64:
             raise NotFound('implausible list')
         kind = self.il.class_name(array).rsplit('.', 1)[-1]  # 'System.Int32[]'
@@ -4269,6 +4368,8 @@ def race_sections(
             sections['teamscore'] = state.team_score  # a TeamScoreView, not rows
         if state.hill is not None:
             sections['hill'] = state.hill  # a HillView, not rows
+        if state.soccer is not None:
+            sections['soccer'] = state.soccer  # a SoccerView, not rows
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
         sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps))
         if state.replay or state.spectating:
@@ -4413,6 +4514,8 @@ def _watching_sections(
             sections['teamscore'] = state.team_score
         if state.hill is not None:
             sections['hill'] = state.hill
+        if state.soccer is not None:
+            sections['soccer'] = state.soccer
         if track_map is not None and state.on_a_track:
             shown = track_map.update(state, order)
             if shown is not None:

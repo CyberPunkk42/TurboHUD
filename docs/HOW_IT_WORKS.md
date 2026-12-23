@@ -48,6 +48,7 @@ off. On Linux and Windows each section keeps its own window for now.
 | Compass (built, not offered yet: `hud.COMPASS_AVAILABLE`) | your car's heading (`compass_view`: its `forward`, else its velocity) in whole degrees clockwise from north: by default from the track's sun (`sun_north`: TSU's `LocationProperties.sunDirection`, read once an event with the track's name, is where the sun sets, so north is it + 90°), with a small sun by the readout; with **Compass north from the sun** off, up on the track map (+z; the map never turns a track): a dial that turns under a fixed red needle and line, and "047° NE"; the needle and N sky blue with the colour-blind option |
 | Lap line | off at first; each car's place on the lap (`race.lap_line`: `track_progress` in checkpoints, made a share of the lap by the distance between them, `core/lapline.py`); a drawing (`hud/graphs.py`) in every style |
 | King of the hill | off at first, only in that event; who is on the hill, each driver's time on it in TSU's order, the time left and when the hill moves (`LapReader._hill_view`: `TS.HillStats`, `core/hill.py`); a drawing (`hud/graphs.py`) in every style |
+| Soccer score | off at first, only in a Soccer match; the score, the time left, each goal's scorer, minute and assist, a goal called out for 6 s (`LapReader._soccer_view`: `TS.SoccerStats`; `core/soccer.py`: `GoalList` makes the list, as TSU keeps only totals); a drawing (`hud/graphs.py`) in every style |
 | Radar | your car and the cars around you, when one is within 0.5 s behind, beside or ahead: red beside, yellow closing in, grey not counting, a class colour for another class, arrows for cars behind past its edge; in Cockpit and Turbo the side of the nearest car beside you lit, red alongside and yellow just ahead or behind (`race.RadarBands`); the slipstream behind cars ahead and the car you draft outlined; cars at their real size, zoomed in on the closest car, to 3.5 car lengths at the closest (cars further behind arrows at its edge), out quickly and in gently; every car's position read in one request at the end of a read, so all are of the same moment; by default only in cockpit cameras |
 | Track map | the track from above, with you, the race leader (gold), the next car ahead (red), the next car behind (green), backmarkers between you and the car ahead (small, bluish), and as an option the other cars (faint grey) |
 | Clock | your computer's clock, once TSU runs |
@@ -865,6 +866,7 @@ turbohud/
     turbo.py            where everything goes on a card of the Turbo style
     pitstops.py         the Pit stop's strip (Turbo) and its Cockpit card
     hill.py             the King of the hill's times
+    soccer.py           the Soccer score: its clock, and its list of goals made from TSU's totals
     lapline.py          how far round the lap each checkpoint is, for the Lap line
     pedalgraph.py       the pedals' last seconds, for the Pedal graph
     rev_colours.py      the Turbo style's colour sets: its speedometer's, and any section's
@@ -921,7 +923,7 @@ turbohud/
                         section drawn in its own font or the global one (`using`), its
                         colour map (`colours`, `shaded`: hud.COLOUR_BLIND) and its HUD style
                         (`styled`: bars, tire rings, the delta bar)
-  hud/graphs.py         the Pedal graph, the Lap line, the Team score and the King of the hill
+  hud/graphs.py         the Pedal graph, the Lap line, the Team score, the King of the hill and the Soccer score
   hud/turbo.py          the Turbo style's panel, cards, headings, delta bar and radar face
   overlay/
     window.py           the section windows (drawings: blue flag, delta bar, radar, track
