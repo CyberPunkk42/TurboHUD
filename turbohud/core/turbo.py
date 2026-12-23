@@ -19,6 +19,7 @@ from turbohud.core.hud import (
     TURBO_CLOCK,
     TURBO_DASH,
     TURBO_LAPS,
+    TURBO_NAME,
     TURBO_SPEEDS,
     TURBO_STOP,
     TURBO_TILES,
@@ -293,6 +294,8 @@ def card(layout, rows, scale, measure, sample=(), width=None, end=0, steer=False
     def wide(text, size):
         return measure(steady_text(text), size) if text else 0
 
+    if layout == TURBO_NAME:
+        return _name(rows, scale, wide, sample, width)
     if layout == TURBO_BANNER:
         return _banner(rows, scale, wide, sample, width, end)
     if layout == TURBO_DASH:
@@ -608,6 +611,25 @@ def _banner(rows, scale, wide, sample, width, end):
         tuple(bars),
         block=Block(block_right(row), slant, row.band, ink),
     )
+
+
+def _name(rows, scale, wide, sample, width):
+    """A name alone (Row.text), as large as a banner's news, beside a slim block of its colour."""
+    (big,) = _sizes(scale, BANNER_BIG)
+    pad = PAD * scale
+    height = 2 * TOP * scale + big * CAP_SHARE
+    slant = height * BANNER_SLANT
+    left = pad + slant + 0.6 * pad
+    if not width:
+        width = left + max((wide(row.text, big) for row in (*sample[:1], *rows[:1])), default=0) + 1.6 * pad
+    if not rows:
+        return Card(round(width), round(height))
+    row, room = rows[0], width - left - pad
+    needs = wide(row.text, big)
+    if needs > room > 0:
+        big = max(6, int(big * room / needs))
+    text = Text(row.text, left, (height + big * CAP_SHARE) / 2, big, row.color, room=room)
+    return Card(round(width), round(height), (text,), block=Block(pad + slant, slant, row.band, row.band_ink))
 
 
 def _named(rows):

@@ -73,6 +73,8 @@ GROUPS = {
         'final_lap',
         'watched_at_once',
         'watched_stays',
+        'arena_watched_at_once',
+        'arena_watched_stays',
         'gauges_stacked',
     ),
     'radar': ('radar_cone', 'radar_lines'),
@@ -107,6 +109,8 @@ OPTION_OF = {
     'final_lap': 'leader',
     'watched_at_once': 'watched',
     'watched_stays': 'watched',
+    'arena_watched_at_once': 'arenawatched',
+    'arena_watched_stays': 'arenawatched',
     'gauges_stacked': 'carstatus',
 }
 OPTION_SECTIONS = {
@@ -120,6 +124,7 @@ OPTION_SECTIONS = {
     'compass': 'Compass',
     'leader': 'Race leader',
     'watched': 'Watched driver',
+    'arenawatched': 'Arena watched driver',
     'radar': 'Radar',
     'yellowflag': 'Yellow flag',
     'blueflag': 'Blue flag',

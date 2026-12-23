@@ -5042,7 +5042,8 @@ def battle_banner(state, order, clock, battles, retired=frozenset(), class_tags=
 
 def watched_banner(state, order, clock, watched, followed):
     """{'watched': its two rows, 'watchedbanner': Watched} while the watched driver's banner shows,
-    else {}: "Watching" and "P<n>  <name>" (no place in an arena event). The caller asks only while
+    else {}: "Watching" and "P<n>  <name>"; in an arena event only the name, in a section of its own ('arenawatched' and
+    'arenawatchedbanner': the user, 2026-12-24). The caller asks only while
     watching: `followed` is the name of the driver the camera follows (in a replay the local player,
     spectating LapState.followed), None where not known. `clock`: the race clock in its units
     (clock_now)."""
@@ -5052,6 +5053,11 @@ def watched_banner(state, order, clock, watched, followed):
     if shown is None:
         return {}
     name = shown_name(shown.name)
+    if state.arena:
+        return {
+            'arenawatched': [Row(name, 'title', BANNER_TEXT, centred=True)],
+            'arenawatchedbanner': shown,
+        }
     if state.on_a_track:
         if order is None:
             order = ranked(state.players, state.hotlapping, state.gates)

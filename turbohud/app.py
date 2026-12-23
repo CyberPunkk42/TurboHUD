@@ -202,6 +202,7 @@ BANNERS = {
     'leader': 'banner',
     'battle': 'battlebanner',
     'watched': 'watchedbanner',
+    'arenawatched': 'arenawatchedbanner',
     'fastest': 'fastestbanner',
     'flagalert': 'flagalertbanner',
 }
@@ -1307,7 +1308,7 @@ def run(args, folder):
         # The Standings' three-letter codes, the user's own first: TurboMetrics' list, read only (core.codes).
         codes_folder = turbometrics_folder(QStandardPaths.writableLocation(QStandardPaths.DocumentsLocation))
         driver_codes = DriverCodes(codes_folder / CODES_FILE if codes_folder else None)
-        watched_driver = WatchedDriver(at_once=settings.watched_at_once, stays=settings.watched_stays)
+        watched_driver = WatchedDriver()  # its options those of the event's section (contents)
         pedal_trace = PedalTrace()
         steering_values = SteeringValues()  # TSU's steering values, by device, for the log
 
@@ -1367,11 +1368,14 @@ def run(args, folder):
             battles.live = battle is not None and battle.style.name in LIVE_BATTLE_STYLES
             if not watching_battles and not settings.auto_director:
                 battles.reset()
-            watched = windows.get('watched')
+            listed = standings_now()  # the Standings of the event now: races' or arena events'
+            in_arena = listed == 'arenatimes'
+            watched = windows.get('arenawatched' if in_arena else 'watched')
             naming_watched = watched is not None and watched.wanted
+            watched_driver.at_once = settings.arena_watched_at_once if in_arena else settings.watched_at_once
+            watched_driver.stays = settings.arena_watched_stays if in_arena else settings.watched_stays
             if not naming_watched:
                 watched_driver.reset()
-            listed = standings_now()  # the Standings of the event now: races' or arena events'
             shown = standings_options(settings, listed)
             current = race_sections(
                 snapshot,
@@ -2113,25 +2117,28 @@ def run(args, folder):
                     ),
                 )
             )
-        if any(section.name == 'watched' for section in layout):
+        for name, prefix in (('watched', ''), ('arenawatched', ARENA_PREFIX)):
+            if not any(section.name == name for section in layout):
+                continue
+            banner = 'Arena watched driver' if prefix else 'Watched driver'
             listed.append(
                 (
-                    'watched_at_once',
+                    f'{prefix}watched_at_once',
                     WATCHED_AT_ONCE_LABEL,
-                    settings.watched_at_once,
+                    getattr(settings, f'{prefix}watched_at_once'),
                     (
-                        'While watching, the Watched driver banner names the driver as soon as the camera'
+                        f'While watching, the {banner} banner names the driver as soon as the camera'
                         ' turns to them, like TSU\'s replays; off: after a second on them, fading in'
                     ),
                 )
             )
             listed.append(
                 (
-                    'watched_stays',
+                    f'{prefix}watched_stays',
                     WATCHED_STAYS_LABEL,
-                    settings.watched_stays,
+                    getattr(settings, f'{prefix}watched_stays'),
                     (
-                        'While watching, the Watched driver banner stays for as long as the camera follows that'
+                        f'While watching, the {banner} banner stays for as long as the camera follows that'
                         ' driver, so their name is always on screen (with the Standings off, say, when'
                         ' streaming); off: it shows a few seconds each time the camera turns to a driver'
                     ),
@@ -2717,14 +2724,13 @@ def run(args, folder):
         save()
         log.info('quit with TSU %s', 'on' if on else 'off')
 
-    def set_watched_stays(on):
+    def set_watched_option(key, on):
+        """An option of the Watched driver or, its `key` with ARENA_PREFIX, of the Arena watched driver."""
         nonlocal settings
-        settings = replace(settings, watched_stays=on)
-        show_option('watched_stays', on)
-        if live is not None:
-            watched_driver.stays = on
+        settings = replace(settings, **{key: on})  # contents() hands it on
+        show_option(key, on)
         save()
-        log.info('watched driver kept shown %s', 'on' if on else 'off')
+        log.info('%s %s', key.replace('_', ' '), 'on' if on else 'off')
 
     def set_final_lap(on):
         nonlocal settings
@@ -2734,15 +2740,6 @@ def run(args, folder):
             lead_changes.final_lap = on
         save()
         log.info('final lap banner %s', 'on' if on else 'off')
-
-    def set_watched_at_once(on):
-        nonlocal settings
-        settings = replace(settings, watched_at_once=on)
-        show_option('watched_at_once', on)
-        if live is not None:
-            watched_driver.at_once = on
-        save()
-        log.info('watched driver at once %s', 'on' if on else 'off')
 
     def set_gauges_stacked(on):
         nonlocal settings
@@ -3825,8 +3822,15 @@ def run(args, folder):
                 'nearby_fuel': set_nearby_fuel,
                 'sector_bars': set_sector_bars,
                 'final_lap': set_final_lap,
-                'watched_at_once': set_watched_at_once,
-                'watched_stays': set_watched_stays,
+                **{
+                    key: partial(set_watched_option, key)
+                    for key in (
+                        'watched_at_once',
+                        'watched_stays',
+                        'arena_watched_at_once',
+                        'arena_watched_stays',
+                    )
+                },
                 'gauges_stacked': set_gauges_stacked,
                 'quit_with_tsu': set_quit_with_tsu,
                 'start_tsu': set_start_tsu,
@@ -5407,9 +5411,10 @@ def run(args, folder):
             if not due:
                 return
         began = time.perf_counter()
-        for name in STANDINGS:  # one of the two in move mode: the open page's (they may be at the same place)
+        # One of each two in move mode: the open page's (they may be at the same place).
+        for name in (*STANDINGS, 'watched', 'arenawatched'):
             if name in windows:
-                side = 'arena' if name == 'arenatimes' else 'racing'
+                side = 'arena' if name in ('arenatimes', 'arenawatched') else 'racing'
                 windows[name].set_aside(not locked and panel is not None and side != panel.side)
         current = contents()
         previewing = False

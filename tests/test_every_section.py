@@ -19,9 +19,10 @@ STYLES = tuple(styles.STYLE_NAMES)
 
 # On at first, from when no layout could be older than them. A section added now goes in hud.OFF_AT_FIRST: a layout saved
 # before it cannot say where it was, so only its being on tells a change (reported by the user on 2026-12-23).
-# The Arena standings are the exception: an older layout gets them as a copy of its Standings (settings.with_arena_standings).
+# The Arena standings and the Arena watched driver are the exception: an older layout gets a copy of its own (settings.with_arena_standings).
 ON_AT_FIRST = {
     'arenatimes',
+    'arenawatched',
     *(
         'lap',
         'current',

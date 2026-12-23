@@ -486,6 +486,8 @@ def preview_sections(
             Row(WATCHING, 'title', OVERTAKE_COLOUR, centred=True),
             Row(f'P{LOCAL + 1}  {NAMES[LOCAL]}', 'title', BANNER_TEXT, centred=True),
         ]
+    if not sections.get('arenawatched'):
+        sections['arenawatched'] = [Row(NAMES[LOCAL], 'title', BANNER_TEXT, centred=True)]
     if not sections.get('points'):
         sections['points'] = preview_points(state)
     if not sections.get('pitstop'):

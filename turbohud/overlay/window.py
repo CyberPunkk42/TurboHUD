@@ -638,6 +638,7 @@ COCKPIT_BANNER_BOXES = {
     'fastest': '#9d4edd',
     'battle': '#e5484d',
     'watched': '#c2410c',
+    'arenawatched': '#c2410c',
     'flagalert': FLAG_ALERT,
 }
 RADAR_ME = '#f2f2f2'

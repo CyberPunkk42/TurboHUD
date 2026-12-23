@@ -225,6 +225,35 @@ class RaceWatchedTest(unittest.TestCase):
     def test_no_place_in_an_arena_event(self):
         self.assertEqual(self.watch(0, replay=True, on_a_track=False)['watched'][1].text, 'Speedy Driver')
 
+    def test_in_an_arena_event_only_the_name_in_its_own_section(self):
+        # Asked for by the user on 2026-12-24, as the Arena standings: the two are set up apart.
+        found = self.watch(0, replay=True, on_a_track=False, arena=True)
+        self.assertEqual([row.text for row in found['arenawatched']], ['Speedy Driver'])
+        self.assertEqual(found['arenawatchedbanner'].name, 'Speedy Driver')
+        self.assertNotIn('watched', found)
+        self.assertNotIn('arenawatched', self.watch(0, replay=True))
+
+    def test_the_arena_one_is_a_banner_on_its_page_and_only_a_name_in_every_style(self):
+        from turbohud.core import hud, styles
+
+        section = next(s for s in hud.RACE_SECTIONS if s.name == 'arenawatched')
+        self.assertTrue(section.banner)
+        self.assertIn('arenawatched', dict(hud.PANEL_CATEGORIES)['Every arena event'])
+        rows = [hud.Row('Speedy Driver', 'title', hud.BANNER_TEXT, centred=True)]
+        for style in styles.STYLE_NAMES:
+            with self.subTest(style=style):
+                laid = styles.laid_out_rows(rows, styles.LAYOUTS.get((style, 'arenawatched'), ''))
+                self.assertEqual([(row.text, row.band_label) for row in laid], [('Speedy Driver', '')])
+
+    def test_the_arena_one_starts_as_a_copy_with_options_of_its_own(self):
+        from turbohud.core import settings as s
+
+        place = s.SectionPlace(10, 20, 300, 80, True, 'A')
+        places = s.with_arena_standings({'watched': place})
+        self.assertEqual((places['arenawatched'].x, places['arenawatched'].group), (10, ''))
+        moved = {'watched': place, 'arenawatched': s.SectionPlace(1, 2, 3, 4)}
+        self.assertEqual(s.with_arena_standings(moved)['arenawatched'], moved['arenawatched'])
+
     def test_never_while_driving(self):
         self.assertNotIn('watched', self.watch())
 

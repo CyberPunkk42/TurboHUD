@@ -195,7 +195,7 @@ Hover over a section's name in the move-mode panel for a short explanation.
 - **Watched driver**: in a replay and spectating, a banner "Watching / P3 name" each time the camera turns
   to another driver (after a second on them, or at once with **Show the watched driver at once** in
   the Watched driver's card); it stays while the camera follows them (**Keep the watched driver shown**, on
-  by default).
+  by default). In arena events the **Arena watched driver** shows the name alone, set up on its own.
 
 **Other**
 - **Clock**: your computer's clock. **Time since start** shows instead of the race sections

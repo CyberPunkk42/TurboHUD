@@ -63,6 +63,7 @@ from turbohud.core.hud import (
     TURBO_CLOCK,
     TURBO_DASH,
     TURBO_LAPS,
+    TURBO_NAME,
     TURBO_SPEEDS,
     TURBO_STOP,
     TURBO_TILES,
@@ -661,6 +662,8 @@ LAYOUTS = {
 }
 # The Arena standings (hud.EVERY_RACE_SECTION) as the Standings in every style.
 LAYOUTS |= {(style, 'arenatimes'): layout for (style, name), layout in LAYOUTS.items() if name == 'laptimes'}
+LAYOUTS |= {(style, 'arenawatched'): layout for (style, name), layout in LAYOUTS.items() if name == 'watched'}
+LAYOUTS[TURBO, 'arenawatched'] = TURBO_NAME
 
 
 CENTRED_AS_THEY_COME = (
@@ -785,6 +788,11 @@ TURBO_LAPS_SAMPLE = (
 
 def _turbo_laps(rows):
     return rows if rows[0].right else list(TURBO_LAPS_SAMPLE)  # rows come made ready (turbo_contents)
+
+
+def _turbo_name(rows):
+    """A lone name (TURBO_NAME) beside a slim block of the watched driver's yellow."""
+    return [_news('', row.text, '', TURBO_YELLOW, TURBO_INK) for row in rows[-1:]]
 
 
 def _turbo_banner(rows):
@@ -994,6 +1002,7 @@ TURBO_LAID = {
     TURBO_LAPS: _turbo_laps,
     TURBO_CAR: _turbo_car,
     TURBO_BANNER: _turbo_banner,
+    TURBO_NAME: _turbo_name,
     **dict.fromkeys(TURBO_SPEEDS, list),  # rows made ready (turbo_contents)
     **dict.fromkeys(PIT_STOPS, list),
     **dict.fromkeys(TURBO_LISTS, _turbo_list),
@@ -1469,6 +1478,7 @@ def laid_out(section, layout):
         TURBO_LISTS[0],
         *TURBO_NAMES,
         TURBO_BANNER,
+        TURBO_NAME,
         *TURBO_SPEEDS,
         *PIT_STOPS,
     ):

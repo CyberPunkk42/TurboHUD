@@ -2997,6 +2997,8 @@ class MovePanelPresetTests(unittest.TestCase):
             'final_lap': 'leader',
             'watched_at_once': 'watched',
             'watched_stays': 'watched',
+            'arena_watched_at_once': 'arenawatched',
+            'arena_watched_stays': 'arenawatched',
             'gauges_stacked': 'carstatus',
             'radar_cone': 'radar',
             'radar_lines': 'radar',
