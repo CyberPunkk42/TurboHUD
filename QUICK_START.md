@@ -168,6 +168,8 @@ Hover over a section's name in the move-mode panel for a short explanation.
   each driver's time on it; a taller box shows more drivers.
 - **Soccer score** (off at first, on the same page): in a Soccer match, the score, the time left, who scored in which minute
   and with whose assist; a goal is called out for some seconds.
+- **Rockets panel**, **Rockets dial**, **Rockets rack** and **Rockets bar** (off at first, on the same page): in any event with
+  boosters or rockets, when you can boost or shoot next and how many are left. Four looks of the same: turn on any you like.
 - **Session points** (off at first): in a session of several events, where you stand in its points if this
   event ended now, by the host's own points table, in races and arena events: the leader, the drivers just above and below
   you, the points between you.

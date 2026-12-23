@@ -737,6 +737,12 @@ SAMPLE_FASTEST_COLOR = '#c77dff'  # race.SESSION_BEST_COLOR (race imports this m
 TEAM_SCORE_SIZE = (420, 92)  # the Team score's box at scale 1 (turbohud.hud.graphs.draw_team_score)
 HILL_SIZE = (300, 184)  # and the King of the hill's (draw_hill)
 SOCCER_SIZE = (420, 124)  # and the Soccer score's (draw_soccer)
+ROCKETS_SIZES = {  # and the Rockets sections' (turbohud.hud.rockets.draw_rockets)
+    'rocketpanel': (260, 74),
+    'rocketdial': (104, 104),
+    'rocketrack': (236, 64),
+    'rocketbar': (220, 30),
+}
 
 EVERY_RACE_SECTION = (
     Section(
@@ -1079,6 +1085,38 @@ EVERY_RACE_SECTION = (
         tip='In a Soccer match: the score, the time left, and who scored in which minute; a goal is called out',
     ),
     Section(
+        'rocketpanel',
+        'Rockets panel',
+        (),
+        bar=ROCKETS_SIZES['rocketpanel'],
+        drawing='rockets',
+        tip='In an event with boosters or rockets: a wide bar that fills until you can boost or shoot again, and how many are left',
+    ),
+    Section(
+        'rocketdial',
+        'Rockets dial',
+        (),
+        bar=ROCKETS_SIZES['rocketdial'],
+        drawing='rockets',
+        tip='In an event with boosters or rockets: a ring that fills until you can boost or shoot again, small enough to stand by the speed',
+    ),
+    Section(
+        'rocketrack',
+        'Rockets rack',
+        (),
+        bar=ROCKETS_SIZES['rocketrack'],
+        drawing='rockets',
+        tip='In an event with boosters or rockets: a rocket for each one left, the next one filling up',
+    ),
+    Section(
+        'rocketbar',
+        'Rockets bar',
+        (),
+        bar=ROCKETS_SIZES['rocketbar'],
+        drawing='rockets',
+        tip='In an event with boosters or rockets: a thin bar without a box, to stand close to your car',
+    ),
+    Section(
         'lapline',
         'Lap line',
         (),
@@ -1119,9 +1157,10 @@ RACE_SECTIONS = tuple(section for section in EVERY_RACE_SECTION if section.name 
 # Pit stop (2026-12-16): a large box, so the player turns it on and places it where there is room.
 # The pedal graph and the lap line (2026-12-17): more than most players need on the screen.
 # The Team score (2026-12-22): it shows only in capture the flag, as Session points only in a session; and King of the
-# hill, the Flag alerts and the Soccer score (2026-12-23) only in those events.
+# hill, the Flag alerts, the Soccer score and the Rockets sections (2026-12-23) only in those events.
 OFF_AT_FIRST = frozenset(
     {'carstatus', 'points', 'pitstop', 'pedalgraph', 'lapline', 'teamscore', 'hill', 'flagalert', 'soccer'}
+    | set(ROCKETS_SIZES)
 )
 OFF_AT_FIRST_AT = {'points': 'players'}  # where one starts, hidden (app.in_fuels_place): else at Fuel's place
 
@@ -1258,13 +1297,14 @@ PANEL_CATEGORIES = (
     ),
     # The Teams & Arena page's (asked for by the user on 2026-12-22): the sections made only for team and arena events.
     ('Every arena event', ('arenatimes',)),
+    ('Rockets', tuple(ROCKETS_SIZES)),  # in any event that has them, a race too
     ('Capture the flag', ('teamscore', 'flagalert')),
     ('King of the hill', ('hill',)),
     ('Soccer', ('soccer',)),
     ('Other', ('localtime', 'clock')),
 )
 ARENA_CATEGORIES = frozenset(
-    {'Every arena event', 'Capture the flag', 'King of the hill', 'Soccer'}
+    {'Every arena event', 'Rockets', 'Capture the flag', 'King of the hill', 'Soccer'}
 )  # PANEL_CATEGORIES on the Teams & Arena page, not on Racing
 
 
@@ -3066,6 +3106,13 @@ def drawing_place(section, size, screen, margin=LAYOUT_MARGIN):
             'flagalert': FLAG_ALERT_DOWN,
         }.get(section.name, BANNER_DOWN)
         return (x, y + round(screen[3] * down), width, height)
+    if (
+        section.drawing == 'rockets'
+    ):  # low, round the middle, each at a place of its own: they can be on together
+        width, height = size
+        x, y, screen_width, screen_height = screen
+        across, down = ROCKETS_PLACES[section.name]
+        return (x + round(screen_width * across - width / 2), y + round(screen_height * down), width, height)
     if section.drawing == 'delta':  # below where the blue flag goes
         x, y, width, height = top_centre(size, screen)
         return (x, y + round(screen[3] * DELTA_BAR_DOWN), width, height)
@@ -3089,6 +3136,12 @@ def drawing_place(section, size, screen, margin=LAYOUT_MARGIN):
     return top_centre(size, screen)
 
 
+ROCKETS_PLACES = {  # the Rockets sections' first places: the middle's and the top's share of the screen
+    'rocketpanel': (0.33, 0.8),
+    'rocketdial': (0.67, 0.78),
+    'rocketrack': (0.33, 0.7),
+    'rocketbar': (0.5, 0.57),  # just under the car, above the radar
+}
 PEDALS_DOWN = 0.7  # the pedal graph's first place: this share of the screen down, at its right edge
 COMPASS_DOWN = 0.12  # the compass's first place: this share of the screen down, at its right edge
 COMPASS_TEXT_SHARE = 0.17  # the compass's readout (047° NE): this share of its box's height, above the dial

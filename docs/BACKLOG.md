@@ -199,8 +199,8 @@ kind first, as for item 16 (Soccer is done).
    the flag alerts, the time left and the Standings' carrier mark are built (`feature/ctf-alerts`). Next, of the samples
    (https://claude.ai/artifact/CK29KZQ61C4WsGCev3uzSV): the feed; then the carriers on the radar, and on a map of the arena.
 2. **Team score**: capture the flag done (`feature/ctf-scoreboard`), Soccer too (`feature/soccer-scoreboard`), to be seen in TSU.
-   A layout per kind of event is done (`feature/event-mode-layouts`, `feature/layout-per-event`); left: a Rockets section for
-   events with them, after a probe, on TSU's demos 11 to 13 to begin with (the user, 2026-12-22: in any event, to shoot, push off, boost or jump); infiltration and
+   A layout per kind of event is done (`feature/event-mode-layouts`, `feature/layout-per-event`); the Rockets sections too
+   (`feature/rockets`), left there: see a limited number fall and rockets to shoot (TSU's demos 11 to 13), front and rear apart; infiltration and
    team deathmatch checked live (the log's `event kind:` line; the other modes were on 2026-12-23: `experiments/README.md`).
 3. **Ball radar** (Soccer): where the ball is from you, an arrow at the edge when off it, and its distance.
 4. **Event status**, one section by mode: lives or hits left and who is still in (Battle, Sumo), who is "it" and

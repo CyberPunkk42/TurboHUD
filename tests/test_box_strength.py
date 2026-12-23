@@ -36,6 +36,8 @@ class BoxStrengthTests(unittest.TestCase):
     def window(self, section, style):
         """The section as a race shows it, locked, with its content."""
         from turbohud.core.hill import HILL_SAMPLE
+        from turbohud.core.rockets import ROCKETS_SAMPLE
+        from turbohud.core.rockets import SECTIONS as ROCKETS_SECTIONS
         from turbohud.core.settings import Theme
         from turbohud.core.soccer import SOCCER_SAMPLE
         from turbohud.core.teamscore import TEAM_SCORE_SAMPLE
@@ -47,6 +49,7 @@ class BoxStrengthTests(unittest.TestCase):
         # Wide enough for the longest banner's text, as TurboHUD sizes them: cut off, its letters hid the road.
         window.resize(640, 184 if section.name in ('hill', 'teamscore', 'soccer') else 84)
         samples = {'hill': HILL_SAMPLE, 'teamscore': TEAM_SCORE_SAMPLE, 'soccer': SOCCER_SAMPLE}
+        samples.update(dict.fromkeys(ROCKETS_SECTIONS, ROCKETS_SAMPLE))
         rows = samples.get(section.name)
         if rows is None:
             rows = list(section.samples[0]) if section.samples else []

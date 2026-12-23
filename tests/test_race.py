@@ -15,6 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from turbohud.core import il2cpp as il
 from turbohud.core import race, settings
+from turbohud.core.rockets import SECTIONS as ROCKETS_SECTIONS
+from turbohud.core.rockets import Load, Rockets
 from turbohud.core.soccer import Tally
 
 HEAP = (0x1000_0000, 0x1010_0000)
@@ -164,6 +166,7 @@ def build(
     battle=None,  # (m_carryingFlag, captures[, m_points]) of the local driver (index 1 of the list) in a team battle's ranking
     team_score=None,  # with `battle`: (m_teamWins, m_teamFlagCarrierCount by team number, wins to take it, rounds started)
     hill=None,  # ((player index, time on the hill, on it), ...) in TSU's order, and when the hill last moved
+    weapons=None,  # {'boosters', 'shots': (left, of) or None, 'next': the tick}: the local player's TS.PlayerWeapons
     soccer=None,  # {'entries': ((player index, team, its place, goals, assists), ...), 'total', 'self': goals by place, 'last'}
 ):
     """A fake race; `car` is the car's (x, z) and `gates` the checkpoint lines, both
@@ -195,6 +198,7 @@ def build(
             ('times', 0x58, False),
             ('m_level', 0x80, False),
             ('m_eventStats', 0x90, False),
+            *([('weapons', 0xA0, False)] if weapons is not None else []),
             *([('m_eventSettings', 0x98, False)] if teams is not None or hill is not None else []),
         ],
     )
@@ -431,6 +435,40 @@ def build(
         g.q(logic + 0x40, g.list_of([logic, logic, logic]))
         g.put(logic + 0x3C, struct.pack('<i', changed))
         g.q(controller + 0x70, logic)
+    if weapons is not None:  # EventState.weapons, as read live on 2026-12-23
+        own_class = g.klass(
+            'TS',
+            'PlayerWeapons',
+            [
+                ('m_launchIntervalInTicks', 0x10, False, 0x08),
+                ('m_nextLaunchTick', 0x14, False, 0x08),
+                ('m_boosterAmountLeft', 0x18, False, 0x08),
+                ('m_weaponAmountLeft', 0x1C, False, 0x08),
+                ('m_canHaveBoosters', 0x20, False, 0x02),
+                ('m_canHaveWeapons', 0x21, False, 0x02),
+            ],
+        )
+        rules = g.alloc_obj(
+            g.klass(
+                'TS',
+                'WeaponsSettings',
+                [('m_boostersCount', 0x10, False, 0x08), ('m_missilesCount', 0x14, False, 0x08)],
+            )
+        )
+        boosters, shots = weapons['boosters'] or (0, 0), weapons['shots'] or (0, 0)
+        g.put(rules + 0x10, struct.pack('<2i', boosters[1], shots[1]))
+        cars = []
+        for own in weapons['mine']:  # the others' far off, so a wrong car shows
+            cars.append(g.alloc_obj(own_class))
+            numbers = (200, weapons['next'] if own else 1, boosters[0], shots[0])
+            g.put(cars[-1] + 0x10, struct.pack('<4i', *numbers))
+            g.put(cars[-1] + 0x20, bytes([weapons['boosters'] is not None, weapons['shots'] is not None]))
+        holder = g.alloc_obj(
+            g.klass('TS', 'Weapons', [('m_settings', 0x10, False), ('m_playerWeapons', 0x18, False)])
+        )
+        g.q(holder + 0x10, rules)
+        g.q(holder + 0x18, g.list_of(cars))
+        g.q(state + 0xA0, holder)
     if soccer is not None:  # EventState.m_eventStats.soccerStats: the fields from the metadata, 2026-12-23
         entry_fields = ('m_playerIndex', 'm_team', 'm_eventTeamIndex', 'm_goals', 'm_assists')
         entry_class = g.klass(
@@ -1888,6 +1926,34 @@ class CarTests(unittest.TestCase):
         self.assertIs(sections['hill'], view)
         reader = build([10_000], laps_completed=0, clock=20_000, limit=0, name='Fahrer')
         self.assertIsNone(reader.read().hill)  # any other event
+
+    def test_boosters_and_rockets(self):
+        """TS.PlayerWeapons of the player's own car: what is left, and the tick (50 a second) the next can go at."""
+
+        def read(boosters, shots, tick=1100):
+            given = {'boosters': boosters, 'shots': shots, 'next': tick, 'mine': (False, True)}
+            reader = build(
+                [10_000],
+                laps_completed=0,
+                clock=200_000,
+                limit=0,
+                teams=(1, 2),
+                weapons=given,
+            )
+            return reader.read()
+
+        state = read((15, 15), None)
+        self.assertEqual(state.rockets, Rockets(Load(15, 15), None, 220_000, 40_000))
+        self.assertTrue(state.rockets.boosters.unlimited)
+        sections = race.race_sections(race.Snapshot(race.RACING, state, running=False), now=0.0)
+        for name in ROCKETS_SECTIONS:
+            self.assertEqual((sections[name].word, sections[name].share), ('2.0', 0.5))
+        self.assertEqual(read((2, 5), (3, 4)).rockets.shots, Load(3, 4))
+        self.assertIsNone(read(None, None).rockets)
+        none = build([10_000], laps_completed=0, clock=20_000, limit=0).read()
+        self.assertIsNone(none.rockets)
+        sections = race.race_sections(race.Snapshot(race.RACING, none, running=False), now=0.0)
+        self.assertFalse(set(ROCKETS_SECTIONS) & set(sections))
 
     def test_a_soccer_match_gives_the_score_and_its_goals(self):
         """TS.SoccerStats' numbers, by the team's place or, in longer lists, by its number (1 and 7 here)."""

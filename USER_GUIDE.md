@@ -174,7 +174,7 @@ uninstalled** says it is done. The unpacked download, if you kept it, is yours t
 
 In move mode the panel's **Racing** page lists the sections under four headings (section 4):
 **Timing**, **Car**, **Race** and **Other**; the **Teams & Arena** page below it lists the sections made only for team
-events and arena modes (now **Arena standings**, under **Every arena event**, **Team score** and **Flag alerts**, under **Capture the flag**, **King of the hill** and **Soccer score**). Hover over a section's name in the panel, or over the section itself in
+events and arena modes (now **Arena standings**, under **Every arena event**, the four **Rockets** sections, **Team score** and **Flag alerts**, under **Capture the flag**, **King of the hill** and **Soccer score**). Hover over a section's name in the panel, or over the section itself in
 move mode, for a line on what it shows. The colours below are the default ones; the text, highlight and
 outline colours can be changed in the settings.
 
@@ -547,6 +547,19 @@ from before TurboHUD saw the match, and those skipped in a replay, are in the sc
 goals, wider for longer names, or drag a corner to make all of it larger. It shows only in this event and is off at first:
 turn it on on the panel's **Teams & Arena** page. It always has its own dark box.
 
+**Rockets panel**, **Rockets dial**, **Rockets rack**, **Rockets bar**
+In any event with boosters or rockets, a race too: when you can boost or shoot next, and how many you have left. All four show
+the same in another look; each has its own switch, place and size, so turn on the one you like or combine them:
+- **Rockets panel**: a wide bar that fills as the next one loads, with the seconds left or **READY** in it; above it how many are left.
+- **Rockets dial**: a ring that fills, with the seconds left in it, or a rocket once it is ready; small enough to stand beside the speed.
+- **Rockets rack**: a rocket for each one left, the next one filling up; the faint ones are used.
+- **Rockets bar**: a thin bar without a box, to stand close to your car.
+
+Green is ready, yellow loading, red with **EMPTY** none left; the infinity sign means the event sets no limit. Where an event has both,
+a rocket standing on its flame is a booster and a leaning one (in the rack the lower row, without flames) is one to shoot; TSU loads both
+together, so there is one time for the two. After a goal in Soccer the wait is longer than a usual load: the bar stays empty at first while the seconds count down. In a
+replay and while spectating they show the watched driver's. They are off at first: turn them on on the panel's **Teams & Arena** page.
+
 **Radar**
 The cars around you, seen from above, so you know where they are without looking round:
 your car in the middle (white, in Turbo yellow), heading up; what is above the middle line is ahead of you, below it
@@ -769,7 +782,7 @@ every car class a clan tag can name, in its colour, and **About** shows TurboHUD
 under them, in the theme's accent colour, the layout in use (see **The layout in use** below).
 
 **Racing** lists the sections under the headings Timing, Car, Race, Other, and **Teams & Arena** the sections made
-only for team events and arena modes (**Arena standings**, under Every arena event, **Team score**, under Capture the flag, **King of the hill** and **Soccer score**); both work alike, and a section clicked
+only for team events and arena modes (**Arena standings**, under Every arena event, the four **Rockets** sections, **Team score**, under Capture the flag, **King of the hill** and **Soccer score**); both work alike, and a section clicked
 on the screen opens the page it is on. Where it matters not which, this guide calls them the **Sections** page:
 - **Show**: the switch before a section's name shows it (lit: shown); clicking it also picks that
   section, its options beside the list, as clicking its name does. A section in a group has
@@ -806,7 +819,7 @@ on the screen opens the page it is on. Where it matters not which, this guide ca
     ticked (the default) it follows the **Tint strength** slider on the **Look** page; untick it and
     drag its own slider, or type a number in the box beside it (0 clear, 50 as made, 100 solid): each
     follows the other. Kept with its place, in every saved layout. Sections in a group under one tint share
-    the global strength. On the flags, the Penalties, the banners, the Delta bar, the Team score, the King of the hill and the Soccer score it is
+    the global strength. On the flags, the Penalties, the banners, the Delta bar, the Team score, the King of the hill, the Soccer score and the Rockets sections (the bar has no box) it is
     the box behind them: at 0 it is gone and their text, coloured labels and lines stay, the text with a dark edge; the yellow
     flag's and the Penalties' dark text then takes the flag's colour. With **Global** ticked, the boxes there that have a strength of
     their own stay as made, whatever the slider on the **Look** page.

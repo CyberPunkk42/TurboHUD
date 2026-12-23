@@ -334,6 +334,7 @@ class PanelCategoryTests(unittest.TestCase):
                 'Car',
                 'Race',
                 'Every arena event',
+                'Rockets',
                 'Capture the flag',
                 'King of the hill',
                 'Soccer',
@@ -671,6 +672,10 @@ class SectionTests(unittest.TestCase):
                 'teamscore',
                 'hill',
                 'soccer',
+                'rocketpanel',
+                'rocketdial',
+                'rocketrack',
+                'rocketbar',
                 'lapline',
                 'compass',
                 'arenatimes',
@@ -1241,6 +1246,10 @@ class CentreTests(unittest.TestCase):
                 'teamscore',
                 'hill',
                 'soccer',
+                'rocketpanel',
+                'rocketdial',
+                'rocketrack',
+                'rocketbar',
             }
             - hud.HIDDEN_SECTIONS,
         )
@@ -1554,6 +1563,10 @@ class TextSizeTests(unittest.TestCase):
                 'teamscore',
                 'hill',
                 'soccer',
+                'rocketpanel',
+                'rocketdial',
+                'rocketrack',
+                'rocketbar',
             }
             - hud.HIDDEN_SECTIONS,
         )

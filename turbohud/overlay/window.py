@@ -201,6 +201,7 @@ from turbohud.core.rev_colours import (
     SET_LINES,
     section_scheme,
 )
+from turbohud.core.rockets import ROCKETS_SAMPLE, RocketsView
 from turbohud.core.settings import GROUPS, STANDINGS
 from turbohud.core.soccer import SOCCER_SAMPLE, SoccerView
 from turbohud.core.speedometers import DEFAULT_SPEEDOMETER, SPEEDOMETERS
@@ -324,6 +325,7 @@ from turbohud.hud.painter import (
     text_width,
     using,
 )
+from turbohud.hud.rockets import draw_rockets
 from turbohud.overlay.dropdown import Dropdown
 from turbohud.overlay.layouts_window import SCREEN_PAGE, LayoutsWindow
 from turbohud.overlay.settings_window import Swatch, readable_tick
@@ -1705,6 +1707,9 @@ class SectionWindow(QWidget):
             return
         if self.section.drawing == 'soccer':
             self._paint_soccer(painter)
+            return
+        if self.section.drawing == 'rockets':
+            self._paint_rockets(painter)
             return
         if self.section.drawing == 'pedals':
             self._paint_pedals(painter)
@@ -3972,6 +3977,15 @@ class SectionWindow(QWidget):
             view = SOCCER_SAMPLE
         if view is not None:
             draw_soccer(painter, self.width(), self.height(), view)
+        self._paint_drawing_border(painter)
+
+    def _paint_rockets(self, painter):
+        """A Rockets section (core.rockets), in an event with boosters or rockets only. In move mode a sample, with a border."""
+        view = self.rows if isinstance(self.rows, RocketsView) else None
+        if view is None and not self.locked:
+            view = ROCKETS_SAMPLE
+        if view is not None:
+            draw_rockets(painter, self.width(), self.height(), view, self.section.name)
         self._paint_drawing_border(painter)
 
     def _paint_drawing_border(self, painter):

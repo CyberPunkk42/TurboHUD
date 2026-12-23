@@ -22,6 +22,8 @@ from turbohud.core.hill import HILL_SAMPLE
 from turbohud.core.hud import BANNER_TEXT, OVERTAKE_COLOUR, Row
 from turbohud.core.lapline import LAP_LINE_SAMPLE
 from turbohud.core.pedalgraph import PEDALS_SAMPLE
+from turbohud.core.rockets import ROCKETS_SAMPLE
+from turbohud.core.rockets import SECTIONS as ROCKETS_SECTIONS
 from turbohud.core.session import SessionDriver, SessionStandings
 from turbohud.core.soccer import SOCCER_SAMPLE
 from turbohud.core.teamscore import TEAM_SCORE_SAMPLE
@@ -507,6 +509,8 @@ def preview_sections(
         sections['hill'] = HILL_SAMPLE
     if not sections.get('soccer'):
         sections['soccer'] = SOCCER_SAMPLE
+    for name in ROCKETS_SECTIONS:
+        sections.setdefault(name, ROCKETS_SAMPLE)
     sections['arenatimes'] = sections['laptimes']  # with these options; the app makes each with its own
     return sections
 

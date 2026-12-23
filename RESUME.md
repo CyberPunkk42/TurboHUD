@@ -33,6 +33,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Rockets sections** (`feature/rockets`): the four on the Teams & Arena page, a Turbo Stadium v3 recording and a match of your own: READY as you
+     can boost, the seconds against TSU's own, the wait after a goal; TSU's demos 11 to 13 for rockets to shoot. The log's `rockets:` lines.
    - **Arena events smoother** (`fix/arena-stutter`): the capture the flag recording again, closed and started anew: the HUD there soon
      after it plays, no stutter; the log's `drawing by section` (arenatimes was 14 ms) and no `searching` while it loads.
    - **Capture the flag** (`feature/ctf-alerts`): in the Capture-Alcatraz or McCapture recording, **Flag alerts** and **Team score** on:
