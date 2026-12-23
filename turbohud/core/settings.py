@@ -302,6 +302,9 @@ FIRST_LAP_COLUMNS = ('flag', 'lap', 'tyre', 'best', 'current')  # a file without
 # to and back by a key (Ctrl+Shift+S) or the settings window, as TSU's own Tab shows a longer list.
 # The place and the name always show; by default the gap besides.
 NARROW_COLUMNS = ('gap',)
+# An arena event is not run by laps: the Arena standings have neither these columns nor the Leader row, and no lap in
+# their heading (the user, 2026-12-23).
+LAPS_ONLY = ('lap', 'gap')
 
 
 def _lap_columns(value, known=None):
@@ -338,10 +341,21 @@ class StandingsOptions:
     standings_narrow: bool = False
 
 
+def without_laps(columns):
+    """`columns` without those that mean something only in a race (LAPS_ONLY)."""
+    return tuple(column for column in columns if column not in LAPS_ONLY)
+
+
 def standings_options(settings, name):
     """The StandingsOptions of the section `name` (STANDINGS)."""
     if name == ARENA_STANDINGS:
-        return settings.arena_standings
+        options = settings.arena_standings
+        return replace(
+            options,
+            leader_row=False,
+            lap_columns=without_laps(options.lap_columns),
+            narrow_columns=without_laps(options.narrow_columns),
+        )
     return StandingsOptions(
         **{field.name: getattr(settings, field.name) for field in fields(StandingsOptions)}
     )
@@ -356,9 +370,13 @@ def with_standings_options(settings, name, **changes):
 
 def with_arena_standings(places):
     """`places` {name: SectionPlace} of a layout from before the Arena standings came (2026-12-23), when the Standings
-    showed in arena events too: they start where those are, as they are, but in no group (moved, it would move both)."""
+    showed in arena events too: they start where those are, as they are, but in no group (moved, it would move both).
+    Without the columns an arena event has no use for (LAPS_ONLY)."""
     if RACE_STANDINGS in places and ARENA_STANDINGS not in places:
-        return {**places, ARENA_STANDINGS: replace(places[RACE_STANDINGS], group='')}
+        places = {**places, ARENA_STANDINGS: replace(places[RACE_STANDINGS], group='')}
+    arena = places.get(ARENA_STANDINGS)
+    if arena is not None and arena.columns is not None:
+        places = {**places, ARENA_STANDINGS: replace(arena, columns=without_laps(arena.columns))}
     return places
 
 

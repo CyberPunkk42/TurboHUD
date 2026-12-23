@@ -2945,7 +2945,7 @@ class MovePanelPresetTests(unittest.TestCase):
             'column_class': 'laptimes',
             'arena_column_class': 'arenatimes',
             'arena_standings_narrow': 'arenatimes',
-            'arena_narrow_gap': 'arenatimes',
+            'arena_narrow_best': 'arenatimes',
             'compass_sun': 'compass',
         }
         panel = self.panel()

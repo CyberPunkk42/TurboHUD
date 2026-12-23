@@ -519,7 +519,8 @@ middle, under the Team score.
 
 **Arena standings**
 The **Standings** of arena events (Soccer, Sumo, King of the hill, Capture the flag, a deathmatch ...): the same list with the
-same columns and options, set up on its own. In an arena event TurboHUD shows this one, in every other event the **Standings**,
+same columns and options, set up on its own. An arena event is not run by laps, so this one has no **Lap** and **Gap** columns and no **Leader
+row** (nor their options), and its heading names the event and the time left (**SOCCER**, **7:14 LEFT**) without the lap. In an arena event TurboHUD shows this one, in every other event the **Standings**,
 never both, so they may be at the same place. Its place, size, style, font, colours, columns, **Narrow view** and options are
 its own: a change to one never changes the other. The first time, it is a copy of your Standings, in every saved layout too.
 In move mode the one of the open page shows: **Racing** the Standings, **Teams & Arena** this one; move mode opened during an
@@ -1375,7 +1376,7 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
 **Section options** page instead.)
 
 **Standings**
-The **Arena standings**' card on the **Teams & Arena** page has the same options for arena events, each apart from these (only the
+The **Arena standings**' card on the **Teams & Arena** page has the same options for arena events, but for **Lap**, **Gap** and the **Leader row**, each apart from these (only the
 controller button is one for both).
 - **Classes in the standings:** in a race with car classes, the standings grouped by class.
 - **Clan tags in the standings:** in a race without classes, each driver's clan tag in a column of its own.

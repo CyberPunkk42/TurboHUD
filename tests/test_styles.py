@@ -125,6 +125,22 @@ class LayoutTests(unittest.TestCase):
         lap = Row('Lap 10/15  -  7:14 left', 'title', tail=' · Leader 11', tail_color='text@1.00')
         heading = Row('Driver', 'small', 'accent', right='Last', right_color='accent')
         driver = Row(' 12. Ada Example', 'small', right='1:22.157', class_color='#2f7bff')
+        # The Arena standings: no lap, the kind of event in its place (the user, 2026-12-23).
+        lap_row = Row('Lap 1/5  -  7:14 left', 'title', tail=' · Leader 2')
+        arena = {'lap': [lap_row], 'arenatimes': [heading, driver], 'eventkind': [Row('SOCCER', 'small')]}
+        title = styles.list_with_lap(arena, styles.BROADCAST_LIST, 'arenatimes')[0]
+        self.assertEqual((title.text, title.tail), ('SOCCER  -  7:14 left', ''))
+        head = styles.list_with_lap(arena, styles.COCKPIT_LIST, 'arenatimes')[0]
+        self.assertEqual(head.band_text, 'SOCCER  ·  7:14 LEFT')
+        words = str(styles.turbo_contents(arena, 'arenatimes', styles.TURBO_LIST)[0])
+        self.assertIn('7:14 LEFT', words)
+        self.assertNotIn('LAP', words)
+        for text, left in (
+            ('Lap 3', ''),
+            ('Spectating  -  Lap 1/5  -  time is up', 'time is up'),
+            ('Finished - 0 laps', 'Finished'),
+        ):
+            self.assertEqual(styles.without_lap(Row(text, 'title')).text, left)
         rows = styles.list_with_lap({'lap': [lap], 'laptimes': [heading, driver]})
         self.assertEqual(rows, [lap, heading, driver])
         self.assertEqual(

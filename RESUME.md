@@ -40,6 +40,7 @@ for the branch name).
      other arena recordings the same (SUMO, TAG ...). The points need a live session with other players (backlog 16).
    - **Arena standings** (`feature/arena-standings`): an arena recording (Soccer, McHill) shows them, a race the Standings; other
      columns, a style and a place for one, the other as it was; move mode's two pages show one each; Ctrl+Shift+S in both.
+     No Lap, Gap and Leader row there, and the event with the time left as its heading (`feature/arena-standings-columns`).
      In a Soccer match also the clan tags beside the names, in each style, and the Soccer score at 0 - 0 (a bar, no panel under it).
    - **Soccer score** (`feature/soccer-scoreboard`): turn it on on the Teams & Arena page and play a Turbo Stadium v3 recording from
      the start: the score, the clock against TSU's own, each goal's scorer, minute and assist, GOAL! as it falls, an own goal; then

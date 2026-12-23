@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-23: **No laps in the Arena standings** (`feature/arena-standings-columns`, asked for by the user). No arena event is run by
+  laps, so there the list has no Lap and Gap columns and no Leader row, in both views, and its card no switches for them
+  (`settings.LAPS_ONLY`); its heading has the kind of event and the time left, without the lap and the leader's lap, in every
+  style. The Standings are as they were. Checked: tests, and the app off screen in every style. Not yet: in TSU.
 - 2026-12-23: **No (changed) for a size TurboHUD gave a section itself** (`chore/join-github-main`). With the Standings' text laid out
   anew every layout was (changed) as it was loaded, as Race had been at the start for its Pit stop: a box refitted to its text or a race's rows
   counted as the player's change. Such sizes are now remembered until the layout is loaded or saved again (`own_size`) and are no change;
