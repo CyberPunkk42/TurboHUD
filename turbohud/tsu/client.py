@@ -114,6 +114,7 @@ def connect(path=None):
         # positions read together must be of this moment (LapReader._positions_together).
         cache = PageCache(conn.read, fetch_many=conn.read_pages)
         memory = Memory(cache.read, regions, conn.read_many, conn.find_pointers)
+        memory.forget = cache.forget
         il2cpp = Il2Cpp(memory, Path(metadata[4]).read_bytes(), metadata[0])
         reader = LapReader(
             il2cpp, event_running=EventLog().running, recording_opened=RecordingWatch(tsu_data()).opened

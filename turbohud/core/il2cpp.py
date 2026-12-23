@@ -99,6 +99,8 @@ class Memory:
         # (value, stop) -> as find_pointers, at a gentler pace, and ending once stop() says
         # True: a search nobody waits for (CrossOver); None: find_pointers.
         self.find_pointers_idle = find_pointers_idle
+        # Drops what `read` keeps of the game's memory within one race read, to see it as it is now (a long search).
+        self.forget = lambda: None
 
     @property
     def regions(self):

@@ -779,6 +779,10 @@ REPLAY_STILL = 10.0  # seconds a replay's clock may stand, not paused, before it
 # read for this long before only a search can find a replay: a search takes about 10 s on Windows, and
 # the HUD came back about 30 s after a rewind (reported by the user on 2026-11-13).
 REPLAY_BACK_FOR = 60.0
+# No search this long after one was lost: TSU is then often loading a recording, and the search, which reads all of the
+# game's data, ran beside it for about 8 s, the HUD waiting for its end (reported by the user on 2026-12-23).
+REPLAY_LOADS = 12.0
+REPLAY_LOOK_EVERY = 0.5  # and while a search does run, it is looked at this often
 # Other cars' slowly changing state (pit area, hit points, respawns, tire compound, the surfaces under
 # their wheels) is read once a second, not at every read: a tester's TSU in CrossOver stuttered as
 # the reads grew to about 80 of the game's memory each, ten a second (2026-11-12). The player's own
@@ -1085,7 +1089,7 @@ class LapReader:
             log.info('the replay is gone (%s)', gone)
             self._last_replay = (self._replay, self._clock())
             self._replay = self._followed = None
-            self._next_search = 0.0
+            self._next_search = self._clock() + REPLAY_LOADS
             return None
         now = self._clock()
         if clock != self._replay_clock or self.replay_paused():
@@ -1095,7 +1099,7 @@ class LapReader:
             self._let_go = (self._replay, clock)
             self._last_replay = (self._replay, now)
             self._replay = self._followed = None
-            self._next_search = 0.0
+            self._next_search = now + REPLAY_LOADS
             return None
         self._listener = controller
         followed = self._followed_driver()
@@ -1450,9 +1454,18 @@ class LapReader:
             log.info(
                 'searching for the online race%s', '' if last is None else ', from where the last one was'
             )
+        next_look = started + REPLAY_LOOK_EVERY
         try:
             for candidate, kind in hits_found:
                 hits += 1
+                if self._last_replay is not None and self._clock() >= next_look:
+                    memory.forget()
+                    state = self._replay_back()
+                    if state is not None:
+                        self._spectated = None
+                        result = 'replay found where it was'
+                        return state
+                    next_look = self._clock() + REPLAY_LOOK_EVERY
                 if kind not in classes:
                     try:
                         replay_state = self._replay_race(candidate)[0]

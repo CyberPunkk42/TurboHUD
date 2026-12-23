@@ -88,6 +88,9 @@ class PositionArrows:
 # POINTS_SECONDS.
 POINTS_COUNT = 1.0
 POINTS_SECONDS = 3.0
+# The green fades in steps: each shade is a picture of its text to make and keep, and in an arena event points come in all
+# the time (2026-12-23: the Arena standings took 15 ms of a frame).
+GLOW_STEPS = 8
 
 
 class PointsChanges:
@@ -127,5 +130,5 @@ def points_shown(text, elapsed):
     whole, gain = int(total), int(rest[:-1])
     share = min(max(elapsed / POINTS_COUNT, 0.0), 1.0)
     counted = round(whole - gain + gain * (1 - (1 - share) ** 3))
-    glow = 1.0 - min(max(elapsed / POINTS_SECONDS, 0.0), 1.0)
+    glow = math.ceil((1.0 - min(max(elapsed / POINTS_SECONDS, 0.0), 1.0)) * GLOW_STEPS) / GLOW_STEPS
     return str(counted), f' (+{gain})', glow

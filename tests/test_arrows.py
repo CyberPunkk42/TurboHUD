@@ -348,6 +348,26 @@ class TurnTimerTests(unittest.TestCase):
         self.addCleanup(window.close)
         return window
 
+    def test_new_points_are_drawn_only_as_they_look_different(self):
+        # The user (2026-12-23): in capture the flag points come in all the time, and the whole list was drawn 60 times a
+        # second for them.
+        from unittest import mock
+
+        from turbohud.core.arrows import GLOW_STEPS, POINTS_SECONDS
+        from turbohud.overlay import window as overlay
+
+        window, drawn = self.window(), []
+        window.update = lambda: drawn.append(True)
+        window.show_content([Row(' 1. Ada Example', 'small', points='12 (+3)', points_since=100.0)])
+        ticks = int(POINTS_SECONDS * 60)
+        with mock.patch.object(overlay.time, 'monotonic') as clock:
+            for tick in range(ticks + 2):
+                clock.return_value = 100.0 + tick / 60
+                window._turn()
+        self.assertGreaterEqual(len(drawn), GLOW_STEPS)  # it still counts and fades
+        self.assertLessEqual(len(drawn), GLOW_STEPS + 4)  # the counts 9 to 12 besides
+        self.assertFalse(window._turn_timer.isActive())
+
     def test_runs_while_an_arrow_is_there_then_stops(self):
         window = self.window()
         window.show_content([Row(' 1. Ada Example', 'small')])

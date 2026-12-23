@@ -590,6 +590,7 @@ class Bottle:
                 find_pointers_any=pipe.find_pointers_any,
                 find_pointers_idle=pipe.find_pointers_idle,
             )
+            memory.forget = cache.forget
             reader = LapReader(
                 Il2Cpp(memory, metadata, base),
                 event_running=pipe.event_running,
