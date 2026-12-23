@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-23: **No (changed) for a size TurboHUD gave a section itself** (`chore/join-github-main`). With the Standings' text laid out
+  anew every layout was (changed) as it was loaded, as Race had been at the start for its Pit stop: a box refitted to its text or a race's rows
+  counted as the player's change. Such sizes are now remembered until the layout is loaded or saved again (`own_size`) and are no change;
+  one set by hand is. Checked: tests for every section, and in the running app on a copy of the settings all six
+  layouts loaded, options changed, sections moved and resized with the mouse.
 - 2026-12-23: **(changed) for a section newer than the layout, and for the style colours** (`feature/ctf-alerts`, reported by the user:
   Flag alerts turned on, moved and made larger, no (changed)). Only the sections a layout was saved with were compared, so in every
   layout older than a section nothing done to it counted. Such a section now counts as off, as loading the layout leaves it; the

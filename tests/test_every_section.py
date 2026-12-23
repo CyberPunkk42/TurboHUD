@@ -78,6 +78,23 @@ class ChangedTests(unittest.TestCase):
                 now = {**off, name: replace(off[name], visible=True)}
                 self.assertEqual(current_preset(now, {1: older}, screens, 1), (1, True))
 
+    def test_a_size_turbohud_gave_itself_is_no_change_but_the_players_is(self):
+        screens = [(0, 0, 1920, 1080)]
+        saved = {s.name: SectionPlace(200, 200, 300, 200, **KEPT.get(s.name, {})) for s in RACE_SECTIONS}
+        for section in RACE_SECTIONS:
+            with self.subTest(section=section.name):
+                own = {section.name: {(320, 260)}}
+
+                def found(last=1, section=section, own=own, **change):
+                    now = {**saved, section.name: replace(saved[section.name], **change)}
+                    return current_preset(now, {1: saved}, screens, last, own_sizes=own)
+
+                self.assertEqual(found(width=320, height=260), (1, False))
+                self.assertEqual(found(width=360, height=260), (1, True))
+                self.assertEqual(found(width=320, height=260, x=260), (1, True))
+                self.assertEqual(found(width=320, height=260, visible=False), (1, True))
+                self.assertIsNone(found(last=None, width=320, height=260))  # only the layout it was fitted in
+
     def test_every_action_keeps_what_it_changed_but_the_box(self):
         from turbohud.app import with_options
 

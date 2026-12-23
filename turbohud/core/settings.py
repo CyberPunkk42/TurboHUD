@@ -688,6 +688,13 @@ def _same_place(a, b):
     return replace(a, x=b.x, y=b.y, width=b.width, height=b.height) == b
 
 
+def _unchanged(now, place, own_sizes):
+    """Whether a section is as its preset's `place` has it, or so but for one of TurboHUD's `own_sizes`."""
+    return _same_place(now, place) or any(
+        _same_place(now, replace(place, width=width, height=height)) for width, height in own_sizes
+    )
+
+
 def current_preset(
     sections,
     presets,
@@ -699,6 +706,7 @@ def current_preset(
     style=None,
     colours=None,
     style_colours=None,
+    own_sizes=None,
 ):
     """(number, changed): the preset the layout `sections` {name: SectionPlace} is in now (asked
     for by the user on 2026-11-19: which preset move mode shows), or None. A preset whose every
@@ -708,7 +716,8 @@ def current_preset(
     global font now; one that keeps a global HUD style (`styles` {number: style}) only with `style`, and one that keeps the
     styles' colours (`colours` {number: them}) only with `style_colours`. A section a preset was saved without, being older
     than it, counts as off, as loading it leaves it (off_where_left_out; reported by the user on 2026-12-23: Flag alerts
-    turned on and moved in such a layout was no change)."""
+    turned on and moved in such a layout was no change). `own_sizes` {name: {(width, height)}}: the sizes TurboHUD gave
+    sections by itself since `last` was loaded, fitting them to their text or to a race's rows: no change of the player's."""
     fonts = fonts or {}
     styles = styles or {}
     colours = colours or {}
@@ -719,7 +728,10 @@ def current_preset(
         if number in colours and colours[number] != (style_colours or {}):
             continue
         places = off_where_left_out(preset_places(presets[number], sections, screens), sections)
-        if places and all(_same_place(sections[name], place) for name, place in places.items()):
+        sizes = own_sizes if own_sizes and number == last else {}
+        if places and all(
+            _unchanged(sections[name], place, sizes.get(name, ())) for name, place in places.items()
+        ):
             return number, False
     if last in presets:
         return last, True

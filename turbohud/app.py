@@ -55,6 +55,7 @@ from turbohud.core.settings import (
     LAYOUT_VERSION,
     LOG_FILE,
     PRESET_KEYS,
+    PRESET_MATCH_PIXELS,
     SETTINGS_FILE,
     STANDINGS,
     STATUS_PARTS,
@@ -1758,6 +1759,7 @@ def run(args, folder):
             settings.hud_style,
             settings.preset_colours,
             settings.style_colours,
+            own_sizes,
         )
 
     def show_current_preset():
@@ -2882,10 +2884,30 @@ def run(args, folder):
         window.update()
         return box
 
+    own_sizes = {}  # section name -> the sizes TurboHUD gave it by itself since its layout was loaded or saved
+    sized_from = {}  # section name -> its size before resize_sections last changed it
+
+    def own_size(name, before, after):
+        """TurboHUD itself made a section `after` (width, height) from `before`: no change to the layout in use (current_preset)
+        where `before` was none. Else a layout whose text now fits a little differently was (changed) as it was loaded
+        (seen on 2026-12-23: the Pit stop at the start, the Standings in every layout)."""
+        place = preset_places(settings.presets.get(last_preset, {}), windows, screens).get(name)
+        sizes = own_sizes.setdefault(name, set())
+        if tuple(before) in sizes or (
+            place is not None
+            and max(abs(before[0] - place.width), abs(before[1] - place.height)) <= PRESET_MATCH_PIXELS
+        ):
+            sizes.add(tuple(after))
+
     def fitted_by_itself(boxes):
         """Sections TurboHUD has just fitted by itself to what a race shows (resize_sections; {name: box}):
         the step Undo is at takes their sizes (LayoutHistory.amend), so going back is not undone by the fit.
         Inside a change of the player's (undoable) the fit is part of that change."""
+        if not acting:
+            for name, box in boxes.items():
+                if name in sized_from:
+                    own_size(name, sized_from[name], box[2:])
+            show_current_preset()
         if history is None or acting:
             return
 
@@ -3870,6 +3892,7 @@ def run(args, folder):
         places = dict(settings.sections)
         for name, box in boxes.items():
             window = windows[name]
+            sized_from[name] = (places[name].width, places[name].height) if name in places else tuple(box[2:])
             move_window(window, box, settle=True)
             window.update()
             mover.known[name] = box  # TurboHUD resized it: not a drag
@@ -4184,6 +4207,8 @@ def run(args, folder):
             if off > 1 and refits.get(name) != tuple(box[2:]):
                 refits[name] = tuple(box[2:])
                 resize_sections({name: right})
+                own_size(name, sized_from[name], right[2:])
+                show_current_preset()
 
     refits = {}  # section name -> the size keep_text_boxes last put back
 
@@ -4204,6 +4229,7 @@ def run(args, folder):
         """Keep the layout as it is now in a preset, and in the settings as well."""
         nonlocal settings, last_preset
         last_preset = number
+        own_sizes.clear()
         save()
         # A section not offered now (hud.HIDDEN_SECTIONS) keeps its place in the preset.
         kept = {
@@ -4361,6 +4387,7 @@ def run(args, folder):
             log.info('preset %d is empty', number)
             return
         last_preset = number
+        own_sizes.clear()
         family = settings.preset_fonts.get(number)  # None: a preset saved before presets kept the font
         if family is not None and family != settings.font_family:
             use_global_family(family)
@@ -4434,6 +4461,7 @@ def run(args, folder):
                 tall = keeps_height(window)
                 fixed = text_box(window.laid, box, window.font, window.measure, window.ink, True, tall)
                 if fixed != box:
+                    own_size(name, box[2:], fixed[2:])
                     move_window(window, fixed, settle=True)
                     mover.known[name] = fixed
                     mover.pending[name] = (fixed, until)
@@ -5185,6 +5213,7 @@ def run(args, folder):
 
     starting = start_preset(settings)
     if starting is not None:
+        last_preset = starting  # before its sections are placed (own_size)
         # The Race preset is the default layout: TurboHUD starts in it, not in the one left at the
         # last quit (a recording's, say). Before the history, so Undo does not go back past it.
         places = preset_places(settings.presets[starting], windows, screens)
@@ -5200,8 +5229,7 @@ def run(args, folder):
         apply_places(places)
         settings = replace(settings, sections={**settings.sections, **places})
         # The preset in use (current_preset) from the start: changed by hand, the panel still names it and
-        # Ctrl+S saves into it (reported on 2026-12-09: neither knew the preset TurboHUD started in).
-        last_preset = starting
+        # Ctrl+S saves into it (reported on 2026-12-09: neither knew the preset TurboHUD started in): last_preset.
         write_settings()
         log.info('started in preset %d, the one for a race', starting)
     history = LayoutHistory(layout_state())

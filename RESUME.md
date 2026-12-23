@@ -44,8 +44,6 @@ for the branch name).
    - **Soccer score** (`feature/soccer-scoreboard`): turn it on on the Teams & Arena page and play a Turbo Stadium v3 recording from
      the start: the score, the clock against TSU's own, each goal's scorer, minute and assist, GOAL! as it falls, an own goal; then
      move the replay back over a goal. Send the log: its `soccer:` lines say how TSU numbers the teams.
-   - **(changed) at the start**: with a layout whose Pit stop was saved wider than its style makes it now, the note is there before
-     anything is changed (seen 2026-12-23, older than the drag fix); saving the layout clears it. Not looked into.
    - **(changed) after a drag** (`fix/hill-size`): about a second after a section is moved or resized, beside the layout's name.
    - **King of the hill's size** (`fix/hill-size`): in move mode drag its bottom edge (more drivers), its side, a corner; W and H typed too.
    - **The dropdowns' lists** (`overlay/dropdown.py`): right on the Mac (the user, 2026-12-23); left: Windows and Linux.
