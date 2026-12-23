@@ -14,6 +14,7 @@ from pathlib import Path
 
 from turbohud.core.class_registry import CLASS_TAGS, MAX_CLASS_TAG, class_tag
 from turbohud.core.hints import HINTS
+from turbohud.core.hud import off_where_left_out
 from turbohud.core.menu_themes import DEFAULT_MENU_THEME, menu_theme_key
 from turbohud.core.pitstops import DEFAULT_PIT_LAYOUT, pit_layout_value
 from turbohud.core.rev_colours import (
@@ -641,20 +642,37 @@ def _same_place(a, b):
     return replace(a, x=b.x, y=b.y, width=b.width, height=b.height) == b
 
 
-def current_preset(sections, presets, screens, last=None, fonts=None, family='', styles=None, style=None):
+def current_preset(
+    sections,
+    presets,
+    screens,
+    last=None,
+    fonts=None,
+    family='',
+    styles=None,
+    style=None,
+    colours=None,
+    style_colours=None,
+):
     """(number, changed): the preset the layout `sections` {name: SectionPlace} is in now (asked
     for by the user on 2026-11-19: which preset move mode shows), or None. A preset whose every
     section is where `sections` has it, as loading it would put them (preset_places), counts, `last`
     (the preset loaded or saved last) first; else `last`, changed since, where it is still kept.
     A preset that keeps a global font (`fonts` {number: family}) counts only with `family`, the
-    global font now; one that keeps a global HUD style (`styles` {number: style}) only with `style`."""
+    global font now; one that keeps a global HUD style (`styles` {number: style}) only with `style`, and one that keeps the
+    styles' colours (`colours` {number: them}) only with `style_colours`. A section a preset was saved without, being older
+    than it, counts as off, as loading it leaves it (off_where_left_out; reported by the user on 2026-12-23: Flag alerts
+    turned on and moved in such a layout was no change)."""
     fonts = fonts or {}
     styles = styles or {}
+    colours = colours or {}
     order = ([last] if last in presets else []) + [number for number in sorted(presets) if number != last]
     for number in order:
         if fonts.get(number, family) != family or styles.get(number, style) != style:
             continue
-        places = preset_places(presets[number], sections, screens)
+        if number in colours and colours[number] != (style_colours or {}):
+            continue
+        places = off_where_left_out(preset_places(presets[number], sections, screens), sections)
         if places and all(_same_place(sections[name], place) for name, place in places.items()):
             return number, False
     if last in presets:

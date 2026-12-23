@@ -1725,6 +1725,8 @@ def run(args, folder):
             settings.font_family,
             settings.preset_styles,
             settings.hud_style,
+            settings.preset_colours,
+            settings.style_colours,
         )
 
     def show_current_preset():
@@ -5145,6 +5147,7 @@ def run(args, folder):
         # The Race preset is the default layout: TurboHUD starts in it, not in the one left at the
         # last quit (a recording's, say). Before the history, so Undo does not go back past it.
         places = preset_places(settings.presets[starting], windows, screens)
+        places = off_where_left_out(places, settings.sections)  # as loading it does
         family = settings.preset_fonts.get(starting)  # its global font, where it keeps one
         if family is not None and family != settings.font_family:
             use_global_family(family)
