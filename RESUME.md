@@ -3,15 +3,15 @@
 Kept short: the state now and what to do next. Every change, with how it was checked, is in
 `docs/CHANGELOG.md`; open work in `docs/BACKLOG.md`; how it works in `docs/HOW_IT_WORKS.md`.
 
-## Current state (2026-12-23)
+## Current state (2026-12-24)
 - **The app** (`turbohud/`, Python with Qt): a see-through, click-through HUD over TSU, locked or in move mode
   (Ctrl+Shift+L), with a tray icon and one window in move mode (pages Racing, Teams & Arena, Look, Colours, General, Layouts,
   Screen, Theme).
 - **Live race data on all three systems**: offline, hotlapping, Custom races, hosting, online as a client or spectator,
   and replays. Linux through the memory probe Steam starts with TSU; macOS (CrossOver) and Windows through the Rust
   reader (`reader/`).
-- **Sections**: 31, listed in `docs/HOW_IT_WORKS.md`. Off at first: Vehicle status, Pit stop, Pedal graph, Lap line and
-  Session points. A compass is built but hidden (backlog 13).
+- **Sections**: 41, listed in `docs/HOW_IT_WORKS.md`. Off at first: Vehicle status, Pit stop, Pedal graph, Lap line and
+  Session points, and the arena sections but the Arena standings and watched driver. A compass is built but hidden (backlog 13).
 - **Looks**: six HUD styles (Classic, Broadcast, Cockpit, Minimal, Broadcast Pro, Turbo), for all or per section, each
   with its own layout and colours; Turbo has five speedometers, colour sets for each section, two Pit stop layouts and the car from above.
 - **Layouts**: as many named ones as one likes, each with a key (Ctrl+Shift+0 to 9) or none; a Driving and a Watching one
@@ -33,21 +33,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
-   - **The menu with the arrow keys** (`fix/menu-focus-border`): Up and Down in the page list and the section list, no white frame.
-   - **Teams** (`feature/arena-teams`): on in a Soccer and a Capture the flag recording: the right players in each team, their goals and flags,
-     both layouts, undo.
-   - **Looks of the Soccer score, Team score and King of the hill** (`feature/arena-styles`): each HUD style in a recording, a goal called out.
-   - **Arena watched driver** (`feature/arena-watched`): an arena recording shows the name alone, a race the Watched driver; moving or
-     restyling one leaves the other.
-   - **Cards without dead options** (`fix/options-without-effect`): the Soccer score's card has no Border and no Turbo colours.
-   - **The pitch's team colours** (`fix/pitch-team-colours`): a Soccer match of other teams than Blue and Red: goals, ends and cars in theirs, your
-     goal at the bottom; send the log's `pitch: goal list` line.
-   - **Pitch map and Pitch close-up** (`feature/pitch-map`): both on the Teams & Arena page, a Turbo Stadium v3 recording, then other stadiums and a
-     match online: walls, lines and goals as in the game, your goal at the bottom, cars and ball moving smoothly, the ball larger in the air,
-     also in a recording played slower or faster;
-     the three looks and the direction on the map's card, Tint % on the grass. The log's `pitch:` line says what was read.
-   - **Rockets sections** (`feature/rockets`): the four on the Teams & Arena page, a Turbo Stadium v3 recording and a match of your own: READY as you
-     can boost, the seconds against TSU's own, the wait after a goal; TSU's demos 11 to 13 for rockets to shoot. The log's `rockets:` lines.
+   - **The arena sections** (Soccer score, Teams, the pitch sections, Rockets, King of the hill, Arena standings and watched driver) work in TSU
+     (the user, 2026-12-24). Left: a match online with others; rockets to shoot (TSU's demos 11 to 13); a King of the hill with teams.
    - **Arena events smoother** (`fix/arena-stutter`): the capture the flag recording again, closed and started anew: the HUD there soon
      after it plays, no stutter; the log's `drawing by section` (arenatimes was 14 ms) and no `searching` while it loads.
    - **Capture the flag** (`feature/ctf-alerts`): in the Capture-Alcatraz or McCapture recording, **Flag alerts** and **Team score** on:
@@ -55,18 +42,8 @@ for the branch name).
      in a second round too; in the Standings the carriers' flags and the Flags column. The log's `battle clock:` lines.
    - **Arena events in the Standings** (`feature/event-points`): KOTH right in the McHill recording (the user, 2026-12-23);
      other arena recordings the same (SUMO, TAG ...). The points need a live session with other players (backlog 16).
-   - **Arena standings** (`feature/arena-standings`): an arena recording (Soccer, McHill) shows them, a race the Standings; other
-     columns, a style and a place for one, the other as it was; move mode's two pages show one each; Ctrl+Shift+S in both.
-     No Lap, Gap and Leader row there, and the event with the time left as its heading (`feature/arena-standings-columns`).
-     In a Soccer match also the clan tags beside the names, in each style, and the Soccer score at 0 - 0 (a bar, no panel under it).
-   - **Soccer score** (`feature/soccer-scoreboard`): turn it on on the Teams & Arena page and play a Turbo Stadium v3 recording from
-     the start: the score, the clock against TSU's own, each goal's scorer, minute and assist, GOAL! as it falls, an own goal; then
-     move the replay back over a goal. Send the log: its `soccer:` lines say how TSU numbers the teams.
    - **(changed) after a drag** (`fix/hill-size`): about a second after a section is moved or resized, beside the layout's name.
-   - **King of the hill's size** (`fix/hill-size`): in move mode drag its bottom edge (more drivers), its side, a corner; W and H typed too.
    - **The dropdowns' lists** (`overlay/dropdown.py`): right on the Mac (the user, 2026-12-23); left: Windows and Linux.
-   - **King of the hill** (`feature/hill-section`): turn it on on the Teams & Arena page and play the McHill recording: who is on the
-     hill, the countdown to its next move and the time left against TSU's own; the log's `hill:` lines. One with teams too.
    - **My laps in Cockpit** (`fix/my-laps-dashes`): times and dashes end in line, with a margin at the right.
    - **The layout's name as it changes** (`feature/layout-name-shown`): step through the layouts in an event and a recording:
      "Layout 2: ..." at the top middle for 2.5 s; the tick on the General page.

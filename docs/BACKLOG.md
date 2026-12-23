@@ -198,17 +198,16 @@ kind first, as for item 16 (Soccer is done).
    over the carrier's name) and the Team score (`feature/ctf-scoreboard`, with the battle points in the Standings);
    the flag alerts, the time left and the Standings' carrier mark are built (`feature/ctf-alerts`). Next, of the samples
    (https://claude.ai/artifact/CK29KZQ61C4WsGCev3uzSV): the feed; then the carriers on the radar, and on a map of the arena.
-2. **Team score**: capture the flag done (`feature/ctf-scoreboard`), Soccer too (`feature/soccer-scoreboard`), to be seen in TSU.
+2. **Team score**: capture the flag done (`feature/ctf-scoreboard`), Soccer too (`feature/soccer-scoreboard`).
    A layout per kind of event is done (`feature/event-mode-layouts`, `feature/layout-per-event`); the Rockets sections too
    (`feature/rockets`), left there: see a limited number fall and rockets to shoot (TSU's demos 11 to 13), front and rear apart; infiltration and
    team deathmatch checked live (the log's `event kind:` line; the other modes were on 2026-12-23: `experiments/README.md`).
-3. **Pitch map and Pitch close-up** (Soccer, the ball radar in it): built (`feature/pitch-map`), to be seen in TSU, online too. Left: the size of
+3. **Pitch map and Pitch close-up** (Soccer, the ball radar in it): done (`feature/pitch-map`), to be seen online too. Left: the size of
    TSU's ready-made models (ramps, pillars), which are not drawn; a map of the other arenas from the same parts (`core/pitch.py`).
 4. **Event status**, one section by mode: lives or hits left and who is still in (Battle, Sumo), who is "it" and
    your time as it (Tag), items collected (Collector). King of the hill is done (`feature/hill-section`), but for how TSU
    itself counts a team's time (`TS.HillRanking.m_teamRanking`, seen only as null): to compare in one with teams.
-- Later: a team roster (players under their team, with goals, hits or points), a goal banner ("GOAL! name", the
-  new score), a feed of knock-outs, a warning for a car heading at you
+- Later: a feed of knock-outs, a warning for a car heading at you
   fast (Sumo, Battle).
 - **Soccer, probed 2026-12-11** (`experiments/README.md`, "A Soccer event"): the score, goals and assists per
   player, the goal lines, each car's team and the ball's position (also its height) are all read live.
