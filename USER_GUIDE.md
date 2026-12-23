@@ -1372,6 +1372,10 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
   (A is a PlayStation controller's Cross) and shown as **Y (controller)**, and the Steam Controller with its own names,
   as **L4 (Steam Controller)**, but not its touchpads. An 8BitDo Ultimate 2 Wireless by Bluetooth has its extra buttons
   too: **PL** and **PR** on the back, **L4** and **R4** beside the shoulder buttons (its firmware 1.03 or newer).
+  An Xbox Elite Series 2 has its four back paddles as **Paddle 1** to **Paddle 4**, by Bluetooth only: by cable alone every other
+  button works, but the paddles send nothing. The cable may stay in to charge it. If a paddle does nothing, press the
+  controller's Profile button until none of its lights is on. Microsoft's Xbox Wireless Adapter (the USB
+  dongle) does not work on a Mac.
 
 **Nearby cars**
 - **Nearby cars: only the leader and the cars next to you:** on by default: the leader, the car ahead, you and the car

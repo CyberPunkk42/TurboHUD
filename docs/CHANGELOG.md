@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-23: **The Xbox Elite Series 2 on the Mac, in the User Guide** (`docs/xbox-elite-paddles`, asked for by the user). No change
+  to the app. Tried with the user's (firmware 5.21, macOS 27.3) through TurboHUD's SDL 2: by cable alone every button, trigger and
+  stick, but nothing from the paddles, also not in the raw reports (18 bytes, number 0x20); by Bluetooth the four paddles, as
+  Paddle 1 to 4. With both, it reports by Bluetooth only. macOS has no driver for Microsoft's dongle. Not tried: its
+  rumble, a paddle chosen in TurboHUD itself.
 - 2026-12-23: **King of the hill section** (`feature/hill-section`, backlog 18, asked for by the user). Who is on the hill, each
   driver's time on it in TSU's order, the time left and when the hill moves; in a team event the drivers' times added up by
   team. Read from TSU's `HillStats`, `HillSettings` and `HillLogic` (`experiments/README.md`). Off at first, on the Teams & Arena
