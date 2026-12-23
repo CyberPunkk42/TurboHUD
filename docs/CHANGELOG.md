@@ -9,6 +9,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 - 2026-12-24: **No white frame in the menu with the arrow keys** (`fix/menu-focus-border`, reported by the user). Moving through the page
   list with Up and Down drew the system's focus frame inside the picked page; now only the theme's own mark moves. The same in the section
   list, the themes and the settings' choice buttons. Checked: a test. Not yet: on the user's screen.
+- 2026-12-24: **Looks of their own for the Soccer score, Team score and King of the hill** (`feature/arena-styles`, asked for by the user, who
+  chose them from samples). Each HUD style draws them its own way (`hud/arena.py`), always in the teams' colours: Broadcast a TV bar with white
+  score boxes, Cockpit pills, Minimal no panels, Broadcast Pro slanted blocks, Turbo cut panels with cells to the goals or wins needed; Classic as
+  it was. The boxes stay as large. Border is back on their cards (Cockpit draws one), Turbo colours on King of the hill's. Checked: tests,
+  pictures of every style with two and four teams, dark teams, scores over ten, own goals. Not yet: in TSU.
 - 2026-12-24: **Arena watched driver** (`feature/arena-watched`, asked for by the user). Arena events have a watched driver of their own, as the
   Arena standings: on the Teams & Arena page, only the driver's name, with its own place, style, font and two options; the Watched driver is
   for races now. An older layout gets a copy of its Watched driver. Turbo has a slim card for it (`TURBO_NAME`), the other styles their
