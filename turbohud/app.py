@@ -48,6 +48,7 @@ from turbohud.core.hud import (
     tight_height,
     tight_place,
 )
+from turbohud.core.lineup import laid_box
 from turbohud.core.native_hud import NativeHudHider
 from turbohud.core.pitch import PitchMotion, turned_box
 from turbohud.core.settings import (
@@ -3667,6 +3668,13 @@ def run(args, folder):
         log.info('section %s: size typed, to %s', name, box)
 
     @undoable
+    def lay_teams(stack):
+        """The Teams one under another or side by side (its card's Layout): its box changes shape, so a layout keeps it."""
+        resize_sections({'teams': laid_box(tuple(windows['teams'].placement()), stack)})
+        save()
+        log.info('teams: %s', 'one under another' if stack else 'side by side')
+
+    @undoable
     def turn_pitch(lying):
         """The Pitch map to lie or stand (its card's Direction; the user, 2026-12-23): its box turned, so a layout keeps it."""
         resize_sections({'pitchmap': turned_box(tuple(windows['pitchmap'].placement()), lying)})
@@ -5222,6 +5230,7 @@ def run(args, folder):
     panel.set_pitch_look(settings.pitch_look)
     panel.pitch_look_changed.connect(set_pitch_look)
     panel.pitch_turned.connect(turn_pitch)
+    panel.teams_laid.connect(lay_teams)
     panel.set_pit_layout(settings.pit_layout)
     panel.pit_layout_changed.connect(set_pit_layout)
     panel.rev_colours_changed.connect(set_rev_colours)

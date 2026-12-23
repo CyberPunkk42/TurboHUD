@@ -1850,6 +1850,15 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.pitch_direction.setCurrentIndex(0)
         self.assertEqual(said, [False])
 
+    def test_the_teams_layout_follows_its_box(self):
+        panel = self.panel()
+        said = []
+        panel.teams_laid.connect(said.append)
+        panel.show_places({'teams': (0, 0, 200, 248)})
+        self.assertEqual((panel.teams_layout.currentText(), said), ('One under another', []))
+        panel.teams_layout.setCurrentIndex(0)
+        self.assertEqual(said, [False])
+
     def test_every_other_section_has_its_turbo_colours(self):
         # Asked for by the user on 2026-12-19; Speed and pedals has Dial colours.
         panel = self.panel()
@@ -2165,6 +2174,7 @@ class MovePanelPresetTests(unittest.TestCase):
             'teamscore',
             'hill',
             'soccer',
+            'teams',
             'rocketpanel',
             'rocketdial',
             'rocketrack',

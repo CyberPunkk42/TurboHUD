@@ -174,7 +174,7 @@ uninstalled** says it is done. The unpacked download, if you kept it, is yours t
 
 In move mode the panel's **Racing** page lists the sections under four headings (section 4):
 **Timing**, **Car**, **Race** and **Other**; the **Teams & Arena** page below it lists the sections made only for team
-events and arena modes (now **Arena standings** and **Arena watched driver**, under **Every arena event**, the four **Rockets** sections, **Team score** and **Flag alerts**, under **Capture the flag**, **King of the hill**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**). Hover over a section's name in the panel, or over the section itself in
+events and arena modes (now **Teams**, **Arena standings** and **Arena watched driver**, under **Every arena event**, the four **Rockets** sections, **Team score** and **Flag alerts**, under **Capture the flag**, **King of the hill**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**). Hover over a section's name in the panel, or over the section itself in
 move mode, for a line on what it shows. The colours below are the default ones; the text, highlight and
 outline colours can be changed in the settings.
 
@@ -519,6 +519,14 @@ teams or more TSU does not say whose flag it is: **A flag is taken**. A flag alr
 replay jumps, is not told. It is off at first: turn it on on the panel's **Teams & Arena** page; it starts at the top in the
 middle, under the Team score.
 
+**Teams**
+In a team event (Soccer, Capture the flag ...): who plays with whom. Each team's players stand under its name, colour and score (where the
+event keeps one), always in the same order, your own row lit. In Soccer a small ball marks each goal a player scored, in Capture the flag a
+flag each one brought home (from four on one sign and the number). **Layout** on its card has the teams **Side by side** or **One under
+another**; it changes the shape of the box, so each saved layout keeps its own, and a box you drag taller than wide has them one under another
+too. More than two teams side by side stand in a grid. With many players make the box larger, or their names get small. Each HUD style
+draws it its own way. Off at first.
+
 **Arena watched driver**
 The **Watched driver** of arena events (Soccer, Sumo, King of the hill ...), on the **Teams & Arena** page: while you watch, only the
 name of the driver the camera follows, in the look of its HUD style. Its place, style, font and options (**Show the watched driver at
@@ -808,7 +816,7 @@ every car class a clan tag can name, in its colour, and **About** shows TurboHUD
 under them, in the theme's accent colour, the layout in use (see **The layout in use** below).
 
 **Racing** lists the sections under the headings Timing, Car, Race, Other, and **Teams & Arena** the sections made
-only for team events and arena modes (**Arena standings** and **Arena watched driver**, under Every arena event, the four **Rockets** sections, **Team score**, under Capture the flag, **King of the hill**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**); both work alike, and a section clicked
+only for team events and arena modes (**Teams**, **Arena standings** and **Arena watched driver**, under Every arena event, the four **Rockets** sections, **Team score**, under Capture the flag, **King of the hill**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**); both work alike, and a section clicked
 on the screen opens the page it is on. Where it matters not which, this guide calls them the **Sections** page:
 - **Show**: the switch before a section's name shows it (lit: shown); clicking it also picks that
   section, its options beside the list, as clicking its name does. A section in a group has
@@ -864,7 +872,7 @@ on the screen opens the page it is on. Where it matters not which, this guide ca
   - **Analogue** (Clock only): the clock as a round face with an hour and a minute hand instead of
     digits, in every style; its box becomes square at once (**Size px** or a corner drag sizes it).
     With **Tint** on, a dark disc behind it.
-  - **Turbo colours** (not on Speed and pedals, which has **Dial colours**, nor on the Soccer score and the Team score, which have the teams'
+  - **Turbo colours** (not on Speed and pedals, which has **Dial colours**, nor on the Soccer score, the Team score and the Teams, which have the teams'
     colours, nor on the Rockets sections and the two pitch sections, which have one look): this section's colours in the
     Turbo style. **Global** (the default) follows the Look page; **Turbo**, **Ice**, **Acid**, **Neon** and **Mono** are
     the same sets as the speedometer's; with **Your own** you pick the **Highlight** (your own row, your place) and the

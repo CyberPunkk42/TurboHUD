@@ -7,11 +7,20 @@ from contextlib import nullcontext
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPen, QPolygonF
 
+from turbohud.core import lineup
 from turbohud.core.class_registry import TEAMS
 from turbohud.core.hill import countdown_text, seconds_text
 from turbohud.core.styles import BROADCAST2, CLASSIC, TURBO
 from turbohud.hud import graphs
-from turbohud.hud.painter import CLEAR, cap_height, current_style, outlined_text, text_advance, using
+from turbohud.hud.painter import (
+    CLEAR,
+    cap_height,
+    current_style,
+    grounded,
+    outlined_text,
+    text_advance,
+    using,
+)
 
 WHITE, QUIET, PALE, DARK = '#ffffff', '#aeb8c6', '#d5dbe2', '#0b101c'
 GOLD = graphs.HILL_GOLD
@@ -103,6 +112,8 @@ class _Canvas:
     def panel(self, y, width, height, corner_at_head=False):
         """The style's own panel; Minimal has none."""
         style, colour = self.style, self.style.panel
+        if self.name == CLASSIC:
+            self.box(0, y, width, height, grounded(graphs.TEAM_SCORE_BACK), 6)
         if not colour:
             return
         if style.cut:
@@ -118,7 +129,7 @@ class _Canvas:
         colour, edge = _team(number), self.team_edge(number)
         if self.slanted:
             self.slant(x, middle - 6, 4, 12, 3, colour, edge)
-        elif self.name == 'broadcast':
+        elif self.name in (CLASSIC, 'broadcast'):
             self.box(x, middle - 6, 4, 12, colour, 0, edge)
         else:
             self.box(x, middle - 3.2, 6.4, 6.4, colour, 3.2, edge)
@@ -536,3 +547,116 @@ def _hill_head(on, width, height, view):
         end -= inset + on.text(end - inset, status, moves, sizes[3], note, 'right') + 10
     words = (name.upper() if on.slanted or on.name == 'broadcast' else name) + more
     on.text(left + inset, status, words, sizes[2], ink, room=end - left - inset)
+
+
+HEAD, ROW, ROW_LEAST, ROW_MOST = 32, 22, 16, 28  # a team's name, a player: usual, the least and the most
+MARKS_MOST = 3  # goals or flags as so many signs; more as one and a number
+
+
+def _grid(view, stack):
+    """The teams in rows across the box: [[Side]]."""
+    count = len(view.sides)
+    across = 1 if stack else 2 if count <= 4 else 3 if count <= 9 else 4
+    return [view.sides[at : at + across] for at in range(0, count, across)]
+
+
+def draw_lineup(painter, width, height, view):
+    """The Teams section (core.lineup) in every HUD style's look, from the samples the user chose: side by side, or one under
+    another in a box taller than wide. As large as its width allows; with more players than fit, all of it smaller."""
+    stack = lineup.stacked(width, height)
+    usual = (lineup.LINEUP_STACK if stack else lineup.LINEUP_SIDE)[0]
+    bands = _grid(view, stack)
+    wide = usual * max(1.0, len(bands[0]) / (1 if stack else 2))
+    counts = [max(1, *(len(side.members) for side in band)) for band in bands]
+    fixed = len(bands) * (HEAD + 4) + 2
+    scale = min(width / wide, height / (fixed + sum(counts) * ROW_LEAST))
+    on, across, high = _begin(painter, scale), width / scale, height / scale
+    tall = min(ROW_MOST, (high - fixed) / sum(counts))
+    whole = fixed + sum(counts) * tall
+    lifted = 4 if on.name == BROADCAST2 else 0  # its names stand out over the panel's head
+    on.panel(lifted, across, whole - lifted, corner_at_head=True)
+    if on.name == TURBO:  # no colour but the teams': the line at its foot in theirs
+        cut = on.style.cut
+        part = (across - 2 * cut) / len(view.sides)
+        for index, side in enumerate(view.sides):
+            on.box(cut + index * part, whole - 2, part, 2, _team(side.team))
+    y = 0
+    for band, count in zip(bands, counts):
+        room = across / len(bands[0])
+        for index, side in enumerate(band):
+            mirrored = not stack and len(view.sides) == 2 and index == 1
+            _side(on, index * room, y, room, tall, side, view.mark, mirrored)
+        y += HEAD + 4 + count * tall
+    painter.restore()
+
+
+def _side(on, x, y, width, tall, side, mark, mirrored):
+    """One team: its name and score on its colour, its players under it; `mirrored` from the right."""
+    team = TEAMS[side.team - 1]
+    colour, edge = team[2], on.team_edge(side.team)
+    ink, name = graphs._ink_on(colour), team[1].upper()
+    score = '' if side.score is None else str(side.score)
+    near, far = ('right', 'left') if mirrored else ('left', 'right')
+    inset = 17 if on.name == 'cockpit' else 12
+    at, end = (x + width - inset, x + inset) if mirrored else (x + inset, x + width - inset)
+    middle, size, score_ink = 14, 13 if on.small else 19, ink
+    if on.name == CLASSIC:
+        on.box(x, 0 + y, width, 26, colour, 0, edge)
+        middle, size = 13, 17
+    elif on.name == 'broadcast':
+        on.box(x, y, width, 28, (0, 0, 0, 70))
+        on.box(x + width - 6 if mirrored else x, y, 6, 28, colour, 0, edge)
+        if score:
+            on.box(x if mirrored else x + width - 30, y, 30, 28, PAPER)
+            end = x + 15 if mirrored else x + width - 15
+            far = 'middle'
+        ink, score_ink, size = WHITE, DARK, 20
+    elif on.name == 'cockpit':
+        on.box(x + 5, y + 5, width - 10, 25, colour, 12.5, edge or on.style.edge or None)
+        middle = 17.5
+    elif on.name == 'minimal':
+        on.box(x + 4, y + 24, width - 8, 3, colour, 1, edge)
+        ink = score_ink = WHITE
+        middle, size = 11, 20
+    elif on.name == BROADCAST2:
+        on.slant(x, y, width - 10, 28, 8, colour, edge)
+        end -= 0 if mirrored else 2
+    else:
+        on.slant(x + 2, y + 3, width - 12, 25, 7, colour, edge)
+        middle = 15.5
+    taken = on.text(end, y + middle, score, size, score_ink, far, 26, digits=on.name == 'cockpit')
+    on.text(at, y + middle, name, size, ink, near, width - 2 * inset - taken - 8)
+    small = 11 if on.small else 14
+    at, end = (x + width - 12, x + 12) if mirrored else (x + 12, x + width - 12)
+    for row, member in enumerate(side.members):
+        top = y + HEAD + row * tall
+        centre = top + tall / 2
+        if member.mine:
+            on.own_row(
+                x, top, width, tall, _faded(QColor(colour), 110) if on.name == TURBO and not edge else BAND
+            )
+        used = _marks(on, end, centre, member.count, mark, mirrored)
+        on.text(at, centre, member.name, small, WHITE, near, width - 30 - used)
+
+
+def _marks(on, x, middle, count, mark, mirrored):
+    """A player's goals as small balls or flags as flags, from the row's end inwards; returns the room they take."""
+    if not count or not mark:
+        return 0
+    step, way = 12, 1 if mirrored else -1
+    signs = count if count <= MARKS_MOST else 1
+    k = on.scale
+    for index in range(signs):
+        centre = x + way * (4 + index * step)
+        if mark == 'ball':
+            on.box(centre - 4.6, middle - 4.6, 9.2, 9.2, WHITE, 4.6, DARK)
+            on.box(centre - 1.7, middle - 1.7, 3.4, 3.4, DARK, 1.7)
+        else:
+            graphs._small_flag(on.painter, (centre - 4) * k, (middle + 5) * k, 11 * k, GOLD, GOLD)
+            on.painter.setPen(Qt.NoPen)
+    used = signs * step
+    if signs != count:
+        used += 2 + on.text(
+            x + way * (used + 1), middle, str(count), 12, WHITE, 'left' if mirrored else 'right'
+        )
+    return used

@@ -53,6 +53,7 @@ class SoccerView:
     target: int = 0  # the goals that win it; 0: none
     goals: tuple = ()  # Goal, the oldest first: those TurboHUD saw
     fresh: Goal | None = None  # the goal just scored, while it is called out
+    scorers: tuple = ()  # (name, goals) of every player with one, by TSU's own count
 
     def of(self, team):
         return tuple(goal for goal in self.goals if goal.team == team)
