@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-23: **The layouts' controller buttons in move mode too** (`feature/layout-buttons-move-mode`, asked for by the user: to
+  try them at once). They counted only with TSU in front; now also with TurboHUD in front in move mode, never with another
+  program there, nor on the design screen. With no other layout ticked, the Layouts page says so. Checked: tests, the real app
+  off-screen with a made-up controller. Not yet: with a real one.
 - 2026-12-23: **A section picked in the list is selected on the screen** (`fix/list-selects-on-screen`, reported by the user).
   A click on its name or its Show switch only opened its options: no frame round it, and the arrow keys went on nudging the
   one clicked on the screen before. The list now says what was clicked (`MovePanel.section_picked`) and the app selects it as

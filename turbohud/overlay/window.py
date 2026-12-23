@@ -6703,9 +6703,9 @@ class MovePanel(QWidget):
         """The kind of event one is in (race.event_mode), None for none: the Layouts page says so."""
         self.layouts.set_event(mode)
 
-    def show_preset_status(self, text):
+    def show_preset_status(self, text, done=True):
         """What was just done to a preset, below the presets on the Layouts page."""
-        self.layouts.show_status(text)
+        self.layouts.show_status(text, done)
 
     def open_layouts(self):
         """The Layouts page."""

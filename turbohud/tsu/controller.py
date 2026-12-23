@@ -279,6 +279,20 @@ class NarrowButton:
         return 'pressed' if self.button and self.button in pressed and in_front() else None
 
 
+def for_tsu(native):
+    """Whether a controller's press is meant for TSU: it is in front, or the system cannot tell."""
+    if hasattr(native, 'tsu_in_front'):
+        return native.tsu_in_front() is True
+    ask = getattr(native, 'game_in_front', None)
+    return ask is None or ask() is not False
+
+
+def for_layouts(native, moving):
+    """The same for the buttons that step through the layouts: in move mode (`moving`) also with TurboHUD itself in
+    front, to try them at once (asked for by the user on 2026-12-23); never with another program there."""
+    return for_tsu(native) or (moving and native.game_in_front() is True)
+
+
 def key_code(key):
     """A chosen keyboard key's code ('vk:78:N', Windows' virtual-key code 78), or None for none."""
     kind, _colon, rest = key.partition(':')
