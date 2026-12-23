@@ -111,6 +111,7 @@ OPTION_OF = {
 }
 OPTION_SECTIONS = {
     'laptimes': 'Standings',
+    'arenatimes': 'Arena standings',
     'players': 'Nearby cars',
     'times': 'My laps',
     'speed': 'Speed and pedals',
@@ -145,6 +146,8 @@ NEEDS = {
     'narrow_class': 'classes',
     'narrow_overall': 'classes',
 }
+ARENA_PREFIX = 'arena_'  # before the Standings' option keys: the Arena standings' own
+NEEDS |= {ARENA_PREFIX + key: ARENA_PREFIX + needed for key, needed in NEEDS.items()}
 NEEDS_TIP = 'Only in a race with classes: turn on Classes in the standings'
 UNUSABLE = '#5d7799'  # a greyed-out option's name: the move-mode panel's faint blue (PANEL_EMPTY)
 SYSTEM_FONT = 'System font'  # the font choice for the system's own font
@@ -642,28 +645,29 @@ class SettingsWindow(QWidget):
                 self.section_options[name] = (heading, holder)
             return self.section_options[name][1].layout()
 
-        standings = [key for key in GROUPS['standings'] if key in listed]
-        column_keys = [key for key in listed if key.startswith('column_')]
-        narrow_keys = [key for key in listed if key.startswith('narrow_')]
-        if standings or column_keys:
-            here = block('laptimes')
-            self._boxes(here, listed, standings)
-            if column_keys:
-                # Rows of COLUMNS_PER_ROW under their label, so the window keeps its width as columns are
-                # added (and the label takes no column of its own: on the Standings' card it left a wide gap,
-                # 2026-12-09). The narrow view's columns below, under its own on/off tick.
-                grid = QGridLayout()
-                grid.setHorizontalSpacing(14)
-                grid.addWidget(QLabel('Columns:'), 0, 0, 1, COLUMNS_PER_ROW)
-                first = self._column_rows(grid, listed, column_keys, 1)
-                if narrow_keys and 'standings_narrow' in listed:
-                    narrow = self._box('standings_narrow', *listed['standings_narrow'])
-                    grid.addWidget(narrow, first, 0, 1, COLUMNS_PER_ROW)
-                    self._column_rows(grid, listed, narrow_keys, first + 1)
-                grid.setColumnStretch(COLUMNS_PER_ROW, 1)
-                here.addLayout(grid)
-                if narrow_button is not None:
-                    self._button_rows(here, narrow_button)
+        for section, prefix in (('laptimes', ''), ('arenatimes', ARENA_PREFIX)):
+            standings = [prefix + key for key in GROUPS['standings'] if prefix + key in listed]
+            column_keys = [key for key in listed if key.startswith(prefix + 'column_')]
+            narrow_keys = [key for key in listed if key.startswith(prefix + 'narrow_')]
+            if standings or column_keys:
+                here = block(section)
+                self._boxes(here, listed, standings)
+                if column_keys:
+                    # Rows of COLUMNS_PER_ROW under their label, so the window keeps its width as columns are
+                    # added (and the label takes no column of its own: on the Standings' card it left a wide gap,
+                    # 2026-12-09). The narrow view's columns below, under its own on/off tick.
+                    grid = QGridLayout()
+                    grid.setHorizontalSpacing(14)
+                    grid.addWidget(QLabel('Columns:'), 0, 0, 1, COLUMNS_PER_ROW)
+                    first = self._column_rows(grid, listed, column_keys, 1)
+                    if narrow_keys and prefix + 'standings_narrow' in listed:
+                        narrow = self._box(prefix + 'standings_narrow', *listed[prefix + 'standings_narrow'])
+                        grid.addWidget(narrow, first, 0, 1, COLUMNS_PER_ROW)
+                        self._column_rows(grid, listed, narrow_keys, first + 1)
+                    grid.setColumnStretch(COLUMNS_PER_ROW, 1)
+                    here.addLayout(grid)
+                    if narrow_button is not None and not prefix:  # one button for both
+                        self._button_rows(here, narrow_button)
             self._follow_needs()
         for key in GROUPS['sections']:
             if key in listed:

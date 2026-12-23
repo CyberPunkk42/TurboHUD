@@ -180,9 +180,12 @@ def _team_block(painter, rect, line, size, scale):
     outlined_text(
         painter, x, rect.center().y() + cap_height(size) / 2, name, size, _ink_on(line.colour), CLEAR
     )
-    if line.mine:
+    if (
+        line.mine
+    ):  # under the name: along the block's foot it made the block look shorter than the other (2026-12-23)
+        wide, foot = text_advance(name, size), rect.center().y() + cap_height(size) / 2
         painter.fillRect(
-            QRectF(rect.left(), rect.bottom() - 3 * scale, rect.width(), 3 * scale), QColor('#ffffff')
+            QRectF(rect.center().x() - wide / 2, foot + 5 * scale, wide, 2.5 * scale), _ink_on(line.colour)
         )
 
 
@@ -207,16 +210,27 @@ def _two_teams(painter, width, scale, view):
         outlined_text(painter, x + 10 * flag / 14 + gap, foot, text, note, colour, TEAM_SCORE_INK)
 
 
-def _score_bar(painter, width, scale, teams, top, under, under_size=15):
+def _rounded(box, radius, head=True, foot=True):
+    """The path of `box` with round corners at its head, its foot or both."""
+    path = QPainterPath()
+    # The round corners not wanted lie outside the box, cut off there.
+    path.addRoundedRect(
+        box.adjusted(0, 0 if head else -2 * radius, 0, 0 if foot else 2 * radius), radius, radius
+    )
+    whole = QPainterPath()
+    whole.addRect(box)
+    return path.intersected(whole)
+
+
+def _score_bar(painter, width, scale, teams, top, under, under_size=15, square=False):
     """Two teams' names on their colours at either end, their scores and, in the middle, `top` over `under`. Returns its
-    height and a team block's width."""
+    height and a team block's width. `square`: no round corners at its foot, as something follows right under it."""
     bar, block = 56 * scale, 112 * scale
     painter.setPen(Qt.NoPen)
     painter.setBrush(grounded(TEAM_SCORE_BACK))
     box = QRectF(0, 0, width, bar)
-    painter.drawRoundedRect(box, 6 * scale, 6 * scale)
-    rounded = QPainterPath()
-    rounded.addRoundedRect(box, 6 * scale, 6 * scale)
+    rounded = _rounded(box, 6 * scale, foot=not square)
+    painter.drawPath(rounded)
     painter.save()
     painter.setClipPath(rounded)  # the team blocks inside its round corners
     left, right = teams
@@ -447,10 +461,19 @@ def draw_soccer(painter, width, height, view):
     painter.setBrush(grounded(TEAM_SCORE_BACK))
     two = len(view.teams) == 2
     bar = (SOCCER_BAR if two else 78) * scale
-    painter.drawRoundedRect(QRectF(0, bar, width, height - bar), 6 * scale, 6 * scale)
+    # Under the bar only as much as the goals shown need: nothing before the first (the user, 2026-12-23: an empty panel
+    # hung under a score of 0 - 0, as if broken). The box stays as it is.
+    columns = [view.of(line.team) for line in view.teams] if two else [view.goals]
+    if not two:  # only what is left under the taller strip
+        rows = max(1, int((height - bar) / tall))
+    shown = min(rows, max(len(goals) for goals in columns))
+    follows = view.fresh is not None or shown > 0
+    if shown and view.fresh is None:
+        panel = QRectF(0, bar, width, min(height - bar, shown * tall + 8 * scale))
+        painter.drawPath(_rounded(panel, 6 * scale, head=not two))
     if two:
         top = 'EXTRA TIME' if view.extra else f'FIRST TO {view.target}' if view.target else 'SOCCER'
-        _score_bar(painter, width, scale, view.teams, top, clock, 19)
+        _score_bar(painter, width, scale, view.teams, top, clock, 19, square=follows)
     else:
         _team_strip(painter, width, scale, TeamScoreView(view.teams, view.target))
         size = max(6, round(15 * scale))
@@ -460,9 +483,6 @@ def draw_soccer(painter, width, height, view):
         _goal_call(painter, QRectF(0, bar, width, height - bar), scale, view.fresh)
         painter.restore()
         return
-    if not two:  # only what is left under the taller strip
-        rows = max(1, int((height - bar) / tall))
-    columns = [view.of(line.team) for line in view.teams] if two else [view.goals]
     across = width / len(columns)
     for column, goals in enumerate(columns):
         left, right = column * across + 12 * scale, (column + 1) * across - 12 * scale

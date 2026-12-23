@@ -125,10 +125,11 @@ def fresh_goal(goals, clock, start):
 
 
 SOCCER_SAMPLE = SoccerView(
-    (TeamLine(1, 3, mine=True), TeamLine(2, 2)),
+    (TeamLine(1, 4, mine=True), TeamLine(2, 2)),
     left=2_720_000,
     target=5,
     goals=(
+        Goal(1, 120_000, 'Turbo Tina'),  # a fourth of one team: seen in a taller box
         Goal(1, 300_000, 'Sunny Rider', 'You'),
         Goal(2, 750_000, 'Max Power'),
         Goal(2, 1_400_000, own=True),
@@ -136,4 +137,4 @@ SOCCER_SAMPLE = SoccerView(
         Goal(1, 2_900_000, 'Sunny Rider'),
     ),
 )
-SOCCER_GOAL_SAMPLE = replace(SOCCER_SAMPLE, fresh=SOCCER_SAMPLE.goals[3])
+SOCCER_GOAL_SAMPLE = replace(SOCCER_SAMPLE, fresh=SOCCER_SAMPLE.goals[4])

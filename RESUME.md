@@ -10,7 +10,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
 - **Live race data on all three systems**: offline, hotlapping, Custom races, hosting, online as a client or spectator,
   and replays. Linux through the memory probe Steam starts with TSU; macOS (CrossOver) and Windows through the Rust
   reader (`reader/`).
-- **Sections**: 30, listed in `docs/HOW_IT_WORKS.md`. Off at first: Vehicle status, Pit stop, Pedal graph, Lap line and
+- **Sections**: 31, listed in `docs/HOW_IT_WORKS.md`. Off at first: Vehicle status, Pit stop, Pedal graph, Lap line and
   Session points. A compass is built but hidden (backlog 13).
 - **Looks**: six HUD styles (Classic, Broadcast, Cockpit, Minimal, Broadcast Pro, Turbo), for all or per section, each
   with its own layout and colours; Turbo has five speedometers, colour sets for each section, two Pit stop layouts and the car from above.
@@ -33,6 +33,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Arena standings** (`feature/arena-standings`): an arena recording (Soccer, McHill) shows them, a race the Standings; other
+     columns, a style and a place for one, the other as it was; move mode's two pages show one each; Ctrl+Shift+S in both.
+     In a Soccer match also the clan tags beside the names, in each style, and the Soccer score at 0 - 0 (a bar, no panel under it).
    - **Soccer score** (`feature/soccer-scoreboard`): turn it on on the Teams & Arena page and play a Turbo Stadium v3 recording from
      the start: the score, the clock against TSU's own, each goal's scorer, minute and assist, GOAL! as it falls, an own goal; then
      move the replay back over a goal. Send the log: its `soccer:` lines say how TSU numbers the teams.

@@ -125,6 +125,19 @@ class DrawingTests(unittest.TestCase):
         self.assertEqual(soccer_rows(420, 124), (1.0, 3, 20.0))
         self.assertEqual(soccer_rows(420, 184)[:2], (1.0, 6))
 
+    def test_nothing_hangs_under_the_score_before_the_first_goal(self):
+        # The user, 2026-12-23: an empty dark panel under 0 - 0 looked broken.
+        def lowest(view):
+            image = self.picture(view)
+            return max(y for y in range(image.height()) if image.pixelColor(image.width() // 2, y).alpha())
+
+        bar = 56  # graphs.SOCCER_BAR in a box of the usual size
+        none = replace(SOCCER_SAMPLE, goals=())
+        self.assertLessEqual(lowest(none), bar + 1)
+        one = lowest(replace(SOCCER_SAMPLE, goals=SOCCER_SAMPLE.goals[:1]))
+        self.assertGreater(one, bar + 10)
+        self.assertGreater(lowest(SOCCER_SAMPLE), one)
+
     def test_other_numbers_of_teams_and_no_clock(self):
         for count in (3, 10):
             teams = tuple(TeamLine(team, team) for team in range(1, count + 1))

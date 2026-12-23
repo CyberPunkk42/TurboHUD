@@ -214,12 +214,13 @@ class StandingsRoomTests(unittest.TestCase):
     for every view, and within an event only ever wider, so the box never goes back and forth
     (reported by the user on 2026-12-04)."""
 
+    BASE = next(s for s in RACE_SECTIONS if s.name == 'laptimes')
     FULL = race.LAP_COLUMNS
     NARROW = ('flag', 'gap', 'best', 'current')
 
     @staticmethod
-    def driver(name, tag='', car='Car A'):
-        return race.PlayerState(name, 0, 0, ((0,),), tag=tag, car=car)
+    def driver(name, tag='', car='Car A', team=0):
+        return race.PlayerState(name, 0, 0, ((0,),), tag=tag, car=car, team=team)
 
     def test_it_grows_once_and_stays_within_an_event(self):
         room = race.StandingsRoom()
@@ -294,6 +295,9 @@ class StandingsRoomTests(unittest.TestCase):
                 self.driver('B', 'GT4', 'Car B'),
                 self.driver('C', 'FTR', 'Car C'),
             ],
+            # The user, 2026-12-23: in a Soccer match the clan tags had no room and lay over the names.
+            'two teams': [self.driver('A', 'FTR', team=1), self.driver('B', team=2)],
+            'two teams without tags': [self.driver('A', team=1), self.driver('B', team=2)],
         }
         column_sets = (self.FULL, self.NARROW, ('gap', 'class'), ('overall',), ())
         for (label, players), columns, clan_tags, by_class in itertools.product(
@@ -305,7 +309,14 @@ class StandingsRoomTests(unittest.TestCase):
                 filled = {name for name in ('tag', 'overall') if any(getattr(row, name) for row in rows)}
                 room = race.StandingsRoom()
                 room.seen(race.standings_facts(players, None, tags))
-                self.assertEqual(room.used(columns, clan_tags), filled)
+                self.assertEqual(room.used(columns, clan_tags, by_class), filled)
+                made = race.standings_section(
+                    self.BASE, columns, clan_tags, by_class, room.used(columns, clan_tags, by_class)
+                )
+                kept = {
+                    name for name in ('tag', 'overall') if any(getattr(row, name) for row in made.samples[0])
+                }
+                self.assertEqual(kept, filled)  # and the box is made with that room
 
 
 class NameFieldTests(unittest.TestCase):

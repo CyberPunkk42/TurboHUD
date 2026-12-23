@@ -3960,15 +3960,19 @@ class StandingsRoom:
         self.facts = self.facts | facts
         return True
 
-    def used(self, columns, clan_tags=True):
+    def used(self, columns, clan_tags=True, classes=True):
         """The optional columns ('tag', 'overall', 'fuel') a view showing `columns` needs room for, as
         lap_times_rows fills them: the overall place in a race with classes; the tag column with a
         driver in a class and the Class code column, or a driver of no class with a clan tag and
-        the clan tags shown; the fuel bars with the Fuel column in an event with fuel."""
+        the clan tags shown; the fuel bars with the Fuel column in an event with fuel. `classes`: the option; off, only a
+        team event's teams divide the list."""
         used = set()
-        if 'classes' in self.facts and 'overall' in columns:
+        grouped = classes or 'teams' in self.facts
+        if 'classes' in self.facts and grouped and 'overall' in columns:
             used.add('overall')
-        if ('classed' in self.facts and 'class' in columns) or ('tagged' in self.facts and clan_tags):
+        if ('classed' in self.facts and classes and 'class' in columns) or (
+            'tagged' in self.facts and clan_tags
+        ):
             used.add('tag')
         if 'fuel' in self.facts and 'fuel' in columns:
             used.add('fuel')
@@ -3980,7 +3984,7 @@ class StandingsRoom:
 def standings_facts(players, order, class_tags=(), session=None):
     """What the Standings' optional columns need to know of the drivers shown (StandingsRoom):
     'classes' in a race with classes, 'classed' with a driver shown in a class, 'tagged' with a
-    driver shown of no class who has a clan tag, 'fuel' with a driver shown whose fuel is read. Whatever the
+    driver shown of no class (or in a team) who has a clan tag, 'teams' in a team event, 'fuel' with a driver shown whose fuel is read. Whatever the
     columns shown, so each view can tell from them."""
     order = list(ranked(players) if order is None else order)
     classes = car_classes(order, class_tags)
@@ -3993,9 +3997,12 @@ def standings_facts(players, order, class_tags=(), session=None):
         if getattr(player, 'fuel_left', None) is not None:
             facts.add('fuel')
         group = classes.get(id(player))
-        if group is not None and group != OTHER_CLASS:
+        if group in TEAM_TAGS:  # a team event: its clan tag shows, in the team's colour (_tag_column)
+            facts.add('teams')
+        elif group is not None and group != OTHER_CLASS:
             facts.add('classed')
-        elif (player.tag or '').strip():
+            continue
+        if (player.tag or '').strip():
             facts.add('tagged')
     return frozenset(facts)
 
@@ -6671,9 +6678,10 @@ def standings_section(
     view has; the others get no room either (None: room for all). `codes`: the drivers named by their
     three-letter codes, room for the widest (CODE_ROOM), not for a whole name."""
     drop = {}
-    if not classes or 'overall' not in columns or (used is not None and 'overall' not in used):
+    # `used` knows the event: a team event's teams group the list with the Classes option off too.
+    if 'overall' not in columns or (not classes if used is None else 'overall' not in used):
         drop['overall'] = ''
-    if (not clan_tags and not (classes and 'class' in columns)) or (used is not None and 'tag' not in used):
+    if not clan_tags and not (classes and 'class' in columns) if used is None else 'tag' not in used:
         drop['tag'] = ''
     if used is not None and 'fuel' not in used:
         drop['fuel_left'] = None

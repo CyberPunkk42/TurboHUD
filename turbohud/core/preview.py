@@ -505,6 +505,7 @@ def preview_sections(
         sections['hill'] = HILL_SAMPLE
     if not sections.get('soccer'):
         sections['soccer'] = SOCCER_SAMPLE
+    sections['arenatimes'] = sections['laptimes']  # with these options; the app makes each with its own
     return sections
 
 

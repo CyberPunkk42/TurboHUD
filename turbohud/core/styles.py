@@ -653,6 +653,8 @@ LAYOUTS = {
     (TURBO, 'pitstop'): TURBO_STOP,
     (TURBO, 'speed'): TURBO_DASH,
 }
+# The Arena standings (hud.EVERY_RACE_SECTION) as the Standings in every style.
+LAYOUTS |= {(style, 'arenatimes'): layout for (style, name), layout in LAYOUTS.items() if name == 'laptimes'}
 
 
 CENTRED_AS_THEY_COME = (
@@ -1121,12 +1123,12 @@ def _penalty_row(row):
     return replace(row, text=title.strip().upper(), right=seconds.strip(), centred=False)
 
 
-def list_with_lap(contents, layout=''):
-    """The Standings' rows in a HUD style from the app's `contents` {section name: rows}: the Race progress
+def list_with_lap(contents, layout='', name='laptimes'):
+    """The Standings' rows (`name`: the Arena standings') in a HUD style from the app's `contents` {section name: rows}: the Race progress
     row (the lap and the time left) on top, as in the concepts, then the Standings'. In Cockpit (COCKPIT_LIST)
     that row is its head bar (cockpit_head) and, with a yellow flag out near the player, the yellow band at the
     foot (YELLOW_BAND); a green flag only in the head bar's box, no band and no frame."""
-    rows = list(contents.get('laptimes', []))
+    rows = list(contents.get(name, []))
     lap = contents.get('lap', [])
     if not (rows and lap):
         return rows

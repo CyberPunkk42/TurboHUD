@@ -56,6 +56,7 @@ from turbohud.core.settings import (
     LOG_FILE,
     PRESET_KEYS,
     SETTINGS_FILE,
+    STANDINGS,
     STATUS_PARTS,
     SectionPlace,
     auto_preset_key,
@@ -75,10 +76,12 @@ from turbohud.core.settings import (
     save_settings,
     settings_dir,
     standings_columns,
+    standings_options,
     start_preset,
     style_switch,
     usual_keys,
     with_key,
+    with_standings_options,
     without_preset,
 )
 from turbohud.core.tsu_keys import PlayerKeys
@@ -144,7 +147,7 @@ LAP_COLUMN_OPTIONS = (
 log = logging.getLogger('turbohud')
 
 
-NARROWER = ('laptimes', 'players')  # the boxes layout 7 makes narrower
+NARROWER = ('laptimes', 'arenatimes', 'players')  # the boxes layout 7 makes narrower
 LEGACY_LABEL = 'TSU Legacy colours'  # the option, in the settings window's Colours tab
 COMPASS_COLOURBLIND_LABEL = 'Compass in colour-blind colours'  # the option, in the settings and the menu
 COMPASS_SUN_LABEL = 'Compass north from the sun'  # the option, in the settings and the menu
@@ -154,7 +157,9 @@ WATCHED_STAYS_LABEL = 'Keep the watched driver shown'  # the option, in the sett
 GAUGES_STACKED_LABEL = 'Vehicle status gauges one under another'  # the option, in the settings window
 QUIT_WITH_TSU_LABEL = 'Quit TurboHUD when TSU quits'  # the option, in the settings window's General tab
 # The sections whose box is as tall as the rows a race gives them (fit_standings_rows), by name for the log.
-ROW_FITTED = {'laptimes': 'standings', 'players': 'nearby cars'}
+ROW_FITTED = {'laptimes': 'standings', 'arenatimes': 'arena standings', 'players': 'nearby cars'}
+ARENA_PREFIX = 'arena_'  # before the Standings' option keys: the Arena standings' own (settings_window)
+STANDINGS_REFIT = ('classes', 'clan_tags', 'leader_row', 'driver_codes')  # its options its box is fitted to
 START_TSU_LABEL = (
     'Start TSU with TurboHUD'  # the option, in the settings window's General tab and the installer
 )
@@ -1292,11 +1297,12 @@ def run(args, folder):
             LapReader.read_gear = settings.gear and speed is not None and speed.wanted
             LapReader.read_steering = settings.steering and speed is not None and speed.wanted
             # The session's standings cost reads only while shown: Session points, or the Standings' Points column.
-            points, standings_window = windows.get('points'), windows.get('laptimes')
-            LapReader.read_session = (points is not None and points.wanted) or (
-                standings_window is not None
-                and standings_window.wanted
-                and 'points' in standings_columns(settings)
+            points = windows.get('points')
+            LapReader.read_session = (points is not None and points.wanted) or any(
+                name in windows
+                and windows[name].wanted
+                and 'points' in standings_columns(standings_options(settings, name))
+                for name in STANDINGS
             )
             read_frames()  # for the names above the cars, and the radar while it is in the layout
             snapshot = live.snapshot()
@@ -1342,6 +1348,8 @@ def run(args, folder):
             naming_watched = watched is not None and watched.wanted
             if not naming_watched:
                 watched_driver.reset()
+            listed = standings_now()  # the Standings of the event now: races' or arena events'
+            shown = standings_options(settings, listed)
             current = race_sections(
                 snapshot,
                 time.monotonic(),
@@ -1353,10 +1361,10 @@ def run(args, folder):
                 delta_bar,
                 settings.sector_bars,
                 yellow_flags if settings.yellow_flags else None,
-                settings.class_tags if settings.classes else (),
+                settings.class_tags if shown.classes else (),
                 shortcut_penalties,
-                settings.clan_tags,
-                standings_columns(settings),
+                shown.clan_tags,
+                standings_columns(shown),
                 retirements,
                 settings.radar_cockpit_only,
                 settings.nearby_short,
@@ -1365,17 +1373,19 @@ def run(args, folder):
                 watched_driver if naming_watched else None,
                 compass_sun=settings.compass_sun,
                 fastest_laps=fastest_laps if timing_fastest else None,
-                position_arrows=position_arrows if settings.standings_arrows else None,
-                leader_row=settings.leader_row,
+                position_arrows=position_arrows if shown.standings_arrows else None,
+                leader_row=shown.leader_row,
                 points_changes=points_changes,
-                driver_codes=driver_codes if settings.driver_codes else None,
+                driver_codes=driver_codes if shown.driver_codes else None,
                 nearby_codes=driver_codes if settings.nearby_codes else None,
-                team_tags=settings.team_tags,
+                team_tags=shown.team_tags,
                 nearby_fuel=settings.nearby_fuel,
-                tyre_wear=settings.tyre_wear,
+                tyre_wear=shown.tyre_wear,
                 nearby_tyre_wear=settings.nearby_tyre_wear,
                 poses=poses_of(live.names(), time.perf_counter()) if live.on_names is not None else None,
             )
+            if listed != 'laptimes' and 'laptimes' in current:
+                current[listed] = current.pop('laptimes')
             if car_names is not None and settings.car_names and snapshot.state is not None:  # no race: none
                 tag_cars(snapshot.state.players)
             if not settings.yellow_flags:
@@ -1416,25 +1426,30 @@ def run(args, folder):
         try:
             from turbohud.core.preview import preview_sections
 
-            return preview_sections(
-                str(asset_path('')),
-                settings.speed_unit,
-                settings.gear,
-                settings.sector_bars,
-                settings.clan_tags,
-                tuple(standings_columns(settings)),
-                settings.radar_cone,
-                settings.classes,
-                tuple(settings.class_tags),
-                settings.nearby_short,
-                settings.steering,
-                settings.driver_codes,
-                settings.nearby_codes,
-                settings.nearby_fuel,
-                settings.tyre_wear,
-                settings.nearby_tyre_wear,
-                settings.leader_row,
-            )
+            def made(options):
+                return preview_sections(
+                    str(asset_path('')),
+                    settings.speed_unit,
+                    settings.gear,
+                    settings.sector_bars,
+                    options.clan_tags,
+                    tuple(standings_columns(options)),
+                    settings.radar_cone,
+                    options.classes,
+                    tuple(settings.class_tags),
+                    settings.nearby_short,
+                    settings.steering,
+                    options.driver_codes,
+                    settings.nearby_codes,
+                    settings.nearby_fuel,
+                    options.tyre_wear,
+                    settings.nearby_tyre_wear,
+                    options.leader_row,
+                )
+
+            race, arena = (made(standings_options(settings, name)) for name in STANDINGS)
+            facts = race['standingsfacts'] | arena['standingsfacts']  # each made with its own options
+            return {**race, 'arenatimes': arena['laptimes'], 'standingsfacts': facts}
         except Exception:
             log.exception('move mode: no preview race')
             preview_failed.append(True)
@@ -1548,17 +1563,20 @@ def run(args, folder):
     def with_columns(window):
         """The standings' window made for the columns shown (race.standings_section), its line
         spacing kept."""
-        base = next(section for section in layout if section.name == 'laptimes')
-        columns = standings_columns(settings)
-        used = standings_room.used(columns, settings.clan_tags)  # the view shown, from the drivers
+        base = next(section for section in layout if section.name == window.section.name)
+        options = standings_options(settings, window.section.name)
+        columns = standings_columns(options)
+        used = standings_room.used(
+            columns, options.clan_tags, options.classes
+        )  # the view shown, from the drivers
         made = standings_section(
             base,
             columns,
-            settings.clan_tags,
-            settings.classes,
+            options.clan_tags,
+            options.classes,
             used,
-            settings.driver_codes,
-            settings.leader_row,
+            options.driver_codes,
+            options.leader_row,
         )
         window.section = replace(made, spacing=window.section.spacing)
         window.room = used  # what its box was made for (fit_standings_room)
@@ -1620,7 +1638,7 @@ def run(args, folder):
                     speed_section(window.section, settings.gear, settings.steering),
                     spacing=window.section.spacing,
                 )
-            if name == 'laptimes':
+            if name in STANDINGS:
                 with_columns(window)
             if name == 'players':
                 with_nearby(window)
@@ -1679,7 +1697,9 @@ def run(args, folder):
             window.backdrop,
             getattr(window, 'own_font', None),
             window.section.spacing,
-            settings.lap_columns if window is windows.get('laptimes') else None,
+            standings_options(settings, window.section.name).lap_columns
+            if window.section.name in STANDINGS
+            else None,
             window.own_family if is_text_section(window.section) else None,
             window.own_style,
             extra_height=getattr(window, 'extra_height', 0),
@@ -1821,6 +1841,8 @@ def run(args, folder):
             save()
             log.info('locked')
         else:
+            if panel is not None and arena_event() is not None:  # the page of the event now
+                panel.set_side('arena' if arena_event() else 'racing')
             mover.known.clear()  # compare from where the sections are now
             mover.pending.clear()
             seen_places.clear()  # a place label only for what moves from now on
@@ -2156,12 +2178,13 @@ def run(args, folder):
                     ),
                 )
             )
-        if any(section.name == 'laptimes' for section in layout):
+        for name in STANDINGS if any(section.name == 'laptimes' for section in layout) else ():
+            options_of = standings_options(settings, name)
             listed.append(
                 (
-                    'classes',
+                    standings_key(name, 'classes'),
                     'Classes in the standings',
-                    settings.classes,
+                    options_of.classes,
                     (
                         'In a race with two or more classes, named by the drivers\' clan tags ([GT3], [LMP], ...):'
                         " the lap times by class, each below a line with its name, and each driver's class"
@@ -2171,9 +2194,9 @@ def run(args, folder):
             )
             listed.append(
                 (
-                    'clan_tags',
+                    standings_key(name, 'clan_tags'),
                     'Clan tags in the standings',
-                    settings.clan_tags,
+                    options_of.clan_tags,
                     (
                         "Each driver's clan tag in a column after the name (in a race with classes: for the"
                         ' drivers of no class)'
@@ -2182,9 +2205,9 @@ def run(args, folder):
             )
             listed.append(
                 (
-                    'team_tags',
+                    standings_key(name, 'team_tags'),
                     TEAM_TAGS_LABEL,
-                    settings.team_tags,
+                    options_of.team_tags,
                     (
                         'In a race of one class, drivers who share a clan tag in a colour of their own: their tag,'
                         ' and in the Broadcast and Cockpit styles a strip or their position badge'
@@ -2193,9 +2216,9 @@ def run(args, folder):
             )
             listed.append(
                 (
-                    'tyre_wear',
+                    standings_key(name, 'tyre_wear'),
                     TYRE_WEAR_LABEL,
-                    settings.tyre_wear,
+                    options_of.tyre_wear,
                     (
                         "Each driver's tire compound ring lit only as far round as their tires have left, the"
                         ' worn part faint (in events with tire wear)'
@@ -2204,9 +2227,9 @@ def run(args, folder):
             )
             listed.append(
                 (
-                    'driver_codes',
+                    standings_key(name, 'driver_codes'),
                     DRIVER_CODES_LABEL,
-                    settings.driver_codes,
+                    options_of.driver_codes,
                     (
                         "Each driver by a three-letter code as in F1 (VER, HAM): from the surname or the name, no"
                         " two alike; your own codes first, from TurboMetrics' driver_codes.txt where it is there"
@@ -2215,17 +2238,17 @@ def run(args, folder):
             )
             listed.append(
                 (
-                    'leader_row',
+                    standings_key(name, 'leader_row'),
                     LEADER_ROW_LABEL,
-                    settings.leader_row,
+                    options_of.leader_row,
                     'Above the first place, your own gap to the leader (of your class), in both views',
                 )
             )
             listed.append(
                 (
-                    'standings_arrows',
+                    standings_key(name, 'standings_arrows'),
                     STANDINGS_ARROWS_LABEL,
-                    settings.standings_arrows,
+                    options_of.standings_arrows,
                     (
                         "When a driver's place changes, their position number turns over to a green arrow up or"
                         ' a red arrow down for 3 seconds, then back to the new number, in the Standings and'
@@ -2234,12 +2257,14 @@ def run(args, folder):
                 )
             )
             for column, label, tip in LAP_COLUMN_OPTIONS:
-                listed.append((f'column_{column}', label, column in settings.lap_columns, tip))
+                listed.append(
+                    (standings_key(name, f'column_{column}'), label, column in options_of.lap_columns, tip)
+                )
             listed.append(
                 (
-                    'standings_narrow',
+                    standings_key(name, 'standings_narrow'),
                     f'Narrow view ({STANDINGS_KEY})',
-                    settings.standings_narrow,
+                    options_of.standings_narrow,
                     (
                         "The Standings with the narrow view's columns only; the place and the name always"
                         f' show. {STANDINGS_KEY} switches it on and off during a race'
@@ -2249,9 +2274,9 @@ def run(args, folder):
             for column, label, tip in LAP_COLUMN_OPTIONS:
                 listed.append(
                     (
-                        f'narrow_{column}',
+                        standings_key(name, f'narrow_{column}'),
                         label,
-                        column in settings.narrow_columns,
+                        column in options_of.narrow_columns,
                         f'In the narrow view: {tip[0].lower()}{tip[1:]}',
                     )
                 )
@@ -2570,8 +2595,9 @@ def run(args, folder):
         if car_names.height is None:
             return
         size = max(round(car_names.height * NAME_TEXT_SHARE), NAME_TEXT_LEAST)
+        shown = standings_options(settings, standings_now())
         labels = name_labels(
-            players, standings.shown, settings.class_tags if settings.classes else (), settings.team_tags
+            players, standings.shown, settings.class_tags if shown.classes else (), shown.team_tags
         )
         family = global_family()
         codes = driver_codes.codes(player.name for player in players) if settings.car_name_codes else None
@@ -2823,14 +2849,14 @@ def run(args, folder):
             speed_section(base, settings.gear, settings.steering), spacing=window.section.spacing
         )
 
-    def refit_standings():
-        """A column on or off: the standings' box as wide as its columns now need."""
-        window = windows.get('laptimes')
+    def refit_standings(name):
+        """A column on or off: the box of the Standings `name` (STANDINGS) as wide as its columns now need."""
+        window = windows.get(name)
         if window is None:
             return
         with_columns(window)
         box = fitted(window, keep_width=False)
-        resize_sections({'laptimes': box})
+        resize_sections({name: box})
         window.update()
         return box
 
@@ -2946,30 +2972,48 @@ def run(args, folder):
         ):
             fitted_by_itself({'players': refit_nearby()})
             log.info('nearby cars: %s', 'room for fuel' if nearby.fuel_room else 'no room for fuel')
-        window = windows.get('laptimes')
-        if window is None:
-            return
-        used = standings_room.used(standings_columns(settings), settings.clan_tags)
-        if getattr(window, 'room', None) == used:
-            return
-        fitted_by_itself({'laptimes': refit_standings()})
-        log.info('standings: room for %s', ', '.join(sorted(used)) or 'no clan tag nor overall place')
+        for name in STANDINGS if made_up else (standings_now(),):  # the preview fills both
+            window = windows.get(name)
+            if window is None:
+                continue
+            options = standings_options(settings, name)
+            used = standings_room.used(standings_columns(options), options.clan_tags, options.classes)
+            if getattr(window, 'room', None) == used:
+                continue
+            fitted_by_itself({name: refit_standings(name)})
+            log.info(
+                '%s: room for %s',
+                ROW_FITTED[name],
+                ', '.join(sorted(used)) or 'no clan tag nor overall place',
+            )
 
-    def set_classes(shown):
-        nonlocal settings
-        settings = replace(settings, classes=shown)
-        show_option('classes', shown)
-        refit_standings()
-        save()
-        log.info('classes in the lap times %s', 'on' if shown else 'off')
+    def arena_event():
+        """Whether the event now is an arena one; None between events."""
+        state = live.snapshot().state if live is not None else None
+        return None if state is None else bool(state.arena)
 
-    def set_tyre_wear_shown(shown):
-        """The option Tire wear in the Standings (the compound rings), from its card."""
+    def standings_now():
+        """The Standings (STANDINGS) of the event now; between events the one of the page open in move mode."""
+        arena = arena_event()
+        if arena is None:
+            arena = not locked and panel is not None and panel.side == 'arena'
+        return 'arenatimes' if arena else 'laptimes'
+
+    def standings_key(name, key):
+        """An option's key in the settings window for the Standings `name` (STANDINGS)."""
+        return ARENA_PREFIX + key if name == 'arenatimes' else key
+
+    def set_standings_option(name, key, on):
+        """An option (a field of StandingsOptions) of the Standings `name` (STANDINGS) alone, from its card."""
         nonlocal settings
-        settings = replace(settings, tyre_wear=shown)
-        show_option('tyre_wear', shown)
+        settings = with_standings_options(settings, name, **{key: on})
+        show_option(standings_key(name, key), on)
+        if key in STANDINGS_REFIT:
+            refit_standings(name)
+        if key == 'standings_arrows' and live is not None:
+            position_arrows.reset()  # turned on again, only a change from then on has an arrow
         save()
-        log.info('tire wear in the standings %s', 'on' if shown else 'off')
+        log.info('%s: %s %s', ROW_FITTED[name], key, 'on' if on else 'off')
 
     def set_nearby_tyre_wear(shown):
         """The option Tire wear in Nearby cars (its compound rings)."""
@@ -2979,83 +3023,46 @@ def run(args, folder):
         save()
         log.info('tire wear in nearby cars %s', 'on' if shown else 'off')
 
-    def set_standings_arrows(on):
-        """The option Overtake arrows in the Standings and Nearby cars, from the settings window."""
+    def set_standings_column(name, field, column, shown):
+        """A column (LAP_COLUMNS) of the Standings `name` (STANDINGS) on or off, from its card: `field` lap_columns, or
+        narrow_columns for its narrow view."""
         nonlocal settings
-        settings = replace(settings, standings_arrows=on)
-        show_option('standings_arrows', on)
-        if live is not None:
-            position_arrows.reset()  # turned on again, only a change from then on has an arrow
+        options = standings_options(settings, name)
+        kept = set(getattr(options, field))
+        kept = kept | {column} if shown else kept - {column}
+        settings = with_standings_options(
+            settings, name, **{field: tuple(c for c in LAP_COLUMNS if c in kept)}
+        )
+        narrow = field == 'narrow_columns'
+        show_option(standings_key(name, f'{"narrow" if narrow else "column"}_{column}'), shown)
+        if options.standings_narrow or not narrow:
+            refit_standings(name)
         save()
-        log.info('overtake arrows in the standings %s', 'on' if on else 'off')
+        log.info(
+            '%s: %scolumn %s %s',
+            ROW_FITTED[name],
+            'narrow view ' if narrow else '',
+            column,
+            'on' if shown else 'off',
+        )
 
-    def set_leader_row(on):
-        """The option Leader row in the Standings, from the settings window: the box fitted to it."""
+    def set_standings_narrow(name, narrow):
+        """The narrow view of the Standings `name` on or off: its box as wide as the view's columns need."""
         nonlocal settings
-        settings = replace(settings, leader_row=on)
-        show_option('leader_row', on)
-        refit_standings()
-        save()
-        log.info('leader row in the standings %s', 'on' if on else 'off')
-
-    def set_driver_codes(on):
-        """The option Three-letter names in the Standings, from the settings window: the box fitted to them."""
-        nonlocal settings
-        settings = replace(settings, driver_codes=on)
-        show_option('driver_codes', on)
-        refit_standings()
-        save()
-        log.info('three-letter names in the standings %s', 'on' if on else 'off')
-
-    def set_clan_tags(shown):
-        nonlocal settings
-        settings = replace(settings, clan_tags=shown)
-        show_option('clan_tags', shown)
-        refit_standings()
-        save()
-        log.info('clan tags in the lap times %s', 'on' if shown else 'off')
-
-    def set_team_tags(on):
-        """The option Team colours from clan tags, from the settings window."""
-        nonlocal settings
-        settings = replace(settings, team_tags=on)
-        show_option('team_tags', on)
-        save()
-        log.info('team colours from clan tags %s', 'on' if on else 'off')
-
-    def set_lap_column(column, shown):
-        """A lap times column (LAP_COLUMNS) on or off, from the settings window."""
-        nonlocal settings
-        kept = set(settings.lap_columns) | {column} if shown else set(settings.lap_columns) - {column}
-        settings = replace(settings, lap_columns=tuple(c for c in LAP_COLUMNS if c in kept))
-        show_option(f'column_{column}', shown)
-        refit_standings()
-        save()
-        log.info('lap times column %s %s', column, 'on' if shown else 'off')
-
-    def set_narrow_column(column, shown):
-        """A column of the Standings' narrow view (LAP_COLUMNS) on or off, from the settings window."""
-        nonlocal settings
-        kept = set(settings.narrow_columns) | {column} if shown else set(settings.narrow_columns) - {column}
-        settings = replace(settings, narrow_columns=tuple(c for c in LAP_COLUMNS if c in kept))
-        show_option(f'narrow_{column}', shown)
-        if settings.standings_narrow:
-            refit_standings()
-        save()
-        log.info('narrow view column %s %s', column, 'on' if shown else 'off')
-
-    def set_standings_narrow(narrow):
-        """The Standings' narrow view on or off: its box as wide as the view's columns need."""
-        nonlocal settings
-        if narrow == settings.standings_narrow:
+        if narrow == standings_options(settings, name).standings_narrow:
             return
-        if 'laptimes' in windows:
-            windows['laptimes'].blend()
-        settings = replace(settings, standings_narrow=narrow)
-        show_option('standings_narrow', narrow)
-        refit_standings()
+        if name in windows:
+            windows[name].blend()
+        settings = with_standings_options(settings, name, standings_narrow=narrow)
+        show_option(standings_key(name, 'standings_narrow'), narrow)
+        refit_standings(name)
         save()
-        log.info('standings: %s view', 'narrow' if narrow else 'full')
+        log.info('%s: %s view', ROW_FITTED[name], 'narrow' if narrow else 'full')
+
+    def toggle_standings_narrow():
+        """The narrow view's key, controller button or command: of the Standings the event now shows."""
+        name = standings_now()
+        set_standings_narrow(name, not standings_options(settings, name).standings_narrow)
 
     def set_narrow_button(button):
         """The controller button for the narrow view ('' for none), kept for the next start."""
@@ -3104,7 +3111,7 @@ def run(args, folder):
             show_narrow_button()
         elif happened == 'pressed' and not choosing:
             log.info('controller button %s pressed', narrow_button.button)
-            set_standings_narrow(not settings.standings_narrow)
+            toggle_standings_narrow()
         happened = names_button.look(tsu_has_controller, pressed)
         if happened == 'chosen':
             set_names_button(names_button.button)
@@ -3755,18 +3762,25 @@ def run(args, folder):
                 'blue_frame': set_blue_frame,
                 'gear': set_gear,
                 'steering': set_steering,
-                'classes': set_classes,
-                'clan_tags': set_clan_tags,
-                'team_tags': set_team_tags,
-                'tyre_wear': set_tyre_wear_shown,
                 'nearby_tyre_wear': set_nearby_tyre_wear,
-                'standings_arrows': set_standings_arrows,
-                'leader_row': set_leader_row,
-                'driver_codes': set_driver_codes,
-                **{f'column_{c}': (lambda shown, c=c: set_lap_column(c, shown)) for c in LAP_COLUMNS},
-                'standings_narrow': set_standings_narrow,
-                **{f'narrow_{c}': (lambda shown, c=c: set_narrow_column(c, shown)) for c in LAP_COLUMNS},
             }
+            for name in STANDINGS:
+                for key in (
+                    'classes',
+                    'clan_tags',
+                    'team_tags',
+                    'tyre_wear',
+                    'standings_arrows',
+                    'leader_row',
+                    'driver_codes',
+                ):
+                    setters[standings_key(name, key)] = partial(set_standings_option, name, key)
+                setters[standings_key(name, 'standings_narrow')] = partial(set_standings_narrow, name)
+                for column in LAP_COLUMNS:
+                    for kind, field in (('column', 'lap_columns'), ('narrow', 'narrow_columns')):
+                        setters[standings_key(name, f'{kind}_{column}')] = partial(
+                            set_standings_column, name, field, column
+                        )
             settings_window.option_changed.connect(lambda key, on: setters[key](on))
             settings_window.reads_changed.connect(set_reads)
             settings_window.tint_changed.connect(set_tint_level)
@@ -4340,12 +4354,16 @@ def run(args, folder):
         until = time.monotonic() + 1.0
         for name, place in places.items():
             window = windows[name]
-            if name == 'laptimes' and place.columns is not None and place.columns != settings.lap_columns:
-                settings = replace(settings, lap_columns=place.columns)
+            if (
+                name in STANDINGS
+                and place.columns is not None
+                and place.columns != standings_options(settings, name).lap_columns
+            ):
+                settings = with_standings_options(settings, name, lap_columns=place.columns)
                 with_columns(window)
                 for column in LAP_COLUMNS:
-                    show_option(f'column_{column}', column in place.columns)
-                log.info('standings columns: %s', ', '.join(place.columns) or 'none')
+                    show_option(standings_key(name, f'column_{column}'), column in place.columns)
+                log.info('%s columns: %s', ROW_FITTED[name], ', '.join(place.columns) or 'none')
             if name == 'carstatus' and place.parts is not None and place.parts != settings.car_status_parts:
                 settings = replace(settings, car_status_parts=place.parts)
                 if panel is not None:
@@ -4971,7 +4989,7 @@ def run(args, folder):
             QTimer.singleShot(0, app.quit)
         elif number == HOTKEY_STANDINGS:
             log.info('%s pressed', STANDINGS_KEY)
-            QTimer.singleShot(0, lambda: set_standings_narrow(not settings.standings_narrow))
+            QTimer.singleShot(0, toggle_standings_narrow)
         elif number == HOTKEY_DIRECTOR:
             log.info('%s pressed', DIRECTOR_KEY)
             QTimer.singleShot(0, lambda: set_auto_director(not settings.auto_director))
@@ -5006,7 +5024,7 @@ def run(args, folder):
             'move': lambda: set_locked(False),
             'lock': lambda: set_locked(True),
             'settings': open_settings,
-            'standings': lambda: set_standings_narrow(not settings.standings_narrow),
+            'standings': toggle_standings_narrow,
             'director': lambda: set_auto_director(not settings.auto_director),
             'quit': app.quit,
             **{f'preset{key}': partial(load_key, key) for key in PRESET_KEYS},
@@ -5296,6 +5314,10 @@ def run(args, folder):
             if not due:
                 return
         began = time.perf_counter()
+        for name in STANDINGS:  # one of the two in move mode: the open page's (they may be at the same place)
+            if name in windows:
+                side = 'arena' if name == 'arenatimes' else 'racing'
+                windows[name].set_aside(not locked and panel is not None and side != panel.side)
         current = contents()
         previewing = False
         if not locked:
@@ -5333,9 +5355,9 @@ def run(args, folder):
                 rows = speed_contents(current, window.laid.layout)
             elif name == 'times' and window.laid.layout == COCKPIT_LAPS:
                 rows = times_contents(current, window.laid.layout)  # with the running and the fastest lap
-            elif name == 'laptimes' and window.laid.layout in LIST_LAYOUTS:
+            elif name in STANDINGS and window.laid.layout in LIST_LAYOUTS:
                 rows = list_with_lap(
-                    current, window.laid.layout
+                    current, window.laid.layout, name
                 )  # the lap and the time left on top, as in the concepts
                 if window.laid.layout == COCKPIT_LIST:
                     # Its words always on two lines (asked for by the user on 2026-12-12; before, only where one

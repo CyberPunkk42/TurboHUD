@@ -2497,6 +2497,43 @@ class MovePanelPresetTests(unittest.TestCase):
     # One window (asked for by the user on 2026-12-08): pages in a list at the left; on Sections, the
     # picked section's options beside the list of sections.
 
+    def test_the_standings_of_the_other_page_stand_aside_in_move_mode(self):
+        """Both Standings may be at the same place: the one put aside draws nothing and takes no click."""
+        from PySide6.QtCore import Qt
+        from PySide6.QtGui import QImage, QPainter
+
+        from turbohud.core.hud import RACE_SECTIONS
+        from turbohud.core.settings import Theme
+        from turbohud.overlay.window import SectionWindow
+
+        panel = self.panel()
+        section = next(s for s in RACE_SECTIONS if s.name == 'arenatimes')
+        window = SectionWindow(panel.native, Theme(), section)
+        self.addCleanup(window.close)
+        window.resize(300, 200)
+        window.show()
+        window.set_locked(False)
+
+        def drawn():
+            image = QImage(300, 200, QImage.Format_ARGB32_Premultiplied)
+            image.fill(0)
+            painter = QPainter(image)
+            window.draw(painter)
+            painter.end()
+            return any(image.pixelColor(x, y).alpha() for x in range(0, 300, 3) for y in range(0, 200, 3))
+
+        def clickable():
+            return not window.windowFlags() & Qt.WindowTransparentForInput
+
+        self.assertEqual((drawn(), clickable()), (True, True))
+        window.set_aside(True)
+        self.assertEqual((drawn(), clickable(), window.wanted), (False, False, True))
+        window.set_locked(True)
+        window.set_locked(False)  # still aside
+        self.assertFalse(clickable())
+        window.set_aside(False)
+        self.assertEqual((drawn(), clickable()), (True, True))
+
     def test_racing_and_teams_and_arena_show_their_own_sections(self):
         """The Sections page as two in the list (the user, 2026-12-22): Racing, and Teams & Arena with the sections made
         only for those events; a section clicked on the screen opens its own side."""
@@ -2510,12 +2547,17 @@ class MovePanelPresetTests(unittest.TestCase):
         self.assertEqual(panel.current_page(), 'arena')
         self.assertTrue(panel.boxes['teamscore'].isVisibleTo(panel))
         self.assertFalse(panel.boxes['laptimes'].isVisibleTo(panel))
-        self.assertEqual(panel.picked_section(), 'teamscore')
+        self.assertTrue(panel.boxes['arenatimes'].isVisibleTo(panel))
+        self.assertEqual(panel.picked_section(), 'arenatimes')
         self.assertEqual(panel.pages['sections'].title.text(), 'TEAMS & ARENA')
         panel.show_section('laptimes')  # clicked on the screen
         self.assertEqual(panel.current_page(), 'sections')
         self.assertTrue(panel.nav['sections'].isChecked())
         self.assertTrue(panel.boxes['laptimes'].isVisibleTo(panel))
+        panel.set_side('arena')  # move mode opened in an arena event
+        self.assertTrue(panel.nav['arena'].isChecked())
+        self.assertTrue(panel.boxes['arenatimes'].isVisibleTo(panel))
+        self.assertFalse(panel.boxes['laptimes'].isVisibleTo(panel))
 
     def test_a_section_clicked_in_the_list_is_selected_on_the_screen(self):
         # Reported by the user on 2026-12-23: its options opened, but no frame showed round it on the screen.
@@ -2899,6 +2941,11 @@ class MovePanelPresetTests(unittest.TestCase):
             'yellow_flags': 'yellowflag',
             'blue_frame': 'yellowflag',
             'clan_tags': 'laptimes',
+            'arena_clan_tags': 'arenatimes',
+            'column_class': 'laptimes',
+            'arena_column_class': 'arenatimes',
+            'arena_standings_narrow': 'arenatimes',
+            'arena_narrow_gap': 'arenatimes',
             'compass_sun': 'compass',
         }
         panel = self.panel()
