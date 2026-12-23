@@ -2022,7 +2022,7 @@ class CockpitIdeasTests(unittest.TestCase):
             ],
         )
         empty = styles.times_contents({'current': [Row('0:03.1', 'big')]}, styles.COCKPIT_LAPS)
-        self.assertEqual([row.right for row in empty], ['0:03.1', '-', '-', '-'])
+        self.assertEqual([row.right for row in empty], ['0:03.1', *[styles.NO_LAP] * 3])
         # No lap at all (before a race, reported by the user on 2026-12-10): no rows, so the card is not shown.
         self.assertEqual(styles.times_contents({}, styles.COCKPIT_LAPS), [])
         self.assertEqual(styles.times_contents({'times': [], 'current': []}, styles.COCKPIT_LAPS), [])
@@ -2127,6 +2127,24 @@ class DrawnCockpitIdeasTests(unittest.TestCase):
         self.assertGreater(purple.blue(), purple.green())
         self.assertGreater(green.green(), green.red())
         self.assertIsInstance(window, SectionWindow)
+
+    def test_my_laps_card_keeps_its_margin_at_the_right(self):
+        # The user's picture (2026-12-23): the right half's dashes on the card's edge; the margin counted twice.
+        from turbohud.core.hud import Row, laps_box
+
+        card = laps_box(1.0)
+        for wider in (0, 80):
+            window = self.window('times', hud='cockpit', size=(round(card.width) + wider, round(card.height)))
+            window.show_content([Row(name, 'medium', right='1:21.000') for name in styles.LAPS_NAMES])
+            image = self.image(window)
+            lit = [
+                x
+                for x in range(image.width())
+                if any(image.pixelColor(x, y).lightness() > 120 for y in range(10, round(card.baselines[1])))
+            ]
+            left, right = min(lit), image.width() - 1 - max(lit)
+            self.assertGreater(right, card.pad * 0.7)
+            self.assertAlmostEqual(left, right, delta=5)
 
     def standings(self, **more):
         """The Cockpit Standings drawn as the app fits them, with `more` in the app's contents: (image, its right)."""

@@ -1101,7 +1101,7 @@ the mph, the tints, the grid and the Auto director.
     middle, filling from its centre (green while you gain, red while you lose), and the delta big below. Set to
     Cockpit, the delta bar's box grows tall enough for the three (a box shorter than about a third of its width
     shows only the bar and the delta). **My laps** is a card: Current, Best, Last and Fastest (the
-    fastest lap of anyone in the event, purple) two by two, and under them a block for each sector (S1, S2 ...),
+    fastest lap of anyone in the event, purple) two by two (-:--.--- in grey: not there yet), and under them a block for each sector (S1, S2 ...),
     as many as **Sector bars in My laps** shows, in the sector's colour once you have driven it (purple fastest of all,
     green your best, yellow slower); with **Sector bars in My laps** off, the laps only. With **Gear and revs** on,
     **Speed and pedals** is a gearbox card: the gear big in white in a ring at its left that lights round with

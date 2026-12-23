@@ -1591,7 +1591,7 @@ DELTA_SAMPLE = Row('+00.00', 'big', slot=BAR_DELTA_SLOT)  # the delta's room in 
 def times_contents(contents, layout):
     """My laps' rows for its layout from the app's `contents`: in the Cockpit card (COCKPIT_LAPS) one row a lap, its
     name as the text and its time at the right in its colour, in the card's order (Current, Best, Last, Fastest:
-    two by two); a lap not there yet as '-'. Else My laps' own rows. Without any lap (no race, before one) none, so
+    two by two); a lap not there yet as NO_LAP. Else My laps' own rows. Without any lap (no race, before one) none, so
     the card is not shown, as My laps in the other styles (reported by the user on 2026-12-10: it showed before the
     race, four dashes)."""
     if layout != COCKPIT_LAPS:
@@ -1611,13 +1611,14 @@ def times_contents(contents, layout):
         Row(
             name,
             'medium',
-            right=found.get(name, ('-', 'text'))[0],
-            right_color=found.get(name, ('-', 'text'))[1],
+            right=found.get(name, (NO_LAP, 'text'))[0],
+            right_color=found.get(name, (NO_LAP, 'text'))[1],
         )
         for name in LAPS_NAMES
     ]
 
 
+NO_LAP = '-:--.---'  # a lap not there yet: as long as a time (a lone dash sat oddly: the user, 2026-12-23)
 LAPS_NAMES = ('Current', 'Best', 'Last', 'Fastest')  # the Cockpit My laps card's, two by two
 
 

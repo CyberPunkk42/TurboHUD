@@ -63,6 +63,7 @@ from turbohud.core.styles import (
     CARD_FULL_LEAST,
     CLASSIC,
     ITALIC,
+    NO_LAP,
     PILL_TEXT,
     SEGMENTS,
     SHADOW_OUTLINE,
@@ -2823,20 +2824,22 @@ def draw_laps(painter, box, rows, sectors, theme, width):
     painter.restore()
     size = box.size
     numbers = using(style.numbers) if style.numbers else _same_font()
-    room = (width - box.half * 2 - box.gap) / 2  # a wider box: the room shared out at both sides
+    side = (width - box.half * 2 - box.gap) / 2  # as much at both sides: box.pad, more in a wider box
     for index, row in enumerate(rows[:4]):
-        left = box.pad + room + (index % 2) * (box.half + box.gap)
+        left = side + (index % 2) * (box.half + box.gap)
         baseline = box.baselines[index // 2]
         outlined_text(painter, left, baseline, row.text, size, QColor(*LAPS_NAME_COLOUR), CLEAR)
         with numbers:
-            wide = text_advance(steady_text(row.right), size)
+            # The running lap (the first) from the width with digits as zeros, so it keeps still; the others, which
+            # stand, end exactly at the right, one under the other.
+            wide = text_advance(row.right if index else steady_text(row.right), size)
             outlined_text(
                 painter,
                 left + box.half - wide,
                 baseline,
                 row.right,
                 size,
-                _pick(colors, row.right_color),
+                QColor(*LAPS_NAME_COLOUR) if row.right == NO_LAP else _pick(colors, row.right_color),
                 CLEAR,
             )
     if colours:
