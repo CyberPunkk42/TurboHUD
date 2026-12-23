@@ -3300,12 +3300,14 @@ class LayoutHistory:
         self._seen = state
 
     def look(self, state, now):
-        """What TurboHUD sees at monotonic time `now`, perhaps in the middle of a drag."""
+        """What TurboHUD sees at monotonic time `now`, perhaps in the middle of a drag. True once, as a drag has ended."""
         if state != self._seen:
             self._seen = state
             self._changed = now
         elif state != self.current and now - self._changed >= HISTORY_SETTLE:
             self.record(state)
+            return True
+        return False
 
     def resume(self, state):
         """Move mode begins at `state`. With nothing to undo yet, this is simply the start:

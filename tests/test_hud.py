@@ -1017,6 +1017,16 @@ class AnalogueClockTests(unittest.TestCase):
 
 
 class LayoutHistoryTests(unittest.TestCase):
+    def test_a_look_says_once_that_a_drag_has_ended(self):
+        # The app keeps the layout then, so the panel says (changed) (reported by the user on 2026-12-23).
+        history = hud.LayoutHistory('a')
+        looks = [('a', 0.0), ('b', 0.2), ('c', 0.4), ('c', 0.6), ('c', 1.5), ('c', 1.7), ('c', 5.0)]
+        self.assertEqual(
+            [history.look(*seen) for seen in looks], [False, False, False, False, True, False, False]
+        )
+        history.record('d')  # a button: kept by itself
+        self.assertFalse(history.look('d', 9.0))
+
     def test_undo_goes_back_one_change_at_a_time_until_none_is_left(self):
         history = hud.LayoutHistory('a')
         history.record('b')
