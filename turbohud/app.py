@@ -62,6 +62,7 @@ from turbohud.core.settings import (
     SETTINGS_FILE,
     STANDINGS,
     STATUS_PARTS,
+    WATCHING,
     SectionPlace,
     auto_preset_key,
     current_preset,
@@ -71,6 +72,7 @@ from turbohud.core.settings import (
     key_name,
     keys_back,
     load_settings,
+    named_choices,
     next_reachable,
     own_layout_key,
     own_layout_name,
@@ -4321,7 +4323,7 @@ def run(args, folder):
         mode = session_presets.mode
         if mode is None:
             return
-        key = own_layout_key(mode, settings.auto_presets)
+        key = own_layout_key(mode, auto_choices())
         name = own_layout_name(key, settings.preset_names)
         session_presets.chosen.pop(mode, None)  # one loaded by hand before gives way to it
         add_preset(name, key)
@@ -4368,17 +4370,25 @@ def run(args, folder):
         if number in settings.presets:
             chosen[mode] = number
         settings = replace(settings, auto_presets=chosen)
+        for kept in (mode, mode + WATCHING):  # one loaded by hand this session gives way to it
+            session_presets.chosen.pop(kept, None)
         write_settings()
         log.info(
             'as a %s begins: %s', mode, f'preset {number}' if number in chosen.values() else 'none of its own'
         )
+
+    def auto_choices():
+        """The layouts that load by themselves: those chosen on the Layouts page, and those named after an event."""
+        names = {number: name for number, name in settings.preset_names.items() if number in settings.presets}
+        return named_choices(names, settings.auto_presets)
 
     def preset_for_mode(mode):
         """An event of `mode` began (race.EventModes): its preset, where one is chosen and saved:
         the one loaded by hand during an event of that kind this session, else Load by itself's
         (race.SessionPresets). Not in move mode or on the design screen, where the player is placing
         sections."""
-        number, by_hand = session_presets.preset(mode, settings.auto_presets)
+        choices = auto_choices()
+        number, by_hand = session_presets.preset(mode, choices)
         if by_hand:
             log.info('a %s began: preset %d, loaded by hand this session', mode, number)
         if number is None:
@@ -4389,8 +4399,9 @@ def run(args, folder):
             log.info('a %s began; preset %d is empty', mode, number)
         else:
             if not by_hand:
-                key = auto_preset_key(mode, settings.auto_presets)
+                key = auto_preset_key(mode, choices)
                 whose = '' if key == mode else f' (no layout of its own: the one for {key})'
+                whose += '' if key in settings.auto_presets else ', by its name'
                 log.info('a %s began: preset %d%s', mode, number, whose)
             load_preset(number)
 
@@ -4405,7 +4416,7 @@ def run(args, folder):
     def load_preset_by_hand(number):
         """A preset the player loads (its key, the command line, the panel): during a session, kept
         for the kind of event it is in until the session is over (race.SessionPresets)."""
-        mode = session_presets.by_hand(number, settings.auto_presets)
+        mode = session_presets.by_hand(number, auto_choices())
         if mode is not None:
             log.info('preset %d for every %s this session', number, mode)
         elif session_presets.mode is not None and watched_mode(session_presets.mode):

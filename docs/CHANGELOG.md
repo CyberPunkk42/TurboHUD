@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **A layout named after an event loads for it** (`feature/layouts-by-name`, the user: their Soccer layout did not load for
+  Soccer, as a Watching choice for it named another). A layout called Soccer, CTF, KOTH ... loads for that event without a choice, "Soccer TV"
+  to watch it; a choice on the Layouts page wins. New there: **Always load "..." here** for the layout in use. Checked: tests. Not yet: in TSU.
 - 2026-12-24: **No white frame in the menu with the arrow keys** (`fix/menu-focus-border`, reported by the user). Moving through the page
   list with Up and Down drew the system's focus frame inside the picked page; now only the theme's own mark moves. The same in the section
   list, the themes and the settings' choice buttons. Checked: a test. Not yet: on the user's screen.

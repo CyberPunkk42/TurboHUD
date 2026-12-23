@@ -179,6 +179,29 @@ class LayoutsWindowTests(unittest.TestCase):
         window.set_event(None)
         self.assertEqual(window.event_line.text(), 'You are not in an event')
 
+    def test_the_layout_in_use_can_always_load_for_the_event(self):
+        window = self.window(names={1: 'Recording', 5: 'Soccer'}, auto={'soccer/watch': 1})
+        window.set_event('soccer/watch')
+        window.set_current_preset('Layout: Recording', 1)
+        self.assertTrue(window.use_layout.isHidden())  # it loads already
+        window.set_current_preset('Layout: Soccer', 5)
+        self.assertFalse(window.use_layout.isHidden())
+        self.assertEqual(window.use_layout.text(), 'Always load "Soccer" here')
+        got = []
+        window.auto_preset_changed.connect(lambda *change: got.append(change))
+        window.use_layout.click()
+        self.assertEqual(got, [('soccer/watch', 5)])
+        self.assertTrue(window.use_layout.isHidden())
+
+    def test_a_layout_named_after_an_event_shows_in_its_list(self):
+        window = self.window(names={5: 'Soccer'}, auto={'arena': 4})
+        self.assertEqual(window.mode_boxes['soccer'].currentText(), 'Soccer (by its name)')
+        self.assertEqual(window.mode_boxes['soccer/watch'].currentText(), 'Same as driving')
+        window.name_boxes[5].setText('Sumo')
+        window.name_boxes[5].editingFinished.emit()
+        self.assertEqual(window.mode_boxes['soccer'].currentText(), 'Same as Arena')
+        self.assertEqual(window.mode_boxes['sumo'].currentText(), 'Sumo (by its name)')
+
     def test_a_name_is_told_once_tidied(self):
         window = self.window()
         got = []

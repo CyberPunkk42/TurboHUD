@@ -33,6 +33,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Layouts by their names** (`feature/layouts-by-name`): an event loads the layout named after it; **Always load "..." here** on the
+     Layouts page, then the recording again: the log's `began: preset` line.
    - **The arena sections** (Soccer score, Teams, the pitch sections, Rockets, King of the hill, Arena standings and watched driver) work in TSU
      (the user, 2026-12-24). Left: a match online with others; rockets to shoot (TSU's demos 11 to 13); a King of the hill with teams.
    - **Arena events smoother** (`fix/arena-stutter`): the capture the flag recording again, closed and started anew: the HUD there soon

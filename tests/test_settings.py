@@ -507,6 +507,48 @@ class PresetTests(unittest.TestCase):
                 self.assertEqual(s.auto_preset_key(mode, chosen), key)
         self.assertIsNone(s.auto_preset_key('sumo/watch', {'race': 1}))
 
+    def test_a_layout_named_after_an_event_loads_for_it(self):
+        # The user, 2026-12-24: their Soccer layout was there, but Soccer loaded another.
+        names = {
+            1: 'Recording',
+            4: 'Race',
+            5: 'Team Race',
+            7: 'Team Deathmatch',
+            8: 'CTF',
+            9: 'TAG',
+            11: 'KOTH',
+        }
+        names |= {12: 'Soccer', 13: 'Soccer TV', 14: 'King of the hill', 15: 'Arena', 16: 'My soccer'}
+        found = s.named_choices(names)
+        self.assertEqual(
+            found,
+            {
+                'teamrace': 5,
+                'teamdeathmatch': 7,
+                'ctf': 8,
+                'tag': 9,
+                'hill': 11,
+                'soccer': 12,
+                'soccer/watch': 13,
+            },
+        )
+        self.assertEqual(s.named_choices(names, {'soccer': 3, 'arena': 5})['soccer'], 3)  # chosen: it wins
+        del names[13]
+        self.assertEqual(s.auto_preset_key('soccer/watch', s.named_choices(names, {'arena': 5})), 'soccer')
+
+    def test_always_load_here_is_what_the_event_then_loads(self):
+        for mode, chosen in (
+            ('soccer/watch', {'soccer/watch': 1}),
+            ('soccer/watch', {}),
+            ('soccer/watch', {'arena/watch': 2}),
+            ('soccer', {'soccer': 1, 'soccer/watch': 2}),
+            ('race', {'race': 4}),
+            ('sumo', {'arena': 5}),
+        ):
+            with self.subTest(mode=mode, chosen=chosen):
+                now = {**chosen, s.set_layout_key(mode, chosen): 9}
+                self.assertEqual(now[s.auto_preset_key(mode, now)], 9)
+
     def test_saving_a_layout_of_its_own_for_the_event_one_is_in(self):
         for mode, chosen, key in (
             ('ctf', {'arena': 4}, 'ctf'),

@@ -990,6 +990,8 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
   - **Save as Capture the flag's own layout** (named after your event) makes a new layout of it, which loads by itself
     for this kind of event from now on. It shows only while the event has no layout of its own. With **for watching**
     at its end the new one is for watching only: the one for driving stays.
+  - **Always load "Soccer" here** (named after the layout in use) makes that layout load by itself for this kind of event
+    from now on. It shows only while another one would load.
   - **Update "Race"** (named after the layout in use) keeps it in that layout, as **Ctrl+S** does.
 - **Which layout loads**: "As an event begins, by itself. An event without a layout of its own uses the one above it."
   A table with a line for each kind of **Event** and two lists on it:
@@ -1000,6 +1002,11 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
     **Same as driving**, where there is none, the one for driving. Spectating, every section shows as if you drove the
     car TSU's spectator camera follows: its speed, slipstream, laps, delta and vehicle status; joining as a driver
     then loads the **Driving** layout.
+
+  **A layout named after an event loads for it**, with nothing to choose: one called **Soccer**, **CTF**, **KOTH** or
+  **Rally** as you drive that event; with **TV**, **Watching**, **Recording** or **Spectator** after it (**Soccer TV**) as
+  you watch it. The list then says **Soccer (by its name)**. A layout you choose in the list wins. This is not so for
+  **Race** and **All arena events**: choose theirs in the list.
 
   The racing events:
   - **Race**: laps of a circuit, and every racing event below without a layout of its own.

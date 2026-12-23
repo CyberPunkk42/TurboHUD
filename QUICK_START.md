@@ -80,7 +80,7 @@ running TurboHUD: **Quit it and update**). Later, the icon's menu has
    layout**) step through those ticked **Reachable**, as TSU's do through its cameras; the layout's name shows for a moment. One loads by itself as each kind of
    event begins, for **Driving** it and for **Watching** it (a recording or spectating): race, team race, rally (by the
    drivers' rally class tags), special event, hotlapping, and capture the flag, sumo, soccer and the other arena events.
-   One without its own takes Race's or All arena events'; in an event, **Save as ...'s own layout** at the top gives it
+   One without its own takes Race's or All arena events'; one named after an event (**Soccer**) loads for it; in an event, **Always load "..." here** keeps the one in use for it and **Save as ...'s own layout** at the top gives it
    one. It starts in the Race one; one you load yourself while driving then stays for that kind of event for the
    session. The **Screen** page has
    **Load screen default**, **Export…**, **Import…** and **Design for** for layout files per screen
