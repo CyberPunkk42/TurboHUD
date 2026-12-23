@@ -8,7 +8,8 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 
 - 2026-12-23: **What kind of event a recording's file tells** (`docs/recording-kinds`, notes only; the user named their
   recordings of arena events). The start of `rec.tsu` holds the level's kind (`experiments/README.md`), and the game's metadata
-  its numbers: a track from A to B is 1 and the battle modes 0 to 3, as TurboHUD had taken them. Not yet: each mode read live.
+  its numbers: a track from A to B is 1 and the battle modes 0 to 3, as TurboHUD had taken them. TSU's 13 demo recordings, whose
+  titles say the event, all fit. Not yet: each mode read live.
 - 2026-12-23: **Controller buttons that step through the layouts** (`feature/layout-buttons`; asked for by the user: as
   TSU's shoulder buttons step through its reachable cameras). On the Layouts page a tick **Reachable** for each layout and
   two buttons, **Previous layout** and **Next layout**, chosen as the narrow view's is; they go round the ticked ones in
