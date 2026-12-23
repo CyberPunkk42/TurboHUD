@@ -324,11 +324,22 @@ def _fitted(text, size, room):
     return text.rstrip() + '…'
 
 
+def hill_rows(width, height):
+    """(scale, rows, a row's height) of the King of the hill in a box `width` x `height`: everything as large as both
+    allow, and in a box taller than the usual shape more rows (reported by the user on 2026-12-23: made taller, it did
+    not change), what is left over shared out between them."""
+    scale = min(width / HILL_WIDTH, height / HILL_HEIGHT)
+    room = height - (HILL_HEIGHT - ROWS * HILL_ROW) * scale
+    rows = max(ROWS, int(room / (HILL_ROW * scale) + 0.01))
+    return scale, rows, room / rows
+
+
 def draw_hill(painter, width, height, view):
     """The King of the hill (core.hill) in a box `width` x `height`: the time left, who is on the hill and when it moves,
     then the drivers in TSU's order with their time on it, those on the hill in yellow with a bar at the left, the player
-    always among them on a lighter band. In a team event a line of the teams' times takes the last row."""
-    scale = min(width / HILL_WIDTH, height / HILL_HEIGHT)
+    always among them on a lighter band. In a team event a line of the teams' times takes the last row. A taller box
+    shows more of them (hill_rows)."""
+    scale, rows, tall = hill_rows(width, height)
     side, right = 12 * scale, width - 12 * scale
     small, normal = max(6, round(11 * scale)), max(6, round(14 * scale))
     label, white, gold = QColor(TEAM_SCORE_LABEL), QColor('#ffffff'), QColor(HILL_GOLD)
@@ -344,7 +355,7 @@ def draw_hill(painter, width, height, view):
     painter.setRenderHint(QPainter.Antialiasing)
     painter.setPen(Qt.NoPen)
     painter.setBrush(grounded(TEAM_SCORE_BACK))
-    painter.drawRoundedRect(QRectF(0, 0, width, HILL_HEIGHT * scale), 6 * scale, 6 * scale)
+    painter.drawRoundedRect(QRectF(0, 0, width, height), 6 * scale, 6 * scale)
     middle = HILL_HEAD / 2 * scale
     words(side, middle, 'KING OF THE HILL', small, label)
     if view.left is not None:
@@ -369,13 +380,13 @@ def draw_hill(painter, width, height, view):
 
     teams = view.teams
     top += (HILL_STATUS + 4) * scale
-    for driver in view.shown(ROWS - 1 if teams else ROWS):
-        middle = top + HILL_ROW / 2 * scale
+    for driver in view.shown(rows - 1 if teams else rows):
+        middle = top + tall / 2
         colour = gold if driver.on_hill else white
         if driver.mine:
-            painter.fillRect(QRectF(0, top, width, HILL_ROW * scale), QColor(255, 255, 255, 36))
+            painter.fillRect(QRectF(0, top, width, tall), QColor(255, 255, 255, 36))
         if driver.on_hill:
-            painter.fillRect(QRectF(0, top + 2 * scale, 4 * scale, (HILL_ROW - 4) * scale), gold)
+            painter.fillRect(QRectF(0, top + 2 * scale, 4 * scale, tall - 4 * scale), gold)
         at_right(middle, str(driver.place), normal, label, side + 18 * scale)
         x = side + 26 * scale
         if driver.team:
@@ -385,9 +396,9 @@ def draw_hill(painter, width, height, view):
             x += 11 * scale
         end = at_right(middle, seconds_text(driver.time), normal, colour)
         words(x, middle, _fitted(driver.name, normal, end - x - 10 * scale), normal, colour)
-        top += HILL_ROW * scale
+        top += tall
     if teams:
-        top = HILL_HEIGHT * scale - HILL_ROW * scale
+        top = height - HILL_ROW * scale
         across = width / len(teams)
         size = small if len(teams) < 4 else max(6, round(9 * scale))
         for index, (team, time) in enumerate(teams):

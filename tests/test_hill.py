@@ -72,6 +72,18 @@ class DrawingTests(unittest.TestCase):
         free = HillView(tuple(replace(d, on_hill=False) for d in HILL_SAMPLE.drivers))
         self.assertNotIn(HILL_GOLD, self.colours(free))
 
+    def test_a_taller_box_shows_more_drivers_and_a_larger_one_larger_text(self):
+        # Reported by the user on 2026-12-23: made taller, the section did not change.
+        from turbohud.hud.graphs import hill_rows
+
+        self.assertEqual(hill_rows(300, 184), (1.0, 5, 22.0))  # the usual size, as made
+        self.assertEqual(hill_rows(450, 184)[:2], (1.0, 5))  # wider: room for the names
+        self.assertEqual(hill_rows(600, 368)[:2], (2.0, 5))
+        scale, rows, tall = hill_rows(300, 280)
+        self.assertEqual((scale, rows), (1.0, 9))
+        self.assertAlmostEqual(74 + rows * tall, 280)  # the box is filled
+        self.assertGreater(hill_rows(300, 200)[2], 22)  # a little taller: the rows a little too
+
     def test_the_teams_in_their_colours(self):
         teams = HillView(tuple(replace(d, team=(1, 7)[d.place % 2]) for d in HILL_SAMPLE.drivers))
         self.assertTrue({'#007fff', '#57daa1'} <= self.colours(teams))

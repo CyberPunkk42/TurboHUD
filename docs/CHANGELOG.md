@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-23: **King of the hill fills its box** (`fix/hill-size`, reported by the user: its size changed by hand, it did not
+  change). Its text grew only with both width and height, so a box only taller stayed as it was, empty below. A taller box now
+  shows more drivers than five, the rest of its height shared between the rows; the sample has twelve. Checked: tests, pictures at
+  five sizes, and drags off screen. Not yet: on the screen.
 - 2026-12-23: **The dropdowns' lists in the theme's look** (`feature/background-slider`, reported by the user while trying it, on
   the Mac: the Style list over its box in the system's white frame, Broadcast Pro cut off). Every dropdown is now a
   `Dropdown` (`overlay/dropdown.py`): its list opens under the box, or above it where there is no room, as wide as its longest
