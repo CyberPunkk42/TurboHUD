@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from turbohud.core import il2cpp as il
 from turbohud.core import race, settings
+from turbohud.core.soccer import Tally
 
 HEAP = (0x1000_0000, 0x1010_0000)
 MANAGED = (0x7F00_0000_0000, 0x7F00_0010_0000)
@@ -163,6 +164,7 @@ def build(
     battle=None,  # (m_carryingFlag, captures[, m_points]) of the local driver (index 1 of the list) in a team battle's ranking
     team_score=None,  # with `battle`: (m_teamWins, m_teamFlagCarrierCount by team number, wins to take it, rounds started)
     hill=None,  # ((player index, time on the hill, on it), ...) in TSU's order, and when the hill last moved
+    soccer=None,  # {'entries': ((player index, team, its place, goals, assists), ...), 'total', 'self': goals by place, 'last'}
 ):
     """A fake race; `car` is the car's (x, z) and `gates` the checkpoint lines, both
     optional like in a game without them."""
@@ -429,6 +431,56 @@ def build(
         g.q(logic + 0x40, g.list_of([logic, logic, logic]))
         g.put(logic + 0x3C, struct.pack('<i', changed))
         g.q(controller + 0x70, logic)
+    if soccer is not None:  # EventState.m_eventStats.soccerStats: the fields from the metadata, 2026-12-23
+        entry_fields = ('m_playerIndex', 'm_team', 'm_eventTeamIndex', 'm_goals', 'm_assists')
+        entry_class = g.klass(
+            'TS', 'SoccerRankingEntry', [(n, 0x10 + 4 * i, False, 0x08) for i, n in enumerate(entry_fields)]
+        )
+        ranked = []
+        for values in soccer['entries']:
+            ranked.append(g.alloc_obj(entry_class))
+            g.put(ranked[-1] + 0x10, struct.pack('<5i', *values))
+        ranking = g.alloc_obj(g.klass('TS', 'SoccerRanking', [('m_entries', 0x10, False)]))
+        g.q(ranking + 0x10, g.list_of(ranked))
+        shorts = g.klass('System', 'UInt16[]', [])
+        team_ranking = g.alloc_obj(
+            g.klass(
+                'TS',
+                'SoccerTeamRanking',
+                [('m_teamGoalsScoredSelf', 0x10, False), ('m_teamGoalsScoredTotal', 0x18, False)],
+            )
+        )
+        for offset, key in ((0x10, 'self'), (0x18, 'total')):
+            array = g.alloc_obj(shorts)
+            g.put(array + il.ARRAY_LENGTH, struct.pack('<i', len(soccer[key])))
+            g.put(array + il.ARRAY_DATA, struct.pack(f'<{len(soccer[key])}H', *soccer[key]))
+            g.q(team_ranking + offset, array)
+        times = (
+            'm_maxGoals',
+            'm_maxRegularTimeWithoutStartTime',
+            'm_maxExtraTime',
+            'm_startTime',
+            'm_lastGoalTime',
+        )
+        soccer_stats = g.alloc_obj(
+            g.klass(
+                'TS',
+                'SoccerStats',
+                [
+                    ('m_ranking', 0x10, False),
+                    ('m_teamRanking', 0x18, False),
+                    *((n, 0x20 + 4 * i, False, 0x08) for i, n in enumerate(times)),
+                    ('m_extraTimeStarted', 0x40, False, 0x02),
+                ],
+            )
+        )
+        g.q(soccer_stats + 0x10, ranking)
+        g.q(soccer_stats + 0x18, team_ranking)
+        g.put(soccer_stats + 0x20, struct.pack('<5i', 5, 6_000_000, 3_000_000, 60_000, soccer['last']))
+        g.put(soccer_stats + 0x40, b'\0')
+        stats = g.alloc_obj(g.klass('TS', 'EventStats', [('soccerStats', 0x40, False)]))
+        g.q(stats + 0x40, soccer_stats)
+        g.q(state + 0x90, stats)
     if hotlapping is not None:  # EventState.m_eventStats.raceStats.m_hotlappingOnCircuit
         stats = g.alloc_obj(g.klass('TS', 'EventStats', [('raceStats', 0x30, False)]))
         race_stats = g.alloc_obj(g.klass('TS', 'RaceStats', [('m_hotlappingOnCircuit', 0x3C, False)]))
@@ -1836,6 +1888,45 @@ class CarTests(unittest.TestCase):
         self.assertIs(sections['hill'], view)
         reader = build([10_000], laps_completed=0, clock=20_000, limit=0, name='Fahrer')
         self.assertIsNone(reader.read().hill)  # any other event
+
+    def test_a_soccer_match_gives_the_score_and_its_goals(self):
+        """TS.SoccerStats' numbers, by the team's place or, in longer lists, by its number (1 and 7 here)."""
+        for total, own in (((0, 1), (0, 1)), ((0, 0, 0, 0, 0, 0, 0, 1), (0, 0, 0, 0, 0, 0, 0, 1))):
+            with self.subTest(total=total):
+                reader = build(
+                    [10_000],
+                    laps_completed=0,
+                    clock=460_000,
+                    limit=0,
+                    name='Fahrer',
+                    teams=(2, 7),
+                    soccer={
+                        'entries': ((1, 7, 1, 1, 0), (0, 1, 0, 0, 0)),
+                        'total': total,
+                        'self': own,
+                        'last': 450_000,
+                    },
+                )
+                before = Tally({1: 0, 7: 0}, {1: 0, 7: 0}, {0: ('', 0, 0), 1: ('Fahrer', 0, 0)}, 0)
+                with (
+                    mock.patch.object(reader, '_arena_kind', return_value='soccer'),
+                    self.assertLogs('turbohud.core.race', 'INFO') as said,
+                ):
+                    first = reader.read().soccer
+                    self.assertEqual(first.goals, ())  # it fell before the first look: in the score only
+                    reader._goal_list._seen = before
+                    state = reader.read()
+                view = state.soccer
+                self.assertEqual(
+                    [(t.team, t.score, t.mine) for t in view.teams], [(1, 0, False), (7, 1, True)]
+                )
+                self.assertEqual((view.left, view.extra, view.target), (5_600_000, False, 5))
+                self.assertEqual([(g.team, g.time, g.scorer) for g in view.goals], [(7, 390_000, 'Fahrer')])
+                self.assertEqual(view.fresh, view.goals[0])
+                self.assertNotIn('Fahrer', '\n'.join(line for line in said.output if 'soccer:' in line))
+                sections = race.race_sections(race.Snapshot(race.RACING, state, running=True), now=0.0)
+                self.assertIs(sections['soccer'], view)
+        self.assertIsNone(build([10_000], laps_completed=0, clock=20_000, limit=0).read().soccer)
 
     def test_reader_reads_the_players(self):
         reader = build([10_000, 944_595], laps_completed=1, clock=1_000_000, limit=0, name='Fahrer Ö')

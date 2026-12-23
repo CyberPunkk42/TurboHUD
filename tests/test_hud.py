@@ -329,7 +329,7 @@ class PanelCategoryTests(unittest.TestCase):
         found = hud.panel_categories(hud.RACE_SECTIONS)
         self.assertEqual(
             [heading for heading, _sections in found],
-            ['Timing', 'Car', 'Race', 'Capture the flag', 'King of the hill', 'Other'],
+            ['Timing', 'Car', 'Race', 'Capture the flag', 'King of the hill', 'Soccer', 'Other'],
         )
         names = [section.name for _heading, sections in found for section in sections]
         self.assertEqual(sorted(names), sorted(section.name for section in hud.RACE_SECTIONS))
@@ -659,6 +659,7 @@ class SectionTests(unittest.TestCase):
                 'flagalert',
                 'teamscore',
                 'hill',
+                'soccer',
                 'lapline',
                 'compass',
             ],
@@ -1227,6 +1228,7 @@ class CentreTests(unittest.TestCase):
                 'compass',
                 'teamscore',
                 'hill',
+                'soccer',
             }
             - hud.HIDDEN_SECTIONS,
         )
@@ -1539,6 +1541,7 @@ class TextSizeTests(unittest.TestCase):
                 'compass',
                 'teamscore',
                 'hill',
+                'soccer',
             }
             - hud.HIDDEN_SECTIONS,
         )

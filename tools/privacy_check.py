@@ -180,6 +180,15 @@ def commits_to_push(lines, remote):
 
 
 def main(argv):
+    if argv[:1] in (['-h'], ['--help']):
+        print(__doc__.strip())
+        return 0
+    if argv[:1] not in (['--install'], ['--files'], ['--pre-push']):
+        # Never handed on to Git: Git for Windows answers --help by opening its manual in the browser.
+        unknown = [item for item in argv if item.startswith('-')]
+        if unknown:
+            print(f'privacy check: unknown option {unknown[0]} (--help lists them)', file=sys.stderr)
+            return 2
     if argv[:1] == ['--install']:
         hooks = Path(git('rev-parse', '--git-path', 'hooks').strip())
         hooks = hooks if hooks.is_absolute() else Path.cwd() / hooks
