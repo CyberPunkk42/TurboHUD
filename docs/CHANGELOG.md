@@ -9,6 +9,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 - 2026-12-24: **No white frame in the menu with the arrow keys** (`fix/menu-focus-border`, reported by the user). Moving through the page
   list with Up and Down drew the system's focus frame inside the picked page; now only the theme's own mark moves. The same in the section
   list, the themes and the settings' choice buttons. Checked: a test. Not yet: on the user's screen.
+- 2026-12-24: **Teams: who plays with whom** (`feature/arena-teams`, asked for by the user, as a list by place says little in Soccer). A new
+  section on the Teams & Arena page: each team's players under its name and score, with their goals in Soccer and flags in Capture the flag.
+  Side by side or one under another (Layout on its card; the box's shape, so each layout keeps it), both chosen by the user from samples, and a
+  look for every HUD style. Checked: tests, pictures of every style, up to ten players a team and ten teams. Not yet: in TSU.
 - 2026-12-24: **Looks of their own for the Soccer score, Team score and King of the hill** (`feature/arena-styles`, asked for by the user, who
   chose them from samples). Each HUD style draws them its own way (`hud/arena.py`), always in the teams' colours: Broadcast a TV bar with white
   score boxes, Cockpit pills, Minimal no panels, Broadcast Pro slanted blocks, Turbo cut panels with cells to the goals or wins needed; Classic as

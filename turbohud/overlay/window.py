@@ -177,6 +177,8 @@ from turbohud.core.hud import (
 )
 from turbohud.core.lapline import LAP_LINE_SAMPLE, LapLineView
 from turbohud.core.leader import NEW_LEADER, WINNER
+from turbohud.core.lineup import LAYOUTS as TEAMS_LAYOUTS
+from turbohud.core.lineup import LINEUP_SAMPLE, LineupView, stacked
 from turbohud.core.menu_themes import DEFAULT_MENU_THEME, MENU_THEMES, menu_palette
 from turbohud.core.menu_themes import mix as mix_menu
 from turbohud.core.pedalgraph import PEDALS_SAMPLE as PEDAL_GRAPH_SAMPLE
@@ -268,7 +270,7 @@ from turbohud.core.trackmap import MapDot, TrackMapView, map_transform, outline_
 from turbohud.core.turbo import FITTED, card, card_for_box
 from turbohud.core.turbo import TITLE as TURBO_TITLE
 from turbohud.hud import turbo
-from turbohud.hud.arena import draw_hill, draw_soccer, draw_team_score
+from turbohud.hud.arena import draw_hill, draw_lineup, draw_soccer, draw_team_score
 from turbohud.hud.graphs import (
     LINE_HEIGHT,
     LINE_NARROW,
@@ -509,6 +511,7 @@ SECTORS_SAMPLE = Sectors(
 PIT_LAYOUT_TIP = 'The Pit stop in the Turbo style: a tall card, or a low and wide strip'
 DIAL_COLOURS_TIP = 'What the revs are lit in, from the first to the last, in the Turbo style; its highlight and lines go with them'
 PITCH_LOOK_TIP = 'How the Pitch map is drawn: grass, dark, or only the lines'
+TEAMS_LAYOUT_TIP = 'The teams side by side, or one under another: a box taller than wide has them so too'
 PITCH_DIRECTION_TIP = 'The pitch upright, your goal at the bottom, or lying, your goal at the left'
 SPEEDOMETER_TIP = 'The speedometer in the Turbo style. At Tint % 0 it has no background'
 SECTION_COLOURS_TIP = (
@@ -1715,6 +1718,9 @@ class SectionWindow(QWidget):
             return
         if self.section.drawing == 'hill':
             self._paint_hill(painter)
+            return
+        if self.section.drawing == 'teams':
+            self._paint_teams(painter)
             return
         if self.section.drawing == 'soccer':
             self._paint_soccer(painter)
@@ -3984,6 +3990,15 @@ class SectionWindow(QWidget):
             draw_hill(painter, self.width(), self.height(), view)
         self._paint_drawing_border(painter)
 
+    def _paint_teams(self, painter):
+        """The Teams (core.lineup), in a team event only. In move mode a sample, with a border."""
+        view = self.rows if isinstance(self.rows, LineupView) else None
+        if view is None and not self.locked:
+            view = LINEUP_SAMPLE
+        if view is not None:
+            draw_lineup(painter, self.width(), self.height(), view)
+        self._paint_drawing_border(painter)
+
     def _paint_soccer(self, painter):
         """The Soccer score (core.soccer), in a Soccer match only. In move mode a sample, with a border."""
         view = self.rows if isinstance(self.rows, SoccerView) else None
@@ -5294,6 +5309,7 @@ class MovePanel(QWidget):
     analogue_clock_changed = Signal(bool)  # the Clock as a round face (Settings.analogue_clock)
     pit_layout_changed = Signal(str)  # the Pit stop's in the Turbo style (Settings.pit_layout)
     pitch_turned = Signal(bool)  # the Pitch map to lie (True) or stand: its box turned
+    teams_laid = Signal(bool)  # the Teams one under another (True) or side by side: its box changes shape
     pitch_look_changed = Signal(str)  # the Pitch map's (Settings.pitch_look)
     speedometer_changed = Signal(str)  # the speed's in the Turbo style (Settings.speedometer)
     section_colours_changed = Signal(
@@ -5866,6 +5882,17 @@ class MovePanel(QWidget):
         """Show the Pitch map's look on its card, saying nothing back."""
         _show_data(getattr(self, 'pitch_look', None), key)
 
+    def _teams_layout_line(self):
+        self.teams_layout = Dropdown()
+        self.teams_layout.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+        self.teams_layout.setToolTip(TEAMS_LAYOUT_TIP)
+        for name, stack in TEAMS_LAYOUTS:
+            self.teams_layout.addItem(name, stack)
+        self.teams_layout.currentIndexChanged.connect(
+            lambda index: self.teams_laid.emit(self.teams_layout.itemData(index))
+        )
+        return 'Layout', TEAMS_LAYOUT_TIP, self.teams_layout
+
     def _pitch_direction_line(self):
         self.pitch_direction = Dropdown()
         self.pitch_direction.setSizeAdjustPolicy(QComboBox.AdjustToContents)
@@ -6105,6 +6132,8 @@ class MovePanel(QWidget):
             lines.append(('Turbo\ncolours', SECTION_COLOURS_TIP, own))
         if section.name == 'pitstop':
             lines.append(self._pit_layout_line())
+        if section.name == 'teams':
+            lines.append(self._teams_layout_line())
         if section.name == 'pitchmap':
             lines.append(self._pitch_look_line())
             lines.append(self._pitch_direction_line())
@@ -6701,6 +6730,8 @@ class MovePanel(QWidget):
                 box.blockSignals(True)
                 box.setValue(value)
                 box.blockSignals(False)
+            if name == 'teams':
+                _show_data(getattr(self, 'teams_layout', None), stacked(numbers[2], numbers[3]))
             if name == 'pitchmap':  # its box says which way the pitch lies
                 _show_data(getattr(self, 'pitch_direction', None), numbers[2] > numbers[3])
 

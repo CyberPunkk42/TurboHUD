@@ -7,6 +7,7 @@ import time
 from dataclasses import dataclass, field, replace
 
 from turbohud.core import class_registry
+from turbohud.core.lineup import LINEUP_SIDE
 from turbohud.core.stalls import STALL, clock_text, slowest_parts
 
 MARGIN = 14  # space between the box's edge and the text, before scaling
@@ -706,10 +707,10 @@ TINTED_DRAWINGS = (
 
 
 # Which drawings answer an option of their card (measured by tests/test_every_section.py; the user, 2026-12-24: options that
-# did nothing). A text section answers them all. The Team score and the Soccer score have the teams' colours alone.
-BORDERED_DRAWINGS = ('delta', 'map', 'pedals', 'line', 'score', 'hill', 'soccer')
+# did nothing). A text section answers them all. The Team score, the Soccer score and the Teams have the teams' colours alone.
+BORDERED_DRAWINGS = ('delta', 'map', 'pedals', 'line', 'score', 'hill', 'soccer', 'teams')
 ONE_LOOK_DRAWINGS = ('rockets', 'pitch', 'pitchclose')
-TEAM_COLOURED_DRAWINGS = ('score', 'soccer')
+TEAM_COLOURED_DRAWINGS = ('score', 'soccer', 'teams')
 
 
 def has_style(section):
@@ -1113,6 +1114,14 @@ EVERY_RACE_SECTION = (
         tip='In a Soccer match: the score, the time left, and who scored in which minute; a goal is called out',
     ),
     Section(
+        'teams',
+        'Teams',
+        (),
+        bar=LINEUP_SIDE,
+        drawing='teams',
+        tip='In a team event: who plays with whom, each team under its name and score, with the goals or flags of each player',
+    ),
+    Section(
         'rocketpanel',
         'Rockets panel',
         (),
@@ -1215,7 +1224,18 @@ RACE_SECTIONS = tuple(section for section in EVERY_RACE_SECTION if section.name 
 # The Team score (2026-12-22): it shows only in capture the flag, as Session points only in a session; and King of the
 # hill, the Flag alerts, the Soccer score, the Rockets sections and the pitch's (2026-12-23) only in those events.
 OFF_AT_FIRST = frozenset(
-    {'carstatus', 'points', 'pitstop', 'pedalgraph', 'lapline', 'teamscore', 'hill', 'flagalert', 'soccer'}
+    {
+        'carstatus',
+        'points',
+        'pitstop',
+        'pedalgraph',
+        'lapline',
+        'teamscore',
+        'hill',
+        'flagalert',
+        'soccer',
+        'teams',
+    }
     | set(ROCKETS_SIZES)
     | set(PITCH_SIZES)
 )
@@ -1353,7 +1373,7 @@ PANEL_CATEGORIES = (
         ),
     ),
     # The Teams & Arena page's (asked for by the user on 2026-12-22): the sections made only for team and arena events.
-    ('Every arena event', ('arenatimes', 'arenawatched')),
+    ('Every arena event', ('arenatimes', 'teams', 'arenawatched')),
     ('Rockets', tuple(ROCKETS_SIZES)),  # in any event that has them, a race too
     ('Capture the flag', ('teamscore', 'flagalert')),
     ('King of the hill', ('hill',)),
@@ -3180,6 +3200,10 @@ def drawing_place(section, size, screen, margin=LAYOUT_MARGIN):
         beside = PITCH_SIZES['pitchmap'][0] + margin if section.drawing == 'pitchclose' else 0
         down = min(round(screen_height * PITCH_DOWN), screen_height - margin - height)
         return (x + screen_width - margin - width - beside, y + down, width, height)
+    if section.drawing == 'teams':  # at the left edge, high up: the scores are in the middle
+        width, height = size
+        x, y, _screen_width, screen_height = screen
+        return (x + margin, y + round(screen_height * TEAMS_DOWN), width, height)
     if section.drawing == 'delta':  # below where the blue flag goes
         x, y, width, height = top_centre(size, screen)
         return (x, y + round(screen[3] * DELTA_BAR_DOWN), width, height)
@@ -3209,6 +3233,7 @@ ROCKETS_PLACES = {  # the Rockets sections' first places: the middle's and the t
     'rocketrack': (0.33, 0.7),
     'rocketbar': (0.5, 0.57),  # just under the car, above the radar
 }
+TEAMS_DOWN = 0.12  # the Teams' first place: this share of the screen down, at its left edge
 PITCH_DOWN = 0.62  # the pitch sections' first place: this share of the screen down, at its right edge
 PEDALS_DOWN = 0.7  # the pedal graph's first place: this share of the screen down, at its right edge
 COMPASS_DOWN = 0.12  # the compass's first place: this share of the screen down, at its right edge

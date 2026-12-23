@@ -77,6 +77,7 @@ from turbohud.core.hud import (
 )
 from turbohud.core.il2cpp import ARRAY_DATA, ARRAY_LENGTH, LIST_ITEMS, SIMPLE_TYPES, NotFound, ReadError
 from turbohud.core.lapline import LapLineView, LineCar, lap_share
+from turbohud.core.lineup import lineup_view
 from turbohud.core.pitch import BOXES as PITCH_BOXES
 from turbohud.core.pitch import MARKS as PITCH_MARKS
 from turbohud.core.pitch import Part, Pitch, goals_of, make_pitch
@@ -3092,6 +3093,7 @@ class LapReader:
             score.target,
             goals,
             fresh_goal(goals, clock, start),
+            tuple((name, scored) for name, scored, _assists in tallies.values() if name and scored),
         )
 
     def _rockets(self, state, players, followed=None):
@@ -4714,6 +4716,7 @@ def race_sections(
             sections['hill'] = state.hill  # a HillView, not rows
         if state.soccer is not None:
             sections['soccer'] = state.soccer  # a SoccerView, not rows
+        sections.update(teams_shown(state))
         sections.update(rockets_shown(state, clock_now(snapshot, now)))
         sections.update(pitch_shown(snapshot, now, pitch_motion))
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
@@ -4865,6 +4868,7 @@ def _watching_sections(
             sections['hill'] = state.hill
         if state.soccer is not None:
             sections['soccer'] = state.soccer
+        sections.update(teams_shown(state))
         sections.update(rockets_shown(state, clock_now(snapshot, now)))
         sections.update(pitch_shown(snapshot, now, pitch_motion))
         if track_map is not None and state.on_a_track:
@@ -4872,6 +4876,12 @@ def _watching_sections(
             if shown is not None:
                 sections['trackmap'] = shown
     return sections
+
+
+def teams_shown(state):
+    """{'teams': LineupView} of a team event; {} in any other."""
+    view = lineup_view(state.players, state.team_score, state.soccer)
+    return {} if view is None else {'teams': view}
 
 
 def rockets_shown(state, clock):

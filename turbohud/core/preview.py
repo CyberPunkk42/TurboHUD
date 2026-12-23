@@ -21,6 +21,7 @@ from turbohud.core.flags import FLAGS
 from turbohud.core.hill import HILL_SAMPLE
 from turbohud.core.hud import BANNER_TEXT, OVERTAKE_COLOUR, Row
 from turbohud.core.lapline import LAP_LINE_SAMPLE
+from turbohud.core.lineup import LINEUP_SAMPLE
 from turbohud.core.pedalgraph import PEDALS_SAMPLE
 from turbohud.core.pitch import PITCH_SAMPLE
 from turbohud.core.rockets import ROCKETS_SAMPLE
@@ -508,6 +509,8 @@ def preview_sections(
         sections['flagalert'] = race.flag_alert_rows('Your flag is taken', NAMES[1])
     if not sections.get('teamscore'):
         sections['teamscore'] = TEAM_SCORE_SAMPLE
+    if not sections.get('teams'):
+        sections['teams'] = LINEUP_SAMPLE
     if not sections.get('hill'):
         sections['hill'] = HILL_SAMPLE
     if not sections.get('soccer'):

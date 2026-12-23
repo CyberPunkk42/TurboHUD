@@ -34,6 +34,8 @@ Built and tested, not yet seen by the user in TSU. What to look for is in each o
 for the branch name).
 1. **Newest**
    - **The menu with the arrow keys** (`fix/menu-focus-border`): Up and Down in the page list and the section list, no white frame.
+   - **Teams** (`feature/arena-teams`): on in a Soccer and a Capture the flag recording: the right players in each team, their goals and flags,
+     both layouts, undo.
    - **Looks of the Soccer score, Team score and King of the hill** (`feature/arena-styles`): each HUD style in a recording, a goal called out.
    - **Arena watched driver** (`feature/arena-watched`): an arena recording shows the name alone, a race the Watched driver; moving or
      restyling one leaves the other.
