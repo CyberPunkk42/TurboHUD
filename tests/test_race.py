@@ -14,6 +14,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from turbohud.core import il2cpp as il
+from turbohud.core import pitch as race_pitch
 from turbohud.core import race, settings
 from turbohud.core.rockets import SECTIONS as ROCKETS_SECTIONS
 from turbohud.core.rockets import Load, Rockets
@@ -118,6 +119,93 @@ class FakeGame:
         return il.Memory(self.read, regions, find_pointers=self.find_pointers)
 
 
+def pitch_level(g, pitch):
+    """A made-up Soccer level: a wall across a corner, a painted line, a flat mesh, a ready-made model (left out)."""
+
+    def obj(name, fields, namespace='TS'):
+        """An object of a class of its own: {field: (offset, a reference or bytes)}."""
+        made = g.alloc_obj(g.klass(namespace, name, [(n, at, False) for n, (at, _value) in fields.items()]))
+        for at, value in fields.values():
+            g.put(made + at, value if isinstance(value, bytes) else struct.pack('<Q', value))
+        return made
+
+    def array(name, code, values, each=1):
+        made = g.alloc_obj(g.klass('System', name, []), 0x40 + struct.calcsize(code) * max(len(values), 1))
+        g.put(made + il.ARRAY_LENGTH, struct.pack('<i', len(values) // each))
+        g.put(made + il.ARRAY_DATA, struct.pack(f'<{len(values)}{code}', *values))
+        return made
+
+    part_class = g.klass('TS', 'LevelObject', [('m_prefabId', 0x10, False), ('m_properties', 0x20, False)])
+    solid = [
+        ('position', 0x10, False),
+        ('rotation', 0x1C, False),
+        ('scale', 0x28, False),
+        ('dynamicMesh', 0x38, False),
+    ]
+    solid_class = g.klass('TS', 'StaticObjectProperties', solid)
+    mark_class = g.klass('TS', 'StartLineProperties', solid[:3])
+    cuboid = obj('CuboidMesh', {})
+    custom = obj('CustomMesh', {'customMesh': (0x28, b'\1')})
+    parts = []
+    for prefab, klass, shape, place in (
+        (800, solid_class, cuboid, (40, 10, 80, 0, 45, 0, 60, 10, 2)),
+        (210, mark_class, 0, (0, 5, 0, 0, 90, 0, 1, 1, 10)),
+        (1101, solid_class, custom, (-20, 5, 0, 0, 0, 0, 1, 1, 1)),
+        (546, mark_class, 0, (0, 5, 0, 0, 0, 0, 90, 90, 90)),
+    ):
+        own = g.alloc_obj(klass)
+        g.put(own + 0x10, struct.pack('<9f', *place))
+        if shape:
+            g.q(own + 0x38, shape)
+        parts.append(g.alloc_obj(part_class))
+        g.put(parts[-1] + 0x10, struct.pack('<H', prefab))
+        g.q(parts[-1] + 0x20, own)
+    corners = (-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1)
+    mesh = {
+        'm_vertices': (0x10, array('Vector3[]', 'f', corners, 3)),
+        'm_triangles': (0x28, array('Int32[]', 'i', (0, 1, 2, 0, 2, 3))),
+        'm_triangles2': (0x30, 0),
+    }
+    datas = array('CustomMeshData[]', 'Q', (obj('CustomMeshData', mesh), 0))
+    meshes = obj('LevelMeshes', {'m_customMeshes': (0x10, obj('CustomMeshes', {'m_datas': (0x18, datas)}))})
+    area_fields = {
+        f'm_corner{n}': (0x38 + 8 * n, struct.pack('<2f', x, z))
+        for n, (x, z) in enumerate(((-50, -90), (50, -90), (50, 90), (-50, 90)), 1)
+    }
+    objects = {
+        'm_objects': (0x10, g.list_of(parts)),
+        'm_playableAreas': (0x18, g.list_of([obj('PlayableAreaProperties', area_fields)])),
+        'm_levelMeshes': (0x20, meshes),
+    }
+    gate_class = g.klass(
+        'TS', 'CheckpointProperties', [('position1', 0x10, False), ('position2', 0x1C, False)]
+    )
+    line_class = g.klass('TS', 'Checkpoint', [('m_properties', 0x18, False)])
+    lines = []
+    for _team, a, b in pitch['goals']:
+        gate = g.alloc_obj(gate_class)
+        g.put(gate + 0x10, struct.pack('<6f', *a, *b))
+        lines.append(g.alloc_obj(line_class))
+        g.q(lines[-1] + 0x18, gate)
+    logic = {
+        'm_soccerSettings': (0x10, 0),
+        'm_goalLines': (0x18, g.list_of(lines)),
+        'm_goalTeams': (0x20, array('Int32[]', 'i', [goal[0] for goal in pitch['goals']])),
+        'm_balls': (0x28, g.list_of([obj('SoccerBall', {})])),
+    }
+    ball = {'m_positionX': (0x10, struct.pack('<3I', *pitch['ball'][:3]))}
+    ball['m_velocityX'] = (0x24, struct.pack('<3I', *pitch['ball'][3:]))
+    ball = obj('QuantizedDynamicObjectState', ball)
+    states = array(
+        'QuantizedDynamicObjectState[]', 'Q', (ball, ball)
+    )  # the second is no ball: one in the logic
+    return {
+        'level': obj('Level', {'m_objects': (0x20, obj('LevelObjects', objects))}),
+        'logic': obj('SoccerLogic', logic),
+        'recorder': obj('EventRecorder', {'m_lastQuantizedObjectStates': (0x18, states)}),
+    }
+
+
 def build(
     lap_starts,
     laps_completed,
@@ -167,6 +255,7 @@ def build(
     team_score=None,  # with `battle`: (m_teamWins, m_teamFlagCarrierCount by team number, wins to take it, rounds started)
     hill=None,  # ((player index, time on the hill, on it), ...) in TSU's order, and when the hill last moved
     weapons=None,  # {'boosters', 'shots': (left, of) or None, 'next': the tick}: the local player's TS.PlayerWeapons
+    pitch=None,  # {'goals': ((team, end, end), ...), 'ball': its seven whole numbers}: a Soccer level and its ball
     soccer=None,  # {'entries': ((player index, team, its place, goals, assists), ...), 'total', 'self': goals by place, 'last'}
 ):
     """A fake race; `car` is the car's (x, z) and `gates` the checkpoint lines, both
@@ -181,7 +270,12 @@ def build(
     base_controller = g.klass(
         'TS',
         'EventController',
-        [('m_audio', 0x10, False), ('m_gameGUI', 0x18, False), ('m_eventState', 0x48, False)],
+        [
+            ('m_audio', 0x10, False),
+            ('m_gameGUI', 0x18, False),
+            ('m_eventState', 0x48, False),
+            *([('m_eventRecorder', 0x50, False)] if pitch is not None else []),
+        ],
     )
     controller_class = g.klass(
         'TS',
@@ -469,6 +563,11 @@ def build(
         g.q(holder + 0x10, rules)
         g.q(holder + 0x18, g.list_of(cars))
         g.q(state + 0xA0, holder)
+    if pitch is not None:  # a level's parts, goal lines and ball, as read live on 2026-12-23
+        made = pitch_level(g, pitch)
+        g.q(state + 0x80, made['level'])
+        g.q(controller + 0x70, made['logic'])
+        g.q(controller + 0x50, made['recorder'])
     if soccer is not None:  # EventState.m_eventStats.soccerStats: the fields from the metadata, 2026-12-23
         entry_fields = ('m_playerIndex', 'm_team', 'm_eventTeamIndex', 'm_goals', 'm_assists')
         entry_class = g.klass(
@@ -1954,6 +2053,40 @@ class CarTests(unittest.TestCase):
         self.assertIsNone(none.rockets)
         sections = race.race_sections(race.Snapshot(race.RACING, none, running=False), now=0.0)
         self.assertFalse(set(ROCKETS_SECTIONS) & set(sections))
+
+    def test_a_soccer_match_gives_its_pitch_and_ball(self):
+        goals = ((1, (-10, 5, 80), (10, 5, 80)), (2, (-10, 5, -80), (10, 5, -80)))
+        ball = ((1 << 20) + 10 * 1024, (1 << 18) + 12 * 1024, (1 << 20) - 20 * 1024)
+        still = 1 << 17
+        reader = build(
+            [10_000],
+            laps_completed=0,
+            clock=460_000,
+            limit=0,
+            pitch={'goals': goals, 'ball': (*ball, still + 512 * 30, still, still - 512 * 5)},
+        )
+        with (
+            mock.patch.object(reader, '_arena_kind', return_value='soccer'),
+            self.assertLogs('turbohud.core.race', 'INFO') as said,
+        ):
+            state = reader.read()
+            again = reader.read()
+        self.assertEqual(state.balls, ((10, 12, -20, 30, -5),))
+        self.assertIs(again.pitch, state.pitch)  # made once
+        self.assertIn(
+            'pitch: from 3 of the level', '\n'.join(said.output)
+        )  # the ready-made model left out: its size is not known
+        self.assertEqual([goal.team for goal in state.pitch.goals], [1, 2])
+        self.assertEqual(len(state.pitch.lines), 3)  # the painted one and the mesh's two triangles
+        inside = [race_pitch.inside(state.pitch.walls, *state.pitch.place(x, 88)) for x in (48, -48)]
+        self.assertEqual(inside, [False, True])  # past the wall across the corner
+        snapshot = race.Snapshot(race.RACING, state, running=True)
+        sections = race.race_sections(snapshot, now=0.0, pitch_motion=race_pitch.PitchMotion())
+        self.assertEqual(sections['pitchmap'].balls[0].height, 5.5)
+        self.assertNotIn('pitchmap', race.race_sections(snapshot, now=0.0))
+        with mock.patch.object(reader, '_arena_kind', return_value='hill'):
+            other = build([10_000], laps_completed=0, clock=20_000, limit=0).read()
+        self.assertEqual((other.pitch, other.balls), (None, ()))
 
     def test_a_soccer_match_gives_the_score_and_its_goals(self):
         """TS.SoccerStats' numbers, by the team's place or, in longer lists, by its number (1 and 7 here)."""

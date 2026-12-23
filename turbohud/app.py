@@ -49,6 +49,7 @@ from turbohud.core.hud import (
     tight_place,
 )
 from turbohud.core.native_hud import NativeHudHider
+from turbohud.core.pitch import PitchMotion, turned_box
 from turbohud.core.settings import (
     GROUPS,
     LAP_COLUMNS,
@@ -1286,6 +1287,7 @@ def run(args, folder):
             }
         standings = Standings()
         radar = Radar()
+        pitch_motion = PitchMotion()
         delta_bar = DeltaBar()
         yellow_flags = YellowFlags()
         shortcut_penalties = (
@@ -1405,6 +1407,7 @@ def run(args, folder):
                 tyre_wear=shown.tyre_wear,
                 nearby_tyre_wear=settings.nearby_tyre_wear,
                 poses=poses_of(live.names(), time.perf_counter()) if live.on_names is not None else None,
+                pitch_motion=pitch_motion,
             )
             if listed != 'laptimes' and 'laptimes' in current:
                 current[listed] = current.pop('laptimes')
@@ -1645,6 +1648,7 @@ def run(args, folder):
         window.analogue = settings.analogue_clock and name == 'localtime'
         window.sector_bars = settings.sector_bars
         window.pit_layout = settings.pit_layout
+        window.pitch_look = settings.pitch_look
         window.speedometer = settings.speedometer
         window.own_colours = saved.colours if saved else None  # in the Turbo style; None: the style's
         if name == 'speed':
@@ -2777,6 +2781,17 @@ def run(args, folder):
         turbo_layout_changed('pitstop', 'pit_layout', key)
         log.info('turbo pit stop: %s', key)
 
+    def set_pitch_look(key):
+        """The Pitch map's look (its card in the move-mode panel)."""
+        nonlocal settings
+        settings = replace(settings, pitch_look=key)
+        window = windows.get('pitchmap')
+        if window is not None:
+            window.pitch_look = key
+            window.update()
+        save()
+        log.info('pitch map: %s', key)
+
     def set_speedometer(key):
         """Speed and pedals' speedometer in the Turbo style (its card in the move-mode panel; the user, 2026-12-19), its
         box fitted at once too."""
@@ -3653,6 +3668,13 @@ def run(args, folder):
             window.rows_fit = (fit[0], box[3], *fit[2:])
         save()
         log.info('section %s: size typed, to %s', name, box)
+
+    @undoable
+    def turn_pitch(lying):
+        """The Pitch map to lie or stand (its card's Direction; the user, 2026-12-23): its box turned, so a layout keeps it."""
+        resize_sections({'pitchmap': turned_box(tuple(windows['pitchmap'].placement()), lying)})
+        save()
+        log.info('pitch map: %s', 'lying' if lying else 'upright')
 
     def set_seconds(name, seconds):
         """When the blue flag or the proximity radar shows, from the settings window."""
@@ -5193,6 +5215,9 @@ def run(args, folder):
     panel.set_rev_colours(settings.rev_palette, settings.rev_own)
     panel.set_speedometer(settings.speedometer)
     panel.speedometer_changed.connect(set_speedometer)
+    panel.set_pitch_look(settings.pitch_look)
+    panel.pitch_look_changed.connect(set_pitch_look)
+    panel.pitch_turned.connect(turn_pitch)
     panel.set_pit_layout(settings.pit_layout)
     panel.pit_layout_changed.connect(set_pit_layout)
     panel.rev_colours_changed.connect(set_rev_colours)
