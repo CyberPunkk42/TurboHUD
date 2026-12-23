@@ -706,7 +706,8 @@ def times_of_laps(checkpoints):
 EVENT_TYPE_FIELDS = ('m_eventMode', 'm_eventType', 'eventType', 'eventMode', 'm_gameMode', 'gameMode')
 # Logged next to it: what kind of level the event runs on (a track, an arena), perhaps the better sign.
 LEVEL_TYPE_FIELD = 'm_initializedLevelType'
-# TS.LevelType's number of a track from A to B, from the game's metadata (2026-12-23; a circuit's 0 is seen live, this not).
+# TS.LevelType's number of a track from A to B (SpecialStage), from the game's metadata and in recordings' files (2026-12-23;
+# experiments/README.md); a circuit's 0 is seen live, this not.
 SPECIAL_STAGE = 1
 # The event modes driven on a track; TSU's others: Battle, Collector, Hill, Soccer, Sumo, Tag.
 TRACK_MODES = ('TS.RaceEventMode',)
@@ -1239,7 +1240,7 @@ class LapReader:
     def _arena_kind(self):
         """The event's arena mode as settings.ARENA_MODES names it, '' on a track (TRACK_MODES) or where the mode is not
         read: by the class of TSU's event mode (TS.SumoEventMode ...), and for a battle by TS.BattleSettings.m_battleMode
-        (TS.BattleMode: Capture, Infiltration, Deathmatch, TeamDeathmatch, from the game's metadata on 2026-12-22, not
+        (TS.BattleMode: Capture, Infiltration, Deathmatch, TeamDeathmatch, 0 to 3 in the game's metadata; not
         yet seen in TSU but for capture the flag's class); 'arena' for one not told apart. Logged."""
         if self.event_type is None or self.event_type[0] in TRACK_MODES:
             return ''

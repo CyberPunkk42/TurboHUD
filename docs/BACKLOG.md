@@ -197,8 +197,8 @@ kind first, as for item 16 (Soccer is done).
    `m_lastGoalTime` changes, the player whose `m_goals` rose scored (`m_assists`: the assist), at that time less
    `m_startTime`. Goals before TurboHUD saw the match are in the score only.
    A layout per kind of event is done (`feature/event-mode-layouts`, `feature/layout-per-event`); left: a Rockets section for
-   events with them, after a probe (the user, 2026-12-22: in any event, to shoot, push off, boost or jump); the battle mode numbers (`race.BATTLE_KINDS`)
-   and the other arena classes checked live (the log's `event kind:` line in a recording of each).
+   events with them, after a probe, on TSU's demos 11 to 13 to begin with (the user, 2026-12-22: in any event, to shoot, push off, boost or jump); each arena mode's class
+   checked live (the log's `event kind:` line in a recording of each; TSU's own demos have most: `experiments/README.md`).
 3. **Ball radar** (Soccer): where the ball is from you, an arrow at the edge when off it, and its distance.
 4. **Event status**, one section by mode: lives or hits left and who is still in (Battle, Sumo), who is "it" and
    your time as it (Tag), who holds the hill and for how long (King of the Hill), items collected (Collector).

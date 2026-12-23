@@ -42,8 +42,8 @@ for the branch name).
    - **A Screen page, and General** (`feature/files-and-design-pages`): in the list at the left, **Screen** under Layouts
      with the monitor buttons, Export, Import and a design, working as before; **Race** is now **General**.
    - **A layout per kind of event** (`feature/event-mode-layouts`): old choices carried over;
-     a layout chosen for Capture the flag loads in a CTF recording; play a recording of Sumo and King of the hill too and
-     send the log's `event kind:` lines (they confirm the battle and arena modes). The Racing and Teams & Arena pages.
+     a layout chosen for Capture the flag loads in a CTF recording; play TSU's demo recordings 4 to 13 and one of King of
+     the hill and send the log's `event kind:` and `event type:` lines. The Racing and Teams & Arena pages.
    - **Team score** (`feature/ctf-scoreboard`): in the capture the flag replay, turn on **Team score** on the Teams & Arena
      page: Blue and Red with their round wins, "First to 8", the round, flags taken under each team; the Standings' Pts
      with each driver's points; the log's `team score:` lines as a round is won.
