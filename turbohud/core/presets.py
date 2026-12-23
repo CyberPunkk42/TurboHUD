@@ -69,6 +69,7 @@ def preset_data(places, size, font_size, family=''):
                 **({'parts': list(place.parts)} if place.parts is not None else {}),
                 **({'border': place.border} if place.border is not None else {}),
                 **({'colours': place.colours} if place.colours is not None else {}),
+                **({'opacity': place.opacity} if place.opacity != 100 else {}),
             }
             for name, place in places.items()
         },

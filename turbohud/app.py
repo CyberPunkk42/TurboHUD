@@ -1595,6 +1595,7 @@ def run(args, folder):
         # that for the columns its box was made for (fit_standings_room).
         window.extra_height = saved.extra_height if saved else 0
         window.tint_level = saved.tint_strength if saved else None  # its own tint strength; None: global
+        window.section_opacity = saved.opacity if saved else 100
         window.extra_width = saved.extra_width if saved else 0  # and width, its content in the middle
         window.set_width = saved.set_width if saved else 0  # its size set by hand, kept by every fit
         window.set_height = saved.set_height if saved else 0
@@ -1690,6 +1691,7 @@ def run(args, folder):
             set_height=getattr(window, 'set_height', 0),
             parts=settings.car_status_parts if window is windows.get('carstatus') else None,
             colours=None if window is windows.get('speed') else window.own_colours,  # its: rev_palette
+            opacity=window.section_opacity,
         )
 
     def all_tinted():
@@ -3528,6 +3530,14 @@ def run(args, folder):
         )
 
     @undoable
+    def set_opacity(name, opacity):
+        """How much of a whole section shows, its text too, from its card (asked for by the user on 2026-12-23)."""
+        windows[name].section_opacity = opacity
+        windows[name].update()
+        save()
+        log.info('section %s: opacity %d%%', name, opacity)
+
+    @undoable
     def set_text_centred(name, centred):
         window = windows[name]
         laid = window.laid
@@ -4366,6 +4376,7 @@ def run(args, folder):
                 panel.set_section_colours(name, place.colours)
             window.extra_height = place.extra_height  # added again by the next fit to the race's rows
             window.tint_level = place.tint_strength
+            window.section_opacity = place.opacity
             window.extra_width = place.extra_width
             window.set_width = place.set_width  # its size set by hand: the next fit keeps it
             window.set_height = place.set_height
@@ -4389,6 +4400,7 @@ def run(args, folder):
             panel.set_text_centred(name, place.text_centred)
             panel.set_tint(name, place.tint)
             panel.set_tint_strength(name, place.tint_strength)
+            panel.set_opacity(name, place.opacity)
             window.update()
         if 'carstatus' in places and 'carstatus' in windows:
             windows['carstatus'].kinds = None  # made again for the race's rows at the next frame
@@ -5098,6 +5110,7 @@ def run(args, folder):
     panel.winner_preview_changed.connect(show_winner_preview)
     panel.tint_changed.connect(set_tint)
     panel.tint_strength_changed.connect(set_section_tint_strength)
+    panel.opacity_changed.connect(set_opacity)
     panel.set_status_parts(settings.car_status_parts)
     panel.status_parts_changed.connect(set_status_parts)
 
@@ -5128,6 +5141,7 @@ def run(args, folder):
         panel.set_text_centred(name, window.text_centred)
         panel.set_tint(name, window.backdrop)
         panel.set_tint_strength(name, window.tint_level)
+        panel.set_opacity(name, window.section_opacity)
 
     starting = start_preset(settings)
     if starting is not None:

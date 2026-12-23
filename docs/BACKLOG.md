@@ -250,11 +250,6 @@ Ideas talked over and left for later; none is being worked on. Take one up only 
 - **The TSURA logo in Broadcast Pro** (2026-12-10): the style shipped with no logo (none of its sections
   has a place for one). Adding the supplied picture as an asset needs the owner's word that it may go in the
   public repository and its downloads, and where it would show (a banner's block, a header).
-- **An opacity slider for each section** (the user, 2026-12-09: "add it as idea and resume later"): how see-through
-  a whole section is, text and all, in the move-mode panel beside its other options. Tint strength (Look page) only
-  sets the boxes and panels behind the text (for all, or one section's own beside its Tint). To weigh: a faint text is hard to read at
-  speed, so perhaps a floor (about 30%); the radar and the blue flag already fade on their own; presets and the
-  layouts per style would keep it.
 - **More of the Cockpit ideas** (the user's pictures, 2026-12-09, left out of `feature/cockpit-ideas`): a
   column of places gained or lost since the start in the Standings, each driver's sector bars while hotlapping,
   and an RPM number on the gearbox card (TSU gives only the engine's pitch, no RPM).

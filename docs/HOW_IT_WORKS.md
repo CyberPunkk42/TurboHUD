@@ -365,7 +365,7 @@ else its style's, else the global one), measures in that font so the box fits, a
 their own: the delta bar (three layouts), the banners (`_paint_styled_banner`) and the track map's
 square and road; the compass is the same in every style, the blue flag in all but Turbo, and the radar in all but Cockpit and
 Turbo. A panel style's box is its own: such a section takes no Tint and no group tint (but the track map, the
-Pedal graph, the Lap line and the radar's face, `hud.has_tint`, keep theirs in every style). The tint strength (Settings >
+Pedal graph, the Lap line and the radar's face, `hud.has_tint`, keep theirs in every style). A section's opacity (`SectionPlace.opacity`, 30 to 100%) fades all of it: it is drawn whole on a picture, laid on at that (`SectionWindow._paint_dimmed`). The tint strength (Settings >
 Look > Tint strength, `Settings.tint_strength`, since 2026-12-06) scales every tint's alpha (`styles.tinted`):
 Classic's `BACKDROP` and the group tints where they are painted, the styles' panels in `styles.style_of`
 (so every use of `Style.panel` follows); 50 is as made, 0 clear, 100 solid. Each style's colours (2026-12-10,

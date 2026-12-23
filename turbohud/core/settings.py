@@ -262,6 +262,19 @@ class SectionPlace:
     # Its own colours in the Turbo style (asked for by the user on 2026-12-19): a set's key or the player's own two
     # (rev_colours.section_colours_value); None: the style's. Speed and pedals has Settings.rev_palette instead.
     colours: str | tuple | None = None
+    # How much of the whole section shows, its text too, OPACITY_LEAST to 100 percent (asked for by the user on
+    # 2026-12-23); its tint strength is only what is behind the text.
+    opacity: int = 100
+
+
+OPACITY_LEAST = 30  # below it the text can hardly be read while driving
+
+
+def opacity_value(value):
+    """A section's opacity from a file (SectionPlace.opacity): a whole number of percent, else 100."""
+    if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= 100:
+        return 100
+    return max(value, OPACITY_LEAST)
 
 
 FAMILY_MOST = 100  # the most letters a font family's name has in the settings file
@@ -776,6 +789,7 @@ def _sections(data, tint=False):
             parts=_place_parts(entry.get('parts')),
             border=entry.get('border') if isinstance(entry.get('border'), bool) else None,
             colours=section_colours_value(entry.get('colours')),
+            opacity=opacity_value(entry.get('opacity')),
         )
     return places
 
@@ -1045,6 +1059,7 @@ def _section_data(sections):
             **({'parts': list(place.parts)} if place.parts is not None else {}),
             **({'border': place.border} if place.border is not None else {}),
             **({'colours': place.colours} if place.colours is not None else {}),
+            **({'opacity': place.opacity} if place.opacity != 100 else {}),
         }
         for name, place in sections.items()
     }

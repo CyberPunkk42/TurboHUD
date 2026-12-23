@@ -2386,7 +2386,7 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.resize(1000, 900)
         panel.show()
         area = panel.details_area
-        area.setMinimumHeight(500)
+        area.setMinimumHeight(600)
         QApplication.processEvents()
         heights = {}
         for name in ('blueflag', 'laptimes', 'localtime'):
@@ -2402,6 +2402,7 @@ class MovePanelPresetTests(unittest.TestCase):
         self.assertLess(
             heights['blueflag'] + CARD_FOOT, area.viewport().height()
         )  # one card that fits, checked
+        self.assertGreater(heights['laptimes'] + CARD_FOOT, area.viewport().height())  # and one that scrolls
 
     def test_text_sections_and_the_map_have_a_tint_tick_box_and_other_drawings_none(self):
         from turbohud.core.hud import RACE_SECTIONS
