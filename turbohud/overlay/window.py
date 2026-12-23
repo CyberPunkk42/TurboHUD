@@ -4787,6 +4787,10 @@ def menu_sheet(theme):
         ' padding: 4px 12px; font-weight: 600; }'
         f' QPushButton:hover {{ border-color: {_rgb(main)}; }}'
         f' QPushButton:checked {{ color: {_rgb(main)}; background: {_rgb(main, 36)}; border-color: {_rgb(main)}; }}'
+        # No focus frame in the picked one of a set: the arrow keys pick as they move, so its own look says where they are
+        # (Windows drew a white line inside it; the user, 2026-12-24). Other buttons keep theirs, for the Tab key.
+        ' QPushButton:checked, QPushButton[menu_role="nav"], QPushButton[menu_role="row"],'
+        ' QPushButton[menu_role="theme"] { outline: none; }'
         f' QPushButton:disabled {{ color: {dim}; border-color: {_rgb(theme.border, 120)}; }}'
         f' QPushButton[menu_role="nav"] {{ color: {text}; background: transparent; border: 1px solid transparent;'
         f' border-radius: 8px; padding: 8px 12px; text-align: left; font-size: {PANEL_NAV_PX}px;'
