@@ -550,7 +550,7 @@ turn it on on the panel's **Teams & Arena** page. It always has its own dark box
 **Pitch map**
 In a Soccer match: the whole stadium from above, with every car and the ball. Each stadium is drawn from its own walls, lines and
 goals, so a custom one looks as it is; one without lines gets the usual ones of a football pitch. The cars are arrows in their team's
-colour that point where they drive, yours (in a replay the watched driver's) with a yellow edge. Your own goal is always at the bottom, whichever
+colour that point where they drive, yours (in a replay the watched driver's) with a yellow edge (a white one in the Yellow team). The goals have the colours of the teams picked for the match too. Your own goal is always at the bottom, whichever
 team you are in. The ball is drawn larger the higher it is, with its shadow on the ground below it. **Look**, on its card, has three:
 - **Grass**: like a real pitch, without a box behind it. **Tint %** changes only the green: at 0 the lines, the goals, the cars and the ball are left.
 - **Dark**: a dark box, the ends in the teams' colours.

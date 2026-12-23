@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **The pitch in the colours of the teams picked** (`fix/pitch-team-colours`, asked for by the user). TSU's teams can be any two of
+  ten. The cars had their team's colour; the goals were those of the numbers in TSU's goal list, seen only in a match of Blue and Red (1 and 2),
+  where they may just count the teams. Now they are matched to the teams playing (`core.pitch.goals_of`), so the goals, the tinted ends, your own
+  end and the goal to shoot at are right for Yellow and Emerald too. A car of Black or Green gets a light edge, your own in Yellow a white one.
+  Checked: tests. Not yet: a match with other teams; the log's `pitch: goal list` line says what TSU gives there.
 - 2026-12-23: **Pitch map and Pitch close-up** (`feature/pitch-map`, backlog 18, asked for by the user, who chose from samples and wanted
   every stadium drawn as it is). In a Soccer match: the stadium from above with the cars and the ball, in three looks (Grass, Dark, Lines
   only), upright or lying (Direction on its card, which turns the box), your own goal always at the bottom or left; and, a section of its own in place of a ball radar, the pitch around your car, turning with

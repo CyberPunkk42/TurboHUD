@@ -584,7 +584,11 @@ def build(
             g.klass(
                 'TS',
                 'SoccerTeamRanking',
-                [('m_teamGoalsScoredSelf', 0x10, False), ('m_teamGoalsScoredTotal', 0x18, False)],
+                [
+                    ('m_teamGoalsScoredSelf', 0x10, False),
+                    ('m_teamGoalsScoredTotal', 0x18, False),
+                    ('m_teams', 0x20, False),
+                ],
             )
         )
         for offset, key in ((0x10, 'self'), (0x18, 'total')):
@@ -592,6 +596,11 @@ def build(
             g.put(array + il.ARRAY_LENGTH, struct.pack('<i', len(soccer[key])))
             g.put(array + il.ARRAY_DATA, struct.pack(f'<{len(soccer[key])}H', *soccer[key]))
             g.q(team_ranking + offset, array)
+        if 'teams' in soccer:
+            array = g.alloc_obj(g.klass('System', 'Int32[]', []))
+            g.put(array + il.ARRAY_LENGTH, struct.pack('<i', len(soccer['teams'])))
+            g.put(array + il.ARRAY_DATA, struct.pack(f'<{len(soccer["teams"])}i', *soccer['teams']))
+            g.q(team_ranking + 0x20, array)
         times = (
             'm_maxGoals',
             'm_maxRegularTimeWithoutStartTime',
@@ -2087,6 +2096,31 @@ class CarTests(unittest.TestCase):
         with mock.patch.object(reader, '_arena_kind', return_value='hill'):
             other = build([10_000], laps_completed=0, clock=20_000, limit=0).read()
         self.assertEqual((other.pitch, other.balls), (None, ()))
+
+    def test_the_goals_are_of_the_teams_picked_for_the_match(self):
+        """Yellow and Emerald, 3 and 7: the goal list may only count the teams. A team without a car is in the ranking."""
+        goals = ((1, (-10, 5, 80), (10, 5, 80)), (2, (-10, 5, -80), (10, 5, -80)))
+        reader = build(
+            [10_000],
+            laps_completed=0,
+            clock=460_000,
+            limit=0,
+            name='Fahrer',
+            teams=(2, 7),
+            pitch={'goals': goals, 'ball': (1 << 20,) * 6},
+            soccer={'entries': (), 'total': (0, 0), 'self': (0, 0), 'last': 0, 'teams': (3, 7)},
+        )
+        with (
+            mock.patch.object(reader, '_arena_kind', return_value='soccer'),
+            self.assertLogs('turbohud.core.race', 'INFO') as said,
+        ):
+            state = reader.read()
+        self.assertEqual([goal.team for goal in state.pitch.goals], [3, 7])
+        self.assertTrue(state.pitch.upside_down(7))
+        self.assertIn('goal list (1, 2), teams playing (3, 7)', '\n'.join(said.output))
+        self.assertIs(
+            reader._soccer_pitch(reader._pitch_for[0], state.players), state.pitch
+        )  # not made again
 
     def test_a_soccer_match_gives_the_score_and_its_goals(self):
         """TS.SoccerStats' numbers, by the team's place or, in longer lists, by its number (1 and 7 here)."""

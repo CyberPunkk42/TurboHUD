@@ -79,7 +79,7 @@ from turbohud.core.il2cpp import ARRAY_DATA, ARRAY_LENGTH, LIST_ITEMS, SIMPLE_TY
 from turbohud.core.lapline import LapLineView, LineCar, lap_share
 from turbohud.core.pitch import BOXES as PITCH_BOXES
 from turbohud.core.pitch import MARKS as PITCH_MARKS
-from turbohud.core.pitch import Part, Pitch, make_pitch
+from turbohud.core.pitch import Part, Pitch, goals_of, make_pitch
 from turbohud.core.rockets import SECTIONS as ROCKETS_SECTIONS
 from turbohud.core.rockets import UNLIMITED, Load, Rockets
 from turbohud.core.session import (
@@ -1015,6 +1015,10 @@ class LapReader:
         )  # the match's goals, and what was last logged (_soccer_view)
         self._rockets_said = None  # what was last logged of the boosters (_rockets)
         self._pitch_for, self._pitch, self._pitch_said = None, None, None  # see _soccer_pitch
+        self._goal_numbers, self._goals_said = (
+            (),
+            None,
+        )  # its goal list's, and whose goals were last logged (_with_teams)
         self._scores_for, self._scores = None, {}  # an arena event's ranking (_event_scores)
         self._scores_said = None  # its rules, last logged
         self._expected = None  # what the event running should give, for _check_points
@@ -1920,7 +1924,7 @@ class LapReader:
             hill=self._hill_view(state_object, players, clock),
             soccer=self._soccer_view(state_object, players, clock),
             rockets=self._rockets(state_object, players),
-            pitch=self._soccer_pitch(state_object),
+            pitch=self._soccer_pitch(state_object, players),
             balls=self._balls(),
         )
         self._fuel_rates.update(players)
@@ -2391,7 +2395,7 @@ class LapReader:
             hill=self._hill_view(state, players, clock),
             soccer=self._soccer_view(state, players, clock),
             rockets=self._rockets(state, players, followed),
-            pitch=self._soccer_pitch(state),
+            pitch=self._soccer_pitch(state, players),
             balls=self._balls(),
         )
 
@@ -3141,7 +3145,7 @@ class LapReader:
             log.info('rockets: %s', said)
         return found
 
-    def _soccer_pitch(self, state):
+    def _soccer_pitch(self, state, players=()):
         """The Pitch (core.pitch) of a Soccer match, made from the level's parts and the goal lines once an event (some
         50 to 150 ms) and kept; asked for again each second until it is there. None in any other event."""
         if self.arena_kind != 'soccer':
@@ -3149,7 +3153,7 @@ class LapReader:
         try:
             level = self._ref('state', state, 'm_level')
             if self._pitch_for == (state, level) and (self._pitch is not None or not self._full):
-                return self._pitch
+                return self._with_teams(state, players)
             if self._pitch_for != (state, level):
                 self._pitch_for, self._pitch = (state, level), None
             logic = self._ref('controller', self._listener, 'm_eventLogic')
@@ -3171,6 +3175,35 @@ class LapReader:
         if said != self._pitch_said:
             self._pitch_said = said
             log.info('pitch: %s', said)
+        self._goal_numbers = tuple(goal.team for goal in self._pitch.goals) if self._pitch is not None else ()
+        return self._with_teams(state, players, look=True)
+
+    def _with_teams(self, state, players, look=False):
+        """The pitch with each goal its team's (core.pitch.goals_of), looked at again on full reads (or `look`): the teams may
+        be there only after the level, and a player may change theirs."""
+        if self._pitch is None or not (look or self._full):
+            return self._pitch
+        playing = {player.team for player in players if 1 <= player.team <= TEAMS_MOST}
+        teams = sorted(playing)
+        try:
+            stats = self._ref('event stats', self._ref('state', state, 'm_eventStats'), 'soccerStats')
+            ranking = self._ref('soccer stats', stats, 'm_teamRanking')
+            listed = list(self._small_numbers(self._ref('soccer teams', ranking, 'm_teams')))
+            listed = [team for team in dict.fromkeys(listed) if 1 <= team <= TEAMS_MOST]
+            if playing and playing <= set(listed):  # also a team without a car; not numbers of another kind
+                teams = listed
+        except (NotFound, ReadError, OSError, struct.error):
+            pass  # the cars' teams
+        found = goals_of(self._goal_numbers, teams)
+        if found != tuple(goal.team for goal in self._pitch.goals):
+            goals = tuple(
+                dataclasses.replace(goal, team=team) for goal, team in zip(self._pitch.goals, found)
+            )
+            self._pitch = dataclasses.replace(self._pitch, goals=goals)
+        said = (self._goal_numbers, tuple(teams), found)
+        if said != self._goals_said:
+            self._goals_said = said
+            log.info('pitch: goal list %s, teams playing %s: the goals of teams %s', *said)
         return self._pitch
 
     def _goal_lines(self, logic):

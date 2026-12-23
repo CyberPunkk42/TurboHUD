@@ -33,6 +33,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **The pitch's team colours** (`fix/pitch-team-colours`): a Soccer match of other teams than Blue and Red: goals, ends and cars in theirs, your
+     goal at the bottom; send the log's `pitch: goal list` line.
    - **Pitch map and Pitch close-up** (`feature/pitch-map`): both on the Teams & Arena page, a Turbo Stadium v3 recording, then other stadiums and a
      match online: walls, lines and goals as in the game, your goal at the bottom, cars and ball moving smoothly, the ball larger in the air,
      also in a recording played slower or faster;

@@ -602,6 +602,19 @@ class PitchView:
         return min(others, key=lambda goal: math.dist(me.place, middle_between(*goal.ends)))
 
 
+def goals_of(numbers, teams):
+    """Whose goal each is, by TSU's team numbers (their colours), from the `numbers` of its goal list and the `teams` playing,
+    in their order. TSU's teams can be any two of ten, Yellow and Emerald as well as Blue and Red: where the list only counts
+    the teams (first, second), the first goal is the first team's. As they are where they cannot be told."""
+    if not teams or set(numbers) <= set(teams):
+        return tuple(numbers)
+    first = min(numbers, default=0)
+    places = [number - (0 if first == 0 else 1) for number in numbers]
+    if all(0 <= place < len(teams) for place in places):
+        return tuple(teams[place] for place in places)
+    return tuple(numbers)
+
+
 def middle_between(a, b):
     return ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
 
