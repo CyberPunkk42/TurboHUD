@@ -734,6 +734,7 @@ SAMPLE_FASTEST_COLOR = '#c77dff'  # race.SESSION_BEST_COLOR (race imports this m
 
 TEAM_SCORE_SIZE = (420, 92)  # the Team score's box at scale 1 (turbohud.hud.graphs.draw_team_score)
 HILL_SIZE = (300, 184)  # and the King of the hill's (draw_hill)
+SOCCER_SIZE = (420, 124)  # and the Soccer score's (draw_soccer)
 
 EVERY_RACE_SECTION = (
     Section(
@@ -1068,6 +1069,14 @@ EVERY_RACE_SECTION = (
         tip="In a King of the hill: who is on the hill, each driver's time on it, the time left and when the hill moves",
     ),
     Section(
+        'soccer',
+        'Soccer score',
+        (),
+        bar=SOCCER_SIZE,
+        drawing='soccer',
+        tip='In a Soccer match: the score, the time left, and who scored in which minute; a goal is called out',
+    ),
+    Section(
         'lapline',
         'Lap line',
         (),
@@ -1096,9 +1105,9 @@ RACE_SECTIONS = tuple(section for section in EVERY_RACE_SECTION if section.name 
 # Pit stop (2026-12-16): a large box, so the player turns it on and places it where there is room.
 # The pedal graph and the lap line (2026-12-17): more than most players need on the screen.
 # The Team score (2026-12-22): it shows only in capture the flag, as Session points only in a session; and King of the
-# hill (2026-12-23) only in that event.
+# hill, the Flag alerts and the Soccer score (2026-12-23) only in those events.
 OFF_AT_FIRST = frozenset(
-    {'carstatus', 'points', 'pitstop', 'pedalgraph', 'lapline', 'teamscore', 'hill', 'flagalert'}
+    {'carstatus', 'points', 'pitstop', 'pedalgraph', 'lapline', 'teamscore', 'hill', 'flagalert', 'soccer'}
 )
 OFF_AT_FIRST_AT = {'points': 'players'}  # where one starts, hidden (app.in_fuels_place): else at Fuel's place
 
@@ -1236,10 +1245,11 @@ PANEL_CATEGORIES = (
     # The Teams & Arena page's (asked for by the user on 2026-12-22): the sections made only for team and arena events.
     ('Capture the flag', ('teamscore', 'flagalert')),
     ('King of the hill', ('hill',)),
+    ('Soccer', ('soccer',)),
     ('Other', ('localtime', 'clock')),
 )
 ARENA_CATEGORIES = frozenset(
-    {'Capture the flag', 'King of the hill'}
+    {'Capture the flag', 'King of the hill', 'Soccer'}
 )  # PANEL_CATEGORIES on the Teams & Arena page, not on Racing
 
 

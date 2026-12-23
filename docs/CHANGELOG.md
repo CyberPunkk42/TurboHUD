@@ -18,6 +18,20 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   not as a round ends. The Team score has the time left, extra time too (`TS.BattleStats`; the log's `battle clock:` line). In the Standings a
   carrier has the flag in their country's place, and the Last column is Flags, how many each brought home. Checked: tests, and
   pictures in every style. Not yet: in TSU, most of all whether the time left is TSU's own clock.
+- 2026-12-23: **The privacy check answers --help itself** (`fix/privacy-check-help`, reported by the user: the browser opened Git's
+  manual page). `tools/privacy_check.py` handed any word it did not know to `git rev-parse`, and Git for Windows opens its manual
+  for `--help`. It now prints its own usage, and an unknown option is an error that never reaches Git. The check at a push is as
+  before. Checked: tests, and `--help` run on Windows.
+- 2026-12-23: **Soccer score section** (`feature/soccer-scoreboard`, backlog 18, asked for by the user, with a player's ideas). The
+  score, the time left or extra time, and under each team its goals: scorer, minute, assist; a goal is called out for 6 s. TSU
+  keeps only totals, so the list is made as they rise (`core/soccer.py`): a goal counted for a team but not by its own drivers is
+  an own goal, one not seen is in the score only, a replay moved back takes goals off again. Off at first, on the Teams & Arena
+  page. Checked: tests on a made-up match, pictures; the fields' names in the game's metadata. Not yet: in TSU, where the order of
+  the teams' goal lists, own goals and the clock are to be seen (the log's `soccer:` lines).
+- 2026-12-23: **Two tests that failed on Windows** (`fix/windows-test-failures`). The move-mode window had grown 11 px (889, over the
+  885 it may be) as the Race leader's card got its **Tint %** beside its longest label: **Preview winner** is now on two lines,
+  as Turbo colours is. And `tests/test_box_strength.py` drew without fonts on Windows, each letter a filled block, in a box
+  narrower than its text, so too little road showed; it now has the system's fonts and a wider box, its limit as before.
 - 2026-12-23: **A session's points in every kind of event, and the event's name** (`feature/event-points`, asked for by the
   user; backlog 16). Session points and the Standings' Points column went by the race order and the table alone, meaningless
   in an arena event. Now: TSU's own ranking of the event orders the Standings, Nearby cars and Session points; the host's
