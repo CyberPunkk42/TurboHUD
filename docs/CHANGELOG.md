@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-23: **The dropdowns' lists in the theme's look** (`feature/background-slider`, reported by the user while trying it, on
+  the Mac: the Style list over its box in the system's white frame, Broadcast Pro cut off). Every dropdown is now a
+  `Dropdown` (`overlay/dropdown.py`): its list opens under the box, or above it where there is no room, as wide as its longest
+  line, its colour samples and separators kept. Checked: tests, and pictures of 11 of them in Qt's macOS style. Not yet: on
+  the screen, Windows and Linux.
 - 2026-12-23: **Tint % on every section, no Opacity %** (`feature/background-slider`). The user tried the opacity slider merged
   earlier the same day (`b4feb58`: a whole section fading, its text too) and wanted only the background to go, so it is
   taken out again; an `opacity` saved meanwhile is ignored. Instead the 10 sections without **Tint %** have it: Yellow flag,

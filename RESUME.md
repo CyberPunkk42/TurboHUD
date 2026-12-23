@@ -35,6 +35,7 @@ for the branch name).
 1. **Newest**
    - **Tint % on every section** (`feature/background-slider`): in move mode, the Yellow flag, a banner or the Delta bar with **Global**
      unticked and at 0, then locked over TSU: the box gone, the text readable; another layout and back.
+   - **The dropdowns** (same branch): open each on the Racing, Look, Layouts and General pages; also on Windows and Linux.
    - **King of the hill** (`feature/hill-section`): turn it on on the Teams & Arena page and play the McHill recording: who is on the
      hill, the countdown to its next move and the time left against TSU's own; the log's `hill:` lines. One with teams too.
    - **My laps in Cockpit** (`fix/my-laps-dashes`): times and dashes end in line, with a margin at the right.

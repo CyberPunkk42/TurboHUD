@@ -32,6 +32,7 @@ from turbohud.core.rumble import STRENGTH_LEAST
 from turbohud.core.settings import BLUE_SECONDS, RADAR_SECONDS, READS_PER_SECOND, Theme
 from turbohud.core.styles import CLASSIC, STYLE_TIPS, STYLES, TINT_DEFAULT, TINT_STEP
 from turbohud.core.watch_camera import NO_CAMERA, key_label
+from turbohud.overlay.dropdown import Dropdown
 
 log = logging.getLogger(__name__)
 
@@ -498,7 +499,7 @@ class SettingsWindow(QWidget):
         # every section without a style of its own (each section's Style in move mode).
         style_heading = self._heading('HUD style')
         look.addWidget(style_heading)
-        self.style_choice = QComboBox()
+        self.style_choice = Dropdown()
         for name, style in STYLES.items():
             self.style_choice.addItem(style.label, name)
             self.style_choice.setItemData(self.style_choice.count() - 1, STYLE_TIPS[name], Qt.ToolTipRole)
@@ -538,7 +539,7 @@ class SettingsWindow(QWidget):
         bigger.clicked.connect(lambda: self.resize_requested.emit(SIZE_STEP))
         look.addLayout(self._row(QLabel('All sections:'), smaller, bigger))
         # The player's own fonts (asked for by the user on 2026-11-16): those in customization/fonts.
-        self.font_choice = QComboBox()
+        self.font_choice = Dropdown()
         self.font_choice.setToolTip(
             'The font of every section: one of yours from the fonts folder, or the system font'
         )

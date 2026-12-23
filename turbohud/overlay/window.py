@@ -322,6 +322,7 @@ from turbohud.hud.painter import (
     text_width,
     using,
 )
+from turbohud.overlay.dropdown import Dropdown
 from turbohud.overlay.layouts_window import SCREEN_PAGE, LayoutsWindow
 from turbohud.overlay.settings_window import Swatch, readable_tick
 
@@ -505,7 +506,6 @@ SELECTED_TIP = (
 PANEL_LETTER_BUTTON = 36  # a group's letter, with the window's own button padding
 PANEL_SMALL_BUTTON = 32  # its one-character buttons (centre, match a group, delete a preset)
 PANEL_FONT_LEAST = 192  # its font lists, wider where a font's name needs it
-PANEL_FONT_OPEN = 220  # an open font list: wide enough for most fonts' names in full
 FONT_GLOBAL = 'global'  # a section's font list: the global font (FONT_GLOBAL_KEY its item's data)
 FONT_GLOBAL_KEY = '\x00global'  # not a font's name: Qt keeps no None as an item's data
 SYSTEM_FONT = 'System font'
@@ -4720,6 +4720,8 @@ def menu_sheet(theme):
         f' QComboBox:disabled, QSpinBox:disabled, QLineEdit:disabled {{ color: {faint}; }}'
         # A kind of event without a layout of its own (the Layouts page): paler, what it takes is another's.
         f' QComboBox[inherits="true"] {{ color: {muted}; border-style: dashed; }}'
+        # Its list under it, not the Mac's own menu over it, which has no theme (overlay.dropdown).
+        ' QComboBox { combobox-popup: 0; }'
         ' QComboBox::drop-down { border: none; width: 18px; }'
         # Arrows in the theme's colour: a style sheet drops the system's own.
         f' QComboBox::down-arrow {{ image: url({arrow_image("down", main)}); width: 9px; height: 6px; }}'
@@ -4732,7 +4734,10 @@ def menu_sheet(theme):
         f' QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {{ image: url({arrow_image("down", main)});'
         ' width: 9px; height: 6px; }'
         f' QComboBox QAbstractItemView {{ color: {text}; background: {_rgb(theme.ground)}; border: 1px solid'
-        f' {border}; selection-background-color: {_rgb(main)}; selection-color: {on_main}; }}'
+        f' {_rgb(main)}; outline: none; selection-background-color: {_rgb(main)}; selection-color: {on_main}; }}'
+        ' QComboBox QAbstractItemView::item { padding: 3px 8px; border: none; }'
+        f' QComboBox QAbstractItemView::item:selected {{ background: {_rgb(main)}; color: {on_main}; }}'
+        f' QComboBoxPrivateContainer {{ background: {_rgb(theme.ground)}; border: none; }}'
         f' QSlider::groove:horizontal {{ height: 4px; background: {border}; border-radius: 2px; }}'
         f' QSlider::sub-page:horizontal {{ background: {_rgb(main)}; border-radius: 2px; }}'
         f' QSlider::handle:horizontal {{ background: {_rgb(main)}; width: 14px; margin: -5px 0; border-radius: 7px; }}'
@@ -5079,7 +5084,7 @@ class SectionColours(QWidget):
         self.own = [DEFAULT_REV_COLOURS[0], SET_LINES['turbo']]
         self.column = QVBoxLayout(self)
         self.column.setContentsMargins(0, 0, 0, 0)
-        self.box = QComboBox()
+        self.box = Dropdown()
         self.box.setSizeAdjustPolicy(QComboBox.AdjustToContents)
         self.box.setToolTip(SECTION_COLOURS_TIP)
         self.box.setIconSize(QSize(*REV_ICON))
@@ -5743,7 +5748,7 @@ class MovePanel(QWidget):
         _show_data(getattr(self, 'speedometer', None), key)
 
     def _speedometer_line(self):
-        self.speedometer = QComboBox()
+        self.speedometer = Dropdown()
         self.speedometer.setSizeAdjustPolicy(QComboBox.AdjustToContents)
         self.speedometer.setToolTip(SPEEDOMETER_TIP)
         for key, (name, _layout, tip) in SPEEDOMETERS.items():
@@ -5761,7 +5766,7 @@ class MovePanel(QWidget):
             box.show_colours(colours)
 
     def _pit_layout_line(self):
-        self.pit_layout = QComboBox()
+        self.pit_layout = Dropdown()
         self.pit_layout.setSizeAdjustPolicy(QComboBox.AdjustToContents)
         self.pit_layout.setToolTip(PIT_LAYOUT_TIP)
         for key, (name, _layout, tip) in PIT_LAYOUTS.items():
@@ -5790,7 +5795,7 @@ class MovePanel(QWidget):
 
     def _rev_colours_line(self):
         """The colours of the Turbo style's speedometer, for Speed and pedals' card (the user, 2026-12-17)."""
-        self.rev_palette = QComboBox()
+        self.rev_palette = Dropdown()
         self.rev_palette.setSizeAdjustPolicy(QComboBox.AdjustToContents)
         self.rev_palette.setToolTip(DIAL_COLOURS_TIP)
         self.rev_palette.setIconSize(QSize(*REV_ICON))
@@ -5826,7 +5831,7 @@ class MovePanel(QWidget):
             about.setWordWrap(True)
             form.addWidget(about, 1, 0, 1, 2)
         lines = []
-        style = QComboBox()
+        style = Dropdown()
         fill_styles(style, True)
         style.setToolTip('How this section looks: its own HUD style, or Global (Look > Global style)')
         style.currentIndexChanged.connect(
@@ -5836,7 +5841,7 @@ class MovePanel(QWidget):
         )
         self.styles[section.name] = style
         lines.append(('Style', 'Its HUD style, or the global one: mix them as you like', style))
-        border = QComboBox()
+        border = Dropdown()
         for text, value in BORDER_CHOICES:
             border.addItem(text, value)
         border.setToolTip(BORDER_TIP)
@@ -5848,7 +5853,7 @@ class MovePanel(QWidget):
         )
         self.borders[section.name] = border
         lines.append(('Border', BORDER_TIP, border))
-        group = QComboBox()
+        group = Dropdown()
         group.addItems(['-', *GROUPS])
         group.setToolTip('Sections in the same group move together')
         group.setFixedWidth(PANEL_COMBO_WIDTH)
@@ -5990,12 +5995,11 @@ class MovePanel(QWidget):
             self.spacings[section.name] = spacing
             lines.append(('Lines %', 'The room between its rows, in percent of the usual', spacing))
         if is_text_section(section):
-            family = QComboBox()
+            family = Dropdown()
             # As wide as its longest name: at a fixed width a long one was cut off (reported by the user on
             # 2026-12-15).
             family.setSizeAdjustPolicy(QComboBox.AdjustToContents)
             family.setMinimumWidth(PANEL_FONT_LEAST)
-            family.view().setMinimumWidth(PANEL_FONT_OPEN)
             family.setToolTip(f'The font of {section.label.lower()}: its own, or the global one')
             fill_fonts(family, {}, None, True)
             family.currentIndexChanged.connect(
@@ -6165,7 +6169,7 @@ class MovePanel(QWidget):
         self.look_column.addWidget(self._heading('HUD STYLE'))
         looks = QHBoxLayout()
         looks.addWidget(QLabel('Global style:'))
-        self.global_style = QComboBox()
+        self.global_style = Dropdown()
         fill_styles(self.global_style)
         self.global_style.setToolTip(
             "The HUD style of every section set to Global; a section's own Style (Sections page) wins over it"
@@ -6195,7 +6199,7 @@ class MovePanel(QWidget):
         self.look_column.addLayout(every)
         typeface = QHBoxLayout()
         typeface.addWidget(QLabel('Global font:'))
-        self.global_family = QComboBox()
+        self.global_family = Dropdown()
         self.global_family.setSizeAdjustPolicy(QComboBox.AdjustToContents)
         self.global_family.setToolTip(
             'The font of every section set to global; each of your layouts keeps it'
@@ -6619,7 +6623,7 @@ class MovePanel(QWidget):
         self.look_column.addWidget(self._heading('STYLE COLOURS'))
         row = QHBoxLayout()
         row.addWidget(QLabel('Colours of:'))
-        self.colours_of = QComboBox()
+        self.colours_of = Dropdown()
         for name in COLOURED_STYLES:
             self.colours_of.addItem(STYLES[name].label, name)
         self.colours_of.setToolTip(
@@ -6628,7 +6632,7 @@ class MovePanel(QWidget):
         self.colours_of.currentIndexChanged.connect(lambda _index: self._show_style_colours())
         row.addWidget(self.colours_of)
         row.addWidget(QLabel('Palette:'))
-        self.palette_choice = QComboBox()
+        self.palette_choice = Dropdown()
         self.palette_choice.setSizeAdjustPolicy(QComboBox.AdjustToContents)
         self.palette_choice.setToolTip(
             'Ready-made colours for this style: motorsport ones, then neon ones as the window\'s themes. The'
