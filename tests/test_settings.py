@@ -1,3 +1,4 @@
+import dataclasses
 import json
 import sys
 import tempfile
@@ -905,6 +906,95 @@ class StandingsColumnsTests(unittest.TestCase):
         self.assertIsNone(places['lap'].columns)  # only the Standings has columns
         kept = {'laptimes': s.SectionPlace(10, 20, 400, 300, columns=('flag',))}
         self.assertEqual(s.preset_places(kept, kept, ((0, 0, 1920, 1080),))['laptimes'].columns, ('flag',))
+
+
+STANDINGS_PLACE = {
+    'x': 1,
+    'y': 2,
+    'width': 300,
+    'height': 200,
+    'group': 'A',
+    'columns': ['gap'],
+    'style': 'cockpit',
+}
+
+
+class ArenaStandingsTests(unittest.TestCase):
+    """The Arena standings, set up apart from the Standings (asked for by the user on 2026-12-23)."""
+
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.path = Path(self.folder.name) / 'settings.json'
+
+    def load(self, data):
+        self.path.write_text(json.dumps(data))
+        return s.load_settings(self.path)
+
+    def test_an_option_of_one_never_changes_the_other(self):
+        start = s.Settings()
+        changes = {
+            'classes': False,
+            'clan_tags': False,
+            'team_tags': False,
+            'tyre_wear': True,
+            'standings_arrows': False,
+            'leader_row': False,
+            'driver_codes': True,
+            'lap_columns': ('gap',),
+            'narrow_columns': ('best',),
+            'standings_narrow': True,
+        }
+        self.assertEqual(set(changes), {field.name for field in dataclasses.fields(s.StandingsOptions)})
+        for key, value in changes.items():
+            for name, other in (s.STANDINGS, s.STANDINGS[::-1]):
+                with self.subTest(option=key, of=name):
+                    self.assertNotEqual(getattr(s.standings_options(start, name), key), value)
+                    changed = s.with_standings_options(start, name, **{key: value})
+                    s.save_settings(self.path, changed)
+                    kept = s.load_settings(self.path)
+                    self.assertEqual(getattr(s.standings_options(kept, name), key), value)
+                    self.assertEqual(s.standings_options(kept, other), s.standings_options(start, other))
+
+    def test_a_file_from_before_them_starts_them_as_the_standings(self):
+        layout = {'laptimes': STANDINGS_PLACE}
+        kept = self.load(
+            {
+                'sections': layout,
+                'presets': {'1': layout},
+                'style_layouts': {'cockpit': layout},
+                'tyre_wear': True,
+                'leader_row': False,
+                'lap_columns': ['gap', 'best'],
+                'standings_narrow': True,
+                'colour_blind_sections': ['laptimes'],
+            }
+        )
+        self.assertEqual(kept.arena_standings, s.standings_options(kept, 'laptimes'))
+        self.assertTrue(kept.arena_standings.tyre_wear)
+        for places in (kept.sections, kept.presets[1], kept.style_layouts['cockpit']):
+            # In no group: moving the Standings' group would move them too.
+            self.assertEqual(places['arenatimes'], dataclasses.replace(places['laptimes'], group=''))
+        self.assertEqual(set(kept.colour_blind_sections), {'laptimes', 'arenatimes'})
+
+    def test_later_each_keeps_its_own(self):
+        kept = self.load(
+            {
+                'sections': {
+                    'laptimes': STANDINGS_PLACE,
+                    'arenatimes': {**STANDINGS_PLACE, 'x': 900, 'columns': ['best']},
+                },
+                'tyre_wear': True,
+                'arena_standings': {'classes': False},
+                'colour_blind_sections': ['laptimes'],
+            }
+        )
+        self.assertEqual((kept.sections['laptimes'].x, kept.sections['arenatimes'].x), (1, 900))
+        self.assertEqual(kept.sections['arenatimes'].columns, ('best',))
+        self.assertEqual((kept.tyre_wear, kept.arena_standings.tyre_wear), (True, False))
+        self.assertEqual((kept.classes, kept.arena_standings.classes), (True, False))
+        self.assertEqual(tuple(kept.colour_blind_sections), ('laptimes',))
+        self.assertEqual(self.load({'arena_standings': 'x'}).arena_standings, s.StandingsOptions())
 
 
 class RoomTests(unittest.TestCase):

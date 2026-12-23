@@ -38,11 +38,12 @@ for the branch name).
      in a second round too; in the Standings the carriers' flags and the Flags column. The log's `battle clock:` lines.
    - **Arena events in the Standings** (`feature/event-points`): KOTH right in the McHill recording (the user, 2026-12-23);
      other arena recordings the same (SUMO, TAG ...). The points need a live session with other players (backlog 16).
+   - **Arena standings** (`feature/arena-standings`): an arena recording (Soccer, McHill) shows them, a race the Standings; other
+     columns, a style and a place for one, the other as it was; move mode's two pages show one each; Ctrl+Shift+S in both.
+     In a Soccer match also the clan tags beside the names, in each style, and the Soccer score at 0 - 0 (a bar, no panel under it).
    - **Soccer score** (`feature/soccer-scoreboard`): turn it on on the Teams & Arena page and play a Turbo Stadium v3 recording from
      the start: the score, the clock against TSU's own, each goal's scorer, minute and assist, GOAL! as it falls, an own goal; then
      move the replay back over a goal. Send the log: its `soccer:` lines say how TSU numbers the teams.
-   - **(changed) at the start**: with a layout whose Pit stop was saved wider than its style makes it now, the note is there before
-     anything is changed (seen 2026-12-23, older than the drag fix); saving the layout clears it. Not looked into.
    - **(changed) after a drag** (`fix/hill-size`): about a second after a section is moved or resized, beside the layout's name.
    - **King of the hill's size** (`fix/hill-size`): in move mode drag its bottom edge (more drivers), its side, a corner; W and H typed too.
    - **The dropdowns' lists** (`overlay/dropdown.py`): right on the Mac (the user, 2026-12-23); left: Windows and Linux.

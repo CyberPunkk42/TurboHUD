@@ -9,7 +9,7 @@ import math
 import os
 import re
 import sys
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 
 from turbohud.core.class_registry import CLASS_TAGS, MAX_CLASS_TAG, class_tag
@@ -317,9 +317,54 @@ def _lap_columns(value, known=None):
     )
 
 
-def standings_columns(settings):
-    """The Standings' columns showing now: the narrow view's, or the usual ones."""
-    return settings.narrow_columns if settings.standings_narrow else settings.lap_columns
+RACE_STANDINGS, ARENA_STANDINGS = 'laptimes', 'arenatimes'
+STANDINGS = (RACE_STANDINGS, ARENA_STANDINGS)  # the Standings of races and those of arena events (sections)
+
+
+@dataclass(frozen=True)
+class StandingsOptions:
+    """The options of the Arena standings, apart from the Standings' own (asked for by the user on 2026-12-23: setting up one
+    does not change the other), which are the fields of the same names in Settings."""
+
+    classes: bool = True
+    clan_tags: bool = True
+    team_tags: bool = True
+    tyre_wear: bool = False
+    standings_arrows: bool = True
+    leader_row: bool = True
+    driver_codes: bool = False
+    lap_columns: tuple = LAP_COLUMNS_AT_FIRST
+    narrow_columns: tuple = NARROW_COLUMNS
+    standings_narrow: bool = False
+
+
+def standings_options(settings, name):
+    """The StandingsOptions of the section `name` (STANDINGS)."""
+    if name == ARENA_STANDINGS:
+        return settings.arena_standings
+    return StandingsOptions(
+        **{field.name: getattr(settings, field.name) for field in fields(StandingsOptions)}
+    )
+
+
+def with_standings_options(settings, name, **changes):
+    """`settings` with the options `changes` of the section `name` (STANDINGS), the other's as they are."""
+    if name == ARENA_STANDINGS:
+        return replace(settings, arena_standings=replace(settings.arena_standings, **changes))
+    return replace(settings, **changes)
+
+
+def with_arena_standings(places):
+    """`places` {name: SectionPlace} of a layout from before the Arena standings came (2026-12-23), when the Standings
+    showed in arena events too: they start where those are, as they are, but in no group (moved, it would move both)."""
+    if RACE_STANDINGS in places and ARENA_STANDINGS not in places:
+        return {**places, ARENA_STANDINGS: replace(places[RACE_STANDINGS], group='')}
+    return places
+
+
+def standings_columns(options):
+    """The Standings' columns showing now (StandingsOptions, or Settings): the narrow view's, or the usual ones."""
+    return options.narrow_columns if options.standings_narrow else options.lap_columns
 
 
 def _names(value):
@@ -490,6 +535,7 @@ class Settings:
     lap_columns: tuple = LAP_COLUMNS_AT_FIRST  # the lap times' columns shown (see LAP_COLUMNS)
     narrow_columns: tuple = NARROW_COLUMNS  # the Standings' columns in its narrow view
     standings_narrow: bool = False  # the Standings in its narrow view (standings_columns)
+    arena_standings: StandingsOptions = StandingsOptions()  # the Arena standings' own of these
     narrow_button: str = ''  # the controller button that switches it ('steam:L4'), '' for none
     # The names above the cars switched by a key of the player's choice (asked for by the user on 2026-12-21): a keyboard
     # key ('vk:78:N', Windows) and a controller button, '' for none.
@@ -619,7 +665,7 @@ def preset_places(preset, names, screens):
             box = (place.x, place.y, place.width, place.height)
             x, y, width, height = fit_on_screens(box, screens)
             places[name] = replace(place, x=x, y=y, width=width, height=height)
-            if name == 'laptimes' and place.columns is None:
+            if name in STANDINGS and place.columns is None:
                 places[name] = replace(places[name], columns=LAP_COLUMNS_AT_FIRST)
             if name == 'carstatus' and place.parts is None:
                 places[name] = replace(places[name], parts=STATUS_PARTS)  # every part: not another preset's
@@ -642,6 +688,13 @@ def _same_place(a, b):
     return replace(a, x=b.x, y=b.y, width=b.width, height=b.height) == b
 
 
+def _unchanged(now, place, own_sizes):
+    """Whether a section is as its preset's `place` has it, or so but for one of TurboHUD's `own_sizes`."""
+    return _same_place(now, place) or any(
+        _same_place(now, replace(place, width=width, height=height)) for width, height in own_sizes
+    )
+
+
 def current_preset(
     sections,
     presets,
@@ -653,6 +706,7 @@ def current_preset(
     style=None,
     colours=None,
     style_colours=None,
+    own_sizes=None,
 ):
     """(number, changed): the preset the layout `sections` {name: SectionPlace} is in now (asked
     for by the user on 2026-11-19: which preset move mode shows), or None. A preset whose every
@@ -662,7 +716,8 @@ def current_preset(
     global font now; one that keeps a global HUD style (`styles` {number: style}) only with `style`, and one that keeps the
     styles' colours (`colours` {number: them}) only with `style_colours`. A section a preset was saved without, being older
     than it, counts as off, as loading it leaves it (off_where_left_out; reported by the user on 2026-12-23: Flag alerts
-    turned on and moved in such a layout was no change)."""
+    turned on and moved in such a layout was no change). `own_sizes` {name: {(width, height)}}: the sizes TurboHUD gave
+    sections by itself since `last` was loaded, fitting them to their text or to a race's rows: no change of the player's."""
     fonts = fonts or {}
     styles = styles or {}
     colours = colours or {}
@@ -673,7 +728,10 @@ def current_preset(
         if number in colours and colours[number] != (style_colours or {}):
             continue
         places = off_where_left_out(preset_places(presets[number], sections, screens), sections)
-        if places and all(_same_place(sections[name], place) for name, place in places.items()):
+        sizes = own_sizes if own_sizes and number == last else {}
+        if places and all(
+            _unchanged(sections[name], place, sizes.get(name, ())) for name, place in places.items()
+        ):
             return number, False
     if last in presets:
         return last, True
@@ -795,7 +853,7 @@ def _sections(data, tint=False):
             border=entry.get('border') if isinstance(entry.get('border'), bool) else None,
             colours=section_colours_value(entry.get('colours')),
         )
-    return places
+    return with_arena_standings(places)
 
 
 EXTRA_HEIGHT_MOST = 4000  # the most height added by hand a section keeps, in pixels
@@ -834,6 +892,40 @@ def _narrow_columns(value):
     """The narrow view's columns from the file: NARROW_COLUMNS where there is no list."""
     columns = _columns(value)
     return NARROW_COLUMNS if columns is None else columns
+
+
+def _standings_options(data):
+    """StandingsOptions from the file: the settings themselves (the Standings'), or its `arena_standings`."""
+    return StandingsOptions(
+        classes=data.get('classes') is not False,
+        clan_tags=data.get('clan_tags') is not False,
+        team_tags=data.get('team_tags') is not False,
+        tyre_wear=data.get('tyre_wear') is True,
+        standings_arrows=data.get('standings_arrows') is not False,
+        leader_row=data.get('leader_row') is not False,
+        driver_codes=data.get('driver_codes') is True,
+        lap_columns=_lap_columns(data.get('lap_columns'), data.get('lap_columns_known')),
+        narrow_columns=_narrow_columns(data.get('narrow_columns')),
+        standings_narrow=data.get('standings_narrow') is True,
+    )
+
+
+def _standings_data(options):
+    """StandingsOptions for the file."""
+    return {
+        **{field.name: getattr(options, field.name) for field in fields(StandingsOptions)},
+        'lap_columns': list(options.lap_columns),
+        'lap_columns_known': list(LAP_COLUMNS),
+        'narrow_columns': list(options.narrow_columns),
+    }
+
+
+def _colour_blind_names(data):
+    """The sections chosen for colour-blind colours; a file from before the Arena standings: they as the Standings."""
+    names = _names(data.get('colour_blind_sections'))
+    if RACE_STANDINGS in names and ARENA_STANDINGS not in names and 'arena_standings' not in data:
+        names = (*names, ARENA_STANDINGS)
+    return names
 
 
 def _columns(value):
@@ -1098,7 +1190,7 @@ def load_settings(path):
         map_others=data.get('map_others') is True,
         compass_colourblind=data.get('compass_colourblind') is True,
         colour_blind=data.get('colour_blind') if data.get('colour_blind') in COLOUR_BLIND_MODES else 'off',
-        colour_blind_sections=_names(data.get('colour_blind_sections')),
+        colour_blind_sections=_colour_blind_names(data),
         legacy_colours=data.get('legacy_colours') is True,
         compass_sun=data.get('compass_sun') is not False,
         nearby_short=data.get('nearby_short') is not False,
@@ -1139,20 +1231,15 @@ def load_settings(path):
         else hide_behind_default(),
         ask_install=data.get('ask_install') is not False,
         start_message=data.get('start_message') is not False,
-        classes=data.get('classes') is not False,
-        clan_tags=data.get('clan_tags') is not False,
-        team_tags=data.get('team_tags') is not False,
-        tyre_wear=data.get('tyre_wear') is True,
+        **vars(_standings_options(data)),
+        # A file from before them: as the Standings, which showed in arena events too.
+        arena_standings=_standings_options(
+            data['arena_standings'] if isinstance(data.get('arena_standings'), dict) else data
+        ),
         nearby_tyre_wear=data.get('nearby_tyre_wear', data.get('tyre_wear')) is True,
-        standings_arrows=data.get('standings_arrows') is not False,
-        leader_row=data.get('leader_row') is not False,
-        driver_codes=data.get('driver_codes') is True,
         nearby_codes=data.get('nearby_codes') is True,
         nearby_fuel=data.get('nearby_fuel') is True,
         class_tags=_class_tags(data.get('class_tags')),
-        lap_columns=_lap_columns(data.get('lap_columns'), data.get('lap_columns_known')),
-        narrow_columns=_narrow_columns(data.get('narrow_columns')),
-        standings_narrow=data.get('standings_narrow') is True,
         narrow_button=_button(data.get('narrow_button')),
         names_key=_key(data.get('names_key')),
         names_button=_button(data.get('names_button')),
@@ -1240,20 +1327,11 @@ def save_settings(path, settings):
         'hide_behind': settings.hide_behind,
         'ask_install': settings.ask_install,
         'start_message': settings.start_message,
-        'classes': settings.classes,
-        'clan_tags': settings.clan_tags,
-        'team_tags': settings.team_tags,
-        'tyre_wear': settings.tyre_wear,
+        **_standings_data(standings_options(settings, RACE_STANDINGS)),
+        'arena_standings': _standings_data(settings.arena_standings),
         'nearby_tyre_wear': settings.nearby_tyre_wear,
-        'standings_arrows': settings.standings_arrows,
-        'leader_row': settings.leader_row,
-        'driver_codes': settings.driver_codes,
         'nearby_codes': settings.nearby_codes,
         'nearby_fuel': settings.nearby_fuel,
-        'lap_columns': list(settings.lap_columns),
-        'lap_columns_known': list(LAP_COLUMNS),
-        'narrow_columns': list(settings.narrow_columns),
-        'standings_narrow': settings.standings_narrow,
         'narrow_button': settings.narrow_button,
         'names_key': settings.names_key,
         'names_button': settings.names_button,

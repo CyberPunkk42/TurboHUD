@@ -175,7 +175,11 @@ class UpgradeLayoutTests(unittest.TestCase):
         fonts = {name: p.font for name, p in upgraded.sections.items()}
         self.assertEqual(fonts, {'lap': None, 'players': None, 'laptimes': 20, 'trackmap': None})
         self.assertEqual(upgraded.presets[1]['players'].font, 26)
-        self.assertEqual(settings.load_settings(self.path), upgraded)  # kept in the file
+        kept = settings.load_settings(
+            self.path
+        )  # kept in the file, with the Arena standings beside the Standings
+        self.assertEqual(kept.sections.pop('arenatimes'), upgraded.sections['laptimes'])
+        self.assertEqual(kept, upgraded)
 
     @staticmethod
     def measure(text, size):
