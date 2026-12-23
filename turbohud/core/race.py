@@ -58,7 +58,7 @@ from turbohud.core.eventpoints import (
     leading_team,
 )
 from turbohud.core.fastest import TITLE as FASTEST_TITLE
-from turbohud.core.flags import row_flag
+from turbohud.core.flags import carried_mark, row_flag
 from turbohud.core.hill import HillDriver, HillView, hill_moves, time_left
 from turbohud.core.hud import (
     BANNER_TEXT,
@@ -87,7 +87,7 @@ from turbohud.core.session import (
 )
 from turbohud.core.settings import LAP_COLUMNS, auto_preset_key, watched_mode
 from turbohud.core.settings import WATCHING as WATCHED_KIND
-from turbohud.core.teamscore import TeamScoreView, team_score_view
+from turbohud.core.teamscore import TeamScoreView, battle_left, team_score_view
 from turbohud.core.trackmap import OFF_TRACK_LAYERS, lap_length, off_the_track
 from turbohud.core.watched import WATCHING
 
@@ -986,6 +986,7 @@ class LapReader:
         self._battle_for, self._battle = None, 0  # see _battle_ranking
         self._battle_said = None  # the flags and captures last logged (_with_battle)
         self._score_said = None  # and the team score (_team_score)
+        self._battle_clock_said = None  # and its times (_battle_clock)
         self._hill_said = None  # who is on the hill, last logged (_hill_view)
         self._scores_for, self._scores = None, {}  # an arena event's ranking (_event_scores)
         self._scores_said = None  # its rules, last logged
@@ -1879,7 +1880,7 @@ class LapReader:
             cockpit=self.cockpit_camera(),
             native_hud=self.native_hud(),
             session=self._session_standings(players, gates, self._hotlapping_event(state_object)),
-            team_score=self._team_score(state_object, players),
+            team_score=self._team_score(state_object, players, clock),
             hill=self._hill_view(state_object, players, clock),
         )
         self._fuel_rates.update(players)
@@ -2345,7 +2346,7 @@ class LapReader:
             followed=self.spectated_driver(state, players),
             native_hud=self.native_hud(),
             session=self._session_standings(players, gates, self._hotlapping_event(state)),
-            team_score=self._team_score(state, players),
+            team_score=self._team_score(state, players, clock),
             hill=self._hill_view(state, players, clock),
         )
 
@@ -2842,7 +2843,7 @@ class LapReader:
             for player, index in zip(found, indices)
         ]
 
-    def _team_score(self, state, players):
+    def _team_score(self, state, players, clock=0):
         """The TeamScoreView of a team battle (core.teamscore): from the battle ranking's TS.BattleTeamRanking
         (m_teamWins, m_teamFlagCarrierCount: lists by team number) and TS.BattleStats (m_maxMultiroundTeamBattleWins in
         a multi-round battle, m_startedRoundsCount); None outside one or where not read. The log says it as it
@@ -2865,6 +2866,8 @@ class LapReader:
         mine = next((player.team for player in players if player.local), 0)
         numbers = {player.team for player in players} - {0}
         view = team_score_view(teams, wins, carriers, target, started, mine, numbers)
+        if view is not None:
+            view = dataclasses.replace(view, **self._battle_clock(battle, clock))
         said = (
             None if view is None else (view.target, view.round, *((t.score, t.carriers) for t in view.teams))
         )
@@ -2878,6 +2881,31 @@ class LapReader:
                     view.round,
                 )
         return view
+
+    def _battle_clock(self, battle, clock):
+        """{'left', 'extra'} of a TeamScoreView: TS.BattleStats' start, regular time and extra time (from the game's metadata,
+        not yet compared with TSU's own clock: the log says them as they change); {} where not read."""
+        try:
+            start = self._number('battle stats', battle, 'm_startTime')
+            regular = self._number('battle stats', battle, 'm_maxRegularTimeWithoutStartTime')
+            extra = self._number('battle stats', battle, 'm_maxExtraTime')
+            in_extra = bool(self._number('battle stats', battle, 'm_extraTimeStarted'))
+        except (NotFound, ReadError, OSError):
+            return {}
+        left = battle_left(clock, start, regular, extra, in_extra)
+        said = (start, regular, extra, in_extra)
+        if said != self._battle_clock_said:
+            self._battle_clock_said = said
+            log.info(
+                'battle clock: at %s: start %s, regular %s, extra %s, extra time %s; left %s (0.1 ms)',
+                clock,
+                start,
+                regular,
+                extra,
+                'on' if in_extra else 'off',
+                left,
+            )
+        return {'left': left, 'extra': in_extra}
 
     def _hill_view(self, state, players, clock):
         """The HillView of a King of the hill (core.hill): TS.HillStats' ranking, in TSU's order, with the settings' length
@@ -4102,6 +4130,7 @@ def race_sections(
     nearby_tyre_wear=True,
     leader_row=True,
     poses=None,
+    flag_alerts=None,
 ):
     """{section name: rows} for a live-reader snapshot (see core.hud.RACE_SECTIONS); a
     section with nothing to show has no rows. Nothing before the grid: in the menus, the
@@ -4122,7 +4151,8 @@ def race_sections(
     'watched' and its Watched under 'watchedbanner'. `fastest_name`: the standings name the fastest
     lap's holder in purple without the Best column as while watching (move mode's preview).
     `compass_sun`: the compass's north from the track's sun (sun_north), else up on the map.
-    `fastest_laps` (a core.fastest.FastestLaps) the fastest lap banner, under 'fastest' and its
+    `flag_alerts` (a core.flagalerts.FlagAlerts) the flag alerts of capture the flag, under 'flagalert' and its FlagAlert
+    under 'flagalertbanner'; `fastest_laps` (a core.fastest.FastestLaps) the fastest lap banner, under 'fastest' and its
     FastestBanner under 'fastestbanner'. `position_arrows` (a core.arrows.PositionArrows) the Standings'
     overtake arrows. `driver_codes` (a core.codes.DriverCodes): the Standings name each driver by their three-letter
     code (F1's way), else by name; `nearby_codes` (the same) Nearby cars. `points_changes` (a core.arrows.PointsChanges):
@@ -4160,6 +4190,7 @@ def race_sections(
             tyre_wear,
             nearby_tyre_wear,
             leader_row=leader_row,
+            flag_alerts=flag_alerts,
         )
     if state.finished or state.laps_to_finish and state.laps_completed >= state.laps_to_finish:
         # Finished: the lap sections say so, and the rest stays (the player list above
@@ -4267,6 +4298,7 @@ def race_sections(
             sections['lapline'] = line  # in the section's own slot: a LapLineView, not rows
         if state.team_score is not None:
             sections['teamscore'] = state.team_score  # a TeamScoreView, not rows
+        sections.update(flag_alert(state, clock_now(snapshot, now), flag_alerts))
         if state.hill is not None:
             sections['hill'] = state.hill  # a HillView, not rows
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
@@ -4349,6 +4381,7 @@ def _watching_sections(
     tyre_wear=True,
     nearby_tyre_wear=True,
     leader_row=True,
+    flag_alerts=None,
 ):
     """What a spectator sees: the race, with the leader's lap, the player list with the
     gaps to the leader, the lap times and the map; nothing about a car of their own. The watched
@@ -4411,6 +4444,7 @@ def _watching_sections(
             sections['lapline'] = line
         if state.team_score is not None:
             sections['teamscore'] = state.team_score
+        sections.update(flag_alert(state, clock_now(snapshot, now), flag_alerts))
         if state.hill is not None:
             sections['hill'] = state.hill
         if track_map is not None and state.on_a_track:
@@ -4465,6 +4499,26 @@ def fastest_banner(state, clock, fastest_laps):
     if banner is None:
         return {}
     return {'fastest': fastest_rows(banner.name, banner.time), 'fastestbanner': banner}
+
+
+def flag_alert(state, clock, flag_alerts):
+    """{'flagalert': [its row], 'flagalertbanner': FlagAlert} while a flag alert shows (core.flagalerts), in capture the
+    flag only; else {}. `clock`: the race clock in its units (clock_now)."""
+    if flag_alerts is None or state.arena != 'ctf':
+        return {}
+    watching = state.replay or state.spectating  # no flag is "yours" then
+    mine = 0 if watching else next((player.team for player in state.players if player.local), 0)
+    number = state.team_score.round if state.team_score is not None else 0
+    alert = flag_alerts.update(state.players, clock / UNITS_PER_SECOND, mine, number)
+    if alert is None:
+        return {}
+    return {'flagalert': flag_alert_rows(alert.title, alert.name), 'flagalertbanner': alert}
+
+
+def flag_alert_rows(title, name):
+    if len(name) > MAX_NAME_SHOWN:
+        name = name[: MAX_NAME_SHOWN - 1] + '…'
+    return [Row(f'{title}  -  {name}', 'title', BANNER_TEXT, centred=True)]
 
 
 def fastest_rows(name, time):
@@ -6352,6 +6406,12 @@ def lap_times_rows(
         and any(getattr(player, 'battle_points', None) is not None for player in order)
     )
     show_points = show_points or battle
+    # In capture the flag (the user, 2026-12-23): the flag a driver carries in their country's place, and the flags they
+    # brought home in the Last column, which has no lap there.
+    carried = carried_flags(players)
+    captures = any(getattr(player, 'captures', None) is not None for player in order) and not any(
+        player_lap_times(player) for player in order
+    )
     rows = [
         Row(
             'Driver',
@@ -6359,7 +6419,7 @@ def lap_times_rows(
             'accent',
             middle='Best',
             middle_color='accent',
-            right='Last',
+            right='Flags' if captures else 'Last',
             right_color='accent',
             overall='Ovr' if overall and show_overall else '',
             lead='Gap',
@@ -6400,6 +6460,8 @@ def lap_times_rows(
         bracket = _pit_bracket(player) if timed else ''
         # The last lap, not the running one (asked for by the user on 2026-11-12).
         time_now = format_time(laps_done[-1]) if laps_done else '-'
+        if captures:
+            time_now = str(getattr(player, 'captures', None) or 0)
         cut_text = ''
         if cuts and player.name in cuts:
             left = cuts[player.name]
@@ -6421,7 +6483,9 @@ def lap_times_rows(
                 'small',
                 name_color,
                 before=f'L{player_lap_number(player)}',
-                flag=row_flag(player.flag, player.finished),
+                flag=carried_mark(carried[player.name])
+                if player.name in carried
+                else row_flag(player.flag, player.finished),
                 middle=format_time(best),
                 middle_color=SESSION_BEST_COLOR if holds_fastest else 'text',
                 right=cut_text or time_now,

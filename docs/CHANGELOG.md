@@ -6,6 +6,18 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-23: **(changed) for a section newer than the layout, and for the style colours** (`feature/ctf-alerts`, reported by the user:
+  Flag alerts turned on, moved and made larger, no (changed)). Only the sections a layout was saved with were compared, so in every
+  layout older than a section nothing done to it counted. Such a section now counts as off, as loading the layout leaves it; the
+  layout TurboHUD starts in turns it off too, as loading does. The styles' colours, which a layout keeps, are compared
+  now. And the note is worked out after every action: a section turned on or off was kept only once the HUD was locked (`keep_options`).
+  Checked in the running app on a copy of the settings, with every kind of change. `tests/test_every_section.py` asks it of every section, and that one added later is off at first.
+- 2026-12-23: **Capture the flag: flag alerts, the time left, the flags in the Standings** (`feature/ctf-alerts`, backlog 18, asked
+  for by the user). A new section, **Flag alerts** (off at first, a banner in every style, `core/flagalerts.py`): a flag taken,
+  dropped or brought home, and by whom. A drop is told half a second later, as TSU may count a capture after the flag is gone, and
+  not as a round ends. The Team score has the time left, extra time too (`TS.BattleStats`; the log's `battle clock:` line). In the Standings a
+  carrier has the flag in their country's place, and the Last column is Flags, how many each brought home. Checked: tests, and
+  pictures in every style. Not yet: in TSU, most of all whether the time left is TSU's own clock.
 - 2026-12-23: **A session's points in every kind of event, and the event's name** (`feature/event-points`, asked for by the
   user; backlog 16). Session points and the Standings' Points column went by the race order and the table alone, meaningless
   in an arena event. Now: TSU's own ranking of the event orders the Standings, Nearby cars and Session points; the host's

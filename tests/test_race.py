@@ -309,10 +309,17 @@ def build(
                     ('m_multiRoundTeamBattle', 0x2D, False, 0x02),
                     ('m_maxMultiroundTeamBattleWins', 0x34, False, 0x08),
                     ('m_startedRoundsCount', 0x70, False, 0x08),
+                    ('m_startTime', 0x40, False, 0x08),
+                    ('m_maxRegularTimeWithoutStartTime', 0x44, False, 0x08),
+                    ('m_maxExtraTime', 0x48, False, 0x08),
+                    ('m_extraTimeStarted', 0x2E, False, 0x02),
                 ],
             )
         )
         g.put(battle_stats + 0x2C, bytes([1]))
+        g.put(
+            battle_stats + 0x40, struct.pack('<iii', 10_000, 600_000, 300_000)
+        )  # begun at 1 s, 60 s and 30 s
         ranking = g.alloc_obj(
             g.klass('TS', 'BattleRanking', [('m_entries', 0x10, False), ('m_teamRanking', 0x30, False)])
         )
@@ -337,7 +344,7 @@ def build(
             g.q(team_ranking + 0x20, numbers(wins, 'Int32[]', 'i'))
             g.q(team_ranking + 0x38, numbers(carriers, 'Byte[]', 'B'))
             g.q(ranking + 0x30, team_ranking)
-            g.put(battle_stats + 0x2D, bytes([target > 0]))
+            g.put(battle_stats + 0x2D, bytes([target > 0, 0]))  # and no extra time
             g.put(battle_stats + 0x34, struct.pack('<i', target))
             g.put(battle_stats + 0x70, struct.pack('<i', started))
         entry_class = g.klass(
@@ -1786,6 +1793,8 @@ class CarTests(unittest.TestCase):
             [(1, 3, 0, False), (2, 1, 2, True)],
         )
         self.assertEqual((view.target, view.round), (8, 5))
+        self.assertEqual((view.left, view.extra), (590_000, False))  # at 2 s
+        self.assertIn('battle clock: at 20000: start 10000, regular 600000', '\n'.join(said.output))
         self.assertIn(
             'team score: 1 (3, 0), 2 (1, 2) (wins, carriers by team), first to 8, round 5',
             '\n'.join(said.output),

@@ -1044,6 +1044,14 @@ EVERY_RACE_SECTION = (
         tip='Your throttle and brake over the last 10 seconds',
     ),
     Section(
+        'flagalert',
+        'Flag alerts',
+        ((Row('Emerald captures the flag  -  Playername1234567', 'title', BANNER_TEXT, centred=True),),),
+        background=BANNER_BACK,
+        banner=True,
+        tip='In capture the flag: a flag taken, dropped or brought home, and by whom',
+    ),
+    Section(
         'teamscore',
         'Team score',
         (),
@@ -1089,7 +1097,9 @@ RACE_SECTIONS = tuple(section for section in EVERY_RACE_SECTION if section.name 
 # The pedal graph and the lap line (2026-12-17): more than most players need on the screen.
 # The Team score (2026-12-22): it shows only in capture the flag, as Session points only in a session; and King of the
 # hill (2026-12-23) only in that event.
-OFF_AT_FIRST = frozenset({'carstatus', 'points', 'pitstop', 'pedalgraph', 'lapline', 'teamscore', 'hill'})
+OFF_AT_FIRST = frozenset(
+    {'carstatus', 'points', 'pitstop', 'pedalgraph', 'lapline', 'teamscore', 'hill', 'flagalert'}
+)
 OFF_AT_FIRST_AT = {'points': 'players'}  # where one starts, hidden (app.in_fuels_place): else at Fuel's place
 
 
@@ -1224,7 +1234,7 @@ PANEL_CATEGORIES = (
         ),
     ),
     # The Teams & Arena page's (asked for by the user on 2026-12-22): the sections made only for team and arena events.
-    ('Capture the flag', ('teamscore',)),
+    ('Capture the flag', ('teamscore', 'flagalert')),
     ('King of the hill', ('hill',)),
     ('Other', ('localtime', 'clock')),
 )
@@ -3004,6 +3014,7 @@ DELTA_BAR_DOWN = 0.07  # how far below the blue flag the delta bar goes first, o
 BANNER_DOWN = 0.12  # the race leader banner's first place: this share of the screen below the top centre
 BATTLE_DOWN = 0.17  # the battle warning's: below the race leader banner
 FASTEST_DOWN = 0.22  # the fastest lap banner's: below the battle warning
+FLAG_ALERT_DOWN = 0.15  # the flag alerts': below the Team score
 WATCHED_DOWN = 0.75  # the watched driver's: in the middle below the radar, as a TV broadcast's driver name
 
 
@@ -3019,9 +3030,12 @@ def drawing_place(section, size, screen, margin=LAYOUT_MARGIN):
         # The race leader banner under the blue flag, clear of the lap title; the battle below it;
         # the watched driver's low in the middle.
         x, y, width, height = top_centre(size, screen)
-        down = {'battle': BATTLE_DOWN, 'watched': WATCHED_DOWN, 'fastest': FASTEST_DOWN}.get(
-            section.name, BANNER_DOWN
-        )
+        down = {
+            'battle': BATTLE_DOWN,
+            'watched': WATCHED_DOWN,
+            'fastest': FASTEST_DOWN,
+            'flagalert': FLAG_ALERT_DOWN,
+        }.get(section.name, BANNER_DOWN)
         return (x, y + round(screen[3] * down), width, height)
     if section.drawing == 'delta':  # below where the blue flag goes
         x, y, width, height = top_centre(size, screen)

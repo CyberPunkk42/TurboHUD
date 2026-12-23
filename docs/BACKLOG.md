@@ -196,8 +196,8 @@ kind first, as for item 16 (Soccer is done).
    still has no colour per car.
    Capture the flag: the reader reads who carries a flag and the captures (`feature/ctf-flag-carrier`, a small flag
    over the carrier's name) and the Team score (`feature/ctf-scoreboard`, with the battle points in the Standings);
-   next, the rest of the samples (https://claude.ai/artifact/CK29KZQ61C4WsGCev3uzSV): flag alerts, the Standings'
-   carrier mark, feed; the time left in a round (`m_startTime`, `m_maxRegularTimeWithoutStartTime`, not yet checked).
+   the flag alerts, the time left and the Standings' carrier mark are built (`feature/ctf-alerts`). Next, of the samples
+   (https://claude.ai/artifact/CK29KZQ61C4WsGCev3uzSV): the feed; then the carriers on the radar, and on a map of the arena.
 2. **Team score**: capture the flag done (`feature/ctf-scoreboard`); in Soccer a scoreboard as on TV (the user, 2026-12-11): each goal's scorer and minute under their team (and the
    assist). TSU keeps only totals per player and the last goal's time, so TurboHUD makes the list: when
    `m_lastGoalTime` changes, the player whose `m_goals` rose scored (`m_assists`: the assist), at that time less

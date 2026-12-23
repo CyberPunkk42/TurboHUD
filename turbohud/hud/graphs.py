@@ -120,6 +120,7 @@ def draw_lap_line(painter, width, height, view, theme, plain=False):
 TEAM_SCORE_BACK = QColor(12, 14, 18, 210)  # the Team score's box, as in the samples (rgba(12, 14, 18, 0.82))
 TEAM_SCORE_EDGE = '#6b7380'  # round a team's colour, so black shows on the dark box
 TEAM_SCORE_LABEL = '#c9ced6'
+LAST_SECONDS = 300_000  # 30 s (in 0.1 ms) from which a battle's time left is yellow
 FLAGS_TAKEN = '#ffd000'  # a team's flags out of its base: the yellow of the flag over a carrier's name
 TEAM_SCORE_INK = QColor(0, 0, 0, 200)  # round the words under the box, over the game
 
@@ -231,6 +232,20 @@ def _two_teams(painter, width, scale, view):
             white,
             CLEAR,
         )
+    if view.left is not None:  # the time left, hanging under the bar's middle
+        text, size = countdown_text(view.left), max(6, round(18 * scale))
+        extra = 'EXTRA ' if view.extra else ''
+        whole = text_advance(extra, small) + text_advance(text, size)
+        pill = QRectF(middle - whole / 2 - 12 * scale, bar + 3 * scale, whole + 24 * scale, 28 * scale)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(grounded(TEAM_SCORE_BACK))
+        painter.drawRoundedRect(pill, 6 * scale, 6 * scale)
+        x, foot = middle - whole / 2, pill.center().y() + cap_height(size) / 2
+        yellow = QColor(FLAGS_TAKEN)
+        outlined_text(painter, x, foot, extra, small, yellow, CLEAR)
+        x += text_advance(extra, small)
+        colour = yellow if view.extra or view.left <= LAST_SECONDS else white
+        outlined_text(painter, x, foot, text, size, colour, CLEAR)
     # Under each team: its flags at its base, or how many others carry.
     note = max(6, round(13 * scale))
     foot = bar + 8 * scale + cap_height(note)
@@ -266,6 +281,11 @@ def _team_strip(painter, width, scale, view):
             label,
             CLEAR,
         )
+    if view.left is not None:
+        text = ('EXTRA ' if view.extra else '') + countdown_text(view.left)
+        colour = QColor(FLAGS_TAKEN) if view.extra or view.left <= LAST_SECONDS else QColor('#ffffff')
+        x = (width - text_advance(text, small)) / 2
+        outlined_text(painter, x, head / 2 + cap_height(small) / 2, text, small, colour, CLEAR)
     across = width / max(len(view.teams), 1)
     name_size, big = max(6, round(13 * scale)), max(8, round(24 * scale))
     white = QColor('#ffffff')

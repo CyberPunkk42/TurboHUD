@@ -10,7 +10,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
 - **Live race data on all three systems**: offline, hotlapping, Custom races, hosting, online as a client or spectator,
   and replays. Linux through the memory probe Steam starts with TSU; macOS (CrossOver) and Windows through the Rust
   reader (`reader/`).
-- **Sections**: 29, listed in `docs/HOW_IT_WORKS.md`. Off at first: Vehicle status, Pit stop, Pedal graph, Lap line and
+- **Sections**: 30, listed in `docs/HOW_IT_WORKS.md`. Off at first: Vehicle status, Pit stop, Pedal graph, Lap line and
   Session points. A compass is built but hidden (backlog 13).
 - **Looks**: six HUD styles (Classic, Broadcast, Cockpit, Minimal, Broadcast Pro, Turbo), for all or per section, each
   with its own layout and colours; Turbo has five speedometers, colour sets for each section, two Pit stop layouts and the car from above.
@@ -33,9 +33,11 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
-   - **Arena events in the Standings** (`feature/event-points`): play the McHill recording with the Standings in Cockpit or Turbo:
-     KOTH in the heading, the drivers in the order of TSU's own list; the log's `event ranking: hill:` line. Other arena
-     recordings the same (SUMO, TAG ...). The points need a live session with other players (backlog 16).
+   - **Capture the flag** (`feature/ctf-alerts`): in the Capture-Alcatraz or McCapture recording, **Flag alerts** and **Team score** on:
+     each flag taken, dropped or captured told once, with the right driver and team; the time left against TSU's own clock,
+     in a second round too; in the Standings the carriers' flags and the Flags column. The log's `battle clock:` lines.
+   - **Arena events in the Standings** (`feature/event-points`): KOTH right in the McHill recording (the user, 2026-12-23);
+     other arena recordings the same (SUMO, TAG ...). The points need a live session with other players (backlog 16).
    - **(changed) at the start**: with a layout whose Pit stop was saved wider than its style makes it now, the note is there before
      anything is changed (seen 2026-12-23, older than the drag fix); saving the layout clears it. Not looked into.
    - **(changed) after a drag** (`fix/hill-size`): about a second after a section is moved or resized, beside the layout's name.

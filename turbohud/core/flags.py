@@ -237,6 +237,14 @@ FLAGS = (
 CHECKERED = 'FINISHED'
 
 
+CARRIED = 'CARRIES '  # before '#rrggbb': the flag of capture the flag a driver carries, in that colour (carried_mark)
+
+
+def carried_mark(colour):
+    """What stands in a driver's flag's place in the standings while they carry a flag (the user, 2026-12-23)."""
+    return f'{CARRIED}{colour}'
+
+
 def row_flag(value, finished=False):
     """What a standings row shows as a driver's flag: CHECKERED once they have finished, else their country's code
     (flag_code) or its text stand-in (flag_text)."""

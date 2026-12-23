@@ -195,6 +195,7 @@ BANNERS = {
     'battle': 'battlebanner',
     'watched': 'watchedbanner',
     'fastest': 'fastestbanner',
+    'flagalert': 'flagalertbanner',
 }
 
 
@@ -342,13 +343,25 @@ def with_layout(settings, places, screen, sections, measure=None, ink=None):
     return replace(settings, sections=laid, font_size=font_size)
 
 
+def with_options(kept, now):
+    """`kept` {name: SectionPlace} with everything but the boxes as in `now`; a section new to it with its box."""
+    places = dict(kept)
+    for name, place in now.items():
+        old = kept.get(name)
+        if old is not None:
+            place = replace(place, x=old.x, y=old.y, width=old.width, height=old.height)
+        places[name] = place
+    return places
+
+
 def in_fuels_place(places):
     """{name: place} for each section off at first (hud.OFF_AT_FIRST: Vehicle status, Session points) that `places`
     {name: place} has none for, at the Fuel section's place with its text size (or the one hud.OFF_AT_FIRST_AT names:
     Session points at Nearby cars'), for when it is turned on. Nothing where that place is missing."""
     from turbohud.core.hud import EVERY_RACE_SECTION, OFF_AT_FIRST, OFF_AT_FIRST_AT
 
-    drawings = {section.name for section in EVERY_RACE_SECTION if section.bar}  # a first place of their own
+    # The drawings and the banners have a first place of their own.
+    drawings = {section.name for section in EVERY_RACE_SECTION if section.bar or section.banner}
     found = {}
     for name in OFF_AT_FIRST - drawings:
         where = places.get(OFF_AT_FIRST_AT.get(name, 'fuel'))
@@ -1190,6 +1203,7 @@ def run(args, folder):
         from turbohud.core.arrows import PointsChanges, PositionArrows
         from turbohud.core.battle import Battles
         from turbohud.core.fastest import FastestLaps
+        from turbohud.core.flagalerts import FlagAlerts
         from turbohud.core.leader import LeadChanges
         from turbohud.core.pedalgraph import PedalTrace
         from turbohud.core.race import (
@@ -1277,6 +1291,7 @@ def run(args, folder):
         lead_changes = LeadChanges()
         lead_changes.final_lap = settings.final_lap
         fastest_laps = FastestLaps()
+        flag_alerts = FlagAlerts()
         battles = Battles()
         position_arrows = PositionArrows()  # the Standings' overtake arrows
         points_changes = PointsChanges()  # when the Standings' points came, for their transition
@@ -1333,6 +1348,10 @@ def run(args, folder):
             timing_fastest = fastest is not None and fastest.wanted
             if not timing_fastest:
                 fastest_laps.reset()
+            alerting = windows.get('flagalert')
+            telling_flags = alerting is not None and alerting.wanted
+            if not telling_flags:
+                flag_alerts.reset()
             battle = windows.get('battle')
             watching_battles = battle is not None and battle.wanted
             battles.live = battle is not None and battle.style.name in LIVE_BATTLE_STYLES
@@ -1365,6 +1384,7 @@ def run(args, folder):
                 watched_driver if naming_watched else None,
                 compass_sun=settings.compass_sun,
                 fastest_laps=fastest_laps if timing_fastest else None,
+                flag_alerts=flag_alerts if telling_flags else None,
                 position_arrows=position_arrows if settings.standings_arrows else None,
                 leader_row=settings.leader_row,
                 points_changes=points_changes,
@@ -1716,6 +1736,8 @@ def run(args, folder):
             settings.font_family,
             settings.preset_styles,
             settings.hud_style,
+            settings.preset_colours,
+            settings.style_colours,
         )
 
     def show_current_preset():
@@ -3375,8 +3397,20 @@ def run(args, folder):
             state = layout_state()
             history.record(state)
             show_history(state)
+            if not acting and design is None:
+                keep_options(state[0])
 
         return run
+
+    def keep_options(sections):
+        """What an action changed in `sections` {name: SectionPlace} besides their boxes, kept in the settings at once
+        where it did not do so itself, so the panel says (changed) whatever the action (reported by the user on 2026-12-23: a
+        section turned on or off waited for the lock). The boxes stay the settings': the desktop's may lag behind."""
+        nonlocal settings
+        kept = with_options(settings.sections, sections)
+        if kept != settings.sections:
+            settings = replace(settings, sections=kept, backdrop=all_tinted())
+            write_settings()
 
     @undoable
     def set_group(name, group):
@@ -5136,6 +5170,7 @@ def run(args, folder):
         # The Race preset is the default layout: TurboHUD starts in it, not in the one left at the
         # last quit (a recording's, say). Before the history, so Undo does not go back past it.
         places = preset_places(settings.presets[starting], windows, screens)
+        places = off_where_left_out(places, settings.sections)  # as loading it does
         family = settings.preset_fonts.get(starting)  # its global font, where it keeps one
         if family is not None and family != settings.font_family:
             use_global_family(family)
