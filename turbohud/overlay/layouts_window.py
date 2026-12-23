@@ -52,6 +52,7 @@ from turbohud.overlay.settings_window import (
     BUTTON_WAITING,
     HEADING,
     READS_BUTTON,
+    ControllerSetButton,
 )
 
 log = logging.getLogger(__name__)
@@ -482,8 +483,7 @@ class LayoutsWindow(QWidget):
                 ' in TSU (its shoulder buttons change the camera)'
             )
             label, shown = QLabel(f'{text}:'), QLabel()
-            choose, clear = QPushButton(BUTTON_SET), QPushButton(BUTTON_CLEAR)
-            choose.setCheckable(True)  # on while it waits for a press; clicked again, it stops
+            choose, clear = ControllerSetButton(), QPushButton(BUTTON_CLEAR)
             choose.setAccessibleName(f'{text}: choose its button')
             choose.clicked.connect(lambda waiting, w=which: self._button_wanted(w, waiting))
             clear.setAccessibleName(f'{text}: no button')

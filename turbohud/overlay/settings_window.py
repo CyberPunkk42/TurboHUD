@@ -343,6 +343,34 @@ class NamesKeyButton(CameraKeyButton):
     catch = staticmethod(chosen_key)
 
 
+class ControllerSetButton(QPushButton):
+    """Set… for a controller button: on while it waits for a press; Escape stops it, as another click does (the user,
+    2026-12-23: Escape did nothing). `clicked` tells either way."""
+
+    def __init__(self):
+        super().__init__(BUTTON_SET)
+        self.setCheckable(True)
+        self.setStyleSheet(READS_BUTTON)
+        self.setFocusPolicy(Qt.StrongFocus)  # on the Mac a button takes no focus by itself
+        self.clicked.connect(self._take_keys)
+
+    def _take_keys(self, waiting):
+        if waiting:
+            self.setFocus()  # so Escape comes here
+
+    def event(self, event):
+        if event.type() == QEvent.ShortcutOverride and self.isChecked() and event.key() == Qt.Key_Escape:
+            event.accept()  # for here, not a shortcut of the window's
+            return True
+        return super().event(event)
+
+    def keyPressEvent(self, event):
+        if self.isChecked() and event.key() == Qt.Key_Escape:
+            self.click()
+            return
+        super().keyPressEvent(event)
+
+
 class Swatch(QPushButton):
     """A colour button; shows a ring when it is the chosen one."""
 
@@ -907,9 +935,7 @@ class SettingsWindow(QWidget):
         label.setToolTip(BUTTON_TIP)
         column.addWidget(label)
         self.narrow_button = QLabel()
-        self.narrow_button_set = QPushButton()
-        self.narrow_button_set.setCheckable(True)  # on while it waits for a press; clicked again, it stops
-        self.narrow_button_set.setStyleSheet(READS_BUTTON)
+        self.narrow_button_set = ControllerSetButton()
         self.narrow_button_set.setToolTip(BUTTON_TIP)
         self.narrow_button_set.clicked.connect(self._narrow_button_clicked)
         self.narrow_button_clear = QPushButton(BUTTON_CLEAR)
@@ -940,10 +966,8 @@ class SettingsWindow(QWidget):
         if button is not None:
             label = QLabel(NAMES_BUTTON_LABEL + ':')
             label.setToolTip(NAMES_BUTTON_TIP)
-            self.names_button = (QLabel(), QPushButton(BUTTON_SET), QPushButton(BUTTON_CLEAR))
+            self.names_button = (QLabel(), ControllerSetButton(), QPushButton(BUTTON_CLEAR))
             shown, choose, clear = self.names_button
-            choose.setCheckable(True)  # on while it waits for a press; clicked again, it stops
-            choose.setStyleSheet(READS_BUTTON)
             choose.setToolTip(NAMES_BUTTON_TIP)
             choose.clicked.connect(self._names_button_clicked)
             clear.setStyleSheet(READS_BUTTON)
