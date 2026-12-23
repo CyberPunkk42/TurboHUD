@@ -965,6 +965,12 @@ between them, and with `--watch` (a line every 2 s) across a finish:
   Played on 2026-12-23, 4 to 12 and a King of the hill: each mode's class and `m_initializedLevelType` as above. The hill's
   two teams (`teamCount` 2) were numbers 1 and 7: TSU's teams can be any of the ten. TSU's Down and Up follow its own
   ranking there, not the checkpoints passed.
+- **King of the hill** (2026-12-23, a replay of 20 cars without teams, at its end; a scratch probe): `EventStats.hillStats` is
+  `TS.HillStats` (`m_startTime` 60000, `m_finishedTime` 1260000: 0.1 ms); its `m_ranking` (`TS.HillRanking`) has `m_entries`
+  in ranking order (`TS.HillRankingEntry`: `m_playerIndex`, `m_team`, `m_currentlyOnHill`, `m_totalOnHillTime`, `m_kills`,
+  `m_deaths`), `m_rankIndexes` (by player index, the place in it), `m_onHillCount` and `m_teamRanking` (null without teams).
+  `EventSettings.hill`: `maxHillMinutes` 2, `secondsPerHill` 30, `hillWreckPoints`. `TS.HillLogic`: `m_hillTops` (3 there),
+  `m_hillLastChangedTime`.
 - Offline, TSU's `global-metadata.dat` (v29) says which class declares a field: its fields table (12 bytes each: name,
   type, token) and type definitions (88 bytes; the field start at the 9th int, the count at the 19th 16-bit value).
 

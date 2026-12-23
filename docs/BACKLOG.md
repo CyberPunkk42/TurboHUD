@@ -201,7 +201,8 @@ kind first, as for item 16 (Soccer is done).
    team deathmatch checked live (the log's `event kind:` line; the other modes were on 2026-12-23: `experiments/README.md`).
 3. **Ball radar** (Soccer): where the ball is from you, an arrow at the edge when off it, and its distance.
 4. **Event status**, one section by mode: lives or hits left and who is still in (Battle, Sumo), who is "it" and
-   your time as it (Tag), who holds the hill and for how long (King of the Hill), items collected (Collector).
+   your time as it (Tag), items collected (Collector). King of the hill is done (`feature/hill-section`), but for how TSU
+   itself counts a team's time (`TS.HillRanking.m_teamRanking`, seen only as null): to compare in one with teams.
 - Later: a team roster (players under their team, with goals, hits or points), a goal banner ("GOAL! name", the
   new score), an arena map with the goals and the ball, a feed of knock-outs, a warning for a car heading at you
   fast (Sumo, Battle).

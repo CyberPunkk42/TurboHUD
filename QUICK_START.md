@@ -161,6 +161,8 @@ Hover over a section's name in the move-mode panel for a short explanation.
 - **Team score** (off at first, on the panel's **Teams & Arena** page): in capture the flag, each team's score in TSU's colours, the wins that take the
   battle and the round, and how many of each team's flags are taken. In a team battle the Standings' **Pts** column has
   each driver's points.
+- **King of the hill** (off at first, on the same page): in that event, who is on the hill, when it moves, the time left and
+  each driver's time on it.
 - **Session points** (off at first): in a session of several events, where you stand in its points if this
   event ended now, by the host's own points table: the leader, the drivers just above and below you, the points between you.
 - **Track map**: the track learnt from where the cars drive, with you and the cars near you.

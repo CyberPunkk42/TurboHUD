@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-23: **King of the hill section** (`feature/hill-section`, backlog 18, asked for by the user). Who is on the hill, each
+  driver's time on it in TSU's order, the time left and when the hill moves; in a team event the drivers' times added up by
+  team. Read from TSU's `HillStats`, `HillSettings` and `HillLogic` (`experiments/README.md`). Off at first, on the Teams & Arena
+  page. Checked: tests, a picture; the new code read the McHill replay of 20 cars, at its end. Not yet: over TSU while the hill is fought for, and
+  with teams, where TSU's own way to count a team's time is not known.
 - 2026-12-23: **My laps' right margin in Cockpit** (`fix/my-laps-dashes`, reported by the user with a picture). The card counted
   its left margin twice (`painter.draw_laps`), so all four laps sat too far right and the Best and Fastest times, or their
   dashes, ended on its edge. A finished lap now ends exactly at its column's right (it stopped short, a dash did not), and a lap

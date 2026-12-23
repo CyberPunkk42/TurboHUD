@@ -174,7 +174,7 @@ uninstalled** says it is done. The unpacked download, if you kept it, is yours t
 
 In move mode the panel's **Racing** page lists the sections under four headings (section 4):
 **Timing**, **Car**, **Race** and **Other**; the **Teams & Arena** page below it lists the sections made only for team
-events and arena modes (now **Team score**, under **Capture the flag**). Hover over a section's name in the panel, or over the section itself in
+events and arena modes (now **Team score**, under **Capture the flag**, and **King of the hill**). Hover over a section's name in the panel, or over the section itself in
 move mode, for a line on what it shows. The colours below are the default ones; the text, highlight and
 outline colours can be changed in the settings.
 
@@ -493,6 +493,14 @@ how many of its drivers carry one. Your own team (in a replay the watched driver
 or with more teams a lighter box. It shows only in a team battle and stays empty in every other event; it is off at
 first: turn it on on the panel's **Teams & Arena** page. It always has its own dark box.
 
+**King of the hill**
+In a King of the hill event: at the top the time left; under it who is on the hill now (**+2**: two more cars are on it
+too), or **Hill free**, and, on a track with several hills, how long until the hill moves. Below, the first five drivers in
+TSU's order with their time on the hill in seconds; those on it now are yellow with a yellow bar at the left. Your own row (in a replay
+the watched driver's) has a lighter band, and takes the last place if you stand further down. In an event with teams each
+driver has their team's colour, and the last line adds up the times of each team's drivers. It shows only in this event and
+is off at first: turn it on on the panel's **Teams & Arena** page. It always has its own dark box.
+
 **Radar**
 The cars around you, seen from above, so you know where they are without looking round:
 your car in the middle (white, in Turbo yellow), heading up; what is above the middle line is ahead of you, below it
@@ -715,7 +723,7 @@ every car class a clan tag can name, in its colour, and **About** shows TurboHUD
 under them, in the theme's accent colour, the layout in use (see **The layout in use** below).
 
 **Racing** lists the sections under the headings Timing, Car, Race, Other, and **Teams & Arena** the sections made
-only for team events and arena modes (**Team score**, under Capture the flag); both work alike, and a section clicked
+only for team events and arena modes (**Team score**, under Capture the flag, and **King of the hill**); both work alike, and a section clicked
 on the screen opens the page it is on. Where it matters not which, this guide calls them the **Sections** page:
 - **Show**: the switch before a section's name shows it (lit: shown); clicking it also picks that
   section, its options beside the list, as clicking its name does. A section in a group has

@@ -162,6 +162,7 @@ def build(
     teams=None,  # (TeamSettings.teamCount, the named driver's EventPlayerInfo.m_team): a team event
     battle=None,  # (m_carryingFlag, captures[, m_points]) of the local driver (index 1 of the list) in a team battle's ranking
     team_score=None,  # with `battle`: (m_teamWins, m_teamFlagCarrierCount by team number, wins to take it, rounds started)
+    hill=None,  # ((player index, time on the hill, on it), ...) in TSU's order, and when the hill last moved
 ):
     """A fake race; `car` is the car's (x, z) and `gates` the checkpoint lines, both
     optional like in a game without them."""
@@ -192,7 +193,7 @@ def build(
             ('times', 0x58, False),
             ('m_level', 0x80, False),
             ('m_eventStats', 0x90, False),
-            *([('m_eventSettings', 0x98, False)] if teams is not None else []),
+            *([('m_eventSettings', 0x98, False)] if teams is not None or hill is not None else []),
         ],
     )
     player_fields = [('m_stats', 0x30, False), ('m_localHumanIndex', 0x50, False)]
@@ -361,6 +362,56 @@ def build(
         g.q(battle_stats + 0x10, ranking)
         g.q(stats + 0x38, battle_stats)
         g.q(state + 0x90, stats)
+    if (
+        hill is not None
+    ):  # EventState.m_eventStats.hillStats, EventSettings.hill and the TS.HillLogic, as seen on 2026-12-23
+        entries, changed = hill
+        entry_class = g.klass(
+            'TS',
+            'HillRankingEntry',
+            [
+                ('m_playerIndex', 0x10, False, 0x08),
+                ('m_currentlyOnHill', 0x18, False, 0x02),
+                ('m_totalOnHillTime', 0x20, False, 0x08),
+            ],
+        )
+        ranked = []
+        for index, held, on_hill in entries:
+            entry = g.alloc_obj(entry_class)
+            g.put(entry + 0x10, struct.pack('<i', index))
+            g.put(entry + 0x18, bytes([on_hill]))
+            g.put(entry + 0x20, struct.pack('<i', held))
+            ranked.append(entry)
+        ranking = g.alloc_obj(g.klass('TS', 'HillRanking', [('m_entries', 0x10, False)]))
+        g.q(ranking + 0x10, g.list_of(ranked))
+        hill_stats = g.alloc_obj(
+            g.klass('TS', 'HillStats', [('m_ranking', 0x10, False), ('m_startTime', 0x24, False, 0x08)])
+        )
+        g.q(hill_stats + 0x10, ranking)
+        g.put(hill_stats + 0x24, struct.pack('<i', 60_000))
+        stats = g.alloc_obj(g.klass('TS', 'EventStats', [('hillStats', 0x58, False)]))
+        g.q(stats + 0x58, hill_stats)
+        g.q(state + 0x90, stats)
+        hill_settings = g.alloc_obj(
+            g.klass(
+                'TS',
+                'HillSettings',
+                [('maxHillMinutes', 0x10, False, 0x0C), ('secondsPerHill', 0x18, False, 0x08)],
+            )
+        )
+        g.put(hill_settings + 0x10, struct.pack('<f', 2.0))
+        g.put(hill_settings + 0x18, struct.pack('<i', 30))
+        event_settings = g.alloc_obj(g.klass('TS', 'EventSettings', [('hill', 0x68, False)]))
+        g.q(event_settings + 0x68, hill_settings)
+        g.q(state + 0x98, event_settings)
+        logic = g.alloc_obj(
+            g.klass(
+                'TS', 'HillLogic', [('m_hillTops', 0x40, False), ('m_hillLastChangedTime', 0x3C, False, 0x08)]
+            )
+        )
+        g.q(logic + 0x40, g.list_of([logic, logic, logic]))
+        g.put(logic + 0x3C, struct.pack('<i', changed))
+        g.q(controller + 0x70, logic)
     if hotlapping is not None:  # EventState.m_eventStats.raceStats.m_hotlappingOnCircuit
         stats = g.alloc_obj(g.klass('TS', 'EventStats', [('raceStats', 0x30, False)]))
         race_stats = g.alloc_obj(g.klass('TS', 'RaceStats', [('m_hotlappingOnCircuit', 0x3C, False)]))
@@ -1740,6 +1791,32 @@ class CarTests(unittest.TestCase):
         self.assertEqual(
             [(p.carrying_flag, p.battle_points) for p in state.players if p.local], [(True, None)]
         )
+
+    def test_a_king_of_the_hill_says_who_is_on_it(self):
+        """The replay of 2026-12-23: TS.HillRanking's entries in TSU's order; the times left from the settings."""
+        reader = build(
+            [10_000],
+            laps_completed=0,
+            clock=460_000,
+            limit=0,
+            name='Fahrer',
+            hill=(((0, 225_400, False), (1, 92_000, True)), 360_000),
+        )
+        with (
+            mock.patch.object(reader, '_arena_kind', return_value='hill'),
+            self.assertLogs('turbohud.core.race', 'INFO') as said,
+        ):
+            state = reader.read()
+        view = state.hill
+        # The first of them cannot be read in this race: left out, the other keeps its place.
+        self.assertEqual([(d.place, d.time, d.on_hill) for d in view.drivers], [(2, 92_000, True)])
+        self.assertEqual((view.drivers[0].name, view.drivers[0].mine), ('Fahrer', True))
+        self.assertEqual((view.left, view.moves), (800_000, 200_000))  # 6 s to 2:06, the hill moved at 36 s
+        self.assertIn('hill: on it, by place: 2; left 800000, moves in 200000', '\n'.join(said.output))
+        sections = race.race_sections(race.Snapshot(race.RACING, state, running=True), now=0.0)
+        self.assertIs(sections['hill'], view)
+        reader = build([10_000], laps_completed=0, clock=20_000, limit=0, name='Fahrer')
+        self.assertIsNone(reader.read().hill)  # any other event
 
     def test_reader_reads_the_players(self):
         reader = build([10_000, 944_595], laps_completed=1, clock=1_000_000, limit=0, name='Fahrer Ö')
@@ -3252,7 +3329,6 @@ class RowsTests(unittest.TestCase):
         self.assertEqual((row.text + row.tail, row.color), ('0.00 vs best', 'text'))
 
     def test_the_local_time_shows_once_tsu_runs(self):
-        import time
 
         now = time.struct_time((2026, 11, 1, 18, 7, 0, 6, 305, 0))
         self.assertNotIn('localtime', race.with_local_time({}, race.Snapshot(race.WAITING_FOR_GAME), now))
@@ -3295,7 +3371,6 @@ class RowsTests(unittest.TestCase):
         self.assertIn('CrossOver', race.status_text(race.Snapshot(race.WAITING_FOR_GAME), 'darwin'))
         self.assertEqual(race.status_text(race.Snapshot(race.WAITING_FOR_RACE)), 'waiting for a race')
         self.assertEqual(race.status_text(race.Snapshot(race.STARTING)), 'race being set up')
-        import time
 
         self.assertEqual(race.status_text(racing(MID_RACE, moved_at=time.monotonic())), 'racing')
 
@@ -4221,7 +4296,6 @@ class WatchingTests(unittest.TestCase):
         self.assertEqual(sorted(race.race_sections(self.watched(players=()), 100.0)), ['lap'])
 
     def test_the_tooltip_says_so(self):
-        import time
 
         snapshot = racing(self.watched().state, moved_at=time.monotonic())
         self.assertEqual(race.status_text(snapshot), 'spectating')
