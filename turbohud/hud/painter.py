@@ -2783,6 +2783,21 @@ SECTOR_EMPTY = (255, 255, 255, 18)  # a sector block still to come
 SECTOR_LINE = (255, 255, 255, 30)  # between the laps and the sectors, and between two sectors
 
 
+def time_pieces(text, size, right):
+    """[(x, piece)] to draw a lap time ending at `right`: a finished one (thousandths) whole; a running one (tenths) a
+    character at a time, each digit in the middle of a zero's room and the last at its right, so it neither shakes as
+    it counts nor stops short of the times under it (the user, 2026-12-23)."""
+    if len(text.rpartition('.')[2]) != 1:
+        return [(right - text_advance(text, size), text)]
+    pieces, end = [], right
+    for index in range(len(text) - 1, -1, -1):
+        own = text_advance(text[index], size)
+        room = text_advance(steady_text(text[index]), size)
+        pieces.append((end - own if index == len(text) - 1 else end - (room + own) / 2, text[index]))
+        end -= room
+    return pieces[::-1]
+
+
 def draw_laps(painter, box, rows, sectors, theme, width):
     """The Cockpit My laps card (hud.LapsBox `box`, asked for by the user on 2026-12-09 from their ideas) in a box
     `width` wide: the style's panel; the laps two by two (`rows`: styles.times_contents, a name as the text, its
@@ -2830,18 +2845,9 @@ def draw_laps(painter, box, rows, sectors, theme, width):
         baseline = box.baselines[index // 2]
         outlined_text(painter, left, baseline, row.text, size, QColor(*LAPS_NAME_COLOUR), CLEAR)
         with numbers:
-            # The running lap (the first) from the width with digits as zeros, so it keeps still; the others, which
-            # stand, end exactly at the right, one under the other.
-            wide = text_advance(row.right if index else steady_text(row.right), size)
-            outlined_text(
-                painter,
-                left + box.half - wide,
-                baseline,
-                row.right,
-                size,
-                QColor(*LAPS_NAME_COLOUR) if row.right == NO_LAP else _pick(colors, row.right_color),
-                CLEAR,
-            )
+            colour = QColor(*LAPS_NAME_COLOUR) if row.right == NO_LAP else _pick(colors, row.right_color)
+            for x, piece in time_pieces(row.right, size, left + box.half):
+                outlined_text(painter, x, baseline, piece, size, colour, CLEAR)
     if colours:
         each = width / len(colours)
         baseline = top + (tall - max(2.0, tall * 0.16) - 4 + cap_height(size)) / 2

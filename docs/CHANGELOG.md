@@ -9,7 +9,7 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 - 2026-12-23: **My laps' right margin in Cockpit** (`fix/my-laps-dashes`, reported by the user with a picture). The card counted
   its left margin twice (`painter.draw_laps`), so all four laps sat too far right and the Best and Fastest times, or their
   dashes, ended on its edge. A finished lap now ends exactly at its column's right (it stopped short, a dash did not), and a lap
-  not there yet reads -:--.--- in grey, not one dash. Checked: a test (it fails without the fix), a picture at the user's size. Not yet: over TSU.
+  not there yet reads -:--.--- in grey, not one dash; the running lap has a fixed place for each digit. Checked: a test (it fails without the fix), a picture at the user's size. Not yet: over TSU.
 - 2026-12-23: **A layout's name as it loads** (`feature/layout-name-shown`, asked for by the user). During an event the line of
   the short hints says "Layout 2: Spectator" for 2.5 s, whatever loaded it (`hints.LayoutName`); no section of its own, as
   there is nothing to place. Option **Layout name when it changes** on the General page, on by default; not on Hyprland, as

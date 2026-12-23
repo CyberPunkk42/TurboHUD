@@ -2146,6 +2146,16 @@ class DrawnCockpitIdeasTests(unittest.TestCase):
             self.assertGreater(right, card.pad * 0.7)
             self.assertAlmostEqual(left, right, delta=5)
 
+    def test_a_lap_time_ends_at_the_right_and_a_running_one_keeps_still(self):
+        # The user's picture (2026-12-23): Current's 1:13.763 stopped short of the same time under Last.
+        from turbohud.hud.painter import text_advance, time_pieces
+
+        for text in ('1:13.763', '1:11.111', '1:13.7', '0:07.1', styles.NO_LAP):
+            x, piece = time_pieces(text, 20, 300)[-1]
+            self.assertAlmostEqual(x + text_advance(piece, 20), 300, msg=text)
+        colons = {round(time_pieces(text, 20, 300)[1][0], 3) for text in ('0:11.1', '0:48.0', '1:27.4')}
+        self.assertEqual(len(colons), 1)
+
     def standings(self, **more):
         """The Cockpit Standings drawn as the app fits them, with `more` in the app's contents: (image, its right)."""
         from turbohud.core.hud import Row, first_rows, text_box
