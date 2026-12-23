@@ -162,7 +162,7 @@ Hover over a section's name in the move-mode panel for a short explanation.
   battle and the round, and how many of each team's flags are taken. In a team battle the Standings' **Pts** column has
   each driver's points.
 - **King of the hill** (off at first, on the same page): in that event, who is on the hill, when it moves, the time left and
-  each driver's time on it.
+  each driver's time on it; a taller box shows more drivers.
 - **Session points** (off at first): in a session of several events, where you stand in its points if this
   event ended now, by the host's own points table: the leader, the drivers just above and below you, the points between you.
 - **Track map**: the track learnt from where the cars drive, with you and the cars near you.

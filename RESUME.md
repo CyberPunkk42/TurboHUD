@@ -33,6 +33,10 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **(changed) at the start**: with a layout whose Pit stop was saved wider than its style makes it now, the note is there before
+     anything is changed (seen 2026-12-23, older than the drag fix); saving the layout clears it. Not looked into.
+   - **(changed) after a drag** (`fix/hill-size`): about a second after a section is moved or resized, beside the layout's name.
+   - **King of the hill's size** (`fix/hill-size`): in move mode drag its bottom edge (more drivers), its side, a corner; W and H typed too.
    - **The dropdowns' lists** (`overlay/dropdown.py`): right on the Mac (the user, 2026-12-23); left: Windows and Linux.
    - **King of the hill** (`feature/hill-section`): turn it on on the Teams & Arena page and play the McHill recording: who is on the
      hill, the countdown to its next move and the time left against TSU's own; the log's `hill:` lines. One with teams too.

@@ -498,7 +498,8 @@ In a King of the hill event: at the top the time left; under it who is on the hi
 too), or **Hill free**, and, on a track with several hills, how long until the hill moves. Below, the first five drivers in
 TSU's order with their time on the hill in seconds; those on it now are yellow with a yellow bar at the left. Your own row (in a replay
 the watched driver's) has a lighter band, and takes the last place if you stand further down. In an event with teams each
-driver has their team's colour, and the last line adds up the times of each team's drivers. It shows only in this event and
+driver has their team's colour, and the last line adds up the times of each team's drivers. Make its box
+taller to see more drivers, wider for longer names, or drag a corner to make all of it larger. It shows only in this event and
 is off at first: turn it on on the panel's **Teams & Arena** page. It always has its own dark box.
 
 **Radar**

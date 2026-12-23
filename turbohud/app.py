@@ -3551,6 +3551,8 @@ def run(args, folder):
         move_window(window, target, settle=True)
         mover.known[name] = target  # TurboHUD moved it: its group stays where it is
         mover.pending[name] = (target[:2], time.monotonic() + 1.0)
+        if design is None:
+            save()
         log.info(
             'section %s centred%s%s at %s', name, ' across' if across else '', ' down' if down else '', target
         )
@@ -5383,7 +5385,10 @@ def run(args, folder):
                     }
                 )
             keep_text_boxes({n: (p.x, p.y, p.width, p.height) for n, p in state[0].items()}, last_seen)
-            history.look(state, last_seen)
+            if history.look(state, last_seen) and design is None:
+                # Dragged or resized: kept now, not only once locked, so the panel says (changed) (reported by the user
+                # on 2026-12-23).
+                save()
             show_history(state)
         if args.seconds is not None and time.monotonic() - started >= args.seconds:
             log.info('time is up')

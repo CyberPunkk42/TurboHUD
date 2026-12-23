@@ -7,7 +7,7 @@ m_hillLastChangedTime. Times in 0.1 ms, as the race's clock. No Qt here; turbohu
 from dataclasses import dataclass
 
 SECOND = 10_000  # the race clock's units in a second
-ROWS = 5  # drivers shown; one fewer with the teams' line
+ROWS = 5  # drivers shown in a box of the usual shape, more in a taller one; one fewer with the teams' line
 
 
 @dataclass(frozen=True)
@@ -84,6 +84,14 @@ HILL_SAMPLE = HillView(
         HillDriver(3, 'You', 187_400, mine=True),
         HillDriver(4, 'Turbo Tina', 134_800),
         HillDriver(5, 'Lola Lane', 92_000),
+        # In a taller box (graphs.hill_rows).
+        HillDriver(6, 'Rusty Bolt', 81_000),
+        HillDriver(7, 'Penny Pitstop', 74_500),
+        HillDriver(8, 'Axel Grease', 60_200),
+        HillDriver(9, 'Skid Marks', 41_000),
+        HillDriver(10, 'Misty Mirror', 28_700),
+        HillDriver(11, 'Dusty Trail', 12_300),
+        HillDriver(12, 'Gus Gravel', 0),
     ),
     left=750_000,
     moves=120_000,
