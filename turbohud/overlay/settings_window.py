@@ -83,6 +83,7 @@ GROUPS = {
         'car_name_codes',
         'auto_director',
         'hints',
+        'layout_name',
         'start_tsu',
         'quit_with_tsu',
         'start_message',

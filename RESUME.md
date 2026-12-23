@@ -33,6 +33,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **The layout's name as it changes** (`feature/layout-name-shown`): step through the layouts in an event and a recording:
+     "Layout 2: ..." at the top middle for 2.5 s; the tick on the General page.
    - **Arena events watched** (`fix/arena-events`), after a restart of TurboHUD: McHill - HalfPipe with the Standings in Blue
      and Emerald; demo 12 loads the Deathmatch layout; the auto director in demo 9 goes to the next car every 20 s, one cut.
    - **The list selects on the screen** (`fix/list-selects-on-screen`): click a section's name: its frame, and the arrow keys.

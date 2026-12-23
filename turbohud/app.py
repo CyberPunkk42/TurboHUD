@@ -23,7 +23,7 @@ from turbohud.core.director import FADE as DIRECTOR_FADE
 from turbohud.core.director import AutoDirector
 from turbohud.core.front import FrontWatch
 from turbohud.core.game_watch import GameWatch
-from turbohud.core.hints import HINTS, Hints
+from turbohud.core.hints import HINTS, Hints, LayoutName
 from turbohud.core.hud import (
     CLOCK_SECTIONS,
     RACE_SECTIONS,
@@ -175,6 +175,7 @@ NAME_TAGS_KEPT = 200  # drawn names kept
 CAR_NAMES_LABEL = 'Names above the cars'  # the option, on the General page
 CAR_NAME_CODES_LABEL = 'Three-letter names above the cars'  # with it, the Standings' codes
 HINTS_LABEL = 'Short hints'  # the option, in the General tab
+LAYOUT_NAME_LABEL = 'Layout name when it changes'  # beside it
 # What each hint says (core.hints); {key} TSU's key for it, or the shortcut for the auto director.
 HINT_TEXTS = {
     'tsu_hud': "TSU's own HUD is on. Press {key} to hide it.",
@@ -1169,6 +1170,7 @@ def run(args, folder):
     )
     hints = Hints(settings.hints_known)
     # Not on Hyprland, where a window that opens takes the focus from TSU.
+    layout_said = LayoutName()  # the layout just loaded, on the same line
     hints_possible = live is not None and not getattr(native, 'keeps_labels_open', False)
     hint_said = (None, '')  # the hint on screen and its text: TSU's key is looked up once a hint
     hint_window = None  # overlay.window.HintWindow, made when first needed
@@ -2360,6 +2362,17 @@ def run(args, folder):
                     ),
                 )
             )
+            listed.append(
+                (
+                    'layout_name',
+                    LAYOUT_NAME_LABEL,
+                    settings.layout_name,
+                    (
+                        'During an event, the number and name of a layout for a moment at the top of the screen as'
+                        ' it loads, by its key, your controller or by itself'
+                    ),
+                )
+            )
         if live is not None:  # TurboHUD reads TSU here, so it knows when the game quits
             listed.append(
                 (
@@ -2477,6 +2490,15 @@ def run(args, folder):
         show_option('hints', on)
         save()
         log.info('short hints %s', 'on' if on else 'off')
+
+    def set_layout_name(on):
+        nonlocal settings
+        settings = replace(settings, layout_name=on)
+        if not on:
+            layout_said.clear()
+        show_option('layout_name', on)
+        save()
+        log.info('layout name as it changes %s', 'on' if on else 'off')
 
     def apply_rumble():
         """The controllers' motors, and the reading of the wheels for them, on or off as the option says."""
@@ -3724,6 +3746,7 @@ def run(args, folder):
                 'rumble': set_rumble,
                 'rumble_contact': set_rumble_contact,
                 'hints': set_hints,
+                'layout_name': set_layout_name,
                 'start_message': set_start_message,
                 'start_at_login': set_start_at_login,
                 'yellow_flags': set_yellow_flags,
@@ -4304,6 +4327,8 @@ def run(args, folder):
         write_settings()
         preset_status(f'{preset_label(number, settings.preset_names)} loaded')
         log.info('preset %d loaded', number)
+        if settings.layout_name:
+            layout_said.loaded(number, settings.preset_names.get(number, ''), time.monotonic())
 
     def apply_places(places):
         """Put sections as `places` {name: SectionPlace} has them, moved by TurboHUD: their
@@ -5188,7 +5213,7 @@ def run(args, folder):
         cover_window.step(director.cover, place, [w for w in windows.values() if w.isVisible()], now)
 
     def step_hints(snapshot, now):
-        """The short hints a frame on (core.hints)."""
+        """The short hints and a loaded layout's name a frame on (core.hints)."""
         nonlocal hint_window, hint_said, settings
         if not hints_possible:
             return
@@ -5198,7 +5223,10 @@ def run(args, folder):
         if hints.update(snapshot.state, grid, now, clear, director_on, native_hud.last_press):
             settings = replace(settings, hints_known=tuple(name for name in HINTS if name in hints.known))
             save()
-        if hints.name is None and (hint_window is None or not hint_window.isVisible()):
+        if not grid or front.veiled or design is not None:
+            layout_said.clear()  # during an event only
+        name_level = layout_said.level(now)
+        if hints.name is None and name_level <= 0.0 and (hint_window is None or not hint_window.isVisible()):
             return
         if hint_window is None:
             hint_window = HintWindow(native)
@@ -5211,7 +5239,10 @@ def run(args, folder):
                 own = player_keys.hud_key()
                 key = tsu_key_label(own) if own is not None else "TSU's Hide UI key"
             hint_said = (hints.name, HINT_TEXTS.get(hints.name, '').format(key=key))
-        hint_window.step(hint_said[1], hints.level(now), screen)
+        if name_level > 0.0:  # over a hint: it is what the player just did
+            hint_window.step(layout_said.text, name_level, screen)
+        else:
+            hint_window.step(hint_said[1], hints.level(now), screen)
 
     def tick():
         nonlocal last_seen, shown_status, drawn_before, flags_used, cars_used

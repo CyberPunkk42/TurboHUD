@@ -1564,6 +1564,9 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
 
   Each shows at most once while TurboHUD runs, and never again once you have hidden TSU's HUD yourself, or used
   the Auto director. To see them again, switch the option off and on.
+- **Layout name when it changes:** on by default (not on Hyprland, as above). When a layout loads during an event, by
+  its key, your controller's buttons or by itself, its number and name (**Layout 2: Spectator**) show for about 2.5
+  seconds at the top middle of the screen. Stepping through several, the line stays and changes with each.
 - **Start TSU with TurboHUD:** off by default (the install window ticks it for a first install). On,
   starting TurboHUD also starts Turbo Sliders Unlimited, as Steam's Play button does, and TurboHUD
   quits about 10 seconds after you close the game, whatever **Quit TurboHUD when TSU quits** says.
