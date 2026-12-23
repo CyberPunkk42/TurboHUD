@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-23: **The privacy check answers --help itself** (`fix/privacy-check-help`, reported by the user: the browser opened Git's
+  manual page). `tools/privacy_check.py` handed any word it did not know to `git rev-parse`, and Git for Windows opens its manual
+  for `--help`. It now prints its own usage, and an unknown option is an error that never reaches Git. The check at a push is as
+  before. Checked: tests, and `--help` run on Windows.
 - 2026-12-23: **Soccer score section** (`feature/soccer-scoreboard`, backlog 18, asked for by the user, with a player's ideas). The
   score, the time left or extra time, and under each team its goals: scorer, minute, assist; a goal is called out for 6 s. TSU
   keeps only totals, so the list is made as they rise (`core/soccer.py`): a goal counted for a team but not by its own drivers is
