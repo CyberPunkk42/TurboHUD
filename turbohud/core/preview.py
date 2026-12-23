@@ -18,6 +18,7 @@ from dataclasses import replace
 from turbohud.core import race
 from turbohud.core.codes import DriverCodes
 from turbohud.core.flags import FLAGS
+from turbohud.core.hill import HILL_SAMPLE
 from turbohud.core.hud import BANNER_TEXT, OVERTAKE_COLOUR, Row
 from turbohud.core.lapline import LAP_LINE_SAMPLE
 from turbohud.core.pedalgraph import PEDALS_SAMPLE
@@ -499,6 +500,8 @@ def preview_sections(
         sections['lapline'] = LAP_LINE_SAMPLE
     if not sections.get('teamscore'):
         sections['teamscore'] = TEAM_SCORE_SAMPLE
+    if not sections.get('hill'):
+        sections['hill'] = HILL_SAMPLE
     return sections
 
 

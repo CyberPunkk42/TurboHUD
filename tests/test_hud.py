@@ -328,7 +328,8 @@ class PanelCategoryTests(unittest.TestCase):
     def test_every_race_section_comes_under_one_heading_in_order(self):
         found = hud.panel_categories(hud.RACE_SECTIONS)
         self.assertEqual(
-            [heading for heading, _sections in found], ['Timing', 'Car', 'Race', 'Capture the flag', 'Other']
+            [heading for heading, _sections in found],
+            ['Timing', 'Car', 'Race', 'Capture the flag', 'King of the hill', 'Other'],
         )
         names = [section.name for _heading, sections in found for section in sections]
         self.assertEqual(sorted(names), sorted(section.name for section in hud.RACE_SECTIONS))
@@ -656,6 +657,7 @@ class SectionTests(unittest.TestCase):
                 'trackmap',
                 'pedalgraph',
                 'teamscore',
+                'hill',
                 'lapline',
                 'compass',
             ],
@@ -1204,7 +1206,17 @@ class CentreTests(unittest.TestCase):
     def test_only_the_drawings_have_centre_buttons(self):
         self.assertEqual(
             {s.name for s in hud.RACE_SECTIONS if s.drawing},
-            {'blueflag', 'deltabar', 'radar', 'trackmap', 'pedalgraph', 'lapline', 'compass', 'teamscore'}
+            {
+                'blueflag',
+                'deltabar',
+                'radar',
+                'trackmap',
+                'pedalgraph',
+                'lapline',
+                'compass',
+                'teamscore',
+                'hill',
+            }
             - hud.HIDDEN_SECTIONS,
         )
 
@@ -1506,7 +1518,17 @@ class TextSizeTests(unittest.TestCase):
         drawn = {s.name for s in hud.RACE_SECTIONS if not hud.is_text_section(s)}
         self.assertEqual(
             drawn,
-            {'deltabar', 'trackmap', 'radar', 'blueflag', 'pedalgraph', 'lapline', 'compass', 'teamscore'}
+            {
+                'deltabar',
+                'trackmap',
+                'radar',
+                'blueflag',
+                'pedalgraph',
+                'lapline',
+                'compass',
+                'teamscore',
+                'hill',
+            }
             - hud.HIDDEN_SECTIONS,
         )
 

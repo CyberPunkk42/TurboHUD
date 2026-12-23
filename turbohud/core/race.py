@@ -49,6 +49,7 @@ from turbohud.core.class_registry import (
 )
 from turbohud.core.fastest import TITLE as FASTEST_TITLE
 from turbohud.core.flags import row_flag
+from turbohud.core.hill import HillDriver, HillView, hill_moves, time_left
 from turbohud.core.hud import (
     BANNER_TEXT,
     GEAR_STOPS,
@@ -159,6 +160,8 @@ class LapState:
     )
     # In a team battle (capture the flag): each team's score and flags carried (_team_score); None outside one.
     team_score: 'TeamScoreView | None' = None
+    # In a King of the hill: who is on it and each driver's time (_hill_view); None in any other event.
+    hill: 'HillView | None' = None
 
     @property
     def lap_times(self):
@@ -970,6 +973,7 @@ class LapReader:
         self._battle_for, self._battle = None, 0  # see _battle_ranking
         self._battle_said = None  # the flags and captures last logged (_with_battle)
         self._score_said = None  # and the team score (_team_score)
+        self._hill_said = None  # who is on the hill, last logged (_hill_view)
         self._camera_logged = 'unread'  # the camera view last logged (cockpit_camera)
         self.wants_names = False  # the names above the cars are on (car_names)
         self._name_spots = (
@@ -1860,6 +1864,7 @@ class LapReader:
             native_hud=self.native_hud(),
             session=self._session_standings(),
             team_score=self._team_score(state_object, players),
+            hill=self._hill_view(state_object, players, clock),
         )
         self._fuel_rates.update(players)
         car = state.car
@@ -2285,6 +2290,7 @@ class LapReader:
             native_hud=self.native_hud(),
             session=self._session_standings(),
             team_score=self._team_score(state, players),
+            hill=self._hill_view(state, players, clock),
         )
 
     def spectated_driver(self, state, players):
@@ -2707,6 +2713,57 @@ class LapReader:
                     view.round,
                 )
         return view
+
+    def _hill_view(self, state, players, clock):
+        """The HillView of a King of the hill (core.hill): TS.HillStats' ranking, in TSU's order, with the settings' length
+        and the logic's last move of the hill. None in any other event or where the ranking is not read; the log says who is
+        on the hill as it changes, numbers only."""
+        if self.arena_kind != 'hill':
+            return None
+        try:
+            stats = self._ref('event stats', self._ref('state', state, 'm_eventStats'), 'hillStats')
+            ranking = self._ref('hill stats', stats, 'm_ranking')
+            by_index = dict(zip(self._player_indices, players))
+            drivers = []
+            entries = self._items(self._ref('hill ranking', ranking, 'm_entries'))
+            for place, entry in enumerate(entries, 1):
+                player = by_index.get(self._number('hill entry', entry, 'm_playerIndex')) if entry else None
+                if player is None:
+                    continue
+                drivers.append(
+                    HillDriver(
+                        place,
+                        player.name,
+                        max(int(self._number('hill entry', entry, 'm_totalOnHillTime')), 0),
+                        bool(self._number('hill entry', entry, 'm_currentlyOnHill')),
+                        player.local,
+                        player.team,
+                    )
+                )
+        except (NotFound, ReadError, OSError, struct.error):
+            return None
+        left = moves = None
+        try:
+            settings = self._ref('event settings', self._ref('state', state, 'm_eventSettings'), 'hill')
+            start = self._number('hill stats', stats, 'm_startTime')
+            left = time_left(clock, start, self._number('hill settings', settings, 'maxHillMinutes'))
+            logic = self._ref('controller', self._listener, 'm_eventLogic')
+            hills = len(self._items(self._ref('hill logic', logic, 'm_hillTops')))
+            changed = self._number('hill logic', logic, 'm_hillLastChangedTime')
+            seconds = self._number('hill settings', settings, 'secondsPerHill')
+            moves = hill_moves(clock, changed, seconds, hills, left)
+        except (NotFound, ReadError, OSError, struct.error):
+            pass  # the times still count
+        said = tuple(driver.place for driver in drivers if driver.on_hill)
+        if said != self._hill_said:
+            self._hill_said = said
+            log.info(
+                'hill: on it, by place: %s; left %s, moves in %s (0.1 ms)',
+                ', '.join(map(str, said)) or 'nobody',
+                left,
+                moves,
+            )
+        return HillView(tuple(drivers), left, moves) if drivers else None
 
     def _small_numbers(self, lst):
         """The numbers in a List<T> of a simple type (bytes or ints: TSU keeps both, as its element array's class
@@ -4045,6 +4102,8 @@ def race_sections(
             sections['lapline'] = line  # in the section's own slot: a LapLineView, not rows
         if state.team_score is not None:
             sections['teamscore'] = state.team_score  # a TeamScoreView, not rows
+        if state.hill is not None:
+            sections['hill'] = state.hill  # a HillView, not rows
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
         sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps))
         if state.replay or state.spectating:
@@ -4187,6 +4246,8 @@ def _watching_sections(
             sections['lapline'] = line
         if state.team_score is not None:
             sections['teamscore'] = state.team_score
+        if state.hill is not None:
+            sections['hill'] = state.hill
         if track_map is not None and state.on_a_track:
             shown = track_map.update(state, order)
             if shown is not None:

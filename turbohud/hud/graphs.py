@@ -1,11 +1,13 @@
-"""Drawing the sections that came with the Turbo style's concepts (backlog 21), in every HUD style: the pedal graph and the
-lap line. What they show is turbohud.core.pedalgraph's and lapline's; the box's panel is drawn by the section's window.
+"""Drawing the sections that are the same in every HUD style: the pedal graph and the lap line (from the Turbo style's
+concepts, backlog 21), the Team score and the King of the hill. What they show is turbohud.core.pedalgraph's and lapline's; the box's panel is drawn by the section's window.
 """
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPolygonF
 
-from turbohud.core.hud import CAP_SHARE, TEAM_SCORE_SIZE
+from turbohud.core.class_registry import TEAMS
+from turbohud.core.hill import ROWS, countdown_text, seconds_text
+from turbohud.core.hud import CAP_SHARE, HILL_SIZE, TEAM_SCORE_SIZE
 from turbohud.core.pedalgraph import SPAN
 from turbohud.core.turbo import LABEL_COLOUR
 from turbohud.hud.painter import (
@@ -301,3 +303,96 @@ def _team_strip(painter, width, scale, view):
         outlined_text(
             painter, middle - text_advance(score, big) / 2, head + cells - 7 * scale, score, big, white, CLEAR
         )
+
+
+HILL_WIDTH, HILL_HEIGHT = HILL_SIZE
+HILL_HEAD, HILL_STATUS, HILL_ROW = (
+    30,
+    36,
+    22,
+)  # the heights at scale 1: the heading, who is on the hill, a driver
+HILL_GOLD = '#ffd000'  # who is on the hill: the yellow of what matters now, as the flags taken
+
+
+def _fitted(text, size, room):
+    """`text`, cut with an ellipsis where it is wider than `room`."""
+    if text_advance(text, size) <= room:
+        return text
+    while text and text_advance(text.rstrip() + '…', size) > room:
+        text = text[:-1]
+    return text.rstrip() + '…'
+
+
+def draw_hill(painter, width, height, view):
+    """The King of the hill (core.hill) in a box `width` x `height`: the time left, who is on the hill and when it moves,
+    then the drivers in TSU's order with their time on it, those on the hill in yellow with a bar at the left, the player
+    always among them on a lighter band. In a team event a line of the teams' times takes the last row."""
+    scale = min(width / HILL_WIDTH, height / HILL_HEIGHT)
+    side, right = 12 * scale, width - 12 * scale
+    small, normal = max(6, round(11 * scale)), max(6, round(14 * scale))
+    label, white, gold = QColor(TEAM_SCORE_LABEL), QColor('#ffffff'), QColor(HILL_GOLD)
+
+    def words(x, middle, text, size, colour):
+        outlined_text(painter, x, middle + cap_height(size) / 2, text, size, colour, CLEAR)
+
+    def at_right(middle, text, size, colour, end=right):
+        words(end - text_advance(text, size), middle, text, size, colour)
+        return end - text_advance(text, size)
+
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setPen(Qt.NoPen)
+    painter.setBrush(TEAM_SCORE_BACK)
+    painter.drawRoundedRect(QRectF(0, 0, width, HILL_HEIGHT * scale), 6 * scale, 6 * scale)
+    middle = HILL_HEAD / 2 * scale
+    words(side, middle, 'KING OF THE HILL', small, label)
+    if view.left is not None:
+        at_right(middle, countdown_text(view.left), max(6, round(17 * scale)), white)
+
+    top = HILL_HEAD * scale
+    holders = view.holders
+    painter.fillRect(
+        QRectF(0, top, width, HILL_STATUS * scale),
+        QColor(255, 208, 0, 46) if holders else QColor(255, 255, 255, 18),
+    )
+    middle, end = top + HILL_STATUS / 2 * scale, right
+    if view.moves is not None:
+        end = at_right(middle, f'moves in {countdown_text(view.moves)}', small, label) - 10 * scale
+    if holders:
+        more = f' +{len(holders) - 1}' if len(holders) > 1 else ''
+        size = max(6, round(17 * scale))
+        name = _fitted(holders[0].name, size, end - side - text_advance(more, size))
+        words(side, middle, name + more, size, gold)
+    else:
+        words(side, middle, 'Hill free', max(6, round(17 * scale)), label)
+
+    teams = view.teams
+    top += (HILL_STATUS + 4) * scale
+    for driver in view.shown(ROWS - 1 if teams else ROWS):
+        middle = top + HILL_ROW / 2 * scale
+        colour = gold if driver.on_hill else white
+        if driver.mine:
+            painter.fillRect(QRectF(0, top, width, HILL_ROW * scale), QColor(255, 255, 255, 36))
+        if driver.on_hill:
+            painter.fillRect(QRectF(0, top + 2 * scale, 4 * scale, (HILL_ROW - 4) * scale), gold)
+        at_right(middle, str(driver.place), normal, label, side + 18 * scale)
+        x = side + 26 * scale
+        if driver.team:
+            painter.setPen(QPen(QColor(TEAM_SCORE_EDGE), 1))
+            painter.setBrush(QColor(TEAMS[driver.team - 1][2]))
+            painter.drawRect(QRectF(x, middle - 6 * scale, 5 * scale, 12 * scale))
+            x += 11 * scale
+        end = at_right(middle, seconds_text(driver.time), normal, colour)
+        words(x, middle, _fitted(driver.name, normal, end - x - 10 * scale), normal, colour)
+        top += HILL_ROW * scale
+    if teams:
+        top = HILL_HEIGHT * scale - HILL_ROW * scale
+        across = width / len(teams)
+        size = small if len(teams) < 4 else max(6, round(9 * scale))
+        for index, (team, time) in enumerate(teams):
+            short, _name, colour = TEAMS[team - 1][:3]
+            cell = QRectF(index * across, top, across, HILL_ROW * scale)
+            painter.fillRect(cell.adjusted(2 * scale, 0, -2 * scale, -18 * scale), QColor(colour))
+            text = f'{short} {seconds_text(time)}' if len(teams) < 6 else short
+            words(cell.center().x() - text_advance(text, size) / 2, top + 13 * scale, text, size, white)
+    painter.restore()

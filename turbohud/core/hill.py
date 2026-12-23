@@ -1,0 +1,90 @@
+"""The King of the hill section (asked for by the user on 2026-12-23): who is on the hill, each driver's time on it, the
+time left and when the hill moves. What TSU keeps (read by race.LapReader._hill_view, found live in a replay on
+2026-12-23): TS.HillStats' m_startTime and m_ranking, whose m_entries (TS.HillRankingEntry) stand in TSU's own order with
+m_totalOnHillTime and m_currentlyOnHill; TS.HillSettings' maxHillMinutes and secondsPerHill; TS.HillLogic's
+m_hillLastChangedTime. Times in 0.1 ms, as the race's clock. No Qt here; turbohud.hud.graphs draws it."""
+
+from dataclasses import dataclass
+
+SECOND = 10_000  # the race clock's units in a second
+ROWS = 5  # drivers shown; one fewer with the teams' line
+
+
+@dataclass(frozen=True)
+class HillDriver:
+    place: int  # in TSU's order, from 1
+    name: str
+    time: int  # on the hill, in 0.1 ms
+    on_hill: bool = False
+    mine: bool = False  # the player (in a replay: the watched driver)
+    team: int = 0  # TSU's team number, 0 for none
+
+
+@dataclass(frozen=True)
+class HillView:
+    drivers: tuple  # HillDriver, in TSU's order
+    left: int | None = None  # until the event ends, in 0.1 ms; None: not known
+    moves: int | None = None  # until the hill moves; None: it stays, or not known
+
+    @property
+    def holders(self):
+        return tuple(driver for driver in self.drivers if driver.on_hill)
+
+    @property
+    def teams(self):
+        """((team number, its drivers' times together), ...), the longest first; empty without two teams."""
+        times = {}
+        for driver in self.drivers:
+            if driver.team:
+                times[driver.team] = times.get(driver.team, 0) + driver.time
+        return tuple(sorted(times.items(), key=lambda item: (-item[1], item[0]))) if len(times) > 1 else ()
+
+    def shown(self, rows):
+        """The first `rows` drivers, the last of them the player where they stand further down."""
+        first = self.drivers[:rows]
+        mine = next((driver for driver in self.drivers if driver.mine), None)
+        return first if mine is None or mine in first else (*first[:-1], mine)
+
+
+def time_left(clock, start, minutes):
+    """Until an event of `minutes` begun at `start` ends; its whole length before the start, None without a limit."""
+    if minutes <= 0:
+        return None
+    whole = round(minutes * 60 * SECOND)
+    return min(max(start + whole - clock, 0), whole)
+
+
+def hill_moves(clock, changed, seconds, hills, left):
+    """Until the hill moves, `seconds` after it last did (`changed`); None with one hill, or where the event ends first."""
+    if seconds <= 0 or hills < 2:
+        return None
+    until = max(changed + seconds * SECOND - clock, 0)
+    if until > seconds * SECOND or (left is not None and until >= left):
+        return None
+    return until
+
+
+def seconds_text(time):
+    """A time on the hill: '22.5', '1:02.5'."""
+    tenths = time // (SECOND // 10)
+    minutes, tenths = divmod(tenths, 600)
+    return f'{minutes}:{tenths // 10:02d}.{tenths % 10}' if minutes else f'{tenths // 10}.{tenths % 10}'
+
+
+def countdown_text(time):
+    """What is left, as a clock counts down: '1:59', the last second still 0:01."""
+    seconds = -(-time // SECOND)
+    return f'{seconds // 60}:{seconds % 60:02d}'
+
+
+HILL_SAMPLE = HillView(
+    (
+        HillDriver(1, 'Sunny Rider', 225_400, on_hill=True),
+        HillDriver(2, 'Max Power', 222_000),
+        HillDriver(3, 'You', 187_400, mine=True),
+        HillDriver(4, 'Turbo Tina', 134_800),
+        HillDriver(5, 'Lola Lane', 92_000),
+    ),
+    left=750_000,
+    moves=120_000,
+)

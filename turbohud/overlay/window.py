@@ -75,6 +75,7 @@ from PySide6.QtWidgets import (
 )
 
 from turbohud.core.arrows import ARROW_SECONDS, POINTS_SECONDS, turning
+from turbohud.core.hill import HILL_SAMPLE, HillView
 from turbohud.core.hud import (
     ANALOGUE_CLOCK,
     ARENA_CATEGORIES,
@@ -265,6 +266,7 @@ from turbohud.hud.graphs import (
     LINE_NARROW,
     PEDALS_HEIGHT,
     PEDALS_WIDTH,
+    draw_hill,
     draw_lap_line,
     draw_pedals,
     draw_team_score,
@@ -1628,6 +1630,9 @@ class SectionWindow(QWidget):
             return
         if self.section.drawing == 'score':
             self._paint_team_score(painter)
+            return
+        if self.section.drawing == 'hill':
+            self._paint_hill(painter)
             return
         if self.section.drawing == 'pedals':
             self._paint_pedals(painter)
@@ -3856,6 +3861,15 @@ class SectionWindow(QWidget):
             view = TEAM_SCORE_SAMPLE
         if view is not None:
             draw_team_score(painter, self.width(), self.height(), view)
+        self._paint_drawing_border(painter)
+
+    def _paint_hill(self, painter):
+        """The King of the hill (core.hill), in that event only. In move mode a sample, with a border."""
+        view = self.rows if isinstance(self.rows, HillView) else None
+        if view is None and not self.locked:
+            view = HILL_SAMPLE
+        if view is not None:
+            draw_hill(painter, self.width(), self.height(), view)
         self._paint_drawing_border(painter)
 
     def _paint_drawing_border(self, painter):
