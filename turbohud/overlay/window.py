@@ -4776,15 +4776,15 @@ def spin_box_width(box):
     need = max(metrics.horizontalAdvance(text) for text in texts) + max(6, metrics.averageCharWidth())
     option = QStyleOptionSpinBox()
     box.initStyleOption(option)
-    width = need
+    width, height = need, max(QSpinBox.sizeHint(box).height(), 1)
     for _step in range(200):
-        option.rect = QRect(0, 0, width, max(QSpinBox.sizeHint(box).height(), 1))
+        option.rect = QRect(0, 0, width, height)
         field = box.style().subControlRect(QStyle.CC_SpinBox, option, QStyle.SC_SpinBoxEditField, box)
         arrows = box.style().subControlRect(QStyle.CC_SpinBox, option, QStyle.SC_SpinBoxUp, box)
         room = min(field.right(), arrows.left() - 1) - field.left() + 1
         if room >= need:
             return width
-        width += 1
+        width += need - room  # the field grows with the box, a pixel for each: there in a step or two
     return QSpinBox.sizeHint(box).width()
 
 

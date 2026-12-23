@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-23: **Fewer and faster tests** (`chore/faster-tests`, asked for by the user). `tools/run_tests.py` picked a test for a
+  file its comments only mention, so a change to notes ran `test_painter`, half of all the work; now only names in its strings count.
+  And the move-mode window is built in 0.87 s, not 1.18 (each test of it builds one, and so does a start): a number box
+  found its width a pixel at a time (`spin_box_width`), now in a step or two. `AGENTS.md`: every test only before a release,
+  none again after a merge that changed nothing. Checked: tests; its 168 number boxes as wide as before in four themes.
 - 2026-12-23: **The layouts' controller buttons in move mode too** (`feature/layout-buttons-move-mode`, asked for by the user: to
   try them at once). They counted only with TSU in front; now also with TurboHUD in front in move mode, never with another
   program there, nor on the design screen. With no other layout ticked, the Layouts page says so. Checked: tests, the real app
