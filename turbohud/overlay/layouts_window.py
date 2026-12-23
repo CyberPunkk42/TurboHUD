@@ -478,7 +478,7 @@ class LayoutsWindow(QWidget):
         grid = QGridLayout()
         for line, (which, text, where) in enumerate(LAYOUT_BUTTONS):
             tip = (
-                f'Press it in TSU to load {where}. The game gets the press too, so choose a button that does nothing'
+                f'Press it in TSU, or here in move mode, to load {where}. The game gets the press too, so choose a button that does nothing'
                 ' in TSU (its shoulder buttons change the camera)'
             )
             label, shown = QLabel(f'{text}:'), QLabel()
@@ -602,9 +602,9 @@ class LayoutsWindow(QWidget):
             else f'{preset_label(number, {})}: name removed'
         )
 
-    def show_status(self, text):
-        """`text` below the layouts, with a tick, for STATUS_SHOWN_MS."""
-        self.status.setText(f'\u2713 {text}')
+    def show_status(self, text, done=True):
+        """`text` below the layouts for STATUS_SHOWN_MS, with a tick where something was `done`."""
+        self.status.setText(f'\u2713 {text}' if done else text)
         self.status_timer.start(STATUS_SHOWN_MS)
 
     def _show_presets(self):

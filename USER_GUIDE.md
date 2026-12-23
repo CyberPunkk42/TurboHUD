@@ -962,7 +962,9 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
   TSU's own shoulder buttons do through its reachable cameras. **Previous layout** loads the ticked one above the layout
   in use in the list, **Next layout** the one below it. Click **Set…**, then press the button you want within 10
   seconds; **Clear** takes it away again (**None** at first). One button cannot be both. They work while TSU is in front
-  (on Linux desktops other than Hyprland, always). TurboHUD only listens: the game gets the press too, so with TSU's
+  and, to try them at once, in move mode with TurboHUD's window in front (on Linux desktops other than Hyprland, always);
+  not on the design screen. As **Load** does, a step puts back what was last saved in that layout, so save your changes
+  first (**Undo** brings them back). TurboHUD only listens: the game gets the press too, so with TSU's
   own L1 and R1 the camera would change as well; choose buttons that do nothing in TSU. Which controllers and buttons
   work: see **Controller button for the narrow view** in section 6. A layout reached this way counts as one you load
   yourself (above): it stays for this kind of event for the session.

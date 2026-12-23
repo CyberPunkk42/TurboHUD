@@ -62,6 +62,37 @@ class FakePad:
         return new
 
 
+class FrontTests(unittest.TestCase):
+    """Which program in front lets a controller's press count."""
+
+    class Native:
+        def __init__(self, tsu, ours):
+            self.tsu, self.ours = tsu, ours
+
+        def tsu_in_front(self):
+            return self.tsu
+
+        def game_in_front(self):  # TSU or TurboHUD
+            return self.tsu or self.ours
+
+    def test_the_layouts_buttons_work_in_move_mode_too(self):
+        # Asked for by the user on 2026-12-23: to try them at once.
+        for tsu, ours, moving, layouts, others in (
+            (True, False, False, True, True),
+            (True, False, True, True, True),
+            (False, True, True, True, False),  # TurboHUD's window, in move mode
+            (False, True, False, False, False),  # its install window, say, with the HUD locked
+            (False, False, True, False, False),  # another program
+        ):
+            with self.subTest(tsu=tsu, ours=ours, moving=moving):
+                native = self.Native(tsu, ours)
+                self.assertEqual(controller.for_layouts(native, moving), layouts)
+                self.assertEqual(controller.for_tsu(native), others)
+
+    def test_where_the_system_cannot_tell(self):
+        self.assertTrue(controller.for_tsu(object()) and controller.for_layouts(object(), True))
+
+
 class PressTests(unittest.TestCase):
     """The controller button for the Standings' narrow view (asked for by the user on 2026-12-15)."""
 

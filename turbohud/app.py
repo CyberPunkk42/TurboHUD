@@ -84,6 +84,7 @@ from turbohud.core.settings import (
 from turbohud.core.tsu_keys import PlayerKeys
 from turbohud.core.tsu_keys import label as tsu_key_label
 from turbohud.core.watch_camera import NO_CAMERA, WatchCamera, key_label
+from turbohud.tsu.controller import for_layouts, for_tsu
 from turbohud.tsu.controller import key_code as names_key_code
 from turbohud.tsu.controller import key_label as names_key_label
 
@@ -3063,11 +3064,11 @@ def run(args, folder):
         watch_narrow_button()
 
     def tsu_has_controller():
-        """Whether a press is meant for TSU: it is in front, or the system cannot tell."""
-        if hasattr(native, 'tsu_in_front'):
-            return native.tsu_in_front() is True
-        ask = getattr(native, 'game_in_front', None)
-        return ask is None or ask() is not False
+        return for_tsu(native)
+
+    def layouts_have_controller():
+        """Whether a press may step through the layouts: not on the design screen, whose design it would cover."""
+        return design is None and for_layouts(native, not locked)
 
     def look_at_narrow_button():
         """The controller's presses, taken once for all the buttons (the narrow view's, the names' and the layouts');
@@ -3091,7 +3092,7 @@ def run(args, folder):
             log.info('controller button %s pressed: names above the cars', names_button.button)
             set_car_names(not settings.car_names)
         for which, button in layout_buttons.items():
-            happened = button.look(tsu_has_controller, pressed)
+            happened = button.look(layouts_have_controller, pressed)
             if happened == 'chosen':
                 set_layout_button(which, button.button)
             elif happened == 'gave up':
@@ -3131,6 +3132,8 @@ def run(args, folder):
         number = next_reachable(numbers, last_preset if last_preset in settings.presets else None, step)
         if number is None:
             log.info('no other reachable layout')
+            if not locked:
+                preset_status('No other layout is ticked Reachable', done=False)
         else:
             load_preset_by_hand(number)
 
@@ -4119,10 +4122,10 @@ def run(args, folder):
             banner.update()
         log.info("move mode: the %s banner", 'winner' if on else 'new leader')
 
-    def preset_status(text):
+    def preset_status(text, done=True):
         """What was just done to a preset, below the presets in the layouts window (2026-11-17)."""
         if panel is not None:
-            panel.show_preset_status(text)
+            panel.show_preset_status(text, done)
 
     def keep_preset(number):
         """Keep the layout as it is now in a preset, and in the settings as well."""
@@ -4762,7 +4765,7 @@ def run(args, folder):
         one the panel shows (current_preset); none in use: said, nothing saved."""
         current = preset_in_use()
         if current is None:
-            preset_status(f'No layout in use: {NEW_LAYOUT} keeps it')
+            preset_status(f'No layout in use: {NEW_LAYOUT} keeps it', done=False)
             log.info('Ctrl+S: no preset in use, nothing saved')
             return
         log.info('Ctrl+S: saving preset %d', current[0])

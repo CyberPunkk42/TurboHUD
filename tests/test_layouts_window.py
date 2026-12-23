@@ -120,6 +120,13 @@ class LayoutsWindowTests(unittest.TestCase):
         back_clear.click()
         self.assertEqual(got[-1], 'back')
 
+    def test_a_message_has_a_tick_only_for_something_done(self):
+        window = self.window(saved=(1,))
+        window.show_status('Race loaded')
+        self.assertEqual(window.status.text(), '\u2713 Race loaded')
+        window.show_status('No other layout is ticked Reachable', done=False)
+        self.assertEqual(window.status.text(), 'No other layout is ticked Reachable')
+
     def test_without_a_controller_read_no_ticks_and_no_buttons(self):
         window = self.window(saved=(1,))
         self.assertTrue(window.reach_boxes[1].isHidden() and window.row_heads[0].isHidden())

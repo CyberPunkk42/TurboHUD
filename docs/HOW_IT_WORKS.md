@@ -281,7 +281,8 @@ before (`Pipe.find_pointers_any`).
   Controller's own reports (`turbohud/tsu/steampad.py`: opened for reading and shared, nothing sent by it;
   Steam gives its Xbox-style copy only to the games it starts). The button chosen for the
   Standings' narrow view (`controller.NarrowButton`) is looked for every 20 ms, only where one is
-  chosen, and counts only with TSU in front; so are the names' and the two that step through the reachable layouts
+  chosen, and counts only with TSU in front; so are the names' and, in move mode also with TurboHUD in front
+  (`controller.for_layouts`), the two that step through the reachable layouts
   (`settings.next_reachable`), all from one look at the presses. The steering bar shows the
   stick while it is off the middle, else TSU's own value (a keyboard). On the Mac all of it comes
   through SDL 2, every 20 ms on the rumble's thread (`tsu/rumble.py`, `SdlPad`), which runs there with the rumble off too.
