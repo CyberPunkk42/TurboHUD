@@ -150,7 +150,9 @@ COLUMN_GAP = 0.6
 # classes stand a little apart and no band reaches the line (the user, 2026-12-07: the watched driver's band
 # overlapped it).
 RULE_MIDDLE = 1.06
-RULE_GAP = 0.4
+RULE_GAP = (
+    0.56  # its label (painter.RULE_LABEL) clear of both rows: at 0.4 a lit row covered its foot (2026-12-23)
+)
 
 
 def rule_height(line):

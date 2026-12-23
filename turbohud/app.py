@@ -1448,7 +1448,8 @@ def run(args, folder):
                 )
 
             race, arena = (made(standings_options(settings, name)) for name in STANDINGS)
-            return {**race, 'arenatimes': arena['laptimes']}
+            facts = race['standingsfacts'] | arena['standingsfacts']  # each made with its own options
+            return {**race, 'arenatimes': arena['laptimes'], 'standingsfacts': facts}
         except Exception:
             log.exception('move mode: no preview race')
             preview_failed.append(True)
@@ -1565,7 +1566,9 @@ def run(args, folder):
         base = next(section for section in layout if section.name == window.section.name)
         options = standings_options(settings, window.section.name)
         columns = standings_columns(options)
-        used = standings_room.used(columns, options.clan_tags)  # the view shown, from the drivers
+        used = standings_room.used(
+            columns, options.clan_tags, options.classes
+        )  # the view shown, from the drivers
         made = standings_section(
             base,
             columns,
@@ -2974,7 +2977,7 @@ def run(args, folder):
             if window is None:
                 continue
             options = standings_options(settings, name)
-            used = standings_room.used(standings_columns(options), options.clan_tags)
+            used = standings_room.used(standings_columns(options), options.clan_tags, options.classes)
             if getattr(window, 'room', None) == used:
                 continue
             fitted_by_itself({name: refit_standings(name)})
