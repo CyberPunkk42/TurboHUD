@@ -47,6 +47,16 @@ from turbohud.core.class_registry import (
     shown_code,
     team_tag,
 )
+from turbohud.core.eventpoints import (
+    EXTRAS,
+    IN_TEAMS,
+    RANKINGS,
+    SCORING,
+    SPREAD_TAG,
+    EventScore,
+    compared,
+    leading_team,
+)
 from turbohud.core.fastest import TITLE as FASTEST_TITLE
 from turbohud.core.flags import row_flag
 from turbohud.core.hill import HillDriver, HillView, hill_moves, time_left
@@ -70,6 +80,7 @@ from turbohud.core.lapline import LapLineView, LineCar, lap_share
 from turbohud.core.session import (
     SessionDriver,
     SessionStandings,
+    event_gains,
     finish_points,
     live_standings,
     worth_showing,
@@ -837,6 +848,8 @@ class PlayerState:
     carrying_flag: bool = False
     captures: int | None = None
     battle_points: int | None = None  # and its points there (m_points), for the Standings' Points column
+    # Its place in an arena event by TSU's own ranking and what the event gives it (_event_scores); None on a track.
+    event_score: 'EventScore | None' = None
     compound: int | None = None  # its tire compound's index (tireCompoundAndChangeTicks); None: not read
     # How much of its tires it has left, 0 to 1 (VehicleState.tireWear against its compound's limit, read once
     # a second); None without tire wear in the event or not read (asked for by a player on 2026-12-06).
@@ -974,6 +987,9 @@ class LapReader:
         self._battle_said = None  # the flags and captures last logged (_with_battle)
         self._score_said = None  # and the team score (_team_score)
         self._hill_said = None  # who is on the hill, last logged (_hill_view)
+        self._scores_for, self._scores = None, {}  # an arena event's ranking (_event_scores)
+        self._scores_said = None  # its rules, last logged
+        self._expected = None  # what the event running should give, for _check_points
         self._camera_logged = 'unread'  # the camera view last logged (cockpit_camera)
         self.wants_names = False  # the names above the cars are on (car_names)
         self._name_spots = (
@@ -1862,7 +1878,7 @@ class LapReader:
             hotlapping=self._hotlapping_event(state_object),
             cockpit=self.cockpit_camera(),
             native_hud=self.native_hud(),
-            session=self._session_standings(),
+            session=self._session_standings(players, gates, self._hotlapping_event(state_object)),
             team_score=self._team_score(state_object, players),
             hill=self._hill_view(state_object, players, clock),
         )
@@ -1907,13 +1923,13 @@ class LapReader:
         except (NotFound, OSError, ReadError, UnicodeDecodeError):
             return None
 
-    def _session_standings(self):
+    def _session_standings(self, players=(), gates=(), hotlapping=False):
         """The session's points standings (core.session.SessionStandings), read on full reads (once a second) while
         read_session is on, else the last ones; None where the event has no session (a hotlap, a replay) or it is
         not read. TS.SessionStats (m_totalEventCount, m_finishedEventsCount, m_playerStats: each a
         TS.PlayerSessionStats with m_totalPoints, m_rank, m_player) and the event's points table
-        (m_currentEventSettings.race.points, a TS.EventPoints: position1 to position20, pointsForFastestLap), as
-        experiments/README.md found them on 2026-12-11."""
+        (m_currentEventSettings.race.points, a TS.EventPoints: position1 to position20, pointsForFastestLap, given
+        eventScoring times: core.eventpoints.SCORING), as experiments/README.md found them on 2026-12-11."""
         if not self.read_session or self._replay is not None:
             return None
         if not self._full and self._session is not None:
@@ -1950,6 +1966,12 @@ class LapReader:
                 points = il.ref(controller, 'm_currentEventSettings', 'race', 'points')
                 table = tuple(self._number('points', points, f'position{place}') for place in range(1, 21))
                 fastest_lap = self._number('points', points, 'pointsForFastestLap')
+                try:
+                    kind = memory.u8(points + self._offset('points', points, 'eventScoring'))
+                except NotFound:
+                    kind = None
+                times = SCORING.get(kind, 1)
+                table, fastest_lap = tuple(times * given for given in table), times * fastest_lap
             except NotFound:
                 pass
         except (NotFound, OSError, ReadError, UnicodeDecodeError) as error:
@@ -1963,7 +1985,41 @@ class LapReader:
         self._session = SessionStandings(
             events, finished, tuple(drivers), table, fastest_lap, counted=finished > self._session_base
         )
+        self._check_points(self._session, players, gates, hotlapping)
         return self._session
+
+    def _check_points(self, session, players, gates, hotlapping):
+        """Once TSU has counted an event, the log says whether each driver got what was worked out just before (the user,
+        2026-12-23: every kind of event, though TSU's own sums are not known): numbers only, no names. The event after
+        may have begun by then."""
+        before = self._expected
+        if before is not None and session.finished != before[0]:
+            self._expected = None
+            _finished, kind, totals, gains, notes = before
+            if session.finished == before[0] + 1:
+                given = {d.profile: d.total - totals.get(d.profile, 0) for d in session.drivers}
+                right, wrong = compared(gains, given)
+                log.info(
+                    'points check: event %s (%s): %s of %s drivers as worked out%s',
+                    session.finished,
+                    kind,
+                    right,
+                    right + len(wrong),
+                    ''.join(
+                        f'; {notes[key]}: worked out {ours}, TSU gave {theirs}' for key, ours, theirs in wrong
+                    ),
+                )
+        if session.counted or not players:
+            return
+        order = ranked(players, hotlapping, gates)
+        gains = event_gains(session, order, fastest_driver(players))
+        notes = {
+            player.profile: f'place {place}'
+            + (f', extras {player.event_score.bonus:+d}' if player.event_score is not None else '')
+            for place, player in enumerate(order, 1)
+        }
+        totals = {driver.profile: driver.total for driver in session.drivers}
+        self._expected = (session.finished, self.arena_kind or 'race', totals, gains, notes)
 
     def _track_name(self, state):
         """The track's name: EventState.m_level (TS.Level) .m_properties (TS.LevelProperties)
@@ -2288,7 +2344,7 @@ class LapReader:
             hotlapping=self._hotlapping_event(state),
             followed=self.spectated_driver(state, players),
             native_hud=self.native_hud(),
-            session=self._session_standings(),
+            session=self._session_standings(players, gates, self._hotlapping_event(state)),
             team_score=self._team_score(state, players),
             hill=self._hill_view(state, players, clock),
         )
@@ -2614,7 +2670,116 @@ class LapReader:
             except (NotFound, OSError):
                 continue  # one unreadable player must not hide the others
         self._player_indices = indices  # each one's place in the game's list
-        return tuple(self._with_battle(state, self._positions_together(found), indices))
+        found = self._with_battle(state, self._positions_together(found), indices)
+        scores = self._event_scores(state)
+        if scores:
+            found = [
+                dataclasses.replace(player, event_score=scores[index]) if index in scores else player
+                for player, index in zip(found, indices)
+            ]
+        return tuple(found)
+
+    def _event_scores(self, state):
+        """{player index: EventScore} of an arena event, from TSU's own ranking of it (core.eventpoints: the entries are in
+        ranking order, seen in a King of the hill on 2026-12-23), read on full reads; {} on a track or where not read."""
+        kind = self.arena_kind
+        if kind not in RANKINGS:
+            return {}
+        if self._scores_for == state and not self._full:
+            return self._scores
+        self._scores_for, self._scores = state, {}
+        stats_name, index_name = RANKINGS[kind]
+        role = f'{stats_name} entry'
+        try:
+            stats = self._ref('event stats', self._ref('state', state, 'm_eventStats'), stats_name)
+            ranking = self._ref(stats_name, stats, 'm_ranking')
+            entries = [
+                (entry, self._number(role, entry, index_name))
+                for entry in self._items(self._ref(f'{stats_name} ranking', ranking, 'm_entries'))
+                if entry
+            ]
+        except (NotFound, ReadError, OSError, struct.error) as error:
+            self._say_scores(f'event ranking: {kind}: not read ({error})')
+            return {}
+        bonuses, by_place, rules = {}, True, 'the extras not read'
+        try:
+            bonuses, by_place, rules = self._event_bonuses(state, kind, stats, ranking, entries, role)
+        except (NotFound, ReadError, OSError, struct.error) as error:
+            rules = f'the extras not read ({error})'  # the places still count
+        self._say_scores(f'event ranking: {kind}: {rules}')
+        self._scores = {
+            index: EventScore(place, bonuses.get(index, 0), by_place)
+            for place, (_entry, index) in enumerate(entries, 1)
+        }
+        return self._scores
+
+    def _say_scores(self, said):
+        if said != self._scores_said:
+            self._scores_said = said
+            log.info('%s', said)
+
+    def _event_bonuses(self, state, kind, stats, ranking, entries, role):
+        """({player index: points besides the place's}, whether places give points, the rules in words) of an arena event,
+        by the host's settings (core.eventpoints.EXTRAS, IN_TEAMS)."""
+        settings = self._ref('state', state, 'm_eventSettings')
+
+        def setting(group, name):
+            return self._number(f'{group} settings', self._ref('event settings', settings, group), name)
+
+        bonuses, words = dict.fromkeys((index for _entry, index in entries), 0), []
+        if kind in EXTRAS:
+            group, counts = EXTRAS[kind]
+            spread = True
+            if kind == 'tag':
+                tag = self._ref('event settings', settings, group)
+                rules = self.il.memory.u8(tag + self._offset('tag settings', tag, 'tagRules'))
+                spread = rules == SPREAD_TAG
+                words.append(f'tagRules {rules}')
+            for counted, worth_name, sign in counts if spread else ():
+                worth = sign if worth_name is None else sign * setting(group, worth_name)
+                words.append(f'{counted} x {worth}')
+                for entry, index in entries:
+                    bonuses[index] += int(self._number(role, entry, counted)) * worth
+            if kind == 'tag' and spread:
+                worth = setting(group, 'spreadTagSurvivalPoints')
+                words.append(f'not tagged {worth}')
+                for entry, index in entries:
+                    if not self._number(role, entry, 'm_currentlyTagged'):
+                        bonuses[index] += worth
+        by_place = True
+        if self._teams and kind in IN_TEAMS:
+            place_group, place_name, win_group, win_name = IN_TEAMS[kind]
+            if place_name is not None:
+                by_place = bool(setting(place_group, place_name))
+            worth = setting(win_group, win_name)
+            words.append(f'the winning team {worth} each')
+            if worth:
+                first = self._leading_team(kind, stats, ranking)
+                for entry, index in entries:
+                    if first and self.il.memory.u8(entry + self._offset(role, entry, 'm_team')) == first:
+                        bonuses[index] += worth
+        words.append('points by place' if by_place else 'no points by place')
+        return bonuses, by_place, ', '.join(words)
+
+    def _leading_team(self, kind, stats, ranking):
+        """The number of the team leading an arena event alone; 0 where none does."""
+        teams = self._ref(f'{kind} ranking teams', ranking if kind != 'soccer' else stats, 'm_teamRanking')
+        if kind == 'hill':  # not seen in teams yet: by each team's time on the hill
+            return leading_team(
+                (
+                    self.il.memory.u8(entry + self._offset('hill team', entry, 'm_team')),
+                    self._number('hill team', entry, 'm_time'),
+                )
+                for entry in self._items(self._ref('hill teams', teams, 'm_entries'))
+                if entry
+            )
+        # Lists by team number, as seen in capture the flag.
+        name = 'm_teamGoalsScoredTotal' if kind == 'soccer' else 'm_teamWins'
+        first = leading_team(enumerate(self._small_numbers(self._ref(f'{kind} teams', teams, name))))
+        if not first and kind == 'teamdeathmatch':  # one round: by the wrecks
+            wrecks = self._small_numbers(self._ref(f'{kind} teams', teams, 'm_teamWreckPoints'))
+            first = leading_team(enumerate(wrecks))
+        return first
 
     def _battle_ranking(self, state):
         """The TS.BattleRanking of a team battle (capture the flag: EventState.m_eventStats.battleStats, with m_teamBattle
@@ -4575,10 +4740,26 @@ def _player_best_and_when(player):
     return best or (None, None)
 
 
+EVENT_WORDS = {  # settings.ARENA_MODES' keys, short; 'arena', one not told apart, is not in it
+    'ctf': 'CTF',
+    'infiltration': 'INFILTRATION',
+    'deathmatch': 'DEATHMATCH',
+    'teamdeathmatch': 'TEAM DM',
+    'sumo': 'SUMO',
+    'tag': 'TAG',
+    'hill': 'KOTH',
+    'soccer': 'SOCCER',
+    'collector': 'COLLECTOR',
+}
+
+
 def event_kind(state):
     """What the event in view is, in a word for the Cockpit Standings' head bar (asked for by the user on
-    2026-12-09): REPLAY, LIVE (spectating), HOTLAP (hotlapping, as TSU runs practice and qualifying), EVENT (an
-    arena mode, not on a track) or RACE. Short: the head bar must not be wider than the drivers' rows."""
+    2026-12-09): an arena event by its name, also watched (EVENT_WORDS: KOTH, SUMO ...; the user, 2026-12-23), else
+    REPLAY, LIVE (spectating), HOTLAP (hotlapping, as TSU runs practice and qualifying), EVENT (an arena mode not told
+    apart) or RACE. Short: the head bar must not be wider than the drivers' rows."""
+    if state.arena in EVENT_WORDS:
+        return EVENT_WORDS[state.arena]
     if state.replay:
         return 'REPLAY'
     if state.spectating:
@@ -5154,7 +5335,11 @@ def ranked(players, hotlapping=False, gates=()):
     lines, and each car's position): the grid's order, where TSU's own list order showed
     until the first checkpoint (reported by the user on 2026-11-16). In a hotlapping event
     (qualifying, LapState.hotlapping): by best lap, those without a lap after them in race
-    order."""
+    order. In an arena event by TSU's own ranking of it (PlayerState.event_score), those not in it last."""
+    if any(getattr(player, 'event_score', None) is not None for player in players):
+        scores = [getattr(player, 'event_score', None) for player in players]
+        places = {id(p): math.inf if score is None else score.place for p, score in zip(players, scores)}
+        return sorted(players, key=lambda player: places[id(player)])
     lines = len(gates)
 
     def to_next_line(player):
@@ -5649,8 +5834,8 @@ def session_rows(session, players, order, codes=None):
                 numbered(index + 1, name, most),
                 'small',
                 'accent' if standing.local else 'text',
-                tail=f'  +{standing.earned}' if standing.earned else '',
-                tail_color='ahead',
+                tail=f'  {standing.earned:+d}' if standing.earned else '',
+                tail_color='behind' if standing.earned < 0 else 'ahead',
                 flag=row_flag(standing.flag),
                 middle=f'{standing.points} pts',
                 right=gap,
@@ -6159,9 +6344,12 @@ def lap_times_rows(
     # for this event and their session total, from the moment they cross the line (core.session.finish_points).
     scored = finish_points(session, order_overall, fastest_driver(players)) if 'points' in columns else {}
     show_points = 'points' in columns and worth_showing(session)
-    # In a team battle (capture the flag) each driver's points there instead (asked for by the user on 2026-12-22).
-    battle = 'points' in columns and any(
-        getattr(player, 'battle_points', None) is not None for player in order
+    # In a team battle (capture the flag) each driver's points there (asked for by the user on 2026-12-22); in a session
+    # the session's, live, which have them in it (the user, 2026-12-23).
+    battle = (
+        'points' in columns
+        and not show_points
+        and any(getattr(player, 'battle_points', None) is not None for player in order)
     )
     show_points = show_points or battle
     rows = [
@@ -6324,12 +6512,12 @@ def _tyre_column(player, compounds, wet=False, wear=True):
 
 
 def _points_column(scored):
-    """The Standings' Points column for a driver who has finished: their session total and, in brackets, this event's
-    points ('63 (+25)'); '' before they finish or outside a session."""
+    """The Standings' Points column for a driver who has finished, or is in an arena event: their session total and, in
+    brackets, this event's points ('63 (+25)'); '' before they finish or outside a session."""
     if scored is None:
         return ''
     gain, total = scored
-    return f'{total} (+{gain})'
+    return f'{total} ({gain:+d})'
 
 
 def _battle_points(player):

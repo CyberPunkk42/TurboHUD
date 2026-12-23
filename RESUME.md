@@ -33,6 +33,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Arena events in the Standings** (`feature/event-points`): play the McHill recording with the Standings in Cockpit or Turbo:
+     KOTH in the heading, the drivers in the order of TSU's own list; the log's `event ranking: hill:` line. Other arena
+     recordings the same (SUMO, TAG ...). The points need a live session with other players (backlog 16).
    - **(changed) at the start**: with a layout whose Pit stop was saved wider than its style makes it now, the note is there before
      anything is changed (seen 2026-12-23, older than the drag fix); saving the layout clears it. Not looked into.
    - **(changed) after a drag** (`fix/hill-size`): about a second after a section is moved or resized, beside the layout's name.

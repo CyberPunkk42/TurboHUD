@@ -306,7 +306,11 @@ first car on top, numbered within the team; a driver's clan tag shows in their t
 cars and the names above the cars take the team colours too, the radar shows the other teams' cars
 in theirs, and the leader on top of Nearby cars stays the race's. TSU has ten teams: Blue, Red, Yellow, Gray, Mauve,
 White, Emerald, Black, Orange and Green. In a team battle the **Pts** column has each driver's points in the
-battle, as TSU counts them (see **Team score** for the teams' own score).
+battle, as TSU counts them (see **Team score** for the teams' own score); in a session of several events it has the
+session's points instead, with the battle's in them.
+
+**Arena events.** In King of the hill, Sumo, Tag, a deathmatch and the other arena events the drivers stand in TSU's own
+order for that event, not by laps.
 
 **Points (sessions of several events).** In a session with points (a cup), the standings get a **Pts**
 column just after the names. As each driver crosses the finish line it shows their new session total and, in
@@ -314,7 +318,12 @@ brackets, what this event gave them: `55 (+25)`. As they come in, the total coun
 a second, and the `(+25)` lights up green, fading back to the row's colour over 3 seconds. The event's points come from the driver's place in the whole race
 and the host's own points table for that event (a top 3, a top 10, or any other split); the fastest lap's bonus
 counts only for a driver who scores. Once the event is over, TSU's own totals take over, which already hold its
-points. The column only appears in such a session (or in a team battle, with the battle's points), and the **Points** column switch turns it off.
+points. The host can also give the table's points twice, three times or not at all; TurboHUD follows that.
+In an arena event the column is live for everyone from the start, `47 (+19)`: what each driver would have if the event ended
+now, from their place in it and what the host gives beside that: points for wrecks (in King of the hill also points
+lost when wrecked), goals and assists, flags, surviving a Tag, and for the winning team. A driver can lose points: `18 (-2)`.
+How TSU adds these up is not fully known yet, so they may be a little off while the event runs; at its end TSU's own totals take over.
+The column only appears in such a session (or in a team battle, with the battle's points), and the **Points** column switch turns it off.
 **Settings… > Car classes** lists every class a tag can name, in its colour. The tags
 that count are in `settings.json` as `class_tags` (change it while TurboHUD is closed).
 
@@ -453,7 +462,8 @@ Off at first: turn it on on the **Racing** page (it starts where Nearby cars is)
 several events with points (a cup, an event series the host set up), it shows where you stand if the event
 running ended now: the points leader, the driver just above you, you, and the driver just below. Each row has the
 place, the flag, the name, the points so far plus this event's in green (`+12`), the total, and the points between
-that driver and you (`+10`: they have 10 more). This event's points come from your place in the race and the
+that driver and you (`+10`: they have 10 more). This event's points come from your place in the race, or in an arena event
+(King of the hill, Sumo ...) from TSU's own order for it and what else it gives (see **Points** under **Standings**), and the
 host's own points table, which can give points to the top 3 only, the top 10, or any other way, and can change
 from one event to the next; the fastest lap's bonus counts only for a driver who scores. Once an event is over,
 TSU adds its points to the totals and the green part goes. Spectating, it shows the first four. It stays empty
@@ -1093,7 +1103,8 @@ the mph, the tints, the grid and the Auto director.
   - **Cockpit**: like a car's dashboard. Rounded dark cards with a thin light edge, the Inter
     font with wide square digits (Orbitron) for the numbers, rounded pill bars, a tire's letter in a ring of its colour in the Standings and Nearby cars (as in Broadcast), and
     banners as rounded pills. The **Standings** sit under a head bar: the kind of event (RACE, HOTLAP for practice
-    and qualifying, LIVE while spectating, REPLAY, EVENT), your lap, the time left and the leader's lap at the left,
+    and qualifying, LIVE while spectating, REPLAY; an arena event by its name, also in a replay and spectating: KOTH for King
+    of the hill, SUMO, TAG, DEATHMATCH, TEAM DM, CTF, INFILTRATION, SOCCER, COLLECTOR, or EVENT for one not told apart), your lap, the time left and the leader's lap at the left,
     and at the right a box with the flag: GREEN FLAG (green, once the lights are out; on the grid no box), YELLOW
     FLAG (yellow), FINAL LAP (white, for the whole of it) or FINISH; under a yellow flag a yellow band along the foot of the list says YELLOW FLAG and the sector (or the hazard, such as CAR STOPPED AHEAD, and its sector)
     (a green flag has only its box). The head bar has two lines: the kind of event and the lap on the first, the

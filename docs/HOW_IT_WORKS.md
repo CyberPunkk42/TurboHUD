@@ -882,6 +882,7 @@ turbohud/
     fastest.py          the fastest lap banner: when a lap beats the race's fastest, and its fade
     arrows.py           the overtake arrows: which drivers' places changed, and the turn's timing
     codes.py            three-letter driver codes, the player's own from TurboMetrics' list first
+    eventpoints.py      what each kind of arena event gives beside the places' points
     session.py          a session's points standings if the event running ended now
     battle.py           the battle warning while watching (Race Director mode): which two cars, when
     watched.py          the watched driver's banner while watching (Race Director mode): who, and when

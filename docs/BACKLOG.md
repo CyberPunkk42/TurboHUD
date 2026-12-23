@@ -177,7 +177,13 @@ Each one's details are in its changelog entry.
 ## 16. Session points standings: to see in a real cup
 The Session points section and the Standings' Points column are built. To see in a session of several events, online and
 hosting: the rows, the green points of the event running, and that the green part goes as the event ends. The tie rule
-TSU uses is not known (TurboHUD keeps TSU's rank for equal points). Later perhaps a full list (every driver) as an
+TSU uses is not known (TurboHUD keeps TSU's rank for equal points).
+Arena events are in too (`feature/event-points`), but how TSU adds up their points is only read from its settings' names
+(`core/eventpoints.py`): needed is a session of several events with a King of the hill and other arena events, other players in
+it, and Session points on (the user, 2026-12-23: much later). Then the log's `points check:` lines say who got other points than worked
+out, and its `event ranking:` lines the host's rules; correct the rules by them. Most doubtful: Sumo's ranking (taken as the
+battle's), the leading team in a King of the hill, places in Soccer, the points of a team race's winners (not counted at all).
+Later perhaps a full list (every driver) as an
 option, and Broadcast and Cockpit looks of their own.
 
 ## 18. Team and arena events (the user, 2026-12-11, in an online Soccer event)

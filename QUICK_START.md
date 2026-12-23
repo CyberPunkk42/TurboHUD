@@ -164,7 +164,8 @@ Hover over a section's name in the move-mode panel for a short explanation.
 - **King of the hill** (off at first, on the same page): in that event, who is on the hill, when it moves, the time left and
   each driver's time on it; a taller box shows more drivers.
 - **Session points** (off at first): in a session of several events, where you stand in its points if this
-  event ended now, by the host's own points table: the leader, the drivers just above and below you, the points between you.
+  event ended now, by the host's own points table, in races and arena events: the leader, the drivers just above and below
+  you, the points between you.
 - **Track map**: the track learnt from where the cars drive, with you and the cars near you.
 - **Radar**: cars close to you, seen from above: red beside you, yellow closing in, an orange outline on one touching
   yours (Windows). In Turbo and Cockpit the side a car

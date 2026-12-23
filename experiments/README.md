@@ -928,8 +928,15 @@ between them, and with `--watch` (a line every 2 s) across a finish:
   place's 9), never in the three 3-2-1 events (inferred: the fastest lap set outside the top 3).
 - **`m_lapRank` equalled `m_rank`** for every driver: not the fastest-lap rank.
 - Ties: two at 68 shared 2nd (hosting), but 16, 12 and 22 had distinct ranks: TSU's tie rule is not known.
-- Still open: an aborted event (`m_pointsForAbortedEvent`), `m_lastPointsForgot`, team points, `eventScoring` (not
-  a simple field, not printed yet).
+- Still open: an aborted event (`m_pointsForAbortedEvent`), `m_lastPointsForgot`, team points.
+- **Points in every kind of event** (from the game's metadata, 2026-12-23; nothing seen live yet): one `TS.EventPoints`, in
+  `EventSettings.race`, for all of them; its `eventScoring` is a `TS.EventScoringType` (None, Standard, Double, Triple:
+  0 to 3), for the places and the fastest lap. Beside it, with TSU's defaults: `hill` (`hillWreckPoints` 2,
+  `hillPointsLostWhenWrecked` 2, `hillTeamWinPoints` 10, `giveTeamHillPositionPoints` off, `hillTeamRules`), `sumo`
+  (`sumoWreckPoints`), `battle` (`battleWreckPoints`, `battleWeaponHitPoints`, `battleFlagCapturePoints`,
+  `teamBattleSurvivalPoints`, `battleTeamWinPoints`, `giveTeamBattlePositionPoints`), `soccer` (`soccerGoalPoints`,
+  `soccerAssistPoints`), `tag` (`spreadTagSurvivalPoints`, `spreadTagPointsForTagging`; `tagRules` Spread 0, Transfer 1),
+  `teams` (`teamWinPlayerPoints`); none for the collector. `TS.EventStats` has statistics for every mode but Sumo.
 
 ## Teams and capture the flag (2026-12-22, the Mac, a capture the flag replay of 16 cars; scratch probes, numbers only)
 - **Each car's team**: `EventPlayerInfo.m_team`, a byte at 0x21: 1 or 2 here, 8 cars each. The event's

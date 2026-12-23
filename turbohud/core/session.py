@@ -11,9 +11,14 @@ What was learnt live (experiments/README.md, 2026-12-11, hosting and joined onli
 - the fastest-lap bonus went only to a driver who scored (a 5th place got it, a driver outside the top 3 of a
   3-2-1 event did not);
 - equal totals: TSU's own rank breaks the tie (its rule is not known).
+
+In an arena event (King of the hill, Sumo ...) the places are TSU's own ranking of it, and the event gives points of its
+own beside theirs (core.eventpoints, 2026-12-23).
 """
 
 from dataclasses import dataclass
+
+from turbohud.core.eventpoints import event_gain
 
 
 @dataclass(frozen=True)
@@ -34,7 +39,8 @@ class SessionStandings:
     events: int  # events in the session (SessionStats.m_totalEventCount)
     finished: int  # events scored so far (m_finishedEventsCount)
     drivers: tuple  # SessionDriver, in TSU's standings order
-    table: tuple  # points for 1st, 2nd ... 20th in the current event (TS.EventPoints.position1 to 20)
+    # Points for 1st, 2nd ... 20th in the current event (TS.EventPoints.position1 to 20, doubled or tripled as set).
+    table: tuple
     fastest_lap: int = 0  # points for the event's fastest lap (pointsForFastestLap), to a driver who scores
     counted: bool = False  # this event's points are already in the totals (it is over): none added live
 
@@ -70,8 +76,26 @@ def earned(table, place, fastest_lap=0, fastest=False):
     return points + fastest_lap if fastest and points > 0 else points
 
 
+def player_gain(session, place, player, fastest_name=None):
+    """What the event running gives `player` at `place` if it ended now, by the event's table and its own extras; the
+    fastest lap's points only on a track."""
+    on_a_track = getattr(player, 'event_score', None) is None
+    fastest = on_a_track and fastest_name is not None and player.name == fastest_name
+    return event_gain(player, earned(session.table, place, session.fastest_lap, fastest))
+
+
+def event_gains(session, order, fastest_name=None):
+    """{profile: what the event running gives them if it ended now} for the drivers of `order` whose profile is known."""
+    return {
+        player.profile: player_gain(session, place, player, fastest_name)
+        for place, player in enumerate(order, start=1)
+        if player.profile
+    }
+
+
 def finish_points(session, order, fastest_name=None):
-    """{id(player): (points this event, session total)} for each driver of `order` (race order) who has finished: the
+    """{id(player): (points this event, session total)} for each driver of `order` (race order) who has finished, and in
+    an arena event for everyone in its ranking, live (the user, 2026-12-23), as it ends for all at once: the
     points their place earns by the event's table (the fastest lap's to `fastest_name` where they score), and their
     total with them; once TSU has counted the event (session.counted) the total is TSU's own. For the Standings'
     Points column (asked for by the user on 2026-12-12: the points as each driver crosses the line). {} outside a
@@ -81,10 +105,9 @@ def finish_points(session, order, fastest_name=None):
     totals = {driver.profile: driver.total for driver in session.drivers}
     found = {}
     for place, player in enumerate(order, start=1):
-        if not player.finished:
+        if not player.finished and getattr(player, 'event_score', None) is None:
             continue
-        fastest = fastest_name is not None and player.name == fastest_name
-        gain = earned(session.table, place, session.fastest_lap, fastest)
+        gain = player_gain(session, place, player, fastest_name)
         total = totals.get(player.profile, 0) if player.profile else 0
         found[id(player)] = (gain, total if session.counted else total + gain)
     return found
@@ -104,8 +127,7 @@ def live_standings(session, order, fastest_name=None):
         driver = totals.get(player.profile) if player.profile else None
         if driver is not None:
             racing.add(driver.profile)
-        fastest = fastest_name is not None and player.name == fastest_name
-        gain = 0 if session.counted else earned(session.table, place, session.fastest_lap, fastest)
+        gain = 0 if session.counted else player_gain(session, place, player, fastest_name)
         total, rank = (driver.total, driver.rank) if driver is not None else (0, 0)
         found.append(
             (
