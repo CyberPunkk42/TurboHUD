@@ -174,7 +174,7 @@ uninstalled** says it is done. The unpacked download, if you kept it, is yours t
 
 In move mode the panel's **Racing** page lists the sections under four headings (section 4):
 **Timing**, **Car**, **Race** and **Other**; the **Teams & Arena** page below it lists the sections made only for team
-events and arena modes (now **Team score**, under **Capture the flag**, **King of the hill** and **Soccer score**). Hover over a section's name in the panel, or over the section itself in
+events and arena modes (now **Arena standings**, under **Every arena event**, **Team score**, under **Capture the flag**, **King of the hill** and **Soccer score**). Hover over a section's name in the panel, or over the section itself in
 move mode, for a line on what it shows. The colours below are the default ones; the text, highlight and
 outline colours can be changed in the settings.
 
@@ -503,6 +503,16 @@ how many of its drivers carry one. Your own team (in a replay the watched driver
 or with more teams a lighter box. It shows only in a team battle and stays empty in every other event; it is off at
 first: turn it on on the panel's **Teams & Arena** page. It always has its own dark box.
 
+**Arena standings**
+The **Standings** of arena events (Soccer, Sumo, King of the hill, Capture the flag, a deathmatch ...): the same list with the
+same columns and options, set up on its own. In an arena event TurboHUD shows this one, in every other event the **Standings**,
+never both, so they may be at the same place. Its place, size, style, font, colours, columns, **Narrow view** and options are
+its own: a change to one never changes the other. The first time, it is a copy of your Standings, in every saved layout too.
+In move mode the one of the open page shows: **Racing** the Standings, **Teams & Arena** this one; move mode opened during an
+event begins on the page of that event. **Ctrl+Shift+S**, the controller button and `TurboHUD --standings` switch the narrow view
+of the one for the event you are in. Where an option also reaches the names above the cars and Nearby cars (team colours,
+overtake arrows, classes), an arena event takes it from here.
+
 **King of the hill**
 In a King of the hill event: at the top the time left; under it who is on the hill now (**+2**: two more cars are on it
 too), or **Hill free**, and, on a track with several hills, how long until the hill moves. Below, the first five drivers in
@@ -744,7 +754,7 @@ every car class a clan tag can name, in its colour, and **About** shows TurboHUD
 under them, in the theme's accent colour, the layout in use (see **The layout in use** below).
 
 **Racing** lists the sections under the headings Timing, Car, Race, Other, and **Teams & Arena** the sections made
-only for team events and arena modes (**Team score**, under Capture the flag, **King of the hill** and **Soccer score**); both work alike, and a section clicked
+only for team events and arena modes (**Arena standings**, under Every arena event, **Team score**, under Capture the flag, **King of the hill** and **Soccer score**); both work alike, and a section clicked
 on the screen opens the page it is on. Where it matters not which, this guide calls them the **Sections** page:
 - **Show**: the switch before a section's name shows it (lit: shown); clicking it also picks that
   section, its options beside the list, as clicking its name does. A section in a group has
@@ -1351,6 +1361,8 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
 **Section options** page instead.)
 
 **Standings**
+The **Arena standings**' card on the **Teams & Arena** page has the same options for arena events, each apart from these (only the
+controller button is one for both).
 - **Classes in the standings:** in a race with car classes, the standings grouped by class.
 - **Clan tags in the standings:** in a race without classes, each driver's clan tag in a column of its own.
 - **Team colours from clan tags:** on by default. In a race without classes, drivers who share a
@@ -1639,7 +1651,7 @@ Below the list of pages:
 | **Ctrl+Shift+L** | Move mode on / off | Windows, Mac, Hyprland |
 | **Ctrl+Shift+F12** | The same, when another program has Ctrl+Shift+L | Windows, Hyprland |
 | **Ctrl+Shift+1** to **Ctrl+Shift+9**, **Ctrl+Shift+0** | Load the layout you gave that key on the Layouts page | Windows, Mac, Hyprland |
-| **Ctrl+Shift+S** | The Standings' narrow view on / off | Windows, Mac, Hyprland |
+| **Ctrl+Shift+S** | The narrow view of the Standings (in an arena event: the Arena standings) on / off | Windows, Mac, Hyprland |
 | **Ctrl+Shift+D** | The **Auto director** on / off (it works the camera on Windows and the Mac) | Windows, Mac, Hyprland |
 | **Ctrl+Shift+Q** | Quit TurboHUD | Windows, Mac, Hyprland |
 | **Arrow keys** (Shift: 10 px) | Nudge the selected section | move mode |
@@ -1673,7 +1685,7 @@ on every system and tell the TurboHUD that is running what to do:
 | `TurboHUD --move` / `--lock` | move mode on / off |
 | `TurboHUD --settings` | move mode, with the panel's Look page open |
 | `TurboHUD --preset 1` | load the layout with that key (0 to 9) |
-| `TurboHUD --standings` | the Standings' narrow view on or off |
+| `TurboHUD --standings` | the narrow view of the Standings (in an arena event: the Arena standings) on or off |
 | `TurboHUD --director` | the Auto director on or off |
 | `TurboHUD --quit` | quit TurboHUD |
 | `TurboHUD --install` | start with the install window, also after **Don't ask again** (quit a running one first) |

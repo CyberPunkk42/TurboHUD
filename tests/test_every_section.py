@@ -28,6 +28,7 @@ class ChangedTests(unittest.TestCase):
         screens = [(0, 0, 1920, 1080)]
         kept = {
             'laptimes': {'columns': ('flag', 'lap')},
+            'arenatimes': {'columns': ('flag', 'lap')},
             'carstatus': {'parts': ('fuel',)},
         }  # as the app keeps them
         saved = {s.name: SectionPlace(200, 200, 300, 200, **kept.get(s.name, {})) for s in RACE_SECTIONS}

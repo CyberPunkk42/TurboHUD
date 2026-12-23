@@ -875,6 +875,7 @@ class SectionWindow(QWidget):
         # Draws nothing while another program than TSU is in front (core.front): its window stays, so
         # nothing needs placing again when TSU comes back.
         self.veiled = False
+        self.aside = False  # not shown in move mode now (set_aside)
         # The last size TurboHUD asked for (width, height), for a window held to its size as it opens
         # on Hyprland (overlay.linux.FloatAtOpen), which then gives it this size.
         self.asked_size = None
@@ -1267,6 +1268,23 @@ class SectionWindow(QWidget):
         self.veiled = veiled
         self.update()
 
+    def set_aside(self, aside):
+        """Out of the way in move mode, or back: of the two Standings only one shows, as both may be at the same place. It
+        draws nothing and lets clicks through; it still counts as shown (`wanted`)."""
+        if aside == self.aside:
+            return
+        self.aside = aside
+        if self.wanted and not self.locked:
+            in_place = _set_input(self, self.native, aside)
+            movable = getattr(self.native, 'set_movable', None)
+            if movable is not None:
+                movable(self, not aside)
+            if aside:
+                self.hide_place()
+            if not in_place:
+                self.show_on_top()
+        self.update()
+
     def set_locked(self, locked):
         if locked == self.locked:
             return
@@ -1276,7 +1294,7 @@ class SectionWindow(QWidget):
             self.hide_place()  # move mode's place is not shown over the race
         if not self.wanted:
             return  # hidden: stays click-through and empty in both modes
-        in_place = _set_input(self, self.native, locked)
+        in_place = _set_input(self, self.native, locked or self.aside)
         movable = getattr(self.native, 'set_movable', None)
         if movable is not None:
             movable(self, not locked)
@@ -1297,7 +1315,7 @@ class SectionWindow(QWidget):
         self.wanted = wanted
         if not wanted:
             self.hide_place()  # its label goes with it
-        in_place = _set_input(self, self.native, self.locked or not wanted)
+        in_place = _set_input(self, self.native, self.locked or not wanted or self.aside)
         movable = getattr(self.native, 'set_movable', None)
         if movable is not None:
             movable(self, wanted and not self.locked)
@@ -1522,7 +1540,7 @@ class SectionWindow(QWidget):
         `blended` False: as it is now, also while it blends (_paint_blend blends it).
         In its own font where it has one (own_family), else its style's. Nothing while veiled (TSU
         not in front)."""
-        if not self.wanted or self.veiled:
+        if not self.wanted or self.veiled or self.aside:
             return
         self._own_tint = own_tint
         if blended and self._blend is not None:
@@ -6086,6 +6104,14 @@ class MovePanel(QWidget):
         self.names[name].setChecked(True)
         self.details_stack.setCurrentWidget(detail)
         self.rows_area.ensureWidgetVisible(self.names[name])
+
+    def set_side(self, side):
+        """The Racing ('racing') or the Teams & Arena ('arena') list, for the kind of event now, as move mode opens."""
+        if side == self.side or side not in self.section_sides.values():
+            return
+        self._show_side(side)
+        if self.stack.currentWidget() is self.pages.get('sections'):
+            self.nav['arena' if side == 'arena' else 'sections'].setChecked(True)
 
     def _pick(self, name):
         """A section clicked in the list: picked here, and selected on the screen as a click there does (reported by the

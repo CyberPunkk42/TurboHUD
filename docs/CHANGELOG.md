@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-23: **Arena standings** (`feature/arena-standings`, asked for by the user: the Standings on the Teams & Arena page too, the two
+  independent). The same list for arena events, with its own place, look, columns, narrow view and options; TurboHUD shows the one
+  the event is for, and in move mode the open page's. It starts as a copy of the Standings in every layout, in no group. The narrow
+  view's key, button and command switch the one of the event. Checked: tests (each option of one leaves the other), and the app
+  driven with made-up events. Not yet: in TSU.
 - 2026-12-23: **The privacy check answers --help itself** (`fix/privacy-check-help`, reported by the user: the browser opened Git's
   manual page). `tools/privacy_check.py` handed any word it did not know to `git rev-parse`, and Git for Windows opens its manual
   for `--help`. It now prints its own usage, and an unknown option is an error that never reaches Git. The check at a push is as
