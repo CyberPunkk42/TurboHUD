@@ -5940,7 +5940,8 @@ class MovePanel(QWidget):
             winner.setToolTip(WINNER_PREVIEW_TIP)
             winner.toggled.connect(self.winner_preview_changed)
             self.winner_preview = winner
-            lines.append((WINNER_PREVIEW, WINNER_PREVIEW_TIP, winner))
+            # On two lines, as Turbo colours below: beside Tint % it made this card and the window wider.
+            lines.append((WINNER_PREVIEW.replace(' ', '\n'), WINNER_PREVIEW_TIP, winner))
         if section.name == 'carstatus':
             lines.append(self._status_parts_line())
         if section.name == 'speed':

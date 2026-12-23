@@ -25,6 +25,10 @@ class BoxStrengthTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+        if sys.platform == 'win32':  # Qt's offscreen platform has no fonts there: every letter a filled block
+            os.environ.setdefault(
+                'QT_QPA_FONTDIR', os.path.join(os.environ.get('WINDIR', r'C:\Windows'), 'Fonts')
+            )
         from PySide6.QtWidgets import QApplication
 
         cls.app = QApplication.instance() or QApplication([])
@@ -39,7 +43,8 @@ class BoxStrengthTests(unittest.TestCase):
         window = SectionWindow(Native(), Theme(), section)
         self.addCleanup(window.deleteLater)
         window.hud_style = style
-        window.resize(440, 184 if section.name in ('hill', 'teamscore') else 84)
+        # Wide enough for the longest banner's text, as TurboHUD sizes them: cut off, its letters hid the road.
+        window.resize(640, 184 if section.name in ('hill', 'teamscore') else 84)
         rows = {'hill': HILL_SAMPLE, 'teamscore': TEAM_SCORE_SAMPLE}.get(section.name)
         if rows is None:
             rows = list(section.samples[0]) if section.samples else []
