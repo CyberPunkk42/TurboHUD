@@ -706,9 +706,10 @@ TINTED_DRAWINGS = (
 
 
 # Which drawings answer an option of their card (measured by tests/test_every_section.py; the user, 2026-12-24: options that
-# did nothing). A text section answers them all. The arena events' drawings have the teams' colours, and one look.
-BORDERED_DRAWINGS = ('delta', 'map', 'pedals', 'line')
-ONE_LOOK_DRAWINGS = ('score', 'hill', 'soccer', 'rockets', 'pitch', 'pitchclose')
+# did nothing). A text section answers them all. The Team score and the Soccer score have the teams' colours alone.
+BORDERED_DRAWINGS = ('delta', 'map', 'pedals', 'line', 'score', 'hill', 'soccer')
+ONE_LOOK_DRAWINGS = ('rockets', 'pitch', 'pitchclose')
+TEAM_COLOURED_DRAWINGS = ('score', 'soccer')
 
 
 def has_style(section):
@@ -728,7 +729,7 @@ def has_border(section):
 
 def has_turbo_colours(section):
     """Whether a section has colours of its own in the Turbo style (Speed and pedals picks them as Dial colours)."""
-    return section.drawing not in ONE_LOOK_DRAWINGS
+    return section.drawing not in ONE_LOOK_DRAWINGS + TEAM_COLOURED_DRAWINGS
 
 
 def has_tint(section):

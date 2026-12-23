@@ -932,6 +932,7 @@ turbohud/
                         colour map (`colours`, `shaded`: hud.COLOUR_BLIND) and its HUD style
                         (`styled`: bars, tire rings, the delta bar)
   hud/graphs.py         the Pedal graph, the Lap line, the Team score, the King of the hill and the Soccer score
+  hud/arena.py          the Team score, the King of the hill and the Soccer score in the other HUD styles' looks (Classic's in graphs.py)
   hud/pitch.py          the Pitch map and the Pitch close-up
   hud/rockets.py        the four Rockets sections
   hud/turbo.py          the Turbo style's panel, cards, headings, delta bar and radar face

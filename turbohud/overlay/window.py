@@ -268,16 +268,14 @@ from turbohud.core.trackmap import MapDot, TrackMapView, map_transform, outline_
 from turbohud.core.turbo import FITTED, card, card_for_box
 from turbohud.core.turbo import TITLE as TURBO_TITLE
 from turbohud.hud import turbo
+from turbohud.hud.arena import draw_hill, draw_soccer, draw_team_score
 from turbohud.hud.graphs import (
     LINE_HEIGHT,
     LINE_NARROW,
     PEDALS_HEIGHT,
     PEDALS_WIDTH,
-    draw_hill,
     draw_lap_line,
     draw_pedals,
-    draw_soccer,
-    draw_team_score,
 )
 from turbohud.hud.painter import (
     AHEAD_COLOR,

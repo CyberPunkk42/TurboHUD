@@ -498,6 +498,8 @@ arena modes, which have no lap, it stays empty. It is off at first: turn it on o
 edge to make it longer: the cars spread out and keep their size. **Tint** is the panel behind it.
 
 **Team score**
+(Its colours and places here are Classic's; each HUD style draws it its own way. In Turbo a row of cells fills up with the round wins it
+takes.)
 In capture the flag, each team's score in TSU's colour for it. With two teams, each team's name on its colour at either
 end and the scores between them, with **First to 8** (the round wins that take the battle) and the round under way;
 under each team its flags: **at base**, or in yellow how many of them the other team carries (**2 taken**). With three
@@ -543,6 +545,7 @@ taller to see more drivers, wider for longer names, or drag a corner to make all
 is off at first: turn it on on the panel's **Teams & Arena** page. It always has its own dark box.
 
 **Soccer score**
+(Described as in Classic; each HUD style draws it its own way. In Turbo a row of cells fills up with the goals it takes to win.)
 In a Soccer match: each team's name on its colour with its goals, and between them the time left and how many goals win the match
 (**First to 5**), or **Extra time** while that runs. Your own team (in a replay the watched driver's) has a white line under its
 name. Below, under each team, its last three goals: the minute, who scored and, smaller in brackets, whose assist it was; **Own
@@ -823,8 +826,9 @@ on the screen opens the page it is on. Where it matters not which, this guide ca
     style** (the Look page). Mix them as you like: for example the Standings in **Broadcast**, the
     delta bar in **Cockpit** and Vehicle status and the speed in **Minimal**. The styles are described in
     section 6. A style with a font of its own draws the section in it, unless the section has its
-    own **Font**, and its box is fitted to it at once. In the arena events' own sections (Soccer score, Team score, King of
-    the hill, the Rockets sections, Pitch close-up) a style changes only the lettering; the Pitch map has a **Look** instead.
+    own **Font**, and its box is fitted to it at once. The Soccer score, the Team score and King of
+    the hill have a look of their own in every style, always in the teams' colours. In the Rockets sections and the Pitch close-up a
+    style changes only the lettering; the Pitch map has a **Look** instead.
   - **Group**: put sections in the same group (A to G) to move them together; resizing one
     resizes the others by the same amount.
   - **Centre**: **↔** centres the section across the screen it is on, **↕** down it.
@@ -860,8 +864,8 @@ on the screen opens the page it is on. Where it matters not which, this guide ca
   - **Analogue** (Clock only): the clock as a round face with an hour and a minute hand instead of
     digits, in every style; its box becomes square at once (**Size px** or a corner drag sizes it).
     With **Tint** on, a dark disc behind it.
-  - **Turbo colours** (not on Speed and pedals, which has **Dial colours**, nor on the arena events' own sections, which have the teams'
-    colours or one look): this section's colours in the
+  - **Turbo colours** (not on Speed and pedals, which has **Dial colours**, nor on the Soccer score and the Team score, which have the teams'
+    colours, nor on the Rockets sections and the two pitch sections, which have one look): this section's colours in the
     Turbo style. **Global** (the default) follows the Look page; **Turbo**, **Ice**, **Acid**, **Neon** and **Mono** are
     the same sets as the speedometer's; with **Your own** you pick the **Highlight** (your own row, your place) and the
     **Lines** (the line round the panel, under a heading, a banner's block) below it. Colours with a meaning (gaining

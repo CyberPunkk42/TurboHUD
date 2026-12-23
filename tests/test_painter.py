@@ -1863,12 +1863,11 @@ class MovePanelPresetTests(unittest.TestCase):
         for name in (
             'soccer',
             'teamscore',
-            'hill',
             'pitchmap',
             'rocketpanel',
         ):  # no option without effect (2026-12-24)
             self.assertNotIn(name, panel.section_colours)
-            self.assertNotIn(name, panel.borders)
+        self.assertNotIn('pitchmap', panel.borders)
         said = []
         panel.section_colours_changed.connect(lambda name, colours: said.append((name, colours)))
         picker = panel.section_colours['fuel']

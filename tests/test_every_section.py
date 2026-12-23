@@ -239,7 +239,7 @@ class NoTextOverAnotherTests(unittest.TestCase):
         from PySide6.QtGui import QImage, QPainter
 
         from turbohud.core.settings import Theme
-        from turbohud.hud import graphs, painter, turbo
+        from turbohud.hud import arena, graphs, painter, turbo
         from turbohud.overlay import window as overlay
 
         window = overlay.SectionWindow(Native(), Theme(), section)
@@ -291,7 +291,7 @@ class NoTextOverAnotherTests(unittest.TestCase):
         with mock.patch.object(painter, 'fitted_name', fit):
             patches = [
                 mock.patch.object(module, name, noted)
-                for module in (painter, graphs, turbo, overlay)
+                for module in (painter, graphs, arena, turbo, overlay)
                 for name, noted in (
                     ('outlined_text', note),
                     ('draw_flag', note_flag),
