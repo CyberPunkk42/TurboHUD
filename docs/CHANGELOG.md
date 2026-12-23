@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-23: **Two tests that failed on Windows** (`fix/windows-test-failures`). The move-mode window had grown 11 px (889, over the
+  885 it may be) as the Race leader's card got its **Tint %** beside its longest label: **Preview winner** is now on two lines,
+  as Turbo colours is. And `tests/test_box_strength.py` drew without fonts on Windows, each letter a filled block, in a box
+  narrower than its text, so too little road showed; it now has the system's fonts and a wider box, its limit as before.
 - 2026-12-23: **(changed) after a drag** (`fix/hill-size`, reported by the user: King of the hill resized, no (changed) beside the
   layout's name). A section moved or resized with the mouse was kept only once the HUD was locked, and the note is worked out as
   the settings are kept; a second after a drag ends, and after **Centre**, they are kept now.
