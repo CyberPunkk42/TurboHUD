@@ -174,7 +174,7 @@ uninstalled** says it is done. The unpacked download, if you kept it, is yours t
 
 In move mode the panel's **Racing** page lists the sections under four headings (section 4):
 **Timing**, **Car**, **Race** and **Other**; the **Teams & Arena** page below it lists the sections made only for team
-events and arena modes (now **Team score**, under **Capture the flag**, and **King of the hill**). Hover over a section's name in the panel, or over the section itself in
+events and arena modes (now **Team score**, under **Capture the flag**, **King of the hill** and **Soccer score**). Hover over a section's name in the panel, or over the section itself in
 move mode, for a line on what it shows. The colours below are the default ones; the text, highlight and
 outline colours can be changed in the settings.
 
@@ -502,6 +502,16 @@ driver has their team's colour, and the last line adds up the times of each team
 taller to see more drivers, wider for longer names, or drag a corner to make all of it larger. It shows only in this event and
 is off at first: turn it on on the panel's **Teams & Arena** page. It always has its own dark box.
 
+**Soccer score**
+In a Soccer match: each team's name on its colour with its goals, and between them the time left and how many goals win the match
+(**First to 5**), or **Extra time** while that runs. Your own team (in a replay the watched driver's) has a white line under its
+name. Below, under each team, its last three goals: the minute, who scored and, smaller in brackets, whose assist it was; **Own
+goal** where the other team's driver put it in. For six seconds after a goal this part takes the colour of the team that scored
+and says **GOAL!** with the scorer and the assist, or **OWN GOAL!**. TSU keeps only how many goals each driver has, so goals
+from before TurboHUD saw the match, and those skipped in a replay, are in the score but not in the list. Make its box taller to see more
+goals, wider for longer names, or drag a corner to make all of it larger. It shows only in this event and is off at first:
+turn it on on the panel's **Teams & Arena** page. It always has its own dark box.
+
 **Radar**
 The cars around you, seen from above, so you know where they are without looking round:
 your car in the middle (white, in Turbo yellow), heading up; what is above the middle line is ahead of you, below it
@@ -724,7 +734,7 @@ every car class a clan tag can name, in its colour, and **About** shows TurboHUD
 under them, in the theme's accent colour, the layout in use (see **The layout in use** below).
 
 **Racing** lists the sections under the headings Timing, Car, Race, Other, and **Teams & Arena** the sections made
-only for team events and arena modes (**Team score**, under Capture the flag, and **King of the hill**); both work alike, and a section clicked
+only for team events and arena modes (**Team score**, under Capture the flag, **King of the hill** and **Soccer score**); both work alike, and a section clicked
 on the screen opens the page it is on. Where it matters not which, this guide calls them the **Sections** page:
 - **Show**: the switch before a section's name shows it (lit: shown); clicking it also picks that
   section, its options beside the list, as clicking its name does. A section in a group has
@@ -761,7 +771,7 @@ on the screen opens the page it is on. Where it matters not which, this guide ca
     ticked (the default) it follows the **Tint strength** slider on the **Look** page; untick it and
     drag its own slider, or type a number in the box beside it (0 clear, 50 as made, 100 solid): each
     follows the other. Kept with its place, in every saved layout. Sections in a group under one tint share
-    the global strength. On the flags, the Penalties, the banners, the Delta bar, the Team score and the King of the hill it is
+    the global strength. On the flags, the Penalties, the banners, the Delta bar, the Team score, the King of the hill and the Soccer score it is
     the box behind them: at 0 it is gone and their text, coloured labels and lines stay, the text with a dark edge; the yellow
     flag's and the Penalties' dark text then takes the flag's colour. With **Global** ticked, the boxes there that have a strength of
     their own stay as made, whatever the slider on the **Look** page.

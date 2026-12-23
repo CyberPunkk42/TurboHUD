@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-23: **Soccer score section** (`feature/soccer-scoreboard`, backlog 18, asked for by the user, with a player's ideas). The
+  score, the time left or extra time, and under each team its goals: scorer, minute, assist; a goal is called out for 6 s. TSU
+  keeps only totals, so the list is made as they rise (`core/soccer.py`): a goal counted for a team but not by its own drivers is
+  an own goal, one not seen is in the score only, a replay moved back takes goals off again. Off at first, on the Teams & Arena
+  page. Checked: tests on a made-up match, pictures; the fields' names in the game's metadata. Not yet: in TSU, where the order of
+  the teams' goal lists, own goals and the clock are to be seen (the log's `soccer:` lines).
 - 2026-12-23: **Two tests that failed on Windows** (`fix/windows-test-failures`). The move-mode window had grown 11 px (889, over the
   885 it may be) as the Race leader's card got its **Tint %** beside its longest label: **Preview winner** is now on two lines,
   as Turbo colours is. And `tests/test_box_strength.py` drew without fonts on Windows, each letter a filled block, in a box

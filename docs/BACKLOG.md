@@ -192,10 +192,7 @@ kind first, as for item 16 (Soccer is done).
    over the carrier's name) and the Team score (`feature/ctf-scoreboard`, with the battle points in the Standings);
    next, the rest of the samples (https://claude.ai/artifact/CK29KZQ61C4WsGCev3uzSV): flag alerts, the Standings'
    carrier mark, feed; the time left in a round (`m_startTime`, `m_maxRegularTimeWithoutStartTime`, not yet checked).
-2. **Team score**: capture the flag done (`feature/ctf-scoreboard`); in Soccer a scoreboard as on TV (the user, 2026-12-11): each goal's scorer and minute under their team (and the
-   assist). TSU keeps only totals per player and the last goal's time, so TurboHUD makes the list: when
-   `m_lastGoalTime` changes, the player whose `m_goals` rose scored (`m_assists`: the assist), at that time less
-   `m_startTime`. Goals before TurboHUD saw the match are in the score only.
+2. **Team score**: capture the flag done (`feature/ctf-scoreboard`), Soccer too (`feature/soccer-scoreboard`), to be seen in TSU.
    A layout per kind of event is done (`feature/event-mode-layouts`, `feature/layout-per-event`); left: a Rockets section for
    events with them, after a probe, on TSU's demos 11 to 13 to begin with (the user, 2026-12-22: in any event, to shoot, push off, boost or jump); infiltration and
    team deathmatch checked live (the log's `event kind:` line; the other modes were on 2026-12-23: `experiments/README.md`).
@@ -208,6 +205,10 @@ kind first, as for item 16 (Soccer is done).
   fast (Sumo, Battle).
 - **Soccer, probed 2026-12-11** (`experiments/README.md`, "A Soccer event"): the score, goals and assists per
   player, the goal lines, each car's team and the ball's position (also its height) are all read live.
+- **Soccer, a player's ideas** (2026-12-23), after the score, in this order: the map with the ball radar; the ball's speed at a goal
+  (its velocity's scale to be checked); rumble for a goal, one's own touches of the ball and the last 30 seconds; a feed (hat-trick
+  first, then clears and saves once told reliably from recordings) and, off at first, a commentator's lines on the same events.
+  The kickoff's 3-2-1 needs a probe. No quick chat: TurboHUD sends nothing.
 - **The Soccer map** (the user asked for the goals on it, and the pitch as its walls bound it): the pitch from the
   level's playable area and the goal lines (`experiments/README.md`), with the usual markings scaled to it (halfway
   line, centre circle, boxes); later perhaps TSU's own line objects, for custom stadiums. The ball by its height: a

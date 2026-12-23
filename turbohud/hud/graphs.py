@@ -1,5 +1,5 @@
 """Drawing the sections that are the same in every HUD style: the pedal graph and the lap line (from the Turbo style's
-concepts, backlog 21), the Team score and the King of the hill. What they show is turbohud.core.pedalgraph's and lapline's; the box's panel is drawn by the section's window.
+concepts, backlog 21), the Team score, the King of the hill and the Soccer score. What they show is turbohud.core.pedalgraph's and lapline's; the box's panel is drawn by the section's window.
 """
 
 from PySide6.QtCore import QPointF, QRectF, Qt
@@ -7,8 +7,9 @@ from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPolygonF
 
 from turbohud.core.class_registry import TEAMS
 from turbohud.core.hill import ROWS, countdown_text, seconds_text
-from turbohud.core.hud import CAP_SHARE, HILL_SIZE, TEAM_SCORE_SIZE
+from turbohud.core.hud import CAP_SHARE, HILL_SIZE, SOCCER_SIZE, TEAM_SCORE_SIZE
 from turbohud.core.pedalgraph import SPAN
+from turbohud.core.teamscore import TeamScoreView
 from turbohud.core.turbo import LABEL_COLOUR
 from turbohud.hud.painter import (
     CLEAR,
@@ -186,6 +187,29 @@ def _team_block(painter, rect, line, size, scale):
 
 
 def _two_teams(painter, width, scale, view):
+    top = f'FIRST TO {view.target}' if view.target else 'TEAM SCORE'
+    bar, block = _score_bar(
+        painter, width, scale, view.teams, top, f'ROUND {view.round}' if view.round else ''
+    )
+    # Under each team: its flags at its base, or how many others carry.
+    left, right = view.teams
+    note = max(6, round(13 * scale))
+    foot = bar + 8 * scale + cap_height(note)
+    for line, centre in ((left, block / 2), (right, width - block / 2)):
+        taken = view.taken(line)
+        text = 'at base' if not taken else f'{taken} taken'
+        colour = QColor(FLAGS_TAKEN if taken else TEAM_SCORE_LABEL)
+        flag = 14 * scale
+        gap = 5 * scale
+        whole = 10 * flag / 14 + gap + text_advance(text, note)
+        x = centre - whole / 2
+        _small_flag(painter, x, foot + 1 * scale, flag, line.colour, FLAGS_TAKEN if taken else '#ffffff')
+        outlined_text(painter, x + 10 * flag / 14 + gap, foot, text, note, colour, TEAM_SCORE_INK)
+
+
+def _score_bar(painter, width, scale, teams, top, under, under_size=15):
+    """Two teams' names on their colours at either end, their scores and, in the middle, `top` over `under`. Returns its
+    height and a team block's width."""
     bar, block = 56 * scale, 112 * scale
     painter.setPen(Qt.NoPen)
     painter.setBrush(grounded(TEAM_SCORE_BACK))
@@ -195,7 +219,7 @@ def _two_teams(painter, width, scale, view):
     rounded.addRoundedRect(box, 6 * scale, 6 * scale)
     painter.save()
     painter.setClipPath(rounded)  # the team blocks inside its round corners
-    left, right = view.teams
+    left, right = teams
     name_size, big, small = max(6, round(17 * scale)), max(8, round(34 * scale)), max(6, round(11 * scale))
     _team_block(painter, QRectF(0, 0, block, bar), left, name_size, scale)
     _team_block(painter, QRectF(width - block, 0, block, bar), right, name_size, scale)
@@ -209,7 +233,6 @@ def _two_teams(painter, width, scale, view):
     ):
         text = str(line.score)
         outlined_text(painter, centre - text_advance(text, big) / 2, scores, text, big, white, CLEAR)
-    top = f'FIRST TO {view.target}' if view.target else 'TEAM SCORE'
     outlined_text(
         painter,
         middle - text_advance(top, small) / 2,
@@ -219,9 +242,8 @@ def _two_teams(painter, width, scale, view):
         QColor(TEAM_SCORE_LABEL),
         CLEAR,
     )
-    if view.round:
-        under = f'ROUND {view.round}'
-        size = max(6, round(15 * scale))
+    if under:
+        size = max(6, round(under_size * scale))
         outlined_text(
             painter,
             middle - text_advance(under, size) / 2,
@@ -231,19 +253,7 @@ def _two_teams(painter, width, scale, view):
             white,
             CLEAR,
         )
-    # Under each team: its flags at its base, or how many others carry.
-    note = max(6, round(13 * scale))
-    foot = bar + 8 * scale + cap_height(note)
-    for line, centre in ((left, block / 2), (right, width - block / 2)):
-        taken = view.taken(line)
-        text = 'at base' if not taken else f'{taken} taken'
-        colour = QColor(FLAGS_TAKEN if taken else TEAM_SCORE_LABEL)
-        flag = 14 * scale
-        gap = 5 * scale
-        whole = 10 * flag / 14 + gap + text_advance(text, note)
-        x = centre - whole / 2
-        _small_flag(painter, x, foot + 1 * scale, flag, line.colour, FLAGS_TAKEN if taken else '#ffffff')
-        outlined_text(painter, x + 10 * flag / 14 + gap, foot, text, note, colour, TEAM_SCORE_INK)
+    return bar, block
 
 
 def _team_strip(painter, width, scale, view):
@@ -408,3 +418,86 @@ def draw_hill(painter, width, height, view):
             text = f'{short} {seconds_text(time)}' if len(teams) < 6 else short
             words(cell.center().x() - text_advance(text, size) / 2, top + 13 * scale, text, size, white)
     painter.restore()
+
+
+SOCCER_WIDTH, SOCCER_HEIGHT = SOCCER_SIZE
+SOCCER_BAR, SOCCER_ROW = 56, 20  # the heights at scale 1: the score, a goal
+SOCCER_ROWS = 3  # goals of each team in a box of the usual shape, more in a taller one
+
+
+def soccer_rows(width, height):
+    """(scale, rows, a row's height) of the Soccer score, as hill_rows: a taller box shows more goals."""
+    scale = min(width / SOCCER_WIDTH, height / SOCCER_HEIGHT)
+    room = height - (SOCCER_HEIGHT - SOCCER_ROWS * SOCCER_ROW) * scale
+    rows = max(SOCCER_ROWS, int(room / (SOCCER_ROW * scale) + 0.01))
+    return scale, rows, room / rows
+
+
+def draw_soccer(painter, width, height, view):
+    """The Soccer score (core.soccer) in a box `width` x `height`: the Team score's bar with the match clock in its middle, and
+    under each team its last goals, the scorer and the minute; for some seconds after a goal who scored it instead, on
+    the team's colour. With more than two teams their strip, and the last goals in one list."""
+    scale, rows, tall = soccer_rows(width, height)
+    small, normal = max(6, round(11 * scale)), max(6, round(13 * scale))
+    label, white = QColor(TEAM_SCORE_LABEL), QColor('#ffffff')
+    clock = '' if view.left is None else countdown_text(view.left)
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setPen(Qt.NoPen)
+    painter.setBrush(grounded(TEAM_SCORE_BACK))
+    two = len(view.teams) == 2
+    bar = (SOCCER_BAR if two else 78) * scale
+    painter.drawRoundedRect(QRectF(0, bar, width, height - bar), 6 * scale, 6 * scale)
+    if two:
+        top = 'EXTRA TIME' if view.extra else f'FIRST TO {view.target}' if view.target else 'SOCCER'
+        _score_bar(painter, width, scale, view.teams, top, clock, 19)
+    else:
+        _team_strip(painter, width, scale, TeamScoreView(view.teams, view.target))
+        size = max(6, round(15 * scale))
+        x, foot = width - 10 * scale - text_advance(clock, size), 11 * scale + cap_height(size) / 2
+        outlined_text(painter, x, foot, clock, size, white, CLEAR)
+    if view.fresh is not None:
+        _goal_call(painter, QRectF(0, bar, width, height - bar), scale, view.fresh)
+        painter.restore()
+        return
+    if not two:  # only what is left under the taller strip
+        rows = max(1, int((height - bar) / tall))
+    columns = [view.of(line.team) for line in view.teams] if two else [view.goals]
+    across = width / len(columns)
+    for column, goals in enumerate(columns):
+        left, right = column * across + 12 * scale, (column + 1) * across - 12 * scale
+        for row, goal in enumerate(goals[-rows:]):
+            middle = bar + 4 * scale + (row + 0.5) * tall
+            painter.fillRect(
+                QRectF(left, middle - 6 * scale, 3 * scale, 12 * scale), QColor(TEAMS[goal.team - 1][2])
+            )
+            x, foot = left + 9 * scale, middle + cap_height(normal) / 2
+            outlined_text(painter, x, foot, goal.minute, normal, label, CLEAR)
+            x += 26 * scale
+            name = _fitted(goal.name, normal, right - x)
+            outlined_text(painter, x, foot, name, normal, label if not goal.scorer else white, CLEAR)
+            x += text_advance(name, normal) + 6 * scale
+            if goal.assist and right - x > 40 * scale:
+                outlined_text(
+                    painter, x, foot, _fitted(f'({goal.assist})', small, right - x), small, label, CLEAR
+                )
+    painter.restore()
+
+
+def _goal_call(painter, box, scale, goal):
+    """A goal just scored: GOAL! and who scored it, the assist under it, on the colour of the team it counts for."""
+    colour = QColor(TEAMS[goal.team - 1][2])
+    painter.setPen(QPen(QColor(TEAM_SCORE_EDGE), 1))
+    painter.setBrush(colour)
+    painter.drawRoundedRect(box, 6 * scale, 6 * scale)
+    ink, room = _ink_on(colour), box.width() - 24 * scale
+    big, small = max(8, round(24 * scale)), max(6, round(14 * scale))
+    call = 'OWN GOAL!' if goal.own else f'GOAL!  {goal.scorer}' if goal.scorer else 'GOAL!'
+    under = f'Assist: {goal.assist}' if goal.assist else ''
+    lines = [(_fitted(call, big, room), big)] + ([(_fitted(under, small, room), small)] if under else [])
+    gap = 9 * scale
+    foot = box.center().y() - (sum(cap_height(size) for _text, size in lines) + gap * (len(lines) - 1)) / 2
+    for text, size in lines:
+        foot += cap_height(size)
+        outlined_text(painter, box.center().x() - text_advance(text, size) / 2, foot, text, size, ink, CLEAR)
+        foot += gap

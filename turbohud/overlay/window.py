@@ -202,6 +202,7 @@ from turbohud.core.rev_colours import (
     section_scheme,
 )
 from turbohud.core.settings import GROUPS
+from turbohud.core.soccer import SOCCER_SAMPLE, SoccerView
 from turbohud.core.speedometers import DEFAULT_SPEEDOMETER, SPEEDOMETERS
 from turbohud.core.styles import (
     ACCENT_SWATCHES,
@@ -269,6 +270,7 @@ from turbohud.hud.graphs import (
     draw_hill,
     draw_lap_line,
     draw_pedals,
+    draw_soccer,
     draw_team_score,
 )
 from turbohud.hud.painter import (
@@ -1654,6 +1656,9 @@ class SectionWindow(QWidget):
             return
         if self.section.drawing == 'hill':
             self._paint_hill(painter)
+            return
+        if self.section.drawing == 'soccer':
+            self._paint_soccer(painter)
             return
         if self.section.drawing == 'pedals':
             self._paint_pedals(painter)
@@ -3902,6 +3907,15 @@ class SectionWindow(QWidget):
             view = HILL_SAMPLE
         if view is not None:
             draw_hill(painter, self.width(), self.height(), view)
+        self._paint_drawing_border(painter)
+
+    def _paint_soccer(self, painter):
+        """The Soccer score (core.soccer), in a Soccer match only. In move mode a sample, with a border."""
+        view = self.rows if isinstance(self.rows, SoccerView) else None
+        if view is None and not self.locked:
+            view = SOCCER_SAMPLE
+        if view is not None:
+            draw_soccer(painter, self.width(), self.height(), view)
         self._paint_drawing_border(painter)
 
     def _paint_drawing_border(self, painter):

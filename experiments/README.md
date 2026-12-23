@@ -971,6 +971,10 @@ between them, and with `--watch` (a line every 2 s) across a finish:
   `m_deaths`), `m_rankIndexes` (by player index, the place in it), `m_onHillCount` and `m_teamRanking` (null without teams).
   `EventSettings.hill`: `maxHillMinutes` 2, `secondsPerHill` 30, `hillWreckPoints`. `TS.HillLogic`: `m_hillTops` (3 there),
   `m_hillLastChangedTime`.
+- **Soccer's fields** (2026-12-23, from the metadata, not read live): `TS.SoccerStats` also has `m_maxRegularTimeWithoutStartTime`,
+  `m_maxExtraTime`, `m_extraTimeStarted`, `m_extraTimeGoalScored`, `m_minGoalDifference`; `TS.SoccerRankingEntry` `m_playerIndex`,
+  `m_eventTeamIndex`, `m_lastPointTime`; `TS.SoccerTeamRanking` `m_teamGoalsScoredSelf`, `m_teamGoalsScoredTotal`,
+  `m_teamGoalsAgainst` (the first two should differ by the own goals). `TS.SoccerLogic`: `m_lastCrossedGoalLineSinceReset`.
 - Offline, TSU's `global-metadata.dat` (v29) says which class declares a field: its fields table (12 bytes each: name,
   type, token) and type definitions (88 bytes; the field start at the 9th int, the count at the 19th 16-bit value).
 
