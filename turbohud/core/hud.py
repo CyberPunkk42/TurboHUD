@@ -705,6 +705,32 @@ TINTED_DRAWINGS = (
 )  # drawings with a Tint option (all but the radar's on at first)
 
 
+# Which drawings answer an option of their card (measured by tests/test_every_section.py; the user, 2026-12-24: options that
+# did nothing). A text section answers them all. The arena events' drawings have the teams' colours, and one look.
+BORDERED_DRAWINGS = ('delta', 'map', 'pedals', 'line')
+ONE_LOOK_DRAWINGS = ('score', 'hill', 'soccer', 'rockets', 'pitch', 'pitchclose')
+
+
+def has_style(section):
+    """Whether a section has a Style option: all but the Pitch map, which has looks of its own and no lettering."""
+    return section.drawing != 'pitch'
+
+
+def only_lettering(section):
+    """Whether a HUD style changes only a section's lettering."""
+    return section.drawing in ONE_LOOK_DRAWINGS
+
+
+def has_border(section):
+    """Whether a section has a Border option: some style draws a line round it."""
+    return not section.drawing or section.drawing in BORDERED_DRAWINGS
+
+
+def has_turbo_colours(section):
+    """Whether a section has colours of its own in the Turbo style (Speed and pedals picks them as Dial colours)."""
+    return section.drawing not in ONE_LOOK_DRAWINGS
+
+
 def has_tint(section):
     """Whether a section has a Tint option: every text section (a light tint behind its
     text), the track map (its dark square), the compass (its dark disc) and the radar (its Cockpit face, asked for

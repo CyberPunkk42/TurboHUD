@@ -34,6 +34,7 @@ Built and tested, not yet seen by the user in TSU. What to look for is in each o
 for the branch name).
 1. **Newest**
    - **The menu with the arrow keys** (`fix/menu-focus-border`): Up and Down in the page list and the section list, no white frame.
+   - **Cards without dead options** (`fix/options-without-effect`): the Soccer score's card has no Border and no Turbo colours.
    - **The pitch's team colours** (`fix/pitch-team-colours`): a Soccer match of other teams than Blue and Red: goals, ends and cars in theirs, your
      goal at the bottom; send the log's `pitch: goal list` line.
    - **Pitch map and Pitch close-up** (`feature/pitch-map`): both on the Teams & Arena page, a Turbo Stadium v3 recording, then other stadiums and a

@@ -1853,7 +1853,22 @@ class MovePanelPresetTests(unittest.TestCase):
     def test_every_other_section_has_its_turbo_colours(self):
         # Asked for by the user on 2026-12-19; Speed and pedals has Dial colours.
         panel = self.panel()
-        self.assertEqual(set(panel.section_colours), set(panel.details) - {'speed'})
+        from turbohud.core.hud import RACE_SECTIONS, has_border, has_turbo_colours
+
+        having = {section.name for section in RACE_SECTIONS if has_turbo_colours(section)}
+        self.assertEqual(set(panel.section_colours), having - {'speed'})
+        self.assertEqual(
+            set(panel.borders), {section.name for section in RACE_SECTIONS if has_border(section)}
+        )
+        for name in (
+            'soccer',
+            'teamscore',
+            'hill',
+            'pitchmap',
+            'rocketpanel',
+        ):  # no option without effect (2026-12-24)
+            self.assertNotIn(name, panel.section_colours)
+            self.assertNotIn(name, panel.borders)
         said = []
         panel.section_colours_changed.connect(lambda name, colours: said.append((name, colours)))
         picker = panel.section_colours['fuel']

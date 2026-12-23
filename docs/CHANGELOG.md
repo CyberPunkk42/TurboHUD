@@ -9,6 +9,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 - 2026-12-24: **No white frame in the menu with the arrow keys** (`fix/menu-focus-border`, reported by the user). Moving through the page
   list with Up and Down drew the system's focus frame inside the picked page; now only the theme's own mark moves. The same in the section
   list, the themes and the settings' choice buttons. Checked: a test. Not yet: on the user's screen.
+- 2026-12-24: **No option without effect on a section's card** (`fix/options-without-effect`, reported by the user on the Soccer score).
+  Measured by drawing every section in every style: Turbo colours and Border did nothing on the Team score, King of the hill, Soccer score, the
+  four Rockets sections, Pitch map and Pitch close-up, nor Border on the Blue flag and the Cockpit radar, nor Style on the Pitch map. Those are
+  off their cards. Style stays on the others, where it changes only the lettering; its tooltip says so. A test measures it for every drawing.
 - 2026-12-24: **The pitch in the colours of the teams picked** (`fix/pitch-team-colours`, asked for by the user). TSU's teams can be any two of
   ten. The cars had their team's colour; the goals were those of the numbers in TSU's goal list, seen only in a match of Blue and Red (1 and 2),
   where they may just count the teams. Now they are matched to the teams playing (`core.pitch.goals_of`), so the goals, the tinted ends, your own

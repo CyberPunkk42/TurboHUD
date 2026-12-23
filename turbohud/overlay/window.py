@@ -133,7 +133,10 @@ from turbohud.core.hud import (
     gauges_size,
     group_tint_boxes,
     hand_room,
+    has_border,
+    has_style,
     has_tint,
+    has_turbo_colours,
     help_lines,
     hud_lines,
     ink_span,
@@ -147,6 +150,7 @@ from turbohud.core.hud import (
     legacy_bar,
     level_bar,
     level_space,
+    only_lettering,
     panel_categories,
     pedal_bars,
     pedal_space,
@@ -533,6 +537,9 @@ SYSTEM_FONT = 'System font'
 def family_of(data):
     """A font list item's family as the app takes it: None for global, else the family."""
     return None if data == FONT_GLOBAL_KEY else data
+
+
+LETTERING_TIP = 'The lettering of that HUD style; the rest of this section looks the same in every style'
 
 
 def fill_styles(box, with_global=False):
@@ -5975,8 +5982,13 @@ class MovePanel(QWidget):
                 name, box.itemData(index) or None
             )
         )
-        self.styles[section.name] = style
-        lines.append(('Style', 'Its HUD style, or the global one: mix them as you like', style))
+        about_style = 'Its HUD style, or the global one: mix them as you like'
+        if only_lettering(section):
+            about_style = LETTERING_TIP
+            style.setToolTip(LETTERING_TIP)
+        if has_style(section):
+            self.styles[section.name] = style
+            lines.append(('Style', about_style, style))
         border = Dropdown()
         for text, value in BORDER_CHOICES:
             border.addItem(text, value)
@@ -5987,8 +5999,9 @@ class MovePanel(QWidget):
         border.currentIndexChanged.connect(
             lambda index, name=section.name, box=border: self.border_changed.emit(name, box.itemData(index))
         )
-        self.borders[section.name] = border
-        lines.append(('Border', BORDER_TIP, border))
+        if has_border(section):
+            self.borders[section.name] = border
+            lines.append(('Border', BORDER_TIP, border))
         group = Dropdown()
         group.addItems(['-', *GROUPS])
         group.setToolTip('Sections in the same group move together')
@@ -6083,7 +6096,7 @@ class MovePanel(QWidget):
         if section.name == 'speed':
             lines.append(self._speedometer_line())
             lines.append(self._rev_colours_line())
-        else:
+        elif has_turbo_colours(section):
             own = SectionColours()
             own.changed.connect(
                 lambda value, name=section.name: self.section_colours_changed.emit(name, value)
