@@ -14,7 +14,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from turbohud.core import il2cpp as il
-from turbohud.core import race
+from turbohud.core import race, settings
 
 HEAP = (0x1000_0000, 0x1010_0000)
 MANAGED = (0x7F00_0000_0000, 0x7F00_0010_0000)
@@ -373,14 +373,19 @@ def build(
                 ('m_playerIndex', 0x10, False, 0x08),
                 ('m_currentlyOnHill', 0x18, False, 0x02),
                 ('m_totalOnHillTime', 0x20, False, 0x08),
+                ('m_kills', 0x24, False, 0x08),
+                ('m_deaths', 0x28, False, 0x08),
+                ('m_team', 0x2C, False),
             ],
         )
         ranked = []
-        for index, held, on_hill in entries:
+        for index, held, on_hill, *more in entries:  # and, where given, its wrecks, deaths and team
             entry = g.alloc_obj(entry_class)
             g.put(entry + 0x10, struct.pack('<i', index))
             g.put(entry + 0x18, bytes([on_hill]))
             g.put(entry + 0x20, struct.pack('<i', held))
+            kills, deaths, team = more or (0, 0, 0)
+            g.put(entry + 0x24, struct.pack('<iiB', kills, deaths, team))
             ranked.append(entry)
         ranking = g.alloc_obj(g.klass('TS', 'HillRanking', [('m_entries', 0x10, False)]))
         g.q(ranking + 0x10, g.list_of(ranked))
@@ -396,11 +401,16 @@ def build(
             g.klass(
                 'TS',
                 'HillSettings',
-                [('maxHillMinutes', 0x10, False, 0x0C), ('secondsPerHill', 0x18, False, 0x08)],
+                [
+                    ('maxHillMinutes', 0x10, False, 0x0C),
+                    ('secondsPerHill', 0x18, False, 0x08),
+                    ('hillWreckPoints', 0x1C, False, 0x08),
+                    ('hillPointsLostWhenWrecked', 0x20, False, 0x08),
+                ],
             )
         )
         g.put(hill_settings + 0x10, struct.pack('<f', 2.0))
-        g.put(hill_settings + 0x18, struct.pack('<i', 30))
+        g.put(hill_settings + 0x18, struct.pack('<iii', 30, 2, 5))  # 2 points a wreck, 5 lost when wrecked
         event_settings = g.alloc_obj(g.klass('TS', 'EventSettings', [('hill', 0x68, False)]))
         g.q(event_settings + 0x68, hill_settings)
         g.q(state + 0x98, event_settings)
@@ -3051,6 +3061,14 @@ class CockpitFactsTests(unittest.TestCase):
         self.assertEqual(race.event_kind(replace(state, spectating=True)), 'LIVE')
         self.assertEqual(race.event_kind(replace(state, replay=True, spectating=True)), 'REPLAY')
         self.assertEqual(race.event_kind(replace(state, on_a_track=False)), 'EVENT')
+        # An arena event by its name, also watched (the user, 2026-12-23); one not told apart as before.
+        hill = replace(state, on_a_track=False, arena='hill')
+        for watched in (hill, replace(hill, replay=True), replace(hill, spectating=True)):
+            self.assertEqual(race.event_kind(watched), 'KOTH')
+        self.assertEqual(race.event_kind(replace(hill, arena='arena', replay=True)), 'REPLAY')
+        self.assertEqual(
+            set(race.EVENT_WORDS), {mode for mode, _label in settings.ARENA_MODES} - {'arena'}
+        )  # every kind has its word, those added later too
 
     def test_the_grid_is_told_until_the_lights_go_out(self):
         # Asked for by the user on 2026-12-09: GREEN FLAG on the Standings' head bar only once the lights are out.
@@ -5120,8 +5138,6 @@ class CompassTests(unittest.TestCase):
         import tempfile
         from pathlib import Path
 
-        from turbohud.core import settings
-
         self.assertTrue(settings.Settings().compass_sun)
         path = Path(tempfile.mkdtemp()) / 'settings.json'
         settings.save_settings(path, settings.Settings(compass_sun=False))
@@ -5132,8 +5148,6 @@ class CompassTests(unittest.TestCase):
     def test_the_colour_blind_option_is_kept(self):
         import tempfile
         from pathlib import Path
-
-        from turbohud.core import settings
 
         folder = Path(tempfile.mkdtemp())
         path = folder / 'settings.json'
@@ -5149,9 +5163,19 @@ class SessionStandingsTests(unittest.TestCase):
         race.LapReader.read_session = True
         self.addCleanup(setattr, race.LapReader, 'read_session', False)
 
-    def build(self, events=5, finished=2, others=((30, 1),), mine=(20, 2), table=(10, 6, 4), fastest=1):
+    def build(
+        self,
+        events=5,
+        finished=2,
+        others=((30, 1),),
+        mine=(20, 2),
+        table=(10, 6, 4),
+        fastest=1,
+        scoring=None,
+        **event,
+    ):
         """A race whose controller's m_gameGUI.m_controller is a TS.ClientSessionController with that session."""
-        reader = build([10_000, 944_595], laps_completed=1, clock=1_000_000, limit=0, name='You')
+        reader = build([10_000, 944_595], laps_completed=1, clock=1_000_000, limit=0, name='You', **event)
         reader.read()  # finds the race controller
         g = reader.game
         row_class = g.klass(
@@ -5181,9 +5205,11 @@ class SessionStandingsTests(unittest.TestCase):
         points_fields = [(f'position{n}', 0x10 + 4 * (n - 1), False, 0x08) for n in range(1, 21)] + [
             ('pointsForFastestLap', 0x60, False, 0x08)
         ]
+        if scoring is not None:  # TS.EventScoringType, a byte
+            points_fields.append(('eventScoring', 0x64, False))
         points = g.alloc_obj(g.klass('TS', 'EventPoints', points_fields))
         g.put(points + 0x10, struct.pack('<20i', *(table + (0,) * (20 - len(table)))))
-        g.put(points + 0x60, struct.pack('<i', fastest))
+        g.put(points + 0x60, struct.pack('<iB', fastest, scoring or 0))
         race_settings = g.alloc_obj(g.klass('TS', 'RaceSettings', [('points', 0x10, False)]))
         g.q(race_settings + 0x10, points)
         settings = g.alloc_obj(g.klass('TS', 'EventSettings', [('race', 0x10, False)]))
@@ -5200,7 +5226,7 @@ class SessionStandingsTests(unittest.TestCase):
         gui = g.alloc_obj(g.klass('TS', 'GameGUI', [('m_controller', 0x10, False)]))
         g.q(gui + 0x10, session)
         g.q(reader._listener + 0x18, gui)
-        g.stats = stats
+        g.stats, g.my_row = stats, rows[-1]
         return reader
 
     def test_the_session_its_table_and_the_drivers_points_are_read(self):
@@ -5223,6 +5249,45 @@ class SessionStandingsTests(unittest.TestCase):
         reader.read()
         reader.game.put(reader.game.stats + 0x14, struct.pack('<i', 3))
         self.assertTrue(reader.read().session.counted)
+
+    def test_none_double_and_triple_points(self):
+        """TS.EventPoints.eventScoring (from the game's metadata, 2026-12-23): the table and the fastest lap's points."""
+        for scoring, table, fastest in ((0, (0, 0), 0), (1, (10, 6), 1), (2, (20, 12), 2), (3, (30, 18), 3)):
+            with self.subTest(scoring=scoring):
+                session = self.build(scoring=scoring).read().session
+                self.assertEqual((session.table[:2], session.fastest_lap), (table, fastest))
+
+    def test_a_king_of_the_hill_gives_its_own_points_live(self):
+        """TSU's own ranking and the host's extras, and after the event the log's check against what TSU gave."""
+        with mock.patch.object(race.LapReader, '_arena_kind', return_value='hill'):
+            reader = self.build(hill=(((0, 500, False, 0, 0, 0), (1, 90, True, 3, 1, 0)), 360_000))
+            state = reader.read()
+            me = next(p for p in state.players if p.local)
+            # Second, 3 wrecks at 2 points, wrecked once at 5 lost.
+            self.assertEqual(
+                (me.event_score.place, me.event_score.bonus, me.event_score.by_place), (2, 1, True)
+            )
+            rows = race.lap_times_rows(state.players, clock=state.clock, session=state.session)
+            # The only car read here, so first of those listed: 10 points and 1, none for a fastest lap.
+            self.assertEqual(rows[2].points, '31 (+11)')
+            g = reader.game
+            g.put(g.stats + 0x14, struct.pack('<i', 3))
+            for total, said in (
+                (31, '1 of 1 drivers as worked out'),
+                (25, 'place 1, extras +1: worked out 11, TSU gave 5'),
+            ):
+                g.put(g.stats + 0x14, struct.pack('<i', 2))
+                g.put(g.my_row + 0x10, struct.pack('<i', 20))
+                reader._session_base, reader._full = None, True
+                reader._session_standings(state.players)
+                g.put(g.stats + 0x14, struct.pack('<i', 3))
+                g.put(g.my_row + 0x10, struct.pack('<i', total))
+                reader._full = True
+                with self.assertLogs(race.log, 'INFO') as logged:
+                    self.assertTrue(reader._session_standings(state.players).counted)
+                self.assertIn('points check: event 3 (hill)', logged.output[0])
+                self.assertIn(said, logged.output[0])
+                self.assertNotIn('You', logged.output[0])
 
     def test_not_read_while_the_section_is_off(self):
         reader = self.build()

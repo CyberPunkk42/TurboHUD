@@ -6,6 +6,15 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-23: **A session's points in every kind of event, and the event's name** (`feature/event-points`, asked for by the
+  user; backlog 16). Session points and the Standings' Points column went by the race order and the table alone, meaningless
+  in an arena event. Now: TSU's own ranking of the event orders the Standings, Nearby cars and Session points; the host's
+  extras are added (`core/eventpoints.py`: wrecks, goals, flags, surviving, the winning team); the Points column is live for
+  everyone in an arena event, and in a session also in a team battle (its own points alone outside one, as before); points
+  below 0 show. The table given twice, three times or not at all is followed, in races too (ignored before). The Standings'
+  heading in Cockpit and Turbo says KOTH, SUMO, TAG, DEATHMATCH, TEAM DM, CTF, INFILTRATION, SOCCER or COLLECTOR, also in a
+  replay and spectating. After each event the log's `points check:` line compares what was worked out with what TSU gave.
+  Checked: 2,580 tests, and the headings drawn. Not yet: anything in TSU; the extras are from the settings' names only.
 - 2026-12-23: **(changed) after a drag** (`fix/hill-size`, reported by the user: King of the hill resized, no (changed) beside the
   layout's name). A section moved or resized with the mouse was kept only once the HUD was locked, and the note is worked out as
   the settings are kept; a second after a drag ends, and after **Centre**, they are kept now.
