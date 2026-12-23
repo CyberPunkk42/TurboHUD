@@ -2110,6 +2110,10 @@ class MovePanelPresetTests(unittest.TestCase):
             'teamscore',
             'hill',
             'soccer',
+            'rocketpanel',
+            'rocketdial',
+            'rocketrack',
+            'rocketbar',
         }
         by_text = {s.name for s in RACE_SECTIONS if SectionWindow(Native(), Theme(), s).text}
         self.assertEqual(by_text, {s.name for s in RACE_SECTIONS} - drawn)

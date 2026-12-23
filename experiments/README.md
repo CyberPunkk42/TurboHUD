@@ -982,6 +982,13 @@ between them, and with `--watch` (a line every 2 s) across a finish:
   `m_maxExtraTime`, `m_extraTimeStarted`, `m_extraTimeGoalScored`, `m_minGoalDifference`; `TS.SoccerRankingEntry` `m_playerIndex`,
   `m_eventTeamIndex`, `m_lastPointTime`; `TS.SoccerTeamRanking` `m_teamGoalsScoredSelf`, `m_teamGoalsScoredTotal`,
   `m_teamGoalsAgainst` (the first two should differ by the own goals). `TS.SoccerLogic`: `m_lastCrossedGoalLineSinceReset`.
+- **Boosters and rockets** (2026-12-23, a Soccer replay of 7 cars with boosters; a scratch probe): `EventState.weapons` (`TS.Weapons`) has
+  `m_settings` (`TS.WeaponsSettings`: `boostersOn`, `m_boostersCount`, `m_missilesCount`, `minMissileReloadTime` 4) and `m_playerWeapons`, a
+  `TS.PlayerWeapons` a car in the players' order: `m_canHaveBoosters`, `m_canHaveWeapons`, `m_boosterAmountLeft`, `m_weaponAmountLeft`,
+  `m_nextLaunchTick`, `m_launchIntervalInTicks` (200). 50 ticks a second of the race clock; a boost sets the next launch 4 s on. 15 is
+  no limit (`UnlimitedAmount` in the metadata; a limit is 14 at the most). After a goal every car's next launch is 11.0 s after it (seen
+  twice), perhaps the kickoff at 7 s and a load of 4: a lead for the kickoff's 3-2-1. `TS.MissileType`: Front 0, Rear 1, Boost 2. Not
+  seen: a limited number falling, rockets to shoot.
 - Offline, TSU's `global-metadata.dat` (v29) says which class declares a field: its fields table (12 bytes each: name,
   type, token) and type definitions (88 bytes; the field start at the 9th int, the count at the 19th 16-bit value).
 

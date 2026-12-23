@@ -77,6 +77,8 @@ from turbohud.core.hud import (
 )
 from turbohud.core.il2cpp import ARRAY_DATA, ARRAY_LENGTH, LIST_ITEMS, SIMPLE_TYPES, NotFound, ReadError
 from turbohud.core.lapline import LapLineView, LineCar, lap_share
+from turbohud.core.rockets import SECTIONS as ROCKETS_SECTIONS
+from turbohud.core.rockets import UNLIMITED, Load, Rockets
 from turbohud.core.session import (
     SessionDriver,
     SessionStandings,
@@ -176,6 +178,8 @@ class LapState:
     hill: 'HillView | None' = None
     # In a Soccer match: its score, clock and goals (_soccer_view); None in any other event.
     soccer: 'SoccerView | None' = None
+    # The player's boosters and rockets (_rockets); None in an event without them.
+    rockets: 'Rockets | None' = None
 
     @property
     def lap_times(self):
@@ -999,6 +1003,7 @@ class LapReader:
             GoalList(),
             None,
         )  # the match's goals, and what was last logged (_soccer_view)
+        self._rockets_said = None  # what was last logged of the boosters (_rockets)
         self._scores_for, self._scores = None, {}  # an arena event's ranking (_event_scores)
         self._scores_said = None  # its rules, last logged
         self._expected = None  # what the event running should give, for _check_points
@@ -1903,6 +1908,7 @@ class LapReader:
             team_score=self._team_score(state_object, players, clock),
             hill=self._hill_view(state_object, players, clock),
             soccer=self._soccer_view(state_object, players, clock),
+            rockets=self._rockets(state_object, players),
         )
         self._fuel_rates.update(players)
         car = state.car
@@ -2348,6 +2354,7 @@ class LapReader:
             if gates or self._gates is not None:
                 break
         players = self._players_with_positions(state, gates, clock)
+        followed = self.spectated_driver(state, players)
         return LapState(
             clock=clock,
             time_limit=time_limit,
@@ -2364,12 +2371,13 @@ class LapReader:
             arena=self.arena_kind,
             special_stage=self._on_a_special_stage(),
             hotlapping=self._hotlapping_event(state),
-            followed=self.spectated_driver(state, players),
+            followed=followed,
             native_hud=self.native_hud(),
             session=self._session_standings(players, gates, self._hotlapping_event(state)),
             team_score=self._team_score(state, players, clock),
             hill=self._hill_view(state, players, clock),
             soccer=self._soccer_view(state, players, clock),
+            rockets=self._rockets(state, players, followed),
         )
 
     def spectated_driver(self, state, players):
@@ -3066,6 +3074,57 @@ class LapReader:
             goals,
             fresh_goal(goals, clock, start),
         )
+
+    def _rockets(self, state, players, followed=None):
+        """The Rockets (core.rockets) of the player's car, or while spectating of the one `followed`: EventState.weapons
+        (TS.Weapons) has a TS.PlayerWeapons for each player, in the players' order. None in an event without boosters and
+        rockets or where they are not read; the log says each change of what is left, numbers only."""
+        try:
+            at = next(
+                (
+                    index
+                    for player, index in zip(players, self._player_indices)
+                    if player.local or (followed and player.name == followed)
+                ),
+                None,
+            )
+            if at is None:
+                return None
+            weapons = self._ref('state', state, 'weapons')
+            own = self._items(self._ref('weapons', weapons, 'm_playerWeapons'))[at]
+            boosts = self._number('player weapons', own, 'm_canHaveBoosters')
+            shoots = self._number('player weapons', own, 'm_canHaveWeapons')
+            if not (boosts or shoots):
+                return None
+            rules = self._ref('weapons', weapons, 'm_settings')
+            kinds = [
+                Load(
+                    min(self._number('player weapons', own, left), UNLIMITED),
+                    min(self._number('weapon rules', rules, most), UNLIMITED),
+                )
+                if has
+                else None
+                for has, left, most in (
+                    (boosts, 'm_boosterAmountLeft', 'm_boostersCount'),
+                    (shoots, 'm_weaponAmountLeft', 'm_missilesCount'),
+                )
+            ]
+            tick = UNITS_PER_SECOND // TICKS_PER_SECOND
+            ready_at = self._number('player weapons', own, 'm_nextLaunchTick') * tick
+            loading = self._number('player weapons', own, 'm_launchIntervalInTicks') * tick
+        except (NotFound, ReadError, OSError, IndexError, struct.error) as error:
+            said = f'not read ({error})'
+            found = None
+        else:
+            found = Rockets(*kinds, ready_at, loading)
+            said = 'boosters {}, to shoot {} (left, of; 15 no limit), {:.1f} s a load'.format(
+                *((load.left, load.most) if load else 'none' for load in kinds),
+                loading / UNITS_PER_SECOND,
+            )
+        if said != self._rockets_said:
+            self._rockets_said = said
+            log.info('rockets: %s', said)
+        return found
 
     def _small_numbers(self, lst):
         """The numbers in a List<T> or a T[] of a simple type (bytes or ints: TSU keeps both, as its element array's
@@ -4422,6 +4481,7 @@ def race_sections(
             sections['hill'] = state.hill  # a HillView, not rows
         if state.soccer is not None:
             sections['soccer'] = state.soccer  # a SoccerView, not rows
+        sections.update(rockets_shown(state, clock_now(snapshot, now)))
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
         sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps))
         if state.replay or state.spectating:
@@ -4570,11 +4630,17 @@ def _watching_sections(
             sections['hill'] = state.hill
         if state.soccer is not None:
             sections['soccer'] = state.soccer
+        sections.update(rockets_shown(state, clock_now(snapshot, now)))
         if track_map is not None and state.on_a_track:
             shown = track_map.update(state, order)
             if shown is not None:
                 sections['trackmap'] = shown
     return sections
+
+
+def rockets_shown(state, clock):
+    """{section: RocketsView} of the four Rockets sections at `clock`; {} in an event without them."""
+    return {} if state.rockets is None else dict.fromkeys(ROCKETS_SECTIONS, state.rockets.at(clock))
 
 
 def leader_banner(state, order, clock, lead_changes):

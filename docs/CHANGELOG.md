@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-23: **Rockets sections** (`feature/rockets`, backlog 18, asked for by the user, who saw four samples and wanted them all, to combine).
+  In any event with boosters or rockets: the seconds until the next can go, and how many are left. Four sections of the same, each with its
+  own switch, place and size: Rockets panel, dial, rack and bar, off at first, on the Teams & Arena page. The numbers are TSU's own
+  (`TS.PlayerWeapons`, 15 its mark for no limit); boosters and rockets load together. Checked: tests, the four
+  drawn in eight states, and one read of a Soccer recording (no limit, ready). Not yet: on the screen in TSU, a load running down there,
+  a limited number, rockets to shoot.
 - 2026-12-23: **Smoother in arena events, and no search while a recording loads** (`fix/arena-stutter`, reported by the user: a capture
   the flag recording took long to show and stuttered). Points come in all the time there, and for each the whole Arena standings were
   drawn 60 times a second, 15 ms of a frame in the log; now only as a number or one of 8 shades of its green changes, and the other
