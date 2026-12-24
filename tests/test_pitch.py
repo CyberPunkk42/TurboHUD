@@ -242,8 +242,9 @@ class SeeThroughTests(unittest.TestCase):
 
     def test_a_car_or_the_ball_under_the_box(self):
         self.assertTrue(self.under((0, 0, 0), (140, 0, 0)))  # at (2700, 500)
-        self.assertTrue(self.under((117, 0, 0)))  # its middle just beside it, the car itself not
-        self.assertFalse(self.under((110, 0, 0)))
+        self.assertTrue(self.under((119.5, 0, 0)))  # its middle just beside it, half the car under it
+        self.assertFalse(self.under((117, 0, 0)))  # beside it (the user, 2026-12-24: it faded for these)
+        self.assertFalse(self.under((0, 0, -100.5), box=(1900, 700, 200, 300)))  # outside the picture
         self.assertFalse(self.under((140, 0, 60)))  # above it: up the pitch
         self.assertFalse(self.under())
         self.assertFalse(self.under((140, 200, 0)))  # behind the camera

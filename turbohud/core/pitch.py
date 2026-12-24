@@ -649,9 +649,11 @@ class _Seen:
 # A map over the play (the user, 2026-12-24, with TSU's Soccer camera, which shows the pitch from above): see-through while a
 # car or the ball is under it.
 UNDER_LEVEL = 0.15  # how much of it is left then
-UNDER_REACH = 5.0  # a car's room round its middle, in the game's units (one is some 4 long)
-UNDER_HOLD = 0.6  # seconds after the last one has left before it comes back
-UNDER_GO, UNDER_COME = 0.2, 0.5  # seconds it takes to go and to come back
+# A car's room round its middle, in the game's units (one is some 4 long): only once part of it is under the map. With 5 the map
+# faded for cars beside it more often than for those under it (the user, 2026-12-24).
+UNDER_REACH = 1.0
+UNDER_HOLD = 0.35  # seconds after the last one has left before it comes back
+UNDER_GO, UNDER_COME = 0.15, 0.3  # seconds it takes to go and to come back
 
 
 def is_under(box, area, view, projection, places):
@@ -660,8 +662,8 @@ def is_under(box, area, view, projection, places):
     left, top, width, height = box
     for place in places:
         seen = on_screen(place, view, projection, area[2:])
-        if seen is None:
-            continue
+        if seen is None or not (0 <= seen[0] <= area[2] and 0 <= seen[1] <= area[3]):
+            continue  # behind the camera or outside the picture
         x, y, room = (
             area[0] + seen[0],
             area[1] + seen[1],
