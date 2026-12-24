@@ -6,8 +6,9 @@ m_hillLastChangedTime. Times in 0.1 ms, as the race's clock. No Qt here; turbohu
 
 from dataclasses import dataclass
 
+from turbohud.core.board import Board, BoardRow, with_mine
+
 SECOND = 10_000  # the race clock's units in a second
-ROWS = 5  # drivers shown in a box of the usual shape, more in a taller one; one fewer with the teams' line
 
 
 @dataclass(frozen=True)
@@ -39,11 +40,31 @@ class HillView:
                 times[driver.team] = times.get(driver.team, 0) + driver.time
         return tuple(sorted(times.items(), key=lambda item: (-item[1], item[0]))) if len(times) > 1 else ()
 
-    def shown(self, rows):
-        """The first `rows` drivers, the last of them the player where they stand further down."""
-        first = self.drivers[:rows]
-        mine = next((driver for driver in self.drivers if driver.mine), None)
-        return first if mine is None or mine in first else (*first[:-1], mine)
+    def board(self, rows):
+        """The Board (core.board) of this moment in a box of `rows` drivers."""
+        holders, teams = self.holders, self.teams
+        most = max((driver.time for driver in self.drivers), default=0) or 1
+        return Board(
+            'KING OF THE HILL',
+            '' if self.left is None else countdown_text(self.left),
+            holders[0].name if holders else 'Hill free',
+            tuple(
+                BoardRow(
+                    driver.place,
+                    driver.name,
+                    seconds_text(driver.time),
+                    bright=driver.on_hill,
+                    mine=driver.mine,
+                    team=driver.team,
+                    share=driver.time / most,
+                )
+                for driver in with_mine(self.drivers, rows - 1 if teams else rows)
+            ),
+            more=f' +{len(holders) - 1}' if len(holders) > 1 else '',
+            note='' if self.moves is None else f'moves in {countdown_text(self.moves)}',
+            bright=bool(holders),
+            teams=tuple((team, seconds_text(time)) for team, time in teams),
+        )
 
 
 def time_left(clock, start, minutes):

@@ -42,6 +42,7 @@ class BoxStrengthTests(unittest.TestCase):
         from turbohud.core.rockets import SECTIONS as ROCKETS_SECTIONS
         from turbohud.core.settings import Theme
         from turbohud.core.soccer import SOCCER_SAMPLE
+        from turbohud.core.sumo import SUMO_SAMPLE
         from turbohud.core.teamscore import TEAM_SCORE_SAMPLE
         from turbohud.overlay.window import DELTA_BAR_SAMPLE, SectionWindow
 
@@ -49,9 +50,9 @@ class BoxStrengthTests(unittest.TestCase):
         self.addCleanup(window.deleteLater)
         window.hud_style = style
         # Wide enough for the longest banner's text, as TurboHUD sizes them: cut off, its letters hid the road.
-        window.resize(640, 184 if section.name in ('hill', 'teamscore', 'soccer', 'teams') else 84)
+        window.resize(640, 184 if section.name in ('hill', 'sumo', 'teamscore', 'soccer', 'teams') else 84)
         samples = {'hill': HILL_SAMPLE, 'teamscore': TEAM_SCORE_SAMPLE, 'soccer': SOCCER_SAMPLE}
-        samples['teams'] = LINEUP_SAMPLE
+        samples |= {'teams': LINEUP_SAMPLE, 'sumo': SUMO_SAMPLE}
         samples.update(dict.fromkeys(ROCKETS_SECTIONS, ROCKETS_SAMPLE))
         samples.update(dict.fromkeys(('pitchmap', 'pitchclose'), PITCH_SAMPLE))
         rows = samples.get(section.name)

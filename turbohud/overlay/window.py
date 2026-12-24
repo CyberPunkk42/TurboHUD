@@ -266,12 +266,13 @@ from turbohud.core.styles import (
     title_of,
     turbo_blue_row,
 )
+from turbohud.core.sumo import SUMO_SAMPLE, SumoView
 from turbohud.core.teamscore import TEAM_SCORE_SAMPLE, TeamScoreView
 from turbohud.core.trackmap import MapDot, TrackMapView, map_transform, outline_from_path, road_width
 from turbohud.core.turbo import FITTED, card, card_for_box
 from turbohud.core.turbo import TITLE as TURBO_TITLE
 from turbohud.hud import turbo
-from turbohud.hud.arena import draw_hill, draw_lineup, draw_soccer, draw_team_score
+from turbohud.hud.arena import draw_board, draw_lineup, draw_soccer, draw_team_score
 from turbohud.hud.graphs import (
     LINE_HEIGHT,
     LINE_NARROW,
@@ -1724,7 +1725,10 @@ class SectionWindow(QWidget):
             self._paint_team_score(painter)
             return
         if self.section.drawing == 'hill':
-            self._paint_hill(painter)
+            self._paint_board(painter, HillView, HILL_SAMPLE)
+            return
+        if self.section.drawing == 'sumo':
+            self._paint_board(painter, SumoView, SUMO_SAMPLE)
             return
         if self.section.drawing == 'teams':
             self._paint_teams(painter)
@@ -3988,13 +3992,13 @@ class SectionWindow(QWidget):
             draw_team_score(painter, self.width(), self.height(), view)
         self._paint_drawing_border(painter)
 
-    def _paint_hill(self, painter):
-        """The King of the hill (core.hill), in that event only. In move mode a sample, with a border."""
-        view = self.rows if isinstance(self.rows, HillView) else None
+    def _paint_board(self, painter, kind, sample):
+        """The King of the hill (core.hill) or the Sumo (core.sumo), in that event only. In move mode a sample, with a border."""
+        view = self.rows if isinstance(self.rows, kind) else None
         if view is None and not self.locked:
-            view = HILL_SAMPLE
+            view = sample
         if view is not None:
-            draw_hill(painter, self.width(), self.height(), view)
+            draw_board(painter, self.width(), self.height(), view)
         self._paint_drawing_border(painter)
 
     def _paint_teams(self, painter):

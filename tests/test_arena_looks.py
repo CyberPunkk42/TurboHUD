@@ -19,6 +19,7 @@ from turbohud.core.soccer import (
     SOCCER_SAMPLE,
     Goal,
 )
+from turbohud.core.sumo import SUMO_SAMPLE
 from turbohud.core.teamscore import TEAM_SCORE_SAMPLE, TeamLine
 from turbohud.hud.graphs import goal_details
 
@@ -124,8 +125,16 @@ class ArenaLooksTests(unittest.TestCase):
                 usual = self.drawn('draw_soccer', SOCCER_SAMPLE, 420, 124, style)[1]
                 taller = self.drawn('draw_soccer', SOCCER_SAMPLE, 420, 164, style)[1]
                 self.assertEqual((usual.count("1'"), taller.count("1'")), (1, 2))
-                self.assertNotIn('Rusty Bolt', self.drawn('draw_hill', HILL_SAMPLE, 300, 184, style)[1])
-                self.assertIn('Rusty Bolt', self.drawn('draw_hill', HILL_SAMPLE, 300, 210, style)[1])
+                self.assertNotIn('Rusty Bolt', self.drawn('draw_board', HILL_SAMPLE, 300, 184, style)[1])
+                self.assertIn('Rusty Bolt', self.drawn('draw_board', HILL_SAMPLE, 300, 210, style)[1])
+
+    def test_a_sumo_says_who_is_out_and_by_whom_in_every_look(self):
+        for style in LOOKS:
+            with self.subTest(style=style):
+                texts = self.drawn('draw_board', SUMO_SAMPLE, 300, 184, style)[1]
+                self.assertIn('max power out', [text.lower() for text in texts])
+                for text in ('SUMO: 3 OF 10 LEFT', '1:16', 'by Sunny Rider', '3 wrecks', 'out 31.2'):
+                    self.assertIn(text, texts)
 
     def test_more_than_two_teams_and_a_free_hill(self):
         teams = tuple(TeamLine(team, team, mine=team == 1) for team in range(1, 11))
@@ -140,7 +149,7 @@ class ArenaLooksTests(unittest.TestCase):
                         [text for text in texts if text in {t[0] for t in TEAMS}], [t[0] for t in TEAMS]
                     )
                 self.assertIn(
-                    'hill free', [t.lower() for t in self.drawn('draw_hill', free, 300, 184, style)[1]]
+                    'hill free', [t.lower() for t in self.drawn('draw_board', free, 300, 184, style)[1]]
                 )
 
 

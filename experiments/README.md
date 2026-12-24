@@ -960,7 +960,13 @@ between them, and with `--watch` (a line every 2 s) across a finish:
   (`sumoWreckPoints`), `battle` (`battleWreckPoints`, `battleWeaponHitPoints`, `battleFlagCapturePoints`,
   `teamBattleSurvivalPoints`, `battleTeamWinPoints`, `giveTeamBattlePositionPoints`), `soccer` (`soccerGoalPoints`,
   `soccerAssistPoints`), `tag` (`spreadTagSurvivalPoints`, `spreadTagPointsForTagging`; `tagRules` Spread 0, Transfer 1),
-  `teams` (`teamWinPlayerPoints`); none for the collector. `TS.EventStats` has statistics for every mode but Sumo.
+  `teams` (`teamWinPlayerPoints`); none for the collector. `TS.EventStats` has statistics for every mode but Sumo, which
+  uses the battle's (below).
+- **Sumo** (2026-12-24, the Mac, a recording of 20 cars; numbers only): logic `TS.SumoLogic`, `EventSettings.sumo` (`maxSumoMinutes` 2.0,
+  `sumoWreckPoints` 3). `EventStats.battleStats` is filled in: `m_startTime` 60000, `m_maxRegularTimeWithoutStartTime` 1200000,
+  `m_ranking.m_aliveCount`, and `m_entries` in TSU's order: those in by `m_kills`, then those out, the last first (`m_deaths` 1,
+  `m_permanentDeathTime`, the start's time in it). The driver who did it has the same moment as `m_lastKillTime` (three of three seen as they
+  happened). A car out has `VehicleState.disabled` 9 and `hitPoints` 0; at the end by time, with 12 in, theirs is 17. Not seen: teams.
 
 ## Teams and capture the flag (2026-12-22, the Mac, a capture the flag replay of 16 cars; scratch probes, numbers only)
 - **Each car's team**: `EventPlayerInfo.m_team`, a byte at 0x21: 1 or 2 here, 8 cars each. The event's

@@ -94,6 +94,8 @@ from turbohud.core.session import (
 from turbohud.core.settings import LAP_COLUMNS, auto_preset_key, watched_mode
 from turbohud.core.settings import WATCHING as WATCHED_KIND
 from turbohud.core.soccer import BallSpeeds, ExtraTime, GoalList, SoccerView, Tally, fresh_goal, match_left
+from turbohud.core.sumo import FRESH_FOR, PushedOut, SumoDriver, SumoView
+from turbohud.core.sumo import time_left as sumo_time_left
 from turbohud.core.teamscore import TeamScoreView, battle_left, team_score_view
 from turbohud.core.trackmap import OFF_TRACK_LAYERS, lap_length, off_the_track
 from turbohud.core.watched import WATCHING
@@ -180,6 +182,8 @@ class LapState:
     team_score: 'TeamScoreView | None' = None
     # In a King of the hill: who is on it and each driver's time (_hill_view); None in any other event.
     hill: 'HillView | None' = None
+    # In a Sumo: who is still in, who is out and by whom (_sumo_view); None in any other event.
+    sumo: 'SumoView | None' = None
     # In a Soccer match: its score, clock and goals (_soccer_view); None in any other event.
     soccer: 'SoccerView | None' = None
     # The player's boosters and rockets (_rockets); None in an event without them.
@@ -1010,6 +1014,7 @@ class LapReader:
         self._score_said = None  # and the team score (_team_score)
         self._battle_clock_said = None  # and its times (_battle_clock)
         self._hill_said = None  # who is on the hill, last logged (_hill_view)
+        self._sumo_for, self._pushed_out, self._sumo_said = None, PushedOut(), None  # see _sumo_view
         self._ball_speeds = BallSpeeds()
         self._extra_time = ExtraTime()
         self._goal_list, self._soccer_said = (
@@ -1925,6 +1930,7 @@ class LapReader:
             session=self._session_standings(players, gates, self._hotlapping_event(state_object)),
             team_score=self._team_score(state_object, players, clock),
             hill=self._hill_view(state_object, players, clock),
+            sumo=self._sumo_view(state_object, players, clock),
             soccer=self._soccer_view(state_object, players, clock),
             rockets=self._rockets(state_object, players),
             pitch=self._soccer_pitch(state_object, players),
@@ -2396,6 +2402,7 @@ class LapReader:
             session=self._session_standings(players, gates, self._hotlapping_event(state)),
             team_score=self._team_score(state, players, clock),
             hill=self._hill_view(state, players, clock),
+            sumo=self._sumo_view(state, players, clock),
             soccer=self._soccer_view(state, players, clock),
             rockets=self._rockets(state, players, followed),
             pitch=self._soccer_pitch(state, players),
@@ -3009,6 +3016,72 @@ class LapReader:
                 moves,
             )
         return HillView(tuple(drivers), left, moves) if drivers else None
+
+    def _sumo_view(self, state, players, clock):
+        """The SumoView of a Sumo (core.sumo): TSU keeps it in a battle's statistics, TS.BattleStats' times and ranking, in
+        TSU's order. None in any other event or where the ranking is not read; the log says who is out as it changes,
+        numbers only."""
+        if self.arena_kind != 'sumo':
+            return None
+        if self._sumo_for != state:
+            self._sumo_for, self._pushed_out, self._sumo_said = state, PushedOut(), None
+        try:
+            stats = self._ref('event stats', self._ref('state', state, 'm_eventStats'), 'battleStats')
+            start = self._number('battle stats', stats, 'm_startTime')
+            limit = self._number('battle stats', stats, 'm_maxRegularTimeWithoutStartTime')
+            entries = []
+            for entry in self._items(
+                self._ref('battle ranking', self._ref('battle stats', stats, 'm_ranking'), 'm_entries')
+            ):
+                if not entry:
+                    continue
+                died = self._number('battle entry', entry, 'm_deaths') > 0
+                entries.append(
+                    (
+                        self._number('battle entry', entry, 'm_playerIndex'),
+                        self._number('battle entry', entry, 'm_kills'),
+                        self._number('battle entry', entry, 'm_lastKillTime'),
+                        self._number('battle entry', entry, 'm_permanentDeathTime') if died else None,
+                    )
+                )
+        except (NotFound, ReadError, OSError, struct.error):
+            return None
+        by_index = dict(zip(self._player_indices, players))
+        causes = self._pushed_out.update((index, last, out) for index, _kills, last, out in entries)
+        drivers = tuple(
+            SumoDriver(
+                place,
+                by_index[index].name,
+                kills,
+                None if out is None else max(out - start, 0),
+                by_index[causes[index]].name if causes.get(index) in by_index else '',
+                by_index[index].local,
+                by_index[index].team,
+            )
+            for place, (index, kills, _last, out) in enumerate(entries, 1)
+            if index in by_index
+        )
+        last_out = max((out for _index, _kills, _last, out in entries if out is not None), default=None)
+        said = tuple((index, causes.get(index)) for index, _kills, _last, out in entries if out is not None)
+        if said != self._sumo_said:
+            self._sumo_said = said
+            log.info(
+                'sumo: %d of %d in; out, the last first (by player index, by whom): %s; start %s, limit %s, clock %s',
+                len(entries) - len(said),
+                len(entries),
+                ', '.join(f'{index} ({cause})' for index, cause in said) or 'nobody',
+                start,
+                limit,
+                clock,
+            )
+        if not drivers:
+            return None
+        return SumoView(
+            drivers,
+            sumo_time_left(clock, start, limit),
+            last_out is not None and 0 <= clock - last_out < FRESH_FOR,
+            playing=self._replay is None and self._watched is None,
+        )
 
     def _soccer_view(self, state, players, clock):
         """The SoccerView of a Soccer match (core.soccer): TS.SoccerStats' times and goals, each player's from its ranking,
@@ -4721,6 +4794,8 @@ def race_sections(
         sections.update(flag_alert(state, clock_now(snapshot, now), flag_alerts))
         if state.hill is not None:
             sections['hill'] = state.hill  # a HillView, not rows
+        if state.sumo is not None:
+            sections['sumo'] = state.sumo  # a SumoView, not rows
         if state.soccer is not None:
             sections['soccer'] = soccer_shown(
                 state, speed_unit == 'mph', pitch_motion
@@ -4876,6 +4951,8 @@ def _watching_sections(
         sections.update(flag_alert(state, clock_now(snapshot, now), flag_alerts))
         if state.hill is not None:
             sections['hill'] = state.hill
+        if state.sumo is not None:
+            sections['sumo'] = state.sumo
         if state.soccer is not None:
             sections['soccer'] = soccer_shown(state, speed_unit == 'mph', pitch_motion)
         sections.update(teams_shown(state, pitch_motion))

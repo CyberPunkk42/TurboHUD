@@ -178,6 +178,7 @@ WATCHED_KEPT = (
     'arenawatched',
     'arenawatchedbanner',
     'hill',
+    'sumo',
     'soccer',
     'teams',
     'teamscore',

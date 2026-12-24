@@ -708,7 +708,7 @@ TINTED_DRAWINGS = (
 
 # Which drawings answer an option of their card (measured by tests/test_every_section.py; the user, 2026-12-24: options that
 # did nothing). A text section answers them all. The Team score, the Soccer score and the Teams have the teams' colours alone.
-BORDERED_DRAWINGS = ('delta', 'map', 'pedals', 'line', 'score', 'hill', 'soccer', 'teams')
+BORDERED_DRAWINGS = ('delta', 'map', 'pedals', 'line', 'score', 'hill', 'sumo', 'soccer', 'teams')
 ONE_LOOK_DRAWINGS = ('rockets', 'pitch', 'pitchclose')
 TEAM_COLOURED_DRAWINGS = ('score', 'soccer', 'teams')
 
@@ -763,7 +763,7 @@ WIDE_LAPS = '100.0'
 SAMPLE_FASTEST_COLOR = '#c77dff'  # race.SESSION_BEST_COLOR (race imports this module): the fastest lap
 
 TEAM_SCORE_SIZE = (420, 92)  # the Team score's box at scale 1 (turbohud.hud.graphs.draw_team_score)
-HILL_SIZE = (300, 184)  # and the King of the hill's (draw_hill)
+HILL_SIZE = (300, 184)  # and the King of the hill's and the Sumo's (draw_board)
 SOCCER_SIZE = (420, 124)  # and the Soccer score's (draw_soccer)
 ROCKETS_SIZES = {  # and the Rockets sections' (turbohud.hud.rockets.draw_rockets)
     'rocketpanel': (260, 74),
@@ -1106,6 +1106,14 @@ EVERY_RACE_SECTION = (
         tip="In a King of the hill: who is on the hill, each driver's time on it, the time left and when the hill moves",
     ),
     Section(
+        'sumo',
+        'Sumo',
+        (),
+        bar=HILL_SIZE,
+        drawing='sumo',
+        tip='In a Sumo: how many are still in, who was just pushed out and by whom, the time left and the wrecks of each driver',
+    ),
+    Section(
         'soccer',
         'Soccer score',
         (),
@@ -1222,7 +1230,7 @@ RACE_SECTIONS = tuple(section for section in EVERY_RACE_SECTION if section.name 
 # Pit stop (2026-12-16): a large box, so the player turns it on and places it where there is room.
 # The pedal graph and the lap line (2026-12-17): more than most players need on the screen.
 # The Team score (2026-12-22): it shows only in capture the flag, as Session points only in a session; and King of the
-# hill, the Flag alerts, the Soccer score, the Rockets sections and the pitch's (2026-12-23) only in those events.
+# hill, the Sumo, the Flag alerts, the Soccer score, the Rockets sections and the pitch's (2026-12-23) only in those events.
 OFF_AT_FIRST = frozenset(
     {
         'carstatus',
@@ -1232,6 +1240,7 @@ OFF_AT_FIRST = frozenset(
         'lapline',
         'teamscore',
         'hill',
+        'sumo',
         'flagalert',
         'soccer',
         'teams',
@@ -1377,11 +1386,12 @@ PANEL_CATEGORIES = (
     ('Rockets', tuple(ROCKETS_SIZES)),  # in any event that has them, a race too
     ('Capture the flag', ('teamscore', 'flagalert')),
     ('King of the hill', ('hill',)),
+    ('Sumo', ('sumo',)),
     ('Soccer', ('soccer', *PITCH_SIZES)),
     ('Other', ('localtime', 'clock')),
 )
 ARENA_CATEGORIES = frozenset(
-    {'Every arena event', 'Rockets', 'Capture the flag', 'King of the hill', 'Soccer'}
+    {'Every arena event', 'Rockets', 'Capture the flag', 'King of the hill', 'Sumo', 'Soccer'}
 )  # PANEL_CATEGORIES on the Teams & Arena page, not on Racing
 
 
