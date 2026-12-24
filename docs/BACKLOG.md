@@ -214,9 +214,8 @@ kind first, as for item 16 (Soccer is done).
   player, the goal lines, each car's team and the ball's position (also its height) are all read live.
 - **Soccer, a player's ideas** (2026-12-23), after the score, in this order (the map and the ball's speed at a goal
   are built, so is the rumble, `feature/soccer-rumble`, and the calls for
-  a hat-trick and extra time on the Soccer score, `feature/soccer-callouts`): a feed of clears and saves (once told reliably from recordings) and, off at first, a commentator's lines on the same events.
-  The kickoff's 3-2-1 (shown and felt) needs a probe, and so does a hit on the post or crossbar. Also not built: an arrow at the screen's edge to a ball out of view (the Pitch close-up has one
-  at its own edge). No quick chat: TurboHUD sends nothing.
+  a hat-trick and extra time on the Soccer score, `feature/soccer-callouts`, and the arrow to a ball out of view, `feature/ball-arrow`): a feed of clears and saves (once told reliably from recordings) and, off at first, a commentator's lines on the same events.
+  The kickoff's 3-2-1 (shown and felt) needs a probe, and so does a hit on the post or crossbar. No quick chat: TurboHUD sends nothing.
 - No release before the arena modes (Sumo, Tag, Deathmatch ...) have what they need (the user, 2026-12-24).
 
 ## 19. Chat (the user, 2026-12-11)

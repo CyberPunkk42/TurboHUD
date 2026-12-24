@@ -882,6 +882,7 @@ turbohud/
     hill.py             the King of the hill's times
     soccer.py           the Soccer score: its clock, and its list of goals made from TSU's totals
     pitch.py            the pitch of a Soccer match from the level's parts, and its cars and ball
+    ballarrow.py        in Soccer, where the ball is while it is out of TSU's picture
     rockets.py          the Rockets sections: when the next booster or rocket can go
     lapline.py          how far round the lap each checkpoint is, for the Lap line
     pedalgraph.py       the pedals' last seconds, for the Pedal graph
@@ -972,6 +973,7 @@ turbohud/
                         launch option
     windows.py          Win32: RegisterHotKey, focus hand-back
     name_windows.py     the names above the cars on Windows: their windows and thread
+    ball_arrow.py       the arrow to a ball out of view in Soccer: a small window at the edge of TSU's picture
     name_canvas.py      the names above the cars on the Mac: one window over TSU's picture
     macos.py            Cocoa: window level above Fullscreen, all Spaces; Carbon hotkeys
     linux.py            Linux: Hyprland or XWayland; shortcuts on Hyprland only

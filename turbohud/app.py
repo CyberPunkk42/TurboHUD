@@ -209,6 +209,7 @@ AUTO_DIRECTOR_LABEL = 'Auto director: the camera follows the battles'  # the opt
 NAME_TEXT_SHARE = 1 / 75  # a name above a car: its letters' size, as a share of TSU's picture's height
 NAME_TEXT_LEAST = 12  # pixels
 NAME_TAGS_KEPT = 200  # drawn names kept
+BALL_ARROW_LABEL = 'Soccer: arrow to the ball out of view'  # the option, on the General page
 SEE_THROUGH_LABEL = 'Soccer: sections see-through over the play'  # the option, on the General page
 CAR_NAMES_LABEL = 'Names above the cars'  # the option, on the General page
 CAR_NAME_CODES_LABEL = 'Three-letter names above the cars'  # with it, the Standings' codes
@@ -2429,6 +2430,17 @@ def run(args, folder):
             )
             listed.append(
                 (
+                    'ball_arrow',
+                    BALL_ARROW_LABEL,
+                    settings.ball_arrow,
+                    (
+                        "In a Soccer match, while the ball is outside TSU's picture, an arrow at the picture's edge"
+                        ' points to it and says how far it is from your car, or from the one you watch'
+                    ),
+                )
+            )
+            listed.append(
+                (
                     'pitch_see_through',
                     SEE_THROUGH_LABEL,
                     settings.pitch_see_through,
@@ -2691,6 +2703,7 @@ def run(args, folder):
         return Tag(math.ceil(image.width() / ratio), math.ceil(image.height() / ratio), b'', image)
 
     seen_through = {}  # section name -> its SeeThrough (step_see_through)
+    ball_arrow = None  # overlay.ball_arrow.BallArrowWindow, made when first needed
     names_area = (None, None)  # the last read of the names and where TSU's picture was then
     race_view = (
         RaceView()
@@ -2698,8 +2711,36 @@ def run(args, folder):
 
     def names_shown():
         """What car_names shows now, asked in its thread: (read, TSU's picture, the cockpit), or None."""
+        return picture_read() if settings.car_names else None
+
+    def ball_wanted():
+        """Whether the arrow to the ball may show: in a Soccer match, locked, where TSU's frames are read."""
+        if car_names is None or not settings.ball_arrow or not locked:
+            return False
+        snapshot = live.snapshot()
+        return snapshot.status == RACING and snapshot.state is not None and bool(snapshot.state.balls)
+
+    def ball_seen():
+        """What the arrow to the ball goes by: (read, TSU's picture, the balls), or None."""
+        found = picture_read() if ball_wanted() else None
+        return None if found is None else (*found[:2], live.snapshot().state.balls)
+
+    def step_ball_arrow():
+        nonlocal ball_arrow
+        wanted = ball_wanted()
+        if ball_arrow is None:
+            if not wanted:
+                return
+            from turbohud.overlay.ball_arrow import BallArrowWindow
+
+            ball_arrow = BallArrowWindow(ball_seen, native)
+        ball_arrow.set_on(wanted)
+
+    def picture_read():
+        """TSU's frame as last read and where it is on the screen: (read, TSU's picture, the cockpit), or None while nothing
+        may be drawn over it."""
         nonlocal names_area
-        read = live.names() if settings.car_names and locked and not front.veiled else None
+        read = live.names() if locked and not front.veiled else None
         # Not over the director's black cover while it moves the camera past several cars (the user, 2026-12-20).
         covered = director.cover or cover_window is not None and cover_window.level > 0.0
         if read is None or covered:
@@ -2744,7 +2785,8 @@ def run(args, folder):
         Windows for the radar while it is in the layout (race.poses_of). Not for the radar on the Mac, where each read
         through CrossOver costs more and is not yet measured."""
         radar_shown = sys.platform == 'win32' and any(section.drawing == 'radar' for section in layout)
-        return settings.car_names or radar_shown or contacts_felt() or bool(over_play()) or side_wanted()
+        soccer = ball_wanted() or bool(over_play()) or side_wanted()
+        return settings.car_names or radar_shown or contacts_felt() or soccer
 
     def contacts_felt():
         """Whether hits on other cars rumble: where TSU's frames are read (Windows and the Mac, car_names; on the Mac since
@@ -2860,6 +2902,13 @@ def run(args, folder):
         settings = replace(settings, pit_layout=key)
         turbo_layout_changed('pitstop', 'pit_layout', key)
         log.info('turbo pit stop: %s', key)
+
+    def set_ball_arrow(on):
+        nonlocal settings
+        settings = replace(settings, ball_arrow=on)
+        show_option('ball_arrow', on)
+        save()
+        log.info('arrow to the ball in Soccer: %s', 'on' if on else 'off')
 
     def set_pitch_see_through(on):
         nonlocal settings
@@ -4022,6 +4071,7 @@ def run(args, folder):
                 'hide_tsu_hud': set_hide_tsu_hud,
                 'car_names': set_car_names,
                 'car_name_codes': set_car_name_codes,
+                'ball_arrow': set_ball_arrow,
                 'pitch_see_through': set_pitch_see_through,
                 'rumble': set_rumble,
                 'rumble_contact': set_rumble_contact,
@@ -5642,6 +5692,7 @@ def run(args, folder):
                 pitch_motion.side.reset()  # the camera it was looked up by is about to go
             step_side(snapshot.state, moment)
             step_see_through(moment)
+            step_ball_arrow()
             step_hints(snapshot, moment)
             due, fresh = pacer.due(snapshot.read_at, racing, time.monotonic())
             if not due:
@@ -5785,6 +5836,8 @@ def run(args, folder):
         live.on_read = None
         live.on_names = None
         live.stop()
+    if ball_arrow is not None:
+        ball_arrow.set_on(False)
     if car_names is not None:
         car_names.stop()
     if pad is not None:

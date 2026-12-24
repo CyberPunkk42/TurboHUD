@@ -33,6 +33,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **The arrow to the ball** (`feature/ball-arrow`): right on the Mac (the user, 2026-12-24); left: Windows.
    - **Extra time called out** (`feature/soccer-callouts`): the Soccer score in a match or recording with extra time: EXTRA TIME! as it begins.
    - **The rumble in Soccer** (`feature/soccer-rumble`): once there is a match to play, with the rumble on: a goal for and against, a knock at each touch of
      the ball of yours and none at others', the ticks of the last 30 seconds.
