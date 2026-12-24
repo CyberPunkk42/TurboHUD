@@ -80,7 +80,7 @@ from turbohud.core.lapline import LapLineView, LineCar, lap_share
 from turbohud.core.lineup import lineup_view
 from turbohud.core.pitch import BOXES as PITCH_BOXES
 from turbohud.core.pitch import MARKS as PITCH_MARKS
-from turbohud.core.pitch import Part, Pitch, as_on_map, goals_of, make_pitch
+from turbohud.core.pitch import Part, Pitch, PitchView, as_on_map, goals_of, make_pitch
 from turbohud.core.rockets import SECTIONS as ROCKETS_SECTIONS
 from turbohud.core.rockets import UNLIMITED, Load, Rockets
 from turbohud.core.session import (
@@ -4720,8 +4720,10 @@ def race_sections(
         if state.hill is not None:
             sections['hill'] = state.hill  # a HillView, not rows
         if state.soccer is not None:
-            sections['soccer'] = soccer_shown(state, speed_unit == 'mph')  # a SoccerView, not rows
-        sections.update(teams_shown(state))
+            sections['soccer'] = soccer_shown(
+                state, speed_unit == 'mph', pitch_motion
+            )  # a SoccerView, not rows
+        sections.update(teams_shown(state, pitch_motion))
         sections.update(rockets_shown(state, clock_now(snapshot, now)))
         sections.update(pitch_shown(snapshot, now, pitch_motion))
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
@@ -4873,8 +4875,8 @@ def _watching_sections(
         if state.hill is not None:
             sections['hill'] = state.hill
         if state.soccer is not None:
-            sections['soccer'] = soccer_shown(state, speed_unit == 'mph')
-        sections.update(teams_shown(state))
+            sections['soccer'] = soccer_shown(state, speed_unit == 'mph', pitch_motion)
+        sections.update(teams_shown(state, pitch_motion))
         sections.update(rockets_shown(state, clock_now(snapshot, now)))
         sections.update(pitch_shown(snapshot, now, pitch_motion))
         if track_map is not None and state.on_a_track:
@@ -4884,19 +4886,21 @@ def _watching_sections(
     return sections
 
 
-def soccer_shown(state, mph=False):
+def soccer_shown(state, mph=False, motion=None):
     """The Soccer score's SoccerView, its teams on the sides they have on the Pitch map (core.pitch.as_on_map), also while that is
     off; None outside a Soccer match."""
     if state.soccer is None:
         return None
-    own = next((player.team for player in state.players if player.local), 0)
-    teams = as_on_map(state.soccer.teams, state.pitch, own, state.replay or state.spectating)
+    teams = state.soccer.teams
+    if state.pitch is not None:
+        picture = motion.side.turned if motion is not None else None
+        teams = as_on_map(teams, state.pitch, PitchView(state.pitch, picture=picture).turned)
     return dataclasses.replace(state.soccer, teams=teams, mph=mph)
 
 
-def teams_shown(state):
+def teams_shown(state, motion=None):
     """{'teams': LineupView} of a team event; {} in any other."""
-    view = lineup_view(state.players, state.team_score, soccer_shown(state))
+    view = lineup_view(state.players, state.team_score, soccer_shown(state, motion=motion))
     return {} if view is None else {'teams': view}
 
 
@@ -4917,7 +4921,6 @@ def pitch_shown(snapshot, now, motion):
         state.followed,
         now,
         state.clock,
-        state.replay or state.spectating,
     )
     if view is None:
         return {}

@@ -14,6 +14,7 @@ from unittest import mock
 
 from turbohud.core import pitch as p
 from turbohud.core import race
+from turbohud.core.carnames import on_screen
 from turbohud.core.race import PlayerState
 from turbohud.core.soccer import SoccerView
 from turbohud.core.teamscore import TeamLine
@@ -147,16 +148,16 @@ class PitchMotionTests(unittest.TestCase):
     def player(self, name, position, team, **more):
         return PlayerState(name, 0, 0, (), position=position, team=team, **more)
 
-    def test_your_own_goal_is_at_the_bottom_and_the_other_the_target(self):
-        for team, turned in ((1, False), (2, True)):
+    def test_the_map_has_one_side_for_both_teams_and_the_other_goal_is_the_target(self):
+        for team in (1, 2):
             with self.subTest(team=team):
                 me = self.player('Me', (0, 0), team, local=True, forward=(0, 1))
                 view = p.PitchMotion().view(self.PITCH, (me,), ())
-                self.assertEqual((view.team, view.turned, view.target.team), (team, turned, 3 - team))
+                self.assertEqual((view.team, view.turned, view.target.team), (team, False, 3 - team))
         watched = self.player('Sunny Rider', (0, 0), 2)
         self.assertTrue(p.PitchMotion().view(self.PITCH, (watched,), (), 'Sunny Rider').me.mine)
         view = p.PitchMotion().view(self.PITCH, (watched,), ())
-        self.assertEqual((view.me, view.target, view.turned), (None, None, False))
+        self.assertEqual((view.me, view.target), (None, None))
 
     def test_cars_and_ball_move_evenly_at_any_pace_of_the_recording(self):
         """TSU's places come every 0.08 s of the race; the HUD draws 60 times a second. At full pace beside a recording played
@@ -217,62 +218,17 @@ class PitchMotionTests(unittest.TestCase):
         players = (self.player('Tina', (0, 10), 1, local=True), self.player('Max', (0, -10), 2))
         motion = p.PitchMotion()
         motion.marked = 'Max'
-        view = motion.view(self.PITCH, players, (), watching=True)
+        view = motion.view(self.PITCH, players, ())
         self.assertEqual((view.team, [car.team for car in view.cars if car.mine]), (2, [2]))
 
     def test_while_watching_the_map_keeps_one_side(self):
         # The user, 2026-12-24: it turned round each time the camera went to a driver of the other team.
         players = (self.player('Tina', (0, 10), 1), self.player('Max', (0, -10), 2))
-        views = [
-            p.PitchMotion().view(self.PITCH, players, (), name, watching=True) for name in ('Tina', 'Max')
-        ]
+        views = [p.PitchMotion().view(self.PITCH, players, (), name) for name in ('Tina', 'Max')]
         self.assertEqual([view.turned for view in views], [False, False])
         self.assertEqual(
             [view.target.team for view in views], [2, 1]
         )  # the close-up still shows where they shoot
-
-    def test_the_score_and_the_teams_have_the_maps_sides(self):
-        # A viewer of the user's video, 2026-12-24: Yellow left on the score, right on the map.
-        def goals(first, second):
-            return ((first, *GOALS[0][1:]), (second, *GOALS[1][1:]))
-
-        soccer = SoccerView((TeamLine(3, 1), TeamLine(7, 2)))
-        for first, second, own, replay, order in (
-            (3, 7, 3, False, (3, 7)),
-            (3, 7, 7, False, (7, 3)),  # your own goal is at the bottom or left, so your team is left too
-            (7, 3, 3, False, (3, 7)),
-            (3, 7, 7, True, (3, 7)),  # watching: whichever team's driver the camera is on
-            (7, 3, 3, True, (7, 3)),
-            (7, 3, 7, True, (7, 3)),
-            (3, 7, 0, False, (3, 7)),
-            (1, 2, 7, False, (3, 7)),  # goals of other teams: as TSU has them
-        ):
-            with self.subTest(first=first, own=own, replay=replay):
-                players = (self.player('Me', (0, 0), own, local=True), self.player('Max', (0, 9), 10 - own))
-                pitch = p.make_pitch((), goals(first, second), AREA)
-                state = mock.Mock(
-                    soccer=soccer,
-                    pitch=pitch,
-                    players=players,
-                    replay=replay,
-                    spectating=False,
-                    team_score=None,
-                )
-                shown = race.soccer_shown(state)
-                self.assertEqual(tuple(line.team for line in shown.teams), order)
-                if own:
-                    sides = race.teams_shown(state)['teams'].sides
-                    self.assertEqual(
-                        tuple((side.team, side.score) for side in sides),
-                        tuple((line.team, line.score) for line in shown.teams),
-                    )
-                if {first, second} == {3, 7}:
-                    view = p.PitchMotion().view(pitch, players, (), watching=replay)
-                    foot = next(
-                        goal.team for goal in pitch.goals if pitch.upside_down(goal.team) == view.turned
-                    )
-                    self.assertEqual(foot, order[0])
-        self.assertEqual(p.as_on_map(soccer.teams, None, 7), soccer.teams)
 
     def test_the_box_is_turned_round_its_middle(self):
         lying = p.turned_box((100, 100, 180, 300), True)
@@ -322,6 +278,127 @@ class SeeThroughTests(unittest.TestCase):
         self.assertGreater(p.UNDER_LEVEL_TEXT, p.UNDER_LEVEL)
 
 
+class PictureSideTests(unittest.TestCase):
+    """The user, 2026-12-24, after a viewer saw Yellow left on the score and right on the map: both, and the Teams, have the sides
+    of TSU's Soccer camera (key 0), whatever camera is in use."""
+
+    PITCH = p.make_pitch((), GOALS, AREA)  # the first team's goal at +z, so up the map is -z
+
+    @staticmethod
+    def camera(degrees, down):
+        """A camera's view looking `degrees` round from +z towards +x and `down` degrees under the horizon."""
+        turn, tilt = math.radians(degrees), math.radians(down)
+        right = (math.cos(turn), 0, -math.sin(turn))
+        look = (math.sin(turn) * math.cos(tilt), -math.sin(tilt), math.cos(turn) * math.cos(tilt))
+        up = (math.sin(turn) * math.sin(tilt), math.cos(tilt), math.cos(turn) * math.sin(tilt))
+        rows = (right, up, tuple(-value for value in look), (0, 0, 0))
+        return tuple(
+            rows[row][column] if column < 3 else float(row == 3) for column in range(4) for row in range(4)
+        )
+
+    def state(self, **more):
+        told = {'pitch': self.PITCH, 'replay': True, 'spectating': False, 'clock': 0, 'players': ()} | more
+        return mock.Mock(**told)
+
+    def settled(self, state, view, side=None):
+        side = side or p.PictureSide()
+        side.update(state, view, 0.0)
+        self.assertFalse(side.settled)
+        self.assertTrue(side.update(state, view, p.SIDE_STEADY))
+        return side
+
+    def test_the_goal_left_in_the_picture_is_left_on_the_map(self):
+        for down in (70, 75, 90):
+            for degrees, turned in ((90, False), (270, True)):
+                with self.subTest(down=down, degrees=degrees):
+                    view = self.camera(degrees, down)
+                    self.assertIs(self.settled(self.state(), view).turned, turned)
+                    # As carnames.on_screen puts the two goals in the picture, the camera 200 from the middle.
+                    placed = (*view[:12], 0.0, 0.0, -200.0, 1.0)
+                    first, second = (
+                        on_screen((0, 0, z), placed, SeeThroughTests.PROJECTION, (1000, 1000))
+                        for z in (80, -80)
+                    )
+                    self.assertIs(first[0] > second[0], turned)
+
+    def test_assumed_as_the_soccer_camera_would_show_it(self):
+        """The long side across the picture: looking along +z, or along +x where the goals are along z."""
+        for x, z, degrees in ((0, 80, 90), (0, -80, 90), (80, 0, 0), (-80, 0, 0)):
+            with self.subTest(x=x, z=z):
+                goals = (
+                    (1, (x - 1, 5, z - 1), (x + 1, 5, z + 1)),
+                    (2, (-x - 1, 5, -z - 1), (-x + 1, 5, -z + 1)),
+                )
+                pitch = p.make_pitch((), goals, AREA)
+                measured = p.picture_turned(pitch, self.camera(degrees, 75))
+                self.assertIs(p.assumed_turned(pitch), measured)
+                self.assertIs(p.PitchView(pitch).turned, measured)
+                self.assertIs(p.PitchView(pitch, picture=not measured).turned, not measured)
+
+    def test_another_camera_is_not_taken_for_it(self):
+        state, side = self.state(), p.PictureSide()
+        trackside = self.camera(270, 40)
+        for other in (trackside, self.camera(0, 75), self.camera(180, 90), self.camera(260, 75)):
+            self.assertIsNone(p.picture_turned(self.PITCH, other))
+        side.update(state, trackside, 0.0)
+        self.assertFalse(side.update(state, trackside, p.SIDE_LOOK - 0.1))
+        self.assertTrue(side.update(state, trackside, p.SIDE_LOOK))
+        self.assertEqual((side.settled, side.turned), (True, None))
+
+    def test_once_a_match_and_again_once_turbohud_has_pressed_a_camera(self):
+        state = self.state()
+        side = self.settled(state, self.camera(270, 75))
+        self.assertFalse(side.update(state, self.camera(90, 75), 50.0))
+        self.assertFalse(side.update(state, self.camera(90, 75), 60.0))
+        self.assertIs(side.turned, True)
+        side.reset()
+        self.assertIs(self.settled(state, self.camera(90, 75), side).turned, False)
+        side.update(None, None, 70.0)
+        self.assertEqual((side.settled, side.turned), (False, None))
+
+    def test_a_new_match_on_the_same_pitch_is_looked_up_again(self):
+        side = self.settled(self.state(replay=False, clock=9000), self.camera(270, 75))
+        side.update(self.state(replay=False, clock=100), None, 9.0)
+        self.assertFalse(side.settled)
+        side = self.settled(self.state(clock=9000), self.camera(270, 75))
+        side.update(self.state(clock=100), None, 9.0)  # a recording moved back is the same match
+        self.assertTrue(side.settled)
+
+    def test_the_map_the_score_and_the_teams_agree(self):
+        soccer = SoccerView((TeamLine(3, 1), TeamLine(7, 2)))
+        for first, second in ((3, 7), (7, 3)):
+            goals = ((first, *GOALS[0][1:]), (second, *GOALS[1][1:]))
+            pitch = p.make_pitch((), goals, AREA)
+            for own in (3, 7):
+                for picture, order in (
+                    (None, (first, second)),
+                    (False, (first, second)),
+                    (True, (second, first)),
+                ):
+                    with self.subTest(first=first, own=own, picture=picture):
+                        players = (
+                            PlayerState('Me', 0, 0, (), position=(0, 0), team=own, local=True),
+                            PlayerState('Max', 0, 0, (), team=10 - own),
+                        )
+                        motion = p.PitchMotion()
+                        motion.side.turned = picture
+                        turned = motion.view(pitch, players, ()).turned
+                        foot = next(
+                            goal.team for goal in pitch.goals if pitch.upside_down(goal.team) == turned
+                        )
+                        self.assertEqual(foot, order[0])
+                        state = self.state(pitch=pitch, players=players, soccer=soccer, team_score=None)
+                        shown = race.soccer_shown(state, motion=motion)
+                        self.assertEqual(tuple(line.team for line in shown.teams), order)
+                        sides = race.teams_shown(state, motion)['teams'].sides
+                        self.assertEqual(
+                            tuple((side.team, side.score) for side in sides),
+                            tuple((line.team, line.score) for line in shown.teams),
+                        )
+        self.assertEqual(p.as_on_map(soccer.teams, None), soccer.teams)
+        self.assertEqual(p.as_on_map(soccer.teams, self.PITCH), soccer.teams)  # the goals of other teams
+
+
 @unittest.skipUnless(importlib.util.find_spec('PySide6'), 'PySide6 is not installed')
 class DrawingTests(unittest.TestCase):
     @classmethod
@@ -366,7 +443,7 @@ class DrawingTests(unittest.TestCase):
             for got in [image.pixelColor(20 + round(x) + dx, 20 + round(y) + dy)]
         )
 
-    def test_every_look_stays_in_its_box_with_your_goal_at_the_bottom_or_left(self):
+    def test_every_look_stays_in_its_box_with_the_pictures_left_goal_at_the_bottom_or_left(self):
         from dataclasses import replace
 
         from turbohud.hud.pitch import draw_pitch
@@ -374,16 +451,21 @@ class DrawingTests(unittest.TestCase):
         blue, red = '#007FFF', '#FF3716'
         empty = replace(p.PITCH_SAMPLE, cars=(), balls=())
         for look in p.LOOKS:
-            for team, mine, theirs in ((1, blue, red), (2, red, blue)):
-                with self.subTest(look=look, team=team):
-                    view = replace(empty, team=team)
+            for picture, team, left, right in (
+                (False, 1, blue, red),
+                (False, 2, blue, red),
+                (True, 1, red, blue),
+                (True, 2, red, blue),
+            ):
+                with self.subTest(look=look, picture=picture, team=team):
+                    view = replace(empty, team=team, picture=picture)
                     image = self.drawn(draw_pitch, (182, 298), view, look)
                     self.assertEqual(self.outside(image), [])
-                    self.assertTrue(self.near(image, 91, 276, mine))
-                    self.assertTrue(self.near(image, 91, 22, theirs))
+                    self.assertTrue(self.near(image, 91, 276, left))
+                    self.assertTrue(self.near(image, 91, 22, right))
                     image = self.drawn(draw_pitch, (298, 182), view, look)
-                    self.assertTrue(self.near(image, 22, 91, mine))
-                    self.assertTrue(self.near(image, 276, 91, theirs))
+                    self.assertTrue(self.near(image, 22, 91, left))
+                    self.assertTrue(self.near(image, 276, 91, right))
 
     def test_only_the_grass_gets_clearer_with_its_strength(self):
         from dataclasses import replace
@@ -411,12 +493,12 @@ class DrawingTests(unittest.TestCase):
         goals = tuple(replace(goal, team=team) for goal, team in zip(p.PITCH_SAMPLE.pitch.goals, (3, 7)))
         pitch = replace(p.PITCH_SAMPLE.pitch, goals=goals)
         cars = (p.Dot((-30, 40), (0.0, 1.0), 7), p.Dot((30, -40), (0.0, 1.0), 3, True))
-        for team, foot, head in ((3, 3, 7), (7, 7, 3)):
-            image = self.drawn(draw_pitch, (182, 298), p.PitchView(pitch, cars, (), team), 'grass')
-            with self.subTest(team=team):
+        for picture, foot, head in ((False, 3, 7), (True, 7, 3)):
+            image = self.drawn(draw_pitch, (182, 298), p.PitchView(pitch, cars, (), 3, picture), 'grass')
+            with self.subTest(picture=picture):
                 self.assertTrue(self.near(image, 91, 276, TEAMS[foot - 1][2]))
                 self.assertTrue(self.near(image, 91, 22, TEAMS[head - 1][2]))
-                x, y = (47, 91) if team == 3 else (135, 207)
+                x, y = (47, 91) if not picture else (135, 207)
                 self.assertTrue(self.near(image, x, y, TEAMS[6][2]))
                 self.assertTrue(self.near(image, 182 - x, 298 - y, TEAMS[2][2]))
 
