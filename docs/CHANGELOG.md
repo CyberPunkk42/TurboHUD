@@ -6,6 +6,16 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **Sections follow the mouse on the Mac** (`fix/mac-dragging`, reported by the user: none could be moved). macOS was asked to move
+  them (`startSystemMove`) and did not, why is not known; sizing, followed by TurboHUD itself, worked, so moving is now too
+  (`macos.Native.follows_moves`), and the log says each move. Checked: tests. Not yet: a real drag on the Mac.
+- 2026-12-24: **The Deathmatch and the Sumo can be dragged on the Mac** (`fix/mac-dragging`, reported by the user). In move mode their box was
+  fitted to its drivers at every look, also while the mouse had it, so it jumped back (the log: up to 20 fits a second); the Standings' too when
+  dragged at an edge. Now only once it has stood still for 0.3 s with the button up (`hud.Settled`, `macos.Native.mouse_held`). Checked: tests.
+  Not yet: a real drag on the Mac.
+- 2026-12-24: **The panel keeps its size on the Mac** (`fix/mac-dragging`, reported by the user). macOS lets its window be dragged at every edge,
+  but only a drag at the corner grip was kept; now any (`macos.Native.resized_by_player`), with its place where the left or upper edge moved
+  it. Checked: tests. Not yet: a real drag on the Mac.
 - 2026-12-24: **Deathmatch section** (`feature/deathmatch-section`, backlog 18, asked for by the user), for a deathmatch with teams or
   without. Each car's health bar and wrecks, who was just wrecked and by whom, how many are in, the time left; in teams their colours, drivers
   in and rounds won; where cars come back, wrecked until they are. Its box as tall as all the drivers need, as the Sumo's

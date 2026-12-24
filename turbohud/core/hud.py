@@ -3654,6 +3654,23 @@ def beside(size, anchor, screen, gap=BESIDE_GAP, edge=SCREEN_EDGE):
     return x, y
 
 
+class Settled:
+    """Which sections stand still in move mode: only those are fitted, as a box fitted while it is dragged jumps back under
+    the mouse (reported by the user on 2026-12-24: the Deathmatch could not be moved on the Mac)."""
+
+    def __init__(self, seconds=0.3):
+        self.seconds = seconds
+        self.seen = {}  # section name -> (its place, since when)
+
+    def still(self, name, place, held, now):
+        """Whether section `name`, now at `place`, has stood there for `seconds` with no mouse button `held`."""
+        kept = self.seen.get(name)
+        if held or kept is None or kept[0] != place:
+            self.seen[name] = (place, now)
+            return False
+        return now - kept[1] >= self.seconds
+
+
 def screen_of(place, screens):
     """The screen (x, y, width, height) that holds the middle of `place`, else the
     largest; None without screens."""

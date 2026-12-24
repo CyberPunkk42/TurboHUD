@@ -327,6 +327,7 @@ class Native:
     name = 'macOS'
     hides_windows = True  # a hidden section leaves the screen; showing it again stays in place
     one_window = True  # locked, every section drawn in one window per screen (HudCanvas)
+    follows_moves = True  # a section moved by the mouse follows it here (SectionWindow), not left to macOS
     frees_hidden = True  # a hidden window gives back its drawing surfaces (overlay.window.free_hidden)
     # File and message windows open on TurboHUD's level, above its windows (turbohud.overlay.dialogs):
     # the system's own opened behind them (reported by the user on 2026-11-15).
@@ -498,6 +499,16 @@ class Native:
         send(window, 'setCollectionBehavior:', COLLECTION_BEHAVIOR, restype=None, argtypes=[c_ulong])
         send(window, 'setHidesOnDeactivate:', False, restype=None, argtypes=[c_bool])
         return f'window level {WINDOW_LEVEL}, on every Space'
+
+    def resized_by_player(self, widget):
+        """Whether the player is dragging `widget`'s window larger or smaller now. macOS lets a window without a frame be
+        taken at any edge, which Qt says nothing of (NSWindow inLiveResize)."""
+        window = send(c_void_p(int(widget.winId())), 'window')
+        return bool(window and send(window, 'inLiveResize', restype=c_bool))
+
+    def mouse_held(self):
+        """Whether the left mouse button is down now, also in a drag macOS runs itself, which Qt says nothing of."""
+        return bool(send(cls('NSEvent'), 'pressedMouseButtons', restype=c_ulong) & 1)
 
     def place_below(self, widget, above):
         """`widget`'s window at the back of TurboHUD's level, beneath its other windows there (`above`

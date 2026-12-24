@@ -60,7 +60,7 @@ running TurboHUD: **Quit it and update**). Later, the icon's menu has
    While it moves, a label shows its X and Y on its screen and its size; its card's **X**, **Y**, **W** and **H** boxes
    show them too, and you can type them.
 3. The panel is one window with pages in a list at its left (its colours: the **Theme** page, 12 neon
-   themes, the one picked kept); drag it aside by its background or size it by its corner grip, and it
+   themes, the one picked kept); drag it aside by its background or size it by its corner grip (on a Mac by any edge), and it
    opens there and at that size next time. On **Racing** (and **Teams & Arena** for team and arena events), switch a section on to
    show it, and click its name to see its options beside the list: its group (**Ungroup** **A** to
    **G** and **Ungroup all** below; **Ctrl+click** several sections on the screen, then **Group selected** or

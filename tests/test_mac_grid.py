@@ -30,6 +30,27 @@ class MacGridTests(unittest.TestCase):
         self.assertIn(('setLevel:', (macos.WINDOW_LEVEL,)), calls)
         self.assertLess(calls.index(('setLevel:', (macos.WINDOW_LEVEL,))), len(calls) - 1)
 
+    def test_the_mouse_button_held(self):
+        from turbohud.overlay import macos
+
+        native = macos.Native.__new__(macos.Native)
+        for buttons, held in ((0, False), (1, True), (2, False), (3, True)):  # 2: the right one
+            with mock.patch.object(macos, 'send', return_value=buttons), mock.patch.object(macos, 'cls'):
+                self.assertIs(native.mouse_held(), held)
+        self.assertIsInstance(native.mouse_held(), bool)  # macOS itself asked
+
+    def test_a_window_dragged_at_its_edge(self):
+        from turbohud.overlay import macos
+
+        native = macos.Native.__new__(macos.Native)
+        panel = mock.Mock(winId=mock.Mock(return_value=7))
+        for dragged in (True, False):
+            answers = {'window': 9, 'inLiveResize': dragged}
+            with mock.patch.object(
+                macos, 'send', side_effect=lambda _to, name, answers=answers, **_kinds: answers[name]
+            ):
+                self.assertIs(native.resized_by_player(panel), dragged)
+
     def test_with_no_section_window_shown_still_above_tsu(self):
         # The user (2026-12-11): no black screen on the Mac as the auto director moved the camera. Locked, the
         # sections are drawn in the canvas and their own windows are hidden: the cover had nothing to go below and
