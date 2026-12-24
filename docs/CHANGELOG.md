@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **The ball arrow's distance fits in every font** (`fix/ball-arrow-edge`). In a wide global font, such as Orbitron, the metres were cut
+  off at the sides; now they are drawn as much smaller as they need. Its test failed on Windows for another reason: it ran without fonts there.
+  Checked: tests, every font TurboHUD comes with, drawn on Windows. Not yet: in TSU on Windows.
 - 2026-12-24: **Simpler pages** (`feature/simpler-pages`, asked for by the user, who chose from a list of what could be). General has a heading for
   each kind of option (TurboHUD, Names above the cars, While watching, Soccer, Controller, Messages, Starting and quitting, Reading the race), not 13
   ticks under one; the Soccer camera stands under Soccer. The styles' and the text's colours moved from Look to Colours; the ticks for each
