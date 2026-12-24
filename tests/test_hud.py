@@ -324,6 +324,20 @@ class GridScreenTests(unittest.TestCase):
         self.assertEqual(hud.grid_screen([wide, above], [(9000, 9000, 10, 10)], primary=above), above)
 
 
+class SettledTests(unittest.TestCase):
+    def test_a_box_dragged_is_left_alone_until_let_go(self):
+        settled = hud.Settled(0.3)
+        box = (10, 20, 300, 250)
+        self.assertFalse(settled.still('deathmatch', box, False, 1.0))  # just seen
+        self.assertTrue(settled.still('deathmatch', box, False, 1.3))
+        self.assertFalse(settled.still('deathmatch', box, True, 1.4))  # taken with the mouse
+        moved = (60, 20, 300, 250)
+        self.assertFalse(settled.still('deathmatch', moved, False, 1.5))
+        self.assertFalse(settled.still('deathmatch', moved, False, 1.7))
+        self.assertTrue(settled.still('deathmatch', moved, False, 1.81))
+        self.assertFalse(settled.still('sumo', moved, False, 1.81))  # each on its own
+
+
 class PanelCategoryTests(unittest.TestCase):
     def test_every_race_section_comes_under_one_heading_in_order(self):
         found = hud.panel_categories(hud.RACE_SECTIONS)

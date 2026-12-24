@@ -2959,6 +2959,73 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.fit_height(None)
         self.assertEqual(panel.height(), 500)
 
+    def test_a_section_follows_the_mouse_where_the_system_does_not_move_it(self):
+        # The user (2026-12-24, the Mac): no section could be moved, macOS asked to do it.
+        from PySide6.QtCore import QPointF, Qt
+        from PySide6.QtGui import QMouseEvent
+
+        from turbohud.core.hud import RACE_SECTIONS
+        from turbohud.core.settings import Theme
+        from turbohud.overlay.window import SectionWindow
+
+        class Native:
+            follows_moves = True
+
+            def raise_window(self, window):
+                return 'test'
+
+        window = SectionWindow(Native(), Theme(), next(s for s in RACE_SECTIONS if s.name == 'deathmatch'))
+        self.addCleanup(window.close)
+        window.set_locked(False)
+        window.setGeometry(100, 120, 300, 250)
+
+        def mouse(kind, x, y, held=Qt.LeftButton):
+            return QMouseEvent(kind, QPointF(150, 120), QPointF(x, y), Qt.LeftButton, held, Qt.NoModifier)
+
+        window.mousePressEvent(mouse(QMouseEvent.MouseButtonPress, 250, 240))
+        self.assertTrue(window.moving)
+        window.mouseMoveEvent(mouse(QMouseEvent.MouseMove, 300, 210))
+        window.mouseMoveEvent(mouse(QMouseEvent.MouseMove, 320, 260))
+        self.assertEqual(window.geometry().getRect(), (170, 140, 300, 250))
+        with self.assertLogs('turbohud', 'INFO') as said:
+            window.mouseReleaseEvent(mouse(QMouseEvent.MouseButtonRelease, 320, 260, Qt.NoButton))
+        self.assertIn('moved by hand to (170, 140, 300, 250)', said.output[-1])
+        self.assertFalse(window.moving)
+        window.mouseMoveEvent(mouse(QMouseEvent.MouseMove, 500, 500, Qt.NoButton))  # let go: it stays
+        self.assertEqual(window.pos().toTuple(), (170, 140))
+        window.mousePressEvent(mouse(QMouseEvent.MouseButtonPress, 320, 260))
+        window.set_locked(True)  # locked in the middle of it
+        self.assertFalse(window.moving)
+
+    def test_a_size_dragged_by_an_edge_is_kept_where_the_system_tells(self):
+        # The user (2026-12-24): the size was not remembered. macOS lets every edge be dragged, not only the grip.
+        panel = self.panel()
+        panel.fit_height(None)
+        panel.show()
+        self.settle()
+        dragging = [True]
+        panel.native.resized_by_player = lambda _window: dragging[0]
+        sizes, places = [], []
+        panel.size_kept.connect(lambda width, height: sizes.append((width, height)))
+        panel.place_kept.connect(lambda x, y: places.append((x, y)))
+        panel._keep_size.setInterval(10)
+        panel._keep_place.setInterval(10)
+        size = (panel.width() + 60, 500)
+        panel.move(90, 80)  # its left edge: it moves as well
+        panel.resize(*size)
+        self.settle()
+        self.assertEqual((sizes, places), ([size], [(90, 80)]))
+        dragging[0] = False
+        panel.resize(size[0], 640)  # the system's own
+        panel.fit_height(None)
+        self.assertEqual(panel.size().toTuple(), size)
+        dragging[0] = True
+        panel.set_folded(True)
+        panel.resize(size[0] + 40, panel.height())
+        dragging[0] = False  # let go, then opened
+        panel.set_folded(False)
+        self.assertEqual(panel.sized_by_hand, size)  # folded, its height is not the player's
+
     def test_where_it_is_dragged_is_kept_but_not_where_turbohud_puts_it(self):
         from PySide6.QtCore import QCoreApplication, QPointF, Qt, QThread
         from PySide6.QtGui import QMouseEvent

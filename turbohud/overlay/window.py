@@ -1018,6 +1018,7 @@ class SectionWindow(QWidget):
         self.base = (width, height)
         # Resized at any edge or corner in move mode (resize_edges), by the desktop where it can:
         # Qt's size grip pointed and pulled the wrong way at times (reported by the user on 2026-11-13).
+        self._dragging = None  # (the pointer, its place) where a move followed here began
         self._resizing = None  # (edges, where the drag began on the screen, the box then): resized here
         self.setMouseTracking(True)  # the cursor shows the edge under it
         lowest = round(self.base[1] * 0.3)
@@ -1336,6 +1337,7 @@ class SectionWindow(QWidget):
         if locked == self.locked:
             return
         self.locked = locked
+        self._dragging, self.moving = None, False  # locked during a drag: over
         self._blend = None
         if locked:
             self.hide_place()  # move mode's place is not shown over the race
@@ -1360,6 +1362,7 @@ class SectionWindow(QWidget):
         if wanted == self.wanted:
             return
         self.wanted = wanted
+        self._dragging, self.moving = None, False
         if not wanted:
             self.hide_place()  # its label goes with it
         in_place = _set_input(self, self.native, self.locked or not wanted or self.aside)
@@ -1395,6 +1398,12 @@ class SectionWindow(QWidget):
         edges = self._edges_at(event)
         if self._follows_live():
             self.show_place(self.placement())  # where it is, before it moves
+        if not edges and getattr(self.native, 'follows_moves', False):
+            # macOS did not move it when asked to (reported by the user on 2026-12-24: no section could be moved, while
+            # sizing, followed here, worked): it follows the pointer here.
+            self._dragging = (event.globalPosition(), self.pos())
+            self.moving = True
+            return
         if not edges:
             # Windows' move returns only once the drag is over; Wayland's at once, and its label
             # moves after it, so that nothing comes between the press and the desktop's drag.
@@ -1443,10 +1452,19 @@ class SectionWindow(QWidget):
             least = (self.minimumWidth(), self.minimumHeight())
             self.setGeometry(*resized(box, edges, round(moved.x()), round(moved.y()), least))
             return
+        if self._dragging is not None and not self.locked:
+            start, spot = self._dragging
+            moved = event.globalPosition() - start
+            self.move(spot.x() + round(moved.x()), spot.y() + round(moved.y()))
+            return
         if not self.locked:
             self.setCursor(RESIZE_CURSORS.get(frozenset(self._edges_at(event)), Qt.OpenHandCursor))
 
     def mouseReleaseEvent(self, _event):
+        if self._dragging is not None:
+            if self.pos() != self._dragging[1]:
+                log.info('section %s: moved by hand to %s', self.section.name, self.geometry().getRect())
+            self._dragging, self.moving = None, False
         if self._resizing is not None:
             # Where the drag left it: a size put back afterwards shows in the log as a later place (reported for the
             # Mac on 2026-12-07, with no trace of the drags in its log).
@@ -6747,9 +6765,11 @@ class MovePanel(QWidget):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        # Kept only when dragged by its grip: a size the system gives it is not the player's (seen by the user on
+        # Kept only when dragged by its grip, or on the Mac by any edge (the user, 2026-12-24: not remembered): a size the system gives it is not the player's (seen by the user on
         # 2026-12-09: Windows made it taller once shown, and it kept that height).
-        if not self._fitting and self.isVisible() and self._gripping:
+        if self._fitting or self.folded or not self.isVisible():
+            return
+        if self._gripping or self._edge_dragged():
             self.sized_by_hand = (self.width(), self.height())
             self._keep_size.start()
 
@@ -7098,8 +7118,15 @@ class MovePanel(QWidget):
         super().moveEvent(event)
         # Only where the player dragged it: a system that does not tell windows where they are (Wayland) never
         # gets here from a drag, so nothing is kept there.
-        if self._moving and self.isVisible():
+        if self.isVisible() and (
+            self._moving or self._edge_dragged()
+        ):  # the left and the upper edge move it too
             self._keep_place.start()
+
+    def _edge_dragged(self):
+        """Whether the player is dragging one of its edges now, where the system tells (macos.Native.resized_by_player)."""
+        asked = getattr(self.native, 'resized_by_player', None)
+        return asked is not None and asked(self)
 
     def show_at(self, x, y):
         self._moving = False  # placed by TurboHUD

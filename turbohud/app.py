@@ -1000,6 +1000,7 @@ def run(args, folder):
         FrameTimes,
         GroupMover,
         LayoutHistory,
+        Settled,
         back_in_frame,
         below,
         centred,
@@ -3222,6 +3223,20 @@ def run(args, folder):
         save()
         log.info('vehicle status shows: %s', ', '.join(parts))
 
+    settled = Settled()
+
+    def mouse_held():
+        """Whether the player holds the mouse button, also in a drag the system runs itself, where it tells."""
+        asked = getattr(native, 'mouse_held', None)
+        return QGuiApplication.mouseButtons() != Qt.NoButton or (asked is not None and asked())
+
+    def in_hand(window):
+        """Move mode: `window` is being dragged or sized, or was a moment ago: not to be fitted now (hud.Settled)."""
+        if locked:
+            return False
+        held = window.moving or window.resizing_by_hand or mouse_held()
+        return not settled.still(window.section.name, tuple(window.placement()), held, time.monotonic())
+
     def fit_standings_rows(window, rows):
         """The Standings' box as tall as the rows it shows (hud.first_rows): 10 drivers, not the 20 its
         samples hold (asked for by the user on 2026-12-06). Its width as it is. Nearby cars' too (ROW_FITTED:
@@ -3229,7 +3244,7 @@ def run(args, folder):
         the short list). Without rows (between races)
         the box stays; refitted when the rows' number changes, or when something else set its height (a
         preset, a column, a text size)."""
-        if not rows or window.resizing_by_hand:
+        if not rows or window.resizing_by_hand or in_hand(window):
             # Not while the player resizes it: fitted on every frame of a race, it went back at once (reported for
             # the Mac on 2026-12-07). The height given by hand is kept after (resized_by_hand).
             return
@@ -3256,7 +3271,7 @@ def run(args, folder):
         """The Sumo's or the Deathmatch's box as tall as all its drivers need at its width, down to the screen's foot at the most (asked for by the
         user on 2026-12-24): its width alone sets how large the text is. Without that event the box stays."""
         window = windows[name]
-        if not isinstance(view, (SumoView, DeathmatchView)) or window.resizing_by_hand:
+        if not isinstance(view, (SumoView, DeathmatchView)) or window.resizing_by_hand or in_hand(window):
             return
         x, y, width, height = window.placement()
         screen = screen_of((x, y, width, 1), usable)
@@ -3783,7 +3798,7 @@ def run(args, folder):
         2026-12-09) moved back wholly onto it once it stays put, a group as one so that it keeps its shape.
         Never during a drag or a resize: only what stood still since the last check."""
         nonlocal still
-        busy = group_moving or QGuiApplication.mouseButtons() != Qt.NoButton
+        busy = group_moving or mouse_held()
         if busy or any(w.moving or w.resizing_by_hand for w in windows.values()):
             still = {}
             return

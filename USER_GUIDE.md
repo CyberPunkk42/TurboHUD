@@ -1005,7 +1005,7 @@ keep the change). **Layout: none**: the HUD is in none of them.
 
 Move mode ends with Ctrl+Shift+L, **Lock HUD**, or when a race begins; a click on the game does
 not end it. Your layout is saved as you change it. Drag the panel by its background to move it, and
-by the grip in its bottom-right corner to make it wider, taller or shorter (never narrower than it
+by the grip in its bottom-right corner (on a Mac also by any edge) to make it wider, taller or shorter (never narrower than it
 opens); it keeps that size and opens where you last dragged it, also the next time TurboHUD starts (moved
 back onto the screen where that is gone or smaller). Until you first drag it, TurboHUD puts it in the middle
 of the screen, clear of the sections shown where there is room. A page larger than the panel scrolls.
