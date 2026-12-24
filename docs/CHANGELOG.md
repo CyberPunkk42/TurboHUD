@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **Tag section** (`feature/tag-section`, backlog 18, asked for by the user). Who is it, who was just tagged and by whom, how many are
+  still free, the time left, in TSU's own order; You're it! and You're the last one free! called out; in teams how many of each are free. Where
+  the tag is passed on, how long each has been it. TSU does not say who tagged a driver: told by the count of others tagged going up at the
+  same look (`TagWatch`). Every driver, as the Sumo's. Off at first. Read in TSU's demo 7 (`experiments/README.md`). Checked: tests,
+  pictures in every style. Not yet: the section itself in TSU; the tag passed on and teams, which the demo does not have.
 - 2026-12-24: **Sections follow the mouse on the Mac** (`fix/mac-dragging`, reported by the user: none could be moved). macOS was asked to move
   them (`startSystemMove`) and did not, why is not known; sizing, followed by TurboHUD itself, worked, so moving is now too
   (`macos.Native.follows_moves`), and the log says each move. Checked: tests. Not yet: a real drag on the Mac.

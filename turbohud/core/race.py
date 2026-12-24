@@ -97,6 +97,7 @@ from turbohud.core.settings import WATCHING as WATCHED_KIND
 from turbohud.core.soccer import BallSpeeds, ExtraTime, GoalList, SoccerView, Tally, fresh_goal, match_left
 from turbohud.core.sumo import FRESH_FOR, PushedOut, SumoDriver, SumoView
 from turbohud.core.sumo import time_left as sumo_time_left
+from turbohud.core.tagevent import TagDriver, TagEntry, TagView, TagWatch, seconds_it
 from turbohud.core.teamscore import TeamScoreView, battle_left, team_score_view
 from turbohud.core.trackmap import OFF_TRACK_LAYERS, lap_length, off_the_track
 from turbohud.core.watched import WATCHING
@@ -187,6 +188,8 @@ class LapState:
     sumo: 'SumoView | None' = None
     # In a deathmatch, with teams or without: each car's health, who was wrecked by whom (_deathmatch_view); else None.
     deathmatch: 'DeathmatchView | None' = None
+    # In a Tag: who is it, who tagged whom (_tag_view); None in any other event.
+    tag_event: 'TagView | None' = None
     # In a Soccer match: its score, clock and goals (_soccer_view); None in any other event.
     soccer: 'SoccerView | None' = None
     # The player's boosters and rockets (_rockets); None in an event without them.
@@ -1024,6 +1027,7 @@ class LapReader:
         self._hill_said = None  # who is on the hill, last logged (_hill_view)
         self._sumo_for, self._pushed_out, self._sumo_said = None, PushedOut(), None  # see _sumo_view
         self._deathmatch_for, self._deathmatch_said = None, None  # see _deathmatch_view
+        self._tag_for, self._tag_watch, self._tag_said = None, TagWatch(), None  # see _tag_view
         self._wrecked_by, self._last_wreck = PushedOut(), LastWreck()
         self._vehicle_spots = {}  # place in the players read -> their car (_player_state)
         self._ball_speeds = BallSpeeds()
@@ -1966,6 +1970,7 @@ class LapReader:
             hill=self._hill_view(state_object, players, clock),
             sumo=self._sumo_view(state_object, players, clock),
             deathmatch=self._deathmatch_view(state_object, players, clock),
+            tag_event=self._tag_view(state_object, players, clock),
             soccer=self._soccer_view(state_object, players, clock),
             rockets=self._rockets(state_object, players),
             pitch=self._soccer_pitch(state_object, players),
@@ -2439,6 +2444,7 @@ class LapReader:
             hill=self._hill_view(state, players, clock),
             sumo=self._sumo_view(state, players, clock),
             deathmatch=self._deathmatch_view(state, players, clock),
+            tag_event=self._tag_view(state, players, clock),
             soccer=self._soccer_view(state, players, clock),
             rockets=self._rockets(state, players, followed),
             pitch=self._soccer_pitch(state, players),
@@ -3214,6 +3220,77 @@ class LapReader:
             respawning,
             started,
             wins,
+            playing=self._replay is None and self._watched is None,
+        )
+
+    def _tag_view(self, state, players, clock):
+        """The TagView of a Tag (core.tagevent), from TS.TagStats, in TSU's order. None in any other event or where the
+        ranking is not read; the log says the rules, and who is it as it changes, numbers only."""
+        if self.arena_kind != 'tag':
+            return None
+        if self._tag_for != state:
+            self._tag_for, self._tag_watch, self._tag_said = state, TagWatch(), None
+        try:
+            stats = self._ref('event stats', self._ref('state', state, 'm_eventStats'), 'tagStats')
+            start = self._number('tag stats', stats, 'm_startTime')
+            limit = self._number('tag stats', stats, 'm_maxTimeWithoutStartTime')
+            settings = self._ref('event settings', self._ref('state', state, 'm_eventSettings'), 'tag')
+            rules = self.il.memory.u8(settings + self._offset('tag settings', settings, 'tagRules'))
+            entries = [
+                TagEntry(
+                    self._number('tag entry', entry, 'm_playerIndex'),
+                    bool(self._number('tag entry', entry, 'm_currentlyTagged')),
+                    self._number('tag entry', entry, 'm_lastTaggedTime'),
+                    self._number('tag entry', entry, 'm_lastUntaggedTime'),
+                    self._number('tag entry', entry, 'm_taggedOthersCount'),
+                )
+                for entry in self._items(
+                    self._ref('tag ranking', self._ref('tag stats', stats, 'm_ranking'), 'm_entries')
+                )
+                if entry
+            ]
+        except (NotFound, ReadError, OSError, struct.error):
+            return None
+        by_index = dict(zip(self._player_indices, players))
+        index, when, cause = self._tag_watch.update(entries) or (None, 0, None)
+        said = (index, cause, sum(entry.it for entry in entries))
+        if said != self._tag_said:
+            self._tag_said = said
+            log.info(
+                'tag: rules %s, player %s it last, by %s, at %s; %d of %d it; start %s, limit %s, clock %s',
+                rules,
+                index,
+                cause,
+                when,
+                said[2],
+                len(entries),
+                start,
+                limit,
+                clock,
+            )
+        drivers = tuple(
+            TagDriver(
+                place,
+                by_index[entry.index].name,
+                entry.it,
+                entry.tagged,
+                seconds_it(entry, clock),
+                by_index[entry.index].local,
+                by_index[entry.index].team,
+            )
+            for place, entry in enumerate(entries, 1)
+            if entry.index in by_index
+        )
+        if not drivers:
+            return None
+        return TagView(
+            drivers,
+            rules == SPREAD_TAG,
+            sumo_time_left(clock, start, limit),
+            by_index[index].name if index in by_index else '',
+            by_index[cause].name if cause in by_index else '',
+            index in by_index and by_index[index].local,
+            index is not None and 0 <= clock - when < FRESH_FOR,
             playing=self._replay is None and self._watched is None,
         )
 
@@ -4933,6 +5010,8 @@ def race_sections(
             sections['sumo'] = state.sumo  # a SumoView, not rows
         if state.deathmatch is not None:
             sections['deathmatch'] = state.deathmatch  # a DeathmatchView, not rows
+        if state.tag_event is not None:
+            sections['tagevent'] = state.tag_event  # a TagView, not rows
         if state.soccer is not None:
             sections['soccer'] = soccer_shown(
                 state, speed_unit == 'mph', pitch_motion
@@ -5092,6 +5171,8 @@ def _watching_sections(
             sections['sumo'] = state.sumo
         if state.deathmatch is not None:
             sections['deathmatch'] = state.deathmatch
+        if state.tag_event is not None:
+            sections['tagevent'] = state.tag_event
         if state.soccer is not None:
             sections['soccer'] = soccer_shown(state, speed_unit == 'mph', pitch_motion)
         sections.update(teams_shown(state, pitch_motion))

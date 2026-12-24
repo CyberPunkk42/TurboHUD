@@ -54,6 +54,7 @@ off. On Linux and Windows each section keeps its own window for now.
 | King of the hill | off at first, only in that event; who is on the hill, each driver's time on it in TSU's order, the time left and when the hill moves (`LapReader._hill_view`: `TS.HillStats`, `core/hill.py`); a drawing (`hud/graphs.py`) in every style |
 | Sumo | off at first, only in that event; who is still in, who pushed whom out, the time left (`LapReader._sumo_view`: a battle's `TS.BattleStats`; `core/sumo.py`: `PushedOut` tells who did it by the same moment, as TSU does not say); drawn as the King of the hill, both as a `Board` (`core/board.py`, `draw_board`) |
 | Deathmatch | off at first, only in a deathmatch, with teams or without; each car's health (read at every read), who was wrecked by whom, the time left, rounds and teams (`LapReader._deathmatch_view`: `TS.BattleStats` as in a Sumo; `core/deathmatch.py`); a `Board` too |
+| Tag | off at first, only in that event; who is it, who tagged whom, how many are free, the time left (`LapReader._tag_view`: `TS.TagStats`; `core/tagevent.py`: `TagWatch` tells who did it by the count of others tagged going up, as TSU does not say); a `Board` too |
 | Soccer score | off at first, only in a Soccer match; the score, the time left, each goal's scorer, minute and assist, a goal called out for 6 s with the ball's speed as last read before it (`BallSpeeds`) (`LapReader._soccer_view`: `TS.SoccerStats`; `core/soccer.py`: `GoalList` makes the list, as TSU keeps only totals); a drawing (`hud/graphs.py`) in every style |
 | Pitch map, Pitch close-up | off at first, only in a Soccer match; the stadium from above in three looks (`Settings.pitch_look`), or the pitch round the player's car (`LapReader._soccer_pitch`, once an event: the level's parts, goal lines and playable area; `_balls`; `core/pitch.py`: `make_pitch` fills the floor from the middle until it meets the walls, `PitchMotion` carries cars and ball on between TSU's updates; `PictureSide`: the sides of TSU's Soccer camera, for the Soccer score and the Teams too); drawings (`hud/pitch.py`), the pitch kept as an image |
 | Rockets panel, dial, rack, bar | off at first, only in an event with boosters or rockets; the seconds until the next can go and how many are left, of the player's car or the watched driver's (`LapReader._rockets`: `TS.PlayerWeapons`, one loading time for both kinds; `core/rockets.py`); four drawings of the same (`hud/rockets.py`) in every style, each a section of its own so they combine |
@@ -881,10 +882,11 @@ turbohud/
                         text edge and bar look, and the geometry of their bars
     turbo.py            where everything goes on a card of the Turbo style
     pitstops.py         the Pit stop's strip (Turbo) and its Cockpit card
-    board.py            what the boxes of an arena event's drivers show (King of the hill, Sumo, Deathmatch)
+    board.py            what the boxes of an arena event's drivers show (King of the hill, Sumo, Deathmatch, Tag)
     hill.py             the King of the hill's times
     sumo.py             the Sumo: who is in, who pushed whom out
     deathmatch.py       the Deathmatch, with teams or without: health, who was wrecked by whom, rounds
+    tagevent.py         the Tag: who is it, who tagged whom
     soccer.py           the Soccer score: its clock, and its list of goals made from TSU's totals
     pitch.py            the pitch of a Soccer match from the level's parts, and its cars and ball
     ballarrow.py        in Soccer, where the ball is while it is out of TSU's picture
@@ -946,8 +948,8 @@ turbohud/
                         section drawn in its own font or the global one (`using`), its
                         colour map (`colours`, `shaded`: hud.COLOUR_BLIND) and its HUD style
                         (`styled`: bars, tire rings, the delta bar)
-  hud/graphs.py         the Pedal graph, the Lap line, the Team score, the King of the hill, the Sumo, the Deathmatch and the Soccer score
-  hud/arena.py          the Team score, the King of the hill, the Sumo, the Deathmatch and the Soccer score in the other HUD styles' looks (Classic's in graphs.py)
+  hud/graphs.py         the Pedal graph, the Lap line, the Team score, the King of the hill, the Sumo, the Deathmatch, the Tag and the Soccer score
+  hud/arena.py          the Team score, the King of the hill, the Sumo, the Deathmatch, the Tag and the Soccer score in the other HUD styles' looks (Classic's in graphs.py)
   hud/pitch.py          the Pitch map and the Pitch close-up
   hud/rockets.py        the four Rockets sections
   hud/turbo.py          the Turbo style's panel, cards, headings, delta bar and radar face

@@ -33,6 +33,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Tag** (`feature/tag-section`): turn it on (Teams & Arena page), play TSU's demo 7: who is it, who tagged whom, the time left against
+     TSU's own clock. Then one where the tag is passed on, and one in teams: the log's `tag:` lines.
    - **The panel's size** (`fix/mac-dragging`, the Mac): dragged at any edge, kept after Lock HUD and after a restart.
    - **Moving any section with the mouse** (the same branch, the Mac): the log's `moved by hand to`.
    - **Dragging the Deathmatch and the Sumo** (the same branch): moved, also low on the screen, and sized at each edge, without jumping back.

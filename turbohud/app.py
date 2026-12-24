@@ -101,6 +101,7 @@ from turbohud.core.settings import (
     without_preset,
 )
 from turbohud.core.sumo import SumoView
+from turbohud.core.tagevent import TagView
 from turbohud.core.tsu_keys import PlayerKeys
 from turbohud.core.tsu_keys import label as tsu_key_label
 from turbohud.core.watch_camera import NO_CAMERA, WatchCamera, key_label, watching_cameras
@@ -182,6 +183,7 @@ WATCHED_KEPT = (
     'hill',
     'sumo',
     'deathmatch',
+    'tagevent',
     'soccer',
     'teams',
     'teamscore',
@@ -3268,10 +3270,14 @@ def run(args, folder):
             log.info('%s: its box made for %d rows', ROW_FITTED[window.section.name], len(rows))
 
     def fit_board(name, view):
-        """The Sumo's or the Deathmatch's box as tall as all its drivers need at its width, down to the screen's foot at the most (asked for by the
+        """The Sumo's, the Deathmatch's or the Tag's box as tall as all its drivers need at its width, down to the screen's foot at the most (asked for by the
         user on 2026-12-24): its width alone sets how large the text is. Without that event the box stays."""
         window = windows[name]
-        if not isinstance(view, (SumoView, DeathmatchView)) or window.resizing_by_hand or in_hand(window):
+        if (
+            not isinstance(view, (SumoView, DeathmatchView, TagView))
+            or window.resizing_by_hand
+            or in_hand(window)
+        ):
             return
         x, y, width, height = window.placement()
         screen = screen_of((x, y, width, 1), usable)
@@ -5788,7 +5794,7 @@ def run(args, folder):
                     rows = split_head(rows)
             if name in ROW_FITTED:
                 fit_standings_rows(window, rows)
-            elif name in ('sumo', 'deathmatch'):
+            elif name in ('sumo', 'deathmatch', 'tagevent'):
                 fit_board(name, rows)
             if window.show_content(
                 rows,

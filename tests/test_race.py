@@ -254,6 +254,7 @@ def build(
     teams=None,  # (TeamSettings.teamCount, the named driver's EventPlayerInfo.m_team): a team event
     battle=None,  # (m_carryingFlag, captures[, m_points]) of the local driver (index 1 of the list) in a team battle's ranking
     team_score=None,  # with `battle`: (m_teamWins, m_teamFlagCarrierCount by team number, wins to take it, rounds started)
+    tag_event=None,  # (tagRules, ((player index, it, tagged at, freed at, others tagged), ...) in TSU's order)
     sumo=None,  # ((player index, wrecks, the latest at, out at or 0), ...) in TSU's order
     deathmatch=None,  # with `sumo`: (respawning, in rounds, rounds started, moments wrecked at, rounds won by team)
     hill=None,  # ((player index, time on the hill, on it), ...) in TSU's order, and when the hill last moved
@@ -296,7 +297,11 @@ def build(
             ('m_level', 0x80, False),
             ('m_eventStats', 0x90, False),
             *([('weapons', 0xA0, False)] if weapons is not None else []),
-            *([('m_eventSettings', 0x98, False)] if teams is not None or hill is not None else []),
+            *(
+                [('m_eventSettings', 0x98, False)]
+                if teams is not None or hill is not None or tag_event is not None
+                else []
+            ),
         ],
     )
     player_fields = [('m_stats', 0x30, False), ('m_localHumanIndex', 0x50, False)]
@@ -472,6 +477,41 @@ def build(
         g.q(battle_stats + 0x10, ranking)
         g.q(stats + 0x38, battle_stats)
         g.q(state + 0x90, stats)
+    if (
+        tag_event is not None
+    ):  # EventState.m_eventStats.tagStats and EventSettings.tag, as seen in TSU's demo 7
+        fields = ('m_playerIndex', 'm_lastTaggedTime', 'm_lastUntaggedTime', 'm_taggedOthersCount')
+        entry_class = g.klass(
+            'TS',
+            'TagRankingEntry',
+            [
+                *((name, 0x10 + 4 * place, False, 0x08) for place, name in enumerate(fields)),
+                ('m_currentlyTagged', 0x20, False, 0x02),
+            ],
+        )
+        ranked = []
+        for index, it, tagged_at, freed_at, others in tag_event[1]:
+            entry = g.alloc_obj(entry_class)
+            g.put(entry + 0x10, struct.pack('<iiiiB', index, tagged_at, freed_at, others, it))
+            ranked.append(entry)
+        ranking = g.alloc_obj(g.klass('TS', 'TagRanking', [('m_entries', 0x10, False)]))
+        g.q(ranking + 0x10, g.list_of(ranked))
+        tag_fields = [
+            ('m_ranking', 0x10, False),
+            ('m_maxTimeWithoutStartTime', 0x20, False, 0x08),
+            ('m_startTime', 0x24, False, 0x08),
+        ]
+        tag_stats = g.alloc_obj(g.klass('TS', 'TagStats', tag_fields))
+        g.q(tag_stats + 0x10, ranking)
+        g.put(tag_stats + 0x20, struct.pack('<ii', 1_200_000, 60_000))
+        stats = g.alloc_obj(g.klass('TS', 'EventStats', [('tagStats', 0x38, False)]))
+        g.q(stats + 0x38, tag_stats)
+        g.q(state + 0x90, stats)
+        tag_settings = g.alloc_obj(g.klass('TS', 'TagSettings', [('tagRules', 0x10, False)]))
+        g.put(tag_settings + 0x10, bytes([tag_event[0]]))
+        settings = g.alloc_obj(g.klass('TS', 'EventSettings', [('tag', 0x10, False)]))
+        g.q(settings + 0x10, tag_settings)
+        g.q(state + 0x98, settings)
     if sumo is not None:  # EventState.m_eventStats.battleStats, as seen in a Sumo on 2026-12-24
         entry_class = g.klass(
             'TS',
@@ -2147,6 +2187,33 @@ class CarTests(unittest.TestCase):
         self.assertEqual((view.drivers[0].out, view.respawning, view.last.name), (False, True, 'Fahrer'))
         reader = build([10_000], laps_completed=0, clock=20_000, limit=0, name='Fahrer')
         self.assertIsNone(reader.read().deathmatch)  # any other event
+
+    def test_a_tag_says_who_is_it(self):
+        """TSU's demo 7 (2026-12-24): the ranking of a Tag that spreads, and the rules."""
+        for rules, spreads in ((0, True), (1, False)):
+            ranked = ((1, True, 438_600, 0, 2), (0, False, 0, 438_600, 0))
+            reader = build(
+                [10_000], laps_completed=0, clock=445_000, limit=0, name='Fahrer', tag_event=(rules, ranked)
+            )
+            with (
+                mock.patch.object(reader, '_arena_kind', return_value='tag'),
+                self.assertLogs('turbohud.core.race', 'INFO') as said,
+            ):
+                state = reader.read()
+            view = state.tag_event
+            self.assertEqual(
+                [(d.place, d.name, d.it, d.tagged) for d in view.drivers], [(1, 'Fahrer', True, 2)]
+            )
+            self.assertEqual(
+                (view.spreads, view.left, view.fresh, view.last), (spreads, 820_000, True, 'Fahrer')
+            )
+            self.assertIn(
+                f'tag: rules {rules}, player 1 it last, by 0, at 438600; 1 of 2 it', '\n'.join(said.output)
+            )
+            sections = race.race_sections(race.Snapshot(race.RACING, state, running=True), now=0.0)
+            self.assertIs(sections['tagevent'], view)
+        reader = build([10_000], laps_completed=0, clock=20_000, limit=0, name='Fahrer')
+        self.assertIsNone(reader.read().tag_event)  # any other event
 
     def test_boosters_and_rockets(self):
         """TS.PlayerWeapons of the player's own car: what is left, and the tick (50 a second) the next can go at."""

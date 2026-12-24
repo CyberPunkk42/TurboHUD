@@ -2290,6 +2290,7 @@ class MovePanelPresetTests(unittest.TestCase):
             'hill',
             'sumo',
             'deathmatch',
+            'tagevent',
             'soccer',
             'teams',
             'rocketpanel',

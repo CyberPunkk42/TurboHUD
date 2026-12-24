@@ -962,6 +962,12 @@ between them, and with `--watch` (a line every 2 s) across a finish:
   `soccerAssistPoints`), `tag` (`spreadTagSurvivalPoints`, `spreadTagPointsForTagging`; `tagRules` Spread 0, Transfer 1),
   `teams` (`teamWinPlayerPoints`); none for the collector. `TS.EventStats` has statistics for every mode but Sumo, which
   uses the battle's (below).
+- **Tag** (2026-12-24, the Mac, TSU's demo 7: 20 cars, no teams; numbers only): mode `TS.TagEventMode`, logic `TS.TagLogic`,
+  `EventSettings.tag`: `tagRules` 0 (Spread), `maxTagMinutes` 2.0, `initialSpreadTagCount` 2, `transferImmunityTime` 2.0,
+  `spreadTagSurvivalPoints` 5. `EventStats.tagStats`: `m_startTime` 60000, `m_maxTimeWithoutStartTime` 1200000; its ranking has
+  `m_untaggedCount` and the entries, those free first, then the others by `m_rankingPoints` (minus how many were free as they were tagged,
+  plus one for each they tagged). `m_lastTaggedTime` is 0 for one it from the start; who tagged a driver is nowhere, but that one's
+  `m_taggedOthersCount` goes up at the same read; a wreck makes one it too (`m_wreckedAsUntaggedCount`).
 - **Deathmatch** (2026-12-24, the Mac, TSU's demo 12: 19 cars, no teams; numbers only): mode `TS.BattleEventMode`, logic `TS.BattleLogic`.
   `EventStats.battleStats` as in a Sumo: `m_startTime` 60000, `m_maxRegularTimeWithoutStartTime` 1800000 (`EventSettings.battle.maxBattleMinutes`
   3.0), `m_maxExtraTime` 0, `m_respawningAllowed` false, `m_singleRoundWithPermanentDeath` true, `m_multiRoundTeamBattle` false,

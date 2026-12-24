@@ -174,7 +174,7 @@ uninstalled** says it is done. The unpacked download, if you kept it, is yours t
 
 In move mode the panel's **Racing** page lists the sections under four headings (section 4):
 **Timing**, **Car**, **Race** and **Other**; the **Teams & Arena** page below it lists the sections made only for team
-events and arena modes (now **Teams**, **Arena standings** and **Arena watched driver**, under **Every arena event**, the four **Rockets** sections, **Team score** and **Flag alerts**, under **Capture the flag**, **King of the hill**, **Sumo**, **Deathmatch**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**). Hover over a section's name in the panel, or over the section itself in
+events and arena modes (now **Teams**, **Arena standings** and **Arena watched driver**, under **Every arena event**, the four **Rockets** sections, **Team score** and **Flag alerts**, under **Capture the flag**, **King of the hill**, **Sumo**, **Deathmatch**, **Tag**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**). Hover over a section's name in the panel, or over the section itself in
 move mode, for a line on what it shows. The colours below are the default ones; the text, highlight and
 outline colours can be changed in the settings.
 
@@ -574,6 +574,17 @@ each driver has their team's colour, and the last line has each team's drivers s
 drivers as the Sumo's does: its width sets the size of the text. It shows only in this event and is off at first: turn it on on the
 panel's **Teams & Arena** page. The rockets have sections of their own (**Rockets**).
 
+**Tag**
+In a Tag event: at the top how many are still free (**TAG: 9 OF 20 FREE**), or, where the tag is passed on, how many are it
+(**TAG: 5 IT**), and the time left. Under it who was tagged last and by whom, yellow for 4 seconds: **Max Power is it**, **by Penny
+Pitstop**; no name after it means nobody did it (a wreck), or TurboHUD cannot tell. It also calls out **You're it!** (where the tag is
+passed on, for as long as you are), **You're the last one free!**, **Everyone is it** and **Time is up** with how many are still free.
+Below, every driver in TSU's order; those who are it are yellow. Where the tag spreads, they have how many others they
+tagged (**it, tagged 2**), where it is passed on, for how long they have been it (**it 12 s**). Your own row (in a recording the watched
+driver's) has a lighter band. With teams each driver has their team's colour, and the last line has how many of each team are
+free. The box follows the number of drivers as the Sumo's does: its width sets the size of the text. It shows only in this event
+and is off at first: turn it on on the panel's **Teams & Arena** page.
+
 **Soccer score**
 (Described as in Classic; each HUD style draws it its own way. In Turbo a row of cells fills up with the goals it takes to win.)
 In a Soccer match: each team's name on its colour with its goals, and between them the time left and how many goals win the match
@@ -844,7 +855,7 @@ every car class a clan tag can name, in its colour, and **About** shows TurboHUD
 under them, in the theme's accent colour, the layout in use (see **The layout in use** below).
 
 **Racing** lists the sections under the headings Timing, Car, Race, Other, and **Teams & Arena** the sections made
-only for team events and arena modes (**Teams**, **Arena standings** and **Arena watched driver**, under Every arena event, the four **Rockets** sections, **Team score**, under Capture the flag, **King of the hill**, **Sumo**, **Deathmatch**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**); both work alike, and a section clicked
+only for team events and arena modes (**Teams**, **Arena standings** and **Arena watched driver**, under Every arena event, the four **Rockets** sections, **Team score**, under Capture the flag, **King of the hill**, **Sumo**, **Deathmatch**, **Tag**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**); both work alike, and a section clicked
 on the screen opens the page it is on. Where it matters not which, this guide calls them the **Sections** page:
 - **Show**: the switch before a section's name shows it (lit: shown); clicking it also picks that
   section, its options beside the list, as clicking its name does. A section in a group has
@@ -884,7 +895,7 @@ on the screen opens the page it is on. Where it matters not which, this guide ca
     ticked (the default) it follows the **Tint strength** slider on the **Look** page; untick it and
     drag its own slider, or type a number in the box beside it (0 clear, 50 as made, 100 solid): each
     follows the other. Kept with its place, in every saved layout. Sections in a group under one tint share
-    the global strength. On the flags, the Penalties, the banners, the Delta bar, the Team score, the King of the hill, the Sumo, the Deathmatch, the Soccer score, the Rockets sections (the bar has no box), the Pitch map (in Grass only the green, in Lines only none) and the Pitch close-up it is
+    the global strength. On the flags, the Penalties, the banners, the Delta bar, the Team score, the King of the hill, the Sumo, the Deathmatch, the Tag, the Soccer score, the Rockets sections (the bar has no box), the Pitch map (in Grass only the green, in Lines only none) and the Pitch close-up it is
     the box behind them: at 0 it is gone and their text, coloured labels and lines stay, the text with a dark edge; the yellow
     flag's and the Penalties' dark text then takes the flag's colour. With **Global** ticked, the boxes there that have a strength of
     their own stay as made, whatever the slider on the **Look** page.

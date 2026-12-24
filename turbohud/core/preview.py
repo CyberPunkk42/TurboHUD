@@ -30,6 +30,7 @@ from turbohud.core.rockets import SECTIONS as ROCKETS_SECTIONS
 from turbohud.core.session import SessionDriver, SessionStandings
 from turbohud.core.soccer import SOCCER_SAMPLE
 from turbohud.core.sumo import SUMO_SAMPLE
+from turbohud.core.tagevent import TAG_SAMPLE
 from turbohud.core.teamscore import TEAM_SCORE_SAMPLE
 from turbohud.core.trackmap import TrackMap, outline_from_path
 from turbohud.core.watched import WATCHING
@@ -519,6 +520,8 @@ def preview_sections(
         sections['sumo'] = SUMO_SAMPLE
     if not sections.get('deathmatch'):
         sections['deathmatch'] = DEATHMATCH_SAMPLE
+    if not sections.get('tagevent'):
+        sections['tagevent'] = TAG_SAMPLE
     if not sections.get('soccer'):
         sections['soccer'] = SOCCER_SAMPLE
     for name in ROCKETS_SECTIONS:
