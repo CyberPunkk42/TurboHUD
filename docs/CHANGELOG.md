@@ -6,6 +6,8 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **Save in the panel's bottom bar** (`feature/save-button`, asked for by the user), between **Redo** and **Relearn map**: the HUD as it is now
+  into the layout in use, as Ctrl+S; greyed out while there is nothing to save. Checked: tests, a picture of the panel.
 - 2026-12-24: **Curbs and terrain rumble only in races, and the HUD back sooner** (`fix/soccer-terrain-rumble`, both reported by the user after an
   online match). The controller rumbled all the time on the grass, taken to be TSU's terrain (its
   layer there not read); now neither in any arena event, hits on other cars and Soccer's own as before. Behind another

@@ -975,6 +975,8 @@ keep the change). **Layout: none**: the HUD is in none of them.
   deleted layout comes back with it); a drag or a run of
   nudges is one change. **Redo** goes forward again. Colours and options are not in it, and it starts
   afresh at each start.
+- **Save** keeps the HUD as it is now in the layout in use, as **Ctrl+S** (Cmd+S on a Mac) does. It is greyed out while that
+  layout has no changes to save, or while none is in use. **Undo** takes a save back too.
 - **Relearn map**: the same as **Relearn this track's map** in the icon's menu.
 - **Quit TurboHUD** quits. **Lock HUD** ends move mode.
 - The grip in its bottom-right corner sizes the panel (see below).
@@ -986,7 +988,7 @@ opens); it keeps that size and opens where you last dragged it, also the next ti
 back onto the screen where that is gone or smaller). Until you first drag it, TurboHUD puts it in the middle
 of the screen, clear of the sections shown where there is room. A page larger than the panel scrolls.
 The **▲** at the right of its title bar folds the panel to its two bars (the title bar, and the bottom bar with
-**Undo**, **Redo**, **Quit TurboHUD** and **Lock HUD**), to see and drag the sections under it, which helps on
+**Undo**, **Redo**, **Save**, **Quit TurboHUD** and **Lock HUD**), to see and drag the sections under it, which helps on
 a single screen; **▼** opens it again at its size. It stays folded when move mode starts again, until you
 open it or TurboHUD starts anew; opening the settings from the icon's menu opens it.
 

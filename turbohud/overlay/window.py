@@ -5370,6 +5370,9 @@ class MovePanel(QWidget):
     design_save_requested = Signal()
     design_load_requested = Signal()  # Load design... (2026-12-11)
     design_cancel_requested = Signal()
+    save_requested = (
+        Signal()
+    )  # the layout in use saved as it is now, as Ctrl+S (asked for by the user on 2026-12-24)
     relearn_requested = Signal()  # forget the current track's map and learn it again
     tint_changed = Signal(str, bool)  # section name, a tint behind its text
     status_parts_changed = Signal(tuple)  # what Vehicle status shows (Settings.car_status_parts)
@@ -6582,7 +6585,7 @@ class MovePanel(QWidget):
     # The bar at the bottom.
 
     def _bottom_bar(self, sections):
-        """The bar along the foot, as in the mockup: Undo and Redo, Relearn map, then Quit TurboHUD in the
+        """The bar along the foot, as in the mockup: Undo and Redo, Save, Relearn map, then Quit TurboHUD in the
         accent and Lock HUD lit in the theme's colour; the corner grip at the right."""
         bar = QFrame()
         bar.setObjectName('bottom_bar')
@@ -6602,6 +6605,12 @@ class MovePanel(QWidget):
         self.redo.setEnabled(False)
         self.redo.clicked.connect(self.redo_requested)
         row.addWidget(self.redo)
+        self.save = QPushButton('Save')
+        self.save.setProperty('menu_role', 'ghost')
+        self.save.setToolTip('Keep the HUD as it is now in the layout in use, also with Ctrl+S')
+        self.save.setEnabled(False)
+        self.save.clicked.connect(self.save_requested)
+        row.addWidget(self.save)
         self.relearn = None  # only with a track map
         if any(section.drawing == 'map' for section in sections):
             self.relearn = QPushButton('Relearn map')
@@ -7025,8 +7034,10 @@ class MovePanel(QWidget):
         """The Layouts page."""
         self.show_page('layouts')
 
-    def set_current_preset(self, text, number=None):
-        """Show which preset is in use (settings.preset_shown), in the bar and on the Layouts page."""
+    def set_current_preset(self, text, number=None, changed=False):
+        """Show which preset is in use (settings.preset_shown), in the bar and on the Layouts page; Save works while it
+        is `changed`."""
+        self.save.setEnabled(changed)
         self.current_preset.ensurePolished()
         edges, own = self.nav_column.contentsMargins(), self.current_preset.contentsMargins().left()
         room = PANEL_NAV_WIDTH - edges.left() - edges.right() - own - 2  # a pixel a side to spare

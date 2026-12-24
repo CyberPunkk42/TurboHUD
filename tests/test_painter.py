@@ -2649,6 +2649,7 @@ class MovePanelPresetTests(unittest.TestCase):
             'All',
             'None',
             'Undo',
+            'Save',
             'Relearn map',
             'Lock HUD',
             'Quit TurboHUD',
@@ -2657,6 +2658,21 @@ class MovePanelPresetTests(unittest.TestCase):
         self.assertEqual({b.text() for b in buttons}, set(words))
         for button in buttons:
             self.assertGreaterEqual(button.width(), button.sizeHint().width(), button.text())
+
+    def test_save_works_while_the_layout_in_use_is_changed(self):
+        # Asked for by the user on 2026-12-24, between Redo and Relearn map.
+        panel = self.panel()
+        asked = []
+        panel.save_requested.connect(lambda: asked.append(True))
+        self.assertFalse(panel.save.isEnabled())  # no layout in use
+        panel.set_current_preset('Layout: Race (changed)', 1, True)
+        panel.save.click()
+        self.assertEqual(asked, [True])
+        panel.set_current_preset('Layout: Race', 1)
+        self.assertFalse(panel.save.isEnabled())  # nothing to save
+        row = panel.save.parentWidget().layout()
+        places = [row.indexOf(button) for button in (panel.redo, panel.save, panel.relearn)]
+        self.assertEqual(places, [places[0], places[0] + 1, places[0] + 2])
 
     def test_relearn_map_works_only_while_a_track_is_known(self):
         from shiboken6 import delete
