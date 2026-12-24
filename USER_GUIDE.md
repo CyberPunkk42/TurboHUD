@@ -1651,7 +1651,7 @@ controller button is one for both).
   and **Soccer camera** for a Soccer match, spectated or in a recording, in place of those two: **0** at first, TSU's own camera for
   Soccer, which looks between the car it follows and the ball. How it looks down and how much it follows the ball you set in TSU's
   camera settings. The line below the cameras says what to type there once:
-  **To see the whole pitch, set TSU's own Soccer camera to: Distance 125, Angle 75, Field of view 55** (at first they are 80, 75, 55 in TSU). They suit every screen, 1920x1080 as well as very wide ones, as the picture's
+  **To see the whole pitch, set TSU's own Soccer camera to: Distance 125, Angle 70, Field of view 55** (at first they are 80, 75, 55 in TSU). They suit every screen, 1920x1080 as well as very wide ones, as the picture's
   height is what limits it. Where an edge is still cut off, or on a larger pitch, raise the distance. TurboHUD does not change TSU's settings itself.
   Click **Set…** and press the key TSU has that camera on, **0** to **9**, alone or with Shift, in the number row above
   the letters, not on the number pad. Ctrl+Shift with a number does not work here: those are TurboHUD's own shortcuts

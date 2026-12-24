@@ -1280,6 +1280,8 @@ class SectionWindow(QWidget):
 
     def _flag_room(self):
         """How far the flags before its names push them to the right: 0 in a view without flags."""
+        if self.section.drawing:
+            return 0  # no rows
         scale = font_scale(self.font) if self.font is not None else self.theme.scale
         return max((FLAG_WIDTH * line.size for line in self._lines(self.rows, scale) if line.flag), default=0)
 

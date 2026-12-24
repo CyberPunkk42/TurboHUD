@@ -703,6 +703,9 @@ class PitchMotion:
     2026-12-23), and never further than one update's time. What an update puts elsewhere than shown is made up for by the next."""
 
     def __init__(self):
+        self.marked = (
+            None  # the driver shown as the watched one, where not the camera's (watched.SteadyWatched)
+        )
         self.seen = {}  # who -> _Seen
         self.steps = []  # (now, clock) of the last changes of the race clock
 
@@ -758,7 +761,10 @@ class PitchMotion:
             place, way = self._moved(
                 player.name, tuple(player.position), player.velocity, player.forward, now, clock, pace
             )
-            mine = player.local or (followed is not None and player.name == followed)
+            if self.marked is not None:
+                mine = player.name == self.marked
+            else:
+                mine = player.local or (followed is not None and player.name == followed)
             if mine:
                 team = player.team
             u, v = pitch.turn(way or pitch.up)

@@ -187,7 +187,7 @@ CAMERA_TIP = (
 CAMERA_USUAL = {'soccer': "0 (TSU's Soccer camera, which looks between the car and the ball)"}  # else Shift+5
 # TSU's own settings of its Soccer camera, 80, 75 and 55 at first, that show a pitch of 110 x 190 whole (the user, 2026-12-24, who tried
 # them in TSU). For every screen: its height is the limit, the same on 16:9 and 32:9. TurboHUD only says them: it never writes TSU's files.
-WHOLE_PITCH = (('Distance', 125), ('Angle', 75), ('Field of view', 55))
+WHOLE_PITCH = (('Distance', 125), ('Angle', 70), ('Field of view', 55))
 WHOLE_PITCH_NOTE = "To see the whole pitch, set TSU's own Soccer camera to: " + ', '.join(
     f'{name} {value}' for name, value in WHOLE_PITCH
 )

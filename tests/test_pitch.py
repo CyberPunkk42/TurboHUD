@@ -209,6 +209,13 @@ class PitchMotionTests(unittest.TestCase):
     def test_nothing_without_a_pitch(self):
         self.assertIsNone(p.PitchMotion().view(None, (), ()))
 
+    def test_the_marked_car_can_be_another_than_the_cameras(self):
+        players = (self.player('Tina', (0, 10), 1, local=True), self.player('Max', (0, -10), 2))
+        motion = p.PitchMotion()
+        motion.marked = 'Max'
+        view = motion.view(self.PITCH, players, (), watching=True)
+        self.assertEqual((view.team, [car.team for car in view.cars if car.mine]), (2, [2]))
+
     def test_while_watching_the_map_keeps_one_side(self):
         # The user, 2026-12-24: it turned round each time the camera went to a driver of the other team.
         players = (self.player('Tina', (0, 10), 1), self.player('Max', (0, -10), 2))

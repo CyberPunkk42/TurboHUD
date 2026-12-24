@@ -240,7 +240,7 @@ class SettingsWindowTests(unittest.TestCase):
         self.assertFalse(hasattr(self.window(), 'whole_pitch'))
         window = self.window(cameras=('none', 'shift+5', '0'))
         # The user, 2026-12-24: what to set in TSU to see the whole pitch, said under the Soccer camera.
-        for value in ('Distance 125', 'Angle 75', 'Field of view 55'):
+        for value in ('Distance 125', 'Angle 70', 'Field of view 55'):
             self.assertIn(value, window.whole_pitch.text())
         got = []
         window.camera_chosen.connect(lambda *choice: got.append(choice))

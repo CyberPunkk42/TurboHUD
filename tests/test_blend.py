@@ -58,6 +58,43 @@ class BlendTests(unittest.TestCase):
         drawn = [x for x in range(image.width()) if image.pixelColor(x, row).alpha()]
         return (drawn[-1] + 1) / image.devicePixelRatio() if drawn else 0
 
+    def test_a_drawing_goes_over_into_the_next_drivers(self):
+        """The user, 2026-12-24: the rockets and the others changed at once with the watched driver, which looked like a flicker."""
+        from dataclasses import replace
+
+        from turbohud.core.hud import EVERY_RACE_SECTION
+        from turbohud.core.pitch import PITCH_SAMPLE
+        from turbohud.core.settings import Theme
+
+        section = next(s for s in EVERY_RACE_SECTION if s.name == 'pitchclose')
+        window = self.module.SectionWindow(Native(), Theme(), section)
+        self.addCleanup(window.close)
+        window.setGeometry(0, 0, 200, 200)
+        window.show_content(PITCH_SAMPLE)
+
+        def difference(one, other):
+            return sum(
+                abs(a - b) for a, b in zip(bytes(one.constBits()), bytes(other.constBits()), strict=True)
+            )
+
+        first = window._picture(False)
+        window.blend()
+        me = PITCH_SAMPLE.cars[-1]
+        window.show_content(
+            replace(PITCH_SAMPLE, cars=(*PITCH_SAMPLE.cars[:-1], replace(me, place=(20, 40))))
+        )
+        last = window._picture(False, blended=False)
+        whole = difference(first, last)
+        self.assertGreater(whole, 0)
+        self.assertLess(difference(first, window._picture(False)), whole * 0.05)  # as it was
+        self.now += self.module.BLEND_SECONDS / 2
+        between = window._picture(False)
+        self.assertGreater(difference(first, between), whole * 0.2)
+        self.assertGreater(difference(between, last), whole * 0.2)
+        self.now += self.module.BLEND_SECONDS / 2
+        window._blend_on()
+        self.assertEqual(difference(window._picture(False), last), 0)
+
     def test_the_right_edge_glides_to_the_narrower_box(self):
         window = self.window()
         self.assertAlmostEqual(self.reach(window.canvas.grab()), 310, delta=2)

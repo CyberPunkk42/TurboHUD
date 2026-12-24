@@ -170,6 +170,23 @@ WATCHED_AT_ONCE_LABEL = 'Show the watched driver at once'  # the option, in the 
 WATCHED_STAYS_LABEL = 'Keep the watched driver shown'  # the option, in the settings window
 GAUGES_STACKED_LABEL = 'Vehicle status gauges one under another'  # the option, in the settings window
 QUIT_WITH_TSU_LABEL = 'Quit TurboHUD when TSU quits'  # the option, in the settings window's General tab
+ROCKETS = ('rocketpanel', 'rocketdial', 'rocketrack', 'rocketbar')
+# While the camera steps past cars in an arena event these stay as they were (steady_watching) ...
+WATCHED_KEPT = (
+    'arenatimes',
+    'arenawatched',
+    'arenawatchedbanner',
+    'hill',
+    'soccer',
+    'teams',
+    'teamscore',
+    *ROCKETS,
+)
+WATCHED_BLENDED = (
+    'arenawatched',
+    'pitchclose',
+    *ROCKETS,
+)  # ... and these then go over into the next driver's
 # The sections whose box is as tall as the rows a race gives them (fit_standings_rows), by name for the log.
 ROW_FITTED = {'laptimes': 'standings', 'arenatimes': 'arena standings', 'players': 'nearby cars'}
 ARENA_PREFIX = 'arena_'  # before the Standings' option keys: the Arena standings' own (settings_window)
@@ -1250,7 +1267,7 @@ def run(args, folder):
             status_text,
             with_local_time,
         )
-        from turbohud.core.watched import WatchedDriver
+        from turbohud.core.watched import SteadyWatched, WatchedDriver, kept_while_turning
 
         layout = RACE_SECTIONS
         # The controller itself, for pedal and steering bars finer than TSU's thirds: the Linux joystick
@@ -1322,11 +1339,16 @@ def run(args, folder):
         # The Standings' three-letter codes, the user's own first: TurboMetrics' list, read only (core.codes).
         codes_folder = turbometrics_folder(QStandardPaths.writableLocation(QStandardPaths.DocumentsLocation))
         driver_codes = DriverCodes(codes_folder / CODES_FILE if codes_folder else None)
+        steady_watched = (
+            SteadyWatched()
+        )  # the driver the sections are on while the camera steps from car to car
+        watched_before = {}  # WATCHED_KEPT's contents on that driver
         watched_driver = WatchedDriver()  # its options those of the event's section (contents)
         pedal_trace = PedalTrace()
         steering_values = SteeringValues()  # TSU's steering values, by device, for the log
 
         def contents():
+            nonlocal watched_before
             speed = windows.get('speed')
             LapReader.read_gear = settings.gear and speed is not None and speed.wanted
             LapReader.read_steering = settings.steering and speed is not None and speed.wanted
@@ -1390,6 +1412,7 @@ def run(args, folder):
             watched_driver.stays = settings.arena_watched_stays if in_arena else settings.watched_stays
             if not naming_watched:
                 watched_driver.reset()
+            passing = steady_watching(snapshot.state)
             shown = standings_options(settings, listed)
             current = race_sections(
                 snapshot,
@@ -1429,6 +1452,10 @@ def run(args, folder):
             )
             if listed != 'laptimes' and 'laptimes' in current:
                 current[listed] = current.pop('laptimes')
+            if passing:
+                current = kept_while_turning(current, watched_before, WATCHED_KEPT)
+            else:
+                watched_before = {name: current[name] for name in WATCHED_KEPT if name in current}
             if car_names is not None and settings.car_names and snapshot.state is not None:  # no race: none
                 tag_cars(snapshot.state.players)
             if not settings.yellow_flags:
@@ -2810,6 +2837,21 @@ def run(args, folder):
         show_option('pitch_see_through', on)
         save()
         log.info('sections see-through over the play in Soccer: %s', 'on' if on else 'off')
+
+    def steady_watching(state):
+        """In an arena event watched: whether the camera only passes a car on its way to another. The sections stay on
+        the one before then (core.watched.SteadyWatched), and go over gently once it stays."""
+        pitch_motion.marked = None
+        if state is None or not state.arena or not (state.replay or state.spectating):
+            steady_watched.update(None, 0.0)
+            return False
+        on = state.followed or next((player.name for player in state.players if player.local), None)
+        if steady_watched.update(on, time.monotonic()):
+            for name in WATCHED_BLENDED:
+                if name in windows:
+                    windows[name].blend()  # what it shows now goes over into the new driver's
+        pitch_motion.marked = steady_watched.name
+        return steady_watched.turning(on)
 
     def over_play():
         """The sections shown that turn see-through while the play is under them: in a Soccer match, locked."""
