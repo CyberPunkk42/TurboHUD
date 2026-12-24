@@ -212,18 +212,33 @@ def free_key(keys):
     return next((key for key in PRESET_KEYS if key not in keys), None)
 
 
-def next_reachable(numbers, current, step):
-    """The preset `step` (1: the next, -1: the one before) from `current` among the reachable `numbers`, in the
-    layouts' order and round at its ends; from one that is not reachable (None: none in use), the nearest that way.
-    None where there is no other."""
-    order = sorted(numbers, reverse=step < 0)
-    if not order:
-        return None
-    if current is None:
-        found = order[0]
-    else:
-        found = next((n for n in order if (n - current) * step > 0), order[0])
-    return None if found == current else found
+def in_order(presets, order):
+    """The numbers of `presets` as the Layouts page lists them: in the player's `order`, one not in it (new) at the end."""
+    listed = [number for number in order if number in presets]
+    return listed + sorted(set(presets) - set(listed))
+
+
+def moved_in_order(presets, order, number, step):
+    """The `order` with preset `number` one line up (`step` -1) or down (1) in the list, as it was at the list's end. A
+    deleted preset's number in it stays, so Undo brings that one back near its old line."""
+    listed = in_order(presets, order)
+    to = listed.index(number) + step if number in listed else -1
+    if not 0 <= to < len(listed):
+        return tuple(order)
+    other = listed[to]
+    swapped = {number: other, other: number}
+    return tuple(swapped.get(n, n) for n in (*order, *(n for n in listed if n not in order)))
+
+
+def next_reachable(listed, reachable, current, step):
+    """The preset `step` (1: the next, -1: the one before) from `current` among the `reachable` ones, in the order
+    the layouts are `listed` in (in_order) and round at its ends; from one that is not reachable, the nearest that way,
+    and from None (none in use) the first. None where there is no other."""
+    way = list(listed)[::step]
+    if current in way:
+        at = way.index(current)
+        way = way[at + 1 :] + way[:at]
+    return next((number for number in way if number in reachable), None)
 
 
 def with_key(keys, number, key):
@@ -642,6 +657,8 @@ class Settings:
     # shoulder buttons do its "reachable" cameras), and those buttons ('steam:L4'), '' for none. A deleted preset's
     # number stays here until it is given again, so Undo brings its tick back.
     reachable: tuple = ()
+    # The presets as the Layouts page lists them and those buttons step (in_order; asked for by the user on 2026-12-24).
+    preset_order: tuple = ()
     layout_back_button: str = ''
     layout_next_button: str = ''
     blue_seconds: float = 2.0  # how far behind a car about to lap the player shows the blue flag
@@ -1184,6 +1201,13 @@ def _preset_keys(data, presets):
     return found
 
 
+def _preset_order(data, presets):
+    """The presets' order from the file, each once; anything else is left out."""
+    if not isinstance(data, list):
+        return ()
+    return tuple(dict.fromkeys(number for number in data if _is_number(number) and number in presets))
+
+
 def _kept_presets(data):
     """The settings' fields about the presets, from the file. What is left of one that has no layout (a name given
     before it was saved, until 2026-12-23) is dropped: no row on the Layouts page would show it."""
@@ -1203,6 +1227,7 @@ def _kept_presets(data):
         'preset_keys': _preset_keys(data.get('preset_keys'), presets),
         'preset_cameras': kept(_preset_cameras(data.get('preset_cameras'))),
         'reachable': tuple(sorted(presets.keys() & _numbers(data.get('reachable')))),
+        'preset_order': _preset_order(data.get('preset_order'), presets),
     }
 
 
@@ -1434,6 +1459,7 @@ def save_settings(path, settings):
         'layout_back_button': settings.layout_back_button,
         'layout_next_button': settings.layout_next_button,
         'reachable': [number for number in settings.reachable if number in settings.presets],
+        'preset_order': [number for number in settings.preset_order if number in settings.presets],
         'layout_version': settings.layout_version,
         'blue_seconds': settings.blue_seconds,
         'radar_seconds': settings.radar_seconds,

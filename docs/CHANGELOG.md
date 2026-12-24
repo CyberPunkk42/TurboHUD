@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **Layouts in an order of one's own** (`feature/reorder-reachable-layouts`, asked for by the user). ▲ and ▼ on each line of the
+  Layouts page move it up or down; the two controller buttons step through the ticked ones in that order, before by number, and the lists of
+  layouts show it (`settings.in_order`, `preset_order`). A new layout comes last; a deleted one comes back in its place with Undo. Checked:
+  tests, a picture. Not yet: with a controller in TSU.
 - 2026-12-24: **Soccer: the kickoff, saves and clears called out** (`feature/soccer-kickoff-saves`, asked for by the user, a player's idea). The Soccer
   score says KICKOFF! as the cars may drive (with a rumble), SAVE! with who and how fast the shot was, CLEARED! with who; 3 s each, after a goal
   and extra time (`core/soccerplay.py`). No countdown: TSU's wait after a goal differs each time. Checked on a recorded match of 4 cars: 9 of 9

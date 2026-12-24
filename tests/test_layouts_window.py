@@ -94,6 +94,33 @@ class LayoutsWindowTests(unittest.TestCase):
         self.assertEqual(len(got), 3)
         self.assertEqual(self.window(shortcuts=False, keys={4: 4}).key_boxes[4].currentText(), '--preset 4')
 
+    def test_the_arrows_move_a_layout_in_the_list(self):
+        # Asked for by the user on 2026-12-24: the controller buttons step in the list's order.
+        window = self.window(saved=(1, 2, 3), preset_order=(2, 1, 3), layout_buttons={'back': '', 'next': ''})
+
+        def lines():
+            rows = window.rows
+            return [rows.itemAtPosition(line, 3).widget().placeholderText()[-1] for line in (1, 2, 3)]
+
+        got = []
+        window.preset_moved.connect(lambda *move: got.append(move))
+        self.assertEqual((list(window.name_boxes), lines()), ([2, 1, 3], ['2', '1', '3']))
+        self.assertFalse(window.preset_ups[2].isEnabled() or window.preset_downs[3].isEnabled())
+        typed = window.name_boxes[3]
+        window.preset_ups[3].click()
+        window.preset_ups[3].click()
+        self.assertEqual((list(window.name_boxes), lines()), ([3, 2, 1], ['3', '2', '1']))
+        self.assertIs(window.name_boxes[3], typed)  # the line itself moved
+        self.assertFalse(window.preset_ups[3].isEnabled() or window.preset_downs[1].isEnabled())
+        self.assertIs(window.focusWidget(), window.preset_downs[3])  # not in a name box
+        window.preset_downs[3].click()
+        self.assertEqual(got, [(3, -1), (3, -1), (3, 1)])
+        race = window.mode_boxes['race']
+        self.assertEqual([race.itemData(i) for i in range(race.count())], [0, 2, 3, 1])  # the lists too
+        window.set_presets_saved((1, 3))
+        window.set_presets_saved((1, 2, 3))  # deleted, then Undo: its old line
+        self.assertEqual(list(window.name_boxes), [2, 3, 1])
+
     def test_the_reachable_ticks_and_the_two_controller_buttons(self):
         # Asked for by the user on 2026-12-23: as TSU's shoulder buttons step through its reachable cameras.
         from turbohud.overlay.settings_window import BUTTON_SET, BUTTON_WAITING
@@ -445,7 +472,10 @@ class LayoutsWindowTests(unittest.TestCase):
         window.set_own_screen((5120, 1440))
         self.app.processEvents()
         for button in window.findChildren(QPushButton):
-            self.assertGreaterEqual(button.width(), button.sizeHint().width(), button.text())
+            wanted = button.sizeHint().width()
+            if button.property('menu_role') == 'symbol':  # narrow on purpose: its sign has to fit
+                wanted = button.fontMetrics().horizontalAdvance(button.text()) + 4
+            self.assertGreaterEqual(button.width(), wanted, button.text())
         combo = window.design_size
         self.assertGreaterEqual(combo.width(), combo.sizeHint().width())
         self.assertIn('(this screen)', combo.currentText())

@@ -39,7 +39,9 @@ from turbohud.core.settings import (
     WATCHING,
     auto_preset_key,
     event_label,
+    in_order,
     key_name,
+    moved_in_order,
     named_choices,
     own_layout_key,
     preset_label,
@@ -65,6 +67,7 @@ log = logging.getLogger(__name__)
 WORD_BUTTON = 54  # as the panel's word buttons (window.PANEL_WORD_BUTTON)
 NAME_WIDTH = 200  # the name boxes: PRESET_NAME_MOST letters
 OFF = 0  # a mode's choice when it has no layout of its own
+MOVE_WIDTH = 26  # a layout's two arrows, up and down in the list
 AS_USUAL = ''  # a layout's choice of camera when it has none of its own
 CAMERA_TEXT = 'As usual'
 NO_KEY = -1  # a layout's choice of key when it has none
@@ -133,6 +136,7 @@ class LayoutsWindow(QWidget):
     preset_camera_changed = Signal(int, str)  # the layout's number, one of CAMERA_KEYS, NO_CAMERA or AS_USUAL
     preset_new_requested = Signal()  # the layout as it is now kept as a new one
     reachable_changed = Signal(int, bool)  # the layout's number, whether the controller buttons reach it
+    preset_moved = Signal(int, int)  # the layout's number, one line up (-1) or down (1) in the list
     layout_button_wanted = Signal(
         str, bool
     )  # 'back' or 'next': the next button pressed is it; False: no longer
@@ -164,6 +168,7 @@ class LayoutsWindow(QWidget):
         reachable=(),
         layout_buttons=None,
         layout_cameras=None,
+        preset_order=(),
     ):
         """`layout_cameras`: {layout's number: its camera key}, or None where no key can be pressed (no such column then).
         `layout_buttons`: {'back': its name, 'next': its name} ('' for none), or None where no controller is read:
@@ -178,6 +183,7 @@ class LayoutsWindow(QWidget):
         self.with_cameras = layout_cameras is not None
         self.cameras = dict(layout_cameras or {})
         self.reachable = set(reachable)
+        self.order = tuple(preset_order)  # the player's (settings.in_order)
         self.mode = None  # the kind of event one is in (race.event_mode), None: none
         self.in_use = None  # the number of the layout in use
         self.setWindowTitle('TurboHUD - Layouts')
@@ -224,13 +230,14 @@ class LayoutsWindow(QWidget):
         self.rows = QGridLayout()  # a line for each layout (_make_rows)
         self.rows.setHorizontalSpacing(4)
         self.rows.setVerticalSpacing(3)
-        self.rows.setColumnStretch(7, 1)
+        self.rows.setColumnStretch(9, 1)
         self.row_heads = [QLabel(f'<b>{text}</b>') for text in (REACHABLE, 'Name', 'Key', 'Camera')]
-        for column, head in enumerate(self.row_heads):
+        for column, head in zip((0, 3, 4, 5), self.row_heads):  # 1 and 2: the arrows
             head.setStyleSheet(f'color: {HEADING};')
             self.rows.addWidget(head, 0, column)
         self.row_heads[0].setContentsMargins(0, 0, 8, 0)
         self.reach_boxes, self.name_boxes, self.key_boxes, self.camera_boxes = {}, {}, {}, {}
+        self.preset_ups, self.preset_downs = {}, {}
         self.preset_saves, self.preset_loads, self.preset_deletes = {}, {}, {}
         outer.addLayout(self.rows)
         self.new_layout = QPushButton(NEW_LAYOUT)
@@ -437,7 +444,7 @@ class LayoutsWindow(QWidget):
         for key, box in self.mode_boxes.items():
             box.clear()  # tells no `activated`
             box.addItem(self._without_own(key), OFF)
-            for number in sorted(self.saved):
+            for number in in_order(self.saved, self.order):
                 box.addItem(preset_label(number, self.names), number)
             box.setCurrentIndex(max(box.findData(self.chosen.get(key, OFF)), 0))
             own = box.currentData() != OFF
@@ -481,6 +488,8 @@ class LayoutsWindow(QWidget):
         """A line for each layout there is, in their order; those there already keep their boxes."""
         stores = (
             self.reach_boxes,
+            self.preset_ups,
+            self.preset_downs,
             self.name_boxes,
             self.key_boxes,
             self.camera_boxes,
@@ -496,11 +505,19 @@ class LayoutsWindow(QWidget):
                 widget.deleteLater()  # later: its own Delete button may have asked for this
         for number in sorted(self.saved - set(self.name_boxes)):
             self._make_row(number)
-        for line, number in enumerate(sorted(self.saved), start=1):
+        listed = in_order(self.saved, self.order)
+        before = None
+        for line, number in enumerate(listed, start=1):
             for column, store in enumerate(stores):
-                self.rows.addWidget(store[number], line, column)
+                widget = store[number]
+                self.rows.addWidget(widget, line, column)
+                if before is not None:
+                    QWidget.setTabOrder(before, widget)  # the Tab key goes along the lines as shown
+                before = widget
+            self.preset_ups[number].setEnabled(line > 1)
+            self.preset_downs[number].setEnabled(line < len(listed))
         for store in stores:  # read in the order shown
-            for number in sorted(store):
+            for number in listed:
                 store[number] = store.pop(number)
         for head in self.row_heads:
             head.setVisible(bool(self.saved))
@@ -565,12 +582,34 @@ class LayoutsWindow(QWidget):
         self.reachable = (self.reachable | {number}) if on else (self.reachable - {number})
         self.reachable_changed.emit(number, on)
 
+    def set_preset_order(self, order):
+        """The player's order of the layouts (set elsewhere), saying nothing back; shown with set_presets_saved."""
+        self.order = tuple(order)
+
+    def _move(self, number, step):
+        """A layout one line up (-1) or down (1): the controller buttons and every list follow (asked for by the user on
+        2026-12-24)."""
+        self.order = moved_in_order(self.saved, self.order, number, step)
+        ends = in_order(self.saved, self.order)
+        if number == ends[0]:  # its arrow goes off: the keyboard stays on this line, not in a name box
+            self.preset_downs[number].setFocus()
+        elif number == ends[-1]:
+            self.preset_ups[number].setFocus()
+        self._make_rows()
+        self.preset_moved.emit(number, step)
+
     def _make_row(self, number):
         reach = QCheckBox(self)
         reach.setChecked(number in self.reachable)
         reach.setToolTip('The controller buttons below step to this layout')
         reach.clicked.connect(lambda on: self._reach_clicked(number, on))
         self.reach_boxes[number] = reach
+        for sign, store, step in (('▲', self.preset_ups, -1), ('▼', self.preset_downs, 1)):
+            arrow = QPushButton(sign, self)
+            arrow.setProperty('menu_role', 'symbol')  # a font with arrows, no wide edges (window.menu_sheet)
+            arrow.setFixedWidth(MOVE_WIDTH)
+            arrow.clicked.connect(lambda _checked=False, s=step: self._move(number, s))
+            store[number] = arrow
         name = QLineEdit(self.names.get(number, ''), self)
         name.setMaxLength(PRESET_NAME_MOST)
         name.setPlaceholderText(preset_label(number, {}))
@@ -673,6 +712,13 @@ class LayoutsWindow(QWidget):
             keys.clear()
             keys.setAccessibleName(f'{called}: key')
             self.reach_boxes[number].setAccessibleName(f'{called}: {REACHABLE.lower()}')
+            for store, way in ((self.preset_ups, 'up'), (self.preset_downs, 'down')):
+                store[number].setToolTip(
+                    f'Move {called} {way} in the list, the order the controller buttons step through'
+                    if self.with_buttons
+                    else f'Move {called} {way} in the list'
+                )
+                store[number].setAccessibleName(f'{called}: {way} in the list')
             keys.addItem('No key', NO_KEY)
             for each in PRESET_KEYS:
                 owner = self.keys.get(each)

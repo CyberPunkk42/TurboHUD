@@ -450,7 +450,7 @@ class PresetTests(unittest.TestCase):
 
     def test_the_controller_buttons_step_round_the_reachable_layouts(self):
         # Asked for by the user on 2026-12-23: as TSU's shoulder buttons step through its reachable cameras.
-        reach = (2, 5, 9)
+        listed, reach = range(1, 10), (2, 5, 9)
         for current, step, found in (
             (2, 1, 5),
             (9, 1, 2),  # round
@@ -462,10 +462,34 @@ class PresetTests(unittest.TestCase):
             (None, -1, 9),
         ):
             with self.subTest(current=current, step=step):
-                self.assertEqual(s.next_reachable(reach, current, step), found)
-        self.assertIsNone(s.next_reachable((), 3, 1))
-        self.assertIsNone(s.next_reachable((3,), 3, 1))  # the only one, in use: its changes stay
-        self.assertEqual(s.next_reachable((3,), 1, -1), 3)
+                self.assertEqual(s.next_reachable(listed, reach, current, step), found)
+        self.assertIsNone(s.next_reachable(listed, (), 3, 1))
+        self.assertIsNone(s.next_reachable(listed, (3,), 3, 1))  # the only one, in use: its changes stay
+        self.assertEqual(s.next_reachable(listed, (3,), 1, -1), 3)
+        # In the player's order, not the numbers'.
+        self.assertEqual(s.next_reachable((9, 1, 5, 2), reach, 9, 1), 5)
+        self.assertEqual(s.next_reachable((9, 1, 5, 2), reach, 1, -1), 9)
+
+    def test_the_layouts_in_the_players_order(self):
+        # Asked for by the user on 2026-12-24: the reachable layouts swapped around.
+        self.assertEqual(s.in_order({1, 2, 3, 4}, ()), [1, 2, 3, 4])
+        self.assertEqual(s.in_order({1, 2, 3, 4}, (3, 7, 1)), [3, 1, 2, 4])  # 7 deleted, 2 and 4 new
+        self.assertEqual(s.moved_in_order({1, 2, 3}, (), 3, -1), (1, 3, 2))
+        self.assertEqual(s.moved_in_order({1, 2, 3}, (1, 3, 2), 1, 1), (3, 1, 2))
+        for number, step in ((1, -1), (3, 1), (8, 1)):  # at an end, or not there
+            self.assertEqual(s.moved_in_order({1, 2, 3}, (1, 2, 3), number, step), (1, 2, 3))
+        moved = s.moved_in_order({1, 3}, (1, 2, 3), 3, -1)  # over a deleted one, which Undo may bring back
+        self.assertEqual((moved, s.in_order({1, 3}, moved)), ((3, 2, 1), [3, 1]))
+
+    def test_the_layouts_order_round_trips(self):
+        path = self.path()
+        kept = s.Settings(presets={n: {'lap': self.PLACE} for n in (1, 2, 3)}, preset_order=(3, 7, 1, 2))
+        s.save_settings(path, kept)
+        self.assertEqual(s.load_settings(path).preset_order, (3, 1, 2))
+        data = json.loads(path.read_text())
+        for found, order in (([2, 2, True, 'x', [1], 0, 1], (2, 1)), ('x', ()), (None, ())):
+            path.write_text(json.dumps({**data, 'preset_order': found}))
+            self.assertEqual(s.load_settings(path).preset_order, order)
 
     def test_the_reachable_ones_and_their_buttons_round_trip(self):
         path = self.path()

@@ -294,7 +294,7 @@ before (`Pipe.find_pointers_any`).
   Standings' narrow view (`controller.NarrowButton`) is looked for every 20 ms, only where one is
   chosen, and counts only with TSU in front; so are the names' and, in move mode also with TurboHUD in front
   (`controller.for_layouts`), the two that step through the reachable layouts
-  (`settings.next_reachable`), all from one look at the presses. The steering bar shows the
+  (`settings.next_reachable`, in the Layouts page's order, `settings.in_order`), all from one look at the presses. The steering bar shows the
   stick while it is off the middle, else TSU's own value (a keyboard). On the Mac all of it comes
   through SDL 2, every 20 ms on the rumble's thread (`tsu/rumble.py`, `SdlPad`), which runs there with the rumble off too.
 - **Rumble in the controller** (`core/rumble.py`, `tsu/rumble.py`, off by default): the only thing TurboHUD sends to a
