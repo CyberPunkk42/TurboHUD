@@ -556,10 +556,10 @@ is off at first: turn it on on the panel's **Teams & Arena** page. It always has
 In a Sumo event: at the top how many are still in (**SUMO: 14 OF 20 LEFT**) and the time left. Under it who went out last and
 who pushed them out, yellow for 4 seconds: **Max Power out**, **by Sunny Rider**; no name after it means they fell by themselves, or
 TurboHUD cannot tell. It also calls out **You're out: 4th**, **Last two!**, **You win!** (or who wins) and **Time is up** with how many are still in.
-Below, the first five drivers in TSU's order: those still in with how many others they pushed out (**2 wrecks**), then in grey
-those who are out, with how many seconds they lasted. Your own row (in a recording the watched driver's) has a lighter band, and
-takes the last place if you stand further down. With teams, the last line has how many of each are still in. A taller box shows more
-drivers. It shows only in this event and is off at first: turn it on on the panel's **Teams & Arena** page.
+Below, every driver in TSU's order: those still in with how many others they pushed out (**2 wrecks**), then in grey
+those who are out, with how many seconds they lasted. Your own row (in a recording the watched driver's) has a lighter band.
+With teams, the last line has how many of each are still in. The box is always as tall as all the drivers need: make it wider for
+larger text, narrower for smaller; its height follows by itself. Where the screen ends first, the text gets smaller. It shows only in this event and is off at first: turn it on on the panel's **Teams & Arena** page.
 
 **Soccer score**
 (Described as in Classic; each HUD style draws it its own way. In Turbo a row of cells fills up with the goals it takes to win.)

@@ -2,6 +2,8 @@
 concepts, backlog 21), the Team score, the King of the hill and the Soccer score. What they show is turbohud.core.pedalgraph's and lapline's; the box's panel is drawn by the section's window.
 """
 
+import math
+
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPolygonF
 
@@ -370,14 +372,22 @@ def _fitted(text, size, room):
     return text.rstrip() + '…'
 
 
-def board_rows(width, height):
+BOARD_TOP = HILL_HEIGHT - ROWS * HILL_ROW  # all of a board but its rows
+
+
+def board_rows(width, height, least=ROWS):
     """(scale, rows, a row's height) of a board (core.board) in a box `width` x `height`: everything as large as both
     allow, and in a box taller than the usual shape more rows (reported by the user on 2026-12-23: made taller, it did
-    not change), what is left over shared out between them."""
-    scale = min(width / HILL_WIDTH, height / HILL_HEIGHT)
-    room = height - (HILL_HEIGHT - ROWS * HILL_ROW) * scale
-    rows = max(ROWS, int(room / (HILL_ROW * scale) + 0.01))
+    not change), what is left over shared out between them. `least`: the rows it has room for at the least."""
+    scale = min(width / HILL_WIDTH, height / (BOARD_TOP + least * HILL_ROW))
+    room = height - BOARD_TOP * scale
+    rows = max(least, int(room / (HILL_ROW * scale) + 0.01))
     return scale, rows, room / rows
+
+
+def board_height(width, rows):
+    """The height of a board `width` wide with just `rows` rows, its text as large as the width allows."""
+    return math.ceil(width / HILL_WIDTH * (BOARD_TOP + rows * HILL_ROW))
 
 
 def draw_board(painter, width, height, view):
@@ -385,7 +395,7 @@ def draw_board(painter, width, height, view):
     time left, the line on what matters now, then the drivers in TSU's order, the bright ones in yellow with a bar at the left,
     those out grey, the player always among them on a lighter band. In a team event a line of the teams takes the last row. A
     taller box shows more of them (board_rows)."""
-    scale, rows, tall = board_rows(width, height)
+    scale, rows, tall = board_rows(width, height, view.least_rows)
     board = view.board(rows)
     side, right = 12 * scale, width - 12 * scale
     small, normal = max(6, round(11 * scale)), max(6, round(14 * scale))

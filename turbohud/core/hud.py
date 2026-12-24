@@ -763,7 +763,8 @@ WIDE_LAPS = '100.0'
 SAMPLE_FASTEST_COLOR = '#c77dff'  # race.SESSION_BEST_COLOR (race imports this module): the fastest lap
 
 TEAM_SCORE_SIZE = (420, 92)  # the Team score's box at scale 1 (turbohud.hud.graphs.draw_team_score)
-HILL_SIZE = (300, 184)  # and the King of the hill's and the Sumo's (draw_board)
+HILL_SIZE = (300, 184)  # and the King of the hill's (draw_board)
+SUMO_SIZE = (300, 294)  # as tall as its sample's ten drivers need; in an event as all of its (app.fit_sumo)
 SOCCER_SIZE = (420, 124)  # and the Soccer score's (draw_soccer)
 ROCKETS_SIZES = {  # and the Rockets sections' (turbohud.hud.rockets.draw_rockets)
     'rocketpanel': (260, 74),
@@ -1109,7 +1110,7 @@ EVERY_RACE_SECTION = (
         'sumo',
         'Sumo',
         (),
-        bar=HILL_SIZE,
+        bar=SUMO_SIZE,
         drawing='sumo',
         tip='In a Sumo: how many are still in, who was just pushed out and by whom, the time left and the wrecks of each driver',
     ),

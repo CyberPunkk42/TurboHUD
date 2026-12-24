@@ -1,5 +1,6 @@
 """The Sumo section: who is still in, who pushed whom out, and what it says (turbohud.core.sumo)."""
 
+import importlib.util
 import os
 import sys
 import unittest
@@ -61,6 +62,28 @@ class StatusTests(unittest.TestCase):
 
 
 class BoardTests(unittest.TestCase):
+    @unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')
+    def test_its_box_has_a_row_for_every_driver(self):
+        from turbohud.core.hud import SUMO_SIZE
+        from turbohud.hud.graphs import board_height, board_rows
+
+        self.assertEqual(SUMO_SIZE, (300, board_height(300, SUMO_SAMPLE.least_rows)))
+        for count in (1, 2, 5, 13, 20, 40):
+            view = SumoView(tuple(SumoDriver(place, 'x') for place in range(1, count + 1)))
+            for width in (180, 300, 410):
+                scale, rows, tall = board_rows(width, board_height(width, view.least_rows), view.least_rows)
+                self.assertEqual(rows, count)
+                self.assertAlmostEqual(scale, width / 300, places=6)  # the width alone sets the text's size
+                self.assertAlmostEqual(tall, 22 * scale, delta=1)
+        scale, rows, _tall = board_rows(
+            410, 500, 20
+        )  # no more room on the screen: smaller, still all of them
+        self.assertEqual(rows, 20)
+        self.assertLess(scale, 410 / 300)
+        teams = SumoView(tuple(replace(driver, team=1 + driver.place % 2) for driver in IN))
+        self.assertEqual(teams.least_rows, 5)  # and the teams' line
+        self.assertEqual(len(teams.board(5).rows), 4)
+
     def test_the_rows(self):
         board = SUMO_SAMPLE.board(5)
         self.assertEqual((board.title, board.clock), ('SUMO: 3 OF 10 LEFT', '1:16'))

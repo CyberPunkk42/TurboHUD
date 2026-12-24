@@ -131,10 +131,13 @@ class ArenaLooksTests(unittest.TestCase):
     def test_a_sumo_says_who_is_out_and_by_whom_in_every_look(self):
         for style in LOOKS:
             with self.subTest(style=style):
-                texts = self.drawn('draw_board', SUMO_SAMPLE, 300, 184, style)[1]
+                texts = self.drawn('draw_board', SUMO_SAMPLE, 300, 294, style)[1]
                 self.assertIn('max power out', [text.lower() for text in texts])
                 for text in ('SUMO: 3 OF 10 LEFT', '1:16', 'by Sunny Rider', '3 wrecks', 'out 31.2'):
                     self.assertIn(text, texts)
+                # Every driver, also in a box too low for them: smaller (asked for by the user on 2026-12-24).
+                self.assertIn('Misty Mirror', texts)
+                self.assertIn('out 8.5', self.drawn('draw_board', SUMO_SAMPLE, 300, 184, style)[1])
 
     def test_more_than_two_teams_and_a_free_hill(self):
         teams = tuple(TeamLine(team, team, mine=team == 1) for team in range(1, 11))

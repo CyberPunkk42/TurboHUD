@@ -33,6 +33,12 @@ class SumoView:
     playing: bool = True  # "mine" is the player at the wheel, not a driver watched
 
     @property
+    def least_rows(self):
+        """The rows its box has: every driver, and the teams' line (asked for by the user on 2026-12-24: always all of them,
+        the box as tall as they need; app.fit_sumo)."""
+        return max(1, len(self.drivers) + bool(self.teams))
+
+    @property
     def still_in(self):
         return tuple(driver for driver in self.drivers if driver.out is None)
 
@@ -158,7 +164,6 @@ SUMO_SAMPLE = SumoView(
         SumoDriver(3, 'Turbo Tina', 1),
         SumoDriver(4, 'Max Power', 1, 398_000, 'Sunny Rider'),
         SumoDriver(5, 'Lola Lane', 0, 312_000, 'You'),
-        # In a taller box (graphs.board_rows).
         SumoDriver(6, 'Rusty Bolt', 0, 267_000, 'Max Power'),
         SumoDriver(7, 'Penny Pitstop', 0, 208_000),
         SumoDriver(8, 'Axel Grease', 0, 191_000, 'You'),

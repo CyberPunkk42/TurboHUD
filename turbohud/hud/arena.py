@@ -461,7 +461,7 @@ def draw_board(painter, width, height, view):
     """An arena event's drivers (core.board) in the HUD style's look: a taller box shows more of them, as Classic's."""
     if current_style().name == CLASSIC:
         return graphs.draw_board(painter, width, height, view)
-    scale, rows, _tall = graphs.board_rows(width, height)
+    scale, rows, _tall = graphs.board_rows(width, height, view.least_rows)
     on, across, high = _begin(painter, scale), width / scale, height / scale
     board = view.board(rows)
     _board_head(on, across, high, board)

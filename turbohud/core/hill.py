@@ -6,7 +6,7 @@ m_hillLastChangedTime. Times in 0.1 ms, as the race's clock. No Qt here; turbohu
 
 from dataclasses import dataclass
 
-from turbohud.core.board import Board, BoardRow, with_mine
+from turbohud.core.board import ROWS, Board, BoardRow, with_mine
 
 SECOND = 10_000  # the race clock's units in a second
 
@@ -26,6 +26,7 @@ class HillView:
     drivers: tuple  # HillDriver, in TSU's order
     left: int | None = None  # until the event ends, in 0.1 ms; None: not known
     moves: int | None = None  # until the hill moves; None: it stays, or not known
+    least_rows = ROWS  # a box of the usual shape has room for (graphs.board_rows)
 
     @property
     def holders(self):
