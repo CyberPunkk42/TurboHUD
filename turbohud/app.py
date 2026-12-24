@@ -19,6 +19,7 @@ from turbohud.core import stalls
 from turbohud.core.carnames import STALE, RaceView, Tag, tag_text
 from turbohud.core.codes import FILE as CODES_FILE
 from turbohud.core.codes import DriverCodes, turbometrics_folder
+from turbohud.core.deathmatch import DeathmatchView
 from turbohud.core.director import FADE as DIRECTOR_FADE
 from turbohud.core.director import AutoDirector
 from turbohud.core.front import FrontWatch
@@ -180,6 +181,7 @@ WATCHED_KEPT = (
     'arenawatchedbanner',
     'hill',
     'sumo',
+    'deathmatch',
     'soccer',
     'teams',
     'teamscore',
@@ -3250,11 +3252,11 @@ def run(args, folder):
             fitted_by_itself({window.section.name: (x, y, width, tall)})
             log.info('%s: its box made for %d rows', ROW_FITTED[window.section.name], len(rows))
 
-    def fit_sumo(view):
-        """The Sumo's box as tall as all its drivers need at its width, down to the screen's foot at the most (asked for by the
-        user on 2026-12-24): its width alone sets how large the text is. Without a Sumo the box stays."""
-        window = windows['sumo']
-        if not isinstance(view, SumoView) or window.resizing_by_hand:
+    def fit_board(name, view):
+        """The Sumo's or the Deathmatch's box as tall as all its drivers need at its width, down to the screen's foot at the most (asked for by the
+        user on 2026-12-24): its width alone sets how large the text is. Without that event the box stays."""
+        window = windows[name]
+        if not isinstance(view, (SumoView, DeathmatchView)) or window.resizing_by_hand:
             return
         x, y, width, height = window.placement()
         screen = screen_of((x, y, width, 1), usable)
@@ -3262,9 +3264,9 @@ def run(args, folder):
         if screen is not None:
             tall = max(min(tall, screen[1] + screen[3] - y), board_height(width, 1))
         if tall != height:
-            resize_sections({'sumo': (x, y, width, tall)})
-            fitted_by_itself({'sumo': (x, y, width, tall)})
-            log.info('sumo: its box made for %d drivers', len(view.drivers))
+            resize_sections({name: (x, y, width, tall)})
+            fitted_by_itself({name: (x, y, width, tall)})
+            log.info('%s: its box made for %d drivers', name, len(view.drivers))
 
     def fit_standings_room(facts, made_up=False):
         """The Standings' box refitted where the drivers now need other optional columns (a clan
@@ -5771,8 +5773,8 @@ def run(args, folder):
                     rows = split_head(rows)
             if name in ROW_FITTED:
                 fit_standings_rows(window, rows)
-            elif name == 'sumo':
-                fit_sumo(rows)
+            elif name in ('sumo', 'deathmatch'):
+                fit_board(name, rows)
             if window.show_content(
                 rows,
                 current.get('pedals'),

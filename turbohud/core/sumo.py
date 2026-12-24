@@ -35,7 +35,7 @@ class SumoView:
     @property
     def least_rows(self):
         """The rows its box has: every driver, and the teams' line (asked for by the user on 2026-12-24: always all of them,
-        the box as tall as they need; app.fit_sumo)."""
+        the box as tall as they need; app.fit_board)."""
         return max(1, len(self.drivers) + bool(self.teams))
 
     @property

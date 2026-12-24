@@ -962,6 +962,12 @@ between them, and with `--watch` (a line every 2 s) across a finish:
   `soccerAssistPoints`), `tag` (`spreadTagSurvivalPoints`, `spreadTagPointsForTagging`; `tagRules` Spread 0, Transfer 1),
   `teams` (`teamWinPlayerPoints`); none for the collector. `TS.EventStats` has statistics for every mode but Sumo, which
   uses the battle's (below).
+- **Deathmatch** (2026-12-24, the Mac, TSU's demo 12: 19 cars, no teams; numbers only): mode `TS.BattleEventMode`, logic `TS.BattleLogic`.
+  `EventStats.battleStats` as in a Sumo: `m_startTime` 60000, `m_maxRegularTimeWithoutStartTime` 1800000 (`EventSettings.battle.maxBattleMinutes`
+  3.0), `m_maxExtraTime` 0, `m_respawningAllowed` false, `m_singleRoundWithPermanentDeath` true, `m_multiRoundTeamBattle` false,
+  `m_startedRoundsCount` 1. Its ranking's entries: those in first; `m_points` the same as `m_kills`, `m_weaponHits`, `m_deaths`, and
+  `m_currentRoundDeathTime` and `m_permanentDeathTime` the same moment, which the one who did it has as `m_lastKillTime`.
+  `TS.VehicleState`: `maxHitPoints` 10000, a rocket takes 5000; at 0 the car's `disabled` is 5 (once 9).
 - **Sumo** (2026-12-24, the Mac, a recording of 20 cars; numbers only): logic `TS.SumoLogic`, `EventSettings.sumo` (`maxSumoMinutes` 2.0,
   `sumoWreckPoints` 3). `EventStats.battleStats` is filled in: `m_startTime` 60000, `m_maxRegularTimeWithoutStartTime` 1200000,
   `m_ranking.m_aliveCount`, and `m_entries` in TSU's order: those in by `m_kills`, then those out, the last first (`m_deaths` 1,

@@ -35,6 +35,7 @@ class BoxStrengthTests(unittest.TestCase):
 
     def window(self, section, style):
         """The section as a race shows it, locked, with its content."""
+        from turbohud.core.deathmatch import DEATHMATCH_SAMPLE
         from turbohud.core.hill import HILL_SAMPLE
         from turbohud.core.lineup import LINEUP_SAMPLE
         from turbohud.core.pitch import PITCH_SAMPLE
@@ -50,9 +51,11 @@ class BoxStrengthTests(unittest.TestCase):
         self.addCleanup(window.deleteLater)
         window.hud_style = style
         # Wide enough for the longest banner's text, as TurboHUD sizes them: cut off, its letters hid the road.
-        window.resize(640, 184 if section.name in ('hill', 'sumo', 'teamscore', 'soccer', 'teams') else 84)
+        window.resize(
+            640, 184 if section.name in ('hill', 'sumo', 'deathmatch', 'teamscore', 'soccer', 'teams') else 84
+        )
         samples = {'hill': HILL_SAMPLE, 'teamscore': TEAM_SCORE_SAMPLE, 'soccer': SOCCER_SAMPLE}
-        samples |= {'teams': LINEUP_SAMPLE, 'sumo': SUMO_SAMPLE}
+        samples |= {'teams': LINEUP_SAMPLE, 'sumo': SUMO_SAMPLE, 'deathmatch': DEATHMATCH_SAMPLE}
         samples.update(dict.fromkeys(ROCKETS_SECTIONS, ROCKETS_SAMPLE))
         samples.update(dict.fromkeys(('pitchmap', 'pitchclose'), PITCH_SAMPLE))
         rows = samples.get(section.name)

@@ -6,10 +6,15 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **Deathmatch section** (`feature/deathmatch-section`, backlog 18, asked for by the user), for a deathmatch with teams or
+  without. Each car's health bar and wrecks, who was just wrecked and by whom, how many are in, the time left; in teams their colours, drivers
+  in and rounds won; where cars come back, wrecked until they are. Its box as tall as all the drivers need, as the Sumo's
+  (`app.fit_board`). Off at first. What TSU keeps was read in its demo 12 (`experiments/README.md`). Checked: tests, pictures in every
+  style. Not yet: the section itself in TSU; teams, rounds and respawning (no demo has them), built from the metadata's names.
 - 2026-12-24: **Sumo section** (`feature/sumo-section`, backlog 18, asked for by the user). How many are still in, who went out last and who pushed
   them out, the time left, each driver's wrecks or how long they lasted, in TSU's own order; You're out, Last two! and You win! called out;
   in teams how many of each are in. TSU keeps it in a battle's statistics (`experiments/README.md`); who did it is told by the same moment.
-  Every driver, the box as tall as they need at its width (`app.fit_sumo`; the user, after a recording of 20). Off at first, on the
+  Every driver, the box as tall as they need at its width (`app.fit_board`; the user, after a recording of 20). Off at first, on the
   Teams & Arena page. Drawn with the King of the hill's drawing, now shared (`core/board.py`), in every style.
 - 2026-12-24: **Save in the panel's bottom bar** (`feature/save-button`, asked for by the user), between **Redo** and **Relearn map**: the HUD as it is now
   into the layout in use, as Ctrl+S; greyed out while there is nothing to save. Checked: tests, a picture of the panel.

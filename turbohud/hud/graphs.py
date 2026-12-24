@@ -10,12 +10,15 @@ from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPolygonF
 from turbohud.core.board import ROWS
 from turbohud.core.class_registry import TEAMS
 from turbohud.core.hill import countdown_text
-from turbohud.core.hud import CAP_SHARE, HILL_SIZE, SOCCER_SIZE, TEAM_SCORE_SIZE
+from turbohud.core.hud import CAP_SHARE, HILL_SIZE, SOCCER_SIZE, TEAM_SCORE_SIZE, level_color
 from turbohud.core.pedalgraph import SPAN
 from turbohud.core.teamscore import TeamScoreView
 from turbohud.core.turbo import LABEL_COLOUR
 from turbohud.hud.painter import (
+    AHEAD_COLOR,
+    BEHIND_COLOR,
     CLEAR,
+    LIFT_COLOR,
     cap_height,
     current_style,
     grounded,
@@ -390,8 +393,17 @@ def board_height(width, rows):
     return math.ceil(width / HILL_WIDTH * (BOARD_TOP + rows * HILL_ROW))
 
 
+HEALTH_COLOURS = {'ahead': AHEAD_COLOR, 'lift': LIFT_COLOR, 'behind': BEHIND_COLOR}
+HEALTH_WIDE, HEALTH_ROOM = 40, 68  # a health bar in a board, and the room kept for the value after it
+
+
+def health_colour(health):
+    """The QColor of a car's health bar, 0 to 1, as the Vehicle status' (hud.level_color)."""
+    return QColor(HEALTH_COLOURS[level_color(health)])
+
+
 def draw_board(painter, width, height, view):
-    """An arena event's drivers (core.board: the King of the hill, the Sumo) in a box `width` x `height`: the heading with the
+    """An arena event's drivers (core.board: the King of the hill, the Sumo, the Deathmatch) in a box `width` x `height`: the heading with the
     time left, the line on what matters now, then the drivers in TSU's order, the bright ones in yellow with a bar at the left,
     those out grey, the player always among them on a lighter band. In a team event a line of the teams takes the last row. A
     taller box shows more of them (board_rows)."""
@@ -449,6 +461,12 @@ def draw_board(painter, width, height, view):
             painter.drawRect(QRectF(x, middle - 6 * scale, 5 * scale, 12 * scale))
             x += 11 * scale
         end = at_right(middle, driver.value, normal, colour)
+        if driver.health is not None:
+            end = min(end - 6 * scale, right - HEALTH_ROOM * scale) - HEALTH_WIDE * scale
+            bar = QRectF(end, middle - 3 * scale, HEALTH_WIDE * scale, 6 * scale)
+            painter.fillRect(bar, QColor(255, 255, 255, 50))
+            bar.setWidth(bar.width() * driver.health)
+            painter.fillRect(bar, health_colour(driver.health))
         words(x, middle, _fitted(driver.name, normal, end - x - 10 * scale), normal, colour)
         top += tall
     if teams:
