@@ -1,6 +1,7 @@
 """The player's own fonts (asked for by the user on 2026-11-16): customization/fonts, the font
 the HUD draws with, and its choice in the settings window."""
 
+import atexit
 import shutil
 import struct
 import sys
@@ -205,7 +206,9 @@ class PainterTests(unittest.TestCase):
     # measured before its file was loaded and kept, its text then drawn narrower in the real font.
     def test_a_newly_loaded_font_file_forgets_what_was_measured(self):
         folder = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, folder)
+        # Kept until the tests end: on Linux Qt reads a font's file when it is first drawn, and with this one gone the
+        # tests after this one drew Rajdhani in the system's font (the release build, 2026-12-24).
+        atexit.register(shutil.rmtree, folder, ignore_errors=True)
         shutil.copy(SHIPPED / 'Rajdhani-Bold.ttf', folder / 'Again.ttf')  # a new file: loaded anew
         with self.painter.using('A family not loaded yet'):
             self.painter.text_width('Playername 1234', 20)
