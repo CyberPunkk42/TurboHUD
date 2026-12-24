@@ -583,7 +583,8 @@ class PitchView:
     pitch: Pitch
     cars: tuple = ()  # Dots, the player's last
     balls: tuple = ()
-    team: int = 0  # the player's; 0: none (a spectator)
+    team: int = 0  # the player's, or the watched driver's; 0: none
+    watching: bool = False  # spectating or in a replay: the map keeps one side, whoever the camera goes to
 
     @property
     def me(self):
@@ -591,8 +592,9 @@ class PitchView:
 
     @property
     def turned(self):
-        """Whether the map is turned round, so that the player's own goal is at the bottom."""
-        return self.pitch.upside_down(self.team)
+        """Whether the map is turned round, so that the player's own goal is at the bottom. Never while watching: it
+        turned round with every cut to a car of the other team (the user, 2026-12-24)."""
+        return not self.watching and self.pitch.upside_down(self.team)
 
     @property
     def target(self):
@@ -735,9 +737,10 @@ class PitchMotion:
             way = (forward[0] / long, forward[1] / long)
         return last.at(now, pace), way
 
-    def view(self, pitch, players, balls, followed=None, now=0.0, clock=0):
+    def view(self, pitch, players, balls, followed=None, now=0.0, clock=0, watching=False):
         """The PitchView of `players` (race.PlayerState) and `balls` ((x, y, z, velocity x, velocity z), ...) read at `clock`
-        and drawn at `now`; `followed`: the driver a spectator watches."""
+        and drawn at `now`; `followed`: the driver a spectator watches; `watching`: spectating
+        or in a replay."""
         if pitch is None:
             self.seen.clear()
             self.steps.clear()
@@ -763,7 +766,7 @@ class PitchMotion:
             place, _way = self._moved(('ball', index), (x, z), (vx, vz), None, now, clock, pace)
             place = tuple(_stepped(value) for value in pitch.place(*place))
             shown.append(Ball(place, _stepped(max(y - pitch.floor - BALL_RADIUS, 0.0), 0.1)))
-        return PitchView(pitch, tuple(cars), tuple(shown), team)
+        return PitchView(pitch, tuple(cars), tuple(shown), team, watching)
 
 
 def _sample():

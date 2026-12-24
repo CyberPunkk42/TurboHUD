@@ -209,6 +209,17 @@ class PitchMotionTests(unittest.TestCase):
     def test_nothing_without_a_pitch(self):
         self.assertIsNone(p.PitchMotion().view(None, (), ()))
 
+    def test_while_watching_the_map_keeps_one_side(self):
+        # The user, 2026-12-24: it turned round each time the camera went to a driver of the other team.
+        players = (self.player('Tina', (0, 10), 1), self.player('Max', (0, -10), 2))
+        views = [
+            p.PitchMotion().view(self.PITCH, players, (), name, watching=True) for name in ('Tina', 'Max')
+        ]
+        self.assertEqual([view.turned for view in views], [False, False])
+        self.assertEqual(
+            [view.target.team for view in views], [2, 1]
+        )  # the close-up still shows where they shoot
+
     def test_the_box_is_turned_round_its_middle(self):
         lying = p.turned_box((100, 100, 180, 300), True)
         self.assertEqual(lying, (40, 160, 300, 180))
