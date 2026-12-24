@@ -33,6 +33,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **No stray corner mark** (`fix/stray-resize-grip`): in move mode, no two short blue lines beside the Standings, on the Racing and on the
+     Teams & Arena page.
    - **The layouts' order** (`feature/reorder-reachable-layouts`): **▲** **▼** on the Layouts page, then the two controller buttons step
      through the ticked ones in that order; the same after a restart.
    - **Kickoff, saves and clears** (`feature/soccer-kickoff-saves`): the Soccer score in a match you play: KICKOFF! and its rumble just as the cars

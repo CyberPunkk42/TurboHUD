@@ -2704,7 +2704,7 @@ class MovePanelPresetTests(unittest.TestCase):
 
     def test_the_standings_of_the_other_page_stand_aside_in_move_mode(self):
         """Both Standings may be at the same place: the one put aside draws nothing and takes no click."""
-        from PySide6.QtCore import Qt
+        from PySide6.QtCore import QPoint, Qt
         from PySide6.QtGui import QImage, QPainter
 
         from turbohud.core.hud import RACE_SECTIONS
@@ -2723,15 +2723,17 @@ class MovePanelPresetTests(unittest.TestCase):
             image = QImage(300, 200, QImage.Format_ARGB32_Premultiplied)
             image.fill(0)
             painter = QPainter(image)
-            window.draw(painter)
+            window.render(painter, QPoint())  # all of it, the corner mark and the selection's frame too
             painter.end()
-            return any(image.pixelColor(x, y).alpha() for x in range(0, 300, 3) for y in range(0, 200, 3))
+            return any(bytes(image.constBits()))
 
         def clickable():
             return not window.windowFlags() & Qt.WindowTransparentForInput
 
         self.assertEqual((drawn(), clickable()), (True, True))
         window.set_aside(True)
+        self.assertFalse(drawn())  # its corner mark stayed (reported by the user on 2026-12-24)
+        window.selected = True
         self.assertEqual((drawn(), clickable(), window.wanted), (False, False, True))
         window.set_locked(True)
         window.set_locked(False)  # still aside

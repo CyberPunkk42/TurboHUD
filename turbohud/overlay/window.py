@@ -1559,9 +1559,10 @@ class SectionWindow(QWidget):
         painter = QPainter(self)
         self.draw(painter, not self.under_group_tint)
         self.drew(time.perf_counter() - began)
-        if not self.locked and self.wanted and self.resizable:
+        placing = not self.locked and self.wanted and not self.aside
+        if placing and self.resizable:
             self._paint_corner(painter)
-        if not self.locked and self.wanted and self.selected:
+        if placing and self.selected:
             # A section selected (the arrow keys nudge the one clicked last): a frame in the highlight colour.
             # Square corners (asked for by the user on 2026-12-11: rounded ones before), drawn sharp.
             pen = QPen(QColor(LIFT_COLOR), 2)
