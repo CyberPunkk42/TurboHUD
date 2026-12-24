@@ -133,7 +133,7 @@ class SettingsWindowTests(unittest.TestCase):
     )
 
     def test_the_narrow_view_has_a_row_of_columns_below_the_usual_ones(self):
-        from PySide6.QtWidgets import QGridLayout
+        from PySide6.QtWidgets import QApplication
 
         from turbohud.overlay.settings_window import NEEDS_TIP
 
@@ -141,20 +141,20 @@ class SettingsWindowTests(unittest.TestCase):
         sections = window.tabs.widget(
             [window.tabs.tabText(i) for i in range(window.tabs.count())].index('Sections')
         )
-        grid = next(
-            layout
-            for layout in sections.findChildren(QGridLayout)
-            if layout.indexOf(window.options['narrow_gap']) >= 0
-        )
+        window.tabs.setCurrentWidget(sections)
+        window.show()
+        QApplication.processEvents()
 
-        def row_of(key):
-            return grid.getItemPosition(grid.indexOf(window.options[key]))[:2]
+        def place(key):
+            spot = window.options[key].mapTo(window, window.options[key].rect().topLeft())
+            return spot.x(), spot.y()
 
         # Each row of ticks under its label (2026-12-09: a column of its own for the labels left a wide gap).
-        self.assertEqual(row_of('column_flag'), (1, 0))
-        self.assertEqual(row_of('standings_narrow'), (2, 0))  # its tick over its row
-        self.assertEqual(row_of('narrow_flag'), (3, 0))
-        self.assertEqual(row_of('narrow_gap'), (3, 1))
+        self.assertLess(place('column_flag')[1], place('standings_narrow')[1])
+        self.assertLess(place('standings_narrow')[1], place('narrow_flag')[1])  # its tick over its row
+        self.assertEqual(place('standings_narrow')[0], place('narrow_flag')[0])
+        self.assertEqual(place('narrow_flag')[1], place('narrow_gap')[1])
+        self.assertLess(place('narrow_flag')[0], place('narrow_gap')[0])
         self.assertTrue(window.options['narrow_gap'].isChecked())
         self.assertFalse(window.options['narrow_class'].isEnabled())  # needs classes, as Class code does
         self.assertEqual(window.options['narrow_class'].toolTip(), NEEDS_TIP)

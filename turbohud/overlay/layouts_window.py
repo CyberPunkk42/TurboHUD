@@ -52,6 +52,7 @@ from turbohud.core.settings import (
 )
 from turbohud.core.watch_camera import CAMERA_KEYS, NO_CAMERA, key_label
 from turbohud.overlay.dropdown import Dropdown
+from turbohud.overlay.flow import FlowGrid, FlowRow
 from turbohud.overlay.settings_window import (
     BUTTON_CLEAR,
     BUTTON_NONE,
@@ -66,6 +67,9 @@ log = logging.getLogger(__name__)
 
 WORD_BUTTON = 54  # as the panel's word buttons (window.PANEL_WORD_BUTTON)
 NAME_WIDTH = 200  # the name boxes: PRESET_NAME_MOST letters
+NAME_COLUMN = 3  # a layout's name, after its tick and its two arrows
+LIST_LEAST = 130  # a list of layouts in a narrow window: a long name ends in dots there
+BLOCK_GAP = 10  # under each layout's block there
 OFF = 0  # a mode's choice when it has no layout of its own
 MOVE_WIDTH = 26  # a layout's two arrows, up and down in the list
 AS_USUAL = ''  # a layout's choice of camera when it has none of its own
@@ -174,6 +178,7 @@ class LayoutsWindow(QWidget):
         `layout_buttons`: {'back': its name, 'next': its name} ('' for none), or None where no controller is read:
         then neither they nor the Reachable ticks show."""
         super().__init__(None, flags)
+        self.narrow = False  # its tables as blocks, one under the other (set_narrow)
         self.native = native
         self.shortcuts = shortcuts
         self.saved = set(saved_presets)
@@ -206,22 +211,25 @@ class LayoutsWindow(QWidget):
         outer.addWidget(about)
         # One table, a kind of event under its group (the user's choice of the samples, 2026-12-23).
         self.mode_boxes = {}  # an auto_presets key (a mode, or one with WATCHING) -> its list
-        table = QGridLayout()
+        self.table = table = QGridLayout()
+        self.mode_lines = []  # (its name, its two (word, list) for driving and watching) for each kind (_place_modes)
+        self.table_heads = []
         table.setHorizontalSpacing(8)
         table.setVerticalSpacing(3)
-        for column, text in enumerate(('Event', 'Driving', 'Watching')):
+        for text in ('Event', 'Driving', 'Watching'):
             head = QLabel(f'<b>{text}</b>')
             head.setStyleSheet(f'color: {HEADING};')
-            table.addWidget(head, 0, column)
-        for line, (mode, text) in enumerate((*RACING_MODES, *ARENA_MODES), start=1):
+            self.table_heads.append(head)
+        for mode, text in (*RACING_MODES, *ARENA_MODES):
             name = QLabel(text if mode in GROUP_MODE else f'<b>{text}</b>')
             name.setContentsMargins(CHILD_INDENT if mode in GROUP_MODE else 0, 0, 0, 0)
             name.setToolTip(MODE_TIPS[mode])
-            table.addWidget(name, line, 0)
-            for column, key in enumerate((mode, mode + WATCHING), start=1):
-                table.addWidget(self._mode_box(key, text), line, column)
-        table.setColumnStretch(1, 1)
-        table.setColumnStretch(2, 1)
+            pairs = []
+            for word, key in (('Driving', mode), ('Watching', mode + WATCHING)):
+                beside = QLabel(word)  # beside its list in a narrow window, where the columns' heads are gone
+                beside.setStyleSheet(f'color: {HEADING};')
+                pairs.append((beside, self._mode_box(key, text)))
+            self.mode_lines.append((name, pairs))
         outer.addLayout(table)
 
         outer.addWidget(self._heading('My layouts'))
@@ -230,11 +238,13 @@ class LayoutsWindow(QWidget):
         self.rows = QGridLayout()  # a line for each layout (_make_rows)
         self.rows.setHorizontalSpacing(4)
         self.rows.setVerticalSpacing(3)
-        self.rows.setColumnStretch(9, 1)
+        self.flows = {}  # in a narrow window: a layout's number -> its key, camera and buttons, under its name
+        self.row_words = {}  # its number -> the words before its key and its camera there
         self.row_heads = [QLabel(f'<b>{text}</b>') for text in (REACHABLE, 'Name', 'Key', 'Camera')]
         for column, head in zip((0, 3, 4, 5), self.row_heads):  # 1 and 2: the arrows
             head.setStyleSheet(f'color: {HEADING};')
             self.rows.addWidget(head, 0, column)
+        self.rows.setColumnStretch(9, 1)
         self.row_heads[0].setContentsMargins(0, 0, 8, 0)
         self.reach_boxes, self.name_boxes, self.key_boxes, self.camera_boxes = {}, {}, {}, {}
         self.preset_ups, self.preset_downs = {}, {}
@@ -245,14 +255,15 @@ class LayoutsWindow(QWidget):
             'Keep the HUD as it is now as one more layout; there may be as many as you like'
         )
         self.new_layout.clicked.connect(self.preset_new_requested)
-        new_row = QHBoxLayout()
+        new_row = FlowRow()
         new_row.addWidget(self.new_layout)
         new_row.addStretch()
         outer.addLayout(new_row)
         self.step_buttons = {}  # 'back' and 'next' -> (its name, Set…, Clear)
         if layout_buttons is not None:
             outer.addWidget(self._heading(BUTTONS_TITLE))
-            outer.addWidget(QLabel(BUTTONS_ABOUT))
+            self.buttons_about = QLabel(BUTTONS_ABOUT)
+            outer.addWidget(self.buttons_about)
             outer.addLayout(self._button_grid(layout_buttons))
         self.with_buttons = layout_buttons is not None
         # What was just done to a layout ("Race saved"), for a few seconds; the line keeps its
@@ -277,19 +288,19 @@ class LayoutsWindow(QWidget):
         # Which monitor the HUD is on (a player's HUD came up on the one they do not play on, 2026-12-20): a button
         # for each, only where there is more than one (set_screens).
         self.screen_row = QWidget()
-        self.screen_grid = QGridLayout(self.screen_row)
-        self.screen_grid.setContentsMargins(0, 0, 0, 0)
-        self.screen_grid.setHorizontalSpacing(4)
-        self.screen_grid.setVerticalSpacing(3)
-        self.screen_grid.addWidget(QLabel(SCREEN_LABEL), 0, 0)
-        self.screen_grid.setColumnStretch(SCREENS_A_LINE + 1, 1)
+        screens = QHBoxLayout(self.screen_row)
+        screens.setContentsMargins(0, 0, 0, 0)
+        screens.setSpacing(4)
+        screens.addWidget(QLabel(SCREEN_LABEL), 0, Qt.AlignTop)
+        self.screen_grid = FlowGrid(SCREENS_A_LINE, spacing=4, below=3)
+        screens.addLayout(self.screen_grid, 1)
         self.screen_group = QButtonGroup(self)
         self.screen_group.idClicked.connect(self.screen_chosen)
         self.screen_buttons = []
         self.screen_row.hide()
         screen.addWidget(self.screen_row)
         screen.addWidget(self._heading(FILES_TITLE))
-        files = QHBoxLayout()
+        files = FlowRow()
         self.layout_buttons = {}
         for text, tip, signal in (
             (
@@ -317,7 +328,7 @@ class LayoutsWindow(QWidget):
         screen.addLayout(files)
         screen.addWidget(self._heading(DESIGN_TITLE))
 
-        designing = QHBoxLayout()
+        designing = FlowRow()
         designing.addWidget(QLabel('Design for:'))
         self.design_size = Dropdown()
         # As wide as its longest size, "(this screen)" included (set_own_screen).
@@ -358,6 +369,7 @@ class LayoutsWindow(QWidget):
         row.addWidget(self.close_button)
         outer.addLayout(row)
         self.set_designing(False)
+        self._place_modes()
         self._make_rows()
         self.set_current_preset('Layout: none')
         self.adjustSize()
@@ -367,7 +379,7 @@ class LayoutsWindow(QWidget):
         card = QFrame()
         card.setObjectName('eventCard')
         card.setStyleSheet(f'#eventCard {{ border: 1px solid {CARD_EDGE}; border-radius: 6px; }}')
-        inside = QGridLayout(card)
+        self.card_grid = inside = QGridLayout(card)
         inside.setContentsMargins(10, 8, 10, 8)
         inside.setHorizontalSpacing(12)
         self.event_line = QLabel(NOT_IN_AN_EVENT)
@@ -380,7 +392,7 @@ class LayoutsWindow(QWidget):
         self.current.setStyleSheet(f'color: {STATUS_COLOUR}; font-weight: bold;')
         self.current.setToolTip('The layout in use; (changed): moved on from the one loaded or saved last')
         inside.addWidget(self.current, 0, 1)
-        buttons = QHBoxLayout()
+        buttons = FlowRow()
         buttons.setSpacing(8)
         self.own_layout = QPushButton('')
         self.own_layout.setToolTip(
@@ -397,9 +409,46 @@ class LayoutsWindow(QWidget):
             button.setMinimumWidth(WORD_BUTTON)
             buttons.addWidget(button)
         buttons.addStretch()
-        inside.addLayout(buttons, 1, 0, 1, 2)
+        inside.addLayout(buttons, 2, 0, 1, 2)
         inside.setColumnStretch(1, 1)
         return card
+
+    def set_narrow(self, narrow):
+        """Its tables as columns, or in a narrow window as blocks: each kind of event's two lists under each other, and
+        each layout's key, camera and buttons under its name (asked for by the user on 2026-12-24)."""
+        if narrow == self.narrow:
+            return
+        self.narrow = narrow
+        self._place_modes()
+        self._make_rows()
+        for label in (self.event_line, self.current):
+            self.card_grid.removeWidget(label)
+        self.card_grid.addWidget(self.event_line, 0, 0, 1, 2 if narrow else 1)
+        self.card_grid.addWidget(self.current, *((1, 0, 1, 2) if narrow else (0, 1)))
+        wrapped = [self.event_line, self.current, self.no_layouts, self.status]
+        for label in wrapped + ([self.buttons_about] if self.with_buttons else []):
+            label.setWordWrap(narrow)
+
+    def _place_modes(self):
+        table = self.table
+        for column, head in enumerate(self.table_heads):
+            table.addWidget(head, 0, column)
+            head.setVisible(not self.narrow)
+        for line, (name, pairs) in enumerate(self.mode_lines):
+            for widget in (name, *(each for pair in pairs for each in pair)):
+                table.removeWidget(widget)
+            first = 1 + (2 * line if self.narrow else line)
+            table.addWidget(name, first, 0)
+            for place, (word, box) in enumerate(pairs):
+                word.setVisible(self.narrow)
+                box.setMinimumWidth(LIST_LEAST if self.narrow else 0)  # 0: what its letters need
+                if self.narrow:
+                    table.addWidget(word, first + place, 1)
+                    table.addWidget(box, first + place, 2)
+                else:
+                    table.addWidget(box, first, 1 + place)
+        table.setColumnStretch(1, 0 if self.narrow else 1)
+        table.setColumnStretch(2, 1)
 
     def _mode_box(self, key, text):
         """The list of layouts for the choice `key` of the kind of event called `text`."""
@@ -497,7 +546,16 @@ class LayoutsWindow(QWidget):
             self.preset_loads,
             self.preset_deletes,
         )
+        for flow in (each for pair in self.flows.values() for each in pair):
+            while flow.count():
+                flow.takeAt(0)
+            self.rows.removeItem(flow)
+            flow.deleteLater()
+        self.flows = {}
         for number in [n for n in self.name_boxes if n not in self.saved]:
+            for word in self.row_words.pop(number):
+                word.hide()
+                word.deleteLater()
             for store in stores:
                 widget = store.pop(number)
                 self.rows.removeWidget(widget)
@@ -508,23 +566,43 @@ class LayoutsWindow(QWidget):
         listed = in_order(self.saved, self.order)
         before = None
         for line, number in enumerate(listed, start=1):
+            key_word, camera_word = self.row_words[number]
+            key_word.setVisible(self.narrow)
+            camera_word.setVisible(self.narrow and self.with_cameras)
+            if self.narrow:  # under its name: its key, its camera and its buttons
+                self.flows[number] = under, buttons = FlowRow(below=3), FlowRow(below=3)
+                buttons.setContentsMargins(0, 0, 0, BLOCK_GAP)
             for column, store in enumerate(stores):
                 widget = store[number]
-                self.rows.addWidget(widget, line, column)
+                self.rows.removeWidget(widget)
+                if not self.narrow:
+                    self.rows.addWidget(widget, line, column)
+                elif column <= NAME_COLUMN:
+                    self.rows.addWidget(widget, 3 * line - 2, column)
+                elif store in (self.key_boxes, self.camera_boxes):
+                    under.addWidget(key_word if store is self.key_boxes else camera_word)
+                    under.addWidget(widget)
+                else:
+                    buttons.addWidget(widget)
                 if before is not None:
                     QWidget.setTabOrder(before, widget)  # the Tab key goes along the lines as shown
                 before = widget
+            if self.narrow:
+                self.rows.addLayout(under, 3 * line - 1, 0, 1, 10)
+                self.rows.addLayout(buttons, 3 * line, 0, 1, 10)
             self.preset_ups[number].setEnabled(line > 1)
             self.preset_downs[number].setEnabled(line < len(listed))
         for store in stores:  # read in the order shown
             for number in listed:
                 store[number] = store.pop(number)
         for head in self.row_heads:
-            head.setVisible(bool(self.saved))
+            head.setVisible(bool(self.saved) and (not self.narrow or head is not self.row_heads[2]))
         for widget in (self.row_heads[0], *self.reach_boxes.values()):
             widget.setVisible(self.with_buttons and bool(self.saved))
         for widget in (self.row_heads[3], *self.camera_boxes.values()):
-            widget.setVisible(self.with_cameras and bool(self.saved))
+            widget.setVisible(
+                self.with_cameras and bool(self.saved) and not (self.narrow and widget is self.row_heads[3])
+            )
         self.no_layouts.setVisible(not self.saved)
         self._show_presets()
 
@@ -599,6 +677,7 @@ class LayoutsWindow(QWidget):
         self.preset_moved.emit(number, step)
 
     def _make_row(self, number):
+        self.row_words[number] = tuple(QLabel(text, self) for text in ('Key:', 'Camera:'))
         reach = QCheckBox(self)
         reach.setChecked(number in self.reachable)
         reach.setToolTip('The controller buttons below step to this layout')
@@ -787,6 +866,8 @@ class LayoutsWindow(QWidget):
         where there is only one."""
         for button in self.screen_buttons:
             self.screen_group.removeButton(button)
+            self.screen_grid.removeWidget(button)
+            button.hide()
             button.deleteLater()
         self.screen_buttons = []
         for index, ((_x, _y, width, height), name) in enumerate(screens):
@@ -798,7 +879,7 @@ class LayoutsWindow(QWidget):
                 ' The monitors are numbered from left to right'
             )
             self.screen_group.addButton(button, index)
-            self.screen_grid.addWidget(button, index // SCREENS_A_LINE, 1 + index % SCREENS_A_LINE)
+            self.screen_grid.addWidget(button)
             self.screen_buttons.append(button)
         for widget in (self.monitor_heading, self.screen_row):
             widget.setVisible(len(self.screen_buttons) > 1)

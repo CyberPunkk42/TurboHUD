@@ -965,9 +965,11 @@ turbohud/
                         font), a bar at the bottom; it takes in the settings' tabs and the
                         layouts as pages. Styled by one sheet from its theme (menu_sheet),
                         widgets by their menu_role. Its size and place dragged by hand are kept
-                        (Settings.panel_size, panel_place); no label in it wraps, as Windows
+                        (Settings.panel_size, panel_place); no label or row outside
+                        its pages' scroll areas wraps or folds (flow.py), as Windows
                         gives a top-level window whose layout has a height for its width that
                         height whenever TurboHUD resizes it
+    flow.py             rows and columns that fold as TurboHUD's window gets narrower
     settings_window.py  tabs Look, Colours, Sections and General (sizes, text colours, options,
                         warning times, reads a second), taken in as pages of the panel, each
                         section's options on its card there, Look and Colours below the

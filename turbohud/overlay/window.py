@@ -50,6 +50,7 @@ from PySide6.QtWidgets import (
     QAbstractSlider,
     QAbstractSpinBox,
     QApplication,
+    QBoxLayout,
     QButtonGroup,
     QCheckBox,
     QComboBox,
@@ -338,6 +339,7 @@ from turbohud.hud.painter import (
 from turbohud.hud.pitch import draw_close, draw_pitch
 from turbohud.hud.rockets import draw_rockets
 from turbohud.overlay.dropdown import Dropdown
+from turbohud.overlay.flow import FlowGrid, FlowRow
 from turbohud.overlay.layouts_window import SCREEN_PAGE, LayoutsWindow
 from turbohud.overlay.settings_window import Swatch, readable_tick
 
@@ -618,7 +620,12 @@ PANEL_SIZE_SETTLE_MS = 500  # a size dragged by the grip is kept for the next st
 # PANEL_LEAST_HEIGHT; its pages scroll where they do not fit.
 PANEL_SCREEN_ROOM = 16
 PANEL_LEAST_HEIGHT = 360
-PANEL_LEAST_WIDTH = 560  # on a screen too narrow for it, its pages scroll across
+PANEL_LEAST_WIDTH = (
+    560  # its least, wider where a page needs it (least_width); under it the pages scroll across
+)
+PANEL_LIST_FOLDED = 250  # how tall the list of sections is above its options, in a narrow window
+PANEL_CARD_LEAST = 300  # and at least how tall the options below it
+PANEL_SIDE_LEAST = 120  # either of them side by side, in a short window
 PANEL_PAGE_ROOM = 24  # beside a page's widest row: its scroll bar
 RADAR_ARROW_PEN = (0, 0, 0, 220), 2.0  # the outline of an arrow at the radar's edge (radar_arrow)
 RADAR_CLASS_WARNING = 2.5  # a car of another class: the width of its red or yellow warning outline
@@ -5512,6 +5519,8 @@ class MovePanel(QWidget):
         self._gripping = False  # its corner grip held (eventFilter)
         self.folded = False  # its two bars alone (set_folded)
         self._open_width = PANEL_LEAST_WIDTH  # its width when it was folded
+        self._page_needs = {}  # a page's key -> the width it needs side by side (wanted_width)
+        self._sections_folded, self._list_needs = False, PANEL_LIST_WIDTH
         self.nav = {}  # a page's key -> its name in the page list
         self.glows = []  # (widget, its glow): the name and Lock HUD, lit in the theme's colour
         load_font_files(PANEL_FONTS_PATH / name for name in PANEL_FONT_FILES)
@@ -5561,7 +5570,6 @@ class MovePanel(QWidget):
             RACING_PAGE,
             'Show each section, and where it goes and how it looks',
             self._sections_page(sections, hints[1:]),
-            scrolls=False,
         )
         if 'arena' in self.section_sides.values():
             self._add_side_page(
@@ -5647,7 +5655,7 @@ class MovePanel(QWidget):
         bar = QFrame()
         bar.setObjectName('title_bar')
         bar.setFixedHeight(PANEL_BAR_HEIGHT[0])
-        row = QHBoxLayout(bar)
+        self.title_row = row = QHBoxLayout(bar)
         row.setContentsMargins(20, 0, 20, 0)
         row.setSpacing(14)
         brand = QLabel('TURBOHUD')
@@ -5836,11 +5844,13 @@ class MovePanel(QWidget):
         column = QVBoxLayout(page)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(6)
+        self.help_labels = []
         for line in help_texts:
             hint = QLabel(line)
             hint.setProperty('menu_role', 'muted')
             column.addWidget(hint)
-        body = QHBoxLayout()
+            self.help_labels.append(hint)
+        self.sections_body = body = QHBoxLayout()  # one above the other in a narrow window (_fold)
         body.setSpacing(20)
         listing = QVBoxLayout()
         listing.setSpacing(8)
@@ -5931,7 +5941,12 @@ class MovePanel(QWidget):
         inside_list.addWidget(self.rows_area)
         listing.addWidget(framed, 1)
         body.addLayout(listing)
-        card = QFrame()
+        self.card_frame = card = QFrame()
+        # No height of their own beyond the least: they scroll on their own, and a page with rows that fold gets the
+        # height it would like, so it scrolled too although they had room.
+        for frame in (self.list_frame, card):
+            frame.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Ignored)
+            frame.setMinimumHeight(PANEL_SIDE_LEAST)
         card.setObjectName('section_card')
         inside = QVBoxLayout(card)
         inside.setContentsMargins(20, 18, 20, 18)
@@ -5946,7 +5961,7 @@ class MovePanel(QWidget):
     def _status_parts_line(self):
         """Vehicle status's Shows line: a tick box for each of its parts (asked for by the user on 2026-12-09), at
         least one kept ticked."""
-        row = QHBoxLayout()
+        row = FlowRow()
         row.setSpacing(10)
         for part, label in STATUS_PART_LABELS:
             box = readable_tick(QCheckBox(label))
@@ -6327,7 +6342,7 @@ class MovePanel(QWidget):
             name.setProperty('menu_role', 'muted')
             name.setToolTip(tip)
             form.addWidget(name, row, 0)
-            if isinstance(control, QHBoxLayout):
+            if isinstance(control, QLayout):
                 form.addLayout(control, row, 1)
             else:
                 form.addWidget(control, row, 1, Qt.AlignLeft)
@@ -6426,7 +6441,7 @@ class MovePanel(QWidget):
         group's text one size and width before (Match); the user expected a letter to undo its group
         (2026-12-09), and a section's own text size is in its options."""
         self.ungroups = {}
-        row = QHBoxLayout()
+        row = FlowRow()
         row.setSpacing(4)
         row.addWidget(QLabel('Ungroup:'))
         for name in GROUPS:
@@ -6443,7 +6458,7 @@ class MovePanel(QWidget):
         row.addStretch()
         # The sections selected on the screen with Ctrl+click (asked for by the user on 2026-12-11).
         self.selected_names = []
-        chosen = QHBoxLayout()
+        chosen = FlowRow()
         chosen.setSpacing(4)
         self.selected_count = QLabel()
         self.selected_count.setToolTip(SELECTED_TIP)
@@ -6488,7 +6503,7 @@ class MovePanel(QWidget):
         self.look_column.setContentsMargins(2, 0, 2, 0)
         self.look_column.setSpacing(6)
         self.look_column.addWidget(self._heading('HUD STYLE'))
-        looks = QHBoxLayout()
+        looks = FlowRow()
         looks.addWidget(QLabel('Global style:'))
         self.global_style = Dropdown()
         fill_styles(self.global_style)
@@ -6506,7 +6521,7 @@ class MovePanel(QWidget):
         looks.addStretch()
         self.look_column.addLayout(looks)
         self.look_column.addWidget(self._heading('TEXT'))
-        every = QHBoxLayout()
+        every = FlowRow()
         every.addWidget(QLabel('Global text size (px):'))
         self.global_size = self._size_box('The text size of every section set to global')
         self.global_size.valueChanged.connect(self.global_font_changed)
@@ -6521,7 +6536,7 @@ class MovePanel(QWidget):
             QVBoxLayout()
         )  # every section smaller or bigger, from the settings window (adopt_settings)
         self.look_column.addLayout(self.all_sizes)
-        typeface = QHBoxLayout()
+        typeface = FlowRow()
         typeface.addWidget(QLabel('Global font:'))
         self.global_family = Dropdown()
         self.global_family.setSizeAdjustPolicy(QComboBox.AdjustToContents)
@@ -6539,7 +6554,7 @@ class MovePanel(QWidget):
         typeface.addWidget(self.all_global_family)
         typeface.addStretch()
         self.look_column.addLayout(typeface)
-        files = QHBoxLayout()
+        files = FlowRow()
         add_font = QPushButton('Add font...')
         add_font.setToolTip(
             'Choose a font file (.ttf, .otf): it is copied into the fonts folder and used at once'
@@ -6580,11 +6595,10 @@ class MovePanel(QWidget):
         note.setProperty('menu_role', 'muted')
         note.setWordWrap(True)
         column.addWidget(note)
-        grid = QGridLayout()
-        grid.setSpacing(8)
+        grid = FlowGrid(3, spacing=8, below=8, fill=True)
         self.theme_buttons = {}
         group = QButtonGroup(self)
-        for index, (key, name, pair, _main, _accent) in enumerate(MENU_THEMES):
+        for key, name, pair, _main, _accent in MENU_THEMES:
             colours = menu_palette(key)
             button = QPushButton(f'{name}\n{pair}')
             button.setCheckable(True)
@@ -6595,7 +6609,7 @@ class MovePanel(QWidget):
             button.clicked.connect(lambda _checked=False, k=key: self._pick_theme(k))
             group.addButton(button)
             self.theme_buttons[key] = button
-            grid.addWidget(button, *divmod(index, 3))
+            grid.addWidget(button)
         column.addLayout(grid)
         column.addStretch()
         return page
@@ -6666,7 +6680,7 @@ class MovePanel(QWidget):
         bar = QFrame()
         bar.setObjectName('bottom_bar')
         bar.setFixedHeight(PANEL_BAR_HEIGHT[1])
-        row = QHBoxLayout(bar)
+        self.foot_row = row = QHBoxLayout(bar)
         row.setContentsMargins(20, 0, 4, 0)
         row.setSpacing(8)
         self.undo = QPushButton('Undo')
@@ -6743,7 +6757,8 @@ class MovePanel(QWidget):
         around = frame.left() + frame.right() + inside.left() + inside.right() + 2 * area.frameWidth()
         area.verticalScrollBar().ensurePolished()  # its width in the theme's style sheet, also before it shows
         needed = rows + area.verticalScrollBar().sizeHint().width() + around
-        self.list_frame.setFixedWidth(max(PANEL_LIST_WIDTH, needed))
+        self._list_needs = max(PANEL_LIST_WIDTH, needed)
+        self._list_width()
 
     def wanted_width(self):
         """As wide as the widest page needs, beside the page list, or as the window's own rows need."""
@@ -6755,22 +6770,74 @@ class MovePanel(QWidget):
             # since (the Sections list, fitted by fit_list), and the window opened a few pixels narrower.
             for layout in inner.findChildren(QLayout):
                 layout.invalidate()
-            wanted = inner.sizeHint().width() + (PANEL_PAGE_ROOM if inner is not area else 0)
+            wanted = inner.sizeHint().width()
+            # The Sections page's list and card scroll on their own: its widest card whole instead.
             if key == 'sections':
-                wanted += self._cards_room()  # its widest card whole
+                wanted += self._cards_room() + area.verticalScrollBar().sizeHint().width()
+            else:
+                wanted += PANEL_PAGE_ROOM
+            self._page_needs[key] = wanted
             widest = max(widest, wanted)
         margins = self.layout().contentsMargins()
         around = (
             PANEL_NAV_WIDTH + PANEL_PAGE_MARGINS[0] + PANEL_PAGE_MARGINS[2] + margins.left() + margins.right()
         )
-        return max(self.sizeHint().width(), widest + around)
+        return max(self._bars_width(True), widest + around)
+
+    def _bars_width(self, hint):
+        """What the title bar (with its `hint`, or without) and the bottom bar need."""
+        note = self.mode_hint[0]
+        bars = self.title_row.minimumSize().width(), self.foot_row.minimumSize().width()
+        room = note.sizeHint().width() + self.title_row.spacing()
+        title = bars[0] + (0 if note.isHidden() else -room) + (room if hint else 0)
+        return max(title, bars[1]) + 2  # inside its edge
+
+    def least_width(self):
+        """As narrow as it goes with nothing cut off: each page folded (_fold), the title bar without its hint."""
+        widest = 0
+        for page in self.pages.values():
+            area = page.content
+            inner = area.widget() if isinstance(area, QScrollArea) else area
+            for layout in inner.findChildren(QLayout):
+                layout.invalidate()
+            widest = max(widest, inner.minimumSizeHint().width() + PANEL_PAGE_ROOM)
+        frame = self.card_frame.layout().contentsMargins()
+        card = max((page.minimumSizeHint().width() for page in self.details.values()), default=0)
+        card += frame.left() + frame.right() + self.details_area.verticalScrollBar().sizeHint().width() + 4
+        around = PANEL_NAV_WIDTH + PANEL_PAGE_MARGINS[0] + PANEL_PAGE_MARGINS[2] + 2
+        return max(PANEL_LEAST_WIDTH, self._bars_width(False), max(widest, card + PANEL_PAGE_ROOM) + around)
+
+    def _fold(self, folded=None):
+        """Its pages as wide as the window, or folded in a narrow one: what stands side by side goes under each other
+        (asked for by the user on 2026-12-24). Rows of buttons fold by themselves (overlay.flow); this is for the
+        Sections page's list and options and the Layouts page's tables. `folded`: all of it or none, to measure."""
+        room = self.width() - PANEL_NAV_WIDTH - PANEL_PAGE_MARGINS[0] - PANEL_PAGE_MARGINS[2] - 2
+        sections = room < self._page_needs.get('sections', 0) if folded is None else folded
+        layouts = room < self._page_needs.get('layouts', 0) if folded is None else folded
+        hint = self.width() >= self._bars_width(True) if folded is None else not folded
+        self.mode_hint[0].setVisible(hint)
+        self.layouts.set_narrow(layouts)
+        if sections != self._sections_folded:
+            self._sections_folded = sections
+            self.sections_body.setDirection(QBoxLayout.TopToBottom if sections else QBoxLayout.LeftToRight)
+            for label in self.help_labels:
+                label.setWordWrap(sections)
+            self.list_frame.setMinimumHeight(PANEL_LIST_FOLDED if sections else PANEL_SIDE_LEAST)
+            self.list_frame.setMaximumHeight(PANEL_LIST_FOLDED if sections else 16777215)
+            self.card_frame.setMinimumHeight(PANEL_CARD_LEAST if sections else PANEL_SIDE_LEAST)
+            self._list_width()
+
+    def _list_width(self):
+        """The list as wide as its rows need beside the options, or as the page above them."""
+        self.list_frame.setMinimumWidth(self._list_needs)
+        self.list_frame.setMaximumWidth(16777215 if self._sections_folded else self._list_needs)
 
     def fit_height(self, available, available_width=None):
         """Make the window PANEL_HEIGHT tall and as wide as its widest page, or less where the screen is
         smaller (`available`, `available_width`: its usable height and width; None: no limit), never under
         PANEL_LEAST_HEIGHT; its pages scroll where they do not fit. A size dragged by hand (its corner grip) is
-        kept, only made smaller where the screen is. Never narrower than it opens (the user, 2026-12-08: how its
-        rows would fold is not known), but on a screen too narrow for it."""
+        kept, only made smaller where the screen is. By hand it goes down to least_width, its pages folded (the user,
+        2026-12-24; before, never narrower than it opens)."""
         self._room = (available, available_width)
         self._gripping = False  # TurboHUD sizes it now; the grip's drag is over
         if self.folded:  # its two bars alone, as wide as when open
@@ -6784,11 +6851,14 @@ class MovePanel(QWidget):
             self._fitting = False
             return
         self.fit_list()
-        least = self.wanted_width()
+        self._fold(False)
+        wanted = self.wanted_width()
+        self._fold(True)
+        least = min(self.least_width(), wanted)
         if self.sized_by_hand is not None:
             width, height = self.sized_by_hand
         else:
-            width, height = least, PANEL_HEIGHT
+            width, height = wanted, PANEL_HEIGHT
         width = max(width, least)
         if available is not None:
             height = min(height, available - 2 * PANEL_SCREEN_ROOM)
@@ -6801,6 +6871,7 @@ class MovePanel(QWidget):
         self._fitting = True
         self.resize(width, max(height, PANEL_LEAST_HEIGHT))
         self._fitting = False
+        self._fold()  # as this width has room for
 
     def showEvent(self, event):
         super().showEvent(event)
@@ -6819,6 +6890,8 @@ class MovePanel(QWidget):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        if not self._fitting and not self.folded:
+            self._fold()
         # Kept only when dragged by its grip, or on the Mac by any edge (the user, 2026-12-24: not remembered): a size the system gives it is not the player's (seen by the user on
         # 2026-12-09: Windows made it taller once shown, and it kept that height).
         if self._fitting or self.folded or not self.isVisible():
@@ -6976,7 +7049,7 @@ class MovePanel(QWidget):
     def _style_colours_block(self):
         self.style_colours = {}  # style name -> (accent, panel), as the app has them (set_style_colours)
         self.colours_column.addWidget(self._heading('STYLE COLOURS'))
-        row = QHBoxLayout()
+        row = FlowRow()
         row.addWidget(QLabel('Colours of:'))
         self.colours_of = Dropdown()
         for name in COLOURED_STYLES:
@@ -7006,7 +7079,7 @@ class MovePanel(QWidget):
             ('accent', 'Accent:', ACCENT_SWATCHES, "The style's strips, blocks, rails and lines"),
             ('panel', 'Panel:', PANEL_SWATCHES, 'The dark panel behind the sections'),
         ):
-            line = QHBoxLayout()
+            line = FlowRow()
             name = QLabel(label)
             name.setToolTip(tip)
             line.addWidget(name)
@@ -7146,6 +7219,8 @@ class MovePanel(QWidget):
             self.mode_badge.setText(MOVE_BADGE)
             self.mode_badge.setToolTip('')
             note.setText(hint)
+        if not self.folded:
+            self._fold()  # the badge is longer or shorter: room for the hint or not
 
     def set_own_screen(self, size):
         self.layouts.set_own_screen(size)
