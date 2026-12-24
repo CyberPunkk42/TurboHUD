@@ -226,7 +226,10 @@ class LayoutsWindow(QWidget):
             name.setToolTip(MODE_TIPS[mode])
             pairs = []
             for word, key in (('Driving', mode), ('Watching', mode + WATCHING)):
-                beside = QLabel(word)  # beside its list in a narrow window, where the columns' heads are gone
+                # Beside its list in a narrow window, where the columns' heads are gone. Of this window from the start:
+                # shown without one, each was a small window of its own for a moment (the user, 2026-12-24).
+                beside = QLabel(word, self)
+                beside.hide()
                 beside.setStyleSheet(f'color: {HEADING};')
                 pairs.append((beside, self._mode_box(key, text)))
             self.mode_lines.append((name, pairs))

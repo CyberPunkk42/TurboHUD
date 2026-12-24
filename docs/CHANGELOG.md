@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **No small windows as TurboHUD starts** (`fix/start-flashes`, reported by the user). The words beside the lists of the folded Layouts
+  page were shown, as the window is measured, before they belonged to it: 30 tiny windows for a moment. Since `feature/narrow-window`, never in a
+  release. Checked: tests, the app started off screen with every window it shows listed, before and after. Not yet: a start on the screen.
 - 2026-12-24: **The window folds as it gets narrower** (`feature/narrow-window`, asked for by the user). Dragged narrower than it opens, its pages
   become lists: rows of buttons go on in the next line, a section's options stand under the list of sections, the Layouts page has Driving over
   Watching and each layout's key, camera and buttons under its name; the title bar's hint goes. It stops where its widest element would be cut off

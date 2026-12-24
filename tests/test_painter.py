@@ -1591,6 +1591,39 @@ class MovePanelPresetTests(unittest.TestCase):
         self.addCleanup(self.app.setStyle, usual)
         self._nothing_cut_off()
 
+    def test_no_part_of_the_window_shows_as_a_window_of_its_own(self):
+        # Reported by the user on 2026-12-24: as TurboHUD started, very small windows came and went in the middle of the
+        # screen. They were the narrow Layouts page's words, shown while they belonged to no window yet.
+        from PySide6.QtCore import QEvent, QObject
+        from PySide6.QtWidgets import QApplication, QWidget
+
+        from turbohud.core.settings import Theme
+        from turbohud.overlay.settings_window import SettingsWindow
+        from turbohud.overlay.window import window_flags
+
+        names = []
+
+        class Shown(QObject):
+            def eventFilter(self, watched, event):
+                if event.type() == QEvent.Show and isinstance(watched, QWidget) and QWidget.isWindow(watched):
+                    names.append(type(watched).__name__)
+                return False
+
+        shown = Shown()
+        self.app.installEventFilter(shown)
+        self.addCleanup(self.app.removeEventFilter, shown)
+        panel = self.panel(saved_presets=(1, 2), layout_cameras={}, layout_buttons={})
+        panel.adopt_settings(SettingsWindow(panel.native, window_flags(), Theme()))
+        panel.fit_height(None)
+        self.assertEqual(names, [])  # measured wide and narrow, before it shows
+        panel.show()
+        panel.resize(panel.minimumWidth(), 800)
+        panel.layouts.set_presets_saved({1, 3})  # a layout gone and a new one, folded
+        QApplication.processEvents()
+        panel.resize(1300, 800)
+        QApplication.processEvents()
+        self.assertEqual(names, ['MovePanel'])
+
     def test_a_narrow_window_is_a_list_with_nothing_cut_off(self):
         # Asked for by the user on 2026-12-24: made narrower, what stands side by side goes under each other.
         from PySide6.QtCore import QPoint
