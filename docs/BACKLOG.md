@@ -127,11 +127,12 @@ Mac). Left: tune them from what the user sees (`BATTLE_*` in `turbohud/core/batt
 finish's `FINISH_*`). The battle limits of 2026-12-11 are not yet seen in TSU, nor the camera keys for spectating and
 recordings (`turbohud/core/watch_camera.py`, 2026-12-19). On Linux nothing presses TSU's keys yet.
 
-## 10. TurboHUD's memory grows on Linux (found 2026-11-20)
+## 10. TurboHUD's memory grows on Linux and the Mac (found 2026-11-20)
 189 to 542 MB in 18 min of racing. Found: the drawn-text images (capped at 64 MB, as meant) and the text
 outlines, 512 kept at about 220 KB each (about 114 MB), no longer kept: a race now levels off near 300 MB. Left: Python's
 blocks rise slowly (under 1 MB a minute): a session with `TURBOHUD_TRACE_MEMORY=1` says where. Windows levels off near
-310 MB (2026-11-28, `experiments/README.md`); left: the Mac in a long race.
+310 MB (2026-11-28, `experiments/README.md`). The Mac (2026-12-24, there too): 655 MB after 18 minutes of a recording, still
+about 2 MB a minute, not in Python's data; low priority unless it passes 1 GB. Left there: an hour or more, and the 620 MB at the start.
 
 
 ## 13. The compass, hidden for now (2026-11-20)
