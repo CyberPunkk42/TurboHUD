@@ -170,7 +170,7 @@ Hover over a section's name in the move-mode panel for a short explanation.
 - **Soccer score** (off at first, on the same page): in a Soccer match, the score, the time left, who scored in which minute
   and with whose assist; a goal is called out for some seconds, with how fast the ball went in.
 - **Pitch map** and **Pitch close-up** (off at first, on the same page): in a Soccer match, the stadium from above with every car and the
-  ball, your goal at the bottom, or lying with it at the left (**Direction** on its card); and the pitch around your car, turning with it, showing the way to the ball and to the goal to shoot at. Both turn see-through while a car or the ball is under them (**See-through** on their cards).
+  ball, your goal at the bottom, or lying with it at the left (**Direction** on its card); and the pitch around your car, turning with it, showing the way to the ball and to the goal to shoot at. In a Soccer match every section but the Radar and the Compass turns see-through while a car or the ball is under it (Windows and the Mac; **Soccer: sections see-through over the play** on the General page).
 - **Rockets panel**, **Rockets dial**, **Rockets rack** and **Rockets bar** (off at first, on the same page): in any event with
   boosters or rockets, when you can boost or shoot next and how many are left. Four looks of the same: turn on any you like.
 - **Session points** (off at first): in a session of several events, where you stand in its points if this

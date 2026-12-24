@@ -649,6 +649,8 @@ class _Seen:
 # A map over the play (the user, 2026-12-24, with TSU's Soccer camera, which shows the pitch from above): see-through while a
 # car or the ball is under it.
 UNDER_LEVEL = 0.15  # how much of it is left then
+UNDER_LEVEL_TEXT = 0.3  # of any other section, such as the score: still readable
+NEVER_THROUGH = ('radar', 'compass')  # meant to be round the player's own car
 # A car's room round its middle, in the game's units (one is some 4 long): only once part of it is under the map. With 5 the map
 # faded for cars beside it more often than for those under it (the user, 2026-12-24).
 UNDER_REACH = 1.0
@@ -675,9 +677,10 @@ def is_under(box, area, view, projection, places):
 
 
 class SeeThrough:
-    """How much of a pitch section shows, 1 to UNDER_LEVEL, gently."""
+    """How much of a section shows, 1 to `least`, gently."""
 
-    def __init__(self):
+    def __init__(self, least=UNDER_LEVEL):
+        self.least = least
         self.level = 1.0
         self._last_under = self._at = None
 
@@ -686,9 +689,9 @@ class SeeThrough:
             self._last_under = now
         gone = self._last_under is not None and now - self._last_under < UNDER_HOLD
         since = 0.0 if self._at is None else max(now - self._at, 0.0)
-        self._at, room = now, 1.0 - UNDER_LEVEL
+        self._at, room = now, 1.0 - self.least
         if gone:
-            self.level = max(self.level - since / UNDER_GO * room, UNDER_LEVEL)
+            self.level = max(self.level - since / UNDER_GO * room, self.least)
         else:
             self.level = min(self.level + since / UNDER_COME * room, 1.0)
         return self.level

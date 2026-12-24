@@ -50,7 +50,15 @@ from turbohud.core.hud import (
 )
 from turbohud.core.lineup import laid_box
 from turbohud.core.native_hud import NativeHudHider
-from turbohud.core.pitch import PitchMotion, SeeThrough, is_under, turned_box
+from turbohud.core.pitch import (
+    NEVER_THROUGH,
+    UNDER_LEVEL,
+    UNDER_LEVEL_TEXT,
+    PitchMotion,
+    SeeThrough,
+    is_under,
+    turned_box,
+)
 from turbohud.core.settings import (
     GROUPS,
     LAP_COLUMNS,
@@ -183,6 +191,7 @@ AUTO_DIRECTOR_LABEL = 'Auto director: the camera follows the battles'  # the opt
 NAME_TEXT_SHARE = 1 / 75  # a name above a car: its letters' size, as a share of TSU's picture's height
 NAME_TEXT_LEAST = 12  # pixels
 NAME_TAGS_KEPT = 200  # drawn names kept
+SEE_THROUGH_LABEL = 'Soccer: sections see-through over the play'  # the option, on the General page
 CAR_NAMES_LABEL = 'Names above the cars'  # the option, on the General page
 CAR_NAME_CODES_LABEL = 'Three-letter names above the cars'  # with it, the Standings' codes
 HINTS_LABEL = 'Short hints'  # the option, in the General tab
@@ -2387,6 +2396,17 @@ def run(args, folder):
                     'Each name above a car as the same three-letter code as in the Standings (VER, HAM), not the whole name',
                 )
             )
+            listed.append(
+                (
+                    'pitch_see_through',
+                    SEE_THROUGH_LABEL,
+                    settings.pitch_see_through,
+                    (
+                        'In a Soccer match a section turns see-through while a car or the ball is under it, and comes back once'
+                        ' they have gone. The Radar and the Compass stay as they are'
+                    ),
+                )
+            )
         if live is not None and director.available:
             listed.append(
                 (
@@ -2613,7 +2633,7 @@ def run(args, folder):
         image.setDevicePixelRatio(ratio)
         return Tag(math.ceil(image.width() / ratio), math.ceil(image.height() / ratio), b'', image)
 
-    seen_through = {'pitchmap': SeeThrough(), 'pitchclose': SeeThrough()}  # step_see_through
+    seen_through = {}  # section name -> its SeeThrough (step_see_through)
     names_area = (None, None)  # the last read of the names and where TSU's picture was then
     race_view = (
         RaceView()
@@ -2667,7 +2687,7 @@ def run(args, folder):
         Windows for the radar while it is in the layout (race.poses_of). Not for the radar on the Mac, where each read
         through CrossOver costs more and is not yet measured."""
         radar_shown = sys.platform == 'win32' and any(section.drawing == 'radar' for section in layout)
-        return settings.car_names or radar_shown or contacts_felt() or bool(pitch_over_play())
+        return settings.car_names or radar_shown or contacts_felt() or bool(over_play())
 
     def contacts_felt():
         """Whether hits on other cars rumble: where TSU's frames are read (Windows and the Mac, car_names; on the Mac since
@@ -2787,25 +2807,31 @@ def run(args, folder):
     def set_pitch_see_through(on):
         nonlocal settings
         settings = replace(settings, pitch_see_through=on)
+        show_option('pitch_see_through', on)
         save()
-        log.info('pitch sections see-through over the play: %s', 'on' if on else 'off')
+        log.info('sections see-through over the play in Soccer: %s', 'on' if on else 'off')
 
-    def pitch_over_play():
-        """The pitch sections shown that turn see-through while the play is under them, in a race alone."""
+    def over_play():
+        """The sections shown that turn see-through while the play is under them: in a Soccer match, locked."""
         if car_names is None or not settings.pitch_see_through or not locked:
             return []
         state = live.snapshot().state
         if state is None or not state.balls:
             return []
-        return [name for name in seen_through if name in windows and windows[name].wanted]
+        return [name for name, window in windows.items() if window.wanted and name not in NEVER_THROUGH]
 
     def step_see_through(now):
-        """The pitch sections a frame on: see-through while a car or the ball is under them in TSU's picture."""
-        shown = pitch_over_play()
+        """The sections a frame on, in Soccer: see-through while a car or the ball is under them in TSU's picture."""
+        shown = over_play()
+        for name in shown:
+            if name not in seen_through:
+                least = UNDER_LEVEL if name in ('pitchmap', 'pitchclose') else UNDER_LEVEL_TEXT
+                seen_through[name] = SeeThrough(least)
         read = live.names() if shown else None
         fresh = read is not None and time.perf_counter() - read.at < STALE
         area = native.game_area() if fresh else None
         balls = live.snapshot().state.balls if area is not None else ()
+        changed = False
         for name, fade in seen_through.items():
             window = windows.get(name)
             if window is None:
@@ -2815,7 +2841,11 @@ def run(args, folder):
                 places = [car.place for car in read.cars] + [ball[:3] for ball in balls]
                 picture = in_units(area, window.screen())
                 under = is_under(tuple(window.placement())[:4], picture, read.view, read.projection, places)
+            before = window.seen_level
             window.see_through(fade.update(under, now) if name in shown else 1.0)
+            changed = changed or window.seen_level != before
+        if changed and group_tints is not None:
+            group_tints.refresh()  # the tint behind them goes and comes with them
 
     def in_units(area, screen):
         """`area` (native.game_area) as Qt places windows: on Windows it is in the screen's own pixels."""
@@ -3899,6 +3929,7 @@ def run(args, folder):
                 'hide_tsu_hud': set_hide_tsu_hud,
                 'car_names': set_car_names,
                 'car_name_codes': set_car_name_codes,
+                'pitch_see_through': set_pitch_see_through,
                 'rumble': set_rumble,
                 'rumble_contact': set_rumble_contact,
                 'hints': set_hints,
@@ -5256,7 +5287,6 @@ def run(args, folder):
         settings.reachable,
         {which: button_label(button.button) for which, button in layout_buttons.items()} or None,
         settings.preset_cameras if live is not None and watch_camera.available else None,
-        car_names is not None,
     )
     show_current_preset()
     show_event()
@@ -5325,8 +5355,6 @@ def run(args, folder):
     panel.set_speedometer(settings.speedometer)
     panel.speedometer_changed.connect(set_speedometer)
     panel.set_pitch_look(settings.pitch_look)
-    panel.set_pitch_see_through(settings.pitch_see_through)
-    panel.pitch_see_through_changed.connect(set_pitch_see_through)
     panel.pitch_look_changed.connect(set_pitch_look)
     panel.pitch_turned.connect(turn_pitch)
     panel.teams_laid.connect(lay_teams)

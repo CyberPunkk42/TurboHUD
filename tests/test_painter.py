@@ -1820,47 +1820,67 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.pitch_look.setCurrentIndex(panel.pitch_look.findData('dark'))
         self.assertEqual(said, ['dark'])
 
-    def test_a_pitch_section_turns_see_through_in_every_look(self):
+    def test_any_section_turns_see_through_whole(self):
+        """The user, 2026-12-24: with TSU's Soccer camera the score and the others hid the cars at the far side line."""
         from PySide6.QtGui import QImage, QPainter
 
-        from turbohud.core.hud import EVERY_RACE_SECTION
-        from turbohud.core.pitch import LOOKS, PITCH_SAMPLE, UNDER_LEVEL
+        from turbohud.core.hud import EVERY_RACE_SECTION, Row
+        from turbohud.core.pitch import LOOKS, PITCH_SAMPLE
         from turbohud.core.settings import Theme
+        from turbohud.core.soccer import SOCCER_SAMPLE
         from turbohud.overlay.window import SectionWindow
 
         class Native:
             pass
 
-        def strongest(name, look):
+        def drawn(window):
+            image = QImage(200, 300, QImage.Format_ARGB32_Premultiplied)
+            image.fill(0)
+            painter = QPainter(image)
+            window.draw(painter)
+            painter.end()
+            return bytes(image.constBits())[3::4]  # how solid each pixel is
+
+        def window_of(name, content, look='grass'):
             window = SectionWindow(Native(), Theme(), next(s for s in EVERY_RACE_SECTION if s.name == name))
             self.addCleanup(window.deleteLater)
             window.pitch_look = look
             window.resize(200, 300)
-            window.show_content(PITCH_SAMPLE)
-            found = []
-            for level in (1.0, UNDER_LEVEL):
-                window.see_through(level)
-                image = QImage(200, 300, QImage.Format_ARGB32_Premultiplied)
-                image.fill(0)
-                painter = QPainter(image)
-                window.draw(painter)
-                painter.end()
-                found.append(sum(bytes(image.constBits())[3::4]) / (200 * 300))
-            return found
+            window.show_content(content)
+            return window
 
-        for name, look in [('pitchmap', look) for look in LOOKS] + [('pitchclose', 'grass')]:
+        rows = (Row('LAP 3/10', 'medium'),)
+        cases = [('pitchmap', PITCH_SAMPLE, look) for look in LOOKS]
+        cases += [
+            ('pitchclose', PITCH_SAMPLE, 'grass'),
+            ('lap', rows, 'grass'),
+            ('soccer', SOCCER_SAMPLE, 'grass'),
+        ]
+        for name, content, look in cases:
             with self.subTest(name=name, look=look):
-                whole, faint = strongest(name, look)
-                self.assertGreater(whole, 0)
-                self.assertLess(faint, whole * 0.5)
+                window = window_of(name, content, look)
+                whole = drawn(window)
+                self.assertGreater(max(whole), 0)
+                window.see_through(0.3)
+                faint = drawn(window)
+                # Every pixel as much fainter, its box and its letters alike.
+                self.assertTrue(
+                    all(abs(now - before * 0.3) <= 2 for before, now in zip(whole, faint, strict=True))
+                )
+                self.assertEqual(window.seen_level, 0.3)
+                window.see_through(1.0)
+                self.assertEqual(drawn(window), whole)
 
-    def test_the_see_through_tick_is_one_for_both_pitch_sections(self):
-        panel, said = self.panel(), []
-        panel.pitch_see_through_changed.connect(said.append)
-        panel.set_pitch_see_through(True)
-        self.assertEqual(said, [])  # set by the app: not said back
-        panel.see_through_boxes['pitchclose'].setChecked(False)
-        self.assertEqual((said, panel.see_through_boxes['pitchmap'].isChecked()), ([False], False))
+    def test_a_groups_tint_is_as_faint_as_its_faintest_section(self):
+        from types import SimpleNamespace
+
+        from turbohud.overlay.window import tint_levels
+
+        def section(group, level, tinted=True):
+            return SimpleNamespace(group=group, seen_level=level, tints_itself=lambda: tinted)
+
+        windows = [section(1, 1.0), section(1, 0.3), section(2, 1.0), section(2, 0.3, tinted=False)]
+        self.assertEqual(tint_levels(windows), {1: 0.3, 2: 1.0})
 
     def test_the_arrow_keys_move_the_page_lists_mark_alone(self):
         """Reported by the user on 2026-12-24: a white frame inside the page picked with the arrow keys."""

@@ -84,6 +84,7 @@ GROUPS = {
         'hide_tsu_hud',
         'car_names',
         'car_name_codes',
+        'pitch_see_through',
         'auto_director',
         'hints',
         'layout_name',

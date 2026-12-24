@@ -522,7 +522,7 @@ class Settings:
     # (core.rev_colours), or 'own' for the three of rev_own.
     rev_palette: str = DEFAULT_REV_PALETTE
     rev_own: tuple = DEFAULT_REV_COLOURS
-    pitch_see_through: bool = True  # the Pitch map and close-up fade while a car or the ball is under them
+    pitch_see_through: bool = True  # in Soccer the sections fade while a car or the ball is under them
     pitch_look: str = DEFAULT_LOOK  # the Pitch map's look (core.pitch.LOOKS)
     pit_layout: str = DEFAULT_PIT_LAYOUT  # the Pit stop's in the Turbo style (core.pitstops.PIT_LAYOUTS)
     yellow_flags: bool = True  # the yellow flag section and the yellow rings on the track map

@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **Every section see-through over the play in Soccer** (`feature/sections-see-through`, the user: the score hid cars at the far side
+  line, as TSU's Soccer camera hardly moves). As the pitch sections below, but 30% of the others is left, to stay readable; a group's one tint
+  fades with its faintest section. Not the Radar and the Compass, which belong round the player's car. The option is now one on the General
+  page, **Soccer: sections see-through over the play**, in place of the ticks on the pitch cards. Checked: tests. Not yet: in TSU.
 - 2026-12-24: **The pitch sections see-through over the play** (`feature/pitch-see-through`, the user: with TSU's Soccer camera the map hid cars).
   While a car or the ball is under the Pitch map or the Pitch close-up in TSU's picture (its camera, as for the names above the cars), 15%
   of it is left; **See-through** on their cards, on at first. Seen by the user, who found it fading for cars only near it: in 45 s of a match it was faded

@@ -261,6 +261,12 @@ class SeeThroughTests(unittest.TestCase):
         self.assertLess(fade.update(False, 1.0 + p.UNDER_HOLD + 0.1), 1.0)
         self.assertEqual(fade.update(False, 1.0 + p.UNDER_HOLD + 1.0), 1.0)
 
+    def test_a_section_with_text_stays_readable(self):
+        fade = p.SeeThrough(p.UNDER_LEVEL_TEXT)
+        fade.update(True, 0.0)
+        self.assertEqual(fade.update(True, 1.0), p.UNDER_LEVEL_TEXT)
+        self.assertGreater(p.UNDER_LEVEL_TEXT, p.UNDER_LEVEL)
+
 
 @unittest.skipUnless(importlib.util.find_spec('PySide6'), 'PySide6 is not installed')
 class DrawingTests(unittest.TestCase):

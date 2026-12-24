@@ -183,7 +183,7 @@ from turbohud.core.menu_themes import DEFAULT_MENU_THEME, MENU_THEMES, menu_pale
 from turbohud.core.menu_themes import mix as mix_menu
 from turbohud.core.pedalgraph import PEDALS_SAMPLE as PEDAL_GRAPH_SAMPLE
 from turbohud.core.pedalgraph import PedalView
-from turbohud.core.pitch import DEFAULT_LOOK, LOOKS, PITCH_SAMPLE, UNDER_LEVEL, PitchView
+from turbohud.core.pitch import DEFAULT_LOOK, LOOKS, PITCH_SAMPLE, PitchView
 from turbohud.core.pitstops import DEFAULT_PIT_LAYOUT, PIT_LAYOUTS
 from turbohud.core.race import (
     CAR_LENGTH,
@@ -510,10 +510,6 @@ SECTORS_SAMPLE = Sectors(
 )  # the sector bars in move mode
 PIT_LAYOUT_TIP = 'The Pit stop in the Turbo style: a tall card, or a low and wide strip'
 DIAL_COLOURS_TIP = 'What the revs are lit in, from the first to the last, in the Turbo style; its highlight and lines go with them'
-SEE_THROUGH_TIP = (
-    'It turns see-through while a car or the ball is under it in the game, and comes back once they have gone.\n'
-    'For the Pitch map and the Pitch close-up alike'
-)
 PITCH_LOOK_TIP = 'How the Pitch map is drawn: grass, dark, or only the lines'
 TEAMS_LAYOUT_TIP = 'The teams side by side, or one under another: a box taller than wide has them so too'
 PITCH_DIRECTION_TIP = 'The pitch upright, your goal at the bottom, or lying, your goal at the left'
@@ -927,7 +923,7 @@ class SectionWindow(QWidget):
         # The Clock as a round face with hands, in every style (Settings.analogue_clock; the app sets it).
         self.analogue = False
         self.pit_layout = DEFAULT_PIT_LAYOUT  # the Pit stop's in the Turbo style (Settings.pit_layout)
-        self.seen_level = 1.0  # of a pitch section, less while the play is under it (see_through)
+        self.seen_level = 1.0  # less while the play of a Soccer match is under it (see_through)
         self.pitch_look = DEFAULT_LOOK  # the Pitch map's (Settings.pitch_look)
         self.speedometer = DEFAULT_SPEEDOMETER  # the speed's in the Turbo style (Settings.speedometer)
         self.rev_colours = DEFAULT_REV_COLOURS  # what it is lit in (Settings.rev_palette)
@@ -1590,6 +1586,9 @@ class SectionWindow(QWidget):
             return
         if self.locked and not self.rows and self.section.name in STANDINGS and self._blend is None:
             return  # the other Standings show, often in the same place
+        if self.locked and self.seen_level < 1.0:
+            self._paint_seen_through(painter, own_tint)
+            return
         self._own_tint = own_tint
         if blended and self._blend is not None:
             self._paint_blend(painter, own_tint)
@@ -4027,21 +4026,32 @@ class SectionWindow(QWidget):
         view = self.rows if isinstance(self.rows, PitchView) else None
         if view is None and not self.locked:
             view = PITCH_SAMPLE
-        painter.save()
-        if self.locked:
-            painter.setOpacity(painter.opacity() * self.seen_level)
         if view is not None and self.section.drawing == 'pitch':
             draw_pitch(painter, self.width(), self.height(), view, self.pitch_look)
         elif view is not None:
             draw_close(painter, self.width(), self.height(), view)
-        painter.restore()
         self._paint_drawing_border(painter)
 
     def see_through(self, level):
-        """How much of a pitch section shows (core.pitch.SeeThrough), drawn anew where that is seen."""
-        if level != self.seen_level and (abs(level - self.seen_level) >= 0.02 or level in (UNDER_LEVEL, 1.0)):
+        """How much of the section shows (core.pitch.SeeThrough), drawn anew."""
+        if level != self.seen_level:
             self.seen_level = level
             self.update()
+
+    def _paint_seen_through(self, painter, own_tint):
+        """The section over the play: drawn whole, then laid on as one picture (as _paint_faded, and for its reason)."""
+        level, self.seen_level = (
+            self.seen_level,
+            1.0,
+        )  # the picture itself at full strength, also as it blends
+        try:
+            whole = self._picture(own_tint)
+        finally:
+            self.seen_level = level
+        painter.save()
+        painter.setOpacity(painter.opacity() * level)
+        painter.drawImage(QPointF(0, 0), whole)
+        painter.restore()
 
     def _paint_drawing_border(self, painter):
         if not self.locked:  # to place it
@@ -4165,6 +4175,16 @@ class SectionWindow(QWidget):
         painter.restore()
 
 
+def tint_levels(windows):
+    """{group: how much of its one tint shows}: as little as of its faintest section, else the tint would still
+    cover the play under that one (SectionWindow.see_through)."""
+    levels = {}
+    for window in windows:
+        if window.tints_itself():
+            levels[window.group] = min(levels.get(window.group, 1.0), window.seen_level)
+    return levels
+
+
 class HudCanvas(QWidget):
     """One see-through, click-through window over a whole screen that draws every shown
     section at its place, while locked. Each section in its own window cost the game
@@ -4180,6 +4200,7 @@ class HudCanvas(QWidget):
         # One tint behind each group's tinted sections (the option, on by default; 2026-11-15).
         self.group_tint = False
         self.group_boxes = {}  # group -> its tint's QRect (screen), as last drawn
+        self.group_levels = {}  # group -> how much of its tint shows (tint_levels)
         self.setWindowTitle('TurboHUD')
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
@@ -4195,8 +4216,14 @@ class HudCanvas(QWidget):
         self.drawn[window.section.name] = now
         rects = [before, now]
         boxes = self._group_boxes()
-        if boxes != self.group_boxes:
-            changed = {g for g in {*boxes, *self.group_boxes} if boxes.get(g) != self.group_boxes.get(g)}
+        levels = tint_levels(self.windows) if boxes else {}
+        if boxes != self.group_boxes or levels != self.group_levels:
+            changed = {
+                g
+                for g in {*boxes, *self.group_boxes}
+                if boxes.get(g) != self.group_boxes.get(g) or levels.get(g) != self.group_levels.get(g)
+            }
+            self.group_levels = levels
             rects += [self.group_boxes.get(g) for g in changed] + [boxes.get(g) for g in changed]
             self.group_boxes = boxes
         for rect in rects:
@@ -4245,8 +4272,10 @@ class HudCanvas(QWidget):
             painter.setRenderHint(QPainter.Antialiasing)
             painter.setPen(Qt.NoPen)
             painter.setBrush(QColor(*tinted(BACKDROP)))
-            for rect in boxes.values():
+            levels = tint_levels(self.windows)
+            for group, rect in boxes.items():
                 local = QRectF(rect.translated(-self.x(), -self.y()))
+                painter.setOpacity(levels.get(group, 1.0))
                 if area.intersects(local.toAlignedRect()):
                     painter.drawRoundedRect(local, 6, 6)  # as a section's own (_paint_backdrop)
             painter.restore()
@@ -4299,15 +4328,22 @@ class GroupTintWindow(QWidget):
     def __init__(self, native, group):
         super().__init__(None, window_flags())
         self.native = native
+        self.level = 1.0  # how much of it shows (tint_levels)
         self.setWindowTitle(f'TurboHUD - Group Tint {group}')
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.setWindowFlag(Qt.WindowTransparentForInput, True)
 
+    def see_through(self, level):
+        if level != self.level:
+            self.level = level
+            self.update()
+
     def paintEvent(self, _event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing)
         painter.setPen(Qt.NoPen)
+        painter.setOpacity(self.level)
         painter.setBrush(QColor(*tinted(BACKDROP)))
         painter.drawRoundedRect(QRectF(self.rect()), 6, 6)  # as a section's own (_paint_backdrop)
         painter.end()
@@ -4386,6 +4422,9 @@ class GroupTints:
             if under != window.under_group_tint:
                 window.under_group_tint = under
                 window.update()
+        levels = tint_levels(tinted)
+        for group, tint in self.tints.items():
+            tint.see_through(levels.get(group, 1.0))
         if boxes == self.boxes:
             return
         for group, tint in self.tints.items():
@@ -5326,7 +5365,6 @@ class MovePanel(QWidget):
     pit_layout_changed = Signal(str)  # the Pit stop's in the Turbo style (Settings.pit_layout)
     pitch_turned = Signal(bool)  # the Pitch map to lie (True) or stand: its box turned
     teams_laid = Signal(bool)  # the Teams one under another (True) or side by side: its box changes shape
-    pitch_see_through_changed = Signal(bool)  # Settings.pitch_see_through
     pitch_look_changed = Signal(str)  # the Pitch map's (Settings.pitch_look)
     speedometer_changed = Signal(str)  # the speed's in the Turbo style (Settings.speedometer)
     section_colours_changed = Signal(
@@ -5380,11 +5418,8 @@ class MovePanel(QWidget):
         reachable=(),
         layout_buttons=None,
         layout_cameras=None,
-        with_see_through=True,
     ):
         super().__init__(None, window_flags())
-        self.with_see_through = with_see_through  # where TSU's camera is read (Windows and the Mac)
-        self.see_through_boxes = {}  # 'pitchmap', 'pitchclose' -> its tick
         self.native = native
         self.setWindowTitle('TurboHUD - Move Mode')
         # The mouse wheel scrolls the page, never a value under it (WheelScrolls).
@@ -5901,24 +5936,6 @@ class MovePanel(QWidget):
         """Show the speed's Turbo speedometer on its card, saying nothing back."""
         _show_data(getattr(self, 'speedometer', None), key)
 
-    def set_pitch_see_through(self, on):
-        """Show the pitch sections' See-through ticks, saying nothing back."""
-        for box in self.see_through_boxes.values():
-            box.blockSignals(True)
-            box.setChecked(on)
-            box.blockSignals(False)
-
-    def _see_through_line(self, name):
-        box = readable_tick(QCheckBox())
-        box.setToolTip(SEE_THROUGH_TIP)
-        box.toggled.connect(self._see_through_ticked)
-        self.see_through_boxes[name] = box
-        return 'See-through', SEE_THROUGH_TIP, box
-
-    def _see_through_ticked(self, on):
-        self.set_pitch_see_through(on)  # the other card's too: one choice for both
-        self.pitch_see_through_changed.emit(on)
-
     def set_pitch_look(self, key):
         """Show the Pitch map's look on its card, saying nothing back."""
         _show_data(getattr(self, 'pitch_look', None), key)
@@ -6178,8 +6195,6 @@ class MovePanel(QWidget):
         if section.name == 'pitchmap':
             lines.append(self._pitch_look_line())
             lines.append(self._pitch_direction_line())
-        if self.with_see_through and section.name in ('pitchmap', 'pitchclose'):
-            lines.append(self._see_through_line(section.name))
         if section.name == 'localtime':
             analogue = readable_tick(QCheckBox())
             analogue.setToolTip('The clock as a round face with hands, not digits')

@@ -575,8 +575,8 @@ team you are in. While you watch (spectating or a recording) the map keeps one s
 
 **Direction**, below it, turns the map: **Upright**, or **Lying** with your goal at the left, in any look. It turns the section's box, so each layout keeps
 its own; dragging the box wider than it is tall does the same. Walls and ramps made from TSU's ready-made models are not drawn: how large they are is not in the level.
-**See-through**, on its card (Windows and the Mac, on at first): while a car or the ball is under the map in the game it turns nearly transparent, so it
-hides no play, and comes back a moment after they have gone. One choice for the map and the close-up.
+While a car or the ball is under the map in the game it turns nearly transparent, so it hides no play (**Soccer: sections see-through
+over the play**, section 6).
 It shows only in this event and is off at first: turn it on on the panel's **Teams & Arena** page.
 
 **Pitch close-up**
@@ -1675,6 +1675,10 @@ controller button is one for both).
   connect an 8BitDo Ultimate 2 Wireless by Bluetooth. On Linux your user must be allowed to use the
   controller, which Steam's own setup usually sees to. It belongs to no layout. While it is on, TurboHUD reads the game
   more often; if TSU stutters, switch it off.
+- **Soccer: sections see-through over the play:** on by default, on Windows and the Mac. In a Soccer match, driving or watching, any
+  section turns see-through while a car or the ball is under it, and comes back a moment after they have gone: the Pitch map and
+  the Pitch close-up nearly whole, the others, such as the Soccer score, so that they can still be read. One tint behind a group
+  goes with them. The Radar and the Compass stay as they are, as they belong round your own car.
 - **Names above the cars:** off by default, on Windows and the Mac. On, each driver's place and name stand above their car, with a
   line between them in the team's colour, as in the Standings (the class's colour in a multi-class race, white without a team):
   letters with a thin dark outline and nothing behind them, so they do not block the view. In capture the flag a driver
