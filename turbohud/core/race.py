@@ -95,6 +95,7 @@ from turbohud.core.session import (
 from turbohud.core.settings import LAP_COLUMNS, auto_preset_key, watched_mode
 from turbohud.core.settings import WATCHING as WATCHED_KIND
 from turbohud.core.soccer import BallSpeeds, ExtraTime, GoalList, SoccerView, Tally, fresh_goal, match_left
+from turbohud.core.soccerplay import WAITED, Plays
 from turbohud.core.sumo import FRESH_FOR, PushedOut, SumoDriver, SumoView
 from turbohud.core.sumo import time_left as sumo_time_left
 from turbohud.core.tagevent import TagDriver, TagEntry, TagView, TagWatch, seconds_it
@@ -1032,6 +1033,7 @@ class LapReader:
         self._vehicle_spots = {}  # place in the players read -> their car (_player_state)
         self._ball_speeds = BallSpeeds()
         self._extra_time = ExtraTime()
+        self._plays, self._play_said = Plays(), None  # see _soccer_play
         self._goal_list, self._soccer_said = (
             GoalList(),
             None,
@@ -1949,6 +1951,10 @@ class LapReader:
             # Online, as a client, the game keeps no position: the delta and the fuel
             # trend use the worked-out one.
             position = next((p.position for p in players if p.local), None)
+        pitch = self._soccer_pitch(state_object, players)
+        balls = self._balls(
+            clock
+        )  # after the pitch, and before the match (_soccer_view), which looks at both
         state = dataclasses.replace(
             state,
             players=players,
@@ -1971,10 +1977,10 @@ class LapReader:
             sumo=self._sumo_view(state_object, players, clock),
             deathmatch=self._deathmatch_view(state_object, players, clock),
             tag_event=self._tag_view(state_object, players, clock),
-            soccer=self._soccer_view(state_object, players, clock),
+            soccer=self._soccer_view(state_object, players, clock, balls),
             rockets=self._rockets(state_object, players),
-            pitch=self._soccer_pitch(state_object, players),
-            balls=self._balls(clock),
+            pitch=pitch,
+            balls=balls,
         )
         self._fuel_rates.update(players)
         car = state.car
@@ -2421,6 +2427,8 @@ class LapReader:
                 break
         players = self._players_with_positions(state, gates, clock)
         followed = self.spectated_driver(state, players)
+        pitch = self._soccer_pitch(state, players)
+        balls = self._balls(clock)
         return LapState(
             clock=clock,
             time_limit=time_limit,
@@ -2445,10 +2453,10 @@ class LapReader:
             sumo=self._sumo_view(state, players, clock),
             deathmatch=self._deathmatch_view(state, players, clock),
             tag_event=self._tag_view(state, players, clock),
-            soccer=self._soccer_view(state, players, clock),
+            soccer=self._soccer_view(state, players, clock, balls),
             rockets=self._rockets(state, players, followed),
-            pitch=self._soccer_pitch(state, players),
-            balls=self._balls(clock),
+            pitch=pitch,
+            balls=balls,
         )
 
     def spectated_driver(self, state, players):
@@ -3294,7 +3302,7 @@ class LapReader:
             playing=self._replay is None and self._watched is None,
         )
 
-    def _soccer_view(self, state, players, clock):
+    def _soccer_view(self, state, players, clock, balls=()):
         """The SoccerView of a Soccer match (core.soccer): TS.SoccerStats' times and goals, each player's from its ranking,
         and the goals seen so far (GoalList). None in any other event or where they are not read; the log says each change
         of the score, numbers only."""
@@ -3382,7 +3390,37 @@ class LapReader:
             tuple((name, scored) for name, scored, _assists in tallies.values() if name and scored),
             tuple(name for name, _scored, _assists in tallies.values()),  # as the ranking lists them
             extra_fresh=self._extra_time.update(stats, clock, extra),
+            play=self._soccer_play(state, players, clock, balls, (stats, start, last_goal)),
         )
+
+    def _soccer_play(self, state, players, clock, balls, times):
+        """The kickoff, a save or a clear called out now (core.soccerplay.Plays), or None; the log says each, no names.
+        `times`: the match, its start and its last goal."""
+        match, start, last_goal = times
+        releases = ()
+        if last_goal and 0 <= clock - last_goal < WAITED:  # only then asked for
+            try:
+                tick = UNITS_PER_SECOND // TICKS_PER_SECOND
+                cars = self._items(
+                    self._ref('weapons', self._ref('state', state, 'weapons'), 'm_playerWeapons')
+                )
+                releases = tuple(
+                    (
+                        self._number('player weapons', own, 'm_nextLaunchTick')
+                        - self._number('player weapons', own, 'm_launchIntervalInTicks')
+                    )
+                    * tick
+                    for own in cars
+                    if own and self._number('player weapons', own, 'm_canHaveBoosters')
+                )
+            except (NotFound, ReadError, OSError, struct.error):
+                pass  # without boosters: told by the cars
+        play = self._plays.update(match, clock, start, last_goal, players, balls, self._pitch, releases)
+        if play is not self._play_said:
+            self._play_said = play
+            if play is not None:
+                log.info('soccer: %s team %s, clock %s', play.kind, play.team or '-', clock)
+        return play
 
     def _rockets(self, state, players, followed=None):
         """The Rockets (core.rockets) of the player's car, or while spectating of the one `followed`: EventState.weapons

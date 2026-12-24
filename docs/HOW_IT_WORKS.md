@@ -888,6 +888,7 @@ turbohud/
     deathmatch.py       the Deathmatch, with teams or without: health, who was wrecked by whom, rounds
     tagevent.py         the Tag: who is it, who tagged whom
     soccer.py           the Soccer score: its clock, and its list of goals made from TSU's totals
+    soccerplay.py       and the kickoff, saves and clears it calls out, told from the ball and the cars
     pitch.py            the pitch of a Soccer match from the level's parts, and its cars and ball
     ballarrow.py        in Soccer, where the ball is while it is out of TSU's picture
     rockets.py          the Rockets sections: when the next booster or rocket can go

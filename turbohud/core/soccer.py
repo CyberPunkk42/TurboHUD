@@ -84,11 +84,12 @@ class SoccerView:
     order: tuple = ()  # the players' names in TSU's ranking, the way its next and previous car keys go
     mph: bool = False  # the goals' speed in mph
     extra_fresh: bool = False  # extra time has just begun: called out, but for a goal
+    play: object = None  # the kickoff, a save or a clear (core.soccerplay.Play), called out but for those two
 
     @property
     def calling(self):
         """Whether something is called out in the goals' place."""
-        return self.fresh is not None or self.extra_fresh
+        return self.fresh is not None or self.extra_fresh or self.play is not None
 
     def of(self, team):
         return tuple(goal for goal in self.goals if goal.team == team)

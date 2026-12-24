@@ -235,7 +235,9 @@ HINT_TEXTS = {
 }
 RUMBLE_LABEL = 'Rumble on curbs and terrain'  # the option, on the General page
 RUMBLE_CONTACT_LABEL = 'Rumble when cars touch'  # with it, a hit on another car (Windows and the Mac)
-RUMBLE_SOCCER_LABEL = 'Rumble in Soccer'  # with it, goals, your touches of the ball and the last seconds
+RUMBLE_SOCCER_LABEL = (
+    'Rumble in Soccer'  # with it, the kickoff, goals, your touches of the ball and the last seconds
+)
 HIDE_TSU_HUD_LABEL = "Hide TSU's own HUD"  # the option, in the settings window's General tab
 START_AT_LOGIN_LABEL = 'Start TurboHUD when I log in'  # the option, in the settings window's General tab
 INSTALL_LABEL = 'Install TurboHUD…'  # the tray menu, for the built app run from elsewhere
@@ -2525,7 +2527,7 @@ def run(args, folder):
                     RUMBLE_SOCCER_LABEL,
                     settings.rumble_soccer,
                     (
-                        'With the rumble on, in a Soccer match you play: a goal, your own touches of the ball, stronger the'
+                        'With the rumble on, in a Soccer match you play: the kickoff, a goal, your own touches of the ball, stronger the'
                         ' harder the shot, and a soft tick for each of the last 30 seconds'
                     ),
                 )

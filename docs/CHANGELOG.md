@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **Soccer: the kickoff, saves and clears called out** (`feature/soccer-kickoff-saves`, asked for by the user, a player's idea). The Soccer
+  score says KICKOFF! as the cars may drive (with a rumble), SAVE! with who and how fast the shot was, CLEARED! with who; 3 s each, after a goal
+  and extra time (`core/soccerplay.py`). No countdown: TSU's wait after a goal differs each time. Checked on a recorded match of 4 cars: 9 of 9
+  kickoffs, none early, 1 save and 5 clears, all right. Not yet: the first kickoff live, a match you play, more cars.
 - 2026-12-24: **Soccer's kickoff and post hits probed** (`docs/soccer-kickoff-probe`, notes only): what TSU gives for both, in
   `experiments/README.md`.
 - 2026-12-24: **Session points on both pages and with every driver; King of the hill with every driver** (`feature/points-and-hill`, asked for by the

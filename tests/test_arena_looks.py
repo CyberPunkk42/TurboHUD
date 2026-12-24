@@ -97,6 +97,23 @@ class ArenaLooksTests(unittest.TestCase):
                 self.assertIn('EXTRA TIME!', texts)
                 self.assertIn('Next goal wins', texts)
 
+    def test_the_kickoff_a_save_and_a_clear_called_out_in_every_look(self):
+        from turbohud.core.soccerplay import CLEAR, KICKOFF, SAVE, Play
+
+        for style in LOOKS:
+            for play, said in (
+                (Play(KICKOFF), ('KICKOFF!',)),
+                (Play(SAVE, 2, 'Tina', 142), ('SAVE!', 'TINA', '142 KM/H')),
+                (Play(CLEAR, 1, 'Max'), ('CLEARED!', 'MAX')),
+            ):
+                with self.subTest(style=style, play=play.kind):
+                    texts = self.drawn('draw_soccer', replace(SOCCER_SAMPLE, play=play), 420, 124, style)[1]
+                    for part in said:
+                        self.assertIn(part, ' '.join(texts).upper())
+                    self.assertNotIn('…', ' '.join(texts))
+                    goal = replace(SOCCER_GOAL_SAMPLE, play=play)
+                    self.assertIn('GOAL!', ' '.join(self.drawn('draw_soccer', goal, 420, 124, style)[1]))
+
     def test_a_goal_called_out_says_how_fast(self):
         goal = Goal(1, 5, 'Tina', 'Max', kmh=142)
         self.assertEqual(goal_details(goal, False), '142 km/h  \u00b7  Assist: Max')

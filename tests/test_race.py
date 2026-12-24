@@ -2347,6 +2347,38 @@ class CarTests(unittest.TestCase):
                 self.assertEqual(view.order, ('Fahrer', ''))  # as the ranking lists them
         self.assertIsNone(build([10_000], laps_completed=0, clock=20_000, limit=0).read().soccer)
 
+    def test_a_soccer_kickoff_after_a_goal_from_the_boosters(self):
+        """Each car's next boost (ticks of 200) less its load (40,000): when the cars may drive. Told then, never before."""
+        for kickoff, told in ((455_000, 'KICKOFF!'), (461_000, None)):
+            with self.subTest(kickoff=kickoff):
+                reader = build(
+                    [10_000],
+                    laps_completed=0,
+                    clock=460_000,
+                    limit=0,
+                    name='Fahrer',
+                    teams=(2, 2),
+                    weapons={
+                        'boosters': (15, 15),
+                        'shots': None,
+                        'next': (kickoff + 40_000) // 200,
+                        'mine': (True, True),
+                    },
+                    soccer={
+                        'entries': ((1, 2, 1, 0, 0), (0, 1, 0, 0, 0)),
+                        'total': (0, 0),
+                        'self': (0, 0),
+                        'last': 390_000,
+                    },
+                )
+                with (
+                    mock.patch.object(reader, '_arena_kind', return_value='soccer'),
+                    self.assertLogs('turbohud.core.race', 'INFO') as said,
+                ):
+                    play = reader.read().soccer.play
+                self.assertEqual(play and play.kind, told)
+                self.assertEqual('KICKOFF' in '\n'.join(said.output), told is not None)  # nor in the log
+
     def test_reader_reads_the_players(self):
         reader = build([10_000, 944_595], laps_completed=1, clock=1_000_000, limit=0, name='Fahrer Ö')
         players = reader.read().players
