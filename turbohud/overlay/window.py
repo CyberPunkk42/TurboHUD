@@ -513,7 +513,7 @@ PIT_LAYOUT_TIP = 'The Pit stop in the Turbo style: a tall card, or a low and wid
 DIAL_COLOURS_TIP = 'What the revs are lit in, from the first to the last, in the Turbo style; its highlight and lines go with them'
 PITCH_LOOK_TIP = 'How the Pitch map is drawn: grass, dark, or only the lines'
 TEAMS_LAYOUT_TIP = 'The teams side by side, or one under another: a box taller than wide has them so too'
-PITCH_DIRECTION_TIP = 'The pitch upright, your goal at the bottom, or lying, your goal at the left'
+PITCH_DIRECTION_TIP = "The pitch lying, its goals left and right as in TSU's Soccer camera, or upright, the left goal at the bottom"
 SPEEDOMETER_TIP = 'The speedometer in the Turbo style. At Tint % 0 it has no background'
 SECTION_COLOURS_TIP = (
     "This section's highlight and lines in the Turbo style: Global (the Look page's), a set, or your own"

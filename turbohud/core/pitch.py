@@ -81,7 +81,7 @@ class Pitch:
         return min(across), min(along), max(across), max(along)
 
     def upside_down(self, team):
-        """Whether `team`'s own goal is at the head, so the map is turned round for them."""
+        """Whether `team`'s own goal is at the head."""
         own = [goal.ends[0][1] + goal.ends[1][1] for goal in self.goals if goal.team == team]
         return bool(own) and own[0] > 0
 
@@ -584,7 +584,7 @@ class PitchView:
     cars: tuple = ()  # Dots, the player's last
     balls: tuple = ()
     team: int = 0  # the player's, or the watched driver's; 0: none
-    watching: bool = False  # spectating or in a replay: the map keeps one side, whoever the camera goes to
+    picture: bool | None = None  # PictureSide.turned
 
     @property
     def me(self):
@@ -592,9 +592,8 @@ class PitchView:
 
     @property
     def turned(self):
-        """Whether the map is turned round, so that the player's own goal is at the bottom. Never while watching: it
-        turned round with every cut to a car of the other team (the user, 2026-12-24)."""
-        return not self.watching and self.pitch.upside_down(self.team)
+        """Whether the map is turned round, to have the sides of TSU's Soccer camera."""
+        return assumed_turned(self.pitch) if self.picture is None else self.picture
 
     @property
     def target(self):
@@ -604,6 +603,76 @@ class PitchView:
         if me is None or not self.team or not others:
             return None
         return min(others, key=lambda goal: math.dist(me.place, middle_between(*goal.ends)))
+
+
+def as_on_map(lines, pitch, turned=False):
+    """The two teams' `lines` (each with its `team`) in the order of their ends on the Pitch map: first the one at the bottom, or at
+    the left where it lies. A viewer of the user's video saw Yellow left on the score and right on the map (2026-12-24). `turned`:
+    the map is (PitchView.turned). As they are without a pitch, with other than two teams, or where the goals are not these teams'."""
+    ends = {goal.team for goal in pitch.goals} if pitch is not None else set()
+    if len(lines) != 2 or {line.team for line in lines} != ends:
+        return lines
+    return tuple(sorted(lines, key=lambda line: pitch.upside_down(line.team) != turned))
+
+
+def assumed_turned(pitch):
+    """Whether the map has to be turned to have the sides of TSU's Soccer camera (key 0), whatever camera is in use: the user,
+    2026-12-24. It has the pitch's long side across the picture (`verticalLongSide` false in TSU's camera.json). That it looks
+    along +z, or along +x at a pitch along z, is assumed until measured: PictureSide's line in the log tells."""
+    x, z = pitch.up
+    return x < 0 if abs(x) > abs(z) else z > 0
+
+
+def picture_turned(pitch, view):
+    """Whether the goal at the map's foot is the right one in TSU's picture, by its camera's `view` (carnames.NamesRead), so
+    that the map has to be turned to have the picture's sides. None where it is not as the Soccer camera's: steeply down, the
+    goals straight left and right."""
+    if view[6] < math.sin(math.radians(STEEP)):  # how much the camera looks down
+        return None
+    x, z = pitch.up
+    across = view[0] * x + view[8] * z
+    # Up the picture over the ground, also with the camera looking straight down.
+    along = (view[1] - view[2]) * x + (view[9] - view[10]) * z
+    return across < 0 if abs(along) < STRAIGHT * abs(across) else None
+
+
+class PictureSide:
+    """Which way round the map is, by TSU's Soccer camera, looked up once a match and kept (asked for by the user on 2026-12-24):
+    measured while that camera shows, else assumed_turned."""
+
+    def __init__(self):
+        self.reset()
+
+    def reset(self):
+        """Look again: another match, or TurboHUD has just pressed a camera's key."""
+        self.turned = None  # as measured; None: assumed_turned
+        self.settled = False
+        self._match = self._answer = self._since = self._began = None
+        self._clock = 0
+
+    def update(self, state, view, now):
+        """`state`: the race (race.LapState) or None; `view`: TSU's camera as just read, or None. True as it is settled."""
+        if state is None or state.pitch is None:
+            self.reset()
+            return False
+        pitch = state.pitch
+        match = (pitch.middle, pitch.up, state.replay, state.spectating)
+        if match != self._match or (not state.replay and state.clock < self._clock):
+            self.reset()
+            self._match = match
+        self._clock = state.clock
+        if self.settled or view is None:
+            return False
+        if self._began is None:
+            self._began = now
+        turned = picture_turned(pitch, view)
+        if turned is None or turned != self._answer:
+            self._answer, self._since = turned, now
+        measured = turned is not None and now - self._since >= SIDE_STEADY
+        if not measured and now - self._began < SIDE_LOOK:
+            return False
+        self.settled, self.turned = True, turned if measured else None
+        return True
 
 
 def goals_of(numbers, teams):
@@ -650,6 +719,12 @@ class _Seen:
 # car or the ball is under it.
 UNDER_LEVEL = 0.15  # how much of it is left then
 UNDER_LEVEL_TEXT = 0.3  # of any other section, such as the score: still readable
+SIDE_STEADY = (
+    2.0  # seconds TSU's camera shows the goals the same way round before the map takes it (PictureSide)
+)
+SIDE_LOOK = 10.0  # and how long it is looked for at most
+STRAIGHT = 0.05  # the goals this near to level in the picture: some 3 degrees
+STEEP = 60  # degrees down: TSU's Soccer camera has 75, the trackside one 40
 NEVER_THROUGH = ('radar', 'compass')  # meant to be round the player's own car
 # A car's room round its middle, in the game's units (one is some 4 long): only once part of it is under the map. With 5 the map
 # faded for cars beside it more often than for those under it (the user, 2026-12-24).
@@ -706,6 +781,7 @@ class PitchMotion:
         self.marked = (
             None  # the driver shown as the watched one, where not the camera's (watched.SteadyWatched)
         )
+        self.side = PictureSide()
         self.seen = {}  # who -> _Seen
         self.steps = []  # (now, clock) of the last changes of the race clock
 
@@ -745,10 +821,9 @@ class PitchMotion:
             way = (forward[0] / long, forward[1] / long)
         return last.at(now, pace), way
 
-    def view(self, pitch, players, balls, followed=None, now=0.0, clock=0, watching=False):
+    def view(self, pitch, players, balls, followed=None, now=0.0, clock=0):
         """The PitchView of `players` (race.PlayerState) and `balls` ((x, y, z, velocity x, velocity z), ...) read at `clock`
-        and drawn at `now`; `followed`: the driver a spectator watches; `watching`: spectating
-        or in a replay."""
+        and drawn at `now`; `followed`: the driver a spectator watches."""
         if pitch is None:
             self.seen.clear()
             self.steps.clear()
@@ -777,7 +852,7 @@ class PitchMotion:
             place, _way = self._moved(('ball', index), (x, z), (vx, vz), None, now, clock, pace)
             place = tuple(_stepped(value) for value in pitch.place(*place))
             shown.append(Ball(place, _stepped(max(y - pitch.floor - BALL_RADIUS, 0.0), 0.1)))
-        return PitchView(pitch, tuple(cars), tuple(shown), team, watching)
+        return PitchView(pitch, tuple(cars), tuple(shown), team, self.side.turned)
 
 
 def _sample():
@@ -798,7 +873,7 @@ def _sample():
             (-6, -8, 40, 1, True),
         )
     ]
-    return PitchView(pitch, tuple(cars), (Ball((10, 12), 6.0),), 1)
+    return PitchView(pitch, tuple(cars), (Ball((10, 12), 6.0),), 1, picture=False)
 
 
 PITCH_SAMPLE = _sample()

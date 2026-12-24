@@ -187,8 +187,8 @@ def _panel(painter, width, height, scale):
 
 
 def draw_pitch(painter, width, height, view, look):
-    """The Pitch map in a box `width` x `height`: upright, or lying in a box wider than tall. The player's own goal is at the
-    bottom, or at the left."""
+    """The Pitch map in a box `width` x `height`: upright, or lying in a box wider than tall. Its sides are those of
+    TSU's Soccer camera (PitchView.turned), its left at the bottom of an upright one."""
     scale = min(width, height) / min(PITCH_SIZES['pitchmap'])
     lying = width > height
     left, foot, right, head = view.pitch.bounds

@@ -56,6 +56,7 @@ from turbohud.core.pitch import (
     UNDER_LEVEL_TEXT,
     PitchMotion,
     SeeThrough,
+    assumed_turned,
     is_under,
     turned_box,
 )
@@ -2714,7 +2715,7 @@ def run(args, folder):
         Windows for the radar while it is in the layout (race.poses_of). Not for the radar on the Mac, where each read
         through CrossOver costs more and is not yet measured."""
         radar_shown = sys.platform == 'win32' and any(section.drawing == 'radar' for section in layout)
-        return settings.car_names or radar_shown or contacts_felt() or bool(over_play())
+        return settings.car_names or radar_shown or contacts_felt() or bool(over_play()) or side_wanted()
 
     def contacts_felt():
         """Whether hits on other cars rumble: where TSU's frames are read (Windows and the Mac, car_names; on the Mac since
@@ -2852,6 +2853,27 @@ def run(args, folder):
                     windows[name].blend()  # what it shows now goes over into the new driver's
         pitch_motion.marked = steady_watched.name
         return steady_watched.turning(on)
+
+    def side_wanted():
+        """Whether TSU's camera is still to say which way round the pitch is (core.pitch.PictureSide)."""
+        if car_names is None or pitch_motion.side.settled:
+            return False
+        state = live.snapshot().state
+        shown = any(name in windows and windows[name].wanted for name in ('pitchmap', 'soccer', 'teams'))
+        return shown and state is not None and state.pitch is not None
+
+    def step_side(state, now):
+        """In a Soccer match: the Pitch map, the Soccer score and the Teams the way round TSU's picture has the goals as it begins."""
+        read = live.names() if side_wanted() else None
+        fresh = read is not None and time.perf_counter() - read.at < STALE
+        side = pitch_motion.side
+        if side.update(state, read.view if fresh else None, now):
+            log.info(
+                "pitch: turned by TSU's Soccer camera: measured %s, assumed %s; up the map is (%.2f, %.2f)",
+                side.turned,
+                assumed_turned(state.pitch),
+                *state.pitch.up,
+            )
 
     def over_play():
         """The sections shown that turn see-through while the play is under them: in a Soccer match, locked."""
@@ -5586,6 +5608,9 @@ def run(args, folder):
             if camera is None:  # one key at a time: the camera first, the director's a frame on
                 director.update(settings.auto_director and racing, snapshot.state, battles, moment)
             step_cover(moment)
+            if camera is not None:
+                pitch_motion.side.reset()  # the camera it was looked up by is about to go
+            step_side(snapshot.state, moment)
             step_see_through(moment)
             step_hints(snapshot, moment)
             due, fresh = pacer.due(snapshot.read_at, racing, time.monotonic())

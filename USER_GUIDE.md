@@ -521,7 +521,7 @@ middle, under the Team score.
 
 **Teams**
 In a team event (Soccer, Capture the flag ...): who plays with whom. Each team's players stand under its name, colour and score (where the
-event keeps one), always in the same order, your own row lit. In Soccer a small ball marks each goal a player scored, in Capture the flag a
+event keeps one), always in the same order (in Soccer as on the Soccer score), your own row lit. In Soccer a small ball marks each goal a player scored, in Capture the flag a
 flag each one brought home (from four on one sign and the number). **Layout** on its card has the teams **Side by side** or **One under
 another**; it changes the shape of the box, so each saved layout keeps its own, and a box you drag taller than wide has them one under another
 too. More than two teams side by side stand in a grid. With many players make the box larger, or their names get small. Each HUD style
@@ -555,7 +555,8 @@ is off at first: turn it on on the panel's **Teams & Arena** page. It always has
 **Soccer score**
 (Described as in Classic; each HUD style draws it its own way. In Turbo a row of cells fills up with the goals it takes to win.)
 In a Soccer match: each team's name on its colour with its goals, and between them the time left and how many goals win the match
-(**First to 5**), or **Extra time** while that runs. Your own team (in a replay the watched driver's) has a white line under its
+(**First to 5**), or **Extra time** while that runs. The teams stand on the same sides as on the **Pitch map** (at the left the one at its left or
+bottom), as TSU's Soccer camera (key 0) shows them. Your own team (in a replay the watched driver's) has a white line under its
 name. Below, under each team, its last three goals: the minute, who scored and, smaller in brackets, whose assist it was; **Own
 goal** where the other team's driver put it in. For six seconds after a goal this part takes the colour of the team that scored
 and says **GOAL!** with the scorer, how fast the ball went in (km/h, or mph with **Speed in mph**) and the assist, or **OWN GOAL!**. The speed is
@@ -567,13 +568,14 @@ turn it on on the panel's **Teams & Arena** page. It always has its own dark box
 **Pitch map**
 In a Soccer match: the whole stadium from above, with every car and the ball. Each stadium is drawn from its own walls, lines and
 goals, so a custom one looks as it is; one without lines gets the usual ones of a football pitch. The cars are arrows in their team's
-colour that point where they drive, yours (in a replay the watched driver's) with a yellow edge (a white one in the Yellow team). The goals have the colours of the teams picked for the match too. Your own goal is always at the bottom, whichever
-team you are in. While you watch (spectating or a recording) the map keeps one side, whichever team's driver the camera goes to. The ball is drawn larger the higher it is, with its shadow on the ground below it. **Look**, on its card, has three:
+colour that point where they drive, yours (in a replay the watched driver's) with a yellow edge (a white one in the Yellow team). The goals have the colours of the teams picked for the match too. The goals are on the sides TSU's
+Soccer camera (key 0) shows them, whichever team you are in and whichever camera you use: the goal at its left is at the left of a lying map and at the bottom of an upright one. The map keeps
+that side all match. The ball is drawn larger the higher it is, with its shadow on the ground below it. **Look**, on its card, has three:
 - **Grass**: like a real pitch, without a box behind it. **Tint %** changes only the green: at 0 the lines, the goals, the cars and the ball are left.
 - **Dark**: a dark box, the ends in the teams' colours.
 - **Lines only**: just the lines, the cars and the ball over the game, without a box.
 
-**Direction**, below it, turns the map: **Upright**, or **Lying** with your goal at the left, in any look. It turns the section's box, so each layout keeps
+**Direction**, below it, turns the map: **Upright**, or **Lying**, in any look. It turns the section's box, so each layout keeps
 its own; dragging the box wider than it is tall does the same. Walls and ramps made from TSU's ready-made models are not drawn: how large they are is not in the level.
 While a car or the ball is under the map in the game it turns nearly transparent, so it hides no play (**Soccer: sections see-through
 over the play**, section 6).

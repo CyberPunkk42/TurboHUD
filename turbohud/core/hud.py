@@ -1159,7 +1159,7 @@ EVERY_RACE_SECTION = (
         (),
         bar=PITCH_SIZES['pitchmap'],
         drawing='pitch',
-        tip='In a Soccer match: the whole stadium from above with every car and the ball, your goal at the bottom',
+        tip='In a Soccer match: the whole stadium from above with every car and the ball, sides as in TSU\'s Soccer camera',
     ),
     Section(
         'pitchclose',
