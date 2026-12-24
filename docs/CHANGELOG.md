@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **The controller rumbles in Soccer** (`feature/soccer-rumble`, backlog 18, a player's idea, asked for by the user): a goal of
+  your team or against it, your own touches of the ball by how hard they are, a soft tick for each of the last 30 seconds. **Rumble in
+  Soccer** on the General page, on at first with the rumble on; only while you play. Checked: tests. Not yet: in a match.
 - 2026-12-24: **Seen working by the user** (`docs/checks-done-soccer-left`): the flag alerts and no stutter in capture the flag, (changed) after a
   drag, a section picked in the list, the rumble when cars touch; on Windows the names above the cars, the Standings' numbers and the
   dropdowns. What a player's Soccer ideas still lack is in backlog item 18. Notes only.

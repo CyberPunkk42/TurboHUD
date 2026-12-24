@@ -553,6 +553,9 @@ class Settings:
     rumble_contact: bool = (
         True  # and a hit when your car touches another (core.rumble.Contacts; Windows and the Mac)
     )
+    rumble_soccer: bool = (
+        True  # and a goal, your touches of the ball and the last seconds (core.rumble.SoccerFeel)
+    )
     # Names above the cars (core.carnames, asked for by the user on 2026-12-20). Off by default. Never in a preset or a
     # layout file.
     car_names: bool = False
@@ -1306,6 +1309,7 @@ def load_settings(path):
         rumble=data.get('rumble') is True,
         rumble_strength=strength_value(data.get('rumble_strength')),
         rumble_contact=data.get('rumble_contact') is not False,
+        rumble_soccer=data.get('rumble_soccer') is not False,
         hide_behind=data['hide_behind']
         if isinstance(data.get('hide_behind'), bool)
         else hide_behind_default(),
@@ -1409,6 +1413,7 @@ def save_settings(path, settings):
         'rumble': settings.rumble,
         'rumble_strength': settings.rumble_strength,
         'rumble_contact': settings.rumble_contact,
+        'rumble_soccer': settings.rumble_soccer,
         'hide_behind': settings.hide_behind,
         'ask_install': settings.ask_install,
         'start_message': settings.start_message,

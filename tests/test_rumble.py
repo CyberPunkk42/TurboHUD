@@ -8,6 +8,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -70,6 +71,13 @@ class SettingsTests(unittest.TestCase):
             save_settings(path, Settings(rumble_contact=False))
             self.assertFalse(load_settings(path).rumble_contact)
 
+    def test_soccer_on_at_first_and_kept(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'settings.json'
+            self.assertTrue(Settings().rumble_soccer)
+            save_settings(path, Settings(rumble_soccer=False))
+            self.assertFalse(load_settings(path).rumble_soccer)
+
 
 class FeelTests(unittest.TestCase):
     def setUp(self):
@@ -106,6 +114,139 @@ class FeelTests(unittest.TestCase):
         self.now += core.HIT_SECONDS
         self.feel.feed(30.0, (TERRAIN,) * 4)
         self.assertEqual(self.feel.levels(), tuple(level / 2 for level in core.motors(30.0, (TERRAIN,) * 4)))
+
+    def test_beats_one_after_another_without_news_of_the_wheels(self):
+        self.feel.beat(((0.0, 0.1, 1.0, 0.4), (0.2, 0.1, 0.6, 0.0)))
+        self.assertEqual(self.feel.levels(), (0.5, 0.2))  # at half the strength
+        self.now += 0.15
+        self.assertEqual(self.feel.levels(), core.STILL)
+        self.feel.beat(core.TICK_BEATS)  # the beat still to come stays
+        self.now += 0.1
+        self.assertAlmostEqual(self.feel.levels()[0], 0.3)
+        self.feel.quiet = True
+        self.assertEqual(self.feel.levels(), core.STILL)
+        self.feel.quiet = False
+        self.now += 1.0
+        self.assertEqual(self.feel.levels(), core.STILL)
+
+
+def car(name, x, z, local=False):
+    return SimpleNamespace(name=name, position=(x, z), local=local)
+
+
+class BallTouchesTests(unittest.TestCase):
+    """Your car behind the ball, both on the z axis; the ball as (x, y, z, velocity x, velocity z)."""
+
+    STEP = 800  # 0.08 s of the race clock
+
+    def setUp(self):
+        self.touches, self.clock = core.BallTouches(), 0
+
+    def see(self, ball, *cars, step=STEP):
+        self.clock += step
+        return self.touches.update(self.clock, (ball,), cars)
+
+    def test_a_shot_is_felt_once(self):
+        me = car('Me', 0, -4, local=True)
+        self.assertIsNone(self.see((0, 0, 0, 0, 0), me))
+        self.assertAlmostEqual(self.see((0, 0, 1, 0, 20), me), 20)
+        self.assertIsNone(self.see((0, 0, 1, 0, 20), me))  # the same ball, read again
+        self.assertIsNone(self.see((0, 0, 2.6, 0, 19.5), me))  # rolling out
+
+    def test_a_ball_pushed_along_does_not_buzz(self):
+        me = car('Me', 0, -4, local=True)
+        self.see((0, 0, 0, 0, 0), me)
+        felt = [self.see((0, 0, 0.1 * n, 0, 3.0 * n), me) is not None for n in range(1, 8)]
+        self.assertEqual(felt, [True, False, False, False, True, False, False])
+
+    def test_another_car_closer_or_yours_too_far(self):
+        me, other = car('Me', 0, -5, local=True), car('Other', 0, -3)
+        self.see((0, 0, 0, 0, 0), me, other)
+        self.assertIsNone(self.see((0, 0, 1, 0, 20), me, other))
+        far = car('Me', 0, -12, local=True)
+        self.see((0, 0, 0, 0, 0), far)
+        self.assertIsNone(self.see((0, 0, 1, 0, 20), far))
+
+    def test_a_ball_off_the_wall_beside_you(self):
+        me = car('Me', 0, -4, local=True)
+        self.see((0, 0, 0, 0, 20), me)
+        self.assertIsNone(self.see((0, 0, 1, 0, -15), me))  # it comes back towards you
+
+    def test_afresh_after_a_jump_in_time_or_without_a_ball(self):
+        me = car('Me', 0, -4, local=True)
+        self.see((0, 0, 0, 0, 0), me)
+        self.assertIsNone(self.see((0, 0, 1, 0, 20), me, step=core.BALL_LOST + 1))
+        self.assertIsNone(self.see((0, 0, 1, 0, 0), me, step=-100))
+        self.assertIsNone(self.touches.update(self.clock + 100, (), (me,)))
+        self.assertIsNone(self.touches.update(self.clock + 200, ((0, 0, 1, 0, 20),), (me,)))
+        self.assertIsNone(core.BallTouches().update(1, ((0, 0, 0, 0, 0),), ()))
+
+    def test_harder_shots_are_stronger_and_never_over_full(self):
+        soft, hard, most = (core.touch_beats(jump)[0][2:] for jump in (2.0, 15.0, 500.0))
+        self.assertLess(soft, hard)
+        self.assertEqual(most, (core.TOUCH_LOW[1], core.TOUCH_HIGH[1]))
+
+
+class SoccerFeelTests(unittest.TestCase):
+    def setUp(self):
+        self.beats, self.clock = [], 0
+        self.feel = core.SoccerFeel(SimpleNamespace(beat=self.beats.append))
+
+    def read(self, goals=(), left=None, fresh=None, ball=(0, 0, 0, 0, 0), **flags):
+        from turbohud.core.soccer import SoccerView
+        from turbohud.core.teamscore import TeamLine
+
+        self.clock += 800
+        teams = TeamLine(1, 0), TeamLine(2, 0, mine=True)
+        flags = {'spectating': False, 'replay': False, **flags}
+        soccer = SoccerView(teams, left, goals=goals, fresh=fresh)
+        players = (car('Me', 0, -4, local=True),)
+        self.feel.feed(
+            SimpleNamespace(clock=self.clock, soccer=soccer, balls=(ball,), players=players, **flags)
+        )
+
+    def test_a_goal_of_yours_and_one_against(self):
+        from turbohud.core.soccer import Goal
+
+        first, second = Goal(1, 5), Goal(2, 9)
+        self.read((first,), fresh=first)  # there before the first look
+        self.assertEqual(self.beats, [])
+        self.read((first, second), fresh=second)
+        self.read((first, second), fresh=second)
+        self.assertEqual(self.beats, [core.GOAL_BEATS])
+        third = Goal(1, 12)
+        self.read((first, second, third), fresh=third)
+        self.assertEqual(self.beats[1:], [core.AGAINST_BEATS])
+
+    def test_a_tick_for_each_of_the_last_seconds(self):
+        for tenths in range(320, -1, -1):
+            self.read(left=tenths * 1000)
+        self.assertEqual(self.beats, [core.TICK_BEATS] * core.LAST_TICKS)
+        self.beats.clear()
+        self.read(left=100_000)  # a replay moved, or extra time begins
+        self.read(left=50_000)
+        self.assertEqual(self.beats, [])
+
+    def test_a_touch_but_not_as_the_ball_is_put_back(self):
+        from turbohud.core.soccer import Goal
+
+        self.read()
+        self.read(ball=(0, 0, 1, 0, 20))
+        self.assertEqual(self.beats, [core.touch_beats(20)])
+        goal = Goal(1, 5)
+        self.read((goal,), fresh=goal)
+        self.beats.clear()
+        for speed in (0, 20, 0, 20):
+            self.read((goal,), fresh=goal, ball=(0, 0, 0, 0, speed))
+        self.assertEqual(self.beats, [])
+
+    def test_nothing_while_watching_or_in_another_event(self):
+        for flags in ({'replay': True}, {'spectating': True}):
+            for left in (100_000, 90_000):
+                self.read(left=left, **flags)
+        self.feel.feed(None)
+        self.feel.feed(SimpleNamespace(spectating=False, replay=False, soccer=None))
+        self.assertEqual(self.beats, [])
 
 
 class ContactsTests(unittest.TestCase):

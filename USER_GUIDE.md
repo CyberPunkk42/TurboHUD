@@ -1672,7 +1672,10 @@ controller button is one for both).
   strongly, 10 to 100% (60% at first). **Try it** (while the option is on) lets every controller feel a curb for a second,
   then terrain, so you can check yours. **Rumble when cars touch** (Windows and the Mac, on by default, with the rumble on) adds a
   short hit on both motors when your car touches another: light for a brush, strong for a hard hit; the next once the two
-  have come apart. Not in ghost races, where cars drive through each other. It is for Xbox-style, PlayStation, Switch Pro and most other controllers that
+  have come apart. Not in ghost races, where cars drive through each other.
+  **Rumble in Soccer** (on by default, with the rumble on) adds three things in a Soccer match you play: a strong double beat and a long one
+  for a goal of your team, one dull thud for a goal against you; a short knock when you touch the ball, stronger the harder the
+  shot; and a soft tick for each of the last 30 seconds of the match or its extra time. It is for Xbox-style, PlayStation, Switch Pro and most other controllers that
   can rumble, and the Steam Controller of 2026. Only the controller you drive with rumbles, only while you drive and
   while TSU is in front: not while spectating, in a replay or paused. A PlayStation controller connected by
   Bluetooth may need Steam Input on for it in Steam; by cable it does not. On the Mac,

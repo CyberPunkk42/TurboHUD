@@ -169,6 +169,7 @@ KEY_ACCESS_TIP = (
 CAMERA_HEADING = "TSU's camera while watching"
 RUMBLE_HEADING = 'Controller'
 RUMBLE_STRENGTH = 'Rumble strength'
+RUMBLE_OPTIONS = ('rumble', 'rumble_contact', 'rumble_soccer')
 RUMBLE_TRY = 'Try it'
 CAMERA_ROWS = (
     ('spectating', 'Spectating camera', 'as you begin to spectate a race'),
@@ -709,8 +710,7 @@ class SettingsWindow(QWidget):
         rest = [
             key
             for key in listed
-            if key not in self.options
-            and key not in ('radar_cockpit_only', 'rumble', 'rumble_contact', *app_keys)
+            if key not in self.options and key not in ('radar_cockpit_only', *RUMBLE_OPTIONS, *app_keys)
         ]
         self.read_buttons = {}
         rumbles = rumble_strength is not None
@@ -733,9 +733,7 @@ class SettingsWindow(QWidget):
                 self._camera_key_rows(general, cameras)
             if rumbles:
                 general.addWidget(self._heading(RUMBLE_HEADING))
-                self._boxes(
-                    general, listed, tuple(key for key in ('rumble', 'rumble_contact') if key in listed)
-                )
+                self._boxes(general, listed, tuple(key for key in RUMBLE_OPTIONS if key in listed))
                 general.addLayout(self._rumble_row(rumble_strength))
             if rest:
                 general.addWidget(self._heading('More'))
