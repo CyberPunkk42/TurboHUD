@@ -58,6 +58,7 @@ jobs:
           PYTHONIOENCODING: utf-8
         run: |
           set -o pipefail
+          if [ "$RUNNER_OS" = Linux ]; then export QT_QPA_PLATFORM=offscreen; fi  # no screen there (CONTRIBUTING.md)
           if ! python -B tools/run_tests.py --all 2>&1 | tee test-output.txt; then
             grep -E '^(FAIL|ERROR|FAILED|Fatal Python error):' test-output.txt | while read -r line; do echo "::error title=Test::$line"; done
             details=$(grep -E -A25 '^(FAIL|ERROR|Fatal Python error):' test-output.txt | head -150 | python -c "import sys; print(sys.stdin.read().replace('%', '%25').replace('\r', '').replace('\n', '%0A'))")
