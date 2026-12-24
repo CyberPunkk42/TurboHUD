@@ -27,6 +27,24 @@ HIT_HIGH = 0.8
 HIT_LEAST = 0.3
 HIT_FULL = 8.0
 APART = 0.1  # further apart than race.CONTACT_GAP by this, two cars are no longer touching: the next touch is a hit
+# Soccer (asked for by the user on 2026-12-24, a player's idea): beats of (seconds from now, how long, low, high).
+GOAL_BEATS = ((0.0, 0.35, 1.0, 1.0), (0.45, 0.2, 0.8, 0.6), (0.75, 0.5, 1.0, 0.9))  # your team scored
+AGAINST_BEATS = ((0.0, 0.45, 0.6, 0.0),)  # the other team did: one dull thud
+TICK_BEATS = ((0.0, 0.08, 0.0, 0.45),)  # each of the last seconds
+LAST_TICKS = 30  # seconds before the end of the match, or of its extra time
+# Your touch of the ball: its velocity over the ground jumps, away from your car or to a higher speed, and your car is the
+# closest one to it. By the size of the jump, in game units a second (1 is 3.6 km/h). Measured in 50 s of a match with 5
+# cars on 2026-12-24 (experiments/README.md).
+TOUCH_SECONDS = 0.12
+TOUCH_LOW = (0.15, 0.7)  # for the least touch, for the hardest shot
+TOUCH_HIGH = (0.25, 0.8)
+TOUCH_LEAST = 3.0  # less is the ball rolling out; the lightest touch seen was 7
+TOUCH_FULL = 50.0  # the middle one was 27, the hardest 81
+TOUCH_REACH = 5.0  # from the car's middle to the ball's, at the closer of the two reads round it: 4.4 at most
+TOUCH_AWAY = 0.3  # the cosine of the angle between the jump and the way from the car to the ball, at least
+TOUCH_FASTER = 6.0  # or the ball is this much faster after it: no wall does that
+TOUCH_APART = 2_500  # race clock units (0.25 s) between two touches felt: a ball pushed along is no buzz
+BALL_LOST = 5_000  # the ball not read for this long, or the clock moved back: starts afresh
 
 
 def strength_value(value):
@@ -64,6 +82,17 @@ class Feel:
         self._motors = STILL
         self._hit = STILL  # a hit's levels (hit), until _hit_until
         self._hit_until = None
+        self._beats = ()  # (from, until, low, high) of what is felt whatever the wheels do (beat)
+
+    def beat(self, beats):
+        """Soccer's beats (seconds from now, how long, low, high), over all else and without news of the wheels. Those still
+        to come of an earlier call stay."""
+        with self._lock:
+            now = self._clock()
+            kept = tuple(beat for beat in self._beats if beat[1] > now)
+            self._beats = kept + tuple(
+                (now + at, now + at + long, low, high) for at, long, low, high in beats
+            )
 
     def hit(self, share):
         """A hit on another car, `share` (0 to 1) of the strongest: both motors for HIT_SECONDS, over the road's."""
@@ -83,11 +112,16 @@ class Feel:
     def levels(self):
         with self._lock:
             now = self._clock()
-            if self.quiet or self._fed is None or now - self._fed > FRESH_SECONDS:
+            if self.quiet:
                 return STILL
-            motors = self._motors
-            if self._hit_until is not None and now < self._hit_until:
-                motors = tuple(max(road, hit) for road, hit in zip(motors, self._hit, strict=True))
+            motors = STILL
+            if self._fed is not None and now - self._fed <= FRESH_SECONDS:
+                motors = self._motors
+                if self._hit_until is not None and now < self._hit_until:
+                    motors = tuple(max(road, hit) for road, hit in zip(motors, self._hit, strict=True))
+            for start, until, *beat in self._beats:
+                if start <= now < until:
+                    motors = tuple(max(level, felt) for level, felt in zip(motors, beat, strict=True))
             return tuple(level * self.strength / 100 for level in motors)
 
 
@@ -141,3 +175,100 @@ class Contacts:
                 self._touching.discard(car.name)
         self._gaps = gaps
         self._touching &= gaps.keys()
+
+
+def touch_beats(jump):
+    """What a touch feels like that changed the ball's velocity by `jump` game units a second."""
+    share = min(max(jump - TOUCH_LEAST, 0.0) / (TOUCH_FULL - TOUCH_LEAST), 1.0)
+    low, high = (least + (most - least) * share for least, most in (TOUCH_LOW, TOUCH_HIGH))
+    return ((0.0, TOUCH_SECONDS, low, high),)
+
+
+class BallTouches:
+    """Your own touches of the ball, from the race reads: TSU tells only the match's host who touched it. It keeps the ball
+    about 12 times a second, so a read may have the same one as the last."""
+
+    def __init__(self):
+        self._clock = None  # the race clock at the last read
+        self._balls = ()
+        self._places = {}  # driver -> (x, z) then
+        self._felt = None  # the race clock at the last touch
+
+    def update(self, clock, balls, players):
+        """How much your touch since the last read changed the ball's velocity; None without one."""
+        places = {p.name: p.position for p in players if p.position is not None}
+        own = next((p.name for p in players if p.local), None)
+        before, balls_before, places_before = self._clock, self._balls, self._places
+        if balls and balls == balls_before and 0 <= clock - before <= BALL_LOST:
+            self._clock, self._places = clock, places
+            return None
+        self._clock, self._balls, self._places = clock, balls, places
+        if before is None or not 0 < clock - before <= BALL_LOST or len(balls) != len(balls_before):
+            self._felt = None
+            return None
+        if own not in places or own not in places_before:
+            return None
+        if self._felt is not None and clock - self._felt < TOUCH_APART:
+            return None
+        jumps = [
+            self._jump(*pair, own, places, places_before) for pair in zip(balls_before, balls, strict=True)
+        ]
+        jump = max((jump for jump in jumps if jump is not None), default=None)
+        if jump is not None:
+            self._felt = clock
+        return jump
+
+    @staticmethod
+    def _jump(old, new, own, places, places_before):
+        dx, dz = new[3] - old[3], new[4] - old[4]
+        jump = math.hypot(dx, dz)
+        if jump < TOUCH_LEAST:
+            return None
+
+        def gap(name):
+            """The least from a car to the ball, at the two reads round the touch."""
+            now = math.dist(places[name], (new[0], new[2]))
+            if name not in places_before:
+                return now
+            return min(now, math.dist(places_before[name], (old[0], old[2])))
+
+        reach = gap(own)
+        if reach > TOUCH_REACH or any(gap(name) < reach for name in places if name != own):
+            return None
+        x, z = places_before[own]
+        ax, az = old[0] - x, old[2] - z
+        away = (dx * ax + dz * az) / (jump * (math.hypot(ax, az) or 1.0))
+        faster = math.hypot(*new[3:]) - math.hypot(*old[3:])
+        # Else off a wall beside you, or slowing down just after a hit.
+        return jump if away >= TOUCH_AWAY or faster >= TOUCH_FASTER else None
+
+
+class SoccerFeel:
+    """What a Soccer match makes the controller do, for `feel` (Feel.beat): a goal, your own touches of the ball and each of
+    the last seconds. Fed by the reading thread after each race read, only while you play."""
+
+    def __init__(self, feel):
+        self.feel = feel
+        self.touches = BallTouches()
+        self._goals = None  # how many were known at the last read
+        self._second = None  # the seconds left then
+
+    def reset(self):
+        if self._goals is not None:
+            self.touches, self._goals, self._second = BallTouches(), None, None
+
+    def feed(self, state):
+        soccer = None if state is None or state.spectating or state.replay else state.soccer
+        if soccer is None:
+            self.reset()
+            return
+        known, self._goals = self._goals, len(soccer.goals)
+        if known is not None and self._goals > known and soccer.fresh is not None:
+            mine = next((team.team for team in soccer.teams if team.mine), None)
+            self.feel.beat(GOAL_BEATS if soccer.fresh.team == mine else AGAINST_BEATS)
+        jump = self.touches.update(state.clock, state.balls, state.players)
+        if jump is not None and soccer.fresh is None:  # after a goal the ball is put back
+            self.feel.beat(touch_beats(jump))
+        before, self._second = self._second, None if soccer.left is None else math.ceil(soccer.left / 10_000)
+        if before is not None and self._second == before - 1 and 1 <= self._second <= LAST_TICKS:
+            self.feel.beat(TICK_BEATS)

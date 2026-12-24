@@ -221,6 +221,7 @@ HINT_TEXTS = {
 }
 RUMBLE_LABEL = 'Rumble on curbs and terrain'  # the option, on the General page
 RUMBLE_CONTACT_LABEL = 'Rumble when cars touch'  # with it, a hit on another car (Windows and the Mac)
+RUMBLE_SOCCER_LABEL = 'Rumble in Soccer'  # with it, goals, your touches of the ball and the last seconds
 HIDE_TSU_HUD_LABEL = "Hide TSU's own HUD"  # the option, in the settings window's General tab
 START_AT_LOGIN_LABEL = 'Start TurboHUD when I log in'  # the option, in the settings window's General tab
 INSTALL_LABEL = 'Install TurboHUD…'  # the tray menu, for the built app run from elsewhere
@@ -1148,6 +1149,7 @@ def run(args, folder):
     pad = None
     rumble = None  # the controllers' motors (turbohud.tsu.rumble)
     contacts = None  # its hits on other cars (core.rumble.Contacts)
+    soccer_feel = None  # and a Soccer match's (core.rumble.SoccerFeel)
     narrow_button = None  # the controller button for the Standings' narrow view, where a controller is read
     names_button = None  # and the one for the names above the cars
     layout_buttons = {}  # 'back' and 'next' -> the ones that step through the reachable layouts
@@ -1299,12 +1301,13 @@ def run(args, folder):
                 'back': NarrowButton(pad, settings.layout_back_button),
                 'next': NarrowButton(pad, settings.layout_next_button),
             }
-        from turbohud.core.rumble import Contacts, Feel
+        from turbohud.core.rumble import Contacts, Feel, SoccerFeel
         from turbohud.core.trackmap import TrackMap
         from turbohud.tsu.rumble import Rumble
 
         rumble = Rumble(Feel(settings.rumble_strength))
         contacts = Contacts(rumble.feel)
+        soccer_feel = SoccerFeel(rumble.feel)
         if not rumble.available:
             log.info('rumble: no SDL library')
         elif sys.platform == 'darwin':
@@ -2467,6 +2470,17 @@ def run(args, folder):
                         'With the rumble on, a short hit when your car touches another, stronger the harder the hit',
                     )
                 )
+            listed.append(
+                (
+                    'rumble_soccer',
+                    RUMBLE_SOCCER_LABEL,
+                    settings.rumble_soccer,
+                    (
+                        'With the rumble on, in a Soccer match you play: a goal, your own touches of the ball, stronger the'
+                        ' harder the shot, and a soft tick for each of the last 30 seconds'
+                    ),
+                )
+            )
         if hints_possible:
             listed.append(
                 (
@@ -2644,6 +2658,21 @@ def run(args, folder):
         save()
         log.info('rumble when cars touch %s', 'on' if on else 'off')
         read_frames()
+
+    def set_rumble_soccer(on):
+        """The option Rumble in Soccer, from the settings window."""
+        nonlocal settings
+        settings = replace(settings, rumble_soccer=on)
+        show_option('rumble_soccer', on)
+        save()
+        log.info('rumble in soccer %s', 'on' if on else 'off')
+
+    def race_read():
+        """After each race read, in the reading thread: a Soccer match for the rumble, then the HUD."""
+        if soccer_feel is not None:
+            on = rumble.available and settings.rumble and settings.rumble_soccer
+            soccer_feel.feed(live.snapshot().state if on else None)
+        reads.arrived.emit()
 
     def set_rumble_strength(strength):
         nonlocal settings
@@ -3996,6 +4025,7 @@ def run(args, folder):
                 'pitch_see_through': set_pitch_see_through,
                 'rumble': set_rumble,
                 'rumble_contact': set_rumble_contact,
+                'rumble_soccer': set_rumble_soccer,
                 'hints': set_hints,
                 'layout_name': set_layout_name,
                 'start_message': set_start_message,
@@ -5741,7 +5771,7 @@ def run(args, folder):
 
         reads = Reads()
         reads.arrived.connect(tick, Qt.QueuedConnection)  # from the reading thread to this one
-        live.on_read = reads.arrived.emit
+        live.on_read = race_read
         apply_car_names()
     signal.signal(signal.SIGINT, lambda *_: app.quit())
     if args.move or not shortcuts and not tray.isVisible():
