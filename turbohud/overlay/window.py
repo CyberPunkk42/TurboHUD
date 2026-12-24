@@ -6730,6 +6730,10 @@ class MovePanel(QWidget):
         grid = self.rows.layout()
         grid.setColumnMinimumWidth(2, badge.sizeHint().width())
         badge.setText(letter)
+        # Both pages' names, Racing's and Teams & Arena's: the layout counts only those shown now.
+        for name in self.names.values():
+            name.ensurePolished()
+        grid.setColumnMinimumWidth(1, max(name.sizeHint().width() for name in self.names.values()))
         rows = self.rows.minimumSizeHint().width()
         if all(shown.isHidden() for shown in self.badges.values()):
             # the gap before the letters: the grid leaves it out while none shows
