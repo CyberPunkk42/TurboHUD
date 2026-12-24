@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **Quick Start says how to install on the Mac and Linux** (`docs/quick-start-mac-linux`, asked for by the user). Step by step, as for
+  Windows, from the two `Read Me First.txt` files: macOS's Open Anyway, and Steam's launch option on Linux. Checked: the guides' tests. Not yet:
+  followed on a Mac or on Linux.
 - 2026-12-24: **The release build runs each test file by itself** (`fix/release-build-tests`). The build of v2026.12.24 failed on all three systems,
   so it made no download. It ran every test in one process, where tests change Qt's fonts for each other (the same failures on this PC that way);
   now it runs `tools/run_tests.py --all`, as before a tag. Font tests also deleted font files still in use, on Linux and Windows; they are now kept
