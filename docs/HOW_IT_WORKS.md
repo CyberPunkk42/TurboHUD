@@ -52,7 +52,7 @@ off. On Linux and Windows each section keeps its own window for now.
 | Lap line | off at first; each car's place on the lap (`race.lap_line`: `track_progress` in checkpoints, made a share of the lap by the distance between them, `core/lapline.py`); a drawing (`hud/graphs.py`) in every style |
 | Flag alerts | off at first, only in capture the flag; a banner for 4 s as a flag is taken, dropped or brought home (`core/flagalerts.py`, from who carries a flag and each driver's captures) |
 | King of the hill | off at first, only in that event; who is on the hill, each driver's time on it in TSU's order, the time left and when the hill moves (`LapReader._hill_view`: `TS.HillStats`, `core/hill.py`); a drawing (`hud/graphs.py`) in every style |
-| Soccer score | off at first, only in a Soccer match; the score, the time left, each goal's scorer, minute and assist, a goal called out for 6 s (`LapReader._soccer_view`: `TS.SoccerStats`; `core/soccer.py`: `GoalList` makes the list, as TSU keeps only totals); a drawing (`hud/graphs.py`) in every style |
+| Soccer score | off at first, only in a Soccer match; the score, the time left, each goal's scorer, minute and assist, a goal called out for 6 s with the ball's speed as last read before it (`BallSpeeds`) (`LapReader._soccer_view`: `TS.SoccerStats`; `core/soccer.py`: `GoalList` makes the list, as TSU keeps only totals); a drawing (`hud/graphs.py`) in every style |
 | Pitch map, Pitch close-up | off at first, only in a Soccer match; the stadium from above in three looks (`Settings.pitch_look`), or the pitch round the player's car (`LapReader._soccer_pitch`, once an event: the level's parts, goal lines and playable area; `_balls`; `core/pitch.py`: `make_pitch` fills the floor from the middle until it meets the walls, `PitchMotion` carries cars and ball on between TSU's updates); drawings (`hud/pitch.py`), the pitch kept as an image |
 | Rockets panel, dial, rack, bar | off at first, only in an event with boosters or rockets; the seconds until the next can go and how many are left, of the player's car or the watched driver's (`LapReader._rockets`: `TS.PlayerWeapons`, one loading time for both kinds; `core/rockets.py`); four drawings of the same (`hud/rockets.py`) in every style, each a section of its own so they combine |
 | Radar | your car and the cars around you, when one is within 0.5 s behind, beside or ahead: red beside, yellow closing in, grey not counting, a class colour for another class, arrows for cars behind past its edge; in Cockpit and Turbo the side of the nearest car beside you lit, red alongside and yellow just ahead or behind (`race.RadarBands`); the slipstream behind cars ahead and the car you draft outlined; cars at their real size, zoomed in on the closest car, to 3.5 car lengths at the closest (cars further behind arrows at its edge), out quickly and in gently; every car's position read in one request at the end of a read, so all are of the same moment; by default only in cockpit cameras |
@@ -735,6 +735,11 @@ to the app in front, TSU in CrossOver; `tsu_in_front` is the frontmost app when 
 `CGPreflightPostEventAccess` checks it, and `ask_key_access` (`CGRequestPostEventAccess`) has the system ask
 the player once TurboHUD starts with the option, the auto director or a camera for watching on, or as one is turned on, never on the grid; without it a press
 fails and the hider gives up for the session. Linux has no `press_space` yet, and no option.
+
+**In a Soccer match** the director watches the car nearest to the ball (`soccer.BallFollower`: clearly closer, for a moment, and a least
+time on each) and the scorer while a goal is called out. TSU's next and previous car are taken to go by its own ranking (`SoccerView.order`,
+read afresh, as goals change it). TSU's camera has a second target of its own there (`RaceCamera.m_secondaryTargets`, the `SoccerLogic`), which a
+camera standing still was not seen to use (2026-12-24).
 
 **Auto director** (since 2026-12-06, `core/director.py`, Windows and the Mac, off by default): while spectating
 or in a replay, the camera is turned to the battles with TSU's keys for the next and previous car

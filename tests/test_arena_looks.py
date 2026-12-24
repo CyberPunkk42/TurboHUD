@@ -14,6 +14,7 @@ from turbohud.core.class_registry import TEAMS
 from turbohud.core.hill import HILL_SAMPLE
 from turbohud.core.soccer import SOCCER_GOAL_SAMPLE, SOCCER_SAMPLE, Goal
 from turbohud.core.teamscore import TEAM_SCORE_SAMPLE, TeamLine
+from turbohud.hud.graphs import goal_details
 
 LOOKS = tuple(name for name in styles.STYLE_NAMES if name != styles.CLASSIC)
 
@@ -76,6 +77,18 @@ class ArenaLooksTests(unittest.TestCase):
                         self.assertIn(TEAMS[team - 1][2].lower(), found)
                     self.assertIn('YELLOW', texts)
                     self.assertIn('EMERALD', texts)
+
+    def test_a_goal_called_out_says_how_fast(self):
+        goal = Goal(1, 5, 'Tina', 'Max', kmh=142)
+        self.assertEqual(goal_details(goal, False), '142 km/h  \u00b7  Assist: Max')
+        self.assertEqual(goal_details(replace(goal, assist=''), True), '88 mph')
+        self.assertEqual(goal_details(replace(goal, kmh=None), False), 'Assist: Max')
+
+    def test_an_own_goals_speed_is_told_in_every_look(self):
+        view = replace(SOCCER_GOAL_SAMPLE, fresh=Goal(2, 5, own=True, kmh=98))
+        for style in LOOKS:
+            with self.subTest(style=style):
+                self.assertIn('98 km/h', self.drawn('draw_soccer', view, 420, 124, style)[1])
 
     def test_a_goal_called_out_says_who_and_in_which_teams_colour(self):
         for style in LOOKS:

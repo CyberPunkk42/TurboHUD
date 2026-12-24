@@ -5,6 +5,7 @@ import os
 import sys
 import unittest
 from dataclasses import replace
+from types import SimpleNamespace
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
@@ -38,6 +39,19 @@ class GoalListTests(unittest.TestCase):
         self.assertEqual(found, (Goal(1, 1_240_000, 'Tina', 'Max'),))
         self.assertEqual(found[0].minute, "3'")
         self.assertEqual(self.look(1_400_000, tally(blue=1, last=1_300_000, tina=(1, 0), max_=(0, 1))), found)
+
+    def test_how_fast_the_ball_went_in(self):
+        speeds = soccer.BallSpeeds()
+        for clock, speed in ((1_298_800, 63.0), (1_299_400, 62.7), (1_300_200, 23.0), (1_300_800, 22.0)):
+            speeds.add(clock, [speed])  # as recorded in a match: the net takes most of it
+        now = tally(blue=1, last=1_300_000, tina=(1, 0))
+        (goal,) = self.goals.update(1, 1_300_900, START, now, speeds)
+        self.assertEqual((goal.speed(), goal.speed(mph=True)), ('226 km/h', '140 mph'))
+        self.assertIsNone(speeds.kmh_at(1_298_000))  # nothing read before it
+        self.assertIsNone(speeds.kmh_at(1_400_000))  # too long ago
+        speeds.add(1_000_000, [10.0, 80.0])  # a replay moved back; two balls: which one is not known
+        self.assertIsNone(speeds.kmh_at(1_000_100))
+        self.assertEqual(Goal(1, 5, 'Tina').speed(), '')
 
     def test_a_scorer_counted_a_moment_later(self):
         self.assertEqual(self.look(500_000, tally(red=1, last=499_000)), ())
@@ -82,6 +96,23 @@ class ClockTests(unittest.TestCase):
         self.assertEqual(soccer.match_left(7_060_000, START, regular, extra, True), 2_000_000)
         self.assertIsNone(soccer.match_left(0, START, 0, 0, False))
         self.assertIsNone(soccer.match_left(0, START, 0xFFFFFFFF, 0, False))
+
+    def test_the_car_nearest_to_the_ball_is_watched(self):
+        def cars(**places):
+            return [SimpleNamespace(name=n, position=at, velocity=(0.0, 0.0)) for n, at in places.items()]
+
+        ball, follower = ((0.0, 92.0, 0.0, 0.0, 0.0),), soccer.BallFollower()
+        near = cars(tina=(5.0, 0.0), max=(10.0, 0.0), axel=(80.0, 0.0))
+        self.assertEqual(follower.choose(near, ball, 'max', 0.0), 'max')  # as good as nearest: no cut
+        self.assertEqual(follower.choose(near, ball, 'max', 60.0), 'max')
+        self.assertEqual(follower.choose(near, ball, 'axel', 61.0), 'axel')
+        self.assertEqual(follower.choose(near, ball, 'axel', 62.0), 'axel')  # not at once
+        self.assertEqual(follower.choose(near, ball, 'axel', 63.0), 'tina')  # far from the play: soon
+        self.assertEqual(follower.choose(near, ball, 'axel', 64.0, skip={'tina'}), 'max')
+        self.assertIsNone(follower.choose(near, (), 'axel', 65.0))
+        follower, mid = soccer.BallFollower(), cars(tina=(5.0, 0.0), max=(25.0, 0.0))
+        shown = [follower.choose(mid, ball, 'max', at / 10) for at in range(60)]
+        self.assertEqual(shown.index('tina'), 40)  # a car still near the play: SHOT_LEAST
 
     def test_a_goal_is_called_out_for_a_while(self):
         goal = Goal(1, 100_000, 'Tina')

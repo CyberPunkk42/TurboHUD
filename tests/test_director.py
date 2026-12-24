@@ -578,6 +578,48 @@ class DirectorTest(unittest.TestCase):
         self.assertEqual(seen, ['Car 07', 'Car 08', 'Car 09', 'Car 10', 'Car 11'])
         self.assertEqual(self.tsu.pressed, ['down'] * 4)
 
+    def soccer(self, places, scorer=None):
+        from turbohud.core.soccer import Goal, SoccerView
+
+        state = spectating(self.tsu.on, replay=True)
+        state.arena, state.balls = 'soccer', ((0.0, 92.0, 0.0, 0.0, 0.0),)
+        state.players = [SimpleNamespace(name=n, position=(x, 0.0), velocity=None) for n, x in places.items()]
+        fresh = Goal(1, 5, scorer) if scorer is not None else None
+        state.soccer = SoccerView((), fresh=fresh, order=tuple(self.tsu.order))
+        return state
+
+    def test_in_a_soccer_match_the_car_nearest_to_the_ball_then_the_scorer(self):
+        places = {'Alpha': 90.0, 'Bravo': 60.0, 'Charlie': 5.0, 'Delta': 50.0, 'Echo': 70.0}
+        for i in range(50):
+            self.director.update(True, self.soccer(places), None, i * 0.05)
+            self.assertFalse(self.director.cover)  # the play goes on: never dark
+        self.assertEqual((self.tsu.on, self.tsu.pressed), ('Charlie', ['down', 'down']))
+        self.tsu.order = [
+            'Echo',
+            'Alpha',
+            'Bravo',
+            'Charlie',
+            'Delta',
+        ]  # Echo scored: first in TSU's ranking now
+        for i in range(50, 90):
+            self.director.update(True, self.soccer(places, 'Echo'), None, i * 0.05)
+        self.assertEqual(
+            (self.tsu.on, self.tsu.pressed[2:]), ('Echo', ['down', 'down'])
+        )  # the shorter way round
+        for i in range(90, 190):  # called out no longer: back to the ball
+            self.director.update(True, self.soccer(places), None, i * 0.05)
+        self.assertEqual(self.tsu.on, 'Charlie')
+
+    def test_in_a_soccer_match_an_own_goal_keeps_to_the_ball_and_a_car_not_reached_is_left(self):
+        places = dict.fromkeys(('Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'), 80.0) | {'Alpha': 2.0}
+        for i in range(60):
+            self.director.update(True, self.soccer(places, ''), None, i * 0.05)
+        self.assertEqual(self.tsu.pressed, [])
+        places = {**places, 'Ghost': 0.0, 'Alpha': 80.0}  # TSU's keys pass it by
+        for i in range(60, 200):
+            self.director.update(True, self.soccer(places), None, i * 0.05)
+        self.assertLessEqual(len(self.tsu.pressed), 12)
+
     def test_in_an_arena_event_keys_not_taken_are_tried_again_later(self):
         self.director.keys_known = True
         self.director.press = lambda key: self.tsu.pressed.append(key) or True

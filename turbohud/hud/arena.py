@@ -380,7 +380,7 @@ def draw_soccer(painter, width, height, view):
         y = _strip(on, across, view, top, '', clock) + GAP
         columns, rows = [view.goals], max(1, int((high - STRIP - GAP - 8) / graphs.SOCCER_ROW))
     if view.fresh is not None:
-        _goal_call(on, y, across, min(high - y, 58), view.fresh)
+        _goal_call(on, y, across, min(high - y, 58), view.fresh, view.mph)
     else:
         shown = min(rows, max(len(goals) for goals in columns))
         tall = (high - y - 8) / rows
@@ -402,16 +402,20 @@ def _goal_row(on, x, middle, room, goal):
         on.text(x + 46 + name, middle, f'({goal.assist})', size - 2, on.quiet, room=room - 46 - name)
 
 
-def _goal_call(on, y, width, height, goal):
-    """A goal just scored: who scored it and the assist, in the colour of the team it counts for."""
+def _goal_call(on, y, width, height, goal, mph=False):
+    """A goal just scored: who scored it, how fast and the assist, in the colour of the team it counts for."""
     colour = _team(goal.team)
     ink, edge = graphs._ink_on(colour), on.team_edge(goal.team)
     call = 'OWN GOAL!' if goal.own else 'GOAL!'
-    who, small = goal.scorer, f'Assist: {goal.assist}' if goal.assist else ''
+    who, small = goal.scorer, graphs.goal_details(goal, mph)
     middle = y + height / 2
     upper, lower = (y + height * 0.36, y + height * 0.76) if small else (middle, middle)
     if on.name in ('broadcast', BROADCAST2):
-        block = (120 if who else width) if not on.slanted else (136 if who else width - 14)
+        if not who and small:  # an own goal: its speed where the scorer would be
+            who, small, upper = small, '', middle
+            block = 190
+        else:
+            block = (120 if who else width) if not on.slanted else (136 if who else width - 14)
         if on.slanted:
             on.slant(0, y, width - 14, height, 14, on.style.panel)
             on.slant(0, y, block, height, 14, colour, edge)
@@ -421,7 +425,7 @@ def _goal_call(on, y, width, height, goal):
         lean = 7 if on.slanted else 0
         on.text(block / 2 + lean, middle, call, 30, ink, 'middle', block - 14)
         x = block + (28 if on.slanted else 14)
-        on.text(x, upper, who.upper() if on.slanted else who, 24, WHITE, room=width - x - 12)
+        on.text(x, upper, who.upper() if on.slanted and goal.scorer else who, 24, WHITE, room=width - x - 12)
         on.text(x, lower, small, 14, on.quiet, room=width - x - 12)
     elif on.name == 'cockpit':
         on.box(0, y, width, height, on.style.panel, 16, edge or colour)
