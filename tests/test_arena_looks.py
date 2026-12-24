@@ -12,7 +12,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from turbohud.core import styles
 from turbohud.core.class_registry import TEAMS
 from turbohud.core.hill import HILL_SAMPLE
-from turbohud.core.soccer import SOCCER_GOAL_SAMPLE, SOCCER_SAMPLE, Goal
+from turbohud.core.soccer import (
+    SOCCER_EXTRA_SAMPLE,
+    SOCCER_GOAL_SAMPLE,
+    SOCCER_HAT_TRICK_SAMPLE,
+    SOCCER_SAMPLE,
+    Goal,
+)
 from turbohud.core.teamscore import TEAM_SCORE_SAMPLE, TeamLine
 from turbohud.hud.graphs import goal_details
 
@@ -77,6 +83,16 @@ class ArenaLooksTests(unittest.TestCase):
                         self.assertIn(TEAMS[team - 1][2].lower(), found)
                     self.assertIn('YELLOW', texts)
                     self.assertIn('EMERALD', texts)
+
+    def test_a_hat_trick_and_extra_time_called_out_in_every_look(self):
+        for style in LOOKS:
+            with self.subTest(style=style):
+                texts = ' '.join(self.drawn('draw_soccer', SOCCER_HAT_TRICK_SAMPLE, 420, 124, style)[1])
+                self.assertIn('HAT-TRICK!', texts)
+                self.assertIn('YOU', texts.upper())
+                texts = ' '.join(self.drawn('draw_soccer', SOCCER_EXTRA_SAMPLE, 420, 124, style)[1])
+                self.assertIn('EXTRA TIME!', texts)
+                self.assertIn('Next goal wins', texts)
 
     def test_a_goal_called_out_says_how_fast(self):
         goal = Goal(1, 5, 'Tina', 'Max', kmh=142)

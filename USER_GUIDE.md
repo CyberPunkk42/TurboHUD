@@ -559,7 +559,8 @@ In a Soccer match: each team's name on its colour with its goals, and between th
 bottom), as TSU's Soccer camera (key 0) shows them. Your own team (in a replay the watched driver's) has a white line under its
 name. Below, under each team, its last three goals: the minute, who scored and, smaller in brackets, whose assist it was; **Own
 goal** where the other team's driver put it in. For six seconds after a goal this part takes the colour of the team that scored
-and says **GOAL!** with the scorer, how fast the ball went in (km/h, or mph with **Speed in mph**) and the assist, or **OWN GOAL!**. The speed is
+and says **GOAL!** with the scorer, how fast the ball went in (km/h, or mph with **Speed in mph**) and the assist, or **OWN GOAL!**. A driver's
+third goal of the match (and the sixth) says **HAT-TRICK!** instead. As extra time begins it says **EXTRA TIME!  Next goal wins** in yellow, also for six seconds. The speed is
 left out where it could not be read. TSU keeps only how many goals each driver has, so goals
 from before TurboHUD saw the match, and those skipped in a replay, are in the score but not in the list. Make its box taller to see more
 goals, wider for longer names, or drag a corner to make all of it larger. It shows only in this event and is off at first:

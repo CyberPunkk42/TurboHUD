@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **A hat-trick and extra time called out** (`feature/soccer-callouts`, backlog 18, a player's ideas, asked for by the user): on the
+  Soccer score, where a goal is: **HAT-TRICK!** for a driver's third (and sixth) goal by TSU's count, **EXTRA TIME!  Next goal wins** for 6 s as it
+  begins, as TSU's own message says. In Cockpit an own goal's speed is larger. Checked: tests, pictures of every style, the other
+  calls the same to the pixel. Not yet: in TSU.
 - 2026-12-24: **The controller rumbles in Soccer** (`feature/soccer-rumble`, backlog 18, a player's idea, asked for by the user): a goal of
   your team or against it, your own touches of the ball by how hard they are, a soft tick for each of the last 30 seconds. **Rumble in
   Soccer** on the General page, on at first with the rumble on; only while you play. Checked: tests, the touches of all five cars in

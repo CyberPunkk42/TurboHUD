@@ -39,12 +39,18 @@ class Goal:
     assist: str = ''
     own: bool = False
     kmh: float | None = None  # how fast the ball went in; None: not known
+    hat_trick: bool = False  # the scorer's third in the match, or sixth ...
 
     def speed(self, mph=False):
         """'142 km/h', '' where not known."""
         if self.kmh is None:
             return ''
         return f'{self.kmh / KMH_PER_MPH:.0f} mph' if mph else f'{self.kmh:.0f} km/h'
+
+    @property
+    def call(self):
+        """What it is called out as."""
+        return 'OWN GOAL!' if self.own else 'HAT-TRICK!' if self.hat_trick else 'GOAL!'
 
     @property
     def minute(self):
@@ -77,6 +83,12 @@ class SoccerView:
     scorers: tuple = ()  # (name, goals) of every player with one, by TSU's own count
     order: tuple = ()  # the players' names in TSU's ranking, the way its next and previous car keys go
     mph: bool = False  # the goals' speed in mph
+    extra_fresh: bool = False  # extra time has just begun: called out, but for a goal
+
+    @property
+    def calling(self):
+        """Whether something is called out in the goals' place."""
+        return self.fresh is not None or self.extra_fresh
 
     def of(self, team):
         return tuple(goal for goal in self.goals if goal.team == team)
@@ -146,6 +158,24 @@ class BallFollower:
         return tuple(at + v * LOOK_AHEAD for at, v in zip(place, velocity or (0.0, 0.0)))
 
 
+class ExtraTime:
+    """Whether extra time has just begun: for FRESH from the read that first has it. Not where TurboHUD first looks later, or
+    a replay moved on to it."""
+
+    def __init__(self):
+        self._match = self._clock = self._since = None
+        self._extra = True
+
+    def update(self, match, clock, extra):
+        steady = match == self._match and 0 <= clock - self._clock < FRESH
+        if not (steady and extra):
+            self._since = None
+        elif not self._extra:
+            self._since = clock
+        self._match, self._clock, self._extra = match, clock, extra
+        return self._since is not None and clock - self._since < FRESH
+
+
 class GoalList:
     """The match's goals, made from TSU's numbers as they rise. One there before the first look, or among several at once (a
     replay moved on), is in the score only; a replay moved back takes the goals after that moment off again."""
@@ -179,16 +209,17 @@ class GoalList:
         seen = self._seen
 
         def risen(which):
+            """(who has more of them now, how many)."""
             return next(
                 (
-                    now[0]
+                    (now[0], now[which])
                     for index, now in tally.players.items()
                     if now[which] > seen.players.get(index, now)[which]
                 ),
-                '',
+                ('', 0),
             )
 
-        scorer, timed = risen(1), tally.last_goal != seen.last_goal
+        (scorer, scored), timed = risen(1), tally.last_goal != seen.last_goal
         if self._since is None or clock < self._since:
             self._since = clock
         if not (scorer and timed) and clock - self._since < SETTLE:
@@ -196,7 +227,8 @@ class GoalList:
         own = not scorer and tally.own_drivers.get(team, 0) == seen.own_drivers.get(team, 0)
         when = tally.last_goal if timed else self._since
         kmh = speeds.kmh_at(when) if speeds is not None and timed else None
-        self.goals += (Goal(team, max(when - start, 0), scorer, risen(2), own, kmh),)
+        hat_trick = scored > 0 and scored % 3 == 0
+        self.goals += (Goal(team, max(when - start, 0), scorer, risen(2)[0], own, kmh, hat_trick),)
         self._take(tally)
 
 
@@ -228,3 +260,5 @@ SOCCER_SAMPLE = SoccerView(
     ),
 )
 SOCCER_GOAL_SAMPLE = replace(SOCCER_SAMPLE, fresh=SOCCER_SAMPLE.goals[4])
+SOCCER_HAT_TRICK_SAMPLE = replace(SOCCER_SAMPLE, fresh=replace(SOCCER_SAMPLE.goals[4], hat_trick=True))
+SOCCER_EXTRA_SAMPLE = replace(SOCCER_SAMPLE, left=3_000_000, extra=True, extra_fresh=True)

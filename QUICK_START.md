@@ -168,7 +168,7 @@ Hover over a section's name in the move-mode panel for a short explanation.
 - **King of the hill** (off at first, on the same page): in that event, who is on the hill, when it moves, the time left and
   each driver's time on it; a taller box shows more drivers.
 - **Soccer score** (off at first, on the same page): in a Soccer match, the score, the time left, who scored in which minute
-  and with whose assist, the teams on the same sides as on the Pitch map; a goal is called out for some seconds, with how fast the ball went in.
+  and with whose assist, the teams on the same sides as on the Pitch map; a goal is called out for some seconds, with how fast the ball went in, and so are a hat-trick and extra time.
 - **Pitch map** and **Pitch close-up** (off at first, on the same page): in a Soccer match, the stadium from above with every car and the
   ball, the goals on the sides TSU's Soccer camera (0) shows them, upright or lying (**Direction** on its card); and the pitch around your car, turning with it, showing the way to the ball and to the goal to shoot at. In a Soccer match every section but the Radar and the Compass turns see-through while a car or the ball is under it (Windows and the Mac; **Soccer: sections see-through over the play** on the General page).
 - **Rockets panel**, **Rockets dial**, **Rockets rack** and **Rockets bar** (off at first, on the same page): in any event with

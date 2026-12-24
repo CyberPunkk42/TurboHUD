@@ -488,8 +488,8 @@ def draw_soccer(painter, width, height, view):
     if not two:  # only what is left under the taller strip
         rows = max(1, int((height - bar) / tall))
     shown = min(rows, max(len(goals) for goals in columns))
-    follows = view.fresh is not None or shown > 0
-    if shown and view.fresh is None:
+    follows = view.calling or shown > 0
+    if shown and not view.calling:
         panel = QRectF(0, bar, width, min(height - bar, shown * tall + 8 * scale))
         painter.drawPath(_rounded(panel, 6 * scale, head=not two))
     if two:
@@ -500,8 +500,8 @@ def draw_soccer(painter, width, height, view):
         size = max(6, round(15 * scale))
         x, foot = width - 10 * scale - text_advance(clock, size), 11 * scale + cap_height(size) / 2
         outlined_text(painter, x, foot, clock, size, white, CLEAR)
-    if view.fresh is not None:
-        _goal_call(painter, QRectF(0, bar, width, height - bar), scale, view.fresh, view.mph)
+    if view.calling:
+        _call_out(painter, QRectF(0, bar, width, height - bar), scale, *called_out(view))
         painter.restore()
         return
     across = width / len(columns)
@@ -531,16 +531,28 @@ def goal_details(goal, mph):
     return '  ·  '.join(part for part in (goal.speed(mph), assist) if part)
 
 
-def _goal_call(painter, box, scale, goal, mph=False):
-    """A goal just scored: GOAL! and who scored it, its speed and the assist under it, on the colour of the team it counts for."""
-    colour = QColor(TEAMS[goal.team - 1][2])
+EXTRA_TIME = 'EXTRA TIME!', 'Next goal wins'  # as TSU's own message has it
+EXTRA_TIME_COLOUR = '#ffd21e'
+
+
+def called_out(view):
+    """What the Soccer score calls out: (colour, the call, who, the line under it): a goal, or extra time as it begins."""
+    goal = view.fresh
+    if goal is None:
+        return EXTRA_TIME_COLOUR, EXTRA_TIME[0], '', EXTRA_TIME[1]
+    return TEAMS[goal.team - 1][2], goal.call, goal.scorer, goal_details(goal, view.mph)
+
+
+def _call_out(painter, box, scale, colour, call, who, under):
+    """A goal just scored: GOAL! and who scored it, its speed and the assist under it, on the colour of the team it counts
+    for; or extra time."""
+    colour = QColor(colour)
     painter.setPen(QPen(QColor(TEAM_SCORE_EDGE), 1))
     painter.setBrush(colour)
     painter.drawRoundedRect(box, 6 * scale, 6 * scale)
     ink, room = _ink_on(colour), box.width() - 24 * scale
     big, small = max(8, round(24 * scale)), max(6, round(14 * scale))
-    call = 'OWN GOAL!' if goal.own else f'GOAL!  {goal.scorer}' if goal.scorer else 'GOAL!'
-    under = goal_details(goal, mph)
+    call = f'{call}  {who}'.rstrip()
     lines = [(_fitted(call, big, room), big)] + ([(_fitted(under, small, room), small)] if under else [])
     gap = 9 * scale
     foot = box.center().y() - (sum(cap_height(size) for _text, size in lines) + gap * (len(lines) - 1)) / 2
