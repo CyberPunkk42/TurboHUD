@@ -33,6 +33,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **The camera at the ball** (`feature/goal-speed`): the Auto director on in a Soccer recording: it stays with the play and goes to the
+     scorer; the log's `auto director: to ...` and `not reached` lines. The speed on the goal's call-out.
    - **Layouts by their names** (`feature/layouts-by-name`): an event loads the layout named after it; **Always load "..." here** on the
      Layouts page, then the recording again: the log's `began: preset` line.
    - **The arena sections** (Soccer score, Teams, the pitch sections, Rockets, King of the hill, Arena standings and watched driver) work in TSU

@@ -5,6 +5,7 @@ and m_assists, and each team's goals, all of them (m_teamGoalsScoredTotal) and t
 (m_teamGoalsScoredSelf). It keeps no list of goals, so GoalList makes one as the numbers rise. Times in 0.1 ms, as the
 race's clock. No Qt here; turbohud.hud.graphs draws it."""
 
+import math
 from dataclasses import dataclass, replace
 
 from turbohud.core.teamscore import TeamLine
@@ -14,6 +15,19 @@ FRESH = 6 * SECOND  # how long a goal is called out
 SETTLE = (
     1 * SECOND
 )  # how long a goal waits for its scorer: TSU's numbers may be read halfway through their change
+SPEEDS_KEPT = (
+    3 * SECOND
+)  # how long the ball's speeds are kept: over SETTLE, as a goal can wait for its scorer
+SPEED_FRESH = SECOND // 2  # a speed read longer than this before the goal says nothing about it
+KMH_PER_UNIT = 3.6  # as the cars' speed (race.SPEED_TO_KMH)
+KMH_PER_MPH = 1.609344
+# Which car to watch (BallFollower): distances in game units (a car is some 4 long, a pitch 110 by 190), seconds of the watcher.
+LOOK_AHEAD = 0.4  # where the ball and the cars will be this much later: the car about to get to it, not the one it left
+CLOSER = 12.0  # how much closer to the ball another car must be
+CLOSER_FOR = 0.5  # and for how long, so that a duel does not turn the camera to and fro
+SHOT_LEAST = 4.0  # a car is watched at least this long
+FAR = 35.0  # unless the play is this far from it
+FAR_LEAST = 1.5
 LONGEST = 24 * 3600 * SECOND  # a time longer than this is no limit
 
 
@@ -24,6 +38,13 @@ class Goal:
     scorer: str = ''  # '' where not known, as for an own goal
     assist: str = ''
     own: bool = False
+    kmh: float | None = None  # how fast the ball went in; None: not known
+
+    def speed(self, mph=False):
+        """'142 km/h', '' where not known."""
+        if self.kmh is None:
+            return ''
+        return f'{self.kmh / KMH_PER_MPH:.0f} mph' if mph else f'{self.kmh:.0f} km/h'
 
     @property
     def minute(self):
@@ -54,9 +75,75 @@ class SoccerView:
     goals: tuple = ()  # Goal, the oldest first: those TurboHUD saw
     fresh: Goal | None = None  # the goal just scored, while it is called out
     scorers: tuple = ()  # (name, goals) of every player with one, by TSU's own count
+    order: tuple = ()  # the players' names in TSU's ranking, the way its next and previous car keys go
+    mph: bool = False  # the goals' speed in mph
 
     def of(self, team):
         return tuple(goal for goal in self.goals if goal.team == team)
+
+
+class BallSpeeds:
+    """The ball's speed over the last moments, for how fast it went in: at the goal itself it is already in the net."""
+
+    def __init__(self):
+        self._seen = []  # (race clock, game units a second)
+
+    def add(self, clock, speeds):
+        """`speeds`: of each ball; with more than one it is not known which went in, so none is kept."""
+        if self._seen and clock < self._seen[-1][0]:  # a replay moved back
+            self._seen.clear()
+        if len(speeds) == 1 and (not self._seen or clock > self._seen[-1][0]):
+            self._seen = [kept for kept in self._seen if clock - kept[0] <= SPEEDS_KEPT] + [
+                (clock, speeds[0])
+            ]
+
+    def kmh_at(self, clock):
+        """Just before `clock`; None where not known."""
+        last = next(((at, speed) for at, speed in reversed(self._seen) if at < clock), None)
+        if last is None or clock - last[0] > SPEED_FRESH:
+            return None
+        return last[1] * KMH_PER_UNIT
+
+
+class BallFollower:
+    """Which car to watch in a Soccer match (the user, 2026-12-24: the camera stayed on a car far from the play): the one
+    nearest to where the ball will be, and it stays there until another is clearly closer."""
+
+    def __init__(self):
+        self._shot = None  # (the car watched, since when)
+        self._closer = None  # (the car closer than it, since when)
+
+    def choose(self, players, balls, watched, now, skip=()):
+        """The name of the car to watch; `watched`: the one the camera is on. None without a ball or cars."""
+        gaps = {}
+        for player in players:
+            if player.position is None or player.name in skip:
+                continue
+            x, z = self._later(player.position, player.velocity)
+            gaps[player.name] = min(
+                (math.dist((x, z), self._later((ball[0], ball[2]), ball[3:5])) for ball in balls),
+                default=math.inf,
+            )
+        if not balls or not gaps:
+            return None
+        nearest = min(gaps, key=gaps.get)
+        if watched not in gaps:
+            return nearest
+        if self._shot is None or self._shot[0] != watched:
+            self._shot, self._closer = (watched, now), None
+        if gaps[watched] - gaps[nearest] < CLOSER:
+            self._closer = None
+            return watched
+        if self._closer is None:  # since when any car is; which one can change meanwhile
+            self._closer = (nearest, now)
+        least = FAR_LEAST if gaps[watched] > FAR else SHOT_LEAST
+        if now - self._closer[1] < CLOSER_FOR or now - self._shot[1] < least:
+            return watched
+        return nearest
+
+    @staticmethod
+    def _later(place, velocity):
+        return tuple(at + v * LOOK_AHEAD for at, v in zip(place, velocity or (0.0, 0.0)))
 
 
 class GoalList:
@@ -67,7 +154,8 @@ class GoalList:
         self._match = self._seen = self._since = None
         self.goals = ()
 
-    def update(self, match, clock, start, tally):
+    def update(self, match, clock, start, tally, speeds=None):
+        """`speeds`: the BallSpeeds, for how fast the ball went in."""
         if match != self._match:
             self._match, self._seen, self._since, self.goals = match, tally, None, ()
             return self.goals
@@ -79,7 +167,7 @@ class GoalList:
         elif sum(risen.values()) > 1:
             self._take(tally)
         elif sum(risen.values()) == 1:
-            self._scored(next(team for team, rise in risen.items() if rise), clock, start, tally)
+            self._scored(next(team for team, rise in risen.items() if rise), clock, start, tally, speeds)
         else:
             self._since = None
         return self.goals
@@ -87,7 +175,7 @@ class GoalList:
     def _take(self, tally):
         self._seen, self._since = tally, None
 
-    def _scored(self, team, clock, start, tally):
+    def _scored(self, team, clock, start, tally, speeds):
         seen = self._seen
 
         def risen(which):
@@ -107,7 +195,8 @@ class GoalList:
             return
         own = not scorer and tally.own_drivers.get(team, 0) == seen.own_drivers.get(team, 0)
         when = tally.last_goal if timed else self._since
-        self.goals += (Goal(team, max(when - start, 0), scorer, risen(2), own),)
+        kmh = speeds.kmh_at(when) if speeds is not None and timed else None
+        self.goals += (Goal(team, max(when - start, 0), scorer, risen(2), own, kmh),)
         self._take(tally)
 
 
@@ -134,7 +223,7 @@ SOCCER_SAMPLE = SoccerView(
         Goal(1, 300_000, 'Sunny Rider', 'You'),
         Goal(2, 750_000, 'Max Power'),
         Goal(2, 1_400_000, own=True),
-        Goal(1, 2_100_000, 'You', 'Turbo Tina'),
+        Goal(1, 2_100_000, 'You', 'Turbo Tina', kmh=142),
         Goal(1, 2_900_000, 'Sunny Rider'),
     ),
 )

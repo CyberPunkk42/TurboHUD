@@ -501,7 +501,7 @@ def draw_soccer(painter, width, height, view):
         x, foot = width - 10 * scale - text_advance(clock, size), 11 * scale + cap_height(size) / 2
         outlined_text(painter, x, foot, clock, size, white, CLEAR)
     if view.fresh is not None:
-        _goal_call(painter, QRectF(0, bar, width, height - bar), scale, view.fresh)
+        _goal_call(painter, QRectF(0, bar, width, height - bar), scale, view.fresh, view.mph)
         painter.restore()
         return
     across = width / len(columns)
@@ -525,8 +525,14 @@ def draw_soccer(painter, width, height, view):
     painter.restore()
 
 
-def _goal_call(painter, box, scale, goal):
-    """A goal just scored: GOAL! and who scored it, the assist under it, on the colour of the team it counts for."""
+def goal_details(goal, mph):
+    """The line under a goal called out: how fast the ball went in, and the assist."""
+    assist = f'Assist: {goal.assist}' if goal.assist else ''
+    return '  ·  '.join(part for part in (goal.speed(mph), assist) if part)
+
+
+def _goal_call(painter, box, scale, goal, mph=False):
+    """A goal just scored: GOAL! and who scored it, its speed and the assist under it, on the colour of the team it counts for."""
     colour = QColor(TEAMS[goal.team - 1][2])
     painter.setPen(QPen(QColor(TEAM_SCORE_EDGE), 1))
     painter.setBrush(colour)
@@ -534,7 +540,7 @@ def _goal_call(painter, box, scale, goal):
     ink, room = _ink_on(colour), box.width() - 24 * scale
     big, small = max(8, round(24 * scale)), max(6, round(14 * scale))
     call = 'OWN GOAL!' if goal.own else f'GOAL!  {goal.scorer}' if goal.scorer else 'GOAL!'
-    under = f'Assist: {goal.assist}' if goal.assist else ''
+    under = goal_details(goal, mph)
     lines = [(_fitted(call, big, room), big)] + ([(_fitted(under, small, room), small)] if under else [])
     gap = 9 * scale
     foot = box.center().y() - (sum(cap_height(size) for _text, size in lines) + gap * (len(lines) - 1)) / 2

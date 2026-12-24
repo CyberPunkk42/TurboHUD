@@ -29,7 +29,10 @@ user's AI race on build .99, 2026-12-06: nine cars flashed past on a one-car mov
 one move behind one cover; after MISSES_MOST misses in a row, or COVER_MOST seconds, the cover goes and the camera
 stays on the car it is on for STAY seconds (the user, 2026-12-23: the tries after a miss were seen).
 
-In an arena event the race order says nothing about TSU's: there it goes to TSU's next car every SHOT_QUIET
+In a Soccer match (the user, 2026-12-24) it watches the car nearest to the ball, and the scorer while a goal is called out
+(_follow_ball): TSU's keys go by its own ranking there (SoccerView.order), quickly and without the cover, as the play goes on.
+
+In any other arena event the race order says nothing about TSU's: there it goes to TSU's next car every SHOT_QUIET
 seconds, one plain cut each (_arena_round).
 
 The round of the field passes by the cars shown in the last RECENT seconds: as a battle came and went, the
@@ -81,6 +84,7 @@ import re
 
 from turbohud.core.class_registry import CLASS_TAGS
 from turbohud.core.race import UNITS_PER_SECOND, ranked, seconds_to_finish
+from turbohud.core.soccer import BallFollower
 
 log = logging.getLogger(__name__)
 
@@ -94,6 +98,8 @@ BATTLE_OVER = 5.0  # seconds a battle shot's car must be out of the fight before
 FRONT_HOLD = 3.0  # seconds a car must hold the front of a group before the camera goes to it
 RECENT = 60.0  # seconds after a car's shot in which the round of the field passes it by
 PRESS_GAP = 0.35  # seconds between two presses
+BALL_PRESS_GAP = 0.1  # the same in a Soccer match
+BALL_UNREACHED = 10.0  # seconds a car the camera did not get to is left out there
 PRESS_WAIT = 1.0  # seconds a known key's press is waited on before it is taken as missed
 IGNORED_MOST = 3  # presses in a row that do not move the camera before the car is left for another
 KEY_CHECK = 1.5  # seconds for the camera to turn after a press before the key is taken as not working
@@ -171,6 +177,8 @@ class AutoDirector:
         self._unreached = {}  # name -> when it was not reached: not a target again within RECENT
         self._front = None  # (name, since when) of a new car at the front of the group shown
         self._round_started = False  # the round of the field has begun (at the leader)
+        self._ball = BallFollower()  # in a Soccer match: the car to watch
+        self._press_gap = PRESS_GAP
         self._shown = {}  # name -> when its shot was last on screen
         self._calm_since = None  # when the battle shot's car was last seen out of the fight
         self._hot = False  # the target is a hot battle (HOT_GAP)
@@ -226,6 +234,9 @@ class AutoDirector:
         if self._hands_off_until is not None and now < self._hands_off_until:
             return None
         self._hands_off_until = None
+        self._press_gap = PRESS_GAP
+        if getattr(state, 'arena', '') == 'soccer' and getattr(state, 'balls', ()):
+            return self._follow_ball(followed, state, now)
         if getattr(state, 'arena', '') or not getattr(state, 'on_a_track', True):
             return self._arena_round(followed, state, now)
         if self._stay_until is not None and now < self._stay_until:
@@ -294,6 +305,40 @@ class AutoDirector:
             return None
         return self._press(self.keys[self._pair][0], 'next', followed, now)
 
+    def _follow_ball(self, followed, state, now):
+        """In a Soccer match: to the scorer while a goal is called out, else to the car nearest to the ball."""
+        self._press_gap, self._cover_since = BALL_PRESS_GAP, None
+        soccer = getattr(state, 'soccer', None)
+        names = {player.name for player in state.players}
+        order = getattr(soccer, 'order', ())
+        self._order = order if names <= set(order) else ()
+        late = {name for name, when in self._unreached.items() if now - when < BALL_UNREACHED}
+        goal = getattr(soccer, 'fresh', None)
+        if goal is not None and goal.scorer in names - late:
+            name, why = goal.scorer, 'scored'
+        elif self._target is not None and self._target[0] in names - late:
+            name, why = self._target  # still turning to it: the cars passed are no shots
+        else:
+            name, why = (
+                self._ball.choose(state.players, state.balls, followed, now, late),
+                'nearest to the ball',
+            )
+        if name is None or followed is None or name == followed:
+            self._target = None
+            return None
+        if self._pressed is not None or not self._may_press(state, now):
+            return None
+        if self._target is None or self._target[0] != name:
+            self._set((name, why))
+        if self._presses > len(names):  # once round the field and not reached
+            log.info('auto director: %s not reached', name)
+            self._unreached[name], self._target = now, None
+            return None
+        if self._heading is None:
+            _key, self._heading = self._way(followed, name)  # kept until there: no to and fro
+        key = self.keys[self._pair][0 if self._heading == 'next' else 1]
+        return self._press(key, self._heading, followed, now)
+
     def _press(self, key, way, followed, now):
         """Press `key`; returns it, or None where it could not be sent."""
         if not self.press(key):
@@ -327,7 +372,7 @@ class AutoDirector:
                 self._shot_since, self._misses = now, 0
                 log.info('auto director: on %s (%s)', followed, self._target[1])
             self._pressed = None
-            return now - at < PRESS_GAP
+            return now - at < self._press_gap
         if now - at < (PRESS_WAIT if self.keys_known else KEY_CHECK):
             return True
         if self.keys_known:

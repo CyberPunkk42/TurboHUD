@@ -93,7 +93,7 @@ from turbohud.core.session import (
 )
 from turbohud.core.settings import LAP_COLUMNS, auto_preset_key, watched_mode
 from turbohud.core.settings import WATCHING as WATCHED_KIND
-from turbohud.core.soccer import GoalList, SoccerView, Tally, fresh_goal, match_left
+from turbohud.core.soccer import BallSpeeds, GoalList, SoccerView, Tally, fresh_goal, match_left
 from turbohud.core.teamscore import TeamScoreView, battle_left, team_score_view
 from turbohud.core.trackmap import OFF_TRACK_LAYERS, lap_length, off_the_track
 from turbohud.core.watched import WATCHING
@@ -1010,6 +1010,7 @@ class LapReader:
         self._score_said = None  # and the team score (_team_score)
         self._battle_clock_said = None  # and its times (_battle_clock)
         self._hill_said = None  # who is on the hill, last logged (_hill_view)
+        self._ball_speeds = BallSpeeds()
         self._goal_list, self._soccer_said = (
             GoalList(),
             None,
@@ -1926,7 +1927,7 @@ class LapReader:
             soccer=self._soccer_view(state_object, players, clock),
             rockets=self._rockets(state_object, players),
             pitch=self._soccer_pitch(state_object, players),
-            balls=self._balls(),
+            balls=self._balls(clock),
         )
         self._fuel_rates.update(players)
         car = state.car
@@ -2397,7 +2398,7 @@ class LapReader:
             soccer=self._soccer_view(state, players, clock),
             rockets=self._rockets(state, players, followed),
             pitch=self._soccer_pitch(state, players),
-            balls=self._balls(),
+            balls=self._balls(clock),
         )
 
     def spectated_driver(self, state, players):
@@ -3065,7 +3066,7 @@ class LapReader:
         score = team_score_view(self._teams, scores, (), target, 0, mine, set(places))
         if score is None:
             return None
-        goals = self._goal_list.update(stats, clock, start, tally)
+        goals = self._goal_list.update(stats, clock, start, tally, self._ball_speeds)
         said = (tuple(totals), tuple(own_drivers), len(goals), extra)
         if said != self._soccer_said:
             self._soccer_said = said
@@ -3094,6 +3095,7 @@ class LapReader:
             goals,
             fresh_goal(goals, clock, start),
             tuple((name, scored) for name, scored, _assists in tallies.values() if name and scored),
+            tuple(name for name, _scored, _assists in tallies.values()),  # as the ranking lists them
         )
 
     def _rockets(self, state, players, followed=None):
@@ -3318,7 +3320,7 @@ class LapReader:
                 found.append(None)
         return found
 
-    def _balls(self):
+    def _balls(self, clock):
         """Each ball of a Soccer match, (x, y, z, velocity x, velocity z): the first of the dynamic objects' last states, as the
         event's recorder keeps them (a replay's recording the same), about 12 times a second. () where there are none."""
         if self._pitch is None or self.arena_kind != 'soccer':
@@ -3333,7 +3335,7 @@ class LapReader:
             else:
                 keeper = self._ref('ball keeper', self._listener, 'm_eventRecorder')
                 states = self._ref('recorder', keeper, 'm_lastQuantizedObjectStates')
-            found = []
+            found, speeds = [], []
             for state in self._items(states)[:count]:
                 if not state:
                     continue
@@ -3342,7 +3344,7 @@ class LapReader:
                 )
                 if not (x or z):
                     continue
-                vx, _vy, vz = struct.unpack(
+                vx, vy, vz = struct.unpack(
                     '<3I', memory.read(state + self._offset('object state', state, 'm_velocityX'), 12)
                 )
                 found.append(
@@ -3354,6 +3356,8 @@ class LapReader:
                         (vz - QUANTIZED_STILL) / QUANTIZED_SPEED,
                     )
                 )
+                speeds.append(math.hypot(*(v - QUANTIZED_STILL for v in (vx, vy, vz))) / QUANTIZED_SPEED)
+            self._ball_speeds.add(clock, speeds)
             return tuple(found)
         except (NotFound, ReadError, OSError, struct.error):
             return ()
@@ -4602,6 +4606,7 @@ def race_sections(
             tyre_wear,
             nearby_tyre_wear,
             leader_row=leader_row,
+            speed_unit=speed_unit,
             flag_alerts=flag_alerts,
             pitch_motion=pitch_motion,
         )
@@ -4715,7 +4720,9 @@ def race_sections(
         if state.hill is not None:
             sections['hill'] = state.hill  # a HillView, not rows
         if state.soccer is not None:
-            sections['soccer'] = state.soccer  # a SoccerView, not rows
+            sections['soccer'] = dataclasses.replace(
+                state.soccer, mph=speed_unit == 'mph'
+            )  # a SoccerView, not rows
         sections.update(teams_shown(state))
         sections.update(rockets_shown(state, clock_now(snapshot, now)))
         sections.update(pitch_shown(snapshot, now, pitch_motion))
@@ -4801,6 +4808,7 @@ def _watching_sections(
     leader_row=True,
     flag_alerts=None,
     pitch_motion=None,
+    speed_unit='kmh',
 ):
     """What a spectator sees: the race, with the leader's lap, the player list with the
     gaps to the leader, the lap times and the map; nothing about a car of their own. The watched
@@ -4867,7 +4875,7 @@ def _watching_sections(
         if state.hill is not None:
             sections['hill'] = state.hill
         if state.soccer is not None:
-            sections['soccer'] = state.soccer
+            sections['soccer'] = dataclasses.replace(state.soccer, mph=speed_unit == 'mph')
         sections.update(teams_shown(state))
         sections.update(rockets_shown(state, clock_now(snapshot, now)))
         sections.update(pitch_shown(snapshot, now, pitch_motion))

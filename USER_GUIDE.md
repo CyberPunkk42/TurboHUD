@@ -558,7 +558,8 @@ In a Soccer match: each team's name on its colour with its goals, and between th
 (**First to 5**), or **Extra time** while that runs. Your own team (in a replay the watched driver's) has a white line under its
 name. Below, under each team, its last three goals: the minute, who scored and, smaller in brackets, whose assist it was; **Own
 goal** where the other team's driver put it in. For six seconds after a goal this part takes the colour of the team that scored
-and says **GOAL!** with the scorer and the assist, or **OWN GOAL!**. TSU keeps only how many goals each driver has, so goals
+and says **GOAL!** with the scorer, how fast the ball went in (km/h, or mph with **Speed in mph**) and the assist, or **OWN GOAL!**. The speed is
+left out where it could not be read. TSU keeps only how many goals each driver has, so goals
 from before TurboHUD saw the match, and those skipped in a replay, are in the score but not in the list. Make its box taller to see more
 goals, wider for longer names, or drag a corner to make all of it larger. It shows only in this event and is off at first:
 turn it on on the panel's **Teams & Arena** page. It always has its own dark box.
@@ -1614,7 +1615,11 @@ controller button is one for both).
   black screen in over the game for a moment, makes the move behind it and fades out on the new
   car, like a cut on TV (the HUD stays on top). One car on is a plain switch (if it lands on the
   wrong car, the rest of the move is made behind the black screen). If it still does not get to the car, the black
-  screen goes and it stays on the car it is on for about 12 seconds. In arena events (sumo, tag, capture the flag
+  screen goes and it stays on the car it is on for about 12 seconds. In Soccer it watches the
+  car nearest to the ball instead (another only once that one is clearly closer, and not before about 4 seconds, or 1.5 where
+  the play is far away), and after a goal the driver who scored it, while the goal is called out. It chooses only the car:
+  where TSU's camera stands is up to you. One standing still over the side line, looking at the car, shows the play
+  best. In the other arena events (sumo, tag, capture the flag
   and the others) there are no such battles for places: it goes to TSU's next car every 20 seconds. Each shot lasts at least 12 seconds, so the
   camera does not flick about. It turns the camera with TSU's own keys
   for the next and previous car, as you would: Down and Up (one place down or up the race order), pressing

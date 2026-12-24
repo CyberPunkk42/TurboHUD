@@ -2081,6 +2081,7 @@ class CarTests(unittest.TestCase):
             state = reader.read()
             again = reader.read()
         self.assertEqual(state.balls, ((10, 12, -20, 30, -5),))
+        self.assertAlmostEqual(reader._ball_speeds.kmh_at(460_100), math.hypot(30, 5) * 3.6)
         self.assertIs(again.pitch, state.pitch)  # made once
         self.assertIn(
             'pitch: from 3 of the level', '\n'.join(said.output)
@@ -2158,7 +2159,12 @@ class CarTests(unittest.TestCase):
                 self.assertEqual(view.fresh, view.goals[0])
                 self.assertNotIn('Fahrer', '\n'.join(line for line in said.output if 'soccer:' in line))
                 sections = race.race_sections(race.Snapshot(race.RACING, state, running=True), now=0.0)
-                self.assertIs(sections['soccer'], view)
+                self.assertEqual(sections['soccer'], view)
+                sections = race.race_sections(
+                    race.Snapshot(race.RACING, state, running=True), now=0.0, speed_unit='mph'
+                )
+                self.assertTrue(sections['soccer'].mph)
+                self.assertEqual(view.order, ('Fahrer', ''))  # as the ranking lists them
         self.assertIsNone(build([10_000], laps_completed=0, clock=20_000, limit=0).read().soccer)
 
     def test_reader_reads_the_players(self):

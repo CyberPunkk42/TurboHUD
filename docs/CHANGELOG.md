@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **How fast a goal went in, and the camera at the ball** (`feature/goal-speed`, asked for by the user; backlog 18). The Soccer
+  score's call-out shows the ball's speed. In Soccer the Auto director watches the car nearest to the ball instead of the next one every
+  20 s, and goes to the scorer after a goal. Checked: tests, and a minute of a real match replayed through the choice of car
+  (`experiments/README.md`). Not yet: the key presses in TSU, and whether its next car goes by its ranking.
 - 2026-12-24: **A layout named after an event loads for it** (`feature/layouts-by-name`, the user: their Soccer layout did not load for
   Soccer, as a Watching choice for it named another). A layout called Soccer, CTF, KOTH ... loads for that event without a choice, "Soccer TV"
   to watch it; a choice on the Layouts page wins. New there: **Always load "..." here** for the layout in use. Checked: tests. Not yet: in TSU.
