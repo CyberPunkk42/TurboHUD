@@ -1674,12 +1674,13 @@ class MovePanelPresetTests(unittest.TestCase):
             room = metrics.horizontalAdvance(str(value)) + max(6, metrics.averageCharWidth())
             self.assertGreaterEqual(field.width(), room, value)
 
-    def test_the_style_colours_on_the_look_page(self):
+    def test_the_style_colours_on_the_colours_page(self):
         # Asked for by the user on 2026-12-10: a palette or swatches for each HUD style's colours.
         panel = self.panel()
         asked = []
         panel.style_colour_changed.connect(lambda *args: asked.append(args))
         panel.set_global_style('broadcast2')
+        self.assertTrue(panel.pages['colours'].isAncestorOf(panel.colours_of))
         self.assertEqual(panel.colours_of.currentData(), 'broadcast2')  # the global style's colours at first
         self.assertEqual(panel.palette_choice.currentData(), 'as_made')
         self.assertFalse(panel.reset_style_colours.isEnabled())
@@ -2781,7 +2782,9 @@ class MovePanelPresetTests(unittest.TestCase):
 
     def test_its_pages_and_the_one_shown(self):
         panel = self.panel()
-        self.assertEqual(list(panel.nav), ['sections', 'arena', 'look', 'layouts', 'screen', 'theme'])
+        self.assertEqual(
+            list(panel.nav), ['sections', 'arena', 'look', 'colours', 'layouts', 'screen', 'theme']
+        )
         self.assertEqual(
             panel.nav['arena'].text(), 'Teams && Arena'
         )  # shown as Teams & Arena: a lone & is not
@@ -3208,7 +3211,13 @@ class MovePanelPresetTests(unittest.TestCase):
         )  # no Section options page: each section's options on its card (asked for by the user on 2026-12-09)
         self.assertEqual(window.tabs.count(), 0)  # every tab taken in
         look = panel.pages['look']
-        self.assertTrue(look.isAncestorOf(window.swatches['text_color'][0]))  # its colours on the Look page
+        colours = panel.pages['colours']  # every colour on one page (the user, 2026-12-24)
+        self.assertTrue(colours.isAncestorOf(window.swatches['text_color'][0]))
+        self.assertTrue(colours.isAncestorOf(window.colour_buttons['off']))
+        self.assertTrue(look.isAncestorOf(window.size_row))
+        self.assertLess(
+            panel.look_column.indexOf(panel.all_sizes), panel.look_column.count() - 2
+        )  # under Text
         self.assertTrue(look.isAncestorOf(window.tint_slider))
         self.assertTrue(look.isAncestorOf(window.style_choice))
         self.assertTrue(window.style_choice.isHidden())  # the panel's own Global style instead

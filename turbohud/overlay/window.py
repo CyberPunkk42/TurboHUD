@@ -496,7 +496,7 @@ BLUE_SAMPLE = 0.6  # the bar's opacity in move mode, to place it
 DELTA_BAR_SAMPLE = DeltaBarView(0.4, -1.0, '\u22120.40')  # the delta bar in move mode: ahead, gaining
 LEVEL_SAMPLE = (0.7, 'ahead')  # a level bar in move mode, to place the section
 # The Theme page's help line.
-THEME_NOTE = "The colours of this window: a main neon colour and an accent. The HUD's own colours are on the Look page."
+THEME_NOTE = "The colours of this window: a main neon colour and an accent. The HUD's own colours are on the Colours page."
 PANEL_NAV_WIDTH = 190  # the page list at the window's left
 # Vehicle status's parts and their names on its Shows line (Settings.car_status_parts).
 STATUS_PART_LABELS = (('health', 'Health'), ('tires', 'Tires'), ('fuel', 'Fuel'), ('fuelfinish', 'Finish'))
@@ -520,7 +520,7 @@ TEAMS_LAYOUT_TIP = 'The teams side by side, or one under another: a box taller t
 PITCH_DIRECTION_TIP = "The pitch lying, its goals left and right as in TSU's Soccer camera, or upright, the left goal at the bottom"
 SPEEDOMETER_TIP = 'The speedometer in the Turbo style. At Tint % 0 it has no background'
 SECTION_COLOURS_TIP = (
-    "This section's highlight and lines in the Turbo style: Global (the Look page's), a set, or your own"
+    "This section's highlight and lines in the Turbo style: Global (the Colours page's), a set, or your own"
 )
 REV_ICON = 36, 14  # a colour set's three colours beside its name, in pixels
 REVS_SAMPLE = Sectors(rev_lights(0.75))  # the gear's rev lights in move mode
@@ -5441,7 +5441,7 @@ class MovePanel(QWidget):
     style_changed = Signal(str, object)
     border_changed = Signal(str, object)  # section name, its own border: True, False or None (global)
     global_style_changed = Signal(str)
-    # A HUD style's colours picked on the Look page (asked for by the user on 2026-12-10): the style's name, its
+    # A HUD style's colours picked on the Colours page (asked for by the user on 2026-12-10): the style's name, its
     # accent and its panel colour ('#rrggbb', '' the style's own).
     style_colour_changed = Signal(str, str, str)
     all_global_style_requested = Signal()  # every section in the global style
@@ -5569,6 +5569,13 @@ class MovePanel(QWidget):
             )
         self._add_page(
             'look', 'Look', 'The HUD style, text size and font of every section', self._look_page()
+        )
+        # Every colour of the HUD on one page (the user, 2026-12-24: half of them were on Look).
+        self._add_page(
+            'colours',
+            'Colours',
+            "The HUD styles' colours, the text's, and colour-blind friendly ones",
+            self._colours_page(),
         )
         # The presets, layout files and the design screen (a window of their own from 2026-11-15 to
         # 2026-12-08): two pages, one under the other in the list (the user, 2026-12-22: files and Design drowned
@@ -6498,7 +6505,6 @@ class MovePanel(QWidget):
         looks.addWidget(self.all_global_style)
         looks.addStretch()
         self.look_column.addLayout(looks)
-        self._style_colours_block()
         self.look_column.addWidget(self._heading('TEXT'))
         every = QHBoxLayout()
         every.addWidget(QLabel('Global text size (px):'))
@@ -6511,6 +6517,10 @@ class MovePanel(QWidget):
         every.addWidget(self.all_global_size)
         every.addStretch()
         self.look_column.addLayout(every)
+        self.all_sizes = (
+            QVBoxLayout()
+        )  # every section smaller or bigger, from the settings window (adopt_settings)
+        self.look_column.addLayout(self.all_sizes)
         typeface = QHBoxLayout()
         typeface.addWidget(QLabel('Global font:'))
         self.global_family = Dropdown()
@@ -6546,6 +6556,18 @@ class MovePanel(QWidget):
         files.addStretch()
         self.look_column.addLayout(files)
         self.look_column.addStretch()
+        return page
+
+    def _colours_page(self):
+        """The HUD styles' colours; the settings window's Colours tab joins them (adopt_settings)."""
+        page = QWidget()
+        page.setObjectName('colours_page')
+        page.setStyleSheet('#colours_page { background: transparent; }')
+        self.colours_column = QVBoxLayout(page)
+        self.colours_column.setContentsMargins(2, 0, 2, 0)
+        self.colours_column.setSpacing(6)
+        self._style_colours_block()
+        self.colours_column.addStretch()
         return page
 
     def _theme_page(self):
@@ -6594,8 +6616,8 @@ class MovePanel(QWidget):
         self.update()
 
     def adopt_settings(self, window):
-        """Take the settings window's tabs in as pages (turbohud.overlay.settings_window): its Look tab
-        below this window's Look page, Section options right under Sections, the others in the list before
+        """Take the settings window's tabs in as pages (turbohud.overlay.settings_window): its Look and Colours tabs
+        below this window's own of these pages, Section options right under Sections, the others in the list before
         Layouts; its Car classes and About
         below the list. The settings window itself is not shown; its signals stay its own."""
         window.embed()
@@ -6604,9 +6626,12 @@ class MovePanel(QWidget):
             widget, name, tip = tabs.widget(0), tabs.tabText(0), tabs.tabToolTip(0)
             tabs.removeTab(0)
             take_on_theme(widget)
-            if name == 'Look':
-                self.look_column.insertWidget(self.look_column.count() - 1, widget)
+            column = {'Look': self.look_column, 'Colours': self.colours_column}.get(name)
+            if column is not None:
+                column.insertWidget(column.count() - 1, widget)
                 widget.show()  # its tab widget hid it while another tab was open
+                if name == 'Look':
+                    self.all_sizes.addWidget(window.size_row)  # beside the global text size
                 continue
             if name == 'Sections':  # each section's options on its card; a page only for what has no card
                 moved = [
@@ -6946,7 +6971,7 @@ class MovePanel(QWidget):
 
     def _style_colours_block(self):
         self.style_colours = {}  # style name -> (accent, panel), as the app has them (set_style_colours)
-        self.look_column.addWidget(self._heading('STYLE COLOURS'))
+        self.colours_column.addWidget(self._heading('STYLE COLOURS'))
         row = QHBoxLayout()
         row.addWidget(QLabel('Colours of:'))
         self.colours_of = Dropdown()
@@ -6971,7 +6996,7 @@ class MovePanel(QWidget):
         self.reset_style_colours.clicked.connect(lambda: self._pick_style_colours('', ''))
         row.addWidget(self.reset_style_colours)
         row.addStretch()
-        self.look_column.addLayout(row)
+        self.colours_column.addLayout(row)
         self.colour_swatches = {}
         for part, label, swatch_colours, tip in (
             ('accent', 'Accent:', ACCENT_SWATCHES, "The style's strips, blocks, rails and lines"),
@@ -6990,7 +7015,7 @@ class MovePanel(QWidget):
                 line.addWidget(button)
                 buttons.append(button)
             line.addStretch()
-            self.look_column.addLayout(line)
+            self.colours_column.addLayout(line)
             self.colour_swatches[part] = (name, buttons)
         self._show_style_colours()
 

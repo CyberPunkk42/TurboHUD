@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **Simpler pages** (`feature/simpler-pages`, asked for by the user, who chose from a list of what could be). General has a heading for
+  each kind of option (TurboHUD, Names above the cars, While watching, Soccer, Controller, Messages, Starting and quitting, Reading the race), not 13
+  ticks under one; the Soccer camera stands under Soccer. The styles' and the text's colours moved from Look to Colours; the ticks for each
+  section there show only with Chosen sections. Look has every text size in one place; Speed in mph and the Move mode grid moved to General. Battle
+  and Watched driver stand under While watching on Racing. Nothing about the settings themselves changed. Checked: tests, pictures. Not yet: in the app.
 - 2026-12-24: **Teams in a category of its own** (`feature/team-events-category`, asked for by the user). On the Teams & Arena page it stands
   under Team events, not under Every arena event, as it stays empty in an event without teams. Same section, place and switch. Checked: tests,
   a picture.

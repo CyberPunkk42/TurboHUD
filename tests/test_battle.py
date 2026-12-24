@@ -402,17 +402,17 @@ class RaceBattleTest(unittest.TestCase):
 
 
 class BattleSectionTest(unittest.TestCase):
-    """The Battle section: under Race in the panel, a banner, first placed below the race leader's."""
+    """The Battle section: under While watching in the panel, a banner, first placed below the race leader's."""
 
     def sections(self):
         from turbohud.core.hud import RACE_SECTIONS
 
         return {s.name: s for s in RACE_SECTIONS}
 
-    def test_it_is_under_race_in_the_panel(self):
+    def test_it_is_under_while_watching_in_the_panel(self):
         from turbohud.core.hud import PANEL_CATEGORIES
 
-        self.assertIn('battle', dict(PANEL_CATEGORIES)['Race'])
+        self.assertIn('battle', dict(PANEL_CATEGORIES)['While watching'])
 
     def test_a_banner_without_a_flag(self):
         section = self.sections()['battle']

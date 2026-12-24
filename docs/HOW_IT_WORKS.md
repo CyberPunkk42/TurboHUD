@@ -968,9 +968,10 @@ turbohud/
                         (Settings.panel_size, panel_place); no label in it wraps, as Windows
                         gives a top-level window whose layout has a height for its width that
                         height whenever TurboHUD resizes it
-    settings_window.py  tabs Look, Colours, Sections and General (text colours, sizes, options,
+    settings_window.py  tabs Look, Colours, Sections and General (sizes, text colours, options,
                         warning times, reads a second), taken in as pages of the panel, each
-                        section's options on its card there (MovePanel.adopt_settings; embed
+                        section's options on its card there, Look and Colours below the
+                        panel's own of these (MovePanel.adopt_settings; embed
                         hides what the panel has itself)
     layouts_window.py   the event one is in and its layout, which layout loads (a line per kind of event,
                         Driving and Watching), the player's layouts (name, key), layout files and the
