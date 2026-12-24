@@ -48,6 +48,7 @@ from turbohud.core.settings import (
     watched_mode,
     with_key,
 )
+from turbohud.core.watch_camera import CAMERA_KEYS, NO_CAMERA, key_label
 from turbohud.overlay.dropdown import Dropdown
 from turbohud.overlay.settings_window import (
     BUTTON_CLEAR,
@@ -64,6 +65,8 @@ log = logging.getLogger(__name__)
 WORD_BUTTON = 54  # as the panel's word buttons (window.PANEL_WORD_BUTTON)
 NAME_WIDTH = 200  # the name boxes: PRESET_NAME_MOST letters
 OFF = 0  # a mode's choice when it has no layout of its own
+AS_USUAL = ''  # a layout's choice of camera when it has none of its own
+CAMERA_TEXT = 'As usual'
 NO_KEY = -1  # a layout's choice of key when it has none
 CHOICE_LETTERS = 14  # the least room in a list of layouts, so three columns fit the page
 CHILD_INDENT = 18  # pixels a kind of event stands in under its group's
@@ -127,6 +130,7 @@ class LayoutsWindow(QWidget):
     preset_delete_requested = Signal(int)
     preset_renamed = Signal(int, str)  # the layout's number, its name ('' for none)
     preset_key_changed = Signal(int, int)  # the layout's number, one of PRESET_KEYS (NO_KEY: none)
+    preset_camera_changed = Signal(int, str)  # the layout's number, one of CAMERA_KEYS, NO_CAMERA or AS_USUAL
     preset_new_requested = Signal()  # the layout as it is now kept as a new one
     reachable_changed = Signal(int, bool)  # the layout's number, whether the controller buttons reach it
     layout_button_wanted = Signal(
@@ -159,8 +163,10 @@ class LayoutsWindow(QWidget):
         preset_keys=None,
         reachable=(),
         layout_buttons=None,
+        layout_cameras=None,
     ):
-        """`layout_buttons`: {'back': its name, 'next': its name} ('' for none), or None where no controller is read:
+        """`layout_cameras`: {layout's number: its camera key}, or None where no key can be pressed (no such column then).
+        `layout_buttons`: {'back': its name, 'next': its name} ('' for none), or None where no controller is read:
         then neither they nor the Reachable ticks show."""
         super().__init__(None, flags)
         self.native = native
@@ -169,6 +175,8 @@ class LayoutsWindow(QWidget):
         self.names = dict(names or {})
         self.chosen = dict(auto_presets or {})  # an auto_presets key -> the layout's number
         self.keys = dict(preset_keys or {})  # a key -> the layout's number
+        self.with_cameras = layout_cameras is not None
+        self.cameras = dict(layout_cameras or {})
         self.reachable = set(reachable)
         self.mode = None  # the kind of event one is in (race.event_mode), None: none
         self.in_use = None  # the number of the layout in use
@@ -216,13 +224,13 @@ class LayoutsWindow(QWidget):
         self.rows = QGridLayout()  # a line for each layout (_make_rows)
         self.rows.setHorizontalSpacing(4)
         self.rows.setVerticalSpacing(3)
-        self.rows.setColumnStretch(6, 1)
-        self.row_heads = [QLabel(f'<b>{text}</b>') for text in (REACHABLE, 'Name', 'Key')]
+        self.rows.setColumnStretch(7, 1)
+        self.row_heads = [QLabel(f'<b>{text}</b>') for text in (REACHABLE, 'Name', 'Key', 'Camera')]
         for column, head in enumerate(self.row_heads):
             head.setStyleSheet(f'color: {HEADING};')
             self.rows.addWidget(head, 0, column)
         self.row_heads[0].setContentsMargins(0, 0, 8, 0)
-        self.reach_boxes, self.name_boxes, self.key_boxes = {}, {}, {}
+        self.reach_boxes, self.name_boxes, self.key_boxes, self.camera_boxes = {}, {}, {}, {}
         self.preset_saves, self.preset_loads, self.preset_deletes = {}, {}, {}
         outer.addLayout(self.rows)
         self.new_layout = QPushButton(NEW_LAYOUT)
@@ -475,6 +483,7 @@ class LayoutsWindow(QWidget):
             self.reach_boxes,
             self.name_boxes,
             self.key_boxes,
+            self.camera_boxes,
             self.preset_saves,
             self.preset_loads,
             self.preset_deletes,
@@ -497,6 +506,8 @@ class LayoutsWindow(QWidget):
             head.setVisible(bool(self.saved))
         for widget in (self.row_heads[0], *self.reach_boxes.values()):
             widget.setVisible(self.with_buttons and bool(self.saved))
+        for widget in (self.row_heads[3], *self.camera_boxes.values()):
+            widget.setVisible(self.with_cameras and bool(self.saved))
         self.no_layouts.setVisible(not self.saved)
         self._show_presets()
 
@@ -577,6 +588,19 @@ class LayoutsWindow(QWidget):
         )
         keys.activated.connect(lambda index: self._key_chosen(number, keys.itemData(index)))
         self.key_boxes[number] = keys
+        camera = Dropdown(self)
+        camera.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        camera.setMinimumContentsLength(len(CAMERA_TEXT))
+        camera.setToolTip(
+            "TSU's camera while you watch (spectating or a recording) with this layout: TurboHUD presses its key once.\n"
+            f"{CAMERA_TEXT}: the one chosen on the General page; None: no key is pressed. In Soccer, 0 is TSU's camera that"
+            ' also follows the ball'
+        )
+        camera.addItem(CAMERA_TEXT, AS_USUAL)
+        for each in (NO_CAMERA, *CAMERA_KEYS):
+            camera.addItem(key_label(each), each)
+        camera.activated.connect(lambda index: self._camera_chosen(number, camera.itemData(index)))
+        self.camera_boxes[number] = camera
         for text, store, signal in (
             ('Save', self.preset_saves, self.preset_save_requested),
             ('Load', self.preset_loads, self.preset_load_requested),
@@ -591,6 +615,12 @@ class LayoutsWindow(QWidget):
         self.keys = with_key(self.keys, number, None if key == NO_KEY else key)
         self._show_presets()
         self.preset_key_changed.emit(number, key)
+
+    def _camera_chosen(self, number, camera):
+        self.cameras = {kept: key for kept, key in self.cameras.items() if kept != number}
+        if camera != AS_USUAL:
+            self.cameras[number] = camera
+        self.preset_camera_changed.emit(number, camera)
 
     def _key_text(self, key):
         """A key as its list shows it; where the system has no shortcuts, the command that does the same."""
@@ -649,6 +679,9 @@ class LayoutsWindow(QWidget):
                 taken = '' if owner in (None, number) else f' (now {preset_label(owner, self.names)})'
                 keys.addItem(self._key_text(each) + taken, each)
             keys.setCurrentIndex(max(keys.findData(key), 0) if key is not None else 0)
+            camera = self.camera_boxes[number]
+            camera.setAccessibleName(f'{called}: camera')
+            camera.setCurrentIndex(max(camera.findData(self.cameras.get(number, AS_USUAL)), 0))
             self.preset_saves[number].setToolTip(
                 f'Keep the HUD as it is now in {called}, replacing what was there'
             )
@@ -685,6 +718,11 @@ class LayoutsWindow(QWidget):
     def set_preset_keys(self, keys):
         """Show the layouts' keys (key -> layout), saying nothing back."""
         self.keys = dict(keys)
+        self._show_presets()
+
+    def set_preset_cameras(self, cameras):
+        """Show the layouts' cameras (layout -> camera key), saying nothing back."""
+        self.cameras = dict(cameras)
         self._show_presets()
 
     def set_designing(self, designing):

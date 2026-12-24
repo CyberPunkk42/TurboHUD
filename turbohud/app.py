@@ -92,7 +92,7 @@ from turbohud.core.settings import (
 )
 from turbohud.core.tsu_keys import PlayerKeys
 from turbohud.core.tsu_keys import label as tsu_key_label
-from turbohud.core.watch_camera import NO_CAMERA, WatchCamera, key_label
+from turbohud.core.watch_camera import NO_CAMERA, WatchCamera, key_label, watching_cameras
 from turbohud.tsu.controller import for_layouts, for_tsu
 from turbohud.tsu.controller import key_code as names_key_code
 from turbohud.tsu.controller import key_label as names_key_label
@@ -1176,6 +1176,7 @@ def run(args, folder):
                 or settings.spectating_camera != NO_CAMERA
                 or settings.recording_camera != NO_CAMERA
                 or settings.soccer_camera != NO_CAMERA
+                or any(camera != NO_CAMERA for camera in settings.preset_cameras.values())
             )
         ):
             given = ask()
@@ -3430,6 +3431,7 @@ def run(args, folder):
             settings.preset_names,
             settings.auto_presets,
             settings.preset_keys,
+            settings.preset_cameras,
         )
 
     def undoable(action):
@@ -4309,7 +4311,9 @@ def run(args, folder):
         )
         panel.layouts.set_reachable(settings.reachable)
         keep_preset(number)
-        panel.set_preset_choices(settings.preset_names, settings.auto_presets, settings.preset_keys)
+        panel.set_preset_choices(
+            settings.preset_names, settings.auto_presets, settings.preset_keys, settings.preset_cameras
+        )
         log.info('preset %d is new: %r, %s', number, name, 'no key' if key is None else key_name(key))
         return number
 
@@ -4339,6 +4343,18 @@ def run(args, folder):
         write_settings()
         log.info('preset %d: %s', number, 'no key' if key is None else key_name(key))
 
+    def set_preset_camera(number, camera):
+        """TSU's camera while watching with a preset ('': the usual one)."""
+        nonlocal settings
+        cameras = {kept: key for kept, key in settings.preset_cameras.items() if kept != number}
+        if camera:
+            cameras[number] = camera
+        settings = replace(settings, preset_cameras=cameras)
+        write_settings()
+        log.info('preset %d: camera %s', number, key_label(camera) if camera else 'as usual')
+        if camera and camera != NO_CAMERA:
+            ask_key_access()  # the Mac: its key needs the Accessibility permission
+
     @undoable
     def delete_preset(number):
         """All of it: its name and Load by itself's choices of it too (settings.without_preset)."""
@@ -4348,7 +4364,9 @@ def run(args, folder):
         settings = without_preset(settings, number)
         write_settings()
         panel.set_presets_saved(settings.presets)
-        panel.set_preset_choices(settings.preset_names, settings.auto_presets, settings.preset_keys)
+        panel.set_preset_choices(
+            settings.preset_names, settings.auto_presets, settings.preset_keys, settings.preset_cameras
+        )
         preset_status(f'{label} deleted')
         log.info(
             'preset %d deleted%s', number, f'; Load by itself off for {", ".join(modes)}' if modes else ''
@@ -4539,7 +4557,9 @@ def run(args, folder):
         state = history.redo(layout_state())
         if state is None:
             return
-        sections, kept, font_size, family, fonts, hud_style, styles, colours, names, auto, keys = state
+        sections, kept, font_size, family, fonts, hud_style, styles, colours, names, auto, keys, cameras = (
+            state
+        )
         keys = keys_back(keys, settings.preset_keys, settings.presets, kept)
         settings = replace(
             settings,
@@ -4550,6 +4570,7 @@ def run(args, folder):
             preset_names=names,
             auto_presets=auto,
             preset_keys=keys,
+            preset_cameras=cameras,
         )
         if family != settings.font_family:
             use_global_family(family)
@@ -4560,7 +4581,7 @@ def run(args, folder):
         settings = replace(settings, sections={**settings.sections, **sections}, presets=kept)
         write_settings()
         panel.set_presets_saved(kept)
-        panel.set_preset_choices(names, auto, keys)
+        panel.set_preset_choices(names, auto, keys, cameras)
         show_history(state)
         log.info('redone; %d more to go forward', len(history.future))
 
@@ -4980,7 +5001,20 @@ def run(args, folder):
         previous = history.undo(layout_state())
         if previous is None:
             return
-        sections, presets, font_size, family, fonts, hud_style, styles, colours, names, auto, keys = previous
+        (
+            sections,
+            presets,
+            font_size,
+            family,
+            fonts,
+            hud_style,
+            styles,
+            colours,
+            names,
+            auto,
+            keys,
+            cameras,
+        ) = previous
         keys = keys_back(keys, settings.preset_keys, settings.presets, presets)
         settings = replace(
             settings,
@@ -4991,6 +5025,7 @@ def run(args, folder):
             preset_names=names,
             auto_presets=auto,
             preset_keys=keys,
+            preset_cameras=cameras,
         )
         if family != settings.font_family:
             use_global_family(family)
@@ -5001,7 +5036,7 @@ def run(args, folder):
         settings = replace(settings, sections={**settings.sections, **sections}, presets=presets)
         write_settings()
         panel.set_presets_saved(presets)
-        panel.set_preset_choices(names, auto, keys)
+        panel.set_preset_choices(names, auto, keys, cameras)
         show_history(previous)
         log.info('undone; %d more to go back', len(history.past))
 
@@ -5173,6 +5208,7 @@ def run(args, folder):
         settings.preset_keys,
         settings.reachable,
         {which: button_label(button.button) for which, button in layout_buttons.items()} or None,
+        settings.preset_cameras if live is not None and watch_camera.available else None,
     )
     show_current_preset()
     show_event()
@@ -5184,6 +5220,7 @@ def run(args, folder):
     panel.preset_renamed.connect(rename_preset)
     panel.auto_preset_changed.connect(set_auto_preset)
     panel.preset_key_changed.connect(set_preset_key)
+    panel.preset_camera_changed.connect(set_preset_camera)
     panel.preset_new_requested.connect(new_preset)
     panel.own_layout_requested.connect(save_own_layout)
     panel.reachable_changed.connect(set_reachable)
@@ -5418,12 +5455,13 @@ def run(args, folder):
             racing = snapshot.status == RACING
             moment = time.monotonic()
             native_hud.update(settings.hide_tsu_hud, snapshot.state, on_grid(snapshot, moment), moment)
+            own_cameras = watching_cameras(settings, last_preset)
             camera = watch_camera.update(
                 snapshot.state if racing else None,
-                settings.spectating_camera,
-                settings.recording_camera,
+                own_cameras[0],
+                own_cameras[1],
                 moment,
-                settings.soccer_camera,
+                own_cameras[2],
             )
             if camera is None:  # one key at a time: the camera first, the director's a frame on
                 director.update(settings.auto_director and racing, snapshot.state, battles, moment)

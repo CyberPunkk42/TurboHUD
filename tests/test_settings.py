@@ -666,6 +666,7 @@ class PresetTests(unittest.TestCase):
             preset_colours={2: {'broadcast': ('#ff0000', '')}, 3: {}},
             auto_presets={'race': 2, 'practice': 2, 'recording': 3},
             preset_keys={2: 2, 0: 3},
+            preset_cameras={2: '0', 3: '3'},
         )
         gone = s.without_preset(kept, 2)
         self.assertEqual(gone.presets, {3: {'lap': self.PLACE}})
@@ -673,6 +674,7 @@ class PresetTests(unittest.TestCase):
         self.assertEqual(gone.preset_fonts, {3: 'Orbitron'})
         self.assertEqual(gone.preset_styles, {3: 'classic'})
         self.assertEqual(gone.preset_colours, {3: {}})
+        self.assertEqual(gone.preset_cameras, {3: '3'})
         self.assertEqual(gone.auto_presets, {'recording': 3})  # race and practice: off
         self.assertEqual(gone.preset_keys, {0: 3})
         self.assertIsNone(s.start_preset(gone))  # nothing loads at start for a race either

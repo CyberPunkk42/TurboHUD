@@ -5281,6 +5281,7 @@ class MovePanel(QWidget):
     preset_key_changed = Signal(
         int, int
     )  # the preset's number, its Ctrl+Shift key (layouts_window.NO_KEY: none)
+    preset_camera_changed = Signal(int, str)  # the preset's number, its camera key ('': the usual one)
     preset_new_requested = Signal()  # the layout kept as one more preset
     reachable_changed = Signal(int, bool)  # the preset's number, whether the controller buttons reach it
     layout_button_wanted = Signal(str, bool)  # 'back' or 'next', whether its button is waited for
@@ -5362,6 +5363,7 @@ class MovePanel(QWidget):
         preset_keys=None,
         reachable=(),
         layout_buttons=None,
+        layout_cameras=None,
     ):
         super().__init__(None, window_flags())
         self.native = native
@@ -5477,6 +5479,7 @@ class MovePanel(QWidget):
             preset_keys,
             reachable,
             layout_buttons,
+            layout_cameras,
         )
         self.layouts.embed()
         take_on_theme(self.layouts)
@@ -5488,6 +5491,7 @@ class MovePanel(QWidget):
             'preset_renamed',
             'auto_preset_changed',
             'preset_key_changed',
+            'preset_camera_changed',
             'preset_new_requested',
             'own_layout_requested',
             'reachable_changed',
@@ -6934,12 +6938,13 @@ class MovePanel(QWidget):
     def set_presets_saved(self, numbers):
         self.layouts.set_presets_saved(numbers)
 
-    def set_preset_choices(self, names, auto_presets, keys):
+    def set_preset_choices(self, names, auto_presets, keys, cameras=None):
         """Show the presets' names, keys and Load by itself's choices (set elsewhere: Delete, Undo), saying nothing
         back."""
         self.layouts.set_preset_names(names)
         self.layouts.set_auto_presets(auto_presets)
         self.layouts.set_preset_keys(keys)
+        self.layouts.set_preset_cameras(cameras or {})
 
     def set_event(self, mode):
         """The kind of event one is in (race.event_mode), None for none: the Layouts page says so."""

@@ -802,7 +802,7 @@ is not read: Space, and the camera key as chosen.
 for recordings (`Settings.spectating_camera`, `recording_camera`; `CAMERA_KEYS`, 0 to 9 alone or with Shift) is pressed once as
 each begins, with the director on or off; `DEFAULT_CAMERA` (Shift+5) until the player chooses, nothing once cleared (`NO_CAMERA`). It waits as the director
 does (TSU in front, its HUD and replay controls gone, the replay not paused) and goes before the director's keys. General
-settings, never in a preset or a layout file. The settings window takes the key by its place on the keyboard
+settings, never in a layout file; a layout's own camera (`Settings.preset_cameras`, `watching_cameras`) comes before them while it is in use. The settings window takes the key by its place on the keyboard
 (`settings_window.camera_key`), as it is pressed. Whether TSU changed its camera is not read.
 
 PyInstaller builds only for the system it runs on. Releases on GitHub (since 2026-12-05) come

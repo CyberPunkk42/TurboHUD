@@ -157,6 +157,22 @@ class LayoutsWindowTests(unittest.TestCase):
         self.assertTrue(window.reach_boxes[1].isHidden() and window.row_heads[0].isHidden())
         self.assertEqual(window.step_buttons, {})
 
+    def test_a_layouts_own_camera(self):
+        window = self.window(saved=(1, 2), layout_cameras={2: '0'})
+        got = []
+        window.preset_camera_changed.connect(lambda *change: got.append(change))
+        self.assertFalse(window.camera_boxes[1].isHidden() or window.row_heads[3].isHidden())
+        self.assertEqual([window.camera_boxes[n].currentText() for n in (1, 2)], ['As usual', '0'])
+        self.pick(window.camera_boxes[1], 'shift+5')
+        self.pick(window.camera_boxes[2], '')
+        self.assertEqual(got, [(1, 'shift+5'), (2, '')])
+        self.assertEqual(window.cameras, {1: 'shift+5'})
+        window.set_preset_cameras({2: 'none'})  # from elsewhere: nothing told
+        self.assertEqual([window.camera_boxes[n].currentText() for n in (1, 2)], ['As usual', 'None'])
+        self.assertEqual(len(got), 2)
+        without = self.window(saved=(1,))  # no key can be pressed
+        self.assertTrue(without.camera_boxes[1].isHidden() and without.row_heads[3].isHidden())
+
     def test_the_event_one_is_in_gets_a_layout_of_its_own_at_one_click(self):
         window = self.window(names={5: 'Arena & all'}, auto={'arena': 5})
         self.assertEqual(window.event_line.text(), 'You are not in an event')
@@ -551,7 +567,7 @@ class DesignEndTests(unittest.TestCase):
             (Path(__file__).resolve().parents[1] / 'turbohud' / 'app.py').read_text(encoding='utf-8')
         )
         size = self.state_size()
-        self.assertEqual(size, 11)  # and the keys since 2026-12-23
+        self.assertEqual(size, 12)  # and the keys since 2026-12-23, the cameras since 2026-12-24
         for name, taken in (('undo', 'previous'), ('redo', 'state')):
             function = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == name)
             unpacked = next(

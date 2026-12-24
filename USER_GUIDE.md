@@ -1051,13 +1051,18 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
   - The key: **Ctrl+Shift+1** to **9** and **0**, or **No key**. It loads the layout at any time, also during a race.
     A key another layout has (its name is behind it in the list) moves here. A new layout gets the first free one.
     On a Linux desktop without shortcuts the list names the command instead (**--preset 1**, see section 7).
+  - **Camera**: TSU's camera while you watch with this layout, a race you spectate or a recording: **0** to **9** or
+    **Shift+0** to **Shift+9**, TSU's own cameras. TurboHUD presses its key once as the layout loads or you begin to watch. **As usual** (at first): the
+    camera chosen on the General page (section 6); **None**: no key is pressed. So a Soccer layout can bring its camera and a
+    race layout another. It only calls a camera TSU has: to change how one looks, use TSU's camera settings. Nothing is
+    pressed while you drive. Layout files do not hold it. (Windows and the Mac.)
   - **Reachable**, the tick before the **Name**: the two **Controller buttons** below step to this layout. None is
     ticked at first. (Shown where TurboHUD reads a controller.)
   - **Save** keeps the HUD as it is now in that layout (replacing what was there); **Ctrl+S** (Cmd+S on a Mac) does
     the same for the layout in use, while a TurboHUD window has the keyboard in move mode (in no other program).
     Loading another layout puts back what was last saved in it, so save the changes you want to keep first.
   - **Load** puts the sections back as it has them.
-  - **Delete** deletes all of it: its sections, fonts, styles and colours, its name and its key; an event it was
+  - **Delete** deletes all of it: its sections, fonts, styles and colours, its name, its key and its camera; an event it was
     chosen for has no layout of its own then. **Undo** brings it all back.
 
   A line in the accent colour below them confirms each for a few seconds, such as "✓ Layout 2 named Race" or
@@ -1653,8 +1658,8 @@ controller button is one for both).
   program in front and until TSU's own HUD and replay controls are gone (**Hide TSU's own HUD** does that). If a number
   is no camera's key in TSU's settings, TurboHUD presses the key you gave that camera instead (5: TSU's camera preset 5),
   and for Shift the key you hold for the spectator cameras. With a key it cannot press (Alt, Escape, a mouse button, or
-  Ctrl and Shift together) it presses nothing, and its log says so. The two
-  belong to no layout: loading a layout or a layout file never changes them. On the Mac they need the Accessibility
+  Ctrl and Shift together) it presses nothing, and its log says so. The three
+  hold for every layout without a **Camera** of its own (the Layouts page). On the Mac they need the Accessibility
   permission, as **Hide TSU's own HUD** does.
 - **Controller: Rumble on curbs and terrain:** off by default. On, your controller rumbles finely while a wheel is on a
   curb and strongly on terrain, more the faster you drive and the more wheels are on it. **Rumble strength** sets how

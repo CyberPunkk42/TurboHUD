@@ -630,6 +630,8 @@ class Settings:
     auto_presets: dict = field(default_factory=dict)
     # Key (one of PRESET_KEYS) -> the preset Ctrl+Shift with it loads (the player's choice since 2026-12-23).
     preset_keys: dict = field(default_factory=dict)
+    # Preset -> TSU's camera key (core.watch_camera) pressed while watching with it (the user, 2026-12-24); none: the usual ones.
+    preset_cameras: dict = field(default_factory=dict)
     # The presets two controller buttons step through, back and on (asked for by the user on 2026-12-23, as TSU's
     # shoulder buttons do its "reachable" cameras), and those buttons ('steam:L4'), '' for none. A deleted preset's
     # number stays here until it is given again, so Undo brings its tick back.
@@ -829,6 +831,7 @@ def without_preset(settings, number):
         preset_styles=other(settings.preset_styles),
         preset_colours=other(settings.preset_colours),
         preset_names=other(settings.preset_names),
+        preset_cameras=other(settings.preset_cameras),
         auto_presets={mode: chosen for mode, chosen in settings.auto_presets.items() if chosen != number},
         preset_keys={key: chosen for key, chosen in settings.preset_keys.items() if chosen != number},
     )
@@ -1158,6 +1161,11 @@ def _auto_presets(data, older=True):
     }
 
 
+def _preset_cameras(data):
+    """{preset number: camera key or NO_CAMERA} from the file; anything else is left out."""
+    return {number: key for number, key in _numbered(data).items() if key in (*CAMERA_KEYS, NO_CAMERA)}
+
+
 def _preset_keys(data, presets):
     """{key: preset number} from the file; a file from before 2026-12-23 has none: the presets' usual ones."""
     if not isinstance(data, dict):
@@ -1187,6 +1195,7 @@ def _kept_presets(data):
         'preset_colours': kept(_preset_colours(data.get('preset_colours'))),
         'auto_presets': {mode: number for mode, number in auto.items() if number in presets},
         'preset_keys': _preset_keys(data.get('preset_keys'), presets),
+        'preset_cameras': kept(_preset_cameras(data.get('preset_cameras'))),
         'reachable': tuple(sorted(presets.keys() & _numbers(data.get('reachable')))),
     }
 
@@ -1435,6 +1444,7 @@ def save_settings(path, settings):
         'style_layouts': {style: _section_data(kept) for style, kept in settings.style_layouts.items()},
         'auto_presets': dict(settings.auto_presets),
         'preset_keys': {str(key): number for key, number in settings.preset_keys.items()},
+        'preset_cameras': {str(number): camera for number, camera in settings.preset_cameras.items()},
     }
     if settings.class_tags != CLASS_TAGS:  # else the registry's, which may grow
         data['class_tags'] = list(settings.class_tags)

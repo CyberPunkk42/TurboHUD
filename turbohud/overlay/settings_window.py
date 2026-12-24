@@ -181,7 +181,7 @@ CAMERA_TIP = (
     ' your layouts).\n'
     "Cameras on other keys in TSU's settings: choose the number the camera has with TSU's own keys, and TurboHUD"
     ' finds your key.\n'
-    '{usual} until you choose another; Clear: nothing is pressed. The same in every layout'
+    '{usual} until you choose another; Clear: nothing is pressed. A layout can have a camera of its own (Layouts)'
 )
 CAMERA_USUAL = {'soccer': "0 (TSU's Soccer camera, which looks between the car and the ball)"}  # else Shift+5
 CAMERA_WAITING = 'Press 0-9 or Shift+0-9…'

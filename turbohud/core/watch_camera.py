@@ -5,6 +5,9 @@ layout files do not hold it.
 A Soccer match, spectated or in a recording, has a key of its own (the user, 2026-12-24: the trackside camera on Shift+5 looks only at
 the car): SOCCER_CAMERA until the player chooses, TSU's camera made for Soccer, which looks between the car and the ball.
 
+A layout can have a camera of its own too (the user, 2026-12-24; Settings.preset_cameras): while it is the one in use, that key is
+pressed whatever is watched (watching_cameras).
+
 TSU's cameras are on the keys 0 to 9, alone or with Shift (CAMERA_KEYS). Until the player chooses, both are
 DEFAULT_CAMERA (the user, 2026-12-19; the auto director's camera since 2026-12-07), with the director on or off; cleared
 (NO_CAMERA), nothing is pressed. A camera chosen by hand afterwards is left as it is: the key is pressed again only in the next
@@ -31,6 +34,14 @@ KEY_RETRY = 5.0  # seconds before a key that could not be sent is tried again
 def key_label(key):
     """A camera key as the player reads it: 'Shift+5', or 'None' (NO_CAMERA)."""
     return key.capitalize()
+
+
+def watching_cameras(settings, layout):
+    """The keys for `update` (spectating, a recording, a Soccer match) with the layout number `layout` in use."""
+    own = settings.preset_cameras.get(layout)
+    if own is not None:
+        return own, own, own
+    return settings.spectating_camera, settings.recording_camera, settings.soccer_camera
 
 
 class WatchCamera:
