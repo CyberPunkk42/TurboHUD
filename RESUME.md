@@ -41,21 +41,16 @@ for the branch name).
      Layouts page, then the recording again: the log's `began: preset` line.
    - **The arena sections** (Soccer score, Teams, the pitch sections, Rockets, King of the hill, Arena standings and watched driver) work in TSU
      (the user, 2026-12-24). Left: a match online with others; rockets to shoot (TSU's demos 11 to 13); a King of the hill with teams.
-   - **Arena events smoother** (`fix/arena-stutter`): the capture the flag recording again, closed and started anew: the HUD there soon
-     after it plays, no stutter; the log's `drawing by section` (arenatimes was 14 ms) and no `searching` while it loads.
-   - **Capture the flag** (`feature/ctf-alerts`): in the Capture-Alcatraz or McCapture recording, **Flag alerts** and **Team score** on:
-     each flag taken, dropped or captured told once, with the right driver and team; the time left against TSU's own clock,
-     in a second round too; in the Standings the carriers' flags and the Flags column. The log's `battle clock:` lines.
+   - **Capture the flag** (`feature/ctf-alerts`): the flag alerts are right (the user, 2026-12-24). Left: the time left against TSU's own
+     clock, in a second round too; in the Standings the carriers' flags and the Flags column. The log's `battle clock:` lines.
    - **Arena events in the Standings** (`feature/event-points`): KOTH right in the McHill recording (the user, 2026-12-23);
      other arena recordings the same (SUMO, TAG ...). The points need a live session with other players (backlog 16).
-   - **(changed) after a drag** (`fix/hill-size`): about a second after a section is moved or resized, beside the layout's name.
-   - **The dropdowns' lists** (`overlay/dropdown.py`): right on the Mac (the user, 2026-12-23); left: Windows and Linux.
+   - **The dropdowns' lists** (`overlay/dropdown.py`): right on the Mac and Windows (the user, 2026-12-24); left: Linux.
    - **My laps in Cockpit** (`fix/my-laps-dashes`): times and dashes end in line, with a margin at the right.
    - **The layout's name as it changes** (`feature/layout-name-shown`): step through the layouts in an event and a recording:
      "Layout 2: ..." at the top middle for 2.5 s; the tick on the General page.
    - **Arena events watched** (`fix/arena-events`), after a restart of TurboHUD: McHill - HalfPipe with the Standings in Blue
      and Emerald; demo 12 loads the Deathmatch layout; the auto director in demo 9 goes to the next car every 20 s, one cut.
-   - **The list selects on the screen** (`fix/list-selects-on-screen`): click a section's name: its frame, and the arrow keys.
    - **Controller buttons for the layouts** (`feature/layout-buttons`): tick some layouts **Reachable**, **Set…** Previous
      and Next layout (buttons TSU does not use, L4 and R4 on the Steam Controller say) and step through them in
      move mode (`feature/layout-buttons-move-mode`) and while driving.
@@ -88,9 +83,6 @@ for the branch name).
      turns each into its Standings code, and back to the whole name when off.
    - **Names' key and controller button** (`feature/names-key`): Set… on the General page, then the key or button in TSU
      turns the names on and off; not while TurboHUD's own windows are in front.
-   - **Rumble when cars touch** (`feature/contact-rumble`; the Mac too since `feature/mac-contact-rumble`): with the rumble
-     on, a hit for a brush and a harder one for a crash; none while spectating or in ghost races; on the Mac, also whether
-     TSU runs as smoothly with it on.
    - **Radar from TSU's frames** (`fix/radar-precise`, Windows): cars where TSU draws them, an orange outline on contact;
      a bump or side by side touching shows; the log's `names above the cars: read` line has your car near its race position.
    - **Leader row in the Standings** (`feature/leader-row-option`): off on the General page, the Leader row and its room go,

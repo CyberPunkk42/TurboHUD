@@ -215,7 +215,10 @@ kind first, as for item 16 (Soccer is done).
 - **Soccer, a player's ideas** (2026-12-23), after the score, in this order (the map and the ball's speed at a goal
   are built): rumble for a goal, one's own touches of the ball and the last 30 seconds; a feed (hat-trick
   first, then clears and saves once told reliably from recordings) and, off at first, a commentator's lines on the same events.
-  The kickoff's 3-2-1 needs a probe. No quick chat: TurboHUD sends nothing.
+  The kickoff's 3-2-1 (shown and felt) needs a probe, and so does a hit on the post or crossbar. Also not built: a banner as extra time
+  begins (the Soccer score only says it), an arrow at the screen's edge to a ball out of view (the Pitch close-up has one
+  at its own edge). No quick chat: TurboHUD sends nothing.
+- No release before the arena modes (Sumo, Tag, Deathmatch ...) have what they need (the user, 2026-12-24).
 
 ## 19. Chat (the user, 2026-12-11)
 - **A section that shows TSU's chat**, reading only (nothing sent). TSU's metadata names `ChatController`,
