@@ -16,7 +16,7 @@ from pathlib import Path
 
 from turbohud import __version__
 from turbohud.core import stalls
-from turbohud.core.carnames import RaceView, Tag, tag_text
+from turbohud.core.carnames import STALE, RaceView, Tag, tag_text
 from turbohud.core.codes import FILE as CODES_FILE
 from turbohud.core.codes import DriverCodes, turbometrics_folder
 from turbohud.core.director import FADE as DIRECTOR_FADE
@@ -50,7 +50,15 @@ from turbohud.core.hud import (
 )
 from turbohud.core.lineup import laid_box
 from turbohud.core.native_hud import NativeHudHider
-from turbohud.core.pitch import PitchMotion, turned_box
+from turbohud.core.pitch import (
+    NEVER_THROUGH,
+    UNDER_LEVEL,
+    UNDER_LEVEL_TEXT,
+    PitchMotion,
+    SeeThrough,
+    is_under,
+    turned_box,
+)
 from turbohud.core.settings import (
     GROUPS,
     LAP_COLUMNS,
@@ -92,7 +100,7 @@ from turbohud.core.settings import (
 )
 from turbohud.core.tsu_keys import PlayerKeys
 from turbohud.core.tsu_keys import label as tsu_key_label
-from turbohud.core.watch_camera import NO_CAMERA, WatchCamera, key_label
+from turbohud.core.watch_camera import NO_CAMERA, WatchCamera, key_label, watching_cameras
 from turbohud.tsu.controller import for_layouts, for_tsu
 from turbohud.tsu.controller import key_code as names_key_code
 from turbohud.tsu.controller import key_label as names_key_label
@@ -183,6 +191,7 @@ AUTO_DIRECTOR_LABEL = 'Auto director: the camera follows the battles'  # the opt
 NAME_TEXT_SHARE = 1 / 75  # a name above a car: its letters' size, as a share of TSU's picture's height
 NAME_TEXT_LEAST = 12  # pixels
 NAME_TAGS_KEPT = 200  # drawn names kept
+SEE_THROUGH_LABEL = 'Soccer: sections see-through over the play'  # the option, on the General page
 CAR_NAMES_LABEL = 'Names above the cars'  # the option, on the General page
 CAR_NAME_CODES_LABEL = 'Three-letter names above the cars'  # with it, the Standings' codes
 HINTS_LABEL = 'Short hints'  # the option, in the General tab
@@ -1175,6 +1184,8 @@ def run(args, folder):
                 or settings.auto_director
                 or settings.spectating_camera != NO_CAMERA
                 or settings.recording_camera != NO_CAMERA
+                or settings.soccer_camera != NO_CAMERA
+                or any(camera != NO_CAMERA for camera in settings.preset_cameras.values())
             )
         ):
             given = ask()
@@ -2385,6 +2396,17 @@ def run(args, folder):
                     'Each name above a car as the same three-letter code as in the Standings (VER, HAM), not the whole name',
                 )
             )
+            listed.append(
+                (
+                    'pitch_see_through',
+                    SEE_THROUGH_LABEL,
+                    settings.pitch_see_through,
+                    (
+                        'In a Soccer match a section turns see-through while a car or the ball is under it, and comes back once'
+                        ' they have gone. The Radar and the Compass stay as they are'
+                    ),
+                )
+            )
         if live is not None and director.available:
             listed.append(
                 (
@@ -2541,7 +2563,7 @@ def run(args, folder):
             ask_key_access()  # the Mac: its keys need the Accessibility permission
 
     def set_watch_camera(which, key):
-        """TSU's camera key for `which` ('spectating' or 'recording'), NO_CAMERA for none; in no preset or layout."""
+        """TSU's camera key for `which` ('spectating', 'recording' or 'soccer'), NO_CAMERA for none; in no preset or layout."""
         nonlocal settings
         settings = replace(settings, **{f'{which}_camera': key})
         save()
@@ -2611,6 +2633,7 @@ def run(args, folder):
         image.setDevicePixelRatio(ratio)
         return Tag(math.ceil(image.width() / ratio), math.ceil(image.height() / ratio), b'', image)
 
+    seen_through = {}  # section name -> its SeeThrough (step_see_through)
     names_area = (None, None)  # the last read of the names and where TSU's picture was then
     race_view = (
         RaceView()
@@ -2664,7 +2687,7 @@ def run(args, folder):
         Windows for the radar while it is in the layout (race.poses_of). Not for the radar on the Mac, where each read
         through CrossOver costs more and is not yet measured."""
         radar_shown = sys.platform == 'win32' and any(section.drawing == 'radar' for section in layout)
-        return settings.car_names or radar_shown or contacts_felt()
+        return settings.car_names or radar_shown or contacts_felt() or bool(over_play())
 
     def contacts_felt():
         """Whether hits on other cars rumble: where TSU's frames are read (Windows and the Mac, car_names; on the Mac since
@@ -2780,6 +2803,62 @@ def run(args, folder):
         settings = replace(settings, pit_layout=key)
         turbo_layout_changed('pitstop', 'pit_layout', key)
         log.info('turbo pit stop: %s', key)
+
+    def set_pitch_see_through(on):
+        nonlocal settings
+        settings = replace(settings, pitch_see_through=on)
+        show_option('pitch_see_through', on)
+        save()
+        log.info('sections see-through over the play in Soccer: %s', 'on' if on else 'off')
+
+    def over_play():
+        """The sections shown that turn see-through while the play is under them: in a Soccer match, locked."""
+        if car_names is None or not settings.pitch_see_through or not locked:
+            return []
+        state = live.snapshot().state
+        if state is None or not state.balls:
+            return []
+        return [name for name, window in windows.items() if window.wanted and name not in NEVER_THROUGH]
+
+    def step_see_through(now):
+        """The sections a frame on, in Soccer: see-through while a car or the ball is under them in TSU's picture."""
+        shown = over_play()
+        for name in shown:
+            if name not in seen_through:
+                least = UNDER_LEVEL if name in ('pitchmap', 'pitchclose') else UNDER_LEVEL_TEXT
+                seen_through[name] = SeeThrough(least)
+        read = live.names() if shown else None
+        fresh = read is not None and time.perf_counter() - read.at < STALE
+        area = native.game_area() if fresh else None
+        balls = live.snapshot().state.balls if area is not None else ()
+        changed = False
+        for name, fade in seen_through.items():
+            window = windows.get(name)
+            if window is None:
+                continue
+            under = False
+            if area is not None and name in shown:
+                places = [car.place for car in read.cars] + [ball[:3] for ball in balls]
+                picture = in_units(area, window.screen())
+                under = is_under(tuple(window.placement())[:4], picture, read.view, read.projection, places)
+            before = window.seen_level
+            window.see_through(fade.update(under, now) if name in shown else 1.0)
+            changed = changed or window.seen_level != before
+        if changed and group_tints is not None:
+            group_tints.refresh()  # the tint behind them goes and comes with them
+
+    def in_units(area, screen):
+        """`area` (native.game_area) as Qt places windows: on Windows it is in the screen's own pixels."""
+        ratio = screen.devicePixelRatio() if sys.platform == 'win32' and screen is not None else 1.0
+        if ratio == 1.0:
+            return area
+        left, top = screen.geometry().x(), screen.geometry().y()
+        return (
+            left + (area[0] - left) / ratio,
+            top + (area[1] - top) / ratio,
+            area[2] / ratio,
+            area[3] / ratio,
+        )
 
     def set_pitch_look(key):
         """The Pitch map's look (its card in the move-mode panel)."""
@@ -3429,6 +3508,7 @@ def run(args, folder):
             settings.preset_names,
             settings.auto_presets,
             settings.preset_keys,
+            settings.preset_cameras,
         )
 
     def undoable(action):
@@ -3806,7 +3886,7 @@ def run(args, folder):
                     None if names_button is None or car_names is None else button_label(settings.names_button)
                 ),
                 cameras=(
-                    (settings.spectating_camera, settings.recording_camera)
+                    (settings.spectating_camera, settings.recording_camera, settings.soccer_camera)
                     if live is not None and watch_camera.available
                     else None
                 ),
@@ -3849,6 +3929,7 @@ def run(args, folder):
                 'hide_tsu_hud': set_hide_tsu_hud,
                 'car_names': set_car_names,
                 'car_name_codes': set_car_name_codes,
+                'pitch_see_through': set_pitch_see_through,
                 'rumble': set_rumble,
                 'rumble_contact': set_rumble_contact,
                 'hints': set_hints,
@@ -4308,7 +4389,9 @@ def run(args, folder):
         )
         panel.layouts.set_reachable(settings.reachable)
         keep_preset(number)
-        panel.set_preset_choices(settings.preset_names, settings.auto_presets, settings.preset_keys)
+        panel.set_preset_choices(
+            settings.preset_names, settings.auto_presets, settings.preset_keys, settings.preset_cameras
+        )
         log.info('preset %d is new: %r, %s', number, name, 'no key' if key is None else key_name(key))
         return number
 
@@ -4338,6 +4421,18 @@ def run(args, folder):
         write_settings()
         log.info('preset %d: %s', number, 'no key' if key is None else key_name(key))
 
+    def set_preset_camera(number, camera):
+        """TSU's camera while watching with a preset ('': the usual one)."""
+        nonlocal settings
+        cameras = {kept: key for kept, key in settings.preset_cameras.items() if kept != number}
+        if camera:
+            cameras[number] = camera
+        settings = replace(settings, preset_cameras=cameras)
+        write_settings()
+        log.info('preset %d: camera %s', number, key_label(camera) if camera else 'as usual')
+        if camera and camera != NO_CAMERA:
+            ask_key_access()  # the Mac: its key needs the Accessibility permission
+
     @undoable
     def delete_preset(number):
         """All of it: its name and Load by itself's choices of it too (settings.without_preset)."""
@@ -4347,7 +4442,9 @@ def run(args, folder):
         settings = without_preset(settings, number)
         write_settings()
         panel.set_presets_saved(settings.presets)
-        panel.set_preset_choices(settings.preset_names, settings.auto_presets, settings.preset_keys)
+        panel.set_preset_choices(
+            settings.preset_names, settings.auto_presets, settings.preset_keys, settings.preset_cameras
+        )
         preset_status(f'{label} deleted')
         log.info(
             'preset %d deleted%s', number, f'; Load by itself off for {", ".join(modes)}' if modes else ''
@@ -4538,7 +4635,9 @@ def run(args, folder):
         state = history.redo(layout_state())
         if state is None:
             return
-        sections, kept, font_size, family, fonts, hud_style, styles, colours, names, auto, keys = state
+        sections, kept, font_size, family, fonts, hud_style, styles, colours, names, auto, keys, cameras = (
+            state
+        )
         keys = keys_back(keys, settings.preset_keys, settings.presets, kept)
         settings = replace(
             settings,
@@ -4549,6 +4648,7 @@ def run(args, folder):
             preset_names=names,
             auto_presets=auto,
             preset_keys=keys,
+            preset_cameras=cameras,
         )
         if family != settings.font_family:
             use_global_family(family)
@@ -4559,7 +4659,7 @@ def run(args, folder):
         settings = replace(settings, sections={**settings.sections, **sections}, presets=kept)
         write_settings()
         panel.set_presets_saved(kept)
-        panel.set_preset_choices(names, auto, keys)
+        panel.set_preset_choices(names, auto, keys, cameras)
         show_history(state)
         log.info('redone; %d more to go forward', len(history.future))
 
@@ -4979,7 +5079,20 @@ def run(args, folder):
         previous = history.undo(layout_state())
         if previous is None:
             return
-        sections, presets, font_size, family, fonts, hud_style, styles, colours, names, auto, keys = previous
+        (
+            sections,
+            presets,
+            font_size,
+            family,
+            fonts,
+            hud_style,
+            styles,
+            colours,
+            names,
+            auto,
+            keys,
+            cameras,
+        ) = previous
         keys = keys_back(keys, settings.preset_keys, settings.presets, presets)
         settings = replace(
             settings,
@@ -4990,6 +5103,7 @@ def run(args, folder):
             preset_names=names,
             auto_presets=auto,
             preset_keys=keys,
+            preset_cameras=cameras,
         )
         if family != settings.font_family:
             use_global_family(family)
@@ -5000,7 +5114,7 @@ def run(args, folder):
         settings = replace(settings, sections={**settings.sections, **sections}, presets=presets)
         write_settings()
         panel.set_presets_saved(presets)
-        panel.set_preset_choices(names, auto, keys)
+        panel.set_preset_choices(names, auto, keys, cameras)
         show_history(previous)
         log.info('undone; %d more to go back', len(history.past))
 
@@ -5172,6 +5286,7 @@ def run(args, folder):
         settings.preset_keys,
         settings.reachable,
         {which: button_label(button.button) for which, button in layout_buttons.items()} or None,
+        settings.preset_cameras if live is not None and watch_camera.available else None,
     )
     show_current_preset()
     show_event()
@@ -5183,6 +5298,7 @@ def run(args, folder):
     panel.preset_renamed.connect(rename_preset)
     panel.auto_preset_changed.connect(set_auto_preset)
     panel.preset_key_changed.connect(set_preset_key)
+    panel.preset_camera_changed.connect(set_preset_camera)
     panel.preset_new_requested.connect(new_preset)
     panel.own_layout_requested.connect(save_own_layout)
     panel.reachable_changed.connect(set_reachable)
@@ -5417,15 +5533,18 @@ def run(args, folder):
             racing = snapshot.status == RACING
             moment = time.monotonic()
             native_hud.update(settings.hide_tsu_hud, snapshot.state, on_grid(snapshot, moment), moment)
+            own_cameras = watching_cameras(settings, last_preset)
             camera = watch_camera.update(
                 snapshot.state if racing else None,
-                settings.spectating_camera,
-                settings.recording_camera,
+                own_cameras[0],
+                own_cameras[1],
                 moment,
+                own_cameras[2],
             )
             if camera is None:  # one key at a time: the camera first, the director's a frame on
                 director.update(settings.auto_director and racing, snapshot.state, battles, moment)
             step_cover(moment)
+            step_see_through(moment)
             step_hints(snapshot, moment)
             due, fresh = pacer.due(snapshot.read_at, racing, time.monotonic())
             if not due:

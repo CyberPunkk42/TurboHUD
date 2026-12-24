@@ -209,6 +209,17 @@ class PitchMotionTests(unittest.TestCase):
     def test_nothing_without_a_pitch(self):
         self.assertIsNone(p.PitchMotion().view(None, (), ()))
 
+    def test_while_watching_the_map_keeps_one_side(self):
+        # The user, 2026-12-24: it turned round each time the camera went to a driver of the other team.
+        players = (self.player('Tina', (0, 10), 1), self.player('Max', (0, -10), 2))
+        views = [
+            p.PitchMotion().view(self.PITCH, players, (), name, watching=True) for name in ('Tina', 'Max')
+        ]
+        self.assertEqual([view.turned for view in views], [False, False])
+        self.assertEqual(
+            [view.target.team for view in views], [2, 1]
+        )  # the close-up still shows where they shoot
+
     def test_the_box_is_turned_round_its_middle(self):
         lying = p.turned_box((100, 100, 180, 300), True)
         self.assertEqual(lying, (40, 160, 300, 180))
@@ -216,6 +227,45 @@ class PitchMotionTests(unittest.TestCase):
         self.assertEqual(p.turned_box(lying, False), (100, 100, 180, 300))
         self.assertEqual(p.turned_box((100, 100, 200, 200), True), (50, 100, 300, 200))
         self.assertEqual(p.look_value('x'), 'grass')
+
+
+class SeeThroughTests(unittest.TestCase):
+    """A pitch section over the play (the user, 2026-12-24, with TSU's Soccer camera): see-through while something is under it."""
+
+    # A camera 100 over the ground looking straight down, x to the right and z up the picture; at 45 degrees it sees 100 up and down.
+    VIEW = (1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, -100, 1)
+    PROJECTION = (0.5, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, -1, 0, 0, -0.2, 0)
+    AREA = (1000, 0, 2000, 1000)  # TSU's picture: 5 pixels to a unit, the middle at (2000, 500)
+
+    def under(self, *places, box=(2600, 300, 200, 300)):
+        return p.is_under(box, self.AREA, self.VIEW, self.PROJECTION, places)
+
+    def test_a_car_or_the_ball_under_the_box(self):
+        self.assertTrue(self.under((0, 0, 0), (140, 0, 0)))  # at (2700, 500)
+        self.assertTrue(self.under((119.5, 0, 0)))  # its middle just beside it, half the car under it
+        self.assertFalse(self.under((117, 0, 0)))  # beside it (the user, 2026-12-24: it faded for these)
+        self.assertFalse(self.under((0, 0, -100.5), box=(1900, 700, 200, 300)))  # outside the picture
+        self.assertFalse(self.under((140, 0, 60)))  # above it: up the pitch
+        self.assertFalse(self.under())
+        self.assertFalse(self.under((140, 200, 0)))  # behind the camera
+
+    def test_it_goes_quickly_and_comes_back_gently_once_they_have_left(self):
+        fade = p.SeeThrough()
+        self.assertEqual(fade.update(False, 0.0), 1.0)
+        halfway = fade.update(True, p.UNDER_GO / 2)
+        self.assertTrue(p.UNDER_LEVEL < halfway < 1.0)
+        self.assertEqual(fade.update(True, 1.0), p.UNDER_LEVEL)
+        self.assertEqual(
+            fade.update(False, 1.0 + p.UNDER_HOLD / 2), p.UNDER_LEVEL
+        )  # it may come back at once
+        self.assertLess(fade.update(False, 1.0 + p.UNDER_HOLD + 0.1), 1.0)
+        self.assertEqual(fade.update(False, 1.0 + p.UNDER_HOLD + 1.0), 1.0)
+
+    def test_a_section_with_text_stays_readable(self):
+        fade = p.SeeThrough(p.UNDER_LEVEL_TEXT)
+        fade.update(True, 0.0)
+        self.assertEqual(fade.update(True, 1.0), p.UNDER_LEVEL_TEXT)
+        self.assertGreater(p.UNDER_LEVEL_TEXT, p.UNDER_LEVEL)
 
 
 @unittest.skipUnless(importlib.util.find_spec('PySide6'), 'PySide6 is not installed')

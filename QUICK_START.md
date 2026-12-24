@@ -110,7 +110,7 @@ slipstream cones, Cockpit's bands and lines or the plain radar, how soon it show
 highest-placed battle and stays with it until a driver gets 0.5 s away, a pass sticks or 30 s pass with no swap, and goes at once to cars 0.1 s apart, else through the field from the top class down;
 at the finish a battle or the leader from 30 s out, the leader from 7 s, then a battle or the cars about to finish; in Soccer the car nearest to the ball, and the scorer after a goal; in other arena events the next car every 20 s;
 starts with TSU's Shift+5 camera, or the one you chose below; finds your own menu or accelerate and brake keys in TSU by itself; off by default; also **Ctrl+Shift+D** and the icon's menu),
-**TSU's camera while watching** (Windows and the Mac: a **Spectating camera** and a **Recording camera**, 0 to 9 or Shift+0 to 9 in the number row, not the number pad, pressed once as you begin to spectate or a replay begins, also without the Auto director; Shift+5 until you choose, **Clear** for none; a camera on another key in TSU is found by itself; the same in every layout),
+**TSU's camera while watching** (Windows and the Mac: a **Spectating camera**, a **Recording camera** and, for Soccer matches, a **Soccer camera**, 0 to 9 or Shift+0 to 9 in the number row, not the number pad, pressed once as you begin to spectate or a replay begins, also without the Auto director; Shift+5 until you choose, in Soccer 0, TSU's camera that also follows the ball, **Clear** for none; a camera on another key in TSU is found by itself; a layout can have its own **Camera**, on the Layouts page),
 **Rumble on curbs and terrain** (off by default: your controller rumbles finely on curbs, strongly on terrain; **Rumble strength**, and **Try it** to check yours; **Rumble when cars touch** adds a hit when your car touches another, Windows and the Mac),
 **Quit TurboHUD when TSU quits** (off by default), and the options for the whole HUD also under **Options** in the icon's menu (a section's own are on its card). **Car classes** lists the
 class codes you can put in your clan tag; **About** shows your version.
@@ -170,7 +170,7 @@ Hover over a section's name in the move-mode panel for a short explanation.
 - **Soccer score** (off at first, on the same page): in a Soccer match, the score, the time left, who scored in which minute
   and with whose assist; a goal is called out for some seconds, with how fast the ball went in.
 - **Pitch map** and **Pitch close-up** (off at first, on the same page): in a Soccer match, the stadium from above with every car and the
-  ball, your goal at the bottom, or lying with it at the left (**Direction** on its card); and the pitch around your car, turning with it, showing the way to the ball and to the goal to shoot at.
+  ball, your goal at the bottom, or lying with it at the left (**Direction** on its card); and the pitch around your car, turning with it, showing the way to the ball and to the goal to shoot at. In a Soccer match every section but the Radar and the Compass turns see-through while a car or the ball is under it (Windows and the Mac; **Soccer: sections see-through over the play** on the General page).
 - **Rockets panel**, **Rockets dial**, **Rockets rack** and **Rockets bar** (off at first, on the same page): in any event with
   boosters or rockets, when you can boost or shoot next and how many are left. Four looks of the same: turn on any you like.
 - **Session points** (off at first): in a session of several events, where you stand in its points if this

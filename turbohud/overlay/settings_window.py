@@ -84,6 +84,7 @@ GROUPS = {
         'hide_tsu_hud',
         'car_names',
         'car_name_codes',
+        'pitch_see_through',
         'auto_director',
         'hints',
         'layout_name',
@@ -172,6 +173,7 @@ RUMBLE_TRY = 'Try it'
 CAMERA_ROWS = (
     ('spectating', 'Spectating camera', 'as you begin to spectate a race'),
     ('recording', 'Recording camera', 'as a recording (replay) begins'),
+    ('soccer', 'Soccer camera', 'as you begin to watch a Soccer match, spectating or in a recording'),
 )
 CAMERA_TIP = (
     "TurboHUD presses this key of TSU's once {when}, then leaves the camera to you.\n"
@@ -180,8 +182,9 @@ CAMERA_TIP = (
     ' your layouts).\n'
     "Cameras on other keys in TSU's settings: choose the number the camera has with TSU's own keys, and TurboHUD"
     ' finds your key.\n'
-    'Shift+5 until you choose another; Clear: nothing is pressed. The same in every layout'
+    '{usual} until you choose another; Clear: nothing is pressed. A layout can have a camera of its own (Layouts)'
 )
+CAMERA_USUAL = {'soccer': "0 (TSU's Soccer camera, which looks between the car and the ball)"}  # else Shift+5
 CAMERA_WAITING = 'Press 0-9 or Shift+0-9…'
 # The names above the cars' own key and controller button (asked for by the user on 2026-12-21).
 NAMES_KEY_LABEL = 'Key for the names above the cars'
@@ -448,7 +451,7 @@ class SettingsWindow(QWidget):
         bool
     )  # their controller button: the next one pressed is it; False: no longer
     names_button_cleared = Signal()
-    camera_chosen = Signal(str, str)  # 'spectating' or 'recording', the camera key or NO_CAMERA
+    camera_chosen = Signal(str, str)  # 'spectating', 'recording' or 'soccer', the camera key or NO_CAMERA
     rumble_changed = Signal(int)  # the rumble's strength in percent
     rumble_tried = Signal()
     closed = Signal()
@@ -477,7 +480,7 @@ class SettingsWindow(QWidget):
         change says its key through option_changed. `colours`: (mode, chosen sections, [(name, label)
         of each section that can have colour-blind friendly colours]) for the Colours tab, or None. `narrow_button`:
         the name of the controller button for the narrow view, '' for none; None where no controller is read.
-        `cameras`: the camera keys for spectating and for recordings (or NO_CAMERA), or None where no key can be pressed.
+        `cameras`: the camera keys for spectating, for recordings and for Soccer (or NO_CAMERA), or None where no key can be pressed.
         `rumble_strength`: the controller rumble's, in percent, or None where there is none."""
         super().__init__(None, flags)
         self.native = native
@@ -1022,11 +1025,11 @@ class SettingsWindow(QWidget):
         self.narrow_button_clear.setEnabled(bool(name))
 
     def _camera_key_rows(self, column, keys):
-        """TSU's camera key for spectating and for recordings: its name, Set… and Clear each."""
-        self.camera_keys = {}  # 'spectating' or 'recording' -> (the key's label, Set…, Clear)
+        """TSU's camera key for spectating, for recordings and for Soccer: its name, Set… and Clear each."""
+        self.camera_keys = {}  # 'spectating', 'recording' or 'soccer' -> (the key's label, Set…, Clear)
         grid = QGridLayout()
         for row, ((which, label, when), key) in enumerate(zip(CAMERA_ROWS, keys)):
-            tip = CAMERA_TIP.format(when=when)
+            tip = CAMERA_TIP.format(when=when, usual=CAMERA_USUAL.get(which, 'Shift+5'))
             name, chosen, choose, clear = (
                 QLabel(label + ':'),
                 QLabel(),

@@ -1074,7 +1074,10 @@ For the Pit stop section with the player's own car from above. From `global-meta
 ## TSU's camera in a Soccer match (2026-12-24, Windows, a recording of 6 cars, read only)
 - `TS.RaceCamera`: `m_targetChooser` (`TS.CameraTargetChooser`: `m_target`, `m_ranking`, there the `TS.SoccerRanking`, `m_lastTargetRankIndex`),
   `m_secondaryTargets` (the `TS.SoccerLogic`), `m_wantedPosition`; `TS.RaceCameraProperties`: `followSecondaryTargetAmount` (a byte, 50).
-- The user's camera stood still at the halfway line (`cameraPosition` 7, preset 10), 38 from the middle and 32 over the floor (the side line is at 55),
+- `cameraPosition`: FixedAngle 0, BehindVelocity, BehindForward, AlignTarget 3, Free, PlayableArea 5, FullPlayableArea, Trackside 7. The special
+  preset (key 0) in Soccer: PlayableArea, distance 80, angle 75, field of view 55, as `soccerCamera` in TSU's `camera.json` (there also
+  `followBallAmount` 50, `fitAreaToScreen`, `verticalLongSide`).
+- The user's camera (Shift+5, Trackside: distance 50 at an angle of 40) stood still at the halfway line, 38 from the middle and 32 over the floor (the side line is at 55),
   and looked at the car followed, not between it and the ball. In 55 s that car was 22 units from the ball (median) and over 40 for 27% of the time;
   the nearest car 9, and over 40 for 15%. With `BallFollower` on the same minute: 13 and 15%, 9 cuts.
 - A goal: the ball's speed was 62.7 units a second at the last state before it, 23 in the net 0.12 s after it.

@@ -237,7 +237,7 @@ class SettingsWindowTests(unittest.TestCase):
         from turbohud.overlay.settings_window import BUTTON_SET, CAMERA_WAITING
 
         self.assertFalse(hasattr(self.window(reads_per_second=10), 'camera_keys'))  # no key can be pressed
-        window = self.window(cameras=('none', 'shift+5'))
+        window = self.window(cameras=('none', 'shift+5', '0'))
         got = []
         window.camera_chosen.connect(lambda *choice: got.append(choice))
         chosen, choose, clear = window.camera_keys['spectating']

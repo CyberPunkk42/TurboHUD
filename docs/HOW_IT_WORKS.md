@@ -738,8 +738,9 @@ fails and the hider gives up for the session. Linux has no `press_space` yet, an
 
 **In a Soccer match** the director watches the car nearest to the ball (`soccer.BallFollower`: clearly closer, for a moment, and a least
 time on each) and the scorer while a goal is called out. TSU's next and previous car are taken to go by its own ranking (`SoccerView.order`,
-read afresh, as goals change it). TSU's camera has a second target of its own there (`RaceCamera.m_secondaryTargets`, the `SoccerLogic`), which a
-camera standing still was not seen to use (2026-12-24).
+read afresh, as goals change it). TSU's camera has a second target of its own there (`RaceCamera.m_secondaryTargets`, the `SoccerLogic`), which the
+trackside camera (Shift+5) was not seen to use (2026-12-24). So `Settings.soccer_camera` presses 0 there: TSU's special preset, in Soccer made
+from its `SoccerCameraSettings` (within the pitch, `followBallAmount` 50).
 
 **Auto director** (since 2026-12-06, `core/director.py`, Windows and the Mac, off by default): while spectating
 or in a replay, the camera is turned to the battles with TSU's keys for the next and previous car
@@ -801,7 +802,7 @@ is not read: Space, and the camera key as chosen.
 for recordings (`Settings.spectating_camera`, `recording_camera`; `CAMERA_KEYS`, 0 to 9 alone or with Shift) is pressed once as
 each begins, with the director on or off; `DEFAULT_CAMERA` (Shift+5) until the player chooses, nothing once cleared (`NO_CAMERA`). It waits as the director
 does (TSU in front, its HUD and replay controls gone, the replay not paused) and goes before the director's keys. General
-settings, never in a preset or a layout file. The settings window takes the key by its place on the keyboard
+settings, never in a layout file; a layout's own camera (`Settings.preset_cameras`, `watching_cameras`) comes before them while it is in use. The settings window takes the key by its place on the keyboard
 (`settings_window.camera_key`), as it is pressed. Whether TSU changed its camera is not read.
 
 PyInstaller builds only for the system it runs on. Releases on GitHub (since 2026-12-05) come

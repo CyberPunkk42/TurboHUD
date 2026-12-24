@@ -8,7 +8,7 @@ from types import SimpleNamespace
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from turbohud.core import watch_camera as w
-from turbohud.core.settings import Settings, load_settings, save_settings
+from turbohud.core.settings import SectionPlace, Settings, load_settings, save_settings
 
 
 def state(replay=False, spectating=False, paused=False, hud=False, controls=None):
@@ -44,6 +44,25 @@ class WatchCameraTest(unittest.TestCase):
         self.run_for(None)
         self.run_for(REPLAY)
         self.assertEqual(self.pressed, ['3', 'shift+7', 'shift+7'])  # again in the next
+
+    def test_a_soccer_match_has_a_camera_of_its_own(self):
+        match = state(replay=True)
+        match.arena = 'soccer'
+        for soccer, pressed in (('0', ['0']), (w.NO_CAMERA, []), (None, ['shift+7'])):
+            with self.subTest(soccer=soccer):
+                self.setUp()
+                for at in range(20):
+                    self.camera.update(match, '3', 'shift+7', at / 10, soccer)
+                self.assertEqual(self.pressed, pressed)
+        self.camera.update(REPLAY, '3', 'shift+7', 5.0, '0')  # any other event: the usual one, there already
+        self.assertEqual(self.pressed, ['shift+7'])
+
+    def test_a_layouts_own_camera_comes_before_the_usual_ones(self):
+        kept = Settings(preset_cameras={2: '3', 4: w.NO_CAMERA})
+        self.assertEqual(w.watching_cameras(kept, 2), ('3', '3', '3'))
+        self.assertEqual(w.watching_cameras(kept, 4), (w.NO_CAMERA,) * 3)
+        for layout in (1, None):
+            self.assertEqual(w.watching_cameras(kept, layout), ('shift+5', 'shift+5', '0'))
 
     def test_nothing_while_driving_or_with_no_key(self):
         self.run_for(DRIVING)
@@ -98,6 +117,14 @@ class CameraSettingsTest(unittest.TestCase):
             path = Path(folder) / 'settings.json'
             # The user (2026-12-19): Shift+5 until the player chooses; cleared, none.
             self.assertEqual((Settings().spectating_camera, Settings().recording_camera), ('shift+5',) * 2)
+            path.write_text(json.dumps({'soccer_camera': 'x'}), encoding='utf-8')
+            self.assertEqual((Settings().soccer_camera, load_settings(path).soccer_camera), ('0', '0'))
+            places = {number: {'lap': SectionPlace(10, 20, 300, 40)} for number in (1, 2)}
+            cameras = {1: 'shift+3', 2: 'none', 9: '4'}  # 9: no such layout
+            save_settings(path, Settings(presets=places, preset_cameras=cameras))
+            self.assertEqual(load_settings(path).preset_cameras, {1: 'shift+3', 2: 'none'})
+            save_settings(path, Settings(soccer_camera='shift+2'))
+            self.assertEqual(load_settings(path).soccer_camera, 'shift+2')
             save_settings(path, Settings(spectating_camera=w.NO_CAMERA))
             self.assertEqual(load_settings(path).spectating_camera, w.NO_CAMERA)
             save_settings(path, Settings(spectating_camera='0', recording_camera='shift+9'))

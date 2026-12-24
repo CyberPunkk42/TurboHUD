@@ -6,6 +6,20 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **Every section see-through over the play in Soccer** (`feature/sections-see-through`, the user: the score hid cars at the far side
+  line, as TSU's Soccer camera hardly moves). As the pitch sections below, but 30% of the others is left, to stay readable; a group's one tint
+  fades with its faintest section. Not the Radar and the Compass, which belong round the player's car. The option is now one on the General
+  page, **Soccer: sections see-through over the play**, in place of the ticks on the pitch cards. Checked: tests. Not yet: in TSU.
+- 2026-12-24: **The pitch sections see-through over the play** (`feature/pitch-see-through`, the user: with TSU's Soccer camera the map hid cars).
+  While a car or the ball is under the Pitch map or the Pitch close-up in TSU's picture (its camera, as for the names above the cars), 15%
+  of it is left; **See-through** on their cards, on at first. Seen by the user, who found it fading for cars only near it: in 45 s of a match it was faded
+  21% of the time, 12% with no car's middle under it; now part of a car or the ball must be under it. Checked: tests, that measurement.
+- 2026-12-24: **The Pitch map keeps its side while watching** (`feature/pitch-see-through`, reported by the user). It put the watched driver's own
+  goal at the bottom, so it turned round with every cut to the other team; now only the driver's own map turns. Checked: a test. Not yet: in TSU.
+- 2026-12-24: **A Soccer camera** (`feature/soccer-camera`; the user asked TurboHUD to pick one). As a Soccer match is watched TurboHUD presses 0,
+  TSU's own camera for Soccer, which looks between the car and the ball, in place of Shift+5, whose trackside camera looks at the car alone.
+  Another key or none on the General page. And each layout can have a camera of its own (the user's idea): **Camera** on the Layouts page.
+  Checked: tests, TSU's camera settings read. Not yet: on the screen in TSU.
 - 2026-12-24: **How fast a goal went in, and the camera at the ball** (`feature/goal-speed`, asked for by the user; backlog 18). The Soccer
   score's call-out shows the ball's speed. In Soccer the Auto director watches the car nearest to the ball instead of the next one every
   20 s, and goes to the scorer after a goal. Checked: tests, and a minute of a real match replayed through the choice of car

@@ -11,6 +11,8 @@ import itertools
 import math
 from dataclasses import dataclass
 
+from turbohud.core.carnames import on_screen
+
 # How a part is drawn, by its kind: 'box' its size is its box, 'round' a ball, 'mesh' triangles of its own, 'mark' painted.
 BOXES = ('CuboidMesh', 'SlabMesh', 'RampMesh', 'TriangleMesh', 'IntersectionMesh')  # TS.DynamicMesh classes
 MARKS = {  # painted markings of TSU's by prefab id: their width and length at size 1 (from levels whose lines meet)
@@ -581,7 +583,8 @@ class PitchView:
     pitch: Pitch
     cars: tuple = ()  # Dots, the player's last
     balls: tuple = ()
-    team: int = 0  # the player's; 0: none (a spectator)
+    team: int = 0  # the player's, or the watched driver's; 0: none
+    watching: bool = False  # spectating or in a replay: the map keeps one side, whoever the camera goes to
 
     @property
     def me(self):
@@ -589,8 +592,9 @@ class PitchView:
 
     @property
     def turned(self):
-        """Whether the map is turned round, so that the player's own goal is at the bottom."""
-        return self.pitch.upside_down(self.team)
+        """Whether the map is turned round, so that the player's own goal is at the bottom. Never while watching: it
+        turned round with every cut to a car of the other team (the user, 2026-12-24)."""
+        return not self.watching and self.pitch.upside_down(self.team)
 
     @property
     def target(self):
@@ -642,6 +646,57 @@ class _Seen:
         return tuple(at + v * ahead + off * left for at, v, off in zip(self.place, self.velocity, self.miss))
 
 
+# A map over the play (the user, 2026-12-24, with TSU's Soccer camera, which shows the pitch from above): see-through while a
+# car or the ball is under it.
+UNDER_LEVEL = 0.15  # how much of it is left then
+UNDER_LEVEL_TEXT = 0.3  # of any other section, such as the score: still readable
+NEVER_THROUGH = ('radar', 'compass')  # meant to be round the player's own car
+# A car's room round its middle, in the game's units (one is some 4 long): only once part of it is under the map. With 5 the map
+# faded for cars beside it more often than for those under it (the user, 2026-12-24).
+UNDER_REACH = 1.0
+UNDER_HOLD = 0.35  # seconds after the last one has left before it comes back
+UNDER_GO, UNDER_COME = 0.15, 0.3  # seconds it takes to go and to come back
+
+
+def is_under(box, area, view, projection, places):
+    """Whether any of `places` ((x, y, z) in the game) is drawn under `box` (x, y, width, height), by TSU's camera
+    (carnames.NamesRead) and `area`, where its picture is, both on the desktop."""
+    left, top, width, height = box
+    for place in places:
+        seen = on_screen(place, view, projection, area[2:])
+        if seen is None or not (0 <= seen[0] <= area[2] and 0 <= seen[1] <= area[3]):
+            continue  # behind the camera or outside the picture
+        x, y, room = (
+            area[0] + seen[0],
+            area[1] + seen[1],
+            UNDER_REACH * abs(projection[5]) / seen[2] * area[3] / 2,
+        )
+        if left - room < x < left + width + room and top - room < y < top + height + room:
+            return True
+    return False
+
+
+class SeeThrough:
+    """How much of a section shows, 1 to `least`, gently."""
+
+    def __init__(self, least=UNDER_LEVEL):
+        self.least = least
+        self.level = 1.0
+        self._last_under = self._at = None
+
+    def update(self, under, now):
+        if under:
+            self._last_under = now
+        gone = self._last_under is not None and now - self._last_under < UNDER_HOLD
+        since = 0.0 if self._at is None else max(now - self._at, 0.0)
+        self._at, room = now, 1.0 - self.least
+        if gone:
+            self.level = max(self.level - since / UNDER_GO * room, self.least)
+        else:
+            self.level = min(self.level + since / UNDER_COME * room, 1.0)
+        return self.level
+
+
 class PitchMotion:
     """Carries the cars and the ball on between the game's updates, so that they move smoothly: at the pace the race clock
     goes, so in a recording played slower or faster too (at full pace they shot ahead and jumped back, seen as flicker by the user on
@@ -687,9 +742,10 @@ class PitchMotion:
             way = (forward[0] / long, forward[1] / long)
         return last.at(now, pace), way
 
-    def view(self, pitch, players, balls, followed=None, now=0.0, clock=0):
+    def view(self, pitch, players, balls, followed=None, now=0.0, clock=0, watching=False):
         """The PitchView of `players` (race.PlayerState) and `balls` ((x, y, z, velocity x, velocity z), ...) read at `clock`
-        and drawn at `now`; `followed`: the driver a spectator watches."""
+        and drawn at `now`; `followed`: the driver a spectator watches; `watching`: spectating
+        or in a replay."""
         if pitch is None:
             self.seen.clear()
             self.steps.clear()
@@ -715,7 +771,7 @@ class PitchMotion:
             place, _way = self._moved(('ball', index), (x, z), (vx, vz), None, now, clock, pace)
             place = tuple(_stepped(value) for value in pitch.place(*place))
             shown.append(Ball(place, _stepped(max(y - pitch.floor - BALL_RADIUS, 0.0), 0.1)))
-        return PitchView(pitch, tuple(cars), tuple(shown), team)
+        return PitchView(pitch, tuple(cars), tuple(shown), team, watching)
 
 
 def _sample():

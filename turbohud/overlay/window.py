@@ -923,6 +923,7 @@ class SectionWindow(QWidget):
         # The Clock as a round face with hands, in every style (Settings.analogue_clock; the app sets it).
         self.analogue = False
         self.pit_layout = DEFAULT_PIT_LAYOUT  # the Pit stop's in the Turbo style (Settings.pit_layout)
+        self.seen_level = 1.0  # less while the play of a Soccer match is under it (see_through)
         self.pitch_look = DEFAULT_LOOK  # the Pitch map's (Settings.pitch_look)
         self.speedometer = DEFAULT_SPEEDOMETER  # the speed's in the Turbo style (Settings.speedometer)
         self.rev_colours = DEFAULT_REV_COLOURS  # what it is lit in (Settings.rev_palette)
@@ -1585,6 +1586,9 @@ class SectionWindow(QWidget):
             return
         if self.locked and not self.rows and self.section.name in STANDINGS and self._blend is None:
             return  # the other Standings show, often in the same place
+        if self.locked and self.seen_level < 1.0:
+            self._paint_seen_through(painter, own_tint)
+            return
         self._own_tint = own_tint
         if blended and self._blend is not None:
             self._paint_blend(painter, own_tint)
@@ -4028,6 +4032,27 @@ class SectionWindow(QWidget):
             draw_close(painter, self.width(), self.height(), view)
         self._paint_drawing_border(painter)
 
+    def see_through(self, level):
+        """How much of the section shows (core.pitch.SeeThrough), drawn anew."""
+        if level != self.seen_level:
+            self.seen_level = level
+            self.update()
+
+    def _paint_seen_through(self, painter, own_tint):
+        """The section over the play: drawn whole, then laid on as one picture (as _paint_faded, and for its reason)."""
+        level, self.seen_level = (
+            self.seen_level,
+            1.0,
+        )  # the picture itself at full strength, also as it blends
+        try:
+            whole = self._picture(own_tint)
+        finally:
+            self.seen_level = level
+        painter.save()
+        painter.setOpacity(painter.opacity() * level)
+        painter.drawImage(QPointF(0, 0), whole)
+        painter.restore()
+
     def _paint_drawing_border(self, painter):
         if not self.locked:  # to place it
             painter.setPen(QPen(QColor(*BORDER), 2))
@@ -4150,6 +4175,16 @@ class SectionWindow(QWidget):
         painter.restore()
 
 
+def tint_levels(windows):
+    """{group: how much of its one tint shows}: as little as of its faintest section, else the tint would still
+    cover the play under that one (SectionWindow.see_through)."""
+    levels = {}
+    for window in windows:
+        if window.tints_itself():
+            levels[window.group] = min(levels.get(window.group, 1.0), window.seen_level)
+    return levels
+
+
 class HudCanvas(QWidget):
     """One see-through, click-through window over a whole screen that draws every shown
     section at its place, while locked. Each section in its own window cost the game
@@ -4165,6 +4200,7 @@ class HudCanvas(QWidget):
         # One tint behind each group's tinted sections (the option, on by default; 2026-11-15).
         self.group_tint = False
         self.group_boxes = {}  # group -> its tint's QRect (screen), as last drawn
+        self.group_levels = {}  # group -> how much of its tint shows (tint_levels)
         self.setWindowTitle('TurboHUD')
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
@@ -4180,8 +4216,14 @@ class HudCanvas(QWidget):
         self.drawn[window.section.name] = now
         rects = [before, now]
         boxes = self._group_boxes()
-        if boxes != self.group_boxes:
-            changed = {g for g in {*boxes, *self.group_boxes} if boxes.get(g) != self.group_boxes.get(g)}
+        levels = tint_levels(self.windows) if boxes else {}
+        if boxes != self.group_boxes or levels != self.group_levels:
+            changed = {
+                g
+                for g in {*boxes, *self.group_boxes}
+                if boxes.get(g) != self.group_boxes.get(g) or levels.get(g) != self.group_levels.get(g)
+            }
+            self.group_levels = levels
             rects += [self.group_boxes.get(g) for g in changed] + [boxes.get(g) for g in changed]
             self.group_boxes = boxes
         for rect in rects:
@@ -4230,8 +4272,10 @@ class HudCanvas(QWidget):
             painter.setRenderHint(QPainter.Antialiasing)
             painter.setPen(Qt.NoPen)
             painter.setBrush(QColor(*tinted(BACKDROP)))
-            for rect in boxes.values():
+            levels = tint_levels(self.windows)
+            for group, rect in boxes.items():
                 local = QRectF(rect.translated(-self.x(), -self.y()))
+                painter.setOpacity(levels.get(group, 1.0))
                 if area.intersects(local.toAlignedRect()):
                     painter.drawRoundedRect(local, 6, 6)  # as a section's own (_paint_backdrop)
             painter.restore()
@@ -4284,15 +4328,22 @@ class GroupTintWindow(QWidget):
     def __init__(self, native, group):
         super().__init__(None, window_flags())
         self.native = native
+        self.level = 1.0  # how much of it shows (tint_levels)
         self.setWindowTitle(f'TurboHUD - Group Tint {group}')
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.setWindowFlag(Qt.WindowTransparentForInput, True)
 
+    def see_through(self, level):
+        if level != self.level:
+            self.level = level
+            self.update()
+
     def paintEvent(self, _event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing)
         painter.setPen(Qt.NoPen)
+        painter.setOpacity(self.level)
         painter.setBrush(QColor(*tinted(BACKDROP)))
         painter.drawRoundedRect(QRectF(self.rect()), 6, 6)  # as a section's own (_paint_backdrop)
         painter.end()
@@ -4371,6 +4422,9 @@ class GroupTints:
             if under != window.under_group_tint:
                 window.under_group_tint = under
                 window.update()
+        levels = tint_levels(tinted)
+        for group, tint in self.tints.items():
+            tint.see_through(levels.get(group, 1.0))
         if boxes == self.boxes:
             return
         for group, tint in self.tints.items():
@@ -5281,6 +5335,7 @@ class MovePanel(QWidget):
     preset_key_changed = Signal(
         int, int
     )  # the preset's number, its Ctrl+Shift key (layouts_window.NO_KEY: none)
+    preset_camera_changed = Signal(int, str)  # the preset's number, its camera key ('': the usual one)
     preset_new_requested = Signal()  # the layout kept as one more preset
     reachable_changed = Signal(int, bool)  # the preset's number, whether the controller buttons reach it
     layout_button_wanted = Signal(str, bool)  # 'back' or 'next', whether its button is waited for
@@ -5362,6 +5417,7 @@ class MovePanel(QWidget):
         preset_keys=None,
         reachable=(),
         layout_buttons=None,
+        layout_cameras=None,
     ):
         super().__init__(None, window_flags())
         self.native = native
@@ -5477,6 +5533,7 @@ class MovePanel(QWidget):
             preset_keys,
             reachable,
             layout_buttons,
+            layout_cameras,
         )
         self.layouts.embed()
         take_on_theme(self.layouts)
@@ -5488,6 +5545,7 @@ class MovePanel(QWidget):
             'preset_renamed',
             'auto_preset_changed',
             'preset_key_changed',
+            'preset_camera_changed',
             'preset_new_requested',
             'own_layout_requested',
             'reachable_changed',
@@ -6934,12 +6992,13 @@ class MovePanel(QWidget):
     def set_presets_saved(self, numbers):
         self.layouts.set_presets_saved(numbers)
 
-    def set_preset_choices(self, names, auto_presets, keys):
+    def set_preset_choices(self, names, auto_presets, keys, cameras=None):
         """Show the presets' names, keys and Load by itself's choices (set elsewhere: Delete, Undo), saying nothing
         back."""
         self.layouts.set_preset_names(names)
         self.layouts.set_auto_presets(auto_presets)
         self.layouts.set_preset_keys(keys)
+        self.layouts.set_preset_cameras(cameras or {})
 
     def set_event(self, mode):
         """The kind of event one is in (race.event_mode), None for none: the Layouts page says so."""

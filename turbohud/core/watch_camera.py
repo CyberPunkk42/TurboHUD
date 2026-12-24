@@ -2,6 +2,12 @@
 and one for recordings (replays), and TurboHUD presses it once as each begins. Never part of a layout: presets and
 layout files do not hold it.
 
+A Soccer match, spectated or in a recording, has a key of its own (the user, 2026-12-24: the trackside camera on Shift+5 looks only at
+the car): SOCCER_CAMERA until the player chooses, TSU's camera made for Soccer, which looks between the car and the ball.
+
+A layout can have a camera of its own too (the user, 2026-12-24; Settings.preset_cameras): while it is the one in use, that key is
+pressed whatever is watched (watching_cameras).
+
 TSU's cameras are on the keys 0 to 9, alone or with Shift (CAMERA_KEYS). Until the player chooses, both are
 DEFAULT_CAMERA (the user, 2026-12-19; the auto director's camera since 2026-12-07), with the director on or off; cleared
 (NO_CAMERA), nothing is pressed. A camera chosen by hand afterwards is left as it is: the key is pressed again only in the next
@@ -20,6 +26,7 @@ log = logging.getLogger(__name__)
 
 CAMERA_KEYS = tuple(f'{shift}{digit}' for shift in ('', 'shift+') for digit in range(10))
 DEFAULT_CAMERA = 'shift+5'
+SOCCER_CAMERA = '0'  # TSU's special preset: in Soccer its TS.SoccerCameraSettings (followBallAmount)
 NO_CAMERA = 'none'  # cleared by the player: no key pressed
 KEY_RETRY = 5.0  # seconds before a key that could not be sent is tried again
 
@@ -27,6 +34,14 @@ KEY_RETRY = 5.0  # seconds before a key that could not be sent is tried again
 def key_label(key):
     """A camera key as the player reads it: 'Shift+5', or 'None' (NO_CAMERA)."""
     return key.capitalize()
+
+
+def watching_cameras(settings, layout):
+    """The keys for `update` (spectating, a recording, a Soccer match) with the layout number `layout` in use."""
+    own = settings.preset_cameras.get(layout)
+    if own is not None:
+        return own, own, own
+    return settings.spectating_camera, settings.recording_camera, settings.soccer_camera
 
 
 class WatchCamera:
@@ -46,14 +61,16 @@ class WatchCamera:
     def available(self):
         return self.press is not None and self.tsu_in_front is not None
 
-    def update(self, state, spectating, recording, now):
+    def update(self, state, spectating, recording, now, soccer=None):
         """`state`: the race (LapState) or None; `spectating`, `recording`: the keys chosen, or
-        NO_CAMERA; `now`: time.monotonic(). Returns the key pressed, or None."""
+        NO_CAMERA; `soccer`: the one for a Soccer match, None for the same as in any event; `now`: time.monotonic(). Returns the key pressed, or None."""
         if not self.available:
             return None
         replay = bool(getattr(state, 'replay', False))
         watching = replay or bool(getattr(state, 'spectating', False))
         key = recording if replay else spectating
+        if soccer is not None and getattr(state, 'arena', '') == 'soccer':
+            key = soccer
         if not watching or key == NO_CAMERA:
             self._done = self._retry_at = self._waiting_for = None  # pressed again when it next begins
             return None

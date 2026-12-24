@@ -568,13 +568,15 @@ turn it on on the panel's **Teams & Arena** page. It always has its own dark box
 In a Soccer match: the whole stadium from above, with every car and the ball. Each stadium is drawn from its own walls, lines and
 goals, so a custom one looks as it is; one without lines gets the usual ones of a football pitch. The cars are arrows in their team's
 colour that point where they drive, yours (in a replay the watched driver's) with a yellow edge (a white one in the Yellow team). The goals have the colours of the teams picked for the match too. Your own goal is always at the bottom, whichever
-team you are in. The ball is drawn larger the higher it is, with its shadow on the ground below it. **Look**, on its card, has three:
+team you are in. While you watch (spectating or a recording) the map keeps one side, whichever team's driver the camera goes to. The ball is drawn larger the higher it is, with its shadow on the ground below it. **Look**, on its card, has three:
 - **Grass**: like a real pitch, without a box behind it. **Tint %** changes only the green: at 0 the lines, the goals, the cars and the ball are left.
 - **Dark**: a dark box, the ends in the teams' colours.
 - **Lines only**: just the lines, the cars and the ball over the game, without a box.
 
 **Direction**, below it, turns the map: **Upright**, or **Lying** with your goal at the left, in any look. It turns the section's box, so each layout keeps
 its own; dragging the box wider than it is tall does the same. Walls and ramps made from TSU's ready-made models are not drawn: how large they are is not in the level.
+While a car or the ball is under the map in the game it turns nearly transparent, so it hides no play (**Soccer: sections see-through
+over the play**, section 6).
 It shows only in this event and is off at first: turn it on on the panel's **Teams & Arena** page.
 
 **Pitch close-up**
@@ -1051,13 +1053,18 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
   - The key: **Ctrl+Shift+1** to **9** and **0**, or **No key**. It loads the layout at any time, also during a race.
     A key another layout has (its name is behind it in the list) moves here. A new layout gets the first free one.
     On a Linux desktop without shortcuts the list names the command instead (**--preset 1**, see section 7).
+  - **Camera**: TSU's camera while you watch with this layout, a race you spectate or a recording: **0** to **9** or
+    **Shift+0** to **Shift+9**, TSU's own cameras. TurboHUD presses its key once as the layout loads or you begin to watch. **As usual** (at first): the
+    camera chosen on the General page (section 6); **None**: no key is pressed. So a Soccer layout can bring its camera and a
+    race layout another. It only calls a camera TSU has: to change how one looks, use TSU's camera settings. Nothing is
+    pressed while you drive. Layout files do not hold it. (Windows and the Mac.)
   - **Reachable**, the tick before the **Name**: the two **Controller buttons** below step to this layout. None is
     ticked at first. (Shown where TurboHUD reads a controller.)
   - **Save** keeps the HUD as it is now in that layout (replacing what was there); **Ctrl+S** (Cmd+S on a Mac) does
     the same for the layout in use, while a TurboHUD window has the keyboard in move mode (in no other program).
     Loading another layout puts back what was last saved in it, so save the changes you want to keep first.
   - **Load** puts the sections back as it has them.
-  - **Delete** deletes all of it: its sections, fonts, styles and colours, its name and its key; an event it was
+  - **Delete** deletes all of it: its sections, fonts, styles and colours, its name, its key and its camera; an event it was
     chosen for has no layout of its own then. **Undo** brings it all back.
 
   A line in the accent colour below them confirms each for a few seconds, such as "✓ Layout 2 named Race" or
@@ -1617,9 +1624,8 @@ controller button is one for both).
   wrong car, the rest of the move is made behind the black screen). If it still does not get to the car, the black
   screen goes and it stays on the car it is on for about 12 seconds. In Soccer it watches the
   car nearest to the ball instead (another only once that one is clearly closer, and not before about 4 seconds, or 1.5 where
-  the play is far away), and after a goal the driver who scored it, while the goal is called out. It chooses only the car:
-  where TSU's camera stands is up to you. One standing still over the side line, looking at the car, shows the play
-  best. In the other arena events (sumo, tag, capture the flag
+  the play is far away), and after a goal the driver who scored it, while the goal is called out. It chooses only the car;
+  the camera is the **Soccer camera** below. In the other arena events (sumo, tag, capture the flag
   and the others) there are no such battles for places: it goes to TSU's next car every 20 seconds. Each shot lasts at least 12 seconds, so the
   camera does not flick about. It turns the camera with TSU's own keys
   for the next and previous car, as you would: Down and Up (one place down or up the race order), pressing
@@ -1641,18 +1647,21 @@ controller button is one for both).
   the Watched driver banner names each car it turns to. Handy for leaving an AI race running on a
   stream or a second screen.
 - **TSU's camera while watching** (Windows and the Mac): the camera TSU shows as you begin to watch, so you need not
-  choose it each time. **Spectating camera** is for races you spectate, **Recording camera** for recordings (replays).
+  choose it each time. **Spectating camera** is for races you spectate, **Recording camera** for recordings (replays),
+  and **Soccer camera** for a Soccer match, spectated or in a recording, in place of those two: **0** at first, TSU's own camera for
+  Soccer, which looks between the car it follows and the ball. How it looks down and how much it follows the ball you set in TSU's
+  camera settings.
   Click **Set…** and press the key TSU has that camera on, **0** to **9**, alone or with Shift, in the number row above
   the letters, not on the number pad. Ctrl+Shift with a number does not work here: those are TurboHUD's own shortcuts
   (Ctrl+Shift+0 to 9 load your layouts). Escape, or **Set…** again, leaves it as it was. TurboHUD presses that
   key once as you begin to spectate or the recording begins, with the Auto director on or off, and leaves the camera
-  to you after that, until the next one. Both are **Shift+5** until you choose another; **Clear** sets **None**, and
+  to you after that, until the next one. The first two are **Shift+5** until you choose another; **Clear** sets **None**, and
   then nothing is pressed. It never presses while you drive, and it waits while a replay is paused, until TSU is the
   program in front and until TSU's own HUD and replay controls are gone (**Hide TSU's own HUD** does that). If a number
   is no camera's key in TSU's settings, TurboHUD presses the key you gave that camera instead (5: TSU's camera preset 5),
   and for Shift the key you hold for the spectator cameras. With a key it cannot press (Alt, Escape, a mouse button, or
-  Ctrl and Shift together) it presses nothing, and its log says so. The two
-  belong to no layout: loading a layout or a layout file never changes them. On the Mac they need the Accessibility
+  Ctrl and Shift together) it presses nothing, and its log says so. The three
+  hold for every layout without a **Camera** of its own (the Layouts page). On the Mac they need the Accessibility
   permission, as **Hide TSU's own HUD** does.
 - **Controller: Rumble on curbs and terrain:** off by default. On, your controller rumbles finely while a wheel is on a
   curb and strongly on terrain, more the faster you drive and the more wheels are on it. **Rumble strength** sets how
@@ -1666,6 +1675,10 @@ controller button is one for both).
   connect an 8BitDo Ultimate 2 Wireless by Bluetooth. On Linux your user must be allowed to use the
   controller, which Steam's own setup usually sees to. It belongs to no layout. While it is on, TurboHUD reads the game
   more often; if TSU stutters, switch it off.
+- **Soccer: sections see-through over the play:** on by default, on Windows and the Mac. In a Soccer match, driving or watching, any
+  section turns see-through while a car or the ball is under it, and comes back a moment after they have gone: the Pitch map and
+  the Pitch close-up nearly whole, the others, such as the Soccer score, so that they can still be read. One tint behind a group
+  goes with them. The Radar and the Compass stay as they are, as they belong round your own car.
 - **Names above the cars:** off by default, on Windows and the Mac. On, each driver's place and name stand above their car, with a
   line between them in the team's colour, as in the Standings (the class's colour in a multi-class race, white without a team):
   letters with a thin dark outline and nothing behind them, so they do not block the view. In capture the flag a driver

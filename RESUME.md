@@ -33,6 +33,10 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **The sections see-through** (`feature/pitch-see-through`, `feature/sections-see-through`): a Soccer recording with TSU's camera 0: the map, the score
+     and the others fade as a car or the ball gets under them, without flickering; how much is left (15%, 30%), and TSU as smooth as before.
+   - **The Soccer camera** (`feature/soccer-camera`): a Soccer recording begins with TSU's camera 0; does it show the play well with the Auto director?
+     A layout's own **Camera** (Layouts page): pressed as the layout loads while watching, also after Undo and a restart.
    - **The camera at the ball** (`feature/goal-speed`): the Auto director on in a Soccer recording: it stays with the play and goes to the
      scorer; the log's `auto director: to ...` and `not reached` lines. The speed on the goal's call-out.
    - **Layouts by their names** (`feature/layouts-by-name`): an event loads the layout named after it; **Always load "..." here** on the

@@ -36,7 +36,7 @@ from turbohud.core.styles import (
     style_value,
     tint_value,
 )
-from turbohud.core.watch_camera import CAMERA_KEYS, DEFAULT_CAMERA, NO_CAMERA
+from turbohud.core.watch_camera import CAMERA_KEYS, DEFAULT_CAMERA, NO_CAMERA, SOCCER_CAMERA
 
 COLOUR_BLIND_MODES = ('off', 'all', 'chosen')  # Settings.colour_blind (hud.COLOUR_BLIND_MODES)
 
@@ -522,6 +522,7 @@ class Settings:
     # (core.rev_colours), or 'own' for the three of rev_own.
     rev_palette: str = DEFAULT_REV_PALETTE
     rev_own: tuple = DEFAULT_REV_COLOURS
+    pitch_see_through: bool = True  # in Soccer the sections fade while a car or the ball is under them
     pitch_look: str = DEFAULT_LOOK  # the Pitch map's look (core.pitch.LOOKS)
     pit_layout: str = DEFAULT_PIT_LAYOUT  # the Pit stop's in the Turbo style (core.pitstops.PIT_LAYOUTS)
     yellow_flags: bool = True  # the yellow flag section and the yellow rings on the track map
@@ -542,6 +543,9 @@ class Settings:
     # CAMERA_KEYS, asked for by the user on 2026-12-19); NO_CAMERA for none. Never in a preset or a layout file.
     spectating_camera: str = DEFAULT_CAMERA
     recording_camera: str = DEFAULT_CAMERA
+    soccer_camera: str = (
+        SOCCER_CAMERA  # in a Soccer match, spectated or in a recording, in place of those two
+    )
     # The controller rumbles on curbs and terrain (core.rumble, asked for by the user on 2026-12-20), and how strongly,
     # in percent. Off by default. Never in a preset or a layout file.
     rumble: bool = False
@@ -627,6 +631,8 @@ class Settings:
     auto_presets: dict = field(default_factory=dict)
     # Key (one of PRESET_KEYS) -> the preset Ctrl+Shift with it loads (the player's choice since 2026-12-23).
     preset_keys: dict = field(default_factory=dict)
+    # Preset -> TSU's camera key (core.watch_camera) pressed while watching with it (the user, 2026-12-24); none: the usual ones.
+    preset_cameras: dict = field(default_factory=dict)
     # The presets two controller buttons step through, back and on (asked for by the user on 2026-12-23, as TSU's
     # shoulder buttons do its "reachable" cameras), and those buttons ('steam:L4'), '' for none. A deleted preset's
     # number stays here until it is given again, so Undo brings its tick back.
@@ -826,6 +832,7 @@ def without_preset(settings, number):
         preset_styles=other(settings.preset_styles),
         preset_colours=other(settings.preset_colours),
         preset_names=other(settings.preset_names),
+        preset_cameras=other(settings.preset_cameras),
         auto_presets={mode: chosen for mode, chosen in settings.auto_presets.items() if chosen != number},
         preset_keys={key: chosen for key, chosen in settings.preset_keys.items() if chosen != number},
     )
@@ -940,9 +947,9 @@ def _key(value):
     return value if isinstance(value, str) and re.fullmatch(r'vk:\d{1,3}:[^\n]{0,20}', value) else ''
 
 
-def _camera_key(value):
-    """A camera key from the file (core.watch_camera.CAMERA_KEYS) or NO_CAMERA; DEFAULT_CAMERA for anything else."""
-    return value if isinstance(value, str) and value in (*CAMERA_KEYS, NO_CAMERA) else DEFAULT_CAMERA
+def _camera_key(value, usual=DEFAULT_CAMERA):
+    """A camera key from the file (core.watch_camera.CAMERA_KEYS) or NO_CAMERA; `usual` for anything else."""
+    return value if isinstance(value, str) and value in (*CAMERA_KEYS, NO_CAMERA) else usual
 
 
 def _hints_known(value):
@@ -1155,6 +1162,11 @@ def _auto_presets(data, older=True):
     }
 
 
+def _preset_cameras(data):
+    """{preset number: camera key or NO_CAMERA} from the file; anything else is left out."""
+    return {number: key for number, key in _numbered(data).items() if key in (*CAMERA_KEYS, NO_CAMERA)}
+
+
 def _preset_keys(data, presets):
     """{key: preset number} from the file; a file from before 2026-12-23 has none: the presets' usual ones."""
     if not isinstance(data, dict):
@@ -1184,6 +1196,7 @@ def _kept_presets(data):
         'preset_colours': kept(_preset_colours(data.get('preset_colours'))),
         'auto_presets': {mode: number for mode, number in auto.items() if number in presets},
         'preset_keys': _preset_keys(data.get('preset_keys'), presets),
+        'preset_cameras': kept(_preset_cameras(data.get('preset_cameras'))),
         'reachable': tuple(sorted(presets.keys() & _numbers(data.get('reachable')))),
     }
 
@@ -1272,6 +1285,7 @@ def load_settings(path):
         rev_palette=rev_palette_value(data.get('rev_palette')),
         rev_own=_rev_own(data.get('rev_own')),
         pitch_look=look_value(data.get('pitch_look')),
+        pitch_see_through=data.get('pitch_see_through') is not False,
         pit_layout=pit_layout_value(data.get('pit_layout')),
         yellow_flags=data.get('yellow_flags') is not False,
         blue_frame=data.get('blue_frame') is True,
@@ -1288,6 +1302,7 @@ def load_settings(path):
         auto_director=data.get('auto_director') is True,
         spectating_camera=_camera_key(data.get('spectating_camera')),
         recording_camera=_camera_key(data.get('recording_camera')),
+        soccer_camera=_camera_key(data.get('soccer_camera'), SOCCER_CAMERA),
         rumble=data.get('rumble') is True,
         rumble_strength=strength_value(data.get('rumble_strength')),
         rumble_contact=data.get('rumble_contact') is not False,
@@ -1373,6 +1388,7 @@ def save_settings(path, settings):
         'rev_palette': settings.rev_palette,
         'rev_own': list(settings.rev_own),
         'pitch_look': settings.pitch_look,
+        'pitch_see_through': settings.pitch_see_through,
         'pit_layout': settings.pit_layout,
         'yellow_flags': settings.yellow_flags,
         'blue_frame': settings.blue_frame,
@@ -1389,6 +1405,7 @@ def save_settings(path, settings):
         'auto_director': settings.auto_director,
         'spectating_camera': settings.spectating_camera,
         'recording_camera': settings.recording_camera,
+        'soccer_camera': settings.soccer_camera,
         'rumble': settings.rumble,
         'rumble_strength': settings.rumble_strength,
         'rumble_contact': settings.rumble_contact,
@@ -1430,6 +1447,7 @@ def save_settings(path, settings):
         'style_layouts': {style: _section_data(kept) for style, kept in settings.style_layouts.items()},
         'auto_presets': dict(settings.auto_presets),
         'preset_keys': {str(key): number for key, number in settings.preset_keys.items()},
+        'preset_cameras': {str(number): camera for number, camera in settings.preset_cameras.items()},
     }
     if settings.class_tags != CLASS_TAGS:  # else the registry's, which may grow
         data['class_tags'] = list(settings.class_tags)
