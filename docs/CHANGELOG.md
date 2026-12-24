@@ -6,6 +6,8 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **v2026.12.24.3 is out** (`docs/release-2026-12-24`): `RESUME.md` names it as the last release. Its build passed on Windows, macOS
+  and Linux, with the Mac's test of the names above the cars fixed (`fix/release-build-tests`), and the user published it.
 - 2026-12-24: **Quick Start says how to install on the Mac and Linux** (`docs/quick-start-mac-linux`, asked for by the user). Step by step, as for
   Windows, from the two `Read Me First.txt` files: macOS's Open Anyway, and Steam's launch option on Linux. Checked: the guides' tests. Not yet:
   followed on a Mac or on Linux.

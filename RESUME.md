@@ -26,7 +26,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
 - **Controllers**: smooth pedal and steering bars and buttons for the Standings' narrow view and to step through the
   layouts on all three systems; rumble on
   curbs and terrain, off at first, and when your car touches another (Windows and the Mac).
-- **Releases**: the last is v2026.12.20. A `v...` tag builds all three systems
+- **Releases**: the last is v2026.12.24.3. A `v...` tag builds all three systems
   on GitHub and drafts the release (ask the owner before pushing one); the app installs and updates itself.
 
 ## To try next
