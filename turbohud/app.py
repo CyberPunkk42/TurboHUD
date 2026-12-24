@@ -2470,7 +2470,7 @@ def run(args, folder):
                     'rumble',
                     RUMBLE_LABEL,
                     settings.rumble,
-                    'Your controller rumbles finely on curbs and strongly on terrain, more the faster you drive',
+                    'In a race your controller rumbles finely on curbs and strongly on terrain, more the faster you drive',
                 )
             )
             if car_names is not None:  # from TSU's frames, as the names (Windows and the Mac)
@@ -2682,8 +2682,10 @@ def run(args, folder):
     def race_read():
         """After each race read, in the reading thread: a Soccer match for the rumble, then the HUD."""
         if soccer_feel is not None:
+            state = live.snapshot().state
+            rumble.feel.arena = state is not None and bool(state.arena)
             on = rumble.available and settings.rumble and settings.rumble_soccer
-            soccer_feel.feed(live.snapshot().state if on else None)
+            soccer_feel.feed(state if on else None)
         reads.arrived.emit()
 
     def set_rumble_strength(strength):

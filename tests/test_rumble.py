@@ -116,6 +116,17 @@ class FeelTests(unittest.TestCase):
         self.feel.feed(30.0, (TERRAIN,) * 4)
         self.assertEqual(self.feel.levels(), tuple(level / 2 for level in core.motors(30.0, (TERRAIN,) * 4)))
 
+    def test_curbs_and_terrain_only_in_races(self):
+        self.feel.arena = True
+        self.feel.feed(30.0, (TERRAIN, TERRAIN, CURB, CURB))
+        self.assertEqual(self.feel.levels(), core.STILL)
+        self.feel.hit(1.0)  # another car as ever
+        self.assertEqual(self.feel.levels(), (core.HIT_LOW / 2, core.HIT_HIGH / 2))
+        self.now += core.HIT_SECONDS
+        self.feel.arena = False
+        self.feel.feed(30.0, (TERRAIN,) * 4)
+        self.assertGreater(self.feel.levels()[0], 0.0)
+
     def test_beats_one_after_another_without_news_of_the_wheels(self):
         self.feel.beat(((0.0, 0.1, 1.0, 0.4), (0.2, 0.1, 0.6, 0.0)))
         self.assertEqual(self.feel.levels(), (0.5, 0.2))  # at half the strength

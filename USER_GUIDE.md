@@ -1669,7 +1669,7 @@ controller button is one for both).
   hold for every layout without a **Camera** of its own (the Layouts page). On the Mac they need the Accessibility
   permission, as **Hide TSU's own HUD** does.
 - **Controller: Rumble on curbs and terrain:** off by default. On, your controller rumbles finely while a wheel is on a
-  curb and strongly on terrain, more the faster you drive and the more wheels are on it. **Rumble strength** sets how
+  curb and strongly on terrain, more the faster you drive and the more wheels are on it; only in races, not in arena events such as Soccer. **Rumble strength** sets how
   strongly, 10 to 100% (60% at first). **Try it** (while the option is on) lets every controller feel a curb for a second,
   then terrain, so you can check yours. **Rumble when cars touch** (Windows and the Mac, on by default, with the rumble on) adds a
   short hit on both motors when your car touches another: light for a brush, strong for a hard hit; the next once the two

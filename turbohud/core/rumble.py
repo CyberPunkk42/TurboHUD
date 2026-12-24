@@ -75,6 +75,8 @@ class Feel:
     def __init__(self, strength=STRENGTH_DEFAULT, clock=time.monotonic):
         self.strength = strength  # percent
         self.quiet = False  # TSU is not in front: nothing
+        # An arena event (Soccer, Sumo ...): no curbs or terrain felt, only in races (the user, 2026-12-24).
+        self.arena = False
         self._clock = clock
         self._lock = threading.Lock()
         self._fed = None  # when the wheels were last read
@@ -101,7 +103,7 @@ class Feel:
             self._hit_until = self._clock() + HIT_SECONDS
 
     def feed(self, speed, layers):
-        now, levels = self._clock(), motors(speed, layers)
+        now, levels = self._clock(), STILL if self.arena else motors(speed, layers)
         with self._lock:
             self._fed = now
             if levels != STILL:
