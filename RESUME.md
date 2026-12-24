@@ -33,6 +33,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Deathmatch** (`feature/deathmatch-section`): turn it on (Teams & Arena page), play TSU's demo 12: health bars, who was wrecked by
+     whom, the time left against TSU's own clock. Then a team deathmatch, one in rounds, one where cars come back: the log's `deathmatch:` lines.
    - **Sumo** (`feature/sumo-section`): right in a recording (the user, 2026-12-24). Left: its box as tall as all the drivers need, wider and narrower;
      a team Sumo, and one you play (You're out, You win!). The log's `sumo:` lines.
    - **Save** (`feature/save-button`) in move mode's bottom bar: change something, Save: (changed) goes and the button greys out; Undo.

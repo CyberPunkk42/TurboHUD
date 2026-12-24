@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from turbohud.core import styles
 from turbohud.core.class_registry import TEAMS
+from turbohud.core.deathmatch import DEATHMATCH_SAMPLE
 from turbohud.core.hill import HILL_SAMPLE
 from turbohud.core.soccer import (
     SOCCER_EXTRA_SAMPLE,
@@ -127,6 +128,20 @@ class ArenaLooksTests(unittest.TestCase):
                 self.assertEqual((usual.count("1'"), taller.count("1'")), (1, 2))
                 self.assertNotIn('Rusty Bolt', self.drawn('draw_board', HILL_SAMPLE, 300, 184, style)[1])
                 self.assertIn('Rusty Bolt', self.drawn('draw_board', HILL_SAMPLE, 300, 210, style)[1])
+
+    def test_a_deathmatch_shows_every_car_in_every_look(self):
+        for style in LOOKS:
+            with self.subTest(style=style):
+                texts = self.drawn('draw_board', DEATHMATCH_SAMPLE, 300, 250, style)[1]
+                for text in (
+                    'DEATHMATCH: 4 OF 8 LEFT',
+                    '1:16',
+                    'by Sunny Rider',
+                    '3 wrecks',
+                    'out 12.6',
+                    'Axel Grease',
+                ):
+                    self.assertIn(text, texts)
 
     def test_a_sumo_says_who_is_out_and_by_whom_in_every_look(self):
         for style in LOOKS:

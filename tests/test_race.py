@@ -255,6 +255,7 @@ def build(
     battle=None,  # (m_carryingFlag, captures[, m_points]) of the local driver (index 1 of the list) in a team battle's ranking
     team_score=None,  # with `battle`: (m_teamWins, m_teamFlagCarrierCount by team number, wins to take it, rounds started)
     sumo=None,  # ((player index, wrecks, the latest at, out at or 0), ...) in TSU's order
+    deathmatch=None,  # with `sumo`: (respawning, in rounds, rounds started, moments wrecked at, rounds won by team)
     hill=None,  # ((player index, time on the hill, on it), ...) in TSU's order, and when the hill last moved
     weapons=None,  # {'boosters', 'shots': (left, of) or None, 'next': the tick}: the local player's TS.PlayerWeapons
     pitch=None,  # {'goals': ((team, end, end), ...), 'ball': its seven whole numbers}: a Soccer level and its ball
@@ -481,15 +482,19 @@ def build(
                 ('m_kills', 0x20, False, 0x08),
                 ('m_deaths', 0x24, False, 0x08),
                 ('m_permanentDeathTime', 0x28, False, 0x08),
+                ('m_currentRoundDeathTime', 0x2C, False, 0x08),
             ],
         )
         ranked = []
-        for index, kills, last, out in sumo:
+        for number, (index, kills, last, out) in enumerate(sumo):
             entry = g.alloc_obj(entry_class)
+            g.put(entry + 0x2C, struct.pack('<i', deathmatch[3][number] if deathmatch else out))
             g.put(entry + 0x10, struct.pack('<i', index))
             g.put(entry + 0x1C, struct.pack('<iiii', last, kills, out > 0, out))
             ranked.append(entry)
-        ranking = g.alloc_obj(g.klass('TS', 'BattleRanking', [('m_entries', 0x10, False)]))
+        ranking = g.alloc_obj(
+            g.klass('TS', 'BattleRanking', [('m_entries', 0x10, False), ('m_teamRanking', 0x18, False)])
+        )
         g.q(ranking + 0x10, g.list_of(ranked))
         battle_stats = g.alloc_obj(
             g.klass(
@@ -499,10 +504,18 @@ def build(
                     ('m_ranking', 0x10, False),
                     ('m_maxRegularTimeWithoutStartTime', 0x20, False, 0x08),
                     ('m_startTime', 0x24, False, 0x08),
+                    ('m_maxExtraTime', 0x28, False, 0x08),
+                    ('m_startedRoundsCount', 0x2C, False, 0x08),
+                    ('m_extraTimeStarted', 0x30, False, 0x02),
+                    ('m_respawningAllowed', 0x31, False, 0x02),
+                    ('m_multiRoundTeamBattle', 0x32, False, 0x02),
                 ],
             )
         )
         g.q(battle_stats + 0x10, ranking)
+        if deathmatch:
+            respawning, rounds, started, _moments, _won = deathmatch
+            g.put(battle_stats + 0x28, struct.pack('<iiBBB', 0, started, 0, respawning, rounds))
         g.put(battle_stats + 0x20, struct.pack('<ii', 1_200_000, 60_000))
         stats = g.alloc_obj(g.klass('TS', 'EventStats', [('battleStats', 0x38, False)]))
         g.q(stats + 0x38, battle_stats)
@@ -2102,6 +2115,38 @@ class CarTests(unittest.TestCase):
         self.assertIs(sections['sumo'], view)
         reader = build([10_000], laps_completed=0, clock=20_000, limit=0, name='Fahrer')
         self.assertIsNone(reader.read().sumo)  # any other event
+
+    def test_a_deathmatch_says_who_was_wrecked_and_by_whom(self):
+        """TSU's demo 12 (2026-12-24): a battle's ranking, each car's health, and who did it by the same moment."""
+
+        def read(rules, sumo, clock=445_000):
+            reader = build(
+                [10_000], laps_completed=0, clock=clock, limit=0, name='Fahrer', sumo=sumo, deathmatch=rules
+            )
+            with (
+                mock.patch.object(reader, '_arena_kind', return_value='deathmatch'),
+                self.assertLogs('turbohud.core.race', 'INFO') as said,
+            ):
+                return reader.read(), '\n'.join(said.output)
+
+        ranked = ((0, 1, 438_600, 0), (1, 2, 267_800, 438_600))
+        state, said = read((0, 0, 1, (0, 438_600), ()), ranked)
+        view = state.deathmatch
+        self.assertEqual(
+            [(d.place, d.name, d.wrecks, d.out, d.lasted) for d in view.drivers],
+            [(2, 'Fahrer', 2, True, 378_600)],
+        )
+        self.assertEqual((view.left, view.fresh, view.respawning, view.round), (820_000, True, False, 0))
+        self.assertEqual((view.last.name, view.last.mine), ('Fahrer', True))
+        self.assertIn('last wreck (when, player index) (438600, 1) by 0; 0 of 2 in', said)
+        self.assertIsNone(state.sumo)
+        sections = race.race_sections(race.Snapshot(race.RACING, state, running=True), now=0.0)
+        self.assertIs(sections['deathmatch'], view)
+        # Where cars come back: wrecked, not out.
+        view = read((1, 0, 1, (0, 438_600), ()), ((0, 1, 438_600, 0), (1, 2, 267_800, 0)))[0].deathmatch
+        self.assertEqual((view.drivers[0].out, view.respawning, view.last.name), (False, True, 'Fahrer'))
+        reader = build([10_000], laps_completed=0, clock=20_000, limit=0, name='Fahrer')
+        self.assertIsNone(reader.read().deathmatch)  # any other event
 
     def test_boosters_and_rockets(self):
         """TS.PlayerWeapons of the player's own car: what is left, and the tick (50 a second) the next can go at."""

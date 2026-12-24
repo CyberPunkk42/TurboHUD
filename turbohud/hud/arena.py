@@ -480,6 +480,17 @@ def draw_board(painter, width, height, view):
             on.mark(x - 2, middle, driver.team)
             x += 10
         end -= on.text(end, middle, driver.value, size, colour, 'right') + 8
+        if driver.health is not None:
+            end = min(end, across - 16 - graphs.HEALTH_ROOM) - graphs.HEALTH_WIDE
+            fill, wide = graphs.health_colour(driver.health), graphs.HEALTH_WIDE
+            if on.slanted:
+                on.slant(end, middle - 4, wide, 8, 2, FAINT)
+                if driver.health > 0:
+                    on.slant(end, middle - 4, max(wide * driver.health, 4), 8, 2, fill)
+            else:
+                on.box(end, middle - 3, wide, 6, FAINT, 3)
+                on.box(end, middle - 3, wide * driver.health, 6, fill, 3)
+            end -= 8
         share = driver.share
         if share is None:
             pass

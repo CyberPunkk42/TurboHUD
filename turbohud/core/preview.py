@@ -17,6 +17,7 @@ from dataclasses import replace
 
 from turbohud.core import race
 from turbohud.core.codes import DriverCodes
+from turbohud.core.deathmatch import DEATHMATCH_SAMPLE
 from turbohud.core.flags import FLAGS
 from turbohud.core.hill import HILL_SAMPLE
 from turbohud.core.hud import BANNER_TEXT, OVERTAKE_COLOUR, Row
@@ -516,6 +517,8 @@ def preview_sections(
         sections['hill'] = HILL_SAMPLE
     if not sections.get('sumo'):
         sections['sumo'] = SUMO_SAMPLE
+    if not sections.get('deathmatch'):
+        sections['deathmatch'] = DEATHMATCH_SAMPLE
     if not sections.get('soccer'):
         sections['soccer'] = SOCCER_SAMPLE
     for name in ROCKETS_SECTIONS:

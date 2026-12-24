@@ -47,6 +47,7 @@ from turbohud.core.class_registry import (
     shown_code,
     team_tag,
 )
+from turbohud.core.deathmatch import DeathmatchDriver, DeathmatchView, LastWreck, Wreck
 from turbohud.core.eventpoints import (
     EXTRAS,
     IN_TEAMS,
@@ -184,6 +185,8 @@ class LapState:
     hill: 'HillView | None' = None
     # In a Sumo: who is still in, who is out and by whom (_sumo_view); None in any other event.
     sumo: 'SumoView | None' = None
+    # In a deathmatch, with teams or without: each car's health, who was wrecked by whom (_deathmatch_view); else None.
+    deathmatch: 'DeathmatchView | None' = None
     # In a Soccer match: its score, clock and goals (_soccer_view); None in any other event.
     soccer: 'SoccerView | None' = None
     # The player's boosters and rockets (_rockets); None in an event without them.
@@ -1020,6 +1023,9 @@ class LapReader:
         self._battle_clock_said = None  # and its times (_battle_clock)
         self._hill_said = None  # who is on the hill, last logged (_hill_view)
         self._sumo_for, self._pushed_out, self._sumo_said = None, PushedOut(), None  # see _sumo_view
+        self._deathmatch_for, self._deathmatch_said = None, None  # see _deathmatch_view
+        self._wrecked_by, self._last_wreck = PushedOut(), LastWreck()
+        self._vehicle_spots = {}  # place in the players read -> their car (_player_state)
         self._ball_speeds = BallSpeeds()
         self._extra_time = ExtraTime()
         self._goal_list, self._soccer_said = (
@@ -1959,6 +1965,7 @@ class LapReader:
             team_score=self._team_score(state_object, players, clock),
             hill=self._hill_view(state_object, players, clock),
             sumo=self._sumo_view(state_object, players, clock),
+            deathmatch=self._deathmatch_view(state_object, players, clock),
             soccer=self._soccer_view(state_object, players, clock),
             rockets=self._rockets(state_object, players),
             pitch=self._soccer_pitch(state_object, players),
@@ -2431,6 +2438,7 @@ class LapReader:
             team_score=self._team_score(state, players, clock),
             hill=self._hill_view(state, players, clock),
             sumo=self._sumo_view(state, players, clock),
+            deathmatch=self._deathmatch_view(state, players, clock),
             soccer=self._soccer_view(state, players, clock),
             rockets=self._rockets(state, players, followed),
             pitch=self._soccer_pitch(state, players),
@@ -2748,6 +2756,7 @@ class LapReader:
         self._read_teams(state)
         found, indices = [], []
         self._position_spots = []  # (place in `found`, where its car's position is), for _positions_together
+        self._vehicle_spots = {}
         for index, player in enumerate(players):
             if not player:
                 continue
@@ -3058,20 +3067,10 @@ class LapReader:
             start = self._number('battle stats', stats, 'm_startTime')
             limit = self._number('battle stats', stats, 'm_maxRegularTimeWithoutStartTime')
             entries = []
-            for entry in self._items(
-                self._ref('battle ranking', self._ref('battle stats', stats, 'm_ranking'), 'm_entries')
+            for index, kills, last, deaths, out in self._battle_entries(
+                stats, 'm_kills', 'm_lastKillTime', 'm_deaths', 'm_permanentDeathTime'
             ):
-                if not entry:
-                    continue
-                died = self._number('battle entry', entry, 'm_deaths') > 0
-                entries.append(
-                    (
-                        self._number('battle entry', entry, 'm_playerIndex'),
-                        self._number('battle entry', entry, 'm_kills'),
-                        self._number('battle entry', entry, 'm_lastKillTime'),
-                        self._number('battle entry', entry, 'm_permanentDeathTime') if died else None,
-                    )
-                )
+                entries.append((index, kills, last, out if deaths > 0 else None))
         except (NotFound, ReadError, OSError, struct.error):
             return None
         by_index = dict(zip(self._player_indices, players))
@@ -3108,6 +3107,113 @@ class LapReader:
             drivers,
             sumo_time_left(clock, start, limit),
             last_out is not None and 0 <= clock - last_out < FRESH_FOR,
+            playing=self._replay is None and self._watched is None,
+        )
+
+    def _battle_entries(self, stats, *names):
+        """[(player index, the numbers `names`), ...] of a battle's ranking (TS.BattleStats `stats`), in TSU's order."""
+        ranking = self._ref('battle ranking', self._ref('battle stats', stats, 'm_ranking'), 'm_entries')
+        return [
+            tuple(self._number('battle entry', entry, name) for name in ('m_playerIndex', *names))
+            for entry in self._items(ranking)
+            if entry
+        ]
+
+    def _health_now(self, spot):
+        """The health, 0 to 1, of the car of the player at place `spot` of those read: at every read, where _slow_state's is up
+        to a second old. None where not read or without damage."""
+        try:
+            car = self._ref('vehicle', self._vehicle_spots[spot], 'm_state')
+            most = self._number('vstate', car, 'maxHitPoints')
+            points = self._number('vstate', car, 'hitPoints')
+        except (KeyError, NotFound, ReadError, OSError, struct.error):
+            return None
+        return min(max(points / most, 0.0), 1.0) if most > 0 else None
+
+    def _deathmatch_view(self, state, players, clock):
+        """The DeathmatchView of a deathmatch, with teams or without (core.deathmatch), from TS.BattleStats. None in any other
+        event or where the ranking is not read; the log says the rules, and who is out as it changes, numbers only."""
+        if self.arena_kind not in ('deathmatch', 'teamdeathmatch'):
+            return None
+        if self._deathmatch_for != state:
+            self._deathmatch_for, self._deathmatch_said = state, None
+            self._wrecked_by, self._last_wreck = PushedOut(), LastWreck()
+        try:
+            stats = self._ref('event stats', self._ref('state', state, 'm_eventStats'), 'battleStats')
+            start = self._number('battle stats', stats, 'm_startTime')
+            regular = self._number('battle stats', stats, 'm_maxRegularTimeWithoutStartTime')
+            extra = self._number('battle stats', stats, 'm_maxExtraTime')
+            in_extra = bool(self._number('battle stats', stats, 'm_extraTimeStarted'))
+            respawning = bool(self._number('battle stats', stats, 'm_respawningAllowed'))
+            rounds = bool(self._number('battle stats', stats, 'm_multiRoundTeamBattle'))
+            started = self._number('battle stats', stats, 'm_startedRoundsCount') if rounds else 0
+            entries = self._battle_entries(
+                stats, 'm_kills', 'm_lastKillTime', 'm_currentRoundDeathTime', 'm_permanentDeathTime'
+            )
+            wins = ()
+            if rounds:
+                ranking = self._ref('battle stats', stats, 'm_ranking')
+                team_ranking = self._ref('battle ranking', ranking, 'm_teamRanking')
+                wins = tuple(
+                    enumerate(self._small_numbers(self._ref('team ranking', team_ranking, 'm_teamWins')))
+                )
+        except (NotFound, ReadError, OSError, struct.error):
+            return None
+        self._wrecked_by.update(
+            (index, kill, max(now, good) or None) for index, _kills, kill, now, good in entries
+        )
+        last = self._last_wreck.update(
+            [(max(now, good), index) for index, _kills, _kill, now, good in entries], clock
+        )
+        spots = {index: spot for spot, index in enumerate(self._player_indices[: len(players)])}
+        drivers = []
+        for place, (index, kills, _kill, now, good) in enumerate(entries, 1):
+            if index not in spots:
+                continue
+            player = players[spots[index]]
+            out = good > 0 or (rounds and not respawning and now > 0)
+            drivers.append(
+                DeathmatchDriver(
+                    place,
+                    player.name,
+                    kills,
+                    self._health_now(spots[index]),
+                    out,
+                    max(good - start, 0) if good > 0 and not rounds else None,
+                    player.local,
+                    player.team,
+                )
+            )
+        wreck = cause = None
+        if last is not None:
+            when, victim = last
+            cause = self._wrecked_by.found.get((victim, when))
+            if victim in spots:
+                by = players[spots[cause]].name if cause in spots else ''
+                wreck = Wreck(players[spots[victim]].name, by, players[spots[victim]].local)
+        said = (respawning, rounds, started, regular, extra, in_extra, wins, last, cause)
+        if said != self._deathmatch_said:
+            self._deathmatch_said = said
+            log.info(
+                'deathmatch: respawning %s, rounds %s (%s started), regular %s, extra %s (%s), wins by team %s; last wreck '
+                '(when, player index) %s by %s; %d of %d in at %s',
+                *said,
+                sum(not driver.out for driver in drivers),
+                len(entries),
+                clock,
+            )
+        if not drivers:
+            return None
+        left = battle_left(clock, start, regular, extra, in_extra)
+        return DeathmatchView(
+            tuple(drivers),
+            None if left is None else -(-left // UNITS_PER_SECOND) * UNITS_PER_SECOND,
+            in_extra,
+            wreck,
+            last is not None and 0 <= clock - last[0] < FRESH_FOR,
+            respawning,
+            started,
+            wins,
             playing=self._replay is None and self._watched is None,
         )
 
@@ -3634,6 +3740,7 @@ class LapReader:
         except NotFound:
             vehicle = None
         if vehicle is not None:
+            self._vehicle_spots[self._players_found] = vehicle
             car = self._car_name(vehicle)
             updater = None
             try:
@@ -4824,6 +4931,8 @@ def race_sections(
             sections['hill'] = state.hill  # a HillView, not rows
         if state.sumo is not None:
             sections['sumo'] = state.sumo  # a SumoView, not rows
+        if state.deathmatch is not None:
+            sections['deathmatch'] = state.deathmatch  # a DeathmatchView, not rows
         if state.soccer is not None:
             sections['soccer'] = soccer_shown(
                 state, speed_unit == 'mph', pitch_motion
@@ -4981,6 +5090,8 @@ def _watching_sections(
             sections['hill'] = state.hill
         if state.sumo is not None:
             sections['sumo'] = state.sumo
+        if state.deathmatch is not None:
+            sections['deathmatch'] = state.deathmatch
         if state.soccer is not None:
             sections['soccer'] = soccer_shown(state, speed_unit == 'mph', pitch_motion)
         sections.update(teams_shown(state, pitch_motion))

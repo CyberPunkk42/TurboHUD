@@ -76,6 +76,7 @@ from PySide6.QtWidgets import (
 )
 
 from turbohud.core.arrows import ARROW_SECONDS, POINTS_SECONDS, points_shown, turning
+from turbohud.core.deathmatch import DEATHMATCH_SAMPLE, DeathmatchView
 from turbohud.core.hill import HILL_SAMPLE, HillView
 from turbohud.core.hud import (
     ANALOGUE_CLOCK,
@@ -1729,6 +1730,9 @@ class SectionWindow(QWidget):
             return
         if self.section.drawing == 'sumo':
             self._paint_board(painter, SumoView, SUMO_SAMPLE)
+            return
+        if self.section.drawing == 'deathmatch':
+            self._paint_board(painter, DeathmatchView, DEATHMATCH_SAMPLE)
             return
         if self.section.drawing == 'teams':
             self._paint_teams(painter)
@@ -3993,7 +3997,7 @@ class SectionWindow(QWidget):
         self._paint_drawing_border(painter)
 
     def _paint_board(self, painter, kind, sample):
-        """The King of the hill (core.hill) or the Sumo (core.sumo), in that event only. In move mode a sample, with a border."""
+        """The King of the hill, the Sumo or the Deathmatch (a view of core.board), in that event only. In move mode a sample, with a border."""
         view = self.rows if isinstance(self.rows, kind) else None
         if view is None and not self.locked:
             view = sample

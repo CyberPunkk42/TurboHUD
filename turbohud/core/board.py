@@ -1,5 +1,5 @@
-"""What the boxes of an arena event's drivers show (the King of the hill, the Sumo): a heading with the time left, a line on
-what matters now, and the drivers in TSU's order. Each event makes its own Board (core.hill, core.sumo); turbohud.hud.graphs
+"""What the boxes of an arena event's drivers show (the King of the hill, the Sumo, the Deathmatch): a heading with the time left, a line on
+what matters now, and the drivers in TSU's order. Each event makes its own Board (core.hill, core.sumo, core.deathmatch); turbohud.hud.graphs
 draws it in Classic, turbohud.hud.arena in the other HUD styles. No Qt here."""
 
 from dataclasses import dataclass
@@ -16,6 +16,7 @@ class BoardRow:
     faint: bool = False  # out of the event
     mine: bool = False
     team: int = 0  # TSU's team number, 0 for none
+    health: float | None = None  # 0 to 1, a bar before the value; None: none
     share: float | None = None  # of the most, 0 to 1: Turbo's cells and Minimal's line; None: neither
 
 

@@ -708,7 +708,18 @@ TINTED_DRAWINGS = (
 
 # Which drawings answer an option of their card (measured by tests/test_every_section.py; the user, 2026-12-24: options that
 # did nothing). A text section answers them all. The Team score, the Soccer score and the Teams have the teams' colours alone.
-BORDERED_DRAWINGS = ('delta', 'map', 'pedals', 'line', 'score', 'hill', 'sumo', 'soccer', 'teams')
+BORDERED_DRAWINGS = (
+    'delta',
+    'map',
+    'pedals',
+    'line',
+    'score',
+    'hill',
+    'sumo',
+    'deathmatch',
+    'soccer',
+    'teams',
+)
 ONE_LOOK_DRAWINGS = ('rockets', 'pitch', 'pitchclose')
 TEAM_COLOURED_DRAWINGS = ('score', 'soccer', 'teams')
 
@@ -764,7 +775,8 @@ SAMPLE_FASTEST_COLOR = '#c77dff'  # race.SESSION_BEST_COLOR (race imports this m
 
 TEAM_SCORE_SIZE = (420, 92)  # the Team score's box at scale 1 (turbohud.hud.graphs.draw_team_score)
 HILL_SIZE = (300, 184)  # and the King of the hill's (draw_board)
-SUMO_SIZE = (300, 294)  # as tall as its sample's ten drivers need; in an event as all of its (app.fit_sumo)
+SUMO_SIZE = (300, 294)  # as tall as its sample's ten drivers need; in an event as all of its (app.fit_board)
+DEATHMATCH_SIZE = (300, 250)  # the same, for eight
 SOCCER_SIZE = (420, 124)  # and the Soccer score's (draw_soccer)
 ROCKETS_SIZES = {  # and the Rockets sections' (turbohud.hud.rockets.draw_rockets)
     'rocketpanel': (260, 74),
@@ -1115,6 +1127,14 @@ EVERY_RACE_SECTION = (
         tip='In a Sumo: how many are still in, who was just pushed out and by whom, the time left and the wrecks of each driver',
     ),
     Section(
+        'deathmatch',
+        'Deathmatch',
+        (),
+        bar=DEATHMATCH_SIZE,
+        drawing='deathmatch',
+        tip="In a deathmatch, with teams or without: each car's health and wrecks, who was just wrecked and by whom, the time left",
+    ),
+    Section(
         'soccer',
         'Soccer score',
         (),
@@ -1242,6 +1262,7 @@ OFF_AT_FIRST = frozenset(
         'teamscore',
         'hill',
         'sumo',
+        'deathmatch',
         'flagalert',
         'soccer',
         'teams',
@@ -1388,11 +1409,12 @@ PANEL_CATEGORIES = (
     ('Capture the flag', ('teamscore', 'flagalert')),
     ('King of the hill', ('hill',)),
     ('Sumo', ('sumo',)),
+    ('Deathmatch', ('deathmatch',)),
     ('Soccer', ('soccer', *PITCH_SIZES)),
     ('Other', ('localtime', 'clock')),
 )
 ARENA_CATEGORIES = frozenset(
-    {'Every arena event', 'Rockets', 'Capture the flag', 'King of the hill', 'Sumo', 'Soccer'}
+    {'Every arena event', 'Rockets', 'Capture the flag', 'King of the hill', 'Sumo', 'Deathmatch', 'Soccer'}
 )  # PANEL_CATEGORIES on the Teams & Arena page, not on Racing
 
 
