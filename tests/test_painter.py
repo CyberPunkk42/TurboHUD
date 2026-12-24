@@ -2288,6 +2288,7 @@ class MovePanelPresetTests(unittest.TestCase):
             'compass',
             'teamscore',
             'hill',
+            'sumo',
             'soccer',
             'teams',
             'rocketpanel',

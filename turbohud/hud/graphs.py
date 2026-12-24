@@ -2,11 +2,14 @@
 concepts, backlog 21), the Team score, the King of the hill and the Soccer score. What they show is turbohud.core.pedalgraph's and lapline's; the box's panel is drawn by the section's window.
 """
 
+import math
+
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPolygonF
 
+from turbohud.core.board import ROWS
 from turbohud.core.class_registry import TEAMS
-from turbohud.core.hill import ROWS, countdown_text, seconds_text
+from turbohud.core.hill import countdown_text
 from turbohud.core.hud import CAP_SHARE, HILL_SIZE, SOCCER_SIZE, TEAM_SCORE_SIZE
 from turbohud.core.pedalgraph import SPAN
 from turbohud.core.teamscore import TeamScoreView
@@ -357,7 +360,7 @@ HILL_HEAD, HILL_STATUS, HILL_ROW = (
     36,
     22,
 )  # the heights at scale 1: the heading, who is on the hill, a driver
-HILL_GOLD = '#ffd000'  # who is on the hill: the yellow of what matters now, as the flags taken
+HILL_GOLD = '#ffd000'  # what matters now, as who is on the hill and the flags taken
 
 
 def _fitted(text, size, room):
@@ -369,22 +372,31 @@ def _fitted(text, size, room):
     return text.rstrip() + '…'
 
 
-def hill_rows(width, height):
-    """(scale, rows, a row's height) of the King of the hill in a box `width` x `height`: everything as large as both
+BOARD_TOP = HILL_HEIGHT - ROWS * HILL_ROW  # all of a board but its rows
+
+
+def board_rows(width, height, least=ROWS):
+    """(scale, rows, a row's height) of a board (core.board) in a box `width` x `height`: everything as large as both
     allow, and in a box taller than the usual shape more rows (reported by the user on 2026-12-23: made taller, it did
-    not change), what is left over shared out between them."""
-    scale = min(width / HILL_WIDTH, height / HILL_HEIGHT)
-    room = height - (HILL_HEIGHT - ROWS * HILL_ROW) * scale
-    rows = max(ROWS, int(room / (HILL_ROW * scale) + 0.01))
+    not change), what is left over shared out between them. `least`: the rows it has room for at the least."""
+    scale = min(width / HILL_WIDTH, height / (BOARD_TOP + least * HILL_ROW))
+    room = height - BOARD_TOP * scale
+    rows = max(least, int(room / (HILL_ROW * scale) + 0.01))
     return scale, rows, room / rows
 
 
-def draw_hill(painter, width, height, view):
-    """The King of the hill (core.hill) in a box `width` x `height`: the time left, who is on the hill and when it moves,
-    then the drivers in TSU's order with their time on it, those on the hill in yellow with a bar at the left, the player
-    always among them on a lighter band. In a team event a line of the teams' times takes the last row. A taller box
-    shows more of them (hill_rows)."""
-    scale, rows, tall = hill_rows(width, height)
+def board_height(width, rows):
+    """The height of a board `width` wide with just `rows` rows, its text as large as the width allows."""
+    return math.ceil(width / HILL_WIDTH * (BOARD_TOP + rows * HILL_ROW))
+
+
+def draw_board(painter, width, height, view):
+    """An arena event's drivers (core.board: the King of the hill, the Sumo) in a box `width` x `height`: the heading with the
+    time left, the line on what matters now, then the drivers in TSU's order, the bright ones in yellow with a bar at the left,
+    those out grey, the player always among them on a lighter band. In a team event a line of the teams takes the last row. A
+    taller box shows more of them (board_rows)."""
+    scale, rows, tall = board_rows(width, height, view.least_rows)
+    board = view.board(rows)
     side, right = 12 * scale, width - 12 * scale
     small, normal = max(6, round(11 * scale)), max(6, round(14 * scale))
     label, white, gold = QColor(TEAM_SCORE_LABEL), QColor('#ffffff'), QColor(HILL_GOLD)
@@ -402,35 +414,32 @@ def draw_hill(painter, width, height, view):
     painter.setBrush(grounded(TEAM_SCORE_BACK))
     painter.drawRoundedRect(QRectF(0, 0, width, height), 6 * scale, 6 * scale)
     middle = HILL_HEAD / 2 * scale
-    words(side, middle, 'KING OF THE HILL', small, label)
-    if view.left is not None:
-        at_right(middle, countdown_text(view.left), max(6, round(17 * scale)), white)
+    end = right
+    if board.clock:
+        end = at_right(middle, board.clock, max(6, round(17 * scale)), white) - 8 * scale
+    words(side, middle, _fitted(board.title, small, end - side), small, label)
 
     top = HILL_HEAD * scale
-    holders = view.holders
     painter.fillRect(
         QRectF(0, top, width, HILL_STATUS * scale),
-        grounded((255, 208, 0, 46) if holders else (255, 255, 255, 18)),
+        grounded((255, 208, 0, 46) if board.bright else (255, 255, 255, 18)),
     )
     middle, end = top + HILL_STATUS / 2 * scale, right
-    if view.moves is not None:
-        end = at_right(middle, f'moves in {countdown_text(view.moves)}', small, label) - 10 * scale
-    if holders:
-        more = f' +{len(holders) - 1}' if len(holders) > 1 else ''
-        size = max(6, round(17 * scale))
-        name = _fitted(holders[0].name, size, end - side - text_advance(more, size))
-        words(side, middle, name + more, size, gold)
-    else:
-        words(side, middle, 'Hill free', max(6, round(17 * scale)), label)
+    if board.note:
+        note = _fitted(board.note, small, (end - side) / 2)
+        end = at_right(middle, note, small, label) - 10 * scale
+    size = max(6, round(17 * scale))
+    status = _fitted(board.status, size, end - side - text_advance(board.more, size))
+    words(side, middle, status + board.more, size, gold if board.bright else label)
 
-    teams = view.teams
+    teams = board.teams
     top += (HILL_STATUS + 4) * scale
-    for driver in view.shown(rows - 1 if teams else rows):
+    for driver in board.rows:
         middle = top + tall / 2
-        colour = gold if driver.on_hill else white
+        colour = gold if driver.bright else label if driver.faint else white
         if driver.mine:
             painter.fillRect(QRectF(0, top, width, tall), QColor(255, 255, 255, 36))
-        if driver.on_hill:
+        if driver.bright:
             painter.fillRect(QRectF(0, top + 2 * scale, 4 * scale, tall - 4 * scale), gold)
         at_right(middle, str(driver.place), normal, label, side + 18 * scale)
         x = side + 26 * scale
@@ -439,18 +448,18 @@ def draw_hill(painter, width, height, view):
             painter.setBrush(QColor(TEAMS[driver.team - 1][2]))
             painter.drawRect(QRectF(x, middle - 6 * scale, 5 * scale, 12 * scale))
             x += 11 * scale
-        end = at_right(middle, seconds_text(driver.time), normal, colour)
+        end = at_right(middle, driver.value, normal, colour)
         words(x, middle, _fitted(driver.name, normal, end - x - 10 * scale), normal, colour)
         top += tall
     if teams:
         top = height - HILL_ROW * scale
         across = width / len(teams)
         size = small if len(teams) < 4 else max(6, round(9 * scale))
-        for index, (team, time) in enumerate(teams):
+        for index, (team, value) in enumerate(teams):
             short, _name, colour = TEAMS[team - 1][:3]
             cell = QRectF(index * across, top, across, HILL_ROW * scale)
             painter.fillRect(cell.adjusted(2 * scale, 0, -2 * scale, -18 * scale), QColor(colour))
-            text = f'{short} {seconds_text(time)}' if len(teams) < 6 else short
+            text = f'{short} {value}' if len(teams) < 6 or len(value) < 3 else short
             words(cell.center().x() - text_advance(text, size) / 2, top + 13 * scale, text, size, white)
     painter.restore()
 
@@ -461,7 +470,7 @@ SOCCER_ROWS = 3  # goals of each team in a box of the usual shape, more in a tal
 
 
 def soccer_rows(width, height):
-    """(scale, rows, a row's height) of the Soccer score, as hill_rows: a taller box shows more goals."""
+    """(scale, rows, a row's height) of the Soccer score, as board_rows: a taller box shows more goals."""
     scale = min(width / SOCCER_WIDTH, height / SOCCER_HEIGHT)
     room = height - (SOCCER_HEIGHT - SOCCER_ROWS * SOCCER_ROW) * scale
     rows = max(SOCCER_ROWS, int(room / (SOCCER_ROW * scale) + 0.01))

@@ -167,6 +167,8 @@ Hover over a section's name in the move-mode panel for a short explanation.
 - **Flag alerts** (off at first, on the same page): in capture the flag, a banner as a flag is taken, dropped or brought home.
 - **King of the hill** (off at first, on the same page): in that event, who is on the hill, when it moves, the time left and
   each driver's time on it; a taller box shows more drivers.
+- **Sumo** (off at first, on the same page): in that event, how many are still in, who was just pushed out and by whom, the time left
+  and how many others each driver pushed out.
 - **Soccer score** (off at first, on the same page): in a Soccer match, the score, the time left, who scored in which minute
   and with whose assist, the teams on the same sides as on the Pitch map; a goal is called out for some seconds, with how fast the ball went in, and so are a hat-trick and extra time.
 - **Arrow to the ball** (Soccer, Windows and the Mac; on at first, on the General page): while the ball is out of TSU's picture, an arrow at the picture's edge points to it and says how far it is.

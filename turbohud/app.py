@@ -99,6 +99,7 @@ from turbohud.core.settings import (
     with_standings_options,
     without_preset,
 )
+from turbohud.core.sumo import SumoView
 from turbohud.core.tsu_keys import PlayerKeys
 from turbohud.core.tsu_keys import label as tsu_key_label
 from turbohud.core.watch_camera import NO_CAMERA, WatchCamera, key_label, watching_cameras
@@ -178,6 +179,7 @@ WATCHED_KEPT = (
     'arenawatched',
     'arenawatchedbanner',
     'hill',
+    'sumo',
     'soccer',
     'teams',
     'teamscore',
@@ -1045,6 +1047,7 @@ def run(args, folder):
         times_contents,
         turbo_contents,
     )
+    from turbohud.hud.graphs import board_height
     from turbohud.hud.painter import (
         cached_images,
         global_family,
@@ -3247,6 +3250,22 @@ def run(args, folder):
             resize_sections({window.section.name: (x, y, width, tall)})
             fitted_by_itself({window.section.name: (x, y, width, tall)})
             log.info('%s: its box made for %d rows', ROW_FITTED[window.section.name], len(rows))
+
+    def fit_sumo(view):
+        """The Sumo's box as tall as all its drivers need at its width, down to the screen's foot at the most (asked for by the
+        user on 2026-12-24): its width alone sets how large the text is. Without a Sumo the box stays."""
+        window = windows['sumo']
+        if not isinstance(view, SumoView) or window.resizing_by_hand:
+            return
+        x, y, width, height = window.placement()
+        screen = screen_of((x, y, width, 1), usable)
+        tall = board_height(width, view.least_rows)
+        if screen is not None:
+            tall = max(min(tall, screen[1] + screen[3] - y), board_height(width, 1))
+        if tall != height:
+            resize_sections({'sumo': (x, y, width, tall)})
+            fitted_by_itself({'sumo': (x, y, width, tall)})
+            log.info('sumo: its box made for %d drivers', len(view.drivers))
 
     def fit_standings_room(facts, made_up=False):
         """The Standings' box refitted where the drivers now need other optional columns (a clan
@@ -5752,6 +5771,8 @@ def run(args, folder):
                     rows = split_head(rows)
             if name in ROW_FITTED:
                 fit_standings_rows(window, rows)
+            elif name == 'sumo':
+                fit_sumo(rows)
             if window.show_content(
                 rows,
                 current.get('pedals'),

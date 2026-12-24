@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **Sumo section** (`feature/sumo-section`, backlog 18, asked for by the user). How many are still in, who went out last and who pushed
+  them out, the time left, each driver's wrecks or how long they lasted, in TSU's own order; You're out, Last two! and You win! called out;
+  in teams how many of each are in. TSU keeps it in a battle's statistics (`experiments/README.md`); who did it is told by the same moment.
+  Every driver, the box as tall as they need at its width (`app.fit_sumo`; the user, after a recording of 20). Off at first, on the
+  Teams & Arena page. Drawn with the King of the hill's drawing, now shared (`core/board.py`), in every style.
 - 2026-12-24: **Curbs and terrain rumble only in races, and the HUD back sooner** (`fix/soccer-terrain-rumble`, both reported by the user after an
   online match). The controller rumbled all the time on the grass, taken to be TSU's terrain (its
   layer there not read); now neither in any arena event, hits on other cars and Soccer's own as before. Behind another

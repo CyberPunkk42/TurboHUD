@@ -9,7 +9,7 @@ from PySide6.QtGui import QColor, QPainter, QPen, QPolygonF
 
 from turbohud.core import lineup
 from turbohud.core.class_registry import TEAMS
-from turbohud.core.hill import countdown_text, seconds_text
+from turbohud.core.hill import countdown_text
 from turbohud.core.styles import BROADCAST2, CLASSIC, TURBO
 from turbohud.hud import graphs
 from turbohud.hud.painter import (
@@ -457,22 +457,21 @@ def _call_out(on, y, width, height, edge, colour, call, who, small):
 HILL_TOP = 62  # where the drivers begin
 
 
-def draw_hill(painter, width, height, view):
-    """The King of the hill (core.hill) in the HUD style's look: a taller box shows more drivers, as Classic's."""
+def draw_board(painter, width, height, view):
+    """An arena event's drivers (core.board) in the HUD style's look: a taller box shows more of them, as Classic's."""
     if current_style().name == CLASSIC:
-        return graphs.draw_hill(painter, width, height, view)
-    scale, rows, _tall = graphs.hill_rows(width, height)
+        return graphs.draw_board(painter, width, height, view)
+    scale, rows, _tall = graphs.board_rows(width, height, view.least_rows)
     on, across, high = _begin(painter, scale), width / scale, height / scale
-    _hill_head(on, across, high, view)
-    teams = view.teams
+    board = view.board(rows)
+    _board_head(on, across, high, board)
+    teams = board.teams
     tall = (high - HILL_TOP - 4) / rows
-    drivers = view.shown(rows - 1 if teams else rows)
-    most = max((driver.time for driver in view.drivers), default=0) or 1
     size = 12 if on.small else 15
-    for row, driver in enumerate(drivers):
+    for row, driver in enumerate(board.rows):
         y = HILL_TOP + row * tall
         middle = y + tall / 2 - (1.5 if on.name == 'minimal' else 0)
-        colour = GOLD if driver.on_hill else WHITE
+        colour = GOLD if driver.bright else on.quiet if driver.faint else WHITE
         if driver.mine:
             on.own_row(0, y, across, tall, _faded(on.style.accent, 95) if on.name == TURBO else BAND)
         on.text(28, middle, str(driver.place), size, on.quiet, 'right')
@@ -480,9 +479,11 @@ def draw_hill(painter, width, height, view):
         if driver.team:
             on.mark(x - 2, middle, driver.team)
             x += 10
-        end -= on.text(end, middle, seconds_text(driver.time), size, colour, 'right') + 8
-        share = driver.time / most
-        if on.name == TURBO:
+        end -= on.text(end, middle, driver.value, size, colour, 'right') + 8
+        share = driver.share
+        if share is None:
+            pass
+        elif on.name == TURBO:
             end = across - 132
             for index in range(10):
                 lit = index < round(share * 10)
@@ -495,7 +496,7 @@ def draw_hill(painter, width, height, view):
         on.text(x, middle, driver.name, size, colour, room=end - x)
     if teams:
         cell = (across - 16) / len(teams)
-        for index, (team, time) in enumerate(teams):
+        for index, (team, value) in enumerate(teams):
             x, colour, short = 8 + index * cell, _team(team), TEAMS[team - 1][0]
             y, tab = high - tall - 2, tall - 4
             if on.slanted:
@@ -504,7 +505,7 @@ def draw_hill(painter, width, height, view):
                 on.box(
                     x + 1, y, cell - 3, tab, colour, {'cockpit': tab / 2}.get(on.name, 2), on.team_edge(team)
                 )
-            text = f'{short} {seconds_text(time)}' if len(teams) < 6 else short
+            text = f'{short} {value}' if len(teams) < 6 or len(value) < 3 else short
             middle = x + cell / 2 - (1 if on.slanted else 0)
             on.text(
                 middle, y + tab / 2, text, 11 if on.small else 13, graphs._ink_on(colour), 'middle', cell - 12
@@ -512,16 +513,12 @@ def draw_hill(painter, width, height, view):
     painter.restore()
 
 
-def _hill_head(on, width, height, view):
-    """The heading with the time left, and who is on the hill with when it moves."""
-    accent, holders, end = on.style.accent, view.holders, width - 12
-    clock = '' if view.left is None else countdown_text(view.left)
-    moves = '' if view.moves is None else f'moves in {countdown_text(view.moves)}'
-    name = holders[0].name if holders else 'Hill free'
-    more = f' +{len(holders) - 1}' if len(holders) > 1 else ''
-    fill = QColor(GOLD) if holders else QColor(255, 255, 255, 30)
-    ink, note = (DARK, DARK) if holders else (on.quiet, on.quiet)
-    title, clock_ink, title_ink = 'KING OF THE HILL', WHITE, on.quiet
+def _board_head(on, width, height, board):
+    """The heading with the time left, and the line on what matters now with its note."""
+    accent, bright, end = on.style.accent, board.bright, width - 12
+    fill = QColor(GOLD) if bright else QColor(255, 255, 255, 30)
+    ink, note = (DARK, DARK) if bright else (on.quiet, on.quiet)
+    clock_ink, title_ink = WHITE, on.quiet
     head, status, sizes = 13, 43, (10 if on.small else 13, 15 if on.small else 20, 21, 13)
     if on.name == 'broadcast':
         on.panel(0, width, height)
@@ -541,20 +538,29 @@ def _hill_head(on, width, height, view):
         status, sizes = 42, (10, 16, 14, 9)
     elif on.name == 'cockpit':
         on.panel(0, width, height)
-        on.box(8, 28, width - 16, 30, _faded(GOLD, 40) if holders else fill, 15, GOLD if holders else None)
-        title_ink, ink, note = accent, GOLD if holders else on.quiet, on.quiet
+        on.box(8, 28, width - 16, 30, _faded(GOLD, 40) if bright else fill, 15, GOLD if bright else None)
+        title_ink, ink, note = accent, GOLD if bright else on.quiet, on.quiet
         head, sizes = 15, (10, 14, 15, 10)
     else:
-        on.box(4, 55, width - 8, 2, GOLD if holders else (255, 255, 255, 90), 1)
-        ink, note, status, sizes = GOLD if holders else on.quiet, on.quiet, 38, (13, 20, 25, 13)
+        on.box(4, 55, width - 8, 2, GOLD if bright else (255, 255, 255, 90), 1)
+        ink, note, status, sizes = GOLD if bright else on.quiet, on.quiet, 38, (13, 20, 25, 13)
     left = 4 if on.name == 'minimal' else 14
-    on.text(left, head, title, sizes[0], title_ink, room=width - 80)
-    on.text(end, head + (3 if on.name == BROADCAST2 else 0), clock, sizes[1], clock_ink, 'right', digits=True)
+    on.text(left, head, board.title, sizes[0], title_ink, room=width - 80)
+    on.text(
+        end,
+        head + (3 if on.name == BROADCAST2 else 0),
+        board.clock,
+        sizes[1],
+        clock_ink,
+        'right',
+        digits=True,
+    )
     inset = 0 if on.name in ('minimal', 'broadcast') else 7
-    if moves:
-        end -= inset + on.text(end - inset, status, moves, sizes[3], note, 'right') + 10
-    words = (name.upper() if on.slanted or on.name == 'broadcast' else name) + more
-    on.text(left + inset, status, words, sizes[2], ink, room=end - left - inset)
+    if board.note:
+        room = (end - left - inset) / 2
+        end -= inset + on.text(end - inset, status, board.note, sizes[3], note, 'right', room) + 10
+    words = board.status.upper() if on.slanted or on.name == 'broadcast' else board.status
+    on.text(left + inset, status, words + board.more, sizes[2], ink, room=end - left - inset)
 
 
 HEAD, ROW, ROW_LEAST, ROW_MOST = 32, 22, 16, 28  # a team's name, a player: usual, the least and the most

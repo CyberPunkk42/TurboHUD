@@ -253,6 +253,7 @@ def build(
     teams=None,  # (TeamSettings.teamCount, the named driver's EventPlayerInfo.m_team): a team event
     battle=None,  # (m_carryingFlag, captures[, m_points]) of the local driver (index 1 of the list) in a team battle's ranking
     team_score=None,  # with `battle`: (m_teamWins, m_teamFlagCarrierCount by team number, wins to take it, rounds started)
+    sumo=None,  # ((player index, wrecks, the latest at, out at or 0), ...) in TSU's order
     hill=None,  # ((player index, time on the hill, on it), ...) in TSU's order, and when the hill last moved
     weapons=None,  # {'boosters', 'shots': (left, of) or None, 'next': the tick}: the local player's TS.PlayerWeapons
     pitch=None,  # {'goals': ((team, end, end), ...), 'ball': its seven whole numbers}: a Soccer level and its ball
@@ -467,6 +468,42 @@ def build(
             entries.append(entry)
         g.q(ranking + 0x10, g.list_of(entries))
         g.q(battle_stats + 0x10, ranking)
+        g.q(stats + 0x38, battle_stats)
+        g.q(state + 0x90, stats)
+    if sumo is not None:  # EventState.m_eventStats.battleStats, as seen in a Sumo on 2026-12-24
+        entry_class = g.klass(
+            'TS',
+            'BattleRankingEntry',
+            [
+                ('m_playerIndex', 0x10, False, 0x08),
+                ('m_lastKillTime', 0x1C, False, 0x08),
+                ('m_kills', 0x20, False, 0x08),
+                ('m_deaths', 0x24, False, 0x08),
+                ('m_permanentDeathTime', 0x28, False, 0x08),
+            ],
+        )
+        ranked = []
+        for index, kills, last, out in sumo:
+            entry = g.alloc_obj(entry_class)
+            g.put(entry + 0x10, struct.pack('<i', index))
+            g.put(entry + 0x1C, struct.pack('<iiii', last, kills, out > 0, out))
+            ranked.append(entry)
+        ranking = g.alloc_obj(g.klass('TS', 'BattleRanking', [('m_entries', 0x10, False)]))
+        g.q(ranking + 0x10, g.list_of(ranked))
+        battle_stats = g.alloc_obj(
+            g.klass(
+                'TS',
+                'BattleStats',
+                [
+                    ('m_ranking', 0x10, False),
+                    ('m_maxRegularTimeWithoutStartTime', 0x20, False, 0x08),
+                    ('m_startTime', 0x24, False, 0x08),
+                ],
+            )
+        )
+        g.q(battle_stats + 0x10, ranking)
+        g.put(battle_stats + 0x20, struct.pack('<ii', 1_200_000, 60_000))
+        stats = g.alloc_obj(g.klass('TS', 'EventStats', [('battleStats', 0x38, False)]))
         g.q(stats + 0x38, battle_stats)
         g.q(state + 0x90, stats)
     if (
@@ -2034,6 +2071,35 @@ class CarTests(unittest.TestCase):
         self.assertIs(sections['hill'], view)
         reader = build([10_000], laps_completed=0, clock=20_000, limit=0, name='Fahrer')
         self.assertIsNone(reader.read().hill)  # any other event
+
+    def test_a_sumo_says_who_is_out_and_by_whom(self):
+        """The recording of 2026-12-24: a battle's ranking in TSU's order; who pushed a driver out by the same moment."""
+        reader = build(
+            [10_000],
+            laps_completed=0,
+            clock=445_000,
+            limit=0,
+            name='Fahrer',
+            sumo=((0, 1, 438_600, 0), (1, 2, 267_800, 438_600)),
+        )
+        with (
+            mock.patch.object(reader, '_arena_kind', return_value='sumo'),
+            self.assertLogs('turbohud.core.race', 'INFO') as said,
+        ):
+            state = reader.read()
+        view = state.sumo
+        # The first of them cannot be read in this race: left out, the other keeps its place.
+        self.assertEqual(
+            [(d.place, d.name, d.wrecks, d.out) for d in view.drivers], [(2, 'Fahrer', 2, 378_600)]
+        )
+        self.assertEqual((view.left, view.fresh, view.playing), (820_000, True, True))
+        self.assertIn(
+            'sumo: 1 of 2 in; out, the last first (by player index, by whom): 1 (0)', '\n'.join(said.output)
+        )
+        sections = race.race_sections(race.Snapshot(race.RACING, state, running=True), now=0.0)
+        self.assertIs(sections['sumo'], view)
+        reader = build([10_000], laps_completed=0, clock=20_000, limit=0, name='Fahrer')
+        self.assertIsNone(reader.read().sumo)  # any other event
 
     def test_boosters_and_rockets(self):
         """TS.PlayerWeapons of the player's own car: what is left, and the tick (50 a second) the next can go at."""
