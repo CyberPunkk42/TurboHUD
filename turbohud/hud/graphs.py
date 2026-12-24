@@ -403,7 +403,7 @@ def health_colour(health):
 
 
 def draw_board(painter, width, height, view):
-    """An arena event's drivers (core.board: the King of the hill, the Sumo, the Deathmatch) in a box `width` x `height`: the heading with the
+    """An arena event's drivers (core.board: the King of the hill, the Sumo, the Deathmatch, the Tag) in a box `width` x `height`: the heading with the
     time left, the line on what matters now, then the drivers in TSU's order, the bright ones in yellow with a bar at the left,
     those out grey, the player always among them on a lighter band. In a team event a line of the teams takes the last row. A
     taller box shows more of them (board_rows)."""

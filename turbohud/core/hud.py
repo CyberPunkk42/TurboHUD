@@ -717,6 +717,7 @@ BORDERED_DRAWINGS = (
     'hill',
     'sumo',
     'deathmatch',
+    'tagevent',
     'soccer',
     'teams',
 )
@@ -776,7 +777,7 @@ SAMPLE_FASTEST_COLOR = '#c77dff'  # race.SESSION_BEST_COLOR (race imports this m
 TEAM_SCORE_SIZE = (420, 92)  # the Team score's box at scale 1 (turbohud.hud.graphs.draw_team_score)
 HILL_SIZE = (300, 184)  # and the King of the hill's (draw_board)
 SUMO_SIZE = (300, 294)  # as tall as its sample's ten drivers need; in an event as all of its (app.fit_board)
-DEATHMATCH_SIZE = (300, 250)  # the same, for eight
+DEATHMATCH_SIZE = TAG_SIZE = (300, 250)  # the same, for eight
 SOCCER_SIZE = (420, 124)  # and the Soccer score's (draw_soccer)
 ROCKETS_SIZES = {  # and the Rockets sections' (turbohud.hud.rockets.draw_rockets)
     'rocketpanel': (260, 74),
@@ -1135,6 +1136,14 @@ EVERY_RACE_SECTION = (
         tip="In a deathmatch, with teams or without: each car's health and wrecks, who was just wrecked and by whom, the time left",
     ),
     Section(
+        'tagevent',
+        'Tag',
+        (),
+        bar=TAG_SIZE,
+        drawing='tagevent',
+        tip='In a Tag: who is it, who was just tagged and by whom, how many are still free and the time left',
+    ),
+    Section(
         'soccer',
         'Soccer score',
         (),
@@ -1263,6 +1272,7 @@ OFF_AT_FIRST = frozenset(
         'hill',
         'sumo',
         'deathmatch',
+        'tagevent',
         'flagalert',
         'soccer',
         'teams',
@@ -1410,11 +1420,21 @@ PANEL_CATEGORIES = (
     ('King of the hill', ('hill',)),
     ('Sumo', ('sumo',)),
     ('Deathmatch', ('deathmatch',)),
+    ('Tag', ('tagevent',)),
     ('Soccer', ('soccer', *PITCH_SIZES)),
     ('Other', ('localtime', 'clock')),
 )
 ARENA_CATEGORIES = frozenset(
-    {'Every arena event', 'Rockets', 'Capture the flag', 'King of the hill', 'Sumo', 'Deathmatch', 'Soccer'}
+    {
+        'Every arena event',
+        'Rockets',
+        'Capture the flag',
+        'King of the hill',
+        'Sumo',
+        'Deathmatch',
+        'Tag',
+        'Soccer',
+    }
 )  # PANEL_CATEGORIES on the Teams & Arena page, not on Racing
 
 

@@ -1,5 +1,5 @@
-"""What the boxes of an arena event's drivers show (the King of the hill, the Sumo, the Deathmatch): a heading with the time left, a line on
-what matters now, and the drivers in TSU's order. Each event makes its own Board (core.hill, core.sumo, core.deathmatch); turbohud.hud.graphs
+"""What the boxes of an arena event's drivers show (the King of the hill, the Sumo, the Deathmatch, the Tag): a heading with the time left, a line on
+what matters now, and the drivers in TSU's order. Each event makes its own Board (core.hill, core.sumo, core.deathmatch, core.tagevent); turbohud.hud.graphs
 draws it in Classic, turbohud.hud.arena in the other HUD styles. No Qt here."""
 
 from dataclasses import dataclass

@@ -268,6 +268,7 @@ from turbohud.core.styles import (
     turbo_blue_row,
 )
 from turbohud.core.sumo import SUMO_SAMPLE, SumoView
+from turbohud.core.tagevent import TAG_SAMPLE, TagView
 from turbohud.core.teamscore import TEAM_SCORE_SAMPLE, TeamScoreView
 from turbohud.core.trackmap import MapDot, TrackMapView, map_transform, outline_from_path, road_width
 from turbohud.core.turbo import FITTED, card, card_for_box
@@ -1751,6 +1752,9 @@ class SectionWindow(QWidget):
             return
         if self.section.drawing == 'deathmatch':
             self._paint_board(painter, DeathmatchView, DEATHMATCH_SAMPLE)
+            return
+        if self.section.drawing == 'tagevent':
+            self._paint_board(painter, TagView, TAG_SAMPLE)
             return
         if self.section.drawing == 'teams':
             self._paint_teams(painter)
@@ -4015,7 +4019,7 @@ class SectionWindow(QWidget):
         self._paint_drawing_border(painter)
 
     def _paint_board(self, painter, kind, sample):
-        """The King of the hill, the Sumo or the Deathmatch (a view of core.board), in that event only. In move mode a sample, with a border."""
+        """The King of the hill, the Sumo, the Deathmatch or the Tag (a view of core.board), in that event only. In move mode a sample, with a border."""
         view = self.rows if isinstance(self.rows, kind) else None
         if view is None and not self.locked:
             view = sample

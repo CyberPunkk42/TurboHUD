@@ -21,6 +21,7 @@ from turbohud.core.soccer import (
     Goal,
 )
 from turbohud.core.sumo import SUMO_SAMPLE
+from turbohud.core.tagevent import TAG_SAMPLE
 from turbohud.core.teamscore import TEAM_SCORE_SAMPLE, TeamLine
 from turbohud.hud.graphs import goal_details
 
@@ -141,6 +142,13 @@ class ArenaLooksTests(unittest.TestCase):
                     'out 12.6',
                     'Axel Grease',
                 ):
+                    self.assertIn(text, texts)
+
+    def test_a_tag_shows_who_is_it_in_every_look(self):
+        for style in LOOKS:
+            with self.subTest(style=style):
+                texts = self.drawn('draw_board', TAG_SAMPLE, 300, 250, style)[1]
+                for text in ('TAG: 5 OF 8 FREE', '1:16', 'by Penny Pitstop', 'it, tagged 2', 'Axel Grease'):
                     self.assertIn(text, texts)
 
     def test_a_sumo_says_who_is_out_and_by_whom_in_every_look(self):
