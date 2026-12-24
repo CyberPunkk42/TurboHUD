@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **One line for each layout in a narrow window** (`feature/one-line-layouts`, asked for by the user, who chose it from two). My layouts
+  shows each layout's tick, name, key and **Load**; **▾** opens the rest on a card under it (name, key, camera, order, Save, Delete), one at a time;
+  a new layout opens by itself. A wide window has all on one line as before. Checked: tests, pictures. Not yet: by hand.
 - 2026-12-24: **No small windows as TurboHUD starts** (`fix/start-flashes`, reported by the user). The words beside the lists of the folded Layouts
   page were shown, as the window is measured, before they belonged to it: 30 tiny windows for a moment. Since `feature/narrow-window`, never in a
   release. Checked: tests, the app started off screen with every window it shows listed, before and after. Not yet: a start on the screen.

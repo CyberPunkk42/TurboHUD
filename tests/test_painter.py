@@ -1692,8 +1692,8 @@ class MovePanelPresetTests(unittest.TestCase):
         self.assertGreater(at(race['race/watch']).y(), at(race['race']).y())  # Watching under Driving
         self.assertEqual(at(race['race/watch']).x(), at(race['race']).x())
         name = layouts.name_boxes[1]
-        self.assertGreater(at(layouts.key_boxes[1]).y(), at(name).y())
-        self.assertGreater(at(layouts.preset_loads[1]).y(), at(layouts.key_boxes[1]).y())
+        self.assertFalse(name.isVisible())  # one line for each layout, its options once opened
+        self.assertEqual(at(layouts.line_names[1]).y() // 40, at(layouts.preset_loads[1]).y() // 40)
         panel.show_page('sections')
         QApplication.processEvents()
         self.assertGreater(at(panel.card_frame).y(), at(panel.list_frame).y())  # the options under the list
@@ -1704,6 +1704,61 @@ class MovePanelPresetTests(unittest.TestCase):
         QApplication.processEvents()
         self.assertEqual(at(race['race/watch']).y(), at(race['race']).y())
         self.assertEqual(at(layouts.preset_loads[1]).y(), at(name).y())
+
+    def test_a_narrow_windows_layouts_are_one_line_each_and_open_one_at_a_time(self):
+        # The user's choice, 2026-12-24: every box and button of every layout was too much under each other.
+        from PySide6.QtWidgets import QApplication
+
+        panel = self.panel(
+            saved_presets=(1, 2, 3),
+            preset_names={1: 'Race', 2: 'Soccer'},
+            preset_keys={1: 2},
+            layout_cameras={},
+        )
+        layouts = panel.layouts
+        panel.fit_height(None)
+        panel.show()
+        for _ in range(3):  # its one fit after it shows, which would make it wide again
+            QApplication.processEvents()
+        panel.resize(panel.minimumWidth(), 800)
+        panel.show_page('layouts')
+        QApplication.processEvents()
+
+        def seen(number):
+            stores = (layouts.name_boxes, layouts.key_boxes, layouts.camera_boxes, layouts.preset_ups)
+            stores += (layouts.preset_downs, layouts.preset_saves, layouts.preset_deletes)
+            return {store[number].isVisible() for store in stores}
+
+        self.assertEqual([seen(n) for n in (1, 2, 3)], [{False}] * 3)
+        self.assertTrue(all(layouts.preset_loads[n].isVisible() for n in (1, 2, 3)))
+        self.assertEqual(layouts.line_names[1].text(), 'Race')
+        self.assertIn('1', layouts.line_keys[2].text())
+        self.assertEqual(layouts.line_keys[1].text(), 'No key')
+        layouts.open_buttons[1].click()
+        self.assertEqual([seen(n) for n in (1, 2, 3)], [{True}, {False}, {False}])
+        layouts.open_buttons[2].click()  # another one: the first closes
+        self.assertEqual([seen(n) for n in (1, 2, 3)], [{False}, {True}, {False}])
+        layouts.name_boxes[2].setText('Goals')
+        layouts._renamed(2)
+        self.assertEqual(layouts.line_names[2].text(), 'Goals')
+        layouts.preset_downs[2].click()  # moved, it stays open
+        QApplication.processEvents()
+        self.assertTrue(layouts.narrow)
+        self.assertEqual(seen(2), {True})
+        self.assertGreater(layouts.open_buttons[2].y(), layouts.open_buttons[3].y())
+        layouts.open_buttons[2].click()
+        self.assertEqual(seen(2), {False})
+        layouts.set_presets_saved({1, 2, 3, 4})
+        layouts.edit_name(4)  # a new one: open, for its name to be typed
+        self.assertEqual(seen(4), {True})
+        layouts.set_presets_saved({1, 2, 3})  # deleted while open
+        QApplication.processEvents()
+        self.assertIsNone(layouts.opened)
+        panel.resize(1300, 800)  # wide: everything on its line, as before
+        QApplication.processEvents()
+        self.assertEqual([seen(n) for n in (1, 2, 3)], [{True}] * 3)
+        self.assertFalse(layouts.open_buttons[1].isVisible())
+        self.assertEqual(layouts.name_boxes[1].y(), layouts.preset_loads[1].y())
 
     def _nothing_cut_off(self):
         from PySide6.QtWidgets import (

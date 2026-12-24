@@ -34,7 +34,8 @@ Built and tested, not yet seen by the user in TSU. What to look for is in each o
 for the branch name).
 1. **Newest**
    - **The window folds** (`feature/narrow-window`): in move mode drag its corner grip to the left: every page a list, nothing cut off, smooth
-     while dragged; the width kept after a restart; wide again, all as before.
+     while dragged; the width kept after a restart; wide again, all as before. My layouts there: a line each, **▾** opens one's options
+     (`feature/one-line-layouts`).
    - **The Layouts page's event list by name** (`feature/events-in-order`) and **the switches on Teams & Arena** (`fix/arena-list-width`): each
      event with its layout as before; no switch slides out of view as you pick the lower sections.
    - **Simpler pages** (`feature/simpler-pages`): General's new headings, every colour on Colours, its section ticks only with Chosen sections, a
