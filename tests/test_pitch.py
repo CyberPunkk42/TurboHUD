@@ -10,9 +10,13 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import itertools
+from unittest import mock
 
 from turbohud.core import pitch as p
+from turbohud.core import race
 from turbohud.core.race import PlayerState
+from turbohud.core.soccer import SoccerView
+from turbohud.core.teamscore import TeamLine
 
 GOALS = ((1, (-10, 5, 80), (10, 5, 80)), (2, (-10, 5, -80), (10, 5, -80)))  # the first team's at +z
 AREA = (((-50, -90), (50, -90), (50, 90), (-50, 90)),)
@@ -226,6 +230,49 @@ class PitchMotionTests(unittest.TestCase):
         self.assertEqual(
             [view.target.team for view in views], [2, 1]
         )  # the close-up still shows where they shoot
+
+    def test_the_score_and_the_teams_have_the_maps_sides(self):
+        # A viewer of the user's video, 2026-12-24: Yellow left on the score, right on the map.
+        def goals(first, second):
+            return ((first, *GOALS[0][1:]), (second, *GOALS[1][1:]))
+
+        soccer = SoccerView((TeamLine(3, 1), TeamLine(7, 2)))
+        for first, second, own, replay, order in (
+            (3, 7, 3, False, (3, 7)),
+            (3, 7, 7, False, (7, 3)),  # your own goal is at the bottom or left, so your team is left too
+            (7, 3, 3, False, (3, 7)),
+            (3, 7, 7, True, (3, 7)),  # watching: whichever team's driver the camera is on
+            (7, 3, 3, True, (7, 3)),
+            (7, 3, 7, True, (7, 3)),
+            (3, 7, 0, False, (3, 7)),
+            (1, 2, 7, False, (3, 7)),  # goals of other teams: as TSU has them
+        ):
+            with self.subTest(first=first, own=own, replay=replay):
+                players = (self.player('Me', (0, 0), own, local=True), self.player('Max', (0, 9), 10 - own))
+                pitch = p.make_pitch((), goals(first, second), AREA)
+                state = mock.Mock(
+                    soccer=soccer,
+                    pitch=pitch,
+                    players=players,
+                    replay=replay,
+                    spectating=False,
+                    team_score=None,
+                )
+                shown = race.soccer_shown(state)
+                self.assertEqual(tuple(line.team for line in shown.teams), order)
+                if own:
+                    sides = race.teams_shown(state)['teams'].sides
+                    self.assertEqual(
+                        tuple((side.team, side.score) for side in sides),
+                        tuple((line.team, line.score) for line in shown.teams),
+                    )
+                if {first, second} == {3, 7}:
+                    view = p.PitchMotion().view(pitch, players, (), watching=replay)
+                    foot = next(
+                        goal.team for goal in pitch.goals if pitch.upside_down(goal.team) == view.turned
+                    )
+                    self.assertEqual(foot, order[0])
+        self.assertEqual(p.as_on_map(soccer.teams, None, 7), soccer.teams)
 
     def test_the_box_is_turned_round_its_middle(self):
         lying = p.turned_box((100, 100, 180, 300), True)

@@ -68,7 +68,7 @@ class Tally:
 
 @dataclass(frozen=True)
 class SoccerView:
-    teams: tuple  # TeamLine, in TSU's team order
+    teams: tuple  # TeamLine, in TSU's team order; as shown, on their sides of the Pitch map (pitch.as_on_map)
     left: int | None = None  # of the match, or of its extra time; None: no limit, or not known
     extra: bool = False  # extra time runs
     target: int = 0  # the goals that win it; 0: none

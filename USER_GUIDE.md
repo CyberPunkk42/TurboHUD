@@ -521,7 +521,7 @@ middle, under the Team score.
 
 **Teams**
 In a team event (Soccer, Capture the flag ...): who plays with whom. Each team's players stand under its name, colour and score (where the
-event keeps one), always in the same order, your own row lit. In Soccer a small ball marks each goal a player scored, in Capture the flag a
+event keeps one), always in the same order (in Soccer as on the Soccer score), your own row lit. In Soccer a small ball marks each goal a player scored, in Capture the flag a
 flag each one brought home (from four on one sign and the number). **Layout** on its card has the teams **Side by side** or **One under
 another**; it changes the shape of the box, so each saved layout keeps its own, and a box you drag taller than wide has them one under another
 too. More than two teams side by side stand in a grid. With many players make the box larger, or their names get small. Each HUD style
@@ -555,7 +555,8 @@ is off at first: turn it on on the panel's **Teams & Arena** page. It always has
 **Soccer score**
 (Described as in Classic; each HUD style draws it its own way. In Turbo a row of cells fills up with the goals it takes to win.)
 In a Soccer match: each team's name on its colour with its goals, and between them the time left and how many goals win the match
-(**First to 5**), or **Extra time** while that runs. Your own team (in a replay the watched driver's) has a white line under its
+(**First to 5**), or **Extra time** while that runs. The teams stand on the same sides as on the **Pitch map**: your own at the left, and while you
+watch (spectating or a recording) the one at the map's bottom or left. Your own team (in a replay the watched driver's) has a white line under its
 name. Below, under each team, its last three goals: the minute, who scored and, smaller in brackets, whose assist it was; **Own
 goal** where the other team's driver put it in. For six seconds after a goal this part takes the colour of the team that scored
 and says **GOAL!** with the scorer, how fast the ball went in (km/h, or mph with **Speed in mph**) and the assist, or **OWN GOAL!**. The speed is

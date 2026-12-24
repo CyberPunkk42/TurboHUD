@@ -26,18 +26,21 @@ class Side:
 
 @dataclass(frozen=True)
 class LineupView:
-    sides: tuple  # Side, in TSU's team order
+    sides: tuple  # Side, in TSU's team order, in Soccer as on the Soccer score
     mark: str = ''  # what Member.count counts: 'ball', 'flag'
 
 
 def lineup_view(players, score=None, soccer=None):
     """The LineupView of `players` (race.PlayerState) with the teams' scores from `score` (TeamScoreView) or `soccer`
-    (SoccerView); None outside a team event."""
+    (SoccerView), in Soccer in its order; None outside a team event."""
     board = soccer or score
     scores = {line.team: line.score for line in board.teams} if board is not None else {}
     teams = sorted({player.team for player in players if player.team} | set(scores))
     if len(teams) < 2 or not any(player.team for player in players):
         return None
+    if soccer is not None:
+        order = [line.team for line in soccer.teams]
+        teams.sort(key=lambda team: order.index(team) if team in order else len(order))
     goals = Counter()
     for name, scored in soccer.scorers if soccer is not None else ():
         goals[name] += scored

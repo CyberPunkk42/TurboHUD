@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **The Soccer score's teams on the Pitch map's sides** (`fix/soccer-sides-match-map`, seen by a viewer of the user's video: Yellow left
+  on the score, right on the map). The score went by TSU's team numbers, the map by your own goal, or while watching by TSU's first goal. Now the
+  score and the Teams follow the map (`core.pitch.as_on_map`), also while it is off: driving your own team is left, watching the sides stay.
+  Checked: tests. Not yet: in TSU.
 - 2026-12-24: **The number boxes show their text whole on Windows 11** (`fix/watched-change-flicker`, reported by the user: Size px said "lobal").
   Windows 11's look keeps 8 px free inside a number box, which the boxes' width did not count. The test for cut-off text missed it: it
   drew only in Qt's own look and never checked the word "global"; now it does both. Checked: that test, failing before; drawn.

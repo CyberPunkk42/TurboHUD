@@ -80,7 +80,7 @@ from turbohud.core.lapline import LapLineView, LineCar, lap_share
 from turbohud.core.lineup import lineup_view
 from turbohud.core.pitch import BOXES as PITCH_BOXES
 from turbohud.core.pitch import MARKS as PITCH_MARKS
-from turbohud.core.pitch import Part, Pitch, goals_of, make_pitch
+from turbohud.core.pitch import Part, Pitch, as_on_map, goals_of, make_pitch
 from turbohud.core.rockets import SECTIONS as ROCKETS_SECTIONS
 from turbohud.core.rockets import UNLIMITED, Load, Rockets
 from turbohud.core.session import (
@@ -4720,9 +4720,7 @@ def race_sections(
         if state.hill is not None:
             sections['hill'] = state.hill  # a HillView, not rows
         if state.soccer is not None:
-            sections['soccer'] = dataclasses.replace(
-                state.soccer, mph=speed_unit == 'mph'
-            )  # a SoccerView, not rows
+            sections['soccer'] = soccer_shown(state, speed_unit == 'mph')  # a SoccerView, not rows
         sections.update(teams_shown(state))
         sections.update(rockets_shown(state, clock_now(snapshot, now)))
         sections.update(pitch_shown(snapshot, now, pitch_motion))
@@ -4875,7 +4873,7 @@ def _watching_sections(
         if state.hill is not None:
             sections['hill'] = state.hill
         if state.soccer is not None:
-            sections['soccer'] = dataclasses.replace(state.soccer, mph=speed_unit == 'mph')
+            sections['soccer'] = soccer_shown(state, speed_unit == 'mph')
         sections.update(teams_shown(state))
         sections.update(rockets_shown(state, clock_now(snapshot, now)))
         sections.update(pitch_shown(snapshot, now, pitch_motion))
@@ -4886,9 +4884,19 @@ def _watching_sections(
     return sections
 
 
+def soccer_shown(state, mph=False):
+    """The Soccer score's SoccerView, its teams on the sides they have on the Pitch map (core.pitch.as_on_map), also while that is
+    off; None outside a Soccer match."""
+    if state.soccer is None:
+        return None
+    own = next((player.team for player in state.players if player.local), 0)
+    teams = as_on_map(state.soccer.teams, state.pitch, own, state.replay or state.spectating)
+    return dataclasses.replace(state.soccer, teams=teams, mph=mph)
+
+
 def teams_shown(state):
     """{'teams': LineupView} of a team event; {} in any other."""
-    view = lineup_view(state.players, state.team_score, state.soccer)
+    view = lineup_view(state.players, state.team_score, soccer_shown(state))
     return {} if view is None else {'teams': view}
 
 

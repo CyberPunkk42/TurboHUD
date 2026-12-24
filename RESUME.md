@@ -33,6 +33,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **The Soccer score's sides** (`fix/soccer-sides-match-map`): a Soccer recording and a match in each team, the Pitch map lying: the team
+     left on the score, and on Teams side by side, is the one left on the map.
    - **The watched player changing** (`fix/watched-change-flicker`): a Soccer recording with the Auto director: no names flashing past, the rockets
      and the name going over softly.
    - **The sections see-through** (`feature/pitch-see-through`, `feature/sections-see-through`): a Soccer recording with TSU's camera 0: the map, the score

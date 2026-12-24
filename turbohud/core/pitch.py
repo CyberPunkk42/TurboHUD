@@ -606,6 +606,20 @@ class PitchView:
         return min(others, key=lambda goal: math.dist(me.place, middle_between(*goal.ends)))
 
 
+def as_on_map(lines, pitch, team=0, watching=False):
+    """The two teams' `lines` (each with its `team`) in the order of their ends on the Pitch map: first the one at the bottom, or at
+    the left where it lies. A viewer of the user's video saw Yellow left on the score and right on the map (2026-12-24). `team`: the
+    player's own. As they are without a pitch, with other than two teams, or where the goals are not these teams'."""
+    if (
+        pitch is None
+        or len(lines) != 2
+        or {line.team for line in lines} != {goal.team for goal in pitch.goals}
+    ):
+        return lines
+    turned = PitchView(pitch, team=team, watching=watching).turned
+    return tuple(sorted(lines, key=lambda line: pitch.upside_down(line.team) != turned))
+
+
 def goals_of(numbers, teams):
     """Whose goal each is, by TSU's team numbers (their colours), from the `numbers` of its goal list and the `teams` playing,
     in their order. TSU's teams can be any two of ten, Yellow and Emerald as well as Blue and Red: where the list only counts
