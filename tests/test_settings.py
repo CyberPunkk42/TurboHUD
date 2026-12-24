@@ -413,6 +413,9 @@ class PresetTests(unittest.TestCase):
         self.assertTrue(s.load_settings(path).nearby_short)
         s.save_settings(path, s.Settings(nearby_short=False))
         self.assertFalse(s.load_settings(path).nearby_short)
+        self.assertFalse(s.load_settings(path).points_all)
+        s.save_settings(path, s.Settings(points_all=True))
+        self.assertTrue(s.load_settings(path).points_all)
 
     def test_as_many_presets_as_one_likes_since_2026_12_23(self):
         # Asked for by the user: more kinds of event than layouts (five from 2026-11-15, ten from 2026-12-22).

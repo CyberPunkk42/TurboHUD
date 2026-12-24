@@ -99,9 +99,10 @@ class BoardTests(unittest.TestCase):
         )
         self.assertEqual(sumo.wrecks_text(0), '')
 
-    def test_the_player_is_always_shown(self):
+    def test_every_driver_is_shown(self):
         drivers = tuple(SumoDriver(place, f'Driver {place}', mine=place == 9) for place in range(1, 12))
-        self.assertEqual([row.place for row in SumoView(drivers).board(5).rows], [1, 2, 3, 4, 9])
+        view = SumoView(drivers)
+        self.assertEqual([row.place for row in view.board(view.least_rows).rows], list(range(1, 12)))
 
     def test_places(self):
         places = {1: '1st', 2: '2nd', 3: '3rd', 4: '4th', 11: '11th', 12: '12th', 21: '21st', 22: '22nd'}

@@ -2960,6 +2960,37 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.fit_height(None)
         self.assertEqual(panel.height(), 500)
 
+    def test_session_points_is_on_both_pages(self):
+        # Asked for by the user on 2026-12-24: one section, its row on Racing and on Teams & Arena.
+        panel = self.panel()
+        panel.fit_height(None)
+        panel.show()
+        grid = panel.rows.layout()
+
+        def row(widget):
+            return grid.getItemPosition(grid.indexOf(widget))[0]
+
+        rows = {}
+        for key, above, hidden in (
+            ('sections', 'players', 'teams'),
+            ('arena', 'arenatimes', 'players'),
+            ('sections', 'players', 'teams'),
+        ):
+            panel.show_page(key)
+            self.assertTrue(panel.names['points'].isVisibleTo(panel.rows))
+            self.assertTrue(panel.boxes['points'].isVisibleTo(panel.rows))
+            self.assertFalse(panel.names[hidden].isVisibleTo(panel.rows))
+            self.assertGreater(row(panel.names['points']), row(panel.names[above]))
+            self.assertEqual(row(panel.names['points']), row(panel.boxes['points']))
+            rows.setdefault(key, set()).add(row(panel.names['points']))
+        self.assertTrue(all(len(found) == 1 for found in rows.values()))
+        self.assertNotEqual(rows['sections'], rows['arena'])
+        panel.show_page('arena')
+        panel.show_section('points')  # picked there: the page stays
+        self.assertEqual((panel.side, panel.picked_section()), ('arena', 'points'))
+        panel.show_page('sections')  # and stays picked on the other
+        self.assertEqual(panel.picked_section(), 'points')
+
     def test_a_section_follows_the_mouse_where_the_system_does_not_move_it(self):
         # The user (2026-12-24, the Mac): no section could be moved, macOS asked to do it.
         from PySide6.QtCore import QPointF, Qt
@@ -3198,6 +3229,7 @@ class MovePanelPresetTests(unittest.TestCase):
 
         cases = {
             'nearby_short': 'players',
+            'points_all': 'points',
             'nearby_fuel': 'players',
             'nearby_tyre_wear': 'players',
             'sector_bars': 'times',

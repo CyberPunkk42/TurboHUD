@@ -121,14 +121,14 @@ class ArenaLooksTests(unittest.TestCase):
                 self.assertIn('OWN GOAL!', texts)
                 self.assertNotIn('…', texts)  # nothing for the scorer nobody is
 
-    def test_more_goals_and_drivers_in_a_taller_box(self):
+    def test_more_goals_in_a_taller_box_and_every_driver_on_the_hill(self):
         for style in LOOKS:
             with self.subTest(style=style):
                 usual = self.drawn('draw_soccer', SOCCER_SAMPLE, 420, 124, style)[1]
                 taller = self.drawn('draw_soccer', SOCCER_SAMPLE, 420, 164, style)[1]
                 self.assertEqual((usual.count("1'"), taller.count("1'")), (1, 2))
-                self.assertNotIn('Rusty Bolt', self.drawn('draw_board', HILL_SAMPLE, 300, 184, style)[1])
-                self.assertIn('Rusty Bolt', self.drawn('draw_board', HILL_SAMPLE, 300, 210, style)[1])
+                for height in (250, 184):  # also in a box too low for them: smaller
+                    self.assertIn('Axel Grease', self.drawn('draw_board', HILL_SAMPLE, 300, height, style)[1])
 
     def test_a_deathmatch_shows_every_car_in_every_look(self):
         for style in LOOKS:

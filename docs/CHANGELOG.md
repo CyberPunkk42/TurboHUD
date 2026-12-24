@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **Session points on both pages and with every driver; King of the hill with every driver** (`feature/points-and-hill`, asked for by the
+  user). Session points stands on the Teams & Arena page too (`hud.ON_BOTH_PAGES`: one section, one switch), and the new option Every driver in
+  Session points (off at first, `points_all`) lists all of them, its box fitted as the Standings'. The King of the hill shows every driver, its box
+  as tall as they need, as the Sumo's (`app.fit_board`). Checked: tests, pictures. Not yet: in a session of several events; the hill in TSU.
 - 2026-12-24: **Tag section** (`feature/tag-section`, backlog 18, asked for by the user). Who is it, who was just tagged and by whom, how many are
   still free, the time left, in TSU's own order; You're it! and You're the last one free! called out; in teams how many of each are free. Where
   the tag is passed on, how long each has been it. TSU does not say who tagged a driver: told by the count of others tagged going up at the

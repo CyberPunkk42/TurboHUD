@@ -6,7 +6,7 @@ m_hillLastChangedTime. Times in 0.1 ms, as the race's clock. No Qt here; turbohu
 
 from dataclasses import dataclass
 
-from turbohud.core.board import ROWS, Board, BoardRow, with_mine
+from turbohud.core.board import Board, BoardRow
 
 SECOND = 10_000  # the race clock's units in a second
 
@@ -26,7 +26,12 @@ class HillView:
     drivers: tuple  # HillDriver, in TSU's order
     left: int | None = None  # until the event ends, in 0.1 ms; None: not known
     moves: int | None = None  # until the hill moves; None: it stays, or not known
-    least_rows = ROWS  # a box of the usual shape has room for (graphs.board_rows)
+
+    @property
+    def least_rows(self):
+        """The rows its box has: every driver, and the teams' line (asked for by the user on 2026-12-24, as the Sumo's;
+        app.fit_board)."""
+        return max(1, len(self.drivers) + bool(self.teams))
 
     @property
     def holders(self):
@@ -59,7 +64,7 @@ class HillView:
                     team=driver.team,
                     share=driver.time / most,
                 )
-                for driver in with_mine(self.drivers, rows - 1 if teams else rows)
+                for driver in self.drivers[: rows - 1 if teams else rows]
             ),
             more=f' +{len(holders) - 1}' if len(holders) > 1 else '',
             note='' if self.moves is None else f'moves in {countdown_text(self.moves)}',
@@ -106,14 +111,9 @@ HILL_SAMPLE = HillView(
         HillDriver(3, 'You', 187_400, mine=True),
         HillDriver(4, 'Turbo Tina', 134_800),
         HillDriver(5, 'Lola Lane', 92_000),
-        # In a taller box (graphs.hill_rows).
         HillDriver(6, 'Rusty Bolt', 81_000),
         HillDriver(7, 'Penny Pitstop', 74_500),
         HillDriver(8, 'Axel Grease', 60_200),
-        HillDriver(9, 'Skid Marks', 41_000),
-        HillDriver(10, 'Misty Mirror', 28_700),
-        HillDriver(11, 'Dusty Trail', 12_300),
-        HillDriver(12, 'Gus Gravel', 0),
     ),
     left=750_000,
     moves=120_000,

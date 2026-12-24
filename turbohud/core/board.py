@@ -4,8 +4,6 @@ draws it in Classic, turbohud.hud.arena in the other HUD styles. No Qt here."""
 
 from dataclasses import dataclass
 
-ROWS = 5  # drivers shown in a box of the usual shape, more in a taller one; one fewer with the teams' line
-
 
 @dataclass(frozen=True)
 class BoardRow:
@@ -30,10 +28,3 @@ class Board:
     note: str = ''  # at the status line's end
     bright: bool = False  # the status line in yellow
     teams: tuple = ()  # ((team number, text), ...): the last row
-
-
-def with_mine(drivers, rows):
-    """The first `rows` drivers, the last of them the player where they stand further down."""
-    first = drivers[:rows]
-    mine = next((driver for driver in drivers if driver.mine), None)
-    return first if mine is None or mine in first else (*first[:-1], mine)

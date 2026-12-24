@@ -461,7 +461,7 @@ standings' or a little smaller (never below 10 px); to make it larger in your ow
 its **Size px** in move mode, or drag a corner of it.
 
 **Session points**
-Off at first: turn it on on the **Racing** page (it starts where Nearby cars is). In a session of
+Off at first: turn it on on the **Racing** page or on **Teams & Arena** (the same section, on both pages; it starts where Nearby cars is). In a session of
 several events with points (a cup, an event series the host set up), it shows where you stand if the event
 running ended now: the points leader, the driver just above you, you, and the driver just below. Each row has the
 place, the flag, the name, the points so far plus this event's in green (`+12`), the total, and the points between
@@ -469,7 +469,8 @@ that driver and you (`+10`: they have 10 more). This event's points come from yo
 (King of the hill, Sumo ...) from TSU's own order for it and what else it gives (see **Points** under **Standings**), and the
 host's own points table, which can give points to the top 3 only, the top 10, or any other way, and can change
 from one event to the next; the fastest lap's bonus counts only for a driver who scores. Once an event is over,
-TSU adds its points to the totals and the green part goes. Spectating, it shows the first four. It stays empty
+TSU adds its points to the totals and the green part goes. Spectating, it shows the first four. With **Every driver in Session
+points** on (off at first, on its card) it lists every driver, up to 20, and its box is as tall as they need. It stays empty
 in a single race, a hotlap and a replay. TurboHUD only reads these standings while the section is on.
 
 **Track map**
@@ -545,11 +546,10 @@ overtake arrows, classes), an arena event takes it from here.
 
 **King of the hill**
 In a King of the hill event: at the top the time left; under it who is on the hill now (**+2**: two more cars are on it
-too), or **Hill free**, and, on a track with several hills, how long until the hill moves. Below, the first five drivers in
+too), or **Hill free**, and, on a track with several hills, how long until the hill moves. Below, every driver in
 TSU's order with their time on the hill in seconds; those on it now are yellow with a yellow bar at the left. Your own row (in a replay
-the watched driver's) has a lighter band, and takes the last place if you stand further down. In an event with teams each
-driver has their team's colour, and the last line adds up the times of each team's drivers. Make its box
-taller to see more drivers, wider for longer names, or drag a corner to make all of it larger. It shows only in this event and
+the watched driver's) has a lighter band. In an event with teams each driver has their team's colour, and the last line adds up the
+times of each team's drivers. The box follows the number of drivers as the Sumo's does: its width sets the size of the text. It shows only in this event and
 is off at first: turn it on on the panel's **Teams & Arena** page. It always has its own dark box.
 
 **Sumo**

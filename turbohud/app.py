@@ -24,6 +24,7 @@ from turbohud.core.director import FADE as DIRECTOR_FADE
 from turbohud.core.director import AutoDirector
 from turbohud.core.front import FrontWatch
 from turbohud.core.game_watch import GameWatch
+from turbohud.core.hill import HillView
 from turbohud.core.hints import HINTS, Hints, LayoutName
 from turbohud.core.hud import (
     CLOCK_SECTIONS,
@@ -195,7 +196,13 @@ WATCHED_BLENDED = (
     *ROCKETS,
 )  # ... and these then go over into the next driver's
 # The sections whose box is as tall as the rows a race gives them (fit_standings_rows), by name for the log.
-ROW_FITTED = {'laptimes': 'standings', 'arenatimes': 'arena standings', 'players': 'nearby cars'}
+FITTED_BOARDS = ('hill', 'sumo', 'deathmatch', 'tagevent')  # as tall as all their drivers need (fit_board)
+ROW_FITTED = {
+    'laptimes': 'standings',
+    'arenatimes': 'arena standings',
+    'players': 'nearby cars',
+    'points': 'session points',
+}
 ARENA_PREFIX = 'arena_'  # before the Standings' option keys: the Arena standings' own (settings_window)
 STANDINGS_REFIT = ('classes', 'clan_tags', 'leader_row', 'driver_codes')  # its options its box is fitted to
 START_TSU_LABEL = (
@@ -1021,6 +1028,7 @@ def run(args, folder):
         off_where_left_out,
         panel_place,
         place_numbers,
+        points_section,
         screen_of,
         session_rows,
         slow_frame_after,
@@ -1462,6 +1470,7 @@ def run(args, folder):
                 nearby_tyre_wear=settings.nearby_tyre_wear,
                 poses=poses_of(live.names(), time.perf_counter()) if live.on_names is not None else None,
                 pitch_motion=pitch_motion,
+                points_all=settings.points_all,
             )
             if listed != 'laptimes' and 'laptimes' in current:
                 current[listed] = current.pop('laptimes')
@@ -1528,6 +1537,7 @@ def run(args, folder):
                     options.tyre_wear,
                     settings.nearby_tyre_wear,
                     options.leader_row,
+                    settings.points_all,
                 )
 
             race, arena = (made(standings_options(settings, name)) for name in STANDINGS)
@@ -1673,6 +1683,12 @@ def run(args, folder):
         made = nearby_section(base, settings.nearby_short, settings.nearby_codes, window.fuel_room)
         window.section = replace(made, spacing=window.section.spacing)
 
+    def with_points(window):
+        """Session points' window made for every driver or for its short list (hud.points_section)."""
+        base = next(section for section in layout if section.name == 'points')
+        window.section = replace(points_section(base, settings.points_all), spacing=window.section.spacing)
+        window.rows_fit = None  # fitted to the drivers there are at the next frame (fit_standings_rows)
+
     def with_status_parts(window):
         """Vehicle status's window made for the parts it shows (Settings.car_status_parts): its samples, so its box
         is as tall as those; made again for the race's rows at the next frame (fit_car_status)."""
@@ -1726,6 +1742,8 @@ def run(args, folder):
                 with_columns(window)
             if name == 'players':
                 with_nearby(window)
+            if name == 'points':
+                with_points(window)
             if name == 'carstatus':
                 with_status_parts(window)
             window.text_resized.connect(lambda name: resized_by_hand(name))
@@ -2079,6 +2097,18 @@ def run(args, folder):
                     'Radar in every camera',  # the settings window shows it as Show in: Cockpit / Every camera
                     settings.radar_cockpit_only,
                     'Which of TSU\'s cameras the radar shows in',
+                )
+            )
+        if any(section.name == 'points' for section in layout):
+            listed.append(
+                (
+                    'points_all',
+                    'Every driver in Session points',
+                    settings.points_all,
+                    (
+                        'Every driver of the session, the box as tall as they need; off: the leader, the drivers above and '
+                        'below you, and you'
+                    ),
                 )
             )
         if any(section.name == 'players' for section in layout):
@@ -3270,11 +3300,11 @@ def run(args, folder):
             log.info('%s: its box made for %d rows', ROW_FITTED[window.section.name], len(rows))
 
     def fit_board(name, view):
-        """The Sumo's, the Deathmatch's or the Tag's box as tall as all its drivers need at its width, down to the screen's foot at the most (asked for by the
+        """A board's box (FITTED_BOARDS) as tall as all its drivers need at its width, down to the screen's foot at the most (asked for by the
         user on 2026-12-24): its width alone sets how large the text is. Without that event the box stays."""
         window = windows[name]
         if (
-            not isinstance(view, (SumoView, DeathmatchView, TagView))
+            not isinstance(view, (HillView, SumoView, DeathmatchView, TagView))
             or window.resizing_by_hand
             or in_hand(window)
         ):
@@ -3556,6 +3586,21 @@ def run(args, folder):
         log.info(
             'nearby cars: %s', 'the leader and the cars next to you' if short else '3 ahead and 3 behind'
         )
+
+    def set_points_all(on):
+        """The option Every driver in Session points: its box as tall as its rows now need."""
+        nonlocal settings
+        settings = replace(settings, points_all=on)
+        show_option('points_all', on)
+        window = windows.get('points')
+        if window is not None:
+            with_points(window)
+            place = tuple(window.placement())
+            box = text_box(window.laid, place, window.font, window.measure, window.ink, True, False)
+            resize_sections({'points': box})
+            window.update()
+        save()
+        log.info('session points: %s', 'every driver' if on else 'the leader and the drivers next to you')
 
     def set_nearby_codes(on):
         """The option Three-letter names in Nearby cars: its box fitted to them."""
@@ -4094,6 +4139,7 @@ def run(args, folder):
                 'compass_sun': set_compass_sun,
                 'nearby_short': set_nearby_short,
                 'nearby_codes': set_nearby_codes,
+                'points_all': set_points_all,
                 'nearby_fuel': set_nearby_fuel,
                 'sector_bars': set_sector_bars,
                 'final_lap': set_final_lap,
@@ -5792,9 +5838,9 @@ def run(args, folder):
                     # Its words always on two lines (asked for by the user on 2026-12-12; before, only where one
                     # was too narrow): the box always had room for both.
                     rows = split_head(rows)
-            if name in ROW_FITTED:
+            if name in ROW_FITTED and (name != 'points' or settings.points_all):
                 fit_standings_rows(window, rows)
-            elif name in ('sumo', 'deathmatch', 'tagevent'):
+            elif name in FITTED_BOARDS:
                 fit_board(name, rows)
             if window.show_content(
                 rows,

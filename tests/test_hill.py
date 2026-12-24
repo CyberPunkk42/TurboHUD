@@ -32,10 +32,13 @@ class HillTests(unittest.TestCase):
             [hill.countdown_text(t) for t in (0, 1, 10_000, 1_200_000)], ['0:00', '0:01', '0:01', '2:00']
         )
 
-    def test_the_player_is_always_shown(self):
-        drivers = tuple(HillDriver(n, f'Driver {n}', 0, mine=n == 9) for n in range(1, 12))
-        self.assertEqual([r.place for r in HillView(drivers).board(5).rows], [1, 2, 3, 4, 9])
-        self.assertEqual([r.place for r in HILL_SAMPLE.board(5).rows], [1, 2, 3, 4, 5])
+    def test_every_driver_is_shown(self):
+        # Asked for by the user on 2026-12-24, as in the Sumo.
+        drivers = tuple(HillDriver(n, f'Driver {n}', 0, mine=n == 9, team=1 + n % 2) for n in range(1, 21))
+        view = HillView(drivers)
+        self.assertEqual(view.least_rows, 21)  # and the teams' line
+        self.assertEqual([r.place for r in view.board(21).rows], list(range(1, 21)))
+        self.assertEqual(HILL_SAMPLE.least_rows, len(HILL_SAMPLE.drivers))
 
     def test_the_teams_times_together(self):
         self.assertEqual(HILL_SAMPLE.teams, ())
@@ -72,17 +75,18 @@ class DrawingTests(unittest.TestCase):
         free = HillView(tuple(replace(d, on_hill=False) for d in HILL_SAMPLE.drivers))
         self.assertNotIn(HILL_GOLD, self.colours(free))
 
-    def test_a_taller_box_shows_more_drivers_and_a_larger_one_larger_text(self):
-        # Reported by the user on 2026-12-23: made taller, the section did not change.
-        from turbohud.hud.graphs import board_rows
+    def test_its_box_and_the_size_of_its_text(self):
+        from turbohud.core.hud import HILL_SIZE
+        from turbohud.hud.graphs import board_height, board_rows
 
-        self.assertEqual(board_rows(300, 184), (1.0, 5, 22.0))  # the usual size, as made
-        self.assertEqual(board_rows(450, 184)[:2], (1.0, 5))  # wider: room for the names
-        self.assertEqual(board_rows(600, 368)[:2], (2.0, 5))
-        scale, rows, tall = board_rows(300, 280)
+        self.assertEqual(HILL_SIZE, (300, board_height(300, HILL_SAMPLE.least_rows)))
+        self.assertEqual(board_rows(300, 184, 5), (1.0, 5, 22.0))  # the usual size, as made
+        self.assertEqual(board_rows(450, 184, 5)[:2], (1.0, 5))  # wider: room for the names
+        self.assertEqual(board_rows(600, 368, 5)[:2], (2.0, 5))
+        scale, rows, tall = board_rows(300, 280, 5)
         self.assertEqual((scale, rows), (1.0, 9))
         self.assertAlmostEqual(74 + rows * tall, 280)  # the box is filled
-        self.assertGreater(board_rows(300, 200)[2], 22)  # a little taller: the rows a little too
+        self.assertGreater(board_rows(300, 200, 5)[2], 22)  # a little taller: the rows a little too
 
     def test_the_teams_in_their_colours(self):
         teams = HillView(tuple(replace(d, team=(1, 7)[d.place % 2]) for d in HILL_SAMPLE.drivers))
