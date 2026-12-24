@@ -79,10 +79,12 @@ from turbohud.core.settings import (
     current_preset,
     fit_on_screens,
     free_key,
+    in_order,
     kept_on_screen,
     key_name,
     keys_back,
     load_settings,
+    moved_in_order,
     named_choices,
     next_reachable,
     own_layout_key,
@@ -3517,8 +3519,8 @@ def run(args, folder):
 
     def step_layout(step):
         """The next reachable layout (`step` 1) or the one before (-1), from the one loaded or saved last."""
-        numbers = [number for number in settings.reachable if number in settings.presets]
-        number = next_reachable(numbers, last_preset if last_preset in settings.presets else None, step)
+        listed = in_order(settings.presets, settings.preset_order)
+        number = next_reachable(listed, settings.reachable, last_preset, step)
         if number is None:
             log.info('no other reachable layout')
             if not locked:
@@ -3533,6 +3535,14 @@ def run(args, folder):
         settings = replace(settings, reachable=tuple(sorted(kept | {number} if on else kept)))
         write_settings()
         log.info('preset %d: %s', number, 'reachable' if on else 'not reachable')
+
+    def move_preset(number, step):
+        """A preset one line up (-1) or down (1) in the Layouts page's list, which the two buttons follow."""
+        nonlocal settings
+        order = moved_in_order(settings.presets, settings.preset_order, number, step)
+        settings = replace(settings, preset_order=order)
+        write_settings()
+        log.info('presets in order: %s', in_order(settings.presets, order))
 
     def set_names_button(button):
         """The controller button for the names above the cars ('' for none), kept for the next start."""
@@ -4621,8 +4631,10 @@ def run(args, folder):
             preset_keys=with_key(settings.preset_keys, number, key),
             auto_presets={**settings.auto_presets, mode: number} if mode else settings.auto_presets,
             reachable=tuple(n for n in settings.reachable if n != number),  # a deleted one's number
+            preset_order=tuple(n for n in settings.preset_order if n != number),  # so it is listed last
         )
         panel.layouts.set_reachable(settings.reachable)
+        panel.layouts.set_preset_order(settings.preset_order)
         keep_preset(number)
         panel.set_preset_choices(
             settings.preset_names, settings.auto_presets, settings.preset_keys, settings.preset_cameras
@@ -5522,6 +5534,7 @@ def run(args, folder):
         settings.reachable,
         {which: button_label(button.button) for which, button in layout_buttons.items()} or None,
         settings.preset_cameras if live is not None and watch_camera.available else None,
+        settings.preset_order,
     )
     show_current_preset()
     show_event()
@@ -5537,6 +5550,7 @@ def run(args, folder):
     panel.preset_new_requested.connect(new_preset)
     panel.own_layout_requested.connect(save_own_layout)
     panel.reachable_changed.connect(set_reachable)
+    panel.preset_moved.connect(move_preset)
     panel.layout_button_wanted.connect(want_layout_button)
     panel.layout_button_cleared.connect(lambda which: set_layout_button(which, ''))
     panel.preset_load_requested.connect(load_preset_by_hand)

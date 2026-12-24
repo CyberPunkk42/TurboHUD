@@ -5382,6 +5382,7 @@ class MovePanel(QWidget):
     preset_camera_changed = Signal(int, str)  # the preset's number, its camera key ('': the usual one)
     preset_new_requested = Signal()  # the layout kept as one more preset
     reachable_changed = Signal(int, bool)  # the preset's number, whether the controller buttons reach it
+    preset_moved = Signal(int, int)  # the preset's number, one line up (-1) or down (1) in the list
     layout_button_wanted = Signal(str, bool)  # 'back' or 'next', whether its button is waited for
     layout_button_cleared = Signal(str)
     own_layout_requested = Signal()  # and that one for the kind of event one is in
@@ -5465,6 +5466,7 @@ class MovePanel(QWidget):
         reachable=(),
         layout_buttons=None,
         layout_cameras=None,
+        preset_order=(),
     ):
         super().__init__(None, window_flags())
         self.native = native
@@ -5581,6 +5583,7 @@ class MovePanel(QWidget):
             reachable,
             layout_buttons,
             layout_cameras,
+            preset_order,
         )
         self.layouts.embed()
         take_on_theme(self.layouts)
@@ -5596,6 +5599,7 @@ class MovePanel(QWidget):
             'preset_new_requested',
             'own_layout_requested',
             'reachable_changed',
+            'preset_moved',
             'layout_button_wanted',
             'layout_button_cleared',
             'screen_default_requested',

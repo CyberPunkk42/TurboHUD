@@ -1102,6 +1102,9 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
     pressed while you drive. Layout files do not hold it. (Windows and the Mac.)
   - **Reachable**, the tick before the **Name**: the two **Controller buttons** below step to this layout. None is
     ticked at first. (Shown where TurboHUD reads a controller.)
+  - **▲** and **▼**, before the **Name**: the layout one line up or down in the list. The **Controller buttons** step
+    in this order, and the lists of layouts above show it too. Keys and names stay with their layout; a new layout
+    comes last. **Undo** does not take a move back: the other arrow does.
   - **Save** keeps the HUD as it is now in that layout (replacing what was there); **Ctrl+S** (Cmd+S on a Mac) does
     the same for the layout in use, while a TurboHUD window has the keyboard in move mode (in no other program).
     Loading another layout puts back what was last saved in it, so save the changes you want to keep first.
