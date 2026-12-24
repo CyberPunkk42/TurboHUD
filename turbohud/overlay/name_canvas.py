@@ -266,6 +266,9 @@ class NameCanvas(QWidget):
             self.layers = layers_for(self)
             if self.layers is not None:
                 self.layers.resize(self.width(), self.height())
+                # Nothing for Qt to paint: each time the window showed it painted an empty picture as large as TSU's, and
+                # macOS kept up to three (126 MB on a Retina screen, measured 2026-12-24).
+                self.setUpdatesEnabled(False)
         if self.layers is not None:
             self.layers.put(shown, ahead or {}, now)
             return

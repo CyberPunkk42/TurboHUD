@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **Less memory for the names above the cars on the Mac** (`fix/mac-names-window-memory`, asked for by the user: TurboHUD took 648 MB in a
+  race recording). 293 MB of it were pictures of its see-through windows, six of the built-in screen's size where the HUD needs three: the
+  names' window had the others. macOS draws the names as layers, but Qt still painted that window, empty, each time it showed, and macOS kept up
+  to three such pictures (126 MB). With the layers there Qt no longer paints it. Checked: tests; the window by itself on the Mac, hidden and
+  shown four times: two pictures before, none now, the names' layers still in it and placed at each refresh. Not yet: over TSU.
 - 2026-12-24: **The Standings' changing numbers are drawn faster** (`fix/standings-number-drawing`, asked for by the user: in a race on the Mac
   drawing took 29 to 41% of the main thread's time, the Standings 8 to 12 ms a frame). Each new gap or time was laid out by Qt and put together in
   two layers. Now, in a font whose digits are all as wide (checked once per font and size; 7 of the 12 shipped, and the Mac's), a number takes the

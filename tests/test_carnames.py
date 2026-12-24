@@ -1061,6 +1061,20 @@ class NameCanvasTests(unittest.TestCase):
         self.assertEqual(names._pace.by_screen, 2)
         self.assertFalse(refreshes.eventFilter(window, QEvent(QEvent.Paint)))  # anything else goes on
 
+    def test_with_layers_qt_paints_no_picture_of_the_window(self):
+        """Each was as large as TSU's picture, empty, and macOS kept up to three (2026-12-24). Without layers Qt paints."""
+        from unittest import mock
+
+        from turbohud.overlay import name_canvas
+
+        self.assertTrue(self.names()._canvas.updatesEnabled())  # offscreen: no layers
+        layers = mock.Mock()
+        with mock.patch.object(name_canvas, 'layers_for', return_value=layers):
+            canvas = self.names()._canvas
+        self.assertIs(canvas.layers, layers)
+        self.assertFalse(canvas.updatesEnabled())
+        layers.put.assert_called()  # the names themselves go on
+
     def test_off_a_late_refresh_shows_nothing(self):
         names = self.names()
         names.set_on(False)
