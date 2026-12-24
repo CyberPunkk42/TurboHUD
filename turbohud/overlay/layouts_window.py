@@ -37,11 +37,14 @@ from turbohud.core.settings import (
     PRESET_NAME_MOST,
     RACING_MODES,
     WATCHING,
+    auto_preset_key,
     event_label,
     key_name,
+    named_choices,
     own_layout_key,
     preset_label,
     preset_name,
+    set_layout_key,
     watched_mode,
     with_key,
 )
@@ -372,7 +375,10 @@ class LayoutsWindow(QWidget):
         self.update_layout = QPushButton('')
         self.update_layout.setToolTip('Keep the HUD as it is now in the layout in use, also with Ctrl+S')
         self.update_layout.clicked.connect(lambda: self.preset_save_requested.emit(self.in_use))
-        for button in (self.own_layout, self.update_layout):
+        self.use_layout = QPushButton('')
+        self.use_layout.setToolTip('The layout in use loads by itself for this kind of event from now on')
+        self.use_layout.clicked.connect(self._use_for_event)
+        for button in (self.own_layout, self.use_layout, self.update_layout):
             button.setMinimumWidth(WORD_BUTTON)
             buttons.addWidget(button)
         buttons.addStretch()
@@ -397,13 +403,24 @@ class LayoutsWindow(QWidget):
         self._show_choices()
         self.auto_preset_changed.emit(key, number)
 
+    def _choices(self):
+        """What loads by itself: the choices made here and those the layouts' names make (settings.named_choices)."""
+        return named_choices({n: name for n, name in self.names.items() if n in self.saved}, self.chosen)
+
+    def _use_for_event(self):
+        """The layout in use for the kind of event one is in, from now on."""
+        if self.mode is not None and self.in_use is not None:
+            self._mode_chosen(set_layout_key(self.mode, self._choices()), self.in_use)
+
     def _without_own(self, key):
-        """A list's first choice, no layout of its own: what then loads (settings.auto_preset_key)."""
+        """A list's first choice, no layout chosen for it: what then loads, the one with its name or its group's
+        (settings.auto_preset_key)."""
         mode = key.removesuffix(WATCHING)
         group = GROUP_MODE.get(mode)
-        if watched_mode(key) and (
-            group is None or (group + WATCHING not in self.chosen and mode in self.chosen)
-        ):
+        choices = self._choices()
+        if key not in self.chosen and key in choices:
+            return f'{self.names[choices[key]]} (by its name)'
+        if watched_mode(key) and (group is None or (group + WATCHING not in choices and mode in choices)):
             return SAME_AS_DRIVING
         return 'Off' if group is None else f'Same as {GROUP_NAMES[group]}'
 
@@ -425,16 +442,23 @@ class LayoutsWindow(QWidget):
     def _show_event(self):
         """The card's lines and buttons."""
         self.own_layout.setVisible(self.mode is not None)
+        self.use_layout.setVisible(False)
         if self.mode is None:
             self.event_line.setText(NOT_IN_AN_EVENT)
         else:
             called, watching = event_label(self.mode)
             self.event_line.setText(f'You are in: {called}{", watching" if watching else ""}')
-            key = own_layout_key(self.mode, self.chosen)
+            choices = self._choices()
+            key = own_layout_key(self.mode, choices)
             self.own_layout.setText(
                 f"Save as {called}'s own layout{' for watching' if watched_mode(key) else ''}"
             )
-            self.own_layout.setVisible(key not in self.chosen)
+            self.own_layout.setVisible(key not in choices)
+            taken = choices.get(auto_preset_key(self.mode, choices))
+            if self.in_use is not None and self.in_use != taken:
+                name = preset_label(self.in_use, self.names).replace('&', '&&')
+                self.use_layout.setText(f'Always load "{name}" here')
+                self.use_layout.setVisible(True)
         self.update_layout.setVisible(self.in_use is not None)
         if self.in_use is not None:
             called = preset_label(self.in_use, self.names).replace('&', '&&')  # a lone & would mark a letter
@@ -596,6 +620,7 @@ class LayoutsWindow(QWidget):
         if name:
             self.names[number] = name
         self._show_presets()
+        self._show_choices()  # a name can make it load by itself
         self.preset_renamed.emit(number, name)
         self.show_status(
             f'{preset_label(number, {})} named {name}'

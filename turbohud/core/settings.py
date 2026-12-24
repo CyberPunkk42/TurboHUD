@@ -137,6 +137,44 @@ def auto_preset_key(mode, chosen):
     return next((key for key in keys + kinds if key in chosen), None)
 
 
+# What else players call a kind of event in a layout's name, as plain letters (_plain), beside its label and its key.
+MODE_NICKNAMES = {
+    'hotlapping': ('hotlap', 'hotlaps'),
+    'deathmatch': ('dm',),
+    'teamdeathmatch': ('tdm', 'teamdm'),
+    'hill': ('koth',),
+    'collector': ('coins', 'coincollection'),
+}
+WATCHING_WORDS = ('tv', 'watching', 'watch', 'recording', 'recordings', 'replay', 'spectator', 'spectating')
+
+
+def _plain(name):
+    return ''.join(letter for letter in name.casefold() if letter.isalnum())
+
+
+def named_choices(names, chosen=None):
+    """The Load by itself choices `chosen` ({key: preset number}) with those the layouts' `names` {number: name} make by
+    themselves (the user, 2026-12-24: their Soccer layout did not load for Soccer): a kind of event without a choice of its own
+    takes the layout called as it is ("Soccer", "CTF"), to watch it the one with TV, Recording ... after that ("Soccer TV"). A
+    choice made on the Layouts page wins. Not for the groups' own, Race and All arena events: those can be Off."""
+    found = {}
+    for mode in GROUP_MODE:
+        called = {mode, _plain(dict(EVENT_MODES)[mode]), *MODE_NICKNAMES.get(mode, ())}
+        for number, name in sorted(names.items(), reverse=True):  # of two with the same name the first
+            plain = _plain(name)
+            if plain in called:
+                found[mode] = number
+            elif any(plain == each + word for each in called for word in WATCHING_WORDS):
+                found[mode + WATCHING] = number
+    return found | (chosen or {})
+
+
+def set_layout_key(mode, chosen):
+    """The key of `chosen` to set so that an event of `mode` takes another layout from now on: the one it goes by where that is
+    its own, else as a layout of its own (own_layout_key)."""
+    return mode if mode in chosen else own_layout_key(mode, chosen)
+
+
 def own_layout_key(mode, chosen):
     """The key of `chosen` that "Save as ...'s own layout" sets in an event of `mode`: its kind's driving one, which
     watching it takes too; its watching one where watching it would not take the driving one, or where the kind has a

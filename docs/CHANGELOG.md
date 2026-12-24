@@ -6,9 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **A layout named after an event loads for it** (`feature/layouts-by-name`, the user: their Soccer layout did not load for
+  Soccer, as a Watching choice for it named another). A layout called Soccer, CTF, KOTH ... loads for that event without a choice, "Soccer TV"
+  to watch it; a choice on the Layouts page wins. New there: **Always load "..." here** for the layout in use. Checked: tests. Not yet: in TSU.
 - 2026-12-24: **No white frame in the menu with the arrow keys** (`fix/menu-focus-border`, reported by the user). Moving through the page
   list with Up and Down drew the system's focus frame inside the picked page; now only the theme's own mark moves. The same in the section
   list, the themes and the settings' choice buttons. Checked: a test. Not yet: on the user's screen.
+- 2026-12-24: **Seen in TSU by the user**: the arena sections and the fixes to them work as intended, also no flicker of the Pitch map in a
+  recording slowed down.
 - 2026-12-24: **Teams: who plays with whom** (`feature/arena-teams`, asked for by the user, as a list by place says little in Soccer). A new
   section on the Teams & Arena page: each team's players under its name and score, with their goals in Soccer and flags in Capture the flag.
   Side by side or one under another (Layout on its card; the box's shape, so each layout keeps it), both chosen by the user from samples, and a
