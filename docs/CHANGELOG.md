@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **The Standings' changing numbers are drawn faster** (`fix/standings-number-drawing`, asked for by the user: in a race on the Mac
+  drawing took 29 to 41% of the main thread's time, the Standings 8 to 12 ms a frame). Each new gap or time was laid out by Qt and put together in
+  two layers. Now, in a font whose digits are all as wide (checked once per font and size; 7 of the 12 shipped, and the Mac's), a number takes the
+  places of its zeros, and its letters are kept in their colour, so one layer does; other fonts are laid out as before, in one layer.
+  Measured on the Mac, offscreen: a new number 0.02 ms (0.05 before); the Standings of 20 with every number new 3.5 ms a frame (4.8), but about
+  12.5 ms (14) with the app's rest of 45 ms between two frames: the same work takes about three times as long after a rest, so measure with
+  one. Most of what is left is laying the rows out. Checked: tests; against the old drawing in every shipped font, at most 1 of 255
+  off in any pixel. Not yet: in a race.
 - 2026-12-24: **The Soccer score, the Teams and the Pitch map have the same sides** (`fix/soccer-sides-match-map`, seen by a viewer of the user's
   video: Yellow left on the score, right on the map). The score went by TSU's team numbers, the map by your own goal, or while watching by TSU's
   first goal. Now all three have the sides of TSU's Soccer camera (key 0), whatever camera is in use (the user's choice; so your own goal is no
