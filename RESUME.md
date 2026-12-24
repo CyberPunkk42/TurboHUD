@@ -33,6 +33,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Back in TSU** (`fix/soccer-terrain-rumble`): the HUD there at once. The user saw stutter at times after coming back: does it also come
+     with TurboHUD closed (TSU or CrossOver then)? Five times away and back in a recording, with and without, then the log.
+   - **Curbs and terrain rumble only in races** (the same branch): nothing on the ground in Soccer; in a race as before.
    - **The arrow to the ball** (`feature/ball-arrow`): right on the Mac (the user, 2026-12-24); left: Windows.
    - **Extra time called out** (`feature/soccer-callouts`): the Soccer score in a match or recording with extra time: EXTRA TIME! as it begins.
    - **The Soccer camera** (`feature/soccer-camera`): a Soccer recording begins with TSU's camera 0; does it show the play well with the Auto director?

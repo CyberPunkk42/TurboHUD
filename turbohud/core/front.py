@@ -8,6 +8,9 @@ all has no `game_in_front`, and the HUD never hides there. Move mode never hides
 """
 
 FRONT_EVERY = 0.25  # seconds between questions to the system: an Alt+Tab shows within a quarter second
+BACK_EVERY = (
+    0.04  # while the HUD is hidden, so each frame: back in TSU it is there at once (the user, 2026-12-24)
+)
 GAME_NAMES = frozenset({'tsu.exe', 'tsu.x64'})  # TSU's program: Windows and CrossOver, Linux
 
 
@@ -26,7 +29,7 @@ def runs_game(args):
 
 class FrontWatch:
     """Whether the HUD is veiled (draws nothing) now; asked each frame, it asks the system at most
-    every FRONT_EVERY seconds."""
+    every FRONT_EVERY seconds, BACK_EVERY while veiled."""
 
     def __init__(self, ask):
         self.ask = ask  # the Native's game_in_front, or None where the system cannot tell
@@ -39,7 +42,7 @@ class FrontWatch:
         if not wanted or not locked or self.ask is None:
             veiled = False
             self._asked = None  # asked at once when it counts again
-        elif self._asked is None or now - self._asked >= FRONT_EVERY:
+        elif self._asked is None or now - self._asked >= (BACK_EVERY if self.veiled else FRONT_EVERY):
             self._asked = now
             answer = self.ask()
             if answer is not None:

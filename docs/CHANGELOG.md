@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **Curbs and terrain rumble only in races, and the HUD back sooner** (`fix/soccer-terrain-rumble`, both reported by the user after an
+  online match). The controller rumbled all the time on the grass, taken to be TSU's terrain (its
+  layer there not read); now neither in any arena event, hits on other cars and Soccer's own as before. Behind another
+  program the HUD now asks each frame whether TSU is back, not every 0.25 s (0.001 ms on the Mac). Checked: tests. Not yet: in TSU;
+  the stutter the user sees at times after coming back.
 - 2026-12-24: **An arrow to the ball out of view** (`feature/ball-arrow`, backlog 18, a player's idea, asked for by the user): in a Soccer match
   a ball with a point at the edge of TSU's picture, by TSU's own camera as the names above the cars are, with how far the ball is; behind
   the camera by the way over the ground. **Soccer: arrow to the ball out of view** on the General page, on at first; Windows and the

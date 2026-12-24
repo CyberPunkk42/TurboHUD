@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from turbohud.core import settings as s
-from turbohud.core.front import FRONT_EVERY, FrontWatch, front_is_tsu, is_game, runs_game
+from turbohud.core.front import BACK_EVERY, FRONT_EVERY, FrontWatch, front_is_tsu, is_game, runs_game
 
 
 class Asked:
@@ -58,6 +58,13 @@ class FrontWatchTests(unittest.TestCase):
         self.assertTrue(watch.veiled)
         self.assertFalse(watch.update(True, True, 2.0))  # still away: no change
         self.assertTrue(watch.update(True, True, 3.0))  # back in TSU
+        self.assertFalse(watch.veiled)
+
+    def test_back_in_tsu_it_shows_at_once(self):
+        watch = FrontWatch(Asked(False, False, True))
+        watch.update(True, True, 0.0)
+        self.assertFalse(watch.update(True, True, BACK_EVERY))
+        self.assertTrue(watch.update(True, True, 2 * BACK_EVERY))
         self.assertFalse(watch.veiled)
 
     def test_not_known_keeps_it_as_it_is(self):
