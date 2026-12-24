@@ -86,25 +86,25 @@ PRESET_NAME_MOST = 24  # letters in a preset's name, such as "Race" or "Recordin
 # The kinds of event a preset can load for by itself as one begins (asked for by players on 2026-11-15), each with a
 # layout to drive it and one to watch it (its recordings and spectating): (key, what the settings call it). A kind
 # without a layout of its own takes its group's, the first of each (GROUP_MODE; the user's choice of the samples,
-# 2026-12-23). turbohud.core.race.event_mode tells them apart.
+# 2026-12-23). turbohud.core.race.event_mode tells them apart. After the group's own, by name (the user, 2026-12-24).
 RACING_MODES = (
     ('race', 'Race'),
-    ('teamrace', 'Team race'),
+    ('hotlapping', 'Hotlapping'),
     ('rally', 'Rally'),
     ('specialevent', 'Special Event'),
-    ('hotlapping', 'Hotlapping'),
+    ('teamrace', 'Team race'),
 )
 ARENA_MODES = (
     ('arena', 'All arena events'),  # also one TurboHUD cannot tell apart yet
     ('ctf', 'Capture the flag'),
-    ('infiltration', 'Infiltration'),
+    ('collector', 'Coin collector'),
     ('deathmatch', 'Deathmatch'),
-    ('teamdeathmatch', 'Team deathmatch'),
-    ('sumo', 'Sumo'),
-    ('tag', 'Tag'),
+    ('infiltration', 'Infiltration'),
     ('hill', 'King of the hill'),
     ('soccer', 'Soccer'),
-    ('collector', 'Coin collector'),
+    ('sumo', 'Sumo'),
+    ('tag', 'Tag'),
+    ('teamdeathmatch', 'Team deathmatch'),
 )
 EVENT_MODES = RACING_MODES + ARENA_MODES
 GROUP_MODE = {

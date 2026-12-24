@@ -340,6 +340,13 @@ class TextCentredTests(unittest.TestCase):
 
 
 class PresetTests(unittest.TestCase):
+    def test_the_kinds_of_event_stand_by_name_under_their_group(self):
+        # Asked for by the user on 2026-12-24, for the Layouts page's list.
+        for modes, own in ((s.RACING_MODES, 'race'), (s.ARENA_MODES, 'arena')):
+            self.assertEqual(modes[0][0], own)
+            labels = [label.casefold() for _mode, label in modes[1:]]
+            self.assertEqual(labels, sorted(labels))
+
     PLACE = s.SectionPlace(10, 20, 300, 40, visible=False, group='B')
 
     def path(self):
