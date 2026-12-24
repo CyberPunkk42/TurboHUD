@@ -32,6 +32,15 @@ def a_system_font():
     return next((Path(p) for p in SYSTEM_MONOSPACE if Path(p).is_file()), None)
 
 
+def a_font_folder():
+    """A temporary folder for font files given to Qt, kept until the tests end. Qt goes on using such a file: on
+    Windows it could not be deleted after a test, and on Linux, where Qt reads it when it is first drawn, the tests
+    after one that deleted it drew Rajdhani in the system's font (the release build, 2026-12-24)."""
+    folder = Path(tempfile.mkdtemp())
+    atexit.register(shutil.rmtree, folder, ignore_errors=True)
+    return folder
+
+
 class FolderTests(unittest.TestCase):
     def setUp(self):
         self.folder = Path(tempfile.mkdtemp())
@@ -184,8 +193,7 @@ class PainterTests(unittest.TestCase):
         found = a_system_font()
         if found is None:
             self.skipTest('no monospace font file on this system')
-        folder = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, folder)
+        folder = a_font_folder()
         copy = folder / found.name
         shutil.copy(found, copy)
         (folder / 'broken.ttf').write_bytes(b'not a font')
@@ -205,10 +213,7 @@ class PainterTests(unittest.TestCase):
     # Seen by the user on 2026-12-06: the Broadcast Standings' box sized in a stand-in for Barlow Condensed,
     # measured before its file was loaded and kept, its text then drawn narrower in the real font.
     def test_a_newly_loaded_font_file_forgets_what_was_measured(self):
-        folder = Path(tempfile.mkdtemp())
-        # Kept until the tests end: on Linux Qt reads a font's file when it is first drawn, and with this one gone the
-        # tests after this one drew Rajdhani in the system's font (the release build, 2026-12-24).
-        atexit.register(shutil.rmtree, folder, ignore_errors=True)
+        folder = a_font_folder()
         shutil.copy(SHIPPED / 'Rajdhani-Bold.ttf', folder / 'Again.ttf')  # a new file: loaded anew
         with self.painter.using('A family not loaded yet'):
             self.painter.text_width('Playername 1234', 20)
@@ -486,8 +491,7 @@ class SectionFontPainterTests(unittest.TestCase):
         found = a_system_font()
         if found is None:
             self.skipTest('no monospace font file on this system')
-        folder = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, folder)
+        folder = a_font_folder()
         shutil.copy(found, folder / found.name)
         ((self.family, _file),) = painter.load_font_files(fonts.font_files(folder)).items()
 

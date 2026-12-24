@@ -8,7 +8,7 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 
 - 2026-12-24: **The release build runs each test file by itself** (`fix/release-build-tests`). The build of v2026.12.24 failed on all three systems,
   so it made no download. It ran every test in one process, where tests change Qt's fonts for each other (the same failures on this PC that way);
-  now it runs `tools/run_tests.py --all`, as before a tag. On Linux a test also deleted a font file still in use. The Mac's run crashed too, after an
+  now it runs `tools/run_tests.py --all`, as before a tag. Font tests also deleted font files still in use, on Linux and Windows; they are now kept until the tests end. The Mac's run crashed too, after an
   error in what are probably the names' tests only a Mac runs: why is not known yet; the build now names the test a crash is in. Checked: every
   test on Windows. Not yet: the build itself, on GitHub.
 - 2026-12-24: **One line for each layout in a narrow window** (`feature/one-line-layouts`, asked for by the user, who chose it from two). My layouts
