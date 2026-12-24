@@ -113,3 +113,46 @@ class WatchedDriver:
             self._banner = self._out = None
             return None
         return Watched(name, opacity)
+
+
+STEADY = 0.2  # seconds the camera must stay on a driver before the HUD goes over to them
+STEADY_MOST = 0.8  # but never longer behind the camera than this, while it is turned on and on
+
+
+class SteadyWatched:
+    """The driver the HUD is on while the camera is turned from car to car. TSU's keys step through the cars between, three
+    in 0.15 s, and every section flashed each of them (the user, 2026-12-24, in a Soccer recording with the Auto director)."""
+
+    def __init__(self):
+        self.name = None
+        self._next = self._next_since = self._left = None
+
+    def update(self, name, now):
+        """Whether the HUD goes over to another driver now (`name` then says whom); `name`: the camera's, `now`: seconds."""
+        if self.name is None or name is None:  # nobody before, or nobody now: at once
+            self.name, self._next, self._left = name, None, None
+            return False
+        if name != self._next:
+            self._next, self._next_since = name, now
+        steady = now - self._next_since >= STEADY
+        if name == self.name:  # back on the driver shown, or only past them once more
+            if steady:
+                self._left = None
+            return False
+        if self._left is None:
+            self._left = now
+        if not steady and now - self._left < STEADY_MOST:
+            return False
+        self.name, self._next, self._left = name, None, None
+        return True
+
+    def turning(self, name):
+        """Whether the camera is on `name` only in passing yet."""
+        return name != self.name
+
+
+def kept_while_turning(current, before, sections):
+    """`current` (the sections' contents) with those of `sections` as they were `before`."""
+    kept = {name: content for name, content in current.items() if name not in sections}
+    kept.update((name, before[name]) for name in sections if name in before)
+    return kept

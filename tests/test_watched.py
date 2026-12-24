@@ -25,6 +25,39 @@ def shown(seen):
     return {clock: banner.name for clock, banner in seen if banner is not None}
 
 
+class SteadyWatchedTest(unittest.TestCase):
+    """The user, 2026-12-24: as the camera went to another car, the ones between flashed through the sections."""
+
+    def on(self, steady, names, step=0.05):
+        """[(name shown, whether it went over)] for each of `names`, `step` seconds apart."""
+        changes = [(steady.update(name, index * step), steady.name) for index, name in enumerate(names)]
+        return [(name, went) for went, name in changes]
+
+    def test_cars_passed_on_the_way_are_not_shown(self):
+        steady = watched.SteadyWatched()
+        seen = self.on(steady, ['Ann', 'Ann', 'Bob', 'Cid', 'Cid', 'Dan'] + ['Dan'] * 6)
+        self.assertEqual({name for name, _went in seen}, {'Ann', 'Dan'})
+        self.assertEqual([went for _name, went in seen].count(True), 1)
+        self.assertFalse(steady.turning('Dan'))
+        self.assertTrue(steady.turning('Bob'))
+
+    def test_the_first_at_once_and_back_again_is_no_change(self):
+        steady = watched.SteadyWatched()
+        self.assertEqual(self.on(steady, ['Ann', 'Bob', 'Ann', 'Ann']), [('Ann', False)] * 4)
+
+    def test_it_never_stays_long_behind_a_camera_turned_on_and_on(self):
+        steady = watched.SteadyWatched()
+        seen = self.on(
+            steady, [('Bob', 'Cid', 'Dan')[index % 3] if index else 'Ann' for index in range(30)], 0.1
+        )
+        self.assertGreaterEqual([went for _name, went in seen].count(True), 2)
+
+    def test_the_sections_stay_as_they_were(self):
+        now = {'teams': 'new', 'arenawatched': 'new', 'pitchmap': 'new'}
+        kept = watched.kept_while_turning(now, {'teams': 'old'}, ('teams', 'arenawatched'))
+        self.assertEqual(kept, {'teams': 'old', 'pitchmap': 'new'})
+
+
 class WatchedDriverTest(unittest.TestCase):
     def test_the_first_driver_is_named_after_the_hold(self):
         seen = run(WatchedDriver(), lambda clock: 'Alpha', 3.0)

@@ -33,6 +33,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **The watched player changing** (`fix/watched-change-flicker`): a Soccer recording with the Auto director: no names flashing past, the rockets
+     and the name going over softly.
    - **The sections see-through** (`feature/pitch-see-through`, `feature/sections-see-through`): a Soccer recording with TSU's camera 0: the map, the score
      and the others fade as a car or the ball gets under them, without flickering; how much is left (15%, 30%), and TSU as smooth as before.
    - **The Soccer camera** (`feature/soccer-camera`): a Soccer recording begins with TSU's camera 0; does it show the play well with the Auto director?

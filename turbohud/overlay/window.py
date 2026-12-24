@@ -68,6 +68,7 @@ from PySide6.QtWidgets import (
     QSpinBox,
     QStackedWidget,
     QStyle,
+    QStyleOptionFrame,
     QStyleOptionSpinBox,
     QToolTip,
     QVBoxLayout,
@@ -1280,6 +1281,8 @@ class SectionWindow(QWidget):
 
     def _flag_room(self):
         """How far the flags before its names push them to the right: 0 in a view without flags."""
+        if self.section.drawing:
+            return 0  # no rows
         scale = font_scale(self.font) if self.font is not None else self.theme.scale
         return max((FLAG_WIDTH * line.size for line in self._lines(self.rows, scale) if line.flag), default=0)
 
@@ -4992,6 +4995,15 @@ def in_lines(text, metrics, room):
     return '\n'.join(lines)
 
 
+def _kept_free(field):
+    """The width a style keeps free inside `field` (a QLineEdit), beside its text: 8 in Windows 11's look, none in Qt's own. Without
+    it a section's Size px said "lobal" there (reported by the user on 2026-12-24)."""
+    option = QStyleOptionFrame()
+    field.initStyleOption(option)
+    option.rect = QRect(0, 0, 100, max(field.height(), 1))
+    return max(100 - field.style().subElementRect(QStyle.SE_LineEditContents, option, field).width(), 0)
+
+
 def spin_box_width(box):
     """The least width of `box` (a QSpinBox, styled) that shows its widest text whole, left of its arrows: its
     lowest or highest number with its prefix and suffix, or its special text (such as 'global'). Asked for by
@@ -5007,6 +5019,7 @@ def spin_box_width(box):
     ]
     texts.append(box.specialValueText())
     need = max(metrics.horizontalAdvance(text) for text in texts) + max(6, metrics.averageCharWidth())
+    need += _kept_free(box.lineEdit())
     option = QStyleOptionSpinBox()
     box.initStyleOption(option)
     width, height = need, max(QSpinBox.sizeHint(box).height(), 1)

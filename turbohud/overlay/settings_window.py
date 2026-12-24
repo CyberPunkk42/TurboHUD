@@ -185,6 +185,16 @@ CAMERA_TIP = (
     '{usual} until you choose another; Clear: nothing is pressed. A layout can have a camera of its own (Layouts)'
 )
 CAMERA_USUAL = {'soccer': "0 (TSU's Soccer camera, which looks between the car and the ball)"}  # else Shift+5
+# TSU's own settings of its Soccer camera, 80, 75 and 55 at first, that show a pitch of 110 x 190 whole (the user, 2026-12-24, who tried
+# them in TSU). For every screen: its height is the limit, the same on 16:9 and 32:9. TurboHUD only says them: it never writes TSU's files.
+WHOLE_PITCH = (('Distance', 125), ('Angle', 70), ('Field of view', 55))
+WHOLE_PITCH_NOTE = "To see the whole pitch, set TSU's own Soccer camera to: " + ', '.join(
+    f'{name} {value}' for name, value in WHOLE_PITCH
+)
+WHOLE_PITCH_TIP = (
+    "Type these once in TSU's camera settings; TurboHUD does not change them. They suit every screen, wide or not.\n"
+    'On a pitch larger than most, or where an edge is still cut off, raise the distance'
+)
 CAMERA_WAITING = 'Press 0-9 or Shift+0-9…'
 # The names above the cars' own key and controller button (asked for by the user on 2026-12-21).
 NAMES_KEY_LABEL = 'Key for the names above the cars'
@@ -1048,6 +1058,10 @@ class SettingsWindow(QWidget):
             self._show_camera(which, key)
         grid.setColumnStretch(4, 1)
         column.addLayout(grid)
+        self.whole_pitch = QLabel(WHOLE_PITCH_NOTE)
+        self.whole_pitch.setWordWrap(True)  # else the widest line of the page
+        self.whole_pitch.setToolTip(WHOLE_PITCH_TIP)
+        column.addWidget(self.whole_pitch)
 
     def _rumble_row(self, strength):
         """The rumble's strength, and a try of it."""

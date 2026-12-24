@@ -1540,14 +1540,31 @@ class MovePanelPresetTests(unittest.TestCase):
     def test_nothing_in_the_window_is_cut_off(self):
         # Reported by the user on 2026-12-15: drop-downs cut off. Found with it: "px" in the place boxes, long font
         # names, and the tint strength's - and + (empty), all given a width before the window's own style.
+        self._nothing_cut_off()
+
+    def test_nothing_in_the_window_is_cut_off_in_windows_11s_look(self):
+        # Reported by the user on 2026-12-24: Size px said "lobal". The tests draw in Qt's Fusion look; Windows 11's own, which the
+        # app has there, keeps more room free inside a number box.
+        from PySide6.QtWidgets import QStyleFactory
+
+        styles = QStyleFactory.keys()
+        if 'windows11' not in styles:
+            self.skipTest('only on Windows 11')
+        usual = self.app.style().objectName()
+        self.app.setStyle('windows11')
+        self.addCleanup(self.app.setStyle, usual)
+        self._nothing_cut_off()
+
+    def _nothing_cut_off(self):
         from PySide6.QtWidgets import (
             QAbstractButton,
             QApplication,
             QComboBox,
+            QLineEdit,
             QSpinBox,
             QStyle,
             QStyleOptionComboBox,
-            QStyleOptionSpinBox,
+            QStyleOptionFrame,
         )
 
         from turbohud.core.settings import Theme
@@ -1578,16 +1595,16 @@ class MovePanelPresetTests(unittest.TestCase):
                     if box.isVisible() and need > field.width():
                         cut.append((page, name, texts[-1]))
                 for box in panel.findChildren(QSpinBox):
-                    option = QStyleOptionSpinBox()
-                    box.initStyleOption(option)
-                    field = box.style().subControlRect(
-                        QStyle.CC_SpinBox, option, QStyle.SC_SpinBoxEditField, box
-                    )
+                    inner = box.findChild(QLineEdit)  # what draws its text, with room of its own round it
+                    option = QStyleOptionFrame()
+                    inner.initStyleOption(option)
+                    field = inner.style().subElementRect(QStyle.SE_LineEditContents, option, inner)
                     texts = [f'{box.prefix()}{n}{box.suffix()}' for n in (box.minimum(), box.maximum())]
+                    texts.append(box.specialValueText())  # 'global'
                     if (
                         box.isVisible()
-                        and max(map(box.fontMetrics().horizontalAdvance, texts)) > field.width()
-                    ):
+                        and max(map(box.fontMetrics().horizontalAdvance, texts)) + 5 > field.width()
+                    ):  # 5: the 2 Qt keeps free at each side, and its cursor
                         cut.append((page, name, texts))
                 for button in panel.findChildren(QAbstractButton):
                     if button.isVisible() and button.text() and button.width() < button.sizeHint().width():

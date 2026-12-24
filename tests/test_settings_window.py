@@ -237,7 +237,11 @@ class SettingsWindowTests(unittest.TestCase):
         from turbohud.overlay.settings_window import BUTTON_SET, CAMERA_WAITING
 
         self.assertFalse(hasattr(self.window(reads_per_second=10), 'camera_keys'))  # no key can be pressed
+        self.assertFalse(hasattr(self.window(), 'whole_pitch'))
         window = self.window(cameras=('none', 'shift+5', '0'))
+        # The user, 2026-12-24: what to set in TSU to see the whole pitch, said under the Soccer camera.
+        for value in ('Distance 125', 'Angle 70', 'Field of view 55'):
+            self.assertIn(value, window.whole_pitch.text())
         got = []
         window.camera_chosen.connect(lambda *choice: got.append(choice))
         chosen, choose, clear = window.camera_keys['spectating']

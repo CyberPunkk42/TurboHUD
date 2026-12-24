@@ -6,6 +6,16 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **The number boxes show their text whole on Windows 11** (`fix/watched-change-flicker`, reported by the user: Size px said "lobal").
+  Windows 11's look keeps 8 px free inside a number box, which the boxes' width did not count. The test for cut-off text missed it: it
+  drew only in Qt's own look and never checked the word "global"; now it does both. Checked: that test, failing before; drawn.
+- 2026-12-24: **No flicker as the watched player changes** (`fix/watched-change-flicker`, reported by the user in a Soccer recording). TSU's keys step
+  through the cars between (three in 0.15 s, measured; the camera itself stood still), and the sections showed each one. In arena events they
+  now stay on the player before until the camera has stayed on another for 0.2 s; then the Arena watched driver, the Rockets sections and
+  the Pitch close-up go over in 0.25 s instead of at once. Checked: tests. Not yet: in TSU.
+- 2026-12-24: **What shows the whole pitch** (`feature/soccer-camera-values`, asked for by the user). Under the Soccer camera on the General page:
+  the values to type into TSU's own Soccer camera, Distance 125, Angle 70, Field of view 55, the same for every screen. TurboHUD does not
+  write them: it never changes TSU's files. Checked: the user tried them in TSU, on a 32:9 screen; worked out for 16:9; tests.
 - 2026-12-24: **Every section see-through over the play in Soccer** (`feature/sections-see-through`, the user: the score hid cars at the far side
   line, as TSU's Soccer camera hardly moves). As the pitch sections below, but 30% of the others is left, to stay readable; a group's one tint
   fades with its faintest section. Not the Radar and the Compass, which belong round the player's car. The option is now one on the General
