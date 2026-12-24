@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **Quick Start says how to install on the Mac and Linux** (`docs/quick-start-mac-linux`, asked for by the user). Step by step, as for
+  Windows, from the two `Read Me First.txt` files: macOS's Open Anyway, and Steam's launch option on Linux. Checked: the guides' tests. Not yet:
+  followed on a Mac or on Linux.
 - 2026-12-24: **One line for each layout in a narrow window** (`feature/one-line-layouts`, asked for by the user, who chose it from two). My layouts
   shows each layout's tick, name, key and **Load**; **▾** opens the rest on a card under it (name, key, camera, order, Save, Delete), one at a time;
   a new layout opens by itself. A wide window has all on one line as before. Checked: tests, pictures. Not yet: by hand.

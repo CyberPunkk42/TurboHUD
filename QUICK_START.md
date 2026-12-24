@@ -17,13 +17,29 @@ software under the GNU GPL version 3 (`License.txt`, `Notice.txt`): TurboHUD by 
    blocked a file" appears instead, there is no Run anyway: see "When Windows warns or
    blocks" in `User Guide.txt`.
 
-**macOS** (TSU in CrossOver): open the disk image, drag `TurboHUD.app` onto
-**Applications**, and follow `Read Me First.txt` for the first start.
+**macOS** (a Mac with Apple silicon, M1 or newer, and TSU in CrossOver)
+1. Open the downloaded disk image (`.dmg`) and drag `TurboHUD.app` onto **Applications**.
+2. Open Applications and double-click TurboHUD. The first time macOS says it "could not verify" it, as it is not signed
+   with a paid Apple certificate: click **Done** (not Move to Trash).
+3. Open **System Settings > Privacy & Security**, scroll down to Security, click **Open Anyway** next to the line about
+   TurboHUD, enter your password and confirm. From then on a double-click is enough.
+4. No **Open Anyway**? Type this in Terminal, press Return and start TurboHUD again:
+   `xattr -dr com.apple.quarantine /Applications/TurboHUD.app`
 
-**Linux**: unpack the `.tar.gz` and start `TurboHUD` (from a terminal if a double-click in
-your file manager does nothing: `./TurboHUD/TurboHUD`). Live race data needs TSU started with a
-launch option in Steam: the install window shows it with a **Copy** button, `TurboHUD
---launch-option` prints it, and `Read Me First.txt` says where it goes.
+Nothing is set up in CrossOver. If TSU stutters, set the graphics of its bottle to D3DMetal and restart TSU.
+
+**Linux** (2022 or newer: Ubuntu 22.04, Linux Mint 21, Debian 12, Fedora 36, SteamOS 3.5, Arch or newer; TSU's native Linux
+version, not the Windows one through Proton)
+1. In a terminal in the download folder, unpack it: `tar -xzf TurboHUD-*-linux-x64.tar.gz -C ~`
+2. Start it: `~/TurboHUD/TurboHUD` (a double-click does nothing in some file managers).
+3. In the install window, **Copy** the line for Steam, then click **Install**.
+4. In Steam, right-click Turbo Sliders Unlimited, **Properties** > **General** > **Launch Options**, and paste the line. It is
+   like `"/home/you/.local/share/TurboHUD/TurboHUD" --probe %command%`; live race data needs it, as Linux lets a program read
+   only a game it started. `TurboHUD --launch-option` prints it again.
+5. Start TurboHUD from your app menu and TSU from Steam. No icon in GNOME? Its tray needs the extension "AppIndicator and
+   KStatusNotifierItem Support" (Ubuntu has it).
+
+Before you uninstall TurboHUD on Linux, clear that line in Steam: with it, Steam cannot start the game any more.
 
 **Installing it (Windows, Linux, Mac):** the first start from the unpacked folder (or the disk
 image) opens the install window. **Install** copies TurboHUD where programs go and adds it to the Start menu
