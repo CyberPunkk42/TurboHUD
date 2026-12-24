@@ -988,6 +988,8 @@ class NameCanvasTests(unittest.TestCase):
         self.assertEqual(raised, [canvas])
         names._step()
         time.sleep(carnames.FADE)
+        # A new read, as in a race: the first is nearly STALE by now, and on GitHub's slow Mac it was (2026-12-24).
+        now['read'] = names_read([NamedCar('A', True, (0, 0, 20))], time.perf_counter())
         names._step()
         (_tag, x, y, share) = canvas.shown["A"]
         self.assertEqual((x, share), (800 - 50, 1.0))
