@@ -33,6 +33,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Less memory for the names on the Mac** (`fix/mac-names-window-memory`): the names above the cars show and move as before, also after TSU was
+     behind another window; the log's `memory:` line about 125 MB lower in a race (650 to 770 MB on 2026-12-24).
    - **Faster numbers in the Standings** (`fix/standings-number-drawing`): the same race recording on the Mac: the gaps and times look as before;
      the log's `drawing by section` (laptimes was 8 to 12 ms on 2026-12-24).
    - **The Soccer sides** (`fix/soccer-sides-match-map`): a Soccer recording with TSU's camera 0, the Pitch map lying: the team left in the
