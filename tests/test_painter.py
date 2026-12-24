@@ -175,6 +175,42 @@ class ComposedTextTests(unittest.TestCase):
                     off = sum(d > 8 for d in differences)
                     self.assertLess(off, len(differences) * 0.05, (text, size, ratio))
 
+    def test_a_number_from_kept_places_is_as_one_laid_out_by_itself(self):
+        """The Standings' numbers change every frame (2026-12-24): in a font with even digits each is put together from
+        the places of its zeros, in another laid out by itself. Either way the same to the pixel."""
+        from unittest import mock
+
+        from turbohud.hud import painter
+
+        folder = Path(__file__).resolve().parents[1] / 'assets' / 'fonts'
+        families = painter.load_font_files(sorted(folder.glob('*.ttf')))
+        texts = ('1:23.456', '+0.123', '−0.250', '-11.747', '(23.45s)', 'PIT 12.3s', 'L14', '14/40', '+2 L')
+        even = set()
+        for family in families:
+            with painter.using(family):
+                even.add(painter._even_digits(18, family) is not None)
+                for text in texts:
+                    for ratio in (1.0, 1.5, 2.0):
+                        found = painter.composed_image(text, 18, 0xFF33CC55, 0xC8000000, ratio)
+                        with mock.patch.object(painter, '_even_digits', return_value=None):
+                            alone = painter.composed_image(text, 18, 0xFF33CC55, 0xC8000000, ratio)
+                        with self.subTest(family=family, text=text, ratio=ratio):
+                            self.assertEqual(found[1:], alone[1:])
+                            self.assertEqual(found[0], alone[0])
+        self.assertEqual(even, {True, False})  # the shipped fonts have both kinds
+
+    def test_a_new_number_asks_qt_for_no_layout(self):
+        from unittest import mock
+
+        from turbohud.hud import painter
+
+        folder = Path(__file__).resolve().parents[1] / 'assets' / 'fonts'
+        painter.load_font_files(sorted(folder.glob('*.ttf')))
+        with painter.using('Barlow Condensed'):
+            painter.composed_image('+1.234', 18, 0xFFFFFFFF, 0xC8000000, 2.0)
+            with mock.patch.object(painter, '_shaped', side_effect=AssertionError('laid out')):
+                self.assertIsNotNone(painter.composed_image('+5.678', 18, 0xFFFFFFFF, 0xC8000000, 2.0))
+
     def test_without_fonts_a_number_is_filled_whole(self):
         # Qt's offscreen platform on Windows has no fonts unless given a folder, and its fallback
         # font's glyphs crashed Python when composed (2026-11-12): such texts are filled instead.

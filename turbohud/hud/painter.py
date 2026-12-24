@@ -141,7 +141,18 @@ def forget_fonts():
     measured in Qt's stand-in font, wider or narrower (seen by the user on 2026-12-06: the Broadcast
     Standings' box sized in a stand-in for Barlow Condensed, its text then drawn narrower in it)."""
     global _pieces_size
-    for cached in (_hud_font, _metrics, _advance, _steady_advance, _path, _cap, _ink, _width):
+    for cached in (
+        _hud_font,
+        _metrics,
+        _advance,
+        _steady_advance,
+        _path,
+        _cap,
+        _ink,
+        _width,
+        _even_digits,
+        _number_places,
+    ):
         cached.cache_clear()
     _pieces.clear()
     _pieces_size = 0
@@ -820,7 +831,8 @@ def name_tag(place, color, name, size, family, flag=''):
 COMPOSED_CHARACTERS = frozenset('0123456789:.,+-−()%/ sLPITCUJMFinkmh')  # times, gaps, timers, speeds
 GLYPH_PHASES = 64  # places kept for a glyph within a device pixel
 PIECES_LIMIT = 16 * 1024 * 1024  # bytes of glyph images kept
-_pieces = OrderedDict()  # (font, glyph, size, ratio, phase, outline?) -> (image, left, top) or None
+# (font, glyph, size, ratio, phase, the letter's colour or None: its outline) -> (image, left, top) or None
+_pieces = OrderedDict()
 _pieces_size = 0
 
 
@@ -861,33 +873,33 @@ def _glyph_paths(font, raw_font, glyph, size):
     return found
 
 
-def _glyph_piece(raw_font, glyph, size, ratio, phase, edge):
-    """(image, left, top) of a glyph's outline (`edge`) or its letter, white, `phase` of
-    GLYPH_PHASES right of a whole device pixel; None for an empty glyph (a space)."""
+def _glyph_piece(raw_font, font, glyph, size, ratio, phase, ink):
+    """(image, left, top) of a glyph, `phase` of GLYPH_PHASES right of a whole device pixel: its letter in the colour
+    `ink` (a QColor.rgba() value), or its outline in white (`ink` None); left and top in device pixels. None for an empty
+    glyph (a space). `font` is _font_key(raw_font)."""
     global _pieces_size
-    font = _font_key(raw_font)
-    key = (font, glyph, size, ratio, phase, edge)
+    key = (font, glyph, size, ratio, phase, ink)
     if key in _pieces:
         _pieces.move_to_end(key)
         return _pieces[key]
     shape, outline = _glyph_paths(font, raw_font, glyph, size)
-    path = outline if edge else shape
+    path = outline if ink is None else shape
     shift = phase / GLYPH_PHASES / ratio
     box = path.boundingRect().translated(shift, 0)
     found = None
     if not box.isEmpty():
-        left, top = math.floor(box.left() * ratio) / ratio, math.floor(box.top() * ratio) / ratio
+        left, top = math.floor(box.left() * ratio), math.floor(box.top() * ratio)
         image = QImage(
-            max(1, math.ceil((box.right() - left) * ratio)),
-            max(1, math.ceil((box.bottom() - top) * ratio)),
+            max(1, math.ceil(box.right() * ratio - left)),
+            max(1, math.ceil(box.bottom() * ratio - top)),
             QImage.Format_ARGB32_Premultiplied,
         )
-        image.setDevicePixelRatio(ratio)
         image.fill(0)
         painter = QPainter(image)
         painter.setRenderHint(QPainter.Antialiasing)
-        painter.translate(shift - left, -top)
-        painter.fillPath(path, QColor(Qt.white))
+        painter.scale(ratio, ratio)
+        painter.translate(shift - left / ratio, -top / ratio)
+        painter.fillPath(path, QColor(Qt.white) if ink is None else QColor.fromRgba(ink))
         painter.end()
         found = (image, left, top)
         _pieces_size += image.sizeInBytes()
@@ -899,9 +911,9 @@ def _glyph_piece(raw_font, glyph, size, ratio, phase, edge):
     return found
 
 
-def _shaped(text, size):
-    """[(raw font, glyph, x, y)] of `text` as Qt lays it out, from its start on the baseline."""
-    layout = QTextLayout(text, hud_font(size))
+def _shaped(text, font):
+    """[(raw font, its _font_key, glyph, x, y)] of `text` as Qt lays it out, from its start on the baseline."""
+    layout = QTextLayout(text, font)
     layout.beginLayout()
     line = layout.createLine()
     layout.endLayout()
@@ -909,48 +921,89 @@ def _shaped(text, size):
     glyphs = []
     for run in layout.glyphRuns():
         raw_font = run.rawFont()
+        key = _font_key(raw_font)
         for glyph, at in zip(run.glyphIndexes(), run.positions()):
-            glyphs.append((raw_font, glyph, at.x(), at.y() - ascent))
+            glyphs.append((raw_font, key, glyph, at.x(), at.y() - ascent))
     return glyphs
+
+
+ZEROS = str.maketrans('123456789', '000000000')  # not steady_text's, which makes a minus a plus too
+# What _even_digits checks: every digit beside every other, and each other sign and letter of these texts between each two alike.
+DIGIT_PAIRS = ''.join(a + b for a in '0123456789' for b in '0123456789')
+DIGIT_SIGNS = ''.join(
+    d + sign + d for sign in sorted(COMPOSED_CHARACTERS - set('0123456789')) for d in '0123456789'
+)
+
+
+@lru_cache(maxsize=256)
+def _even_digits(size, family):
+    """{digit: its glyph} where the font sets every number as the same one in zeros, whatever its digits (as wide each, no
+    pair closer together), so _number_places need not ask Qt for each new number; None for a font that does not."""
+    font, digits = _hud_font(size, family), {}
+    for text in (DIGIT_PAIRS, DIGIT_SIGNS):
+        found, zeros = _shaped(text, font), _shaped(text.translate(ZEROS), font)
+        if not len(found) == len(zeros) == len(text):
+            return None
+        for character, (_raw, key, glyph, x, y), (_raw0, key0, glyph0, x0, y0) in zip(text, found, zeros):
+            if key != key0 or abs(x - x0) > 0.01 or abs(y - y0) > 0.01:
+                return None
+            if character.isdigit():
+                if digits.setdefault(character, glyph) != glyph:
+                    return None
+            elif glyph != glyph0:
+                return None
+    return digits
+
+
+@lru_cache(maxsize=1024)
+def _number_places(zeros, size, family, ratio):
+    """[(raw font, its key, glyph, whole device pixels right, phase, device pixels down)] of a number with its digits as
+    zeros (ZEROS), kept: a lap runs through thousands of numbers of a few such shapes."""
+    places = []
+    for raw_font, key, glyph, x, y in _shaped(zeros, _hud_font(size, family)):
+        whole = math.floor(x * ratio)
+        phase = min(round((x * ratio - whole) * GLYPH_PHASES), GLYPH_PHASES - 1)
+        places.append((raw_font, key, glyph, whole, phase, round(y * ratio)))
+    return places
 
 
 def composed_image(text, size, color, outline, ratio):
     """text_image's (image, left, top), put together from glyph images: the outlines first,
     as one shape given the outline's colour (overlapping outlines do not darken), then the
     letters. None where Qt gives no glyphs."""
-    parts = {True: [], False: []}
-    for raw_font, glyph, x, y in _shaped(text, size):
-        whole = math.floor(x * ratio)
-        phase = min(round((x * ratio - whole) * GLYPH_PHASES), GLYPH_PHASES - 1)
-        for edge in (True, False):
-            found = _glyph_piece(raw_font, glyph, size, ratio, phase, edge)
+    family = font_family()
+    digits = _even_digits(size, family)
+    places = _number_places(text if digits is None else text.translate(ZEROS), size, family, ratio)
+    if digits is not None and len(places) != len(text):
+        digits, places = None, _number_places(text, size, family, ratio)
+    outlines, letters = [], []
+    for index, (raw_font, font, glyph, x, phase, y) in enumerate(places):
+        if digits is not None:
+            glyph = digits.get(text[index], glyph)
+        for ink, parts in ((None, outlines), (color, letters)):
+            found = _glyph_piece(raw_font, font, glyph, size, ratio, phase, ink)
             if found is not None:
                 image, left, top = found
-                parts[edge].append((image, whole / ratio + left, y + top))
-    every = parts[True] + parts[False]
+                parts.append((x + left, y + top, image))
+    every = outlines + letters
     if not every:
         return None
-    left = min(x for _image, x, _top in every)
-    top = min(y for _image, _x, y in every)
-    right = max(x + image.width() / ratio for image, x, _top in every)
-    bottom = max(y + image.height() / ratio for image, _x, y in every)
-    width, height = max(1, round((right - left) * ratio)), max(1, round((bottom - top) * ratio))
-    layers = []
-    for edge, rgba in ((True, outline), (False, color)):
-        layer = QImage(width, height, QImage.Format_ARGB32_Premultiplied)
-        layer.setDevicePixelRatio(ratio)
-        layer.fill(0)
-        painter = QPainter(layer)
-        for image, x, y in parts[edge]:
-            painter.drawImage(QPointF(x - left, y - top), image)
-        painter.setCompositionMode(QPainter.CompositionMode_SourceIn)  # the white takes the colour
-        painter.fillRect(layer.rect(), QColor.fromRgba(rgba))
-        painter.end()
-        layers.append(layer)
-    painter = QPainter(layers[0])
-    painter.drawImage(0, 0, layers[1])
+    left, top = min(part[0] for part in every), min(part[1] for part in every)
+    right = max(x + image.width() for x, _y, image in every)
+    bottom = max(y + image.height() for _x, y, image in every)
+    whole = QImage(right - left, bottom - top, QImage.Format_ARGB32_Premultiplied)
+    whole.fill(0)
+    painter = QPainter(whole)
+    for x, y, image in outlines:
+        painter.drawImage(x - left, y - top, image)
+    painter.setCompositionMode(QPainter.CompositionMode_SourceIn)  # the white takes the outline's colour
+    painter.fillRect(whole.rect(), QColor.fromRgba(outline))
+    painter.setCompositionMode(QPainter.CompositionMode_SourceOver)
+    for x, y, image in letters:
+        painter.drawImage(x - left, y - top, image)
     painter.end()
-    return layers[0], left, top
+    whole.setDevicePixelRatio(ratio)
+    return whole, left / ratio, top / ratio
 
 
 def outlined_text(painter, x, y, text, size, color, outline):
