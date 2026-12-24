@@ -94,6 +94,7 @@ from turbohud.core.hud import (
     GAUGES_STACKED,
     LEADER_GREY,
     MARGIN,
+    ON_BOTH_PAGES,
     OVERTAKE_COLOUR,
     PENALTY_LAYOUTS,
     SPACINGS,
@@ -5777,6 +5778,10 @@ class MovePanel(QWidget):
         for kept, label in self.side_headings:
             label.setVisible(kept == side)
         for name, kept in self.section_sides.items():
+            if name in self.shared_rows:  # on both pages: its row under this page's heading
+                kept, row = side, self.shared_rows[name][side]
+                for column, widget in enumerate((self.boxes[name], self.names[name], self.badges[name])):
+                    self.rows.layout().addWidget(widget, row, column)
             shown = kept == side
             self.boxes[name].setVisible(shown)
             self.names[name].setVisible(shown)
@@ -5785,10 +5790,14 @@ class MovePanel(QWidget):
         if page is not None:
             page.title.setText((ARENA_PAGE if side == 'arena' else RACING_PAGE).upper())
             MovePanel._space_letters(page.title, 2)
-        if self.details and self.section_sides.get(self.picked_section()) != side:
+        if self.details and not self._on_page(self.picked_section(), side):
             first = next((name for name, kept in self.section_sides.items() if kept == side), None)
             if first is not None:
                 self.show_section(first)
+
+    def _on_page(self, name, side):
+        """Whether section `name` is in `side`'s list ('racing' or 'arena')."""
+        return name in self.shared_rows or self.section_sides.get(name, 'racing') == side
 
     def show_page(self, key):
         """Open the page `key` ('sections' for Racing, 'arena' for Teams & Arena, 'look', 'layouts', 'screen',
@@ -5846,6 +5855,7 @@ class MovePanel(QWidget):
         self.details_stack = CardStack()
         row = 0
         self.section_sides = {}  # name -> 'racing' or 'arena' (the Teams & Arena page's: hud.ARENA_CATEGORIES)
+        self.shared_rows = {}  # name -> {side: its row in the list}, for one on both pages (hud.ON_BOTH_PAGES)
         self.side_headings = []  # (side, its heading in the list)
         self.side = 'racing'  # the side the list shows (_show_side)
         for heading, listed in panel_categories(sections):
@@ -5858,6 +5868,8 @@ class MovePanel(QWidget):
                 row += 1
             for section in listed:
                 self.section_sides[section.name] = side
+                if section.name in ON_BOTH_PAGES:
+                    self.shared_rows.setdefault(section.name, {})[side] = row
                 box = QCheckBox()
                 box.setProperty('menu_role', 'switch')
                 box.setToolTip(f'Show {section.label.lower()}')
@@ -5891,6 +5903,10 @@ class MovePanel(QWidget):
                 detail = self._detail(section)
                 self.details[section.name] = detail
                 self.details_stack.addWidget(detail)
+            for name, under in ON_BOTH_PAGES.items():
+                if heading == under and any(section.name == name for section in sections):
+                    self.shared_rows.setdefault(name, {})[side] = row  # kept free for it (_show_side)
+                    row += 1
         grid.setRowStretch(row, 1)
         grid.setColumnStretch(1, 1)
         self.rows_area = self._scrolling(self.rows, across=False)
@@ -6347,8 +6363,8 @@ class MovePanel(QWidget):
         if detail is None:
             return
         side = self.section_sides.get(name, 'racing')
-        if (
-            side != self.side
+        if not self._on_page(
+            name, self.side
         ):  # clicked on the screen: its own side of the list, and its entry lit where it shows
             self._show_side(side)
             if self.stack.currentWidget() is self.pages.get('sections'):
@@ -6803,7 +6819,7 @@ class MovePanel(QWidget):
         """The group's letter beside the section's name in the list, as in the mockup; none outside a group."""
         group = self.groups[name].currentText()
         self.badges[name].setText(group)
-        self.badges[name].setVisible(group != '-' and self.section_sides.get(name, 'racing') == self.side)
+        self.badges[name].setVisible(group != '-' and self._on_page(name, self.side))
 
     def _update_ungroups(self):
         """A group's button works while a section is in it; Ungroup all while any is in one."""

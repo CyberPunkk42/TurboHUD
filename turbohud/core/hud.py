@@ -775,7 +775,10 @@ WIDE_LAPS = '100.0'
 SAMPLE_FASTEST_COLOR = '#c77dff'  # race.SESSION_BEST_COLOR (race imports this module): the fastest lap
 
 TEAM_SCORE_SIZE = (420, 92)  # the Team score's box at scale 1 (turbohud.hud.graphs.draw_team_score)
-HILL_SIZE = (300, 184)  # and the King of the hill's (draw_board)
+HILL_SIZE = (
+    300,
+    250,
+)  # and the King of the hill's (draw_board), for its sample's eight drivers (app.fit_board)
 SUMO_SIZE = (300, 294)  # as tall as its sample's ten drivers need; in an event as all of its (app.fit_board)
 DEATHMATCH_SIZE = TAG_SIZE = (300, 250)  # the same, for eight
 SOCCER_SIZE = (420, 124)  # and the Soccer score's (draw_soccer)
@@ -922,7 +925,7 @@ EVERY_RACE_SECTION = (
             ),
         ),
         tip='Session standings if this event ended now: the leader, the drivers above and below you, '
-        'points between you',
+        'points between you; or everyone',
     ),
     Section(
         'laptimes',
@@ -1436,6 +1439,9 @@ ARENA_CATEGORIES = frozenset(
         'Soccer',
     }
 )  # PANEL_CATEGORIES on the Teams & Arena page, not on Racing
+# On Racing in their own category and on Teams & Arena last under this one: the same section, one switch, one box (the user,
+# 2026-12-24: who leads a session of arena events on points).
+ON_BOTH_PAGES = {'points': 'Every arena event'}
 
 
 def speed_section(section, gear, steering=False):
@@ -1545,6 +1551,15 @@ def kept_box(section, rows_fit, place, font, measure, ink):
     by those rows, as its drag is: by its 20 samples it went back to their height after every resize (reported for
     the Mac on 2026-12-07)."""
     return text_box(fitted_rows(section, rows_fit), place, font, measure, ink)
+
+
+def points_section(section, everyone):
+    """Session points made for every driver (`everyone`, asked for by the user on 2026-12-24): as many sample rows as
+    the Standings have, its box then fitted to the drivers there are (app.fit_standings_rows); else as it is."""
+    if not everyone:
+        return section
+    row = section.samples[0][0]
+    return replace(section, samples=((row,) * LAP_TIME_ROWS,))
 
 
 def players_section(section, short, codes=False, fuel=False):

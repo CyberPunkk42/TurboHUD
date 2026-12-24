@@ -137,6 +137,24 @@ class SessionRowsTests(unittest.TestCase):
         self.assertEqual(len(rows), race.SESSION_ROWS)
         self.assertTrue(all(row.right == '' for row in rows))
 
+    def test_every_driver(self):
+        # Asked for by the user on 2026-12-24: who leads a session on points, the box as tall as they need.
+        for count, mine in ((8, 4), (20, 0)):
+            stats, order = self.standings(count, mine=mine)
+            rows = race.session_rows(stats, order, order, everyone=True)
+            self.assertEqual(len(rows), count)
+            self.assertEqual(rows[mine].color, 'accent')
+        stats, order = self.standings(24, mine=22)  # more than the Standings show: the player last
+        rows = race.session_rows(stats, order, order, everyone=True)
+        self.assertEqual((len(rows), rows[-1].text), (race.MAX_LAP_TIME_ROWS, '23. You'))
+
+    def test_the_section_made_for_every_driver(self):
+        from turbohud.core import hud
+
+        section = next(s for s in hud.RACE_SECTIONS if s.name == 'points')
+        self.assertIs(hud.points_section(section, False), section)
+        self.assertEqual(len(hud.points_section(section, True).samples[0]), race.MAX_LAP_TIME_ROWS)
+
     def test_nothing_without_a_session_of_several_events(self):
         stats, order = self.standings(3, mine=0)
         self.assertEqual(race.session_rows(None, order, order), [])

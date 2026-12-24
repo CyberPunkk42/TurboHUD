@@ -273,6 +273,32 @@ class LayoutTests(unittest.TestCase):
             again = text_box(first_rows(laid, held), (0, 0, full[2], fewer[3]), 20, measure, ink, True, False)
             self.assertEqual(again[3], full[3], short)  # all its cars again: as tall as before
 
+    def test_a_session_points_box_of_every_driver_is_as_tall_as_its_drivers(self):
+        # Asked for by the user on 2026-12-24: fitted to the drivers there are, in Turbo under its heading.
+        from turbohud.app import ROW_FITTED
+        from turbohud.core.hud import first_rows, points_section, text_box
+
+        def measure(text, size):
+            return len(text) * size * 0.6
+
+        def ink(text, size):
+            return size * 0.75, size * 0.2
+
+        self.assertIn('points', ROW_FITTED)
+        made = points_section(self.section('points'), True)
+        for style in styles.STYLE_NAMES:
+            laid = styles.laid_out(made, styles.layout_of(style, 'points'))
+            heading = len(laid.samples[0]) - len(made.samples[0])
+            self.assertEqual(heading, int(style == styles.TURBO), style)
+            tall = [
+                text_box(first_rows(laid, heading + n), (0, 0, 0, 0), 20, measure, ink)[3]
+                for n in (4, 12, 20)
+            ]
+            self.assertLess(tall[0], tall[1], style)
+            self.assertLess(tall[1], tall[2], style)
+            short = styles.laid_out(self.section('points'), styles.layout_of(style, 'points'))
+            self.assertEqual(tall[0], text_box(short, (0, 0, 0, 0), 20, measure, ink)[3], style)
+
     def test_a_standings_box_is_as_tall_as_its_drivers(self):
         # Asked for by the user on 2026-12-06: its background as high as there are drivers, not 20.
         from turbohud.core.hud import content_shift, first_rows, font_scale, text_box

@@ -491,6 +491,7 @@ class Settings:
     # Nearby cars shows only the leader, the car ahead, you and the car behind (asked for by players
     # on 2026-11-15, on by default); off: the 3 cars ahead and the 3 behind.
     nearby_short: bool = True
+    points_all: bool = False  # Session points shows every driver, not only those next to you
     radar_cone: bool = True  # the proximity radar shows the slipstream behind cars ahead
     # The Cockpit radar's face: dark, lines across at the car's nose and tail, bands to cars beside (the user,
     # 2026-12-11: off, the plain radar of the other styles).
@@ -1273,6 +1274,7 @@ def load_settings(path):
         legacy_colours=data.get('legacy_colours') is True,
         compass_sun=data.get('compass_sun') is not False,
         nearby_short=data.get('nearby_short') is not False,
+        points_all=data.get('points_all') is True,
         car_status_parts=_status_parts(data.get('car_status_parts')),
         radar_cone=data.get('radar_cone') is not False,
         radar_lines=data.get('radar_lines') is not False,
@@ -1378,6 +1380,7 @@ def save_settings(path, settings):
         'legacy_colours': settings.legacy_colours,
         'compass_sun': settings.compass_sun,
         'nearby_short': settings.nearby_short,
+        'points_all': settings.points_all,
         'car_status_parts': list(settings.car_status_parts),
         'radar_cone': settings.radar_cone,
         'radar_lines': settings.radar_lines,

@@ -166,7 +166,7 @@ Hover over a section's name in the move-mode panel for a short explanation.
   has each driver's points; in capture the flag they also show who carries a flag and how many each brought home.
 - **Flag alerts** (off at first, on the same page): in capture the flag, a banner as a flag is taken, dropped or brought home.
 - **King of the hill** (off at first, on the same page): in that event, who is on the hill, when it moves, the time left and
-  each driver's time on it; a taller box shows more drivers.
+  each driver's time on it.
 - **Sumo** (off at first, on the same page): in that event, how many are still in, who was just pushed out and by whom, the time left
   and how many others each driver pushed out.
 - **Deathmatch** (off at first, on the same page): in a deathmatch, with teams or without, each car's health and wrecks, who was
@@ -179,7 +179,7 @@ Hover over a section's name in the move-mode panel for a short explanation.
   ball, the goals on the sides TSU's Soccer camera (0) shows them, upright or lying (**Direction** on its card); and the pitch around your car, turning with it, showing the way to the ball and to the goal to shoot at. In a Soccer match every section but the Radar and the Compass turns see-through while a car or the ball is under it (Windows and the Mac; **Soccer: sections see-through over the play** on the General page).
 - **Rockets panel**, **Rockets dial**, **Rockets rack** and **Rockets bar** (off at first, on the same page): in any event with
   boosters or rockets, when you can boost or shoot next and how many are left. Four looks of the same: turn on any you like.
-- **Session points** (off at first): in a session of several events, where you stand in its points if this
+- **Session points** (off at first, on the panel's **Racing** and **Teams & Arena** pages; an option shows every driver): in a session of several events, where you stand in its points if this
   event ended now, by the host's own points table, in races and arena events: the leader, the drivers just above and below
   you, the points between you.
 - **Track map**: the track learnt from where the cars drive, with you and the cars near you.

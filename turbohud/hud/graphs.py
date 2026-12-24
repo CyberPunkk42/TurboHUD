@@ -7,7 +7,6 @@ import math
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPolygonF
 
-from turbohud.core.board import ROWS
 from turbohud.core.class_registry import TEAMS
 from turbohud.core.hill import countdown_text
 from turbohud.core.hud import CAP_SHARE, HILL_SIZE, SOCCER_SIZE, TEAM_SCORE_SIZE, level_color
@@ -357,7 +356,7 @@ def _team_strip(painter, width, scale, view):
         )
 
 
-HILL_WIDTH, HILL_HEIGHT = HILL_SIZE
+HILL_WIDTH = HILL_SIZE[0]
 HILL_HEAD, HILL_STATUS, HILL_ROW = (
     30,
     36,
@@ -375,10 +374,10 @@ def _fitted(text, size, room):
     return text.rstrip() + '…'
 
 
-BOARD_TOP = HILL_HEIGHT - ROWS * HILL_ROW  # all of a board but its rows
+BOARD_TOP = HILL_HEAD + HILL_STATUS + 8  # all of a board but its rows
 
 
-def board_rows(width, height, least=ROWS):
+def board_rows(width, height, least):
     """(scale, rows, a row's height) of a board (core.board) in a box `width` x `height`: everything as large as both
     allow, and in a box taller than the usual shape more rows (reported by the user on 2026-12-23: made taller, it did
     not change), what is left over shared out between them. `least`: the rows it has room for at the least."""

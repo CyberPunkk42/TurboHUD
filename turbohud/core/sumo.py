@@ -7,7 +7,7 @@ m_lastKillTime. Times in 0.1 ms, as the race's clock. No Qt here; turbohud.hud d
 
 from dataclasses import dataclass
 
-from turbohud.core.board import Board, BoardRow, with_mine
+from turbohud.core.board import Board, BoardRow
 from turbohud.core.class_registry import TEAMS
 from turbohud.core.hill import SECOND, countdown_text, seconds_text
 
@@ -102,7 +102,7 @@ class SumoView:
                     mine=driver.mine,
                     team=driver.team,
                 )
-                for driver in with_mine(self.drivers, rows - 1 if teams else rows)
+                for driver in self.drivers[: rows - 1 if teams else rows]
             ),
             note=note,
             bright=bright,

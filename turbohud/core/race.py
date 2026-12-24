@@ -4833,6 +4833,7 @@ def race_sections(
     poses=None,
     flag_alerts=None,
     pitch_motion=None,
+    points_all=False,
 ):
     """{section name: rows} for a live-reader snapshot (see core.hud.RACE_SECTIONS); a
     section with nothing to show has no rows. Nothing before the grid: in the menus, the
@@ -4896,6 +4897,7 @@ def race_sections(
             speed_unit=speed_unit,
             flag_alerts=flag_alerts,
             pitch_motion=pitch_motion,
+            points_all=points_all,
         )
     if state.finished or state.laps_to_finish and state.laps_completed >= state.laps_to_finish:
         # Finished: the lap sections say so, and the rest stays (the player list above
@@ -4967,7 +4969,9 @@ def race_sections(
             arrows=position_arrows.current(now) if position_arrows is not None else None,
             team_tags=team_tags,
         )
-        points = session_rows(state.session, state.players, order, _codes(state.players, nearby_codes))
+        points = session_rows(
+            state.session, state.players, order, _codes(state.players, nearby_codes), points_all
+        )
         if points:
             sections['points'] = points
         cuts = shortcuts.left(state) if shortcuts is not None else None
@@ -5101,6 +5105,7 @@ def _watching_sections(
     leader_row=True,
     flag_alerts=None,
     pitch_motion=None,
+    points_all=False,
     speed_unit='kmh',
 ):
     """What a spectator sees: the race, with the leader's lap, the player list with the
@@ -5131,7 +5136,9 @@ def _watching_sections(
             wet=is_wet(state.track),
             arrows=position_arrows.current(now) if position_arrows is not None else None,
         )
-        points = session_rows(state.session, state.players, order, _codes(state.players, nearby_codes))
+        points = session_rows(
+            state.session, state.players, order, _codes(state.players, nearby_codes), points_all
+        )
         if points:
             sections['points'] = points
         sections['standingsfacts'] = standings_facts(state.players, order, class_tags, state.session)
@@ -6636,12 +6643,12 @@ def fastest_driver(players):
     return best[1] if best else None
 
 
-def session_rows(session, players, order, codes=None):
+def session_rows(session, players, order, codes=None, everyone=False):
     """The Session points section (backlog item 16): where the drivers stand in the session's points if the event
     ended now (core.session.live_standings), laid out as Nearby cars' short list: the leader, the driver just above
     you, you and the driver just below, each with their place, name, points (and, in green, what this event gives
-    them) and the points between them and you. Spectating, with no car of your own, the first four. [] without a
-    session of several events."""
+    them) and the points between them and you. Spectating, with no car of your own, the first four. With `everyone`
+    every driver (as many as the Standings show: MAX_LAP_TIME_ROWS). [] without a session of several events."""
     if not worth_showing(session):
         return []
     standings = live_standings(
@@ -6650,7 +6657,11 @@ def session_rows(session, players, order, codes=None):
     if not standings:
         return []
     mine = next((index for index, standing in enumerate(standings) if standing.local), None)
-    if mine is None:
+    if everyone:
+        shown = list(range(min(MAX_LAP_TIME_ROWS, len(standings))))
+        if mine is not None and mine not in shown:
+            shown[-1] = mine
+    elif mine is None:
         shown = list(range(min(SESSION_ROWS, len(standings))))
     else:
         shown = sorted({0, max(mine - 1, 0), mine, min(mine + 1, len(standings) - 1)})

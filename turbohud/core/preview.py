@@ -430,6 +430,7 @@ def preview_sections(
     tyre_wear=False,
     nearby_tyre_wear=False,
     leader_row=True,
+    points_all=False,
 ):
     """{section name: content} for move mode, as race_sections gives them in a race with the
     player's options, and the sections a calm moment leaves empty filled in: a yellow flag a
@@ -493,7 +494,7 @@ def preview_sections(
     if not sections.get('arenawatched'):
         sections['arenawatched'] = [Row(NAMES[LOCAL], 'title', BANNER_TEXT, centred=True)]
     if not sections.get('points'):
-        sections['points'] = preview_points(state)
+        sections['points'] = preview_points(state, points_all)
     if not sections.get('pitstop'):
         stopped = preview_pit_stop(state)
         sections['pitstop'] = race.pit_stop_rows(stopped)
@@ -538,7 +539,7 @@ PREVIEW_TABLE = (25, 18, 15, 12, 10, 8, 6, 4, 2, 1) + (0,) * 10
 PREVIEW_TOTALS = (38, 43, 30, 26, 33, 20, 18, 22, 12, 9, 8, 6, 4, 4, 2, 1, 0, 0, 0, 0)
 
 
-def preview_points(state):
+def preview_points(state, everyone=False):
     """The Session points section's rows for the preview (race.session_rows), from a made-up session."""
     players = [replace(player, profile=index + 1) for index, player in enumerate(state.players)]
     drivers = tuple(
@@ -546,4 +547,4 @@ def preview_points(state):
         for index in range(len(players))
     )
     session = SessionStandings(5, 2, drivers, PREVIEW_TABLE, 1)
-    return race.session_rows(session, players, race.ranked(players))
+    return race.session_rows(session, players, race.ranked(players), everyone=everyone)
