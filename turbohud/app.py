@@ -5770,6 +5770,9 @@ def run(args, folder):
             show_cars(game_cars[0])
         if rumble is not None and rumble_front.update(rumble.on, True, time.monotonic()):
             rumble.feel.quiet = rumble_front.veiled
+            log.info(
+                'rumble: %s', 'quiet, TSU is not in front' if rumble_front.veiled else 'TSU is in front again'
+            )
         racing, fresh = False, True
         if live is not None:
             snapshot = live.snapshot()

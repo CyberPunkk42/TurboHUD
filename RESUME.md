@@ -33,6 +33,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **The rumble after changing the HUD** (`fix/mac-rumble-stops`, the Mac): in a race with the rumble on, Ctrl+Shift+L, change something, Lock
+     HUD: it still rumbles. A player loses it (an Xbox Series X controller by Bluetooth), why is not known. In their log the `rumble:`
+     lines say how often it was felt and to how many controllers it was sent, whether it failed and was opened anew, or was quiet.
    - **The window folds** (`feature/narrow-window`): in move mode drag its corner grip to the left: every page a list, nothing cut off, smooth
      while dragged; the width kept after a restart; wide again, all as before. My layouts there: a line each, **▾** opens one's options
      (`feature/one-line-layouts`).

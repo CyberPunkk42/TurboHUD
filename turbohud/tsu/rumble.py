@@ -54,6 +54,8 @@ USED_SECONDS = 30.0
 TICK_SECONDS = 0.02
 REST_SECONDS = 0.1  # between two looks while nothing is felt
 LASTS_MS = 250  # SDL stops the motors after this unless told again
+SAID_SECONDS = 30.0  # between two lines in the log on what was felt
+REOPEN_SECONDS = 2.0  # at least, between two times controllers are opened anew because their rumble failed
 TRY_SECONDS = 0.9  # each half of try_out()
 TRY_CURB, TRY_TERRAIN = (0.0, 0.5), (0.8, 0.5)
 
@@ -291,16 +293,17 @@ class EightBitDo:
         return cls(sdl, handle) if handle else None
 
     def rumble(self, low, high, now):
+        """False where the report could not be sent."""
         report = bytes((EIGHTBITDO_REPORT, round(low * 100), round(high * 100), 0, 0))
         if report == self.STILL:
             if self._sent == self.STILL:
-                return
+                return True
         elif self._at is not None:
             wait = EIGHTBITDO_EVERY if report == self._sent else EIGHTBITDO_LEAST
             if now - self._at < wait - TICK_SECONDS / 2:
-                return
+                return True
         self._sent, self._at = report, now
-        self.sdl.SDL_hid_write(self.handle, report, len(report))
+        return self.sdl.SDL_hid_write(self.handle, report, len(report)) >= 0
 
     def held(self):
         """Its extra buttons (EIGHTBITDO_BUTTONS) held in any report since the last call, so a quick press is not
@@ -332,6 +335,8 @@ class SdlPads:
         self._steam = set()  # SDL's numbers of the Steam Controllers among them
         self._own = {}  # a controller's handle -> its own rumble (EightBitDo), where SDL has none for it
         self._open = {}  # SDL's number for it -> (its handle, Use), or None for one left alone
+        self._uses = {}  # SDL's number for one closed to be opened anew -> its Use
+        self._reopen_at = None  # not before then again
 
     def look(self, now, listen=False):
         sdl = self.sdl
@@ -342,7 +347,8 @@ class SdlPads:
             self._close(number)
         for number, index in there.items():
             if number not in self._open and number >= 0:
-                self._open[number] = self._opened(index)
+                self._open[number] = self._opened(index, self._uses.pop(number, None))
+        self._uses.clear()
         for pad in self._open.values():
             if pad is not None:
                 handle, use = pad
@@ -378,7 +384,7 @@ class SdlPads:
             self._steam.discard(number)
             self.pad.gone(number)
 
-    def _opened(self, index):
+    def _opened(self, index, use=None):
         sdl = self.sdl
         if not sdl.SDL_IsGameController(index):
             return None  # a wheel keeps its force feedback for the game
@@ -393,7 +399,7 @@ class SdlPads:
             if own is not None:
                 self._own[handle], rumbles = own, True
         log.info('controller: %s%s', name, '' if rumbles else ' (no rumble now)')
-        return handle, Use()
+        return handle, use or Use()
 
     def _state(self, handle):
         sdl = self.sdl
@@ -403,16 +409,36 @@ class SdlPads:
         return buttons, axes
 
     def rumble(self, low, high, now, every=False):
-        """Drive the controllers used lately (`every`: all of them), and stop the others."""
-        for pad in self._open.values():
+        """Drive the controllers used lately (`every`: all of them), and stop the others. How many it drove."""
+        failed, driven = [], 0
+        for number, pad in self._open.items():
             if pad is not None:
                 handle, use = pad
                 on = every or use.lately(now)
+                driven += on
                 if handle in self._own:
-                    self._own[handle].rumble(*((low, high) if on else STILL), now)
+                    if not self._own[handle].rumble(*((low, high) if on else STILL), now):
+                        failed.append(number)
                     continue
                 levels = (round(low * 0xFFFF), round(high * 0xFFFF)) if on else (0, 0)
-                self.sdl.SDL_JoystickRumble(handle, *levels, LASTS_MS)
+                sent = self.sdl.SDL_JoystickRumble(handle, *levels, LASTS_MS)
+                if sent < 0 and on and self.sdl.SDL_JoystickHasRumble(handle):
+                    failed.append(number)
+        if failed and (self._reopen_at is None or now >= self._reopen_at):
+            self._reopen(failed, now)
+        return driven
+
+    def _reopen(self, numbers, now):
+        """Close controllers whose rumble failed; the next look opens them anew. On the Mac SDL drives many through Apple's
+        haptics engine: once macOS stops it, SDL never starts it again for a controller that stays open
+        (SDL_mfijoystick.m, stoppedHandler). Not an Xbox one by Bluetooth: SDL writes to that itself and does not say
+        whether it arrived (SDL_hidapi_rumble.c)."""
+        self._reopen_at = now + REOPEN_SECONDS
+        error = (self.sdl.SDL_GetError() or b'').decode('utf-8', 'replace')
+        log.info('rumble: it failed (%s): the controller is opened anew', error)
+        for number in numbers:
+            _handle, self._uses[number] = self._open[number]
+            self._close(number)
 
     def _close(self, number):
         self._unmap(number)
@@ -491,22 +517,52 @@ class SteamPads:
         return True
 
     def rumble(self, low, high, now, every=False):
+        """Drive those that are on and used lately (`every`: all that are on). How many."""
+        driven = [c for c in self._channels if self._on(c, now) and (every or c[1].lately(now))]
         if not (low or high):
             self._next_send = 0.0  # a stop goes out at once
         elif now < self._next_send:
-            return
+            return len(driven)
         else:
             self._next_send = now + STEAM_EVERY - TICK_SECONDS / 2  # at the tick nearest to it
         report = steam_report(low, high)
-        for channel in self._channels:
-            handle, use, _heard = channel
-            if self._on(channel, now) and (every or use.lately(now)):
-                self.sdl.SDL_hid_write(handle, report, len(report))
+        for handle, _use, _heard in driven:
+            self.sdl.SDL_hid_write(handle, report, len(report))
+        return len(driven)
 
     def close(self):
         for handle, _use, _heard in self._channels:
             self.sdl.SDL_hid_close(handle)
         self._channels, self._paths = [], None
+
+
+class Said:
+    """What was felt, for the log, a line each SAID_SECONDS at most: without it a log cannot tell a rumble TurboHUD did not
+    send from one the controller did not get."""
+
+    def __init__(self):
+        self._since = None  # when the first one not yet told of began
+        self._times, self._strongest, self._driven = 0, 0.0, 0
+
+    def felt(self, low, high, driven, began, now):
+        """`driven`: how many controllers were sent it; `began`: it was still before."""
+        if self._since is None:
+            self._since = now
+        self._times += began
+        self._strongest = max(self._strongest, low, high)
+        self._driven = max(self._driven, driven)
+
+    def tell(self, now, ended=False):
+        if self._since is None or (now - self._since < SAID_SECONDS and not ended):
+            return
+        log.info(
+            'rumble: felt %d times in %.0f s, at most %.0f%% strong, sent to %d controllers',
+            self._times,
+            now - self._since,
+            self._strongest * 100,
+            self._driven,
+        )
+        self.__init__()
 
 
 class Rumble:
@@ -594,7 +650,7 @@ class Rumble:
 
     def _drive(self, stop, known, steam):
         pads = (known, steam)
-        felt, looked = False, None
+        felt, looked, said = False, None, Said()
         try:
             while not stop.is_set():
                 now = self._clock()
@@ -607,11 +663,14 @@ class Rumble:
                     if self._rumbles:
                         steam.look(now)
                     if feels or felt:  # once more as it ends: stop, in every one
-                        for pad in pads:
-                            pad.rumble(low, high, now, every or not feels)
+                        driven = sum([pad.rumble(low, high, now, every or not feels) for pad in pads])
+                        if feels:
+                            said.felt(low, high, driven, not felt, now)
+                said.tell(now)
                 felt = feels
                 stop.wait(TICK_SECONDS)
         finally:
+            said.tell(self._clock(), ended=True)
             for pad in pads:
                 pad.rumble(*STILL, self._clock(), True)
                 pad.close()

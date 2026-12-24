@@ -358,6 +358,7 @@ class FakeSdl:
         self.eightbitdo = False  # whether its HID device is there
         self.eightbitdo_reports = []  # what it has sent
         self.mapped = []  # opened as gamepads, for their buttons
+        self.stopped = set()  # those whose rumble fails until they are closed (the Mac's haptics engine)
         self.ended = False
         self.threads = set()
         self._devices = None
@@ -414,6 +415,8 @@ class FakeSdl:
 
     def SDL_JoystickClose(self, handle):
         self.opened.remove(handle)
+        if handle not in self.mapped:  # SDL keeps it while it is open as a gamepad
+            self.stopped.discard(handle)
 
     def SDL_JoystickName(self, handle):
         return self.names.get(handle, b'Pad')
@@ -422,6 +425,8 @@ class FakeSdl:
         return int(self.names.get(handle) != b'8BitDo Ultimate 2 Wireless')
 
     def SDL_JoystickRumble(self, handle, low, high, _lasts):
+        if handle in self.stopped:
+            return -1
         self.rumbled.append((handle, low, high))
         return 0
 
@@ -473,11 +478,13 @@ class FakeSdl:
         return len(data)
 
     def SDL_hid_write(self, handle, data, size):
+        if handle in self.stopped:
+            return -1
         self.written.append((handle, data[:size]))
         return size
 
-    def SDL_hid_close(self, _handle):
-        pass
+    def SDL_hid_close(self, handle):
+        self.stopped.discard(handle)
 
 
 def steam_state(buttons=0, throttle=0):
@@ -527,6 +534,53 @@ class SdlPadsTests(unittest.TestCase):
         found.look(10.0)
         found.rumble(1.0, 1.0, 10.0, every=True)
         self.assertEqual((sdl.written, sdl.rumbled), ([], [(1, 0xFFFF, 0xFFFF)]))  # as any other
+
+    def test_opened_anew_once_its_rumble_fails(self):
+        sdl = FakeSdl({1: [True, [0], [0]]})
+        found = pads.SdlPads(sdl, pads.SdlPad())
+        found.look(10.0, listen=True)
+        sdl.joysticks[1][1] = [1]
+        found.look(10.1, listen=True)  # used
+        sdl.stopped.add(1)  # macOS stops the haptics engine
+        with self.assertLogs('turbohud.tsu.rumble', 'INFO') as logged:
+            found.rumble(1.0, 1.0, 10.2)
+        self.assertIn('opened anew', logged.output[0])
+        self.assertEqual((sdl.rumbled, sdl.opened, sdl.mapped), ([], [], []))
+        found.look(10.22, listen=True)
+        found.rumble(1.0, 1.0, 10.22)  # still the one used lately: no button needed first
+        self.assertEqual((sdl.rumbled, sdl.opened, sdl.mapped), ([(1, 0xFFFF, 0xFFFF)], [1], [1]))
+
+    def test_not_opened_anew_all_the_time(self):
+        sdl = FakeSdl({1: [True, [0], [0]]})
+        found = pads.SdlPads(sdl)
+        times = 0
+        for tick in range(150):  # 3 s, failing all along
+            now = 10.0 + tick * pads.TICK_SECONDS
+            found.look(now)
+            sdl.stopped.add(1)
+            found.rumble(1.0, 1.0, now, every=True)
+            times += not sdl.opened
+        self.assertEqual(times, 2)
+
+    def test_one_that_cannot_rumble_stays_open(self):
+        sdl = FakeSdl({1: [True, [0], [0]]})
+        sdl.names[1] = b'8BitDo Ultimate 2 Wireless'  # without its device: SDL has no rumble for it
+        found = pads.SdlPads(sdl)
+        found.look(10.0)
+        sdl.stopped.add(1)
+        found.rumble(1.0, 1.0, 10.0, every=True)
+        self.assertEqual(sdl.opened, [1])
+
+    def test_an_8bitdo_opened_anew(self):
+        sdl = FakeSdl({1: [True, [0], [0]]})
+        sdl.names[1], sdl.eightbitdo = b'8BitDo Ultimate 2 Wireless', True
+        found = pads.SdlPads(sdl)
+        found.look(10.0)
+        sdl.stopped.add(b'8bitdo')
+        found.rumble(1.0, 1.0, 10.0, every=True)
+        found.look(10.02)
+        found.rumble(1.0, 1.0, 10.02, every=True)
+        self.assertEqual(sdl.written, [(b'8bitdo', bytes((5, 100, 100, 0, 0)))])
 
     def test_unplugged_and_plugged_in(self):
         sdl = FakeSdl({1: [True, [0], [0]]})
@@ -676,6 +730,36 @@ class SteamPadsTests(unittest.TestCase):
         found.look(10.0 + pads.STEAM_LOOK_SECONDS)
         found.rumble(0.5, 0.5, 10.0 + pads.STEAM_LOOK_SECONDS, every=True)
         self.assertEqual(len(sdl.written), 1)
+
+
+class SaidTests(unittest.TestCase):
+    def test_a_line_each_half_minute_and_none_while_nothing_is_felt(self):
+        said = pads.Said()
+        said.tell(5.0, ended=True)  # nothing felt: no line
+        with self.assertLogs('turbohud.tsu.rumble', 'INFO') as logged:
+            said.felt(0.2, 0.4, 1, True, 10.0)
+            said.felt(0.6, 0.4, 0, False, 10.1)
+            said.felt(0.1, 0.1, 0, True, 20.0)
+            said.tell(39.0)
+            self.assertEqual(logged.output, [])
+            said.tell(40.0)
+            said.tell(80.0)
+            said.felt(0.5, 0.0, 0, True, 90.0)
+            said.tell(91.0, ended=True)
+        self.assertEqual(
+            [line.split('rumble: ')[1] for line in logged.output],
+            [
+                'felt 2 times in 30 s, at most 60% strong, sent to 1 controllers',
+                'felt 1 times in 1 s, at most 50% strong, sent to 0 controllers',
+            ],
+        )
+
+    def test_how_many_were_driven(self):
+        sdl = FakeSdl({1: [True, [0], [0]], 2: [True, [0], [0]]})
+        found = pads.SdlPads(sdl)
+        found.look(10.0)
+        self.assertEqual(found.rumble(1.0, 1.0, 10.0), 0)  # neither used yet
+        self.assertEqual(found.rumble(1.0, 1.0, 10.0, every=True), 2)
 
 
 class RumbleTests(unittest.TestCase):
