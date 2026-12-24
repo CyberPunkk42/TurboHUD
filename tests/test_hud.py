@@ -348,6 +348,7 @@ class PanelCategoryTests(unittest.TestCase):
                 'Car',
                 'Race',
                 'Every arena event',
+                'Team events',
                 'Rockets',
                 'Capture the flag',
                 'King of the hill',
@@ -360,6 +361,7 @@ class PanelCategoryTests(unittest.TestCase):
         )
         names = [section.name for _heading, sections in found for section in sections]
         self.assertEqual(sorted(names), sorted(section.name for section in hud.RACE_SECTIONS))
+        self.assertEqual([s.name for s in dict(found)['Team events']], ['teams'])
         self.assertEqual(
             [s.name for s in found[0][1]], ['lap', 'current', 'delta', 'deltabar', 'times', 'laptimes']
         )

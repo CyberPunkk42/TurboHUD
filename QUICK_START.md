@@ -158,7 +158,7 @@ Hover over a section's name in the move-mode panel for a short explanation.
   **Fuel in Nearby cars** (off at first) adds a bar of each car's fuel beside its tire, as the Standings' Fuel column.
 - **Lap line** (off at first): the lap as a line from start to finish, each car a dot with its place where it is on it:
   you yellow, the leader purple, cars you have lapped blue.
-- **Teams** (on the panel's **Teams & Arena** page): in a team event who plays with whom, with each player's goals or flags.
+- **Teams** (on the panel's **Teams & Arena** page, under **Team events**): in a team event who plays with whom, with each player's goals or flags.
 - **Arena standings** (on the panel's **Teams & Arena** page): the Standings of arena events (Soccer, Sumo ...), shown there in
   their place, with a place, look, columns and options of their own; at first a copy of your Standings.
 - **Team score** (off at first, on the same page): in capture the flag, each team's score in TSU's colours, the wins that take the
