@@ -815,6 +815,8 @@ COCKPIT_MOST_DISTANCE = 4.0
 # (a search reads all of the game's data: on Windows about 8 s of a CPU core). A recording just
 # opened (its access time) brings the search on at once.
 REPLAY_SEARCH_MOST = 60.0
+LEVEL_SETTLES = 1.0  # seconds from TSU having loaded a level to its race or replay being there to find
+LEVEL_LOADED = 'TSU has loaded a level'  # and why a search came then
 RECORDING_OPENED = 'a recording was opened'  # why a replay search came at once, not on its timer
 QUANTIZED_ZERO, QUANTIZED_SCALE = 1 << 20, 1024  # TS.QuantizedVehicleState positions
 # And TS.QuantizedDynamicObjectState's, the ball's (measured on 2026-12-23): its height has a zero of its own, its velocity too.
@@ -928,18 +930,21 @@ class LapReader:
         clock=time.monotonic,
         event_running=None,
         recording_opened=None,
+        level_loaded=None,
         replay_waits=(CLIENT_SEARCH_EVERY, REPLAY_SEARCH_MOST),
     ):
         """`event_running`: a callable saying whether TSU has an event running (True,
         False, or None for not known), so the game's memory is only searched for an
         online race while there is one (turbohud.tsu.gamelog). `recording_opened`: a
         callable saying whether TSU opened one of its recordings since it was last asked
-        (gamelog.RecordingWatch), so a replay is looked for at once. `replay_waits`: (first,
+        (gamelog.RecordingWatch), so a replay is looked for at once. `level_loaded`: the same of a
+        level TSU loaded (gamelog.LevelWatch). `replay_waits`: (first,
         most) seconds of the timed replay searches (see _replay_may_play): longer in CrossOver."""
         self.il = il2cpp
         self._replay_first, self._replay_most = replay_waits
         self._event_running = event_running
         self._recording_opened = recording_opened
+        self._level_loaded = level_loaded
         self._replay_wait = self._replay_first  # see _replay_may_play
         self._next_replay_search = None  # when to look for a replay while the log says no event runs
         self._replay_reason = ''  # why the coming search looks for a replay, for the log
@@ -1431,6 +1436,13 @@ class LapReader:
             elif said is True and said_before is not True:
                 self._search_wait, self._empty_since = CLIENT_SEARCH_EVERY, None
                 self._next_search = self._clock()
+            # A TSU just started has written of no event at all, a recording opened in it neither: the search came up to
+            # a minute into it (reported by the user on 2026-12-24).
+            hint = self._opened_or_loaded() if self._log_said is not False else None
+            if hint is not None:
+                log.info('%s: searching soon', hint)
+                self._search_wait, self._empty_since = CLIENT_SEARCH_EVERY, None
+                self._next_search = min(self._next_search, self._clock() + LEVEL_SETTLES)
             state = self._quick_look()
             if state is None:
                 raise error
@@ -1468,6 +1480,7 @@ class LapReader:
                 found = find(self._replay_class)
             hits_found = ((hit, self._replay_class) for hit in found)
             log.info('searching for a replay (%s)', self._replay_reason)
+            self._replay_reason = ''
         else:
             # The game tends to put a new race's objects where the last one's were, so the
             # search begins there, where the reader can (a search from the lowest address had
@@ -1589,11 +1602,20 @@ class LapReader:
                 self._host_class = False
         return (self._client_class, self._host_class) if self._host_class else (self._client_class,)
 
+    def _opened_or_loaded(self):
+        """Why a race or replay may be there now: a recording opened or a level loaded since the last look; else None. Not
+        right after a replay was lost: TSU is then loading, and is left alone (REPLAY_LOADS)."""
+        opened = self._recording_opened is not None and self._recording_opened()
+        loaded = self._level_loaded is not None and self._level_loaded()
+        if self._last_replay is not None:
+            return None
+        return RECORDING_OPENED if opened else LEVEL_LOADED if loaded else None
+
     def _replay_may_play(self):
         """While TSU's log says no event runs: whether to search for a replay now. The log
         says nothing of replays: after a race it ends with "Event ended.", and a replay
         watched later was never looked for (seen 2026-11-13). So at once when a recording
-        was just opened (`recording_opened`), else CLIENT_SEARCH_EVERY after the log first
+        was just opened (`recording_opened`), a moment after a level was loaded (`level_loaded`), else CLIENT_SEARCH_EVERY after the log first
         says so, then at waits doubling up to REPLAY_SEARCH_MOST (from each search's end),
         as an opening does not always leave an access time."""
         if self._replay_class_found() is None:
@@ -1603,12 +1625,18 @@ class LapReader:
             self._replay_reason = RECORDING_OPENED
             self._replay_wait = self._replay_first
             return True
+        if self._level_loaded is not None and self._level_loaded() and self._last_replay is None:
+            # Maybe an online event's level: a timed search, so that it gives way as the event begins.
+            self._replay_reason = LEVEL_LOADED
+            self._replay_wait, self._next_replay_search = self._replay_first, now + LEVEL_SETTLES
+            return False
         if self._next_replay_search is None:
             self._next_replay_search = now + self._replay_wait
             return False
         if now < self._next_replay_search:
             return False
-        self._replay_reason = "TSU's log says no event runs, but a replay may play"
+        if self._replay_reason != LEVEL_LOADED:
+            self._replay_reason = "TSU's log says no event runs, but a replay may play"
         return True
 
     def _search_hits(self, find, last):

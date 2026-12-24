@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **A recording found at once in a TSU just started** (`fix/recording-found-sooner`, reported by the user: the HUD came 42 s into a
+  Sumo recording). TSU's log had no word of an event yet, so nothing told of the recording, and the searches had grown a minute apart. In
+  CrossOver TurboHUD now sees TSU's `Player.log` written as a level is loaded (1 s before the recording's clock began) and searches
+  then; a recording's access time counts in a TSU just started too, on every system. Checked: tests. Not yet: in TSU.
 - 2026-12-24: **Curbs and terrain rumble only in races, and the HUD back sooner** (`fix/soccer-terrain-rumble`, both reported by the user after an
   online match). The controller rumbled all the time on the grass, taken to be TSU's terrain (its
   layer there not read); now neither in any arena event, hits on other cars and Soccer's own as before. Behind another

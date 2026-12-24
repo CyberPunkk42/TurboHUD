@@ -34,7 +34,7 @@ from turbohud.core.il2cpp import Il2Cpp, Memory, NotFound, ReadError
 from turbohud.core.race import LapReader
 from turbohud.core.settings import settings_dir
 from turbohud.tsu.bottle_reader import HEADER, READY, pack
-from turbohud.tsu.gamelog import RecordingWatch
+from turbohud.tsu.gamelog import LevelWatch, RecordingWatch
 from turbohud.tsu.winmemory import PAGE, CachedReader, PageCache, near, search_start, searchable, tsu_data
 
 START_TIMEOUT = 30.0  # seconds for a reader to start: a sleeping bottle wakes up slowly
@@ -595,6 +595,7 @@ class Bottle:
                 Il2Cpp(memory, metadata, base),
                 event_running=pipe.event_running,
                 recording_opened=RecordingWatch(self.tsu_data(), clock=self.clock).opened,
+                level_loaded=LevelWatch(self.tsu_data(), clock=self.clock).loaded,
                 replay_waits=REPLAY_WAITS,
             )
             reads = CachedReader(reader, cache, lambda: pipe.in_game, lambda: pipe.game_reads)
