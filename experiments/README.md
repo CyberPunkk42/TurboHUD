@@ -1080,6 +1080,8 @@ For the Pit stop section with the player's own car from above. From `global-meta
 - The user's camera (Shift+5, Trackside: distance 50 at an angle of 40) stood still at the halfway line, 38 from the middle and 32 over the floor (the side line is at 55),
   and looked at the car followed, not between it and the ball. In 55 s that car was 22 units from the ball (median) and over 40 for 27% of the time;
   the nearest car 9, and over 40 for 15%. With `BallFollower` on the same minute: 13 and 15%, 9 cuts.
+- The whole pitch (110 x 190) in view with that camera aimed at its middle, worked out: at angle 75 and field of view 55 a distance of 120 uses
+  96% of the height on any screen, 97% of the width on 16:9 and 49% on 32:9; TSU's 80 cuts off a third. The user set 125, 75, 55 in TSU: it fits.
 - A goal: the ball's speed was 62.7 units a second at the last state before it, 23 in the net 0.12 s after it.
 
 ## Unity's camera, for names above the cars (`tsu_camera_probe.py`, 2026-12-20, Windows, offline)

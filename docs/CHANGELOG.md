@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **What shows the whole pitch** (`feature/soccer-camera-values`, asked for by the user). Under the Soccer camera on the General page:
+  the values to type into TSU's own Soccer camera, Distance 125, Angle 75, Field of view 55, the same for every screen. TurboHUD does not
+  write them: it never changes TSU's files. Checked: the user tried them in TSU, on a 32:9 screen; worked out for 16:9; tests.
 - 2026-12-24: **Every section see-through over the play in Soccer** (`feature/sections-see-through`, the user: the score hid cars at the far side
   line, as TSU's Soccer camera hardly moves). As the pitch sections below, but 30% of the others is left, to stay readable; a group's one tint
   fades with its faintest section. Not the Radar and the Compass, which belong round the player's car. The option is now one on the General
