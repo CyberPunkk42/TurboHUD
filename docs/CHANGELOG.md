@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **The pitch sections see-through over the play** (`feature/pitch-see-through`, the user: with TSU's Soccer camera the map hid cars).
+  While a car or the ball is under the Pitch map or the Pitch close-up in TSU's picture (its camera, as for the names above the cars), 15%
+  of it is left; **See-through** on their cards, on at first. Checked: tests. Not yet: in TSU.
 - 2026-12-24: **A Soccer camera** (`feature/soccer-camera`; the user asked TurboHUD to pick one). As a Soccer match is watched TurboHUD presses 0,
   TSU's own camera for Soccer, which looks between the car and the ball, in place of Shift+5, whose trackside camera looks at the car alone.
   Another key or none on the General page. And each layout can have a camera of its own (the user's idea): **Camera** on the Layouts page.

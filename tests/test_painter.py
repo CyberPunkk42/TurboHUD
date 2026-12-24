@@ -1820,6 +1820,48 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.pitch_look.setCurrentIndex(panel.pitch_look.findData('dark'))
         self.assertEqual(said, ['dark'])
 
+    def test_a_pitch_section_turns_see_through_in_every_look(self):
+        from PySide6.QtGui import QImage, QPainter
+
+        from turbohud.core.hud import EVERY_RACE_SECTION
+        from turbohud.core.pitch import LOOKS, PITCH_SAMPLE, UNDER_LEVEL
+        from turbohud.core.settings import Theme
+        from turbohud.overlay.window import SectionWindow
+
+        class Native:
+            pass
+
+        def strongest(name, look):
+            window = SectionWindow(Native(), Theme(), next(s for s in EVERY_RACE_SECTION if s.name == name))
+            self.addCleanup(window.deleteLater)
+            window.pitch_look = look
+            window.resize(200, 300)
+            window.show_content(PITCH_SAMPLE)
+            found = []
+            for level in (1.0, UNDER_LEVEL):
+                window.see_through(level)
+                image = QImage(200, 300, QImage.Format_ARGB32_Premultiplied)
+                image.fill(0)
+                painter = QPainter(image)
+                window.draw(painter)
+                painter.end()
+                found.append(sum(bytes(image.constBits())[3::4]) / (200 * 300))
+            return found
+
+        for name, look in [('pitchmap', look) for look in LOOKS] + [('pitchclose', 'grass')]:
+            with self.subTest(name=name, look=look):
+                whole, faint = strongest(name, look)
+                self.assertGreater(whole, 0)
+                self.assertLess(faint, whole * 0.5)
+
+    def test_the_see_through_tick_is_one_for_both_pitch_sections(self):
+        panel, said = self.panel(), []
+        panel.pitch_see_through_changed.connect(said.append)
+        panel.set_pitch_see_through(True)
+        self.assertEqual(said, [])  # set by the app: not said back
+        panel.see_through_boxes['pitchclose'].setChecked(False)
+        self.assertEqual((said, panel.see_through_boxes['pitchmap'].isChecked()), ([False], False))
+
     def test_the_arrow_keys_move_the_page_lists_mark_alone(self):
         """Reported by the user on 2026-12-24: a white frame inside the page picked with the arrow keys."""
         from PySide6.QtCore import Qt

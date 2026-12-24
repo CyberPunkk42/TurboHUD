@@ -11,6 +11,8 @@ import itertools
 import math
 from dataclasses import dataclass
 
+from turbohud.core.carnames import on_screen
+
 # How a part is drawn, by its kind: 'box' its size is its box, 'round' a ball, 'mesh' triangles of its own, 'mark' painted.
 BOXES = ('CuboidMesh', 'SlabMesh', 'RampMesh', 'TriangleMesh', 'IntersectionMesh')  # TS.DynamicMesh classes
 MARKS = {  # painted markings of TSU's by prefab id: their width and length at size 1 (from levels whose lines meet)
@@ -640,6 +642,52 @@ class _Seen:
         ahead = min(max(now - self.came, 0.0) * pace, self.gap)
         left = 1 - ahead / self.gap if self.gap else 0.0
         return tuple(at + v * ahead + off * left for at, v, off in zip(self.place, self.velocity, self.miss))
+
+
+# A map over the play (the user, 2026-12-24, with TSU's Soccer camera, which shows the pitch from above): see-through while a
+# car or the ball is under it.
+UNDER_LEVEL = 0.15  # how much of it is left then
+UNDER_REACH = 5.0  # a car's room round its middle, in the game's units (one is some 4 long)
+UNDER_HOLD = 0.6  # seconds after the last one has left before it comes back
+UNDER_GO, UNDER_COME = 0.2, 0.5  # seconds it takes to go and to come back
+
+
+def is_under(box, area, view, projection, places):
+    """Whether any of `places` ((x, y, z) in the game) is drawn under `box` (x, y, width, height), by TSU's camera
+    (carnames.NamesRead) and `area`, where its picture is, both on the desktop."""
+    left, top, width, height = box
+    for place in places:
+        seen = on_screen(place, view, projection, area[2:])
+        if seen is None:
+            continue
+        x, y, room = (
+            area[0] + seen[0],
+            area[1] + seen[1],
+            UNDER_REACH * abs(projection[5]) / seen[2] * area[3] / 2,
+        )
+        if left - room < x < left + width + room and top - room < y < top + height + room:
+            return True
+    return False
+
+
+class SeeThrough:
+    """How much of a pitch section shows, 1 to UNDER_LEVEL, gently."""
+
+    def __init__(self):
+        self.level = 1.0
+        self._last_under = self._at = None
+
+    def update(self, under, now):
+        if under:
+            self._last_under = now
+        gone = self._last_under is not None and now - self._last_under < UNDER_HOLD
+        since = 0.0 if self._at is None else max(now - self._at, 0.0)
+        self._at, room = now, 1.0 - UNDER_LEVEL
+        if gone:
+            self.level = max(self.level - since / UNDER_GO * room, UNDER_LEVEL)
+        else:
+            self.level = min(self.level + since / UNDER_COME * room, 1.0)
+        return self.level
 
 
 class PitchMotion:

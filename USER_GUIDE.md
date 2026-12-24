@@ -575,6 +575,8 @@ team you are in. The ball is drawn larger the higher it is, with its shadow on t
 
 **Direction**, below it, turns the map: **Upright**, or **Lying** with your goal at the left, in any look. It turns the section's box, so each layout keeps
 its own; dragging the box wider than it is tall does the same. Walls and ramps made from TSU's ready-made models are not drawn: how large they are is not in the level.
+**See-through**, on its card (Windows and the Mac, on at first): while a car or the ball is under the map in the game it turns nearly transparent, so it
+hides no play, and comes back a moment after they have gone. One choice for the map and the close-up.
 It shows only in this event and is off at first: turn it on on the panel's **Teams & Arena** page.
 
 **Pitch close-up**

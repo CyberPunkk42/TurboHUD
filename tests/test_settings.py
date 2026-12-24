@@ -1193,6 +1193,9 @@ class AnalogueClockSettingTests(unittest.TestCase):
             self.assertEqual(s.Settings().pitch_look, 'grass')
             s.save_settings(path, s.Settings(pitch_look='dark'))
             self.assertEqual(s.load_settings(path).pitch_look, 'dark')
+            self.assertTrue(s.load_settings(path).pitch_see_through)
+            s.save_settings(path, s.Settings(pitch_see_through=False))
+            self.assertFalse(s.load_settings(path).pitch_see_through)
             path.write_text(json.dumps({'pitch_look': 3}))
             self.assertEqual(s.load_settings(path).pitch_look, 'grass')
 

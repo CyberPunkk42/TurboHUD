@@ -16,7 +16,7 @@ from pathlib import Path
 
 from turbohud import __version__
 from turbohud.core import stalls
-from turbohud.core.carnames import RaceView, Tag, tag_text
+from turbohud.core.carnames import STALE, RaceView, Tag, tag_text
 from turbohud.core.codes import FILE as CODES_FILE
 from turbohud.core.codes import DriverCodes, turbometrics_folder
 from turbohud.core.director import FADE as DIRECTOR_FADE
@@ -50,7 +50,7 @@ from turbohud.core.hud import (
 )
 from turbohud.core.lineup import laid_box
 from turbohud.core.native_hud import NativeHudHider
-from turbohud.core.pitch import PitchMotion, turned_box
+from turbohud.core.pitch import PitchMotion, SeeThrough, is_under, turned_box
 from turbohud.core.settings import (
     GROUPS,
     LAP_COLUMNS,
@@ -2613,6 +2613,7 @@ def run(args, folder):
         image.setDevicePixelRatio(ratio)
         return Tag(math.ceil(image.width() / ratio), math.ceil(image.height() / ratio), b'', image)
 
+    seen_through = {'pitchmap': SeeThrough(), 'pitchclose': SeeThrough()}  # step_see_through
     names_area = (None, None)  # the last read of the names and where TSU's picture was then
     race_view = (
         RaceView()
@@ -2666,7 +2667,7 @@ def run(args, folder):
         Windows for the radar while it is in the layout (race.poses_of). Not for the radar on the Mac, where each read
         through CrossOver costs more and is not yet measured."""
         radar_shown = sys.platform == 'win32' and any(section.drawing == 'radar' for section in layout)
-        return settings.car_names or radar_shown or contacts_felt()
+        return settings.car_names or radar_shown or contacts_felt() or bool(pitch_over_play())
 
     def contacts_felt():
         """Whether hits on other cars rumble: where TSU's frames are read (Windows and the Mac, car_names; on the Mac since
@@ -2782,6 +2783,52 @@ def run(args, folder):
         settings = replace(settings, pit_layout=key)
         turbo_layout_changed('pitstop', 'pit_layout', key)
         log.info('turbo pit stop: %s', key)
+
+    def set_pitch_see_through(on):
+        nonlocal settings
+        settings = replace(settings, pitch_see_through=on)
+        save()
+        log.info('pitch sections see-through over the play: %s', 'on' if on else 'off')
+
+    def pitch_over_play():
+        """The pitch sections shown that turn see-through while the play is under them, in a race alone."""
+        if car_names is None or not settings.pitch_see_through or not locked:
+            return []
+        state = live.snapshot().state
+        if state is None or not state.balls:
+            return []
+        return [name for name in seen_through if name in windows and windows[name].wanted]
+
+    def step_see_through(now):
+        """The pitch sections a frame on: see-through while a car or the ball is under them in TSU's picture."""
+        shown = pitch_over_play()
+        read = live.names() if shown else None
+        fresh = read is not None and time.perf_counter() - read.at < STALE
+        area = native.game_area() if fresh else None
+        balls = live.snapshot().state.balls if area is not None else ()
+        for name, fade in seen_through.items():
+            window = windows.get(name)
+            if window is None:
+                continue
+            under = False
+            if area is not None and name in shown:
+                places = [car.place for car in read.cars] + [ball[:3] for ball in balls]
+                picture = in_units(area, window.screen())
+                under = is_under(tuple(window.placement())[:4], picture, read.view, read.projection, places)
+            window.see_through(fade.update(under, now) if name in shown else 1.0)
+
+    def in_units(area, screen):
+        """`area` (native.game_area) as Qt places windows: on Windows it is in the screen's own pixels."""
+        ratio = screen.devicePixelRatio() if sys.platform == 'win32' and screen is not None else 1.0
+        if ratio == 1.0:
+            return area
+        left, top = screen.geometry().x(), screen.geometry().y()
+        return (
+            left + (area[0] - left) / ratio,
+            top + (area[1] - top) / ratio,
+            area[2] / ratio,
+            area[3] / ratio,
+        )
 
     def set_pitch_look(key):
         """The Pitch map's look (its card in the move-mode panel)."""
@@ -5209,6 +5256,7 @@ def run(args, folder):
         settings.reachable,
         {which: button_label(button.button) for which, button in layout_buttons.items()} or None,
         settings.preset_cameras if live is not None and watch_camera.available else None,
+        car_names is not None,
     )
     show_current_preset()
     show_event()
@@ -5277,6 +5325,8 @@ def run(args, folder):
     panel.set_speedometer(settings.speedometer)
     panel.speedometer_changed.connect(set_speedometer)
     panel.set_pitch_look(settings.pitch_look)
+    panel.set_pitch_see_through(settings.pitch_see_through)
+    panel.pitch_see_through_changed.connect(set_pitch_see_through)
     panel.pitch_look_changed.connect(set_pitch_look)
     panel.pitch_turned.connect(turn_pitch)
     panel.teams_laid.connect(lay_teams)
@@ -5466,6 +5516,7 @@ def run(args, folder):
             if camera is None:  # one key at a time: the camera first, the director's a frame on
                 director.update(settings.auto_director and racing, snapshot.state, battles, moment)
             step_cover(moment)
+            step_see_through(moment)
             step_hints(snapshot, moment)
             due, fresh = pacer.due(snapshot.read_at, racing, time.monotonic())
             if not due:

@@ -218,6 +218,38 @@ class PitchMotionTests(unittest.TestCase):
         self.assertEqual(p.look_value('x'), 'grass')
 
 
+class SeeThroughTests(unittest.TestCase):
+    """A pitch section over the play (the user, 2026-12-24, with TSU's Soccer camera): see-through while something is under it."""
+
+    # A camera 100 over the ground looking straight down, x to the right and z up the picture; at 45 degrees it sees 100 up and down.
+    VIEW = (1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, -100, 1)
+    PROJECTION = (0.5, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, -1, 0, 0, -0.2, 0)
+    AREA = (1000, 0, 2000, 1000)  # TSU's picture: 5 pixels to a unit, the middle at (2000, 500)
+
+    def under(self, *places, box=(2600, 300, 200, 300)):
+        return p.is_under(box, self.AREA, self.VIEW, self.PROJECTION, places)
+
+    def test_a_car_or_the_ball_under_the_box(self):
+        self.assertTrue(self.under((0, 0, 0), (140, 0, 0)))  # at (2700, 500)
+        self.assertTrue(self.under((117, 0, 0)))  # its middle just beside it, the car itself not
+        self.assertFalse(self.under((110, 0, 0)))
+        self.assertFalse(self.under((140, 0, 60)))  # above it: up the pitch
+        self.assertFalse(self.under())
+        self.assertFalse(self.under((140, 200, 0)))  # behind the camera
+
+    def test_it_goes_quickly_and_comes_back_gently_once_they_have_left(self):
+        fade = p.SeeThrough()
+        self.assertEqual(fade.update(False, 0.0), 1.0)
+        halfway = fade.update(True, p.UNDER_GO / 2)
+        self.assertTrue(p.UNDER_LEVEL < halfway < 1.0)
+        self.assertEqual(fade.update(True, 1.0), p.UNDER_LEVEL)
+        self.assertEqual(
+            fade.update(False, 1.0 + p.UNDER_HOLD / 2), p.UNDER_LEVEL
+        )  # it may come back at once
+        self.assertLess(fade.update(False, 1.0 + p.UNDER_HOLD + 0.1), 1.0)
+        self.assertEqual(fade.update(False, 1.0 + p.UNDER_HOLD + 1.0), 1.0)
+
+
 @unittest.skipUnless(importlib.util.find_spec('PySide6'), 'PySide6 is not installed')
 class DrawingTests(unittest.TestCase):
     @classmethod
