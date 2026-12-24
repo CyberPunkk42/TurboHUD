@@ -1683,6 +1683,10 @@ controller button is one for both).
   connect an 8BitDo Ultimate 2 Wireless by Bluetooth. On Linux your user must be allowed to use the
   controller, which Steam's own setup usually sees to. It belongs to no layout. While it is on, TurboHUD reads the game
   more often; if TSU stutters, switch it off.
+- **Soccer: arrow to the ball out of view:** on by default, on Windows and the Mac. In a Soccer match, driving or watching, a ball
+  with a point shows at the edge of TSU's picture while the ball is outside it. It points to the ball, straight down where the ball is behind
+  you, and says how far it is from your car, or from the one you watch. It goes as the ball comes into view, and shows only while TSU is in
+  front, not in move mode. It is the same in every layout, and needs no section to be on.
 - **Soccer: sections see-through over the play:** on by default, on Windows and the Mac. In a Soccer match, driving or watching, any
   section turns see-through while a car or the ball is under it, and comes back a moment after they have gone: the Pitch map and
   the Pitch close-up nearly whole, the others, such as the Soccer score, so that they can still be read. One tint behind a group

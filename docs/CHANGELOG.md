@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **An arrow to the ball out of view** (`feature/ball-arrow`, backlog 18, a player's idea, asked for by the user): in a Soccer match
+  a ball with a point at the edge of TSU's picture, by TSU's own camera as the names above the cars are, with how far the ball is; behind
+  the camera by the way over the ground. **Soccer: arrow to the ball out of view** on the General page, on at first; Windows and the
+  Mac. Checked: tests with a made-up camera, pictures; right over TSU on the Mac (the user, 2026-12-24). Not yet: Windows.
 - 2026-12-24: **A hat-trick and extra time called out** (`feature/soccer-callouts`, backlog 18, a player's ideas, asked for by the user): on the
   Soccer score, where a goal is: **HAT-TRICK!** for a driver's third (and sixth) goal by TSU's count, **EXTRA TIME!  Next goal wins** for 6 s as it
   begins, as TSU's own message says. In Cockpit an own goal's speed is larger. Checked: tests, pictures of every style, the other
@@ -13,7 +17,7 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 - 2026-12-24: **The controller rumbles in Soccer** (`feature/soccer-rumble`, backlog 18, a player's idea, asked for by the user): a goal of
   your team or against it, your own touches of the ball by how hard they are, a soft tick for each of the last 30 seconds. **Rumble in
   Soccer** on the General page, on at first with the rumble on; only while you play. Checked: tests, the touches of all five cars in
-  50 s of a recording (`experiments/README.md`). Not yet: felt in a match (no one online to play with).
+  50 s of a recording (`experiments/README.md`). Right in an online match (the user, 2026-12-24).
 - 2026-12-24: **Seen working by the user** (`docs/checks-done-soccer-left`): the flag alerts and no stutter in capture the flag, (changed) after a
   drag, a section picked in the list, the rumble when cars touch; on Windows the names above the cars, the Standings' numbers and the
   dropdowns. What a player's Soccer ideas still lack is in backlog item 18. Notes only.

@@ -522,6 +522,7 @@ class Settings:
     # (core.rev_colours), or 'own' for the three of rev_own.
     rev_palette: str = DEFAULT_REV_PALETTE
     rev_own: tuple = DEFAULT_REV_COLOURS
+    ball_arrow: bool = True  # in Soccer an arrow at the picture's edge to a ball out of it (core.ballarrow)
     pitch_see_through: bool = True  # in Soccer the sections fade while a car or the ball is under them
     pitch_look: str = DEFAULT_LOOK  # the Pitch map's look (core.pitch.LOOKS)
     pit_layout: str = DEFAULT_PIT_LAYOUT  # the Pit stop's in the Turbo style (core.pitstops.PIT_LAYOUTS)
@@ -1288,6 +1289,7 @@ def load_settings(path):
         rev_palette=rev_palette_value(data.get('rev_palette')),
         rev_own=_rev_own(data.get('rev_own')),
         pitch_look=look_value(data.get('pitch_look')),
+        ball_arrow=data.get('ball_arrow') is not False,
         pitch_see_through=data.get('pitch_see_through') is not False,
         pit_layout=pit_layout_value(data.get('pit_layout')),
         yellow_flags=data.get('yellow_flags') is not False,
@@ -1392,6 +1394,7 @@ def save_settings(path, settings):
         'rev_palette': settings.rev_palette,
         'rev_own': list(settings.rev_own),
         'pitch_look': settings.pitch_look,
+        'ball_arrow': settings.ball_arrow,
         'pitch_see_through': settings.pitch_see_through,
         'pit_layout': settings.pit_layout,
         'yellow_flags': settings.yellow_flags,
