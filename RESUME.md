@@ -33,16 +33,6 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
-   - **Less memory for the names on the Mac** (`fix/mac-names-window-memory`): the names above the cars show and move as before, also after TSU was
-     behind another window; the log's `memory:` line about 125 MB lower in a race (650 to 770 MB on 2026-12-24).
-   - **Faster numbers in the Standings** (`fix/standings-number-drawing`): the same race recording on the Mac: the gaps and times look as before;
-     the log's `drawing by section` (laptimes was 8 to 12 ms on 2026-12-24).
-   - **The Soccer sides** (`fix/soccer-sides-match-map`): a Soccer recording with TSU's camera 0, the Pitch map lying: the team left in the
-     picture is left on the map, the score and Teams. Then the log's `pitch: turned by` line: measured and assumed the same?
-   - **The watched player changing** (`fix/watched-change-flicker`): a Soccer recording with the Auto director: no names flashing past, the rockets
-     and the name going over softly.
-   - **The sections see-through** (`feature/pitch-see-through`, `feature/sections-see-through`): a Soccer recording with TSU's camera 0: the map, the score
-     and the others fade as a car or the ball gets under them, without flickering; how much is left (15%, 30%), and TSU as smooth as before.
    - **The Soccer camera** (`feature/soccer-camera`): a Soccer recording begins with TSU's camera 0; does it show the play well with the Auto director?
      A layout's own **Camera** (Layouts page): pressed as the layout loads while watching, also after Undo and a restart.
    - **The camera at the ball** (`feature/goal-speed`): the Auto director on in a Soccer recording: it stays with the play and goes to the

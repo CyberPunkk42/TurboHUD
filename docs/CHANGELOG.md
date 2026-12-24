@@ -12,7 +12,8 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   race recording). 293 MB of it were pictures of its see-through windows, six of the built-in screen's size where the HUD needs three: the
   names' window had the others. macOS draws the names as layers, but Qt still painted that window, empty, each time it showed, and macOS kept up
   to three such pictures (126 MB). With the layers there Qt no longer paints it. Checked: tests; the window by itself on the Mac, hidden and
-  shown four times: two pictures before, none now, the names' layers still in it and placed at each refresh. Not yet: over TSU.
+  shown four times: two pictures before, none now, the names' layers still in it and placed at each refresh; over TSU 168 MB of
+  pictures, and the names right, also after TSU was behind another window (the user, 2026-12-24).
 - 2026-12-24: **The Standings' changing numbers are drawn faster** (`fix/standings-number-drawing`, asked for by the user: in a race on the Mac
   drawing took 29 to 41% of the main thread's time, the Standings 8 to 12 ms a frame). Each new gap or time was laid out by Qt and put together in
   two layers. Now, in a font whose digits are all as wide (checked once per font and size; 7 of the 12 shipped, and the Mac's), a number takes the
@@ -20,27 +21,27 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   Measured on the Mac, offscreen: a new number 0.02 ms (0.05 before); the Standings of 20 with every number new 3.5 ms a frame (4.8), but about
   12.5 ms (14) with the app's rest of 45 ms between two frames: the same work takes about three times as long after a rest, so measure with
   one. Most of what is left is laying the rows out. Checked: tests; against the old drawing in every shipped font, at most 1 of 255
-  off in any pixel. Not yet: in a race.
+  off in any pixel; right in a race recording (the user, 2026-12-24). Not yet: on Windows and Linux.
 - 2026-12-24: **The Soccer score, the Teams and the Pitch map have the same sides** (`fix/soccer-sides-match-map`, seen by a viewer of the user's
   video: Yellow left on the score, right on the map). The score went by TSU's team numbers, the map by your own goal, or while watching by TSU's
   first goal. Now all three have the sides of TSU's Soccer camera (key 0), whatever camera is in use (the user's choice; so your own goal is no
   longer always at the bottom). Looked up once a match (`core.pitch.PictureSide`): measured while a camera looks down on the pitch as that one
-  does, else assumed. Checked: tests; TSU's camera.json has the pitch's long side across the picture. Not yet: in TSU, and whether the assumed
-  end is the right one: the log's `pitch: turned by TSU's Soccer camera` line has both.
+  does, else assumed. Checked: tests; TSU's camera.json has the pitch's long side across the picture. Right in TSU, and the
+  assumed end the measured one, by the log's `pitch: turned by TSU's Soccer camera` line (the user, 2026-12-24).
 - 2026-12-24: **The number boxes show their text whole on Windows 11** (`fix/watched-change-flicker`, reported by the user: Size px said "lobal").
   Windows 11's look keeps 8 px free inside a number box, which the boxes' width did not count. The test for cut-off text missed it: it
   drew only in Qt's own look and never checked the word "global"; now it does both. Checked: that test, failing before; drawn.
 - 2026-12-24: **No flicker as the watched player changes** (`fix/watched-change-flicker`, reported by the user in a Soccer recording). TSU's keys step
   through the cars between (three in 0.15 s, measured; the camera itself stood still), and the sections showed each one. In arena events they
   now stay on the player before until the camera has stayed on another for 0.2 s; then the Arena watched driver, the Rockets sections and
-  the Pitch close-up go over in 0.25 s instead of at once. Checked: tests. Not yet: in TSU.
+  the Pitch close-up go over in 0.25 s instead of at once. Checked: tests. Right in TSU (the user, 2026-12-24).
 - 2026-12-24: **What shows the whole pitch** (`feature/soccer-camera-values`, asked for by the user). Under the Soccer camera on the General page:
   the values to type into TSU's own Soccer camera, Distance 125, Angle 70, Field of view 55, the same for every screen. TurboHUD does not
   write them: it never changes TSU's files. Checked: the user tried them in TSU, on a 32:9 screen; worked out for 16:9; tests.
 - 2026-12-24: **Every section see-through over the play in Soccer** (`feature/sections-see-through`, the user: the score hid cars at the far side
   line, as TSU's Soccer camera hardly moves). As the pitch sections below, but 30% of the others is left, to stay readable; a group's one tint
   fades with its faintest section. Not the Radar and the Compass, which belong round the player's car. The option is now one on the General
-  page, **Soccer: sections see-through over the play**, in place of the ticks on the pitch cards. Checked: tests. Not yet: in TSU.
+  page, **Soccer: sections see-through over the play**, in place of the ticks on the pitch cards. Checked: tests. Right in TSU (the user, 2026-12-24).
 - 2026-12-24: **The pitch sections see-through over the play** (`feature/pitch-see-through`, the user: with TSU's Soccer camera the map hid cars).
   While a car or the ball is under the Pitch map or the Pitch close-up in TSU's picture (its camera, as for the names above the cars), 15%
   of it is left; **See-through** on their cards, on at first. Seen by the user, who found it fading for cars only near it: in 45 s of a match it was faded
