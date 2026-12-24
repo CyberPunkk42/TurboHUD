@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **The number boxes show their text whole on Windows 11** (`fix/watched-change-flicker`, reported by the user: Size px said "lobal").
+  Windows 11's look keeps 8 px free inside a number box, which the boxes' width did not count. The test for cut-off text missed it: it
+  drew only in Qt's own look and never checked the word "global"; now it does both. Checked: that test, failing before; drawn.
 - 2026-12-24: **No flicker as the watched player changes** (`fix/watched-change-flicker`, reported by the user in a Soccer recording). TSU's keys step
   through the cars between (three in 0.15 s, measured; the camera itself stood still), and the sections showed each one. In arena events they
   now stay on the player before until the camera has stayed on another for 0.2 s; then the Arena watched driver, the Rockets sections and
