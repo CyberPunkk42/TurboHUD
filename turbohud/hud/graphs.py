@@ -562,8 +562,12 @@ EXTRA_TIME_COLOUR = '#ffd21e'
 
 
 def called_out(view):
-    """What the Soccer score calls out: (colour, the call, who, the line under it): a goal, or extra time as it begins."""
-    goal = view.fresh
+    """What the Soccer score calls out: (colour, the call, who, the line under it): a goal, extra time as it begins,
+    or the kickoff, a save or a clear."""
+    goal, play = view.fresh, view.play
+    if goal is None and play is not None and not view.extra_fresh:
+        colour = TEAMS[play.team - 1][2] if play.team else EXTRA_TIME_COLOUR
+        return colour, play.kind, play.name, play.speed(view.mph)
     if goal is None:
         return EXTRA_TIME_COLOUR, EXTRA_TIME[0], '', EXTRA_TIME[1]
     return TEAMS[goal.team - 1][2], goal.call, goal.scorer, goal_details(goal, view.mph)

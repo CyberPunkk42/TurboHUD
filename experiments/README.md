@@ -1038,8 +1038,10 @@ between them, and with `--watch` (a line every 2 s) across a finish:
     `SoccerStats.m_startTime` (8.28 s there), readable during the match; not seen before the start.
   - `VehicleState.startPenaltyOn` came on for a car at some kickoffs, before the kickoff: it looks like a false start's penalty.
   - `SoccerBall.m_biggestCollisionPosition` and `m_biggestCollisionAudioImpact` say where the ball touched anything (car, wall, floor, net) and how
-    hard: 322 touches. On that stadium the wall beside the goal is touched at z 79.6, the net's back at 86.7 and its sides at x 12.2. No touch
-    of a post or the crossbar in it: the nearest in play were the wall at x 13.9 to 15.1. In a replay `TS.SoccerLogic`'s times stay 0.
+    hard: 684 touches. On that stadium the wall beside the goal is touched at z 79.6, the net's back at 86.7 and its sides at x 12.2. No sure
+    touch of a post or the crossbar in it: beside the goal the nearest were the wall at x 13.5 to 15.1; above it one 7.3 over the floor at x 6
+    (clock 766400), but the wall goes on there in the same plane (touches up to 17 over it). The force is back at 0 within some reads. In a replay `TS.SoccerLogic`'s times stay 0.
+  - Saves and clears (`core/soccerplay.py`) told from it: 1 save and 5 clears in 7 minutes, each looked at in the ball's path and right.
 - Offline, TSU's `global-metadata.dat` (v29) says which class declares a field: its fields table (12 bytes each: name,
   type, token) and type definitions (88 bytes; the field start at the 9th int, the count at the 19th 16-bit value).
 

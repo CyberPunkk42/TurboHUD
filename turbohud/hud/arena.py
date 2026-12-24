@@ -380,7 +380,8 @@ def draw_soccer(painter, width, height, view):
         y = _strip(on, across, view, top, '', clock) + GAP
         columns, rows = [view.goals], max(1, int((high - STRIP - GAP - 8) / graphs.SOCCER_ROW))
     if view.calling:
-        edge = on.team_edge(view.fresh.team) if view.fresh is not None else None
+        called = view.fresh or (None if view.extra_fresh else view.play)
+        edge = on.team_edge(called.team) if called is not None and called.team else None
         _call_out(on, y, across, min(high - y, 58), edge, *graphs.called_out(view))
     else:
         shown = min(rows, max(len(goals) for goals in columns))

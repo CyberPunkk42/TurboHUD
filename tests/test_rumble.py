@@ -216,14 +216,14 @@ class SoccerFeelTests(unittest.TestCase):
         self.beats, self.clock = [], 0
         self.feel = core.SoccerFeel(SimpleNamespace(beat=self.beats.append))
 
-    def read(self, goals=(), left=None, fresh=None, ball=(0, 0, 0, 0, 0), **flags):
+    def read(self, goals=(), left=None, fresh=None, ball=(0, 0, 0, 0, 0), play=None, **flags):
         from turbohud.core.soccer import SoccerView
         from turbohud.core.teamscore import TeamLine
 
         self.clock += 800
         teams = TeamLine(1, 0), TeamLine(2, 0, mine=True)
         flags = {'spectating': False, 'replay': False, **flags}
-        soccer = SoccerView(teams, left, goals=goals, fresh=fresh)
+        soccer = SoccerView(teams, left, goals=goals, fresh=fresh, play=play)
         players = (car('Me', 0, -4, local=True),)
         self.feel.feed(
             SimpleNamespace(clock=self.clock, soccer=soccer, balls=(ball,), players=players, **flags)
@@ -241,6 +241,13 @@ class SoccerFeelTests(unittest.TestCase):
         third = Goal(1, 12)
         self.read((first, second, third), fresh=third)
         self.assertEqual(self.beats[1:], [core.AGAINST_BEATS])
+
+    def test_a_beat_at_the_kickoff_only(self):
+        from turbohud.core.soccerplay import KICKOFF, SAVE, Play
+
+        for play in (None, Play(KICKOFF), Play(KICKOFF), None, Play(SAVE, 1, 'Me'), None, Play(KICKOFF)):
+            self.read(play=play)
+        self.assertEqual(self.beats, [core.KICKOFF_BEATS] * 2)
 
     def test_a_tick_for_each_of_the_last_seconds(self):
         for tenths in range(320, -1, -1):

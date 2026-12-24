@@ -593,7 +593,11 @@ bottom), as TSU's Soccer camera (key 0) shows them. Your own team (in a replay t
 name. Below, under each team, its last three goals: the minute, who scored and, smaller in brackets, whose assist it was; **Own
 goal** where the other team's driver put it in. For six seconds after a goal this part takes the colour of the team that scored
 and says **GOAL!** with the scorer, how fast the ball went in (km/h, or mph with **Speed in mph**) and the assist, or **OWN GOAL!**. A driver's
-third goal of the match (and the sixth) says **HAT-TRICK!** instead. As extra time begins it says **EXTRA TIME!  Next goal wins** in yellow, also for six seconds. The speed is
+third goal of the match (and the sixth) says **HAT-TRICK!** instead. As extra time begins it says **EXTRA TIME!  Next goal wins** in yellow, also for six seconds.
+Three more calls stay for three seconds each: **KICKOFF!** in yellow the moment the cars may drive, at the start and after each goal (never
+before it: TSU's wait differs each time); **SAVE!** in the team's colour, with the driver who stopped a shot of the other team that was
+going in and how fast it was; and **CLEARED!** with the driver who got the ball far away from their own goal while the other team was near.
+TurboHUD tells saves and clears from the ball and the cars, as TSU does not count them, so it can miss one; only with one ball. The speed is
 left out where it could not be read. TSU keeps only how many goals each driver has, so goals
 from before TurboHUD saw the match, and those skipped in a replay, are in the score but not in the list. Make its box taller to see more
 goals, wider for longer names, or drag a corner to make all of it larger. It shows only in this event and is off at first:
@@ -1709,7 +1713,7 @@ controller button is one for both).
   then terrain, so you can check yours. **Rumble when cars touch** (Windows and the Mac, on by default, with the rumble on) adds a
   short hit on both motors when your car touches another: light for a brush, strong for a hard hit; the next once the two
   have come apart. Not in ghost races, where cars drive through each other.
-  **Rumble in Soccer** (on by default, with the rumble on) adds three things in a Soccer match you play: a strong double beat and a long one
+  **Rumble in Soccer** (on by default, with the rumble on) adds four things in a Soccer match you play: a short beat at the kickoff, as the cars may drive; a strong double beat and a long one
   for a goal of your team, one dull thud for a goal against you; a short knock when you touch the ball, stronger the harder the
   shot; and a soft tick for each of the last 30 seconds of the match or its extra time. It is for Xbox-style, PlayStation, Switch Pro and most other controllers that
   can rumble, and the Steam Controller of 2026. Only the controller you drive with rumbles, only while you drive and

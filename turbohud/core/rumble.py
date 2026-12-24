@@ -7,6 +7,8 @@ import math
 import threading
 import time
 
+from turbohud.core.soccerplay import KICKOFF
+
 CURB_LAYERS = frozenset({17, 24})  # Curb, and Plastic: the wide smooth kerbs (core.trackmap's layers)
 TERRAIN_LAYERS = frozenset({18})
 LEAST_SPEED = 1.5  # m_forwardSpeed, either way: slower than this is standing
@@ -30,6 +32,7 @@ APART = 0.1  # further apart than race.CONTACT_GAP by this, two cars are no long
 # Soccer (asked for by the user on 2026-12-24, a player's idea): beats of (seconds from now, how long, low, high).
 GOAL_BEATS = ((0.0, 0.35, 1.0, 1.0), (0.45, 0.2, 0.8, 0.6), (0.75, 0.5, 1.0, 0.9))  # your team scored
 AGAINST_BEATS = ((0.0, 0.45, 0.6, 0.0),)  # the other team did: one dull thud
+KICKOFF_BEATS = ((0.0, 0.25, 0.5, 0.8),)  # the cars may drive
 TICK_BEATS = ((0.0, 0.08, 0.0, 0.45),)  # each of the last seconds
 LAST_TICKS = 30  # seconds before the end of the match, or of its extra time
 # Your touch of the ball: its velocity over the ground jumps, away from your car or to a higher speed, and your car is the
@@ -246,12 +249,13 @@ class BallTouches:
 
 
 class SoccerFeel:
-    """What a Soccer match makes the controller do, for `feel` (Feel.beat): a goal, your own touches of the ball and each of
-    the last seconds. Fed by the reading thread after each race read, only while you play."""
+    """What a Soccer match makes the controller do, for `feel` (Feel.beat): the kickoff, a goal, your own touches of the ball and
+    each of the last seconds. Fed by the reading thread after each race read, only while you play."""
 
     def __init__(self, feel):
         self.feel = feel
         self.touches = BallTouches()
+        self._play = None  # what was called out then (soccerplay.Play)
         self._goals = None  # how many were known at the last read
         self._second = None  # the seconds left then
 
@@ -268,6 +272,14 @@ class SoccerFeel:
         if known is not None and self._goals > known and soccer.fresh is not None:
             mine = next((team.team for team in soccer.teams if team.mine), None)
             self.feel.beat(GOAL_BEATS if soccer.fresh.team == mine else AGAINST_BEATS)
+        play, self._play = self._play, soccer.play
+        if (
+            known is not None
+            and play != soccer.play
+            and soccer.play is not None
+            and soccer.play.kind == KICKOFF
+        ):
+            self.feel.beat(KICKOFF_BEATS)
         jump = self.touches.update(state.clock, state.balls, state.players)
         if jump is not None and soccer.fresh is None:  # after a goal the ball is put back
             self.feel.beat(touch_beats(jump))

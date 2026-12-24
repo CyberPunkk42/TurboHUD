@@ -33,6 +33,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Kickoff, saves and clears** (`feature/soccer-kickoff-saves`): the Soccer score in a match you play: KICKOFF! and its rumble just as the cars
+     may drive, also the first one; SAVE! and CLEARED! at the right moments, neither too often. The log's `soccer: SAVE!` lines.
    - **Session points and King of the hill** (`feature/points-and-hill`): the hill with every driver in a recording; Session points on the Teams &
      Arena page, its option Every driver, in a session of several events.
    - **Tag** (`feature/tag-section`): turn it on (Teams & Arena page), play TSU's demo 7: who is it, who tagged whom, the time left against
