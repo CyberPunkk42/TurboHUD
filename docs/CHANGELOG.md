@@ -26,22 +26,22 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   video: Yellow left on the score, right on the map). The score went by TSU's team numbers, the map by your own goal, or while watching by TSU's
   first goal. Now all three have the sides of TSU's Soccer camera (key 0), whatever camera is in use (the user's choice; so your own goal is no
   longer always at the bottom). Looked up once a match (`core.pitch.PictureSide`): measured while a camera looks down on the pitch as that one
-  does, else assumed. Checked: tests; TSU's camera.json has the pitch's long side across the picture. Not yet: in TSU, and whether the assumed
-  end is the right one: the log's `pitch: turned by TSU's Soccer camera` line has both.
+  does, else assumed. Checked: tests; TSU's camera.json has the pitch's long side across the picture. Right in TSU, and the
+  assumed end the measured one, by the log's `pitch: turned by TSU's Soccer camera` line (the user, 2026-12-24).
 - 2026-12-24: **The number boxes show their text whole on Windows 11** (`fix/watched-change-flicker`, reported by the user: Size px said "lobal").
   Windows 11's look keeps 8 px free inside a number box, which the boxes' width did not count. The test for cut-off text missed it: it
   drew only in Qt's own look and never checked the word "global"; now it does both. Checked: that test, failing before; drawn.
 - 2026-12-24: **No flicker as the watched player changes** (`fix/watched-change-flicker`, reported by the user in a Soccer recording). TSU's keys step
   through the cars between (three in 0.15 s, measured; the camera itself stood still), and the sections showed each one. In arena events they
   now stay on the player before until the camera has stayed on another for 0.2 s; then the Arena watched driver, the Rockets sections and
-  the Pitch close-up go over in 0.25 s instead of at once. Checked: tests. Not yet: in TSU.
+  the Pitch close-up go over in 0.25 s instead of at once. Checked: tests. Right in TSU (the user, 2026-12-24).
 - 2026-12-24: **What shows the whole pitch** (`feature/soccer-camera-values`, asked for by the user). Under the Soccer camera on the General page:
   the values to type into TSU's own Soccer camera, Distance 125, Angle 70, Field of view 55, the same for every screen. TurboHUD does not
   write them: it never changes TSU's files. Checked: the user tried them in TSU, on a 32:9 screen; worked out for 16:9; tests.
 - 2026-12-24: **Every section see-through over the play in Soccer** (`feature/sections-see-through`, the user: the score hid cars at the far side
   line, as TSU's Soccer camera hardly moves). As the pitch sections below, but 30% of the others is left, to stay readable; a group's one tint
   fades with its faintest section. Not the Radar and the Compass, which belong round the player's car. The option is now one on the General
-  page, **Soccer: sections see-through over the play**, in place of the ticks on the pitch cards. Checked: tests. Not yet: in TSU.
+  page, **Soccer: sections see-through over the play**, in place of the ticks on the pitch cards. Checked: tests. Right in TSU (the user, 2026-12-24).
 - 2026-12-24: **The pitch sections see-through over the play** (`feature/pitch-see-through`, the user: with TSU's Soccer camera the map hid cars).
   While a car or the ball is under the Pitch map or the Pitch close-up in TSU's picture (its camera, as for the names above the cars), 15%
   of it is left; **See-through** on their cards, on at first. Seen by the user, who found it fading for cars only near it: in 45 s of a match it was faded
