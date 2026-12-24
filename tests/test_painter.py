@@ -1815,6 +1815,25 @@ class MovePanelPresetTests(unittest.TestCase):
         self.assertLessEqual(panel.rows.width(), viewport.width())
         self.assertGreaterEqual(panel.list_frame.width(), PANEL_LIST_WIDTH)
 
+    def test_the_list_is_wide_enough_for_both_pages(self):
+        # Found on 2026-12-24: fitted to Racing's names alone, so on Teams & Arena a lower section picked slid the
+        # switches out of sight.
+        from PySide6.QtWidgets import QApplication
+
+        panel = self.panel()
+        panel.names['pitchclose'].setText('Pitch close-up with a long name')
+        panel.show_page('sections')
+        panel.fit_list()
+        panel.show()
+        for _ in range(3):
+            QApplication.processEvents()  # its own refit as it shows, still on Racing
+        panel.show_page('arena')
+        panel.show_section('pitchclose')
+        for _ in range(3):
+            QApplication.processEvents()
+        self.assertLessEqual(panel.rows.width(), panel.rows_area.viewport().width())
+        self.assertEqual(panel.rows_area.horizontalScrollBar().value(), 0)
+
     def test_car_status_has_a_tick_box_for_each_part_and_keeps_one(self):
         # Asked for by the user on 2026-12-09: what Vehicle status shows, among its options.
         panel = self.panel()
@@ -2858,8 +2877,9 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.fit_height(800)
         self.assertLess(panel.height(), 800)
         # Rajdhani and the mockup's wider page list (2026-12-09). The Mac's controls make it about 15 px wider: 896 px
-        # on Windows was 911 there, seen only in the release's build (2026-12-19).
-        self.assertLess(panel.width(), 900 if sys.platform == 'darwin' else 885)
+        # on Windows was 911 there, seen only in the release's build (2026-12-19). 26 px more since 2026-12-24: the list
+        # has room for Teams & Arena's longer names.
+        self.assertLess(panel.width(), 926 if sys.platform == 'darwin' else 911)
         self.assertFalse(hasattr(panel, 'mph'))  # the options for the whole HUD are on the settings' pages
 
     def test_the_panel_fits_a_small_screen(self):
