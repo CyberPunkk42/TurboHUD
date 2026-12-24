@@ -6,6 +6,8 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: The Mac's memory measured in a long recording (`docs/mac-memory-results`, asked for by the user): no sign of a serious leak, the
+  numbers in `experiments/README.md`, what is left in backlog item 10. Notes only.
 - 2026-12-24: **Less memory for the names above the cars on the Mac** (`fix/mac-names-window-memory`, asked for by the user: TurboHUD took 648 MB in a
   race recording). 293 MB of it were pictures of its see-through windows, six of the built-in screen's size where the HUD needs three: the
   names' window had the others. macOS draws the names as layers, but Qt still painted that window, empty, each time it showed, and macOS kept up

@@ -825,6 +825,22 @@ the private working set, Task Manager's Memory: 260 MB where the whole was 310 M
   the last 10 minutes; Python's blocks flat near 320,000-330,000. It levels off: the rise while driving was the end
   of the caches filling, not a leak. Windows has no `C heap` part (glibc only).
 
+## TurboHUD's own memory on the Mac (2026-12-24, the user: a race recording with the auto director)
+
+M4 Pro, the built-in Retina screen (2056 x 1329 for Qt) and a 2560 x 1440 one, 17 cars, the names above the cars on. The log's
+`memory:` line is the footprint, which macOS's `footprint` and `vmmap` split up (read only).
+- **The windows' pictures**: 42 MB each on the built-in screen, 14 MB on the other, three of each for the HUD's window (168 MB). The
+  names' window kept three more (293 MB in all) until `fix/mac-names-window-memory`.
+- **A session of 25 minutes, 18 of them played**: 430 MB a minute into it, 555 MB with the text images at their 64 MB, 636 MB at 14 minutes of the
+  log, 655 MB at its end. With TSU in the background, the HUD hidden, nearly flat (555 to 562 MB in 5 minutes).
+- **With `TURBOHUD_TRACE_MEMORY=1`**, 19 minutes: 655 MB again, 7 MB a minute at first and about 2 at the end. Python's own data was 16.6 MB of it and
+  grew 2.5 MB in the last 8 minutes, with no place in the code that piles up. So the growth is outside Python: of the C heap's
+  420 MB, about 340 were in use and 80 freed but held in gaps (`vmmap -summary`). Not known: what the last 2 MB a minute are, and whether they end.
+- About 620 MB for a moment at each start, then less: not looked into.
+- **The trace makes the HUD choppy**: content and drawing took 82% of the time (about 30% without), the names were placed 18 times a second instead
+  of 120, and each 30 s summary stopped them for 0.7 to 1.3 s. Never judge smoothness with it on; `vmmap` and `heap` also stop
+  TurboHUD while they look (4.6 s once).
+
 ## TSU's sun, for a compass with north from it (2026-11-20, Windows, the user in a session of 4 races)
 
 Asked for by the user: could the compass take north from the game's sun? TSU's metadata (read only) has
