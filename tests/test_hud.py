@@ -347,6 +347,7 @@ class PanelCategoryTests(unittest.TestCase):
                 'Timing',
                 'Car',
                 'Race',
+                'While watching',
                 'Every arena event',
                 'Team events',
                 'Rockets',

@@ -48,7 +48,7 @@ COLOURS = (
 )
 # Where each option goes: under its heading, in this order. Options not named here show under More.
 GROUPS = {
-    'look': ('backdrop', 'borders', 'group_tint', 'grid', 'mph'),
+    'look': ('backdrop', 'borders', 'group_tint'),
     'colours': ('legacy_colours',),
     'standings': (
         'classes',
@@ -80,21 +80,21 @@ GROUPS = {
     ),
     'radar': ('radar_cone', 'radar_lines'),
     'flags': ('yellow_flags', 'blue_frame'),
-    'app': (
-        'hide_behind',
-        'hide_tsu_hud',
-        'car_names',
-        'car_name_codes',
-        'ball_arrow',
-        'pitch_see_through',
-        'auto_director',
-        'hints',
-        'layout_name',
-        'start_tsu',
-        'quit_with_tsu',
-        'start_message',
-        'start_at_login',
-    ),  # TurboHUD itself, in the General tab
+    # The General tab's, a heading each (GENERAL_HEADINGS; the user, 2026-12-24: 13 ticks stood under one).
+    'app': ('hide_behind', 'hide_tsu_hud', 'grid', 'mph'),
+    'names': ('car_names', 'car_name_codes'),
+    'watching': ('auto_director',),
+    'soccer': ('ball_arrow', 'pitch_see_through'),
+    'messages': ('hints', 'layout_name', 'start_message'),
+    'starting': ('start_tsu', 'quit_with_tsu', 'start_at_login'),
+}
+GENERAL_HEADINGS = {
+    'app': 'TurboHUD',
+    'names': 'Names above the cars',
+    'watching': 'While watching',
+    'soccer': 'Soccer',
+    'messages': 'Messages',
+    'starting': 'Starting and quitting',
 }
 # The section each option of the Sections tab belongs to (asked for by the user on 2026-12-09: on its card in move
 # mode), and the headings of their blocks.
@@ -170,7 +170,6 @@ KEY_ACCESS_TIP = (
     ' list (an old TurboHUD there removed with – first), switch it on, then start TurboHUD again'
 )
 # TSU's camera while watching (asked for by the user on 2026-12-19): (which, label, when it is pressed)
-CAMERA_HEADING = "TSU's camera while watching"
 RUMBLE_HEADING = 'Controller'
 RUMBLE_STRENGTH = 'Rumble strength'
 RUMBLE_OPTIONS = ('rumble', 'rumble_contact', 'rumble_soccer')
@@ -539,31 +538,18 @@ class SettingsWindow(QWidget):
         )
         style_label = QLabel('Style:')
         look.addLayout(self._row(style_label, self.style_choice))
-        look.addWidget(self._heading('Text colours'))
-        grid = QGridLayout()
-        self.swatches = {}
-        for row, (label, field, colors) in enumerate(COLOURS):
-            grid.addWidget(QLabel(label), row, 0)
-            line = QHBoxLayout()
-            buttons = []
-            for color in colors:
-                button = Swatch(color)
-                button.clicked.connect(lambda _checked=False, f=field, c=color: self.choose(f, c))
-                line.addWidget(button)
-                buttons.append(button)
-            line.addStretch()
-            grid.addLayout(line, row, 1)
-            self.swatches[field] = buttons
-        look.addLayout(grid)
-        reset = QPushButton('Reset colours')
-        reset.setToolTip('Text, highlight and outline back to TurboHUD\'s own')
-        reset.clicked.connect(self.reset)
-        look.addLayout(self._row(reset))
-        look.addWidget(self._heading('Size and font'))
+        size_heading = self._heading('Text')
+        look.addWidget(size_heading)
         smaller, bigger = QPushButton('Smaller'), QPushButton('Bigger')
         smaller.clicked.connect(lambda: self.resize_requested.emit(1 / SIZE_STEP))
         bigger.clicked.connect(lambda: self.resize_requested.emit(SIZE_STEP))
-        look.addLayout(self._row(QLabel('All sections:'), smaller, bigger))
+        self.size_row = (
+            QWidget()
+        )  # one widget: TurboHUD's window has it beside its own text size (adopt_settings)
+        sizes = self._row(QLabel('All sections:'), smaller, bigger)
+        sizes.setContentsMargins(0, 0, 0, 0)
+        self.size_row.setLayout(sizes)
+        look.addWidget(self.size_row)
         # The player's own fonts (asked for by the user on 2026-11-16): those in customization/fonts.
         self.font_choice = Dropdown()
         self.font_choice.setToolTip(
@@ -589,6 +575,7 @@ class SettingsWindow(QWidget):
             style_heading,
             style_label,
             self.style_choice,
+            size_heading,
             font_label,
             self.font_choice,
             add,
@@ -640,17 +627,18 @@ class SettingsWindow(QWidget):
 
         self.colour_boxes = {}
         self.colour_buttons = {}
-        if colours is not None or any(key in listed for key in GROUPS['colours']):
-            tab = self._tab(
-                'Colours', 'Colour-blind friendly colours, and TSU\'s Legacy colours for the car sections'
-            )
-            if colours is not None:
-                self._colour_blind(tab, *colours)
-            if any(key in listed for key in GROUPS['colours']):
-                tab.addWidget(self._heading('TSU Legacy colours'))
-                self._boxes(tab, listed, GROUPS['colours'])
-                tab.addLayout(self._legacy_swatches())
-            tab.addStretch()
+        tab = self._tab(
+            'Colours',
+            "Text colours, colour-blind friendly colours, and TSU's Legacy colours for the car sections",
+        )
+        self._text_colours(tab)
+        if colours is not None:
+            self._colour_blind(tab, *colours)
+        if any(key in listed for key in GROUPS['colours']):
+            tab.addWidget(self._heading('TSU Legacy colours'))
+            self._boxes(tab, listed, GROUPS['colours'])
+            tab.addLayout(self._legacy_swatches())
+        tab.addStretch()
 
         sections = self._tab('Sections', 'Standings, nearby cars, the radar, flags and the other sections')
         # Each section's options in a block of its own, under its name: move mode's panel puts each block on its
@@ -710,7 +698,7 @@ class SettingsWindow(QWidget):
         sections.addStretch()
 
         # Anything not placed above (a new option) still shows, in the last tab.
-        app_keys = [key for key in GROUPS['app'] if key in listed]
+        app_keys = [key for group in GENERAL_HEADINGS for key in GROUPS[group] if key in listed]
         rest = [
             key
             for key in listed
@@ -720,25 +708,46 @@ class SettingsWindow(QWidget):
         rumbles = rumble_strength is not None
         if rest or app_keys or rumbles or reads_per_second is not None or cameras is not None:
             general = self._tab(
-                GENERAL_TAB, 'How often the race is read, when TurboHUD quits, and any other option'
+                GENERAL_TAB, 'TurboHUD itself, names above the cars, cameras, Soccer, the controller and more'
             )
-            if reads_per_second is not None:
-                general.addWidget(self._heading('Reading the race'))
-                general.addLayout(self._reads_row(reads_per_second))
-            if app_keys:
-                general.addWidget(self._heading('TurboHUD'))
-                self._boxes(general, listed, app_keys)
-                if 'car_names' in app_keys and (names_key is not None or names_button is not None):
-                    self._names_rows(general, names_key, names_button)
-                if getattr(native, 'show_key_access', None) and any(k in app_keys for k in KEY_ACCESS_KEYS):
-                    general.addLayout(self._key_access_row(native))
+            key_access = getattr(native, 'show_key_access', None) and any(
+                key in app_keys for key in KEY_ACCESS_KEYS
+            )
             if cameras is not None:
-                general.addWidget(self._heading(CAMERA_HEADING))
-                self._camera_key_rows(general, cameras)
+                self.camera_keys = {}  # 'spectating', 'recording' or 'soccer' -> (the key's label, Set…, Clear)
+
+            def group(name, more=False):
+                """The options of GROUPS[`name`] under their heading, which shows without them where there is `more`."""
+                keys = [key for key in GROUPS[name] if key in listed]
+                if keys or more:
+                    general.addWidget(self._heading(GENERAL_HEADINGS[name]))
+                    self._boxes(general, listed, keys)
+
+            group('app', key_access)
+            if key_access:
+                general.addLayout(self._key_access_row(native))
+            group('names')
+            if 'car_names' in app_keys and (names_key is not None or names_button is not None):
+                self._names_rows(general, names_key, names_button)
+            group('watching', cameras is not None)
+            if cameras is not None:
+                self._camera_key_rows(general, cameras, ('spectating', 'recording'))
+            group('soccer', cameras is not None)
+            if cameras is not None:
+                self._camera_key_rows(general, cameras, ('soccer',))
+                self.whole_pitch = QLabel(WHOLE_PITCH_NOTE)
+                self.whole_pitch.setWordWrap(True)  # else the widest line of the page
+                self.whole_pitch.setToolTip(WHOLE_PITCH_TIP)
+                general.addWidget(self.whole_pitch)
             if rumbles:
                 general.addWidget(self._heading(RUMBLE_HEADING))
                 self._boxes(general, listed, tuple(key for key in RUMBLE_OPTIONS if key in listed))
                 general.addLayout(self._rumble_row(rumble_strength))
+            group('messages')
+            group('starting')
+            if reads_per_second is not None:
+                general.addWidget(self._heading('Reading the race'))
+                general.addLayout(self._reads_row(reads_per_second))
             if rest:
                 general.addWidget(self._heading('More'))
                 self._boxes(general, listed, rest)
@@ -818,6 +827,30 @@ class SettingsWindow(QWidget):
         row.addStretch()
         return row
 
+    def _text_colours(self, column):
+        """The text, highlight and outline colours, on the Colours tab since 2026-12-24 (the user: every colour in one
+        place)."""
+        column.addWidget(self._heading('Text colours'))
+        grid = QGridLayout()
+        self.swatches = {}
+        for row, (label, field, colors) in enumerate(COLOURS):
+            grid.addWidget(QLabel(label), row, 0)
+            line = QHBoxLayout()
+            buttons = []
+            for color in colors:
+                button = Swatch(color)
+                button.clicked.connect(lambda _checked=False, f=field, c=color: self.choose(f, c))
+                line.addWidget(button)
+                buttons.append(button)
+            line.addStretch()
+            grid.addLayout(line, row, 1)
+            self.swatches[field] = buttons
+        column.addLayout(grid)
+        reset = QPushButton('Reset colours')
+        reset.setToolTip('Text, highlight and outline back to TurboHUD\'s own')
+        reset.clicked.connect(self.reset)
+        column.addLayout(self._row(reset))
+
     def _colour_blind(self, column, mode, chosen, sections):
         """Colour-blind friendly colours as Off, All sections or Chosen sections, with a tick for each section
         (asked for by the user on 2026-11-21: for all of them or for the ones chosen)."""
@@ -839,7 +872,9 @@ class SettingsWindow(QWidget):
         note.setWordWrap(True)
         note.setStyleSheet(f'color: {HEADING};')
         column.addWidget(note)
-        grid = QGridLayout()
+        self.colour_ticks = QWidget()  # shown only with Chosen sections (_follow_colour_blind)
+        grid = QGridLayout(self.colour_ticks)
+        grid.setContentsMargins(0, 0, 0, 0)
         grid.setHorizontalSpacing(14)
         for index, (name, label) in enumerate(sections):
             box = readable_tick(QCheckBox(label))
@@ -851,7 +886,7 @@ class SettingsWindow(QWidget):
             grid.addWidget(box, row, place)
             self.colour_boxes[name] = box
         grid.setColumnStretch(SECTIONS_PER_ROW, 1)
-        column.addLayout(grid)
+        column.addWidget(self.colour_ticks)
         self._follow_colour_blind()
 
     def colour_blind(self):
@@ -860,10 +895,9 @@ class SettingsWindow(QWidget):
         return mode, tuple(name for name, box in self.colour_boxes.items() if box.isChecked())
 
     def _follow_colour_blind(self):
-        """The section ticks usable only with Chosen sections (their ticks kept)."""
-        chosen = self.colour_blind()[0] == 'chosen'
-        for box in self.colour_boxes.values():
-            box.setEnabled(chosen)
+        """The section ticks there only with Chosen sections (their ticks kept): greyed out before, 42 of them in the
+        way of what the page is for (the user, 2026-12-24)."""
+        self.colour_ticks.setVisible(self.colour_blind()[0] == 'chosen')
 
     def _colour_blind_picked(self):
         self._follow_colour_blind()
@@ -1036,11 +1070,12 @@ class SettingsWindow(QWidget):
         self.narrow_button_set.setText(BUTTON_SET)
         self.narrow_button_clear.setEnabled(bool(name))
 
-    def _camera_key_rows(self, column, keys):
-        """TSU's camera key for spectating, for recordings and for Soccer: its name, Set… and Clear each."""
-        self.camera_keys = {}  # 'spectating', 'recording' or 'soccer' -> (the key's label, Set…, Clear)
+    def _camera_key_rows(self, column, keys, wanted):
+        """TSU's camera key for each of CAMERA_ROWS `wanted`, of `keys` for all of them: its name, Set… and Clear."""
         grid = QGridLayout()
         for row, ((which, label, when), key) in enumerate(zip(CAMERA_ROWS, keys)):
+            if which not in wanted:
+                continue
             tip = CAMERA_TIP.format(when=when, usual=CAMERA_USUAL.get(which, 'Shift+5'))
             name, chosen, choose, clear = (
                 QLabel(label + ':'),
@@ -1060,10 +1095,6 @@ class SettingsWindow(QWidget):
             self._show_camera(which, key)
         grid.setColumnStretch(4, 1)
         column.addLayout(grid)
-        self.whole_pitch = QLabel(WHOLE_PITCH_NOTE)
-        self.whole_pitch.setWordWrap(True)  # else the widest line of the page
-        self.whole_pitch.setToolTip(WHOLE_PITCH_TIP)
-        column.addWidget(self.whole_pitch)
 
     def _rumble_row(self, strength):
         """The rumble's strength, and a try of it."""

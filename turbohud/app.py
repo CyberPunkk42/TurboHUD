@@ -4051,7 +4051,7 @@ def run(args, folder):
         )
 
     def set_style_colour(style, accent, tone):
-        """One HUD style's accent and panel colour, from the Look page ('' the style's own)."""
+        """One HUD style's accent and panel colour, from the Colours page ('' the style's own)."""
         use_style_colours({**settings.style_colours, style: (accent, tone)}, 'chosen')
 
     def set_reads(reads):

@@ -313,10 +313,10 @@ class WatchedSectionTest(unittest.TestCase):
 
         return next(s for s in RACE_SECTIONS if s.name == 'watched')
 
-    def test_it_is_under_race_in_the_panel(self):
+    def test_it_is_under_while_watching_in_the_panel(self):
         from turbohud.core.hud import PANEL_CATEGORIES
 
-        self.assertIn('watched', dict(PANEL_CATEGORIES)['Race'])
+        self.assertIn('watched', dict(PANEL_CATEGORIES)['While watching'])
 
     def test_a_banner_without_a_flag(self):
         section = self.section()

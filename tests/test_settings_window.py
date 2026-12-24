@@ -344,11 +344,11 @@ class SettingsWindowTests(unittest.TestCase):
         ):
             self.assertTrue(any(heading in text for text in headings), heading)
         tabs = [window.tabs.tabText(index) for index in range(window.tabs.count())]
-        self.assertEqual(tabs, ['Look', 'Sections', 'General'])  # no Colours tab without its choices
+        self.assertEqual(tabs, ['Look', 'Colours', 'Sections', 'General'])
         self.assertEqual(set(window.options), {key for key, *_rest in options})
 
     # Asked for by drivers on 2026-11-28: TurboHUD closed once TSU closes.
-    def test_quit_with_tsu_is_in_the_race_tab_under_turbohud(self):
+    def test_quit_with_tsu_is_in_the_general_tab_under_its_heading(self):
         from PySide6.QtWidgets import QLabel
 
         window = self.window(options=(('quit_with_tsu', 'Quit TurboHUD when TSU quits', False, 'tip'),))
@@ -356,7 +356,7 @@ class SettingsWindowTests(unittest.TestCase):
         general = window.tabs.widget(tabs.index('General'))
         self.assertIs(window.options['quit_with_tsu'].parent(), general)
         headings = [label.text() for label in general.findChildren(QLabel) if '<small>' in label.text()]
-        self.assertTrue(any('TURBOHUD' in text for text in headings), headings)
+        self.assertTrue(any('STARTING AND QUITTING' in text for text in headings), headings)
         self.assertFalse(any('MORE' in text for text in headings))  # not one of the rest
         got = []
         window.option_changed.connect(lambda key, on: got.append((key, on)))
@@ -452,15 +452,66 @@ class SettingsWindowTests(unittest.TestCase):
         window.colour_blind_changed.connect(lambda mode, chosen: got.append((mode, chosen)))
         self.assertIn('Colours', [window.tabs.tabText(i) for i in range(window.tabs.count())])
         self.assertNotIn('blueflag', window.colour_boxes)  # the app leaves the flags out
-        self.assertFalse(window.colour_boxes['fuel'].isEnabled())  # ticks only with Chosen sections
+        self.assertTrue(window.colour_ticks.isHidden())  # there only with Chosen sections
         window.colour_buttons['all'].click()
+        self.assertTrue(window.colour_ticks.isHidden())
         self.assertEqual(got[-1], ('all', ('fuel',)))
         window.colour_buttons['chosen'].click()
-        self.assertTrue(window.colour_boxes['radar'].isEnabled())
+        self.assertFalse(window.colour_ticks.isHidden())
         window.colour_boxes['radar'].setChecked(True)
         self.assertEqual(got[-1], ('chosen', ('fuel', 'radar')))
         window.colour_buttons['off'].click()
         self.assertEqual(got[-1], ('off', ('fuel', 'radar')))  # the ticks kept for next time
+        self.assertTrue(window.colour_ticks.isHidden())
+
+    def test_the_general_tab_has_a_heading_for_each_kind_of_option(self):
+        # The user, 2026-12-24: 13 ticks of every kind stood under one heading.
+        from PySide6.QtWidgets import QLabel
+
+        from turbohud.overlay.settings_window import GENERAL_HEADINGS, GROUPS
+
+        keys = [key for group in GENERAL_HEADINGS for key in GROUPS[group]]
+        window = self.window(
+            options=[(key, key, False, 'tip') for key in reversed(keys)],
+            reads_per_second=10,
+            names_key='',
+            names_button='',
+            cameras=('shift+5', 'shift+5', '0'),
+            rumble_strength=50,
+        )
+        tabs = [window.tabs.tabText(index) for index in range(window.tabs.count())]
+        column = window.tabs.widget(tabs.index('General')).layout()
+        found, heading = {}, None
+        for index in range(column.count()):
+            item = column.itemAt(index)
+            widget = item.widget()
+            if isinstance(widget, QLabel) and '<small>' in widget.text():
+                heading = widget.text().removeprefix('<small><b>').removesuffix('</b></small>')
+                found[heading] = []
+            elif widget is not None:
+                found[heading].append(widget.text())
+            elif item.layout() is not None:
+                grid = item.layout()
+                found[heading].append(grid.itemAt(0).widget().text())
+        self.assertEqual(
+            list(found),
+            [
+                'TURBOHUD',
+                'NAMES ABOVE THE CARS',
+                'WHILE WATCHING',
+                'SOCCER',
+                'CONTROLLER',
+                'MESSAGES',
+                'STARTING AND QUITTING',
+                'READING THE RACE',
+            ],
+        )
+        self.assertEqual(found['WHILE WATCHING'], ['auto_director', 'Spectating camera:'])
+        self.assertEqual(found['SOCCER'][:3], ['ball_arrow', 'pitch_see_through', 'Soccer camera:'])
+        self.assertEqual(found['TURBOHUD'], ['hide_behind', 'hide_tsu_hud', 'grid', 'mph'])
+        self.assertEqual(set(window.camera_keys), {'spectating', 'recording', 'soccer'})
+        # The cameras alone still have their headings.
+        self.assertEqual(self.window(cameras=('0', '1', '2')).camera_keys['soccer'][0].text(), '2')
 
     def test_legacy_colours_in_the_colours_tab(self):
         from PySide6.QtWidgets import QLabel
@@ -642,7 +693,7 @@ class SettingsWindowTests(unittest.TestCase):
             if not isinstance(widget, Swatch) and widget.styleSheet() == ''  # the system's own look
         ]
         seen = set()
-        for tab in (0, 1):  # Look, Sections
+        for tab in (0, 1, 2):  # Look, Colours, Sections
             window.tabs.setCurrentIndex(tab)
             self.app.processEvents()
             image = window.grab().toImage()

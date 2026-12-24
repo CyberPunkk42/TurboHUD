@@ -8,7 +8,7 @@ TurboHUD is an overlay for Turbo Sliders Unlimited (TSU). It sits on top of the 
 game, lets every click through to it, and only reads the game: it never changes it, sends
 nothing to other players or servers, and gives no control over the car. The keys it presses: on
 Windows and the Mac, Space (or the key you gave that job in TSU), once a race, to hide TSU's own HUD (**Hide TSU's own HUD**, which you can turn
-off); as you begin to spectate or a replay begins, once the key of TSU's camera you want for it (**TSU's camera while
+off); as you begin to spectate or a replay begins, once the key of TSU's camera you want for it (**While
 watching**, Shift+5 at first; **Clear** for none); and, while you spectate or watch a replay with **Auto director: the
 camera follows the battles** on (off by default), TSU's keys for the next and previous car. In a replay on Windows and the Mac it may also click the left mouse
 button once in TSU, to close TSU's replay control bar (pause, play, fast forward), which takes the keys while it
@@ -172,8 +172,8 @@ uninstalled** says it is done. The unpacked download, if you kept it, is yours t
 
 ## 3. The sections
 
-In move mode the panel's **Racing** page lists the sections under four headings (section 4):
-**Timing**, **Car**, **Race** and **Other**; the **Teams & Arena** page below it lists the sections made only for team
+In move mode the panel's **Racing** page lists the sections under five headings (section 4):
+**Timing**, **Car**, **Race**, **While watching** and **Other**; the **Teams & Arena** page below it lists the sections made only for team
 events and arena modes (now **Arena standings** and **Arena watched driver**, under **Every arena event**, **Teams**, under **Team events**, the four **Rockets** sections, **Team score** and **Flag alerts**, under **Capture the flag**, **King of the hill**, **Sumo**, **Deathmatch**, **Tag**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**). Hover over a section's name in the panel, or over the section itself in
 move mode, for a line on what it shows. The colours below are the default ones; the text, highlight and
 outline colours can be changed in the settings.
@@ -743,6 +743,8 @@ exactly as large as the pill; in **Broadcast Pro** FASTEST LAP is on a dark slab
 other styles draw it as their other banners, with a purple accent. It starts in the middle, below the
 Battle banner. Switch it off on the panel's **Racing** page if you do not want it.
 
+### While watching
+
 **Battle**
 The first part of a Race Director mode: only while you watch, in a replay or spectating, never
 while you drive. On a banner shaded from grey to black, in two rows: **Battle for P3**, and the two
@@ -858,7 +860,7 @@ bottom that is always there. Click a page's name to open it. Below the list, **C
 every car class a clan tag can name, in its colour, and **About** shows TurboHUD's name and version;
 under them, in the theme's accent colour, the layout in use (see **The layout in use** below).
 
-**Racing** lists the sections under the headings Timing, Car, Race, Other, and **Teams & Arena** the sections made
+**Racing** lists the sections under the headings Timing, Car, Race, While watching, Other, and **Teams & Arena** the sections made
 only for team events and arena modes (**Arena standings** and **Arena watched driver**, under Every arena event, **Teams**, under Team events, the four **Rockets** sections, **Team score**, under Capture the flag, **King of the hill**, **Sumo**, **Deathmatch**, **Tag**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**); both work alike, and a section clicked
 on the screen opens the page it is on. Where it matters not which, this guide calls them the **Sections** page:
 - **Show**: the switch before a section's name shows it (lit: shown); clicking it also picks that
@@ -917,7 +919,7 @@ on the screen opens the page it is on. Where it matters not which, this guide ca
     With **Tint** on, a dark disc behind it.
   - **Turbo colours** (not on Speed and pedals, which has **Dial colours**, nor on the Soccer score, the Team score and the Teams, which have the teams'
     colours, nor on the Rockets sections and the two pitch sections, which have one look): this section's colours in the
-    Turbo style. **Global** (the default) follows the Look page; **Turbo**, **Ice**, **Acid**, **Neon** and **Mono** are
+    Turbo style. **Global** (the default) follows the Colours page; **Turbo**, **Ice**, **Acid**, **Neon** and **Mono** are
     the same sets as the speedometer's; with **Your own** you pick the **Highlight** (your own row, your place) and the
     **Lines** (the line round the panel, under a heading, a banner's block) below it. Colours with a meaning (gaining
     green, losing red, purple for the fastest, the flags) stay. Saved layouts and layout files keep it.
@@ -935,7 +937,7 @@ on the screen opens the page it is on. Where it matters not which, this guide ca
     - **Large**: a tall card round your car, with the pit lane's line.
     - **Strip**: low and wide, your car on its side with the bars beside it.
   - **Dial colours** (Speed and pedals only): what the Turbo style's speedometer lights the revs in, from the
-    first cell to the last; its lines and highlight go with them (with **Turbo** they follow the Look page): **Turbo** (yellow to red), **Ice**, **Acid**, **Neon**, **Mono**, or **Your own**: pick the
+    first cell to the last; its lines and highlight go with them (with **Turbo** they follow the Colours page): **Turbo** (yellow to red), **Ice**, **Acid**, **Neon**, **Mono**, or **Your own**: pick the
     **First**, the **Middle** and the **Last** colour below it. The throttle stays green and the brake red.
   - **Size px**: this section's text size in pixels, or **global** to follow the global size.
     Flags, tire rings and bars grow with it.
@@ -961,7 +963,7 @@ on the screen opens the page it is on. Where it matters not which, this guide ca
   Each is one step for **Undo**. The keys work while a TurboHUD window has the keyboard in move mode
   (in no other program).
 
-**Look** holds what goes for every section, then the colours, sizes and options of section 6's Look:
+**Look** holds what goes for every section, then the tint and borders of section 6's Look:
 - **Global style**: the HUD style of every section whose **Style** is global. **All global** beside
   it sets every section back to the global style. Both are a step for **Undo**.
   Each global style has **its own layout**, as the styles' boxes differ in size: choosing another
@@ -982,7 +984,7 @@ on the screen opens the page it is on. Where it matters not which, this guide ca
 **Theme** dresses the panel in a neon colour theme: a main colour (the open page, the switches and ticks, **Lock HUD**, the
 edge of the window) and an accent (the layout in use), over a near-black ground. Click one to use it at once;
 TurboHUD keeps it and opens in it the next time. **Ice** (the first) is the default. The HUD's own colours
-stay as they are (the Look page). The themes:
+stay as they are (the Colours page). The themes:
 - **Ice** Cyan · magenta
 - **Deep blue** Blue · purple
 - **Synthwave** Purple · pink
@@ -1395,7 +1397,39 @@ the mph, the tints, the grid and the Auto director.
   A layout file you export keeps each section's style (sections on global get the global one), and
   each saved layout keeps its sections' styles and the global one.
 
-**Style colours** (under **HUD STYLE** on the Look page)
+**Text**
+- **All sections:** **Smaller** and **Bigger** make every section 10% smaller or bigger.
+- **Global font:** the font of every section whose own **Font** (the Sections page) is global (all
+  of them, until you give one its own): **System font** (the usual one), one of the fonts
+  TurboHUD comes with (**Barlow Condensed**, **BBH Bogle**, **Bebas Neue**, **Bungee**, **Inter**,
+  **JetBrains Mono**, **Orbitron**, **Oxanium**, **Rajdhani**, **Roboto**, **Saira**, **Teko**: free fonts, always in the list, never in your fonts folder), or a font of
+  your own. **Add font...** opens a file window: choose a font file (`.ttf` or `.otf`) and it is copied
+  into the **`customization/fonts`** folder (beside `customization/display_presets`, section 5)
+  and used at once; your own file stays where it was. **Fonts folder...** opens that folder, to
+  add files by hand or delete one to remove its font. As the folder's window would open beneath
+  TurboHUD's, move mode ends first. Fonts put in the folder by hand show the next time move
+  mode starts. Every section's box is fitted to
+  the new font at once. TurboHUD draws its text bold, so a font with a bold style looks best;
+  letters a font lacks come from the system font. A chosen font whose file is gone shows as
+  "(missing)", and the system font is drawn until it comes back.
+
+**Sections**
+- **Light tint behind all sections** and **One tint for each group** (Mac and Windows; see section 2).
+- **Section borders**: the thin line round each section's panel, off by default. Only the Cockpit style draws one
+  (round its dark cards, and the orange outline of its **Penalty** box); Turbo's red line is part of its look and
+  stays. Turn it off for every section here, or for one section with its own **Border** in move mode. Updating from a build of 12 December 2026 turns it off once, as
+  those builds saved it on; turned on again after that, it stays on.
+- **Tint strength**: a slider for how strong the tint behind the sections is, and the panels of the
+  Broadcast, Cockpit, Broadcast Pro and Turbo styles too (also the group tints). In the middle ("as made") everything looks
+  as it was designed; to the left lighter, clear at the end; to the right darker, solid at the end. It
+  goes in whole percent: drag it, or use the **−** and **+** buttons beside it or the arrow keys for
+  1% at a time (hold a button to keep going); a click beside the handle, or Page Up and Page Down,
+  moves it 5%. It changes at once and is kept; the **Tint** of each section still turns it on or off,
+  and a section given its own strength (its **Tint %**, **Global** unticked) keeps that one.
+
+### Colours
+
+**Style colours**
 - **Colours of:** the HUD style whose colours you choose (Broadcast, Cockpit, Minimal, Broadcast Pro or Turbo;
   Classic's colours are **Text**, **Highlight** and **Outline** below). It shows the global style's at first.
   Every section drawn in that style, global or its own, takes them.
@@ -1424,39 +1458,6 @@ the mph, the tints, the grid and the Auto director.
   parts (your own row, headings) and of the thin outline that keeps text readable over
   the game. **Reset colours** puts the defaults back.
 
-**Size and font**
-- **All sections:** **Smaller** and **Bigger** make every section 10% smaller or bigger.
-- **Global font:** the font of every section whose own **Font** (the Sections page) is global (all
-  of them, until you give one its own): **System font** (the usual one), one of the fonts
-  TurboHUD comes with (**Barlow Condensed**, **BBH Bogle**, **Bebas Neue**, **Bungee**, **Inter**,
-  **JetBrains Mono**, **Orbitron**, **Oxanium**, **Rajdhani**, **Roboto**, **Saira**, **Teko**: free fonts, always in the list, never in your fonts folder), or a font of
-  your own. **Add font...** opens a file window: choose a font file (`.ttf` or `.otf`) and it is copied
-  into the **`customization/fonts`** folder (beside `customization/display_presets`, section 5)
-  and used at once; your own file stays where it was. **Fonts folder...** opens that folder, to
-  add files by hand or delete one to remove its font. As the folder's window would open beneath
-  TurboHUD's, move mode ends first. Fonts put in the folder by hand show the next time move
-  mode starts. Every section's box is fitted to
-  the new font at once. TurboHUD draws its text bold, so a font with a bold style looks best;
-  letters a font lacks come from the system font. A chosen font whose file is gone shows as
-  "(missing)", and the system font is drawn until it comes back.
-
-**Sections**
-- **Light tint behind all sections**, **One tint for each group** (Mac and Windows; see section 2),
-  **Move mode grid** and **Speed in mph**.
-- **Section borders**: the thin line round each section's panel, off by default. Only the Cockpit style draws one
-  (round its dark cards, and the orange outline of its **Penalty** box); Turbo's red line is part of its look and
-  stays. Turn it off for every section here, or for one section with its own **Border** in move mode. Updating from a build of 12 December 2026 turns it off once, as
-  those builds saved it on; turned on again after that, it stays on.
-- **Tint strength**: a slider for how strong the tint behind the sections is, and the panels of the
-  Broadcast, Cockpit, Broadcast Pro and Turbo styles too (also the group tints). In the middle ("as made") everything looks
-  as it was designed; to the left lighter, clear at the end; to the right darker, solid at the end. It
-  goes in whole percent: drag it, or use the **−** and **+** buttons beside it or the arrow keys for
-  1% at a time (hold a button to keep going); a click beside the handle, or Page Up and Page Down,
-  moves it 5%. It changes at once and is kept; the **Tint** of each section still turns it on or off,
-  and a section given its own strength (its **Tint %**, **Global** unticked) keeps that one.
-
-### Colours
-
 **Colour-blind friendly colours**
 - **Off** (the default: TurboHUD's own colours), **All sections** or **Chosen sections**. In
   colour-blind friendly colours, green turns sky blue, red orange, the fastest lap's purple reddish purple, and
@@ -1470,7 +1471,7 @@ the mph, the tints, the grid and the Auto director.
   yellow line the palette's yellow. The **Blue flag** and the
   **Yellow flag** keep their colours whatever you choose.
 - With **Chosen sections**, tick the sections to draw in colour-blind friendly colours (a tick for each section
-  but the two flags). The ticks are greyed out with **Off** or **All sections**, and kept for next time.
+  but the two flags). The ticks show only then, and are kept for next time.
 
 **TSU Legacy colours**
 - **TSU Legacy colours**: the bars of **Vehicle status**, **Fuel**, **Tire wear** and **Health** in the
@@ -1605,10 +1606,6 @@ controller button is one for both).
 
 ### General
 
-**Reading the race**
-- **Race reads a second:** 20, 10 (the default) or 5. Fewer ask less of the game, but the delta and the
-  track map move less smoothly, and a track first learnt at 5 gets a coarser line.
-
 **TurboHUD**
 - **Hide the HUD when TSU is not in front:** on by default on Windows and Hyprland, off by default on the
   Mac (not yet tried there). On, the sections draw nothing while another program is in front, as after
@@ -1629,7 +1626,7 @@ controller button is one for both).
   in the next. If TSU's HUD still shows after the press, TurboHUD
   presses once more, then leaves that event alone and tries again in the next. Nothing of TSU's settings is changed. On the Mac, macOS lets
   TurboHUD press a key or click only with the Accessibility permission: with this option, the **Auto
-  director** or a camera under **TSU's camera while watching** on, TurboHUD asks for it as it starts (macOS shows its own window). Allow TurboHUD in System Settings > Privacy & Security >
+  director** or one of TSU's cameras under **While watching** or **Soccer** on, TurboHUD asks for it as it starts (macOS shows its own window). Allow TurboHUD in System Settings > Privacy & Security >
   Accessibility, then quit TurboHUD and start it again. Without it TSU's HUD stays, TurboHUD
   cannot choose or turn TSU's camera, and the first time a key is refused TurboHUD says so in a notice from its menu bar
   icon (**TurboHUD cannot press keys in TSU**, once a session; its tooltip keeps saying it; click the notice to
@@ -1640,11 +1637,38 @@ controller button is one for both).
   it whether TurboHUD's keys are allowed (**Keys for TSU: allowed** or **not allowed yet**, as TurboHUD started):
   it opens System Settings at Privacy & Security > Accessibility and shows TurboHUD in Finder, to drag into the
   list. It only opens them: you allow TurboHUD there, TurboHUD changes nothing.
+- **Move mode grid:** the faint grid on the main screen in move mode, to line the sections up; on by default.
+- **Speed in mph:** the speed in mph instead of km/h.
+
+**Names above the cars**
+- **Names above the cars:** off by default, on Windows and the Mac. On, each driver's place and name stand above their car, with a
+  line between them in the team's colour, as in the Standings (the class's colour in a multi-class race, white without a team):
+  letters with a thin dark outline and nothing behind them, so they do not block the view. In capture the flag a driver
+  carrying a flag has a small flag before their place, in the flag's colour (the other team's with two teams, white
+  with more), edged in yellow. The farther a car is from yours, the
+  fainter its name, and far away it is gone. From the driver's seat the
+  nearest 3 cars in view have one, in the other cameras the nearest 10, your own among them. A name of one of the
+  3 nearest cars that would lie over a nearer car's name goes up a line, so two or three cars battling each have theirs; it
+  comes back down once there is room. Farther away, a name that would lie over another is left out. Near an edge of TSU's
+  picture a name fades out, and in again as its car comes back into view. A name also shows for a car hidden behind a hill or a building.
+  The names show only while TSU is in front, not in move mode, and they are the same in every layout. TSU's own names
+  come only with its whole HUD, so these work with that hidden. While it is on, TurboHUD reads the game more often; if
+  TSU stutters, switch it off. If no names show at all after an update of TSU, TurboHUD needs an update too.
+  - **Key for the names above the cars** (Windows, none at first) and **Controller button for the names above the
+    cars** (where TurboHUD reads a controller, none at first): pressed in TSU, each turns the names on or off, as the
+    tick does. Click **Set…**, then press the key (or, within 10 seconds, the button) you want; Escape stops
+    waiting, **Clear** takes it away again. They work while TSU is in front. TurboHUD only listens: TSU gets the key
+    or the press too, so choose one that does nothing in TSU, and a key you do not type in its chat.
+  - **Three-letter names above the cars:** off by default. Each name above a car is the driver's three-letter code,
+    the same one as in the Standings (**Three-letter names in the Standings (F1 style)**, your own codes from
+    TurboMetrics first), not the whole name. It works whether the Standings' option is on or off.
+
+**While watching**
 - **Auto director: the camera follows the battles:** off by default, on Windows and the Mac (on the Mac with the
   Accessibility permission, as for **Hide TSU's own HUD** above; until it is given, nothing is pressed). While
   you spectate a race or watch a replay, TurboHUD works the camera for you, like a TV director. As it begins it
-  presses Shift+5 once, for TSU's camera it works best with, or the camera key you chose instead under **TSU's camera while
-  watching** below (a camera you choose after that is kept). It turns to
+  presses Shift+5 once, for TSU's camera it works best with, or the camera key you chose instead as **Spectating camera** or **Recording
+  camera** below (a camera you choose after that is kept). It turns to
   the battle of the highest place, wherever it is on the track (shown from the car attacking; a group of three or
   more from the car at its front, and from a car that passes it once it has held that place a few seconds), and
   stays with that battle, whatever other battles there are, until it is clear the overtake will not come (its car
@@ -1691,11 +1715,11 @@ controller button is one for both).
   **Ctrl+Shift+D** or under **Options** in the icon's menu. With **Keep the watched driver shown**
   the Watched driver banner names each car it turns to. Handy for leaving an AI race running on a
   stream or a second screen.
-- **TSU's camera while watching** (Windows and the Mac): the camera TSU shows as you begin to watch, so you need not
+- **Spectating camera** and **Recording camera**, and under Soccer the **Soccer camera** (Windows and the Mac): the camera TSU shows as you begin to watch, so you need not
   choose it each time. **Spectating camera** is for races you spectate, **Recording camera** for recordings (replays),
   and **Soccer camera** for a Soccer match, spectated or in a recording, in place of those two: **0** at first, TSU's own camera for
   Soccer, which looks between the car it follows and the ball. How it looks down and how much it follows the ball you set in TSU's
-  camera settings. The line below the cameras says what to type there once:
+  camera settings. The line below it says what to type there once:
   **To see the whole pitch, set TSU's own Soccer camera to: Distance 125, Angle 70, Field of view 55** (at first they are 80, 75, 55 in TSU). They suit every screen, 1920x1080 as well as very wide ones, as the picture's
   height is what limits it. Where an edge is still cut off, or on a larger pitch, raise the distance. TurboHUD does not change TSU's settings itself.
   Click **Set…** and press the key TSU has that camera on, **0** to **9**, alone or with Shift, in the number row above
@@ -1710,7 +1734,21 @@ controller button is one for both).
   Ctrl and Shift together) it presses nothing, and its log says so. The three
   hold for every layout without a **Camera** of its own (the Layouts page). On the Mac they need the Accessibility
   permission, as **Hide TSU's own HUD** does.
-- **Controller: Rumble on curbs and terrain:** off by default. On, your controller rumbles finely while a wheel is on a
+
+**Soccer**
+- **Soccer: arrow to the ball out of view:** on by default, on Windows and the Mac. In a Soccer match, driving or watching, a ball
+  with a point shows at the edge of TSU's picture while the ball is outside it. It points to the ball, straight down where the ball is behind
+  you, and says how far it is from your car, or from the one you watch. It goes as the ball comes into view, and shows only while TSU is in
+  front, not in move mode. It is the same in every layout, and needs no section to be on.
+- **Soccer: sections see-through over the play:** on by default, on Windows and the Mac. In a Soccer match, driving or watching, any
+  section turns see-through while a car or the ball is under it, and comes back a moment after they have gone: the Pitch map and
+  the Pitch close-up nearly whole, the others, such as the Soccer score, so that they can still be read. One tint behind a group
+  goes with them. The Radar and the Compass stay as they are, as they belong round your own car.
+- **Soccer camera:** TSU's camera as you begin to watch a Soccer match, chosen as the other two cameras, with what to set in TSU to
+  see the whole pitch (**While watching**, above).
+
+**Controller**
+- **Rumble on curbs and terrain:** off by default. On, your controller rumbles finely while a wheel is on a
   curb and strongly on terrain, more the faster you drive and the more wheels are on it; only in races, not in arena events such as Soccer. **Rumble strength** sets how
   strongly, 10 to 100% (60% at first). **Try it** (while the option is on) lets every controller feel a curb for a second,
   then terrain, so you can check yours. **Rumble when cars touch** (Windows and the Mac, on by default, with the rumble on) adds a
@@ -1725,35 +1763,8 @@ controller button is one for both).
   connect an 8BitDo Ultimate 2 Wireless by Bluetooth. On Linux your user must be allowed to use the
   controller, which Steam's own setup usually sees to. It belongs to no layout. While it is on, TurboHUD reads the game
   more often; if TSU stutters, switch it off.
-- **Soccer: arrow to the ball out of view:** on by default, on Windows and the Mac. In a Soccer match, driving or watching, a ball
-  with a point shows at the edge of TSU's picture while the ball is outside it. It points to the ball, straight down where the ball is behind
-  you, and says how far it is from your car, or from the one you watch. It goes as the ball comes into view, and shows only while TSU is in
-  front, not in move mode. It is the same in every layout, and needs no section to be on.
-- **Soccer: sections see-through over the play:** on by default, on Windows and the Mac. In a Soccer match, driving or watching, any
-  section turns see-through while a car or the ball is under it, and comes back a moment after they have gone: the Pitch map and
-  the Pitch close-up nearly whole, the others, such as the Soccer score, so that they can still be read. One tint behind a group
-  goes with them. The Radar and the Compass stay as they are, as they belong round your own car.
-- **Names above the cars:** off by default, on Windows and the Mac. On, each driver's place and name stand above their car, with a
-  line between them in the team's colour, as in the Standings (the class's colour in a multi-class race, white without a team):
-  letters with a thin dark outline and nothing behind them, so they do not block the view. In capture the flag a driver
-  carrying a flag has a small flag before their place, in the flag's colour (the other team's with two teams, white
-  with more), edged in yellow. The farther a car is from yours, the
-  fainter its name, and far away it is gone. From the driver's seat the
-  nearest 3 cars in view have one, in the other cameras the nearest 10, your own among them. A name of one of the
-  3 nearest cars that would lie over a nearer car's name goes up a line, so two or three cars battling each have theirs; it
-  comes back down once there is room. Farther away, a name that would lie over another is left out. Near an edge of TSU's
-  picture a name fades out, and in again as its car comes back into view. A name also shows for a car hidden behind a hill or a building.
-  The names show only while TSU is in front, not in move mode, and they are the same in every layout. TSU's own names
-  come only with its whole HUD, so these work with that hidden. While it is on, TurboHUD reads the game more often; if
-  TSU stutters, switch it off. If no names show at all after an update of TSU, TurboHUD needs an update too.
-  - **Key for the names above the cars** (Windows, none at first) and **Controller button for the names above the
-    cars** (where TurboHUD reads a controller, none at first): pressed in TSU, each turns the names on or off, as the
-    tick does. Click **Set…**, then press the key (or, within 10 seconds, the button) you want; Escape stops
-    waiting, **Clear** takes it away again. They work while TSU is in front. TurboHUD only listens: TSU gets the key
-    or the press too, so choose one that does nothing in TSU, and a key you do not type in its chat.
-  - **Three-letter names above the cars:** off by default. Each name above a car is the driver's three-letter code,
-    the same one as in the Standings (**Three-letter names in the Standings (F1 style)**, your own codes from
-    TurboMetrics first), not the whole name. It works whether the Standings' option is on or off.
+
+**Messages**
 - **Short hints:** on by default (not on Hyprland, where a window that opens would take the keyboard from TSU).
   A line at the top middle of the screen for 6 seconds, only when it helps:
   - **TSU's own HUD is on. Press Space to hide it.** when TSU's HUD was hidden during an event and is brought up.
@@ -1766,6 +1777,10 @@ controller button is one for both).
 - **Layout name when it changes:** on by default (not on Hyprland, as above). When a layout loads during an event, by
   its key, your controller's buttons or by itself, its number and name (**Layout 2: Spectator**) show for about 2.5
   seconds at the top middle of the screen. Stepping through several, the line stays and changes with each.
+- **Say when TurboHUD starts:** on by default. At each start the icon shows "TurboHUD is running", with
+  the move mode key, as TurboHUD opens no window of its own.
+
+**Starting and quitting**
 - **Start TSU with TurboHUD:** off by default (the install window ticks it for a first install). On,
   starting TurboHUD also starts Turbo Sliders Unlimited, as Steam's Play button does, and TurboHUD
   quits about 10 seconds after you close the game, whatever **Quit TurboHUD when TSU quits** says.
@@ -1778,12 +1793,14 @@ controller button is one for both).
   closed for about 10 seconds, so you need not quit it by hand. Started before TSU, it waits for the
   game as usual; a moment's lost connection while TSU still runs does not count. It goes by TurboHUD
   reading TSU live, so on Linux TSU must be started with the launch option.
-- **Say when TurboHUD starts:** on by default. At each start the icon shows "TurboHUD is running", with
-  the move mode key, as TurboHUD opens no window of its own.
 - **Start TurboHUD when I log in:** off by default; only in the downloaded app (not run from the source).
   On, the TurboHUD you are using starts when you log in to your computer (Linux: an entry in
   `~/.config/autostart`; Windows: TurboHUD in the user's startup programs; Mac: a login item in
   `~/Library/LaunchAgents`). Off removes that entry.
+
+**Reading the race**
+- **Race reads a second:** 20, 10 (the default) or 5. Fewer ask less of the game, but the delta and the
+  track map move less smoothly, and a track first learnt at 5 gets a coarser line.
 
 **More**: a new option not placed under a heading yet, when there is one.
 
