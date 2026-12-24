@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **The window folds as it gets narrower** (`feature/narrow-window`, asked for by the user). Dragged narrower than it opens, its pages
+  become lists: rows of buttons go on in the next line, a section's options stand under the list of sections, the Layouts page has Driving over
+  Watching and each layout's key, camera and buttons under its name; the title bar's hint goes. It stops where its widest element would be cut off
+  (662 px on Windows, 1077 before). It opens as wide as before (`overlay/flow.py`, `MovePanel._fold`). Checked: tests, every page and every section's
+  options measured and pictured at several widths on Windows. Not yet: dragged by hand; on the Mac and Linux.
 - 2026-12-24: **The switches on Teams & Arena stay in sight** (`fix/arena-list-width`). The list of sections was only as wide as Racing's names need,
   so on Teams & Arena picking a lower section slid it sideways and cut its switches off. The window is about 26 px wider at its smallest. Checked: tests, pictures of every section's options.
 - 2026-12-24: **The kinds of event in alphabetical order** (`feature/events-in-order`, asked for by the user). In the Layouts page's list Race

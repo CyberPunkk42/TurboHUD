@@ -33,6 +33,7 @@ from turbohud.core.settings import BLUE_SECONDS, RADAR_SECONDS, READS_PER_SECOND
 from turbohud.core.styles import CLASSIC, STYLE_TIPS, STYLES, TINT_DEFAULT, TINT_STEP
 from turbohud.core.watch_camera import NO_CAMERA, key_label
 from turbohud.overlay.dropdown import Dropdown
+from turbohud.overlay.flow import FlowGrid, FlowRow
 
 log = logging.getLogger(__name__)
 
@@ -667,16 +668,12 @@ class SettingsWindow(QWidget):
                     # Rows of COLUMNS_PER_ROW under their label, so the window keeps its width as columns are
                     # added (and the label takes no column of its own: on the Standings' card it left a wide gap,
                     # 2026-12-09). The narrow view's columns below, under its own on/off tick.
-                    grid = QGridLayout()
-                    grid.setHorizontalSpacing(14)
-                    grid.addWidget(QLabel('Columns:'), 0, 0, 1, COLUMNS_PER_ROW)
-                    first = self._column_rows(grid, listed, column_keys, 1)
+                    here.addWidget(QLabel('Columns:'))
+                    here.addLayout(self._column_rows(listed, column_keys))
                     if narrow_keys and prefix + 'standings_narrow' in listed:
                         narrow = self._box(prefix + 'standings_narrow', *listed[prefix + 'standings_narrow'])
-                        grid.addWidget(narrow, first, 0, 1, COLUMNS_PER_ROW)
-                        self._column_rows(grid, listed, narrow_keys, first + 1)
-                    grid.setColumnStretch(COLUMNS_PER_ROW, 1)
-                    here.addLayout(grid)
+                        here.addWidget(narrow)
+                        here.addLayout(self._column_rows(listed, narrow_keys))
                     if narrow_button is not None and not prefix:  # one button for both
                         self._button_rows(here, narrow_button)
             self._follow_needs()
@@ -821,7 +818,7 @@ class SettingsWindow(QWidget):
     @staticmethod
     def _row(*widgets):
         """`widgets` side by side from the left."""
-        row = QHBoxLayout()
+        row = FlowRow()
         for widget in widgets:
             row.addWidget(widget)
         row.addStretch()
@@ -873,19 +870,16 @@ class SettingsWindow(QWidget):
         note.setStyleSheet(f'color: {HEADING};')
         column.addWidget(note)
         self.colour_ticks = QWidget()  # shown only with Chosen sections (_follow_colour_blind)
-        grid = QGridLayout(self.colour_ticks)
+        grid = FlowGrid(SECTIONS_PER_ROW, self.colour_ticks)
         grid.setContentsMargins(0, 0, 0, 0)
-        grid.setHorizontalSpacing(14)
-        for index, (name, label) in enumerate(sections):
+        for name, label in sections:
             box = readable_tick(QCheckBox(label))
             box.setStyleSheet(f'QCheckBox {{ color: white; }} QCheckBox:disabled {{ color: {UNUSABLE}; }}')
             box.setChecked(name in chosen)
             box.setToolTip(f'{label} in colour-blind friendly colours (with Chosen sections)')
             box.toggled.connect(lambda _checked: self._colour_blind_picked())
-            row, place = divmod(index, SECTIONS_PER_ROW)
-            grid.addWidget(box, row, place)
+            grid.addWidget(box)
             self.colour_boxes[name] = box
-        grid.setColumnStretch(SECTIONS_PER_ROW, 1)
         column.addWidget(self.colour_ticks)
         self._follow_colour_blind()
 
@@ -906,7 +900,7 @@ class SettingsWindow(QWidget):
     @staticmethod
     def _legacy_swatches():
         """TSU's colours, to see what Legacy colours draws: each value's name on its colour."""
-        row = QHBoxLayout()
+        row = FlowRow()
         for kind, colour in LEGACY_BARS.items():
             label = QLabel(kind.capitalize())
             label.setStyleSheet(f'background: {colour}; color: white; border-radius: 4px; padding: 2px 10px;')
@@ -915,13 +909,12 @@ class SettingsWindow(QWidget):
         row.addStretch()
         return row
 
-    def _column_rows(self, grid, listed, keys, first):
-        """The tick boxes `keys` in `grid`'s rows from `first`, COLUMNS_PER_ROW a row below their label's
-        row; the row after them."""
-        for index, key in enumerate(keys):
-            row, place = divmod(index, COLUMNS_PER_ROW)
-            grid.addWidget(self._box(key, *listed[key]), first + row, place)
-        return first + -(-len(keys) // COLUMNS_PER_ROW)
+    def _column_rows(self, listed, keys):
+        """The tick boxes `keys`, COLUMNS_PER_ROW a row, fewer where the window is narrow."""
+        grid = FlowGrid(COLUMNS_PER_ROW)
+        for key in keys:
+            grid.addWidget(self._box(key, *listed[key]))
+        return grid
 
     @staticmethod
     def _heading(text):
@@ -970,7 +963,7 @@ class SettingsWindow(QWidget):
     def _camera_row(self, _label, cockpit_only, tip):
         """The radar's cameras as a choice of two: in the cockpit cameras only, or in every
         camera, the views from behind the car too (radar_cockpit_only)."""
-        row = QHBoxLayout()
+        row = FlowRow()
         row.addWidget(QLabel('Show in:'))
         group = QButtonGroup(self)
         for only, text, about in CAMERA_CHOICES:
@@ -1007,7 +1000,6 @@ class SettingsWindow(QWidget):
     def _names_rows(self, column, key, button):
         """The names above the cars' keyboard key (None: not offered) and controller button (None: none read), each its
         name, Set… and Clear."""
-        grid = QGridLayout()
         self.names_key = self.names_button = None
         if key is not None:
             label = QLabel(NAMES_KEY_LABEL + ':')
@@ -1019,8 +1011,7 @@ class SettingsWindow(QWidget):
             clear.setStyleSheet(READS_BUTTON)
             clear.setToolTip('No key for the names above the cars')
             clear.clicked.connect(lambda _checked=False: self.names_key_cleared.emit())
-            for place, widget in enumerate((label, shown, choose, clear)):
-                grid.addWidget(widget, 0, place)
+            column.addLayout(self._row(label, shown, choose, clear))
             self.show_names_key(key)
         if button is not None:
             label = QLabel(NAMES_BUTTON_LABEL + ':')
@@ -1032,11 +1023,8 @@ class SettingsWindow(QWidget):
             clear.setStyleSheet(READS_BUTTON)
             clear.setToolTip('No controller button for the names above the cars')
             clear.clicked.connect(lambda _checked=False: self.names_button_cleared.emit())
-            for place, widget in enumerate((label, shown, choose, clear)):
-                grid.addWidget(widget, 1, place)
+            column.addLayout(self._row(label, shown, choose, clear))
             self.show_names_button(button)
-        grid.setColumnStretch(4, 1)
-        column.addLayout(grid)
 
     def _names_button_clicked(self, waiting):
         self.names_button[1].setText(BUTTON_WAITING if waiting else BUTTON_SET)
@@ -1129,7 +1117,7 @@ class SettingsWindow(QWidget):
 
     def _reads_row(self, chosen):
         """Buttons rather than a drop-down, whose list would be one more window."""
-        row = QHBoxLayout()
+        row = FlowRow()
         row.addWidget(QLabel('Race reads a second:'))
         group = QButtonGroup(self)
         for reads in READS_PER_SECOND:

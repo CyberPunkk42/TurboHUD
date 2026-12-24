@@ -1591,6 +1591,87 @@ class MovePanelPresetTests(unittest.TestCase):
         self.addCleanup(self.app.setStyle, usual)
         self._nothing_cut_off()
 
+    def test_a_narrow_window_is_a_list_with_nothing_cut_off(self):
+        # Asked for by the user on 2026-12-24: made narrower, what stands side by side goes under each other.
+        from PySide6.QtCore import QPoint
+        from PySide6.QtWidgets import (
+            QAbstractButton,
+            QAbstractSpinBox,
+            QApplication,
+            QComboBox,
+            QLabel,
+            QScrollArea,
+            QWidget,
+        )
+
+        from turbohud.core.settings import Theme
+        from turbohud.overlay.layouts_window import LIST_LEAST
+        from turbohud.overlay.settings_window import SettingsWindow
+        from turbohud.overlay.window import window_flags
+
+        panel = self.panel(
+            saved_presets=(1, 2), preset_names={1: 'A layout with a long name'}, layout_cameras={}
+        )
+        window = SettingsWindow(
+            panel.native, window_flags(), Theme(), colours=('chosen', ('lap',), [('lap', 'Race progress')])
+        )
+        panel.adopt_settings(window)
+        panel.fit_height(None)
+        panel.set_screens([((i * 1920, 0, 1920, 1080), f'Screen {i}') for i in range(3)])
+        panel.show()
+        QApplication.processEvents()
+        layouts, race = panel.layouts, panel.layouts.mode_boxes
+
+        def at(widget):
+            return widget.mapTo(panel, QPoint(0, 0))
+
+        opened, least = panel.width(), panel.minimumWidth()
+        self.assertLess(least, opened - 100)
+        self.assertFalse(panel.layout().hasHeightForWidth())  # else Windows gives the window that height
+        kinds = (QLabel, QAbstractButton, QComboBox, QAbstractSpinBox)
+        cut = []
+        for width in (least, (least + opened) // 2, opened):
+            panel.resize(width, 800)
+            for page in panel.pages:
+                panel.show_page(page)
+                for name in panel.details if page == 'sections' else ('',):
+                    if name:
+                        panel.show_section(name)
+                    QApplication.processEvents()
+                    for area in panel.pages[page].findChildren(QScrollArea):
+                        if area.isVisible() and area.horizontalScrollBar().maximum():
+                            cut.append((width, page, name, 'scrolls across'))
+                    for widget in panel.findChildren(QWidget):
+                        if not isinstance(widget, kinds) or not widget.isVisible():
+                            continue
+                        need = min(
+                            widget.minimumSizeHint().width(), widget.maximumWidth()
+                        )  # a swatch is small
+                        need = min(need, LIST_LEAST) if isinstance(widget, QComboBox) else need
+                        right = at(widget).x() + widget.width()
+                        if widget.width() < need or right > panel.width():
+                            cut.append((width, page, name, type(widget).__name__, widget.width(), need))
+        self.assertEqual(cut, [])
+
+        panel.resize(least, 800)
+        panel.show_page('layouts')
+        QApplication.processEvents()
+        self.assertGreater(at(race['race/watch']).y(), at(race['race']).y())  # Watching under Driving
+        self.assertEqual(at(race['race/watch']).x(), at(race['race']).x())
+        name = layouts.name_boxes[1]
+        self.assertGreater(at(layouts.key_boxes[1]).y(), at(name).y())
+        self.assertGreater(at(layouts.preset_loads[1]).y(), at(layouts.key_boxes[1]).y())
+        panel.show_page('sections')
+        QApplication.processEvents()
+        self.assertGreater(at(panel.card_frame).y(), at(panel.list_frame).y())  # the options under the list
+        panel.resize(opened, 800)  # wide again: side by side as before
+        QApplication.processEvents()
+        self.assertGreater(at(panel.card_frame).x(), at(panel.list_frame).x())
+        panel.show_page('layouts')
+        QApplication.processEvents()
+        self.assertEqual(at(race['race/watch']).y(), at(race['race']).y())
+        self.assertEqual(at(layouts.preset_loads[1]).y(), at(name).y())
+
     def _nothing_cut_off(self):
         from PySide6.QtWidgets import (
             QAbstractButton,
@@ -2878,8 +2959,8 @@ class MovePanelPresetTests(unittest.TestCase):
         self.assertLess(panel.height(), 800)
         # Rajdhani and the mockup's wider page list (2026-12-09). The Mac's controls make it about 15 px wider: 896 px
         # on Windows was 911 there, seen only in the release's build (2026-12-19). 26 px more since 2026-12-24: the list
-        # has room for Teams & Arena's longer names.
-        self.assertLess(panel.width(), 926 if sys.platform == 'darwin' else 911)
+        # has room for Teams & Arena's longer names; and 8 for the page's own scroll bar, in a short window.
+        self.assertLess(panel.width(), 934 if sys.platform == 'darwin' else 919)
         self.assertFalse(hasattr(panel, 'mph'))  # the options for the whole HUD are on the settings' pages
 
     def test_the_panel_fits_a_small_screen(self):
@@ -2946,8 +3027,12 @@ class MovePanelPresetTests(unittest.TestCase):
         self.grip(panel, QEvent.MouseButtonRelease)
         panel.fit_height(None)  # move mode again: the size kept
         self.assertEqual(panel.size().toTuple(), (opened + 100, 500))
-        panel.resize(opened - 100, 500)  # never narrower than it opens (the user, 2026-12-08)
-        self.assertEqual(panel.width(), opened)
+        self.grip(panel, QEvent.MouseButtonPress)
+        panel.resize(100, 500)  # as narrow as its folded pages need, and kept too (the user, 2026-12-24)
+        self.grip(panel, QEvent.MouseButtonRelease)
+        self.assertEqual(panel.width(), panel.minimumWidth())
+        panel.fit_height(None)
+        self.assertEqual(panel.width(), panel.minimumWidth())
         panel.fit_height(400)  # a smaller screen: smaller still
         self.assertEqual(panel.height(), 400 - 32)
 
