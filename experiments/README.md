@@ -1031,6 +1031,15 @@ between them, and with `--watch` (a line every 2 s) across a finish:
   no limit (`UnlimitedAmount` in the metadata; a limit is 14 at the most). After a goal every car's next launch is 11.0 s after it (seen
   twice), perhaps the kickoff at 7 s and a load of 4: a lead for the kickoff's 3-2-1. `TS.MissileType`: Front 0, Rear 1, Boost 2. Not
   seen: a limited number falling, rockets to shoot.
+- **Soccer's kickoff and what the ball hits** (2026-12-24, a replay of 4 cars and 9 goals, read 25 times a second; a scratch probe):
+  - After a goal the cars and the ball are put back 4.1 s later, each time. The kickoff then comes after a wait that differs: 6.06 to 7.56 s
+    after the goal in the 9. It is known at the reset: every car's `m_nextLaunchTick` (200 a tick) less the load (`m_launchIntervalInTicks`)
+    is the kickoff; the first car moved 0.06 to 0.56 s after it, never before. Only with boosters on. The first kickoff is
+    `SoccerStats.m_startTime` (8.28 s there), readable during the match; not seen before the start.
+  - `VehicleState.startPenaltyOn` came on for a car at some kickoffs, before the kickoff: it looks like a false start's penalty.
+  - `SoccerBall.m_biggestCollisionPosition` and `m_biggestCollisionAudioImpact` say where the ball touched anything (car, wall, floor, net) and how
+    hard: 322 touches. On that stadium the wall beside the goal is touched at z 79.6, the net's back at 86.7 and its sides at x 12.2. No touch
+    of a post or the crossbar in it: the nearest in play were the wall at x 13.9 to 15.1. In a replay `TS.SoccerLogic`'s times stay 0.
 - Offline, TSU's `global-metadata.dat` (v29) says which class declares a field: its fields table (12 bytes each: name,
   type, token) and type definitions (88 bytes; the field start at the 9th int, the count at the 19th 16-bit value).
 
