@@ -241,6 +241,7 @@ def build(
     track=None,
     replay=None,
     recording_opened=None,
+    level_loaded=None,
     hotlapping=None,
     in_box=None,
     camera=None,
@@ -1077,6 +1078,7 @@ def build(
         clock=clock_fn or time.monotonic,
         event_running=event_running,
         recording_opened=recording_opened,
+        level_loaded=level_loaded,
         **({} if replay_waits is None else {'replay_waits': replay_waits}),
     )
     reader.game = g
@@ -4918,7 +4920,7 @@ class ReplayAfterARaceTests(unittest.TestCase):
     2026-11-13): TSU's log then ends with "Event ended." and says nothing of the replay, so
     a log that says no event runs must not keep the replay from being looked for."""
 
-    def build(self, opened=None, exiting=False, event_running=lambda: False, replay_waits=None):
+    def build(self, opened=None, exiting=False, event_running=lambda: False, replay_waits=None, loaded=None):
         now = [100.0]
         reader = build(
             [10_000, 944_595],
@@ -4931,6 +4933,7 @@ class ReplayAfterARaceTests(unittest.TestCase):
             clock_fn=lambda: now[0],
             event_running=event_running,
             recording_opened=opened,
+            level_loaded=loaded,
             replay_waits=replay_waits,
         )
         if exiting:  # no replay plays: the one there is closing
@@ -4951,6 +4954,47 @@ class ReplayAfterARaceTests(unittest.TestCase):
         with self.assertLogs('turbohud.core.race', 'INFO') as logs:
             self.assertTrue(reader.read().replay)
         self.assertIn('searching for a replay (a recording was opened)', logs.output[0])
+
+    def test_a_level_loaded_brings_the_search_on(self):
+        """Where TSU's log says no event runs: by the gentle search, which gives way to an online event."""
+        loaded = [False]
+        reader, now = self.build(loaded=lambda: loaded[0], replay_waits=(30.0, 120.0))
+        looked_for = self.idle(reader)
+        with self.assertRaises(race.NotFound):
+            reader.read()
+        loaded[0], now[0] = True, now[0] + race.CLIENT_LOG_EVERY
+        with self.assertRaises(race.NotFound):
+            reader.read()
+        loaded[0], now[0] = False, now[0] + race.LEVEL_SETTLES
+        with self.assertLogs('turbohud.core.race', 'INFO') as logs:
+            self.assertTrue(reader.read().replay)
+        self.assertIn('searching for a replay (TSU has loaded a level)', logs.output[0])
+        self.assertEqual(looked_for, [reader._replay_class])
+
+    def test_a_recording_in_a_tsu_just_started_is_found_at_once(self):
+        """Reported by the user on 2026-12-24: TSU's log had no word of any event yet, and the searches had grown a minute
+        apart, so the HUD came 42 s into the recording."""
+        for hint in ('opened', 'loaded'):
+            with self.subTest(hint):
+                told = [False]
+                reader, now = self.build(
+                    event_running=lambda: None, exiting=True, **{hint: lambda told=told: told[0]}
+                )
+                while reader._search_wait < race.CLIENT_SEARCH_MOST:
+                    with self.assertRaises((race.NotFound, OSError)):
+                        reader.read()
+                    now[0] += 5.0
+                    self.assertLess(now[0], 1000.0)
+                while now[0] >= reader._next_search - 30:  # just after a search that found nothing
+                    with self.assertRaises((race.NotFound, OSError)):
+                        reader.read()
+                    now[0] += 1.0
+                reader.game.put(reader.game.replay_player + 0x21, bytes([0]))  # it plays
+                told[0] = True
+                with self.assertRaises((race.NotFound, OSError)):
+                    reader.read()
+                told[0], now[0] = False, now[0] + race.LEVEL_SETTLES
+                self.assertTrue(reader.read().replay)
 
     def test_without_an_access_time_the_replay_is_found_a_little_later(self):
         reader, now = self.build()

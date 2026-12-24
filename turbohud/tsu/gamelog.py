@@ -14,7 +14,8 @@ since TSU started and holds an event line; else it is not known, and the search 
 
 A replay leaves no line in the log at all, so a log that last said "Event ended." says nothing
 of one playing. Opening a recording does leave its access time on the file, though, which
-`RecordingWatch` looks at (only listing the folders, never opening or changing a file).
+`RecordingWatch` looks at (only listing the folders, never opening or changing a file). A Mac seldom writes one: there
+`LevelWatch` sees TSU load a level, a recording's too, by Unity's own log, `Player.log`, growing.
 """
 
 import os
@@ -25,6 +26,7 @@ TAIL = 64 * 1024  # the end of the log that is read: the latest lines
 SINCE_SLACK = 2.0  # seconds a log may seem older than TSU's start and still count (clock steps)
 STARTED, ENDED = b'Event started.', b'Event ended.'
 RECORDINGS, RECORDING_SUFFIX = 'Recordings', '.tsz'  # TSU's replays, in each account's folder
+PLAYER_LOG = 'Player.log'
 OPENED_SLACK = 2.0  # seconds a recording's access may follow its last write and still be that write
 
 
@@ -148,3 +150,29 @@ class RecordingWatch:
             return False
         before, self._newest = self._newest, newest if self._newest is None else max(self._newest, newest)
         return before is not None and newest > before
+
+
+class LevelWatch:
+    """`loaded()`: True when TSU wrote its Player.log since the look before, as it does when it has loaded a level: 1 s before
+    a recording's clock began (seen in CrossOver on 2026-12-24, where the recording left no access time and was found 42 s
+    in). The first look only notes it. Looks at most every LOOK_EVERY seconds, at the file's size and time alone."""
+
+    LOOK_EVERY = 1.0
+
+    def __init__(self, folder, clock=time.monotonic):
+        self.path = None if folder is None else Path(folder) / PLAYER_LOG
+        self._clock = clock
+        self._looked = None
+        self._seen = None  # (size, when written) at the look before
+
+    def loaded(self):
+        now = self._clock()
+        if self.path is None or (self._looked is not None and now - self._looked < self.LOOK_EVERY):
+            return False
+        self._looked = now
+        try:
+            info = self.path.stat()
+        except OSError:
+            return False
+        before, self._seen = self._seen, (info.st_size, info.st_mtime)
+        return before is not None and self._seen != before

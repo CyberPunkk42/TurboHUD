@@ -138,3 +138,24 @@ class RecordingWatchTests(unittest.TestCase):
         os.utime(path, (self.written + 1200, self.written))  # watched again
         self.now[0] += watch.LOOK_EVERY
         self.assertTrue(watch.opened())
+
+
+class LevelWatchTests(unittest.TestCase):
+    def test_a_level_loaded_shows_in_the_players_log(self):
+        with tempfile.TemporaryDirectory() as folder:
+            now, path = [0.0], Path(folder) / gamelog.PLAYER_LOG
+            watch = gamelog.LevelWatch(folder, clock=lambda: now[0])
+            self.assertFalse(watch.loaded())  # no log yet
+            path.write_text('Unloading 9 Unused Serialized files\n')
+            now[0] = 1.0
+            self.assertFalse(watch.loaded())  # the first look only notes it
+            now[0] = 2.0
+            self.assertFalse(watch.loaded())
+            path.write_text('Unloading 9 Unused Serialized files\n' * 2)
+            now[0] = 2.5
+            self.assertFalse(watch.loaded())  # not looked at yet
+            now[0] = 3.0
+            self.assertTrue(watch.loaded())
+            now[0] = 4.0
+            self.assertFalse(watch.loaded())
+        self.assertFalse(gamelog.LevelWatch(None).loaded())
