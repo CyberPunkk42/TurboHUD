@@ -67,9 +67,8 @@ log = logging.getLogger(__name__)
 
 WORD_BUTTON = 54  # as the panel's word buttons (window.PANEL_WORD_BUTTON)
 NAME_WIDTH = 200  # the name boxes: PRESET_NAME_MOST letters
-NAME_COLUMN = 3  # a layout's name, after its tick and its two arrows
 LIST_LEAST = 130  # a list of layouts in a narrow window: a long name ends in dots there
-BLOCK_GAP = 10  # under each layout's block there
+OPEN_SIGNS = {False: '▾', True: '▴'}  # on the button that opens or closes a layout's options there
 OFF = 0  # a mode's choice when it has no layout of its own
 MOVE_WIDTH = 26  # a layout's two arrows, up and down in the list
 AS_USUAL = ''  # a layout's choice of camera when it has none of its own
@@ -241,8 +240,14 @@ class LayoutsWindow(QWidget):
         self.rows = QGridLayout()  # a line for each layout (_make_rows)
         self.rows.setHorizontalSpacing(4)
         self.rows.setVerticalSpacing(3)
-        self.flows = {}  # in a narrow window: a layout's number -> its key, camera and buttons, under its name
-        self.row_words = {}  # its number -> the words before its key and its camera there
+        # In a narrow window one line for each layout, the rest on a card under the one opened (_place_folded).
+        self.opened = None  # the number of the layout opened there
+        self.line_names, self.line_keys, self.open_buttons = (
+            {},
+            {},
+            {},
+        )  # a layout's number -> its line's parts
+        self.cards = {}  # its number -> its card
         self.row_heads = [QLabel(f'<b>{text}</b>') for text in (REACHABLE, 'Name', 'Key', 'Camera')]
         for column, head in zip((0, 3, 4, 5), self.row_heads):  # 1 and 2: the arrows
             head.setStyleSheet(f'color: {HEADING};')
@@ -418,7 +423,7 @@ class LayoutsWindow(QWidget):
 
     def set_narrow(self, narrow):
         """Its tables as columns, or in a narrow window as blocks: each kind of event's two lists under each other, and
-        each layout's key, camera and buttons under its name (asked for by the user on 2026-12-24)."""
+        each layout on one line, its options on a card under it (asked for by the user on 2026-12-24)."""
         if narrow == self.narrow:
             return
         self.narrow = narrow
@@ -549,65 +554,138 @@ class LayoutsWindow(QWidget):
             self.preset_loads,
             self.preset_deletes,
         )
-        for flow in (each for pair in self.flows.values() for each in pair):
-            while flow.count():
-                flow.takeAt(0)
-            self.rows.removeItem(flow)
-            flow.deleteLater()
-        self.flows = {}
+        folded = (self.line_names, self.line_keys, self.open_buttons, self.cards)
         for number in [n for n in self.name_boxes if n not in self.saved]:
-            for word in self.row_words.pop(number):
-                word.hide()
-                word.deleteLater()
-            for store in stores:
+            for store in (*stores, *folded):
                 widget = store.pop(number)
                 self.rows.removeWidget(widget)
                 widget.hide()
                 widget.deleteLater()  # later: its own Delete button may have asked for this
         for number in sorted(self.saved - set(self.name_boxes)):
             self._make_row(number)
+        if self.opened not in self.saved:
+            self.opened = None
         listed = in_order(self.saved, self.order)
         before = None
         for line, number in enumerate(listed, start=1):
-            key_word, camera_word = self.row_words[number]
-            key_word.setVisible(self.narrow)
-            camera_word.setVisible(self.narrow and self.with_cameras)
-            if self.narrow:  # under its name: its key, its camera and its buttons
-                self.flows[number] = under, buttons = FlowRow(below=3), FlowRow(below=3)
-                buttons.setContentsMargins(0, 0, 0, BLOCK_GAP)
-            for column, store in enumerate(stores):
-                widget = store[number]
-                self.rows.removeWidget(widget)
-                if not self.narrow:
+            if self.narrow:
+                along = self._place_folded(number, 2 * line - 1)
+            else:
+                along = [store[number] for store in stores]
+                for column, widget in enumerate(along):
                     self.rows.addWidget(widget, line, column)
-                elif column <= NAME_COLUMN:
-                    self.rows.addWidget(widget, 3 * line - 2, column)
-                elif store in (self.key_boxes, self.camera_boxes):
-                    under.addWidget(key_word if store is self.key_boxes else camera_word)
-                    under.addWidget(widget)
-                else:
-                    buttons.addWidget(widget)
+            for widget in along:
                 if before is not None:
                     QWidget.setTabOrder(before, widget)  # the Tab key goes along the lines as shown
                 before = widget
-            if self.narrow:
-                self.rows.addLayout(under, 3 * line - 1, 0, 1, 10)
-                self.rows.addLayout(buttons, 3 * line, 0, 1, 10)
             self.preset_ups[number].setEnabled(line > 1)
             self.preset_downs[number].setEnabled(line < len(listed))
         for store in stores:  # read in the order shown
             for number in listed:
                 store[number] = store.pop(number)
-        for head in self.row_heads:
-            head.setVisible(bool(self.saved) and (not self.narrow or head is not self.row_heads[2]))
+        self.rows.setColumnStretch(1, 1 if self.narrow else 0)  # the names take the room left
+        self.rows.setColumnStretch(9, 0 if self.narrow else 1)
+        for column, head in zip((0, 1, 2, 5) if self.narrow else (0, 3, 4, 5), self.row_heads):
+            self.rows.addWidget(head, 0, column)
+            head.setVisible(bool(self.saved))
         for widget in (self.row_heads[0], *self.reach_boxes.values()):
             widget.setVisible(self.with_buttons and bool(self.saved))
-        for widget in (self.row_heads[3], *self.camera_boxes.values()):
-            widget.setVisible(
-                self.with_cameras and bool(self.saved) and not (self.narrow and widget is self.row_heads[3])
-            )
+        self.row_heads[3].setVisible(self.with_cameras and bool(self.saved) and not self.narrow)
+        for widget in self.camera_boxes.values():
+            widget.setVisible(self.with_cameras)
         self.no_layouts.setVisible(not self.saved)
+        self._show_opened()
         self._show_presets()
+
+    def _place_folded(self, number, line):
+        """A layout's line in a narrow window (its tick, name, key, Load and what opens it) and its card under it, with
+        all else (the user's choice, 2026-12-24: every box and button of every layout was too much); its widgets, in
+        the Tab key's order."""
+        first = (
+            self.reach_boxes,
+            self.line_names,
+            self.line_keys,
+            self.preset_loads,
+            self.open_buttons,
+        )
+        for column, store in enumerate(first):
+            self.rows.addWidget(store[number], line, column)
+        card = self.cards[number]
+        self.rows.addWidget(card, line + 1, 0, 1, len(first))
+        inside = card.layout()
+        for row, store in enumerate((self.name_boxes, self.key_boxes, self.camera_boxes)):
+            inside.addWidget(store[number], row, 1, Qt.AlignLeft)
+        order, buttons = card.order, card.buttons
+        for flow, stores in (
+            (order, (self.preset_ups, self.preset_downs)),
+            (buttons, (self.preset_saves, self.preset_deletes)),
+        ):
+            for store in stores:
+                flow.addWidget(store[number])
+        along = (
+            self.reach_boxes,
+            self.preset_loads,
+            self.open_buttons,
+            self.name_boxes,
+            self.key_boxes,
+            self.camera_boxes,
+            self.preset_ups,
+            self.preset_downs,
+            self.preset_saves,
+            self.preset_deletes,
+        )
+        return [store[number] for store in along]
+
+    def _make_card(self, number):
+        """A layout's line and card for a narrow window, hidden: _place_folded puts its boxes and buttons there."""
+        name, key = QLabel(self), QLabel(self)
+        name.setTextFormat(Qt.PlainText)
+        name.setWordWrap(True)  # a long name whole, on two lines
+        key.setContentsMargins(0, 0, 8, 0)
+        opens = QPushButton(OPEN_SIGNS[False], self)
+        opens.setProperty('menu_role', 'symbol')
+        opens.setFixedWidth(MOVE_WIDTH)
+        opens.clicked.connect(lambda: self._open(None if self.opened == number else number))
+        card = QFrame(self)
+        card.setObjectName('section_card')  # drawn as a section's options are (window.menu_sheet)
+        inside = QGridLayout(card)
+        inside.setContentsMargins(10, 8, 10, 8)
+        inside.setHorizontalSpacing(10)
+        inside.setColumnStretch(1, 1)
+        words = [QLabel(text, card) for text in ('Name', 'Key', 'Camera', 'Order')]
+        for row, word in enumerate(words):
+            word.setStyleSheet(f'color: {HEADING};')
+            inside.addWidget(word, row, 0)
+        words[2].setVisible(self.with_cameras)
+        card.order, card.buttons = FlowRow(), FlowRow()
+        inside.addLayout(card.order, 3, 1)
+        inside.addLayout(card.buttons, 4, 1)
+        self.line_names[number], self.line_keys[number] = name, key
+        self.open_buttons[number], self.cards[number] = opens, card
+        for widget in (name, key, opens, card):
+            widget.hide()
+
+    def _open(self, number):
+        """In a narrow window: the options of the layout `number` under its line, no other's; None: none."""
+        self.opened = number
+        self._show_opened()
+
+    def _show_opened(self):
+        for store in (self.line_names, self.line_keys, self.open_buttons):
+            for widget in store.values():
+                widget.setVisible(self.narrow)
+        for number, card in self.cards.items():
+            is_open = number == self.opened
+            card.setVisible(self.narrow and is_open)
+            called = preset_label(number, self.names)
+            button = self.open_buttons[number]
+            button.setText(OPEN_SIGNS[is_open])
+            button.setToolTip(
+                'Close its options'
+                if is_open
+                else 'Its name, key, camera and place in the list; Save and Delete'
+            )
+            button.setAccessibleName(f'{called}: {"close" if is_open else "open"} its options')
 
     def _button_grid(self, names):
         grid = QGridLayout()
@@ -680,7 +758,7 @@ class LayoutsWindow(QWidget):
         self.preset_moved.emit(number, step)
 
     def _make_row(self, number):
-        self.row_words[number] = tuple(QLabel(text, self) for text in ('Key:', 'Camera:'))
+        self._make_card(number)
         reach = QCheckBox(self)
         reach.setChecked(number in self.reachable)
         reach.setToolTip('The controller buttons below step to this layout')
@@ -751,6 +829,7 @@ class LayoutsWindow(QWidget):
         """The cursor in a layout's name box, its name chosen, so typing replaces it."""
         box = self.name_boxes.get(number)
         if box is not None:
+            self._open(number)  # in a narrow window it is on the layout's card
             box.setFocus()
             box.selectAll()
 
@@ -790,6 +869,8 @@ class LayoutsWindow(QWidget):
         for number in sorted(self.saved):
             called = preset_label(number, self.names)
             key = of_number.get(number)
+            self.line_names[number].setText(called)
+            self.line_keys[number].setText('No key' if key is None else self._key_text(key))
             keys = self.key_boxes[number]
             keys.clear()
             keys.setAccessibleName(f'{called}: key')

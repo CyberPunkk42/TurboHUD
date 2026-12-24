@@ -1092,7 +1092,8 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
   The **Race** layout is also the default one: TurboHUD starts in it, whatever layout it had
   when it was last quit. With Race on **Off**, it starts as it was left.
 - **My layouts**: as many as you like, a line for each (**None yet: + New layout keeps the HUD as it is now** without
-  one). **+ New layout** keeps the HUD as it is now as one more; type its name straight away.
+  one). **+ New layout** keeps the HUD as it is now as one more; type its name straight away. In a narrow window a line has only
+  the tick, the name, the key and **Load**: **▾** at its end opens the rest of the list below under it, **▴** closes it; one is open at a time.
   - The name box: call it what it is for, such as Race, Hotlapping, Practice or Recordings (up to 24 letters).
     **Enter** (or clicking elsewhere) keeps the name; without one it is **Layout 3**, say.
   - The key: **Ctrl+Shift+1** to **9** and **0**, or **No key**. It loads the layout at any time, also during a race.
