@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **The release build runs each test file by itself** (`fix/release-build-tests`). The build of v2026.12.24 failed on all three systems,
+  so it made no download. It ran every test in one process, where tests change Qt's fonts for each other (the same failures on this PC that way);
+  now it runs `tools/run_tests.py --all`, as before a tag. Font tests also deleted font files still in use, on Linux and Windows; they are now kept
+  until the tests end. The Mac's run crashed too: why is not known; it did not again with a process for each file, and the build now names the test a
+  crash is in. A test of the names above the cars had 0.05 s to spare, too little on GitHub's Mac; now it takes a new read. Checked: every test on
+  Windows; on GitHub, Windows and Linux built, and the Mac passed all but that test. Not yet: the Mac's build with it fixed.
 - 2026-12-24: **One line for each layout in a narrow window** (`feature/one-line-layouts`, asked for by the user, who chose it from two). My layouts
   shows each layout's tick, name, key and **Load**; **▾** opens the rest on a card under it (name, key, camera, order, Save, Delete), one at a time;
   a new layout opens by itself. A wide window has all on one line as before. Checked: tests, pictures. Not yet: by hand.

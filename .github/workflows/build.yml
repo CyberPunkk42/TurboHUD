@@ -48,14 +48,20 @@ jobs:
         if: runner.os == 'Windows'
         shell: bash
         run: sh tools/get_rust.sh
-      # A failed test also goes into the run's annotations, which can be read without logging in.
+      # A failed test also goes into the run's annotations, which can be read without logging in. Each test file in a
+      # process of its own, as on the owner's machines: in one process the tests change Qt's fonts for each other.
+      # A crash (Fatal Python error) says in which test it was.
       - name: Tests
         shell: bash
+        env:
+          PYTHONFAULTHANDLER: '1'
+          PYTHONIOENCODING: utf-8
         run: |
           set -o pipefail
-          if ! python -B -m unittest discover -s tests 2>&1 | tee test-output.txt; then
-            grep -E '^(FAIL|ERROR):' test-output.txt | while read -r line; do echo "::error title=Test::$line"; done
-            details=$(grep -E -A25 '^(FAIL|ERROR):' test-output.txt | head -150 | python -c "import sys; print(sys.stdin.read().replace('%', '%25').replace('\r', '').replace('\n', '%0A'))")
+          if [ "$RUNNER_OS" = Linux ]; then export QT_QPA_PLATFORM=offscreen; fi  # no screen there (CONTRIBUTING.md)
+          if ! python -B tools/run_tests.py --all 2>&1 | tee test-output.txt; then
+            grep -E '^(FAIL|ERROR|FAILED|Fatal Python error):' test-output.txt | while read -r line; do echo "::error title=Test::$line"; done
+            details=$(grep -E -A25 '^(FAIL|ERROR|Fatal Python error):' test-output.txt | head -150 | python -c "import sys; print(sys.stdin.read().replace('%', '%25').replace('\r', '').replace('\n', '%0A'))")
             echo "::error title=Test details::$details"
             exit 1
           fi
