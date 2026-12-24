@@ -305,7 +305,7 @@ before (`Pipe.find_pointers_any`).
   Bluetooth rumbles only where Steam has already switched it to its full reports: TurboHUD does not, as games that read
   the old ones would lose it. In Soccer (`core.rumble.SoccerFeel`, after each race read) it also has beats of its own for a goal, the last
   30 seconds and your touches of the ball. Those are worked out, as TSU tells only the match's host who touched it: the ball's
-  velocity over the ground jumps, away from your car, and no other car is closer to it.
+  velocity over the ground jumps, away from your car or to a higher speed, and no other car is closer to it (`experiments/README.md`).
 - **TSU's log file**, read-only, as above.
 
 ## The windows (Hyprland)

@@ -32,17 +32,17 @@ GOAL_BEATS = ((0.0, 0.35, 1.0, 1.0), (0.45, 0.2, 0.8, 0.6), (0.75, 0.5, 1.0, 0.9
 AGAINST_BEATS = ((0.0, 0.45, 0.6, 0.0),)  # the other team did: one dull thud
 TICK_BEATS = ((0.0, 0.08, 0.0, 0.45),)  # each of the last seconds
 LAST_TICKS = 30  # seconds before the end of the match, or of its extra time
-# Your touch of the ball: its velocity over the ground jumps, away from your car, which is the closest one to it. By
-# the size of the jump, in game units a second (1 is 3.6 km/h).
+# Your touch of the ball: its velocity over the ground jumps, away from your car or to a higher speed, and your car is the
+# closest one to it. By the size of the jump, in game units a second (1 is 3.6 km/h). Measured in 50 s of a match with 5
+# cars on 2026-12-24 (experiments/README.md).
 TOUCH_SECONDS = 0.12
 TOUCH_LOW = (0.15, 0.7)  # for the least touch, for the hardest shot
 TOUCH_HIGH = (0.25, 0.8)
-TOUCH_LEAST = 1.5  # less is the ball rolling out
-TOUCH_FULL = 25.0
-TOUCH_REACH = (
-    6.5  # from the car's middle to the ball's: half a car, the ball's radius, and the way between two reads
-)
+TOUCH_LEAST = 3.0  # less is the ball rolling out; the lightest touch seen was 7
+TOUCH_FULL = 50.0  # the middle one was 27, the hardest 81
+TOUCH_REACH = 5.0  # from the car's middle to the ball's, at the closer of the two reads round it: 4.4 at most
 TOUCH_AWAY = 0.3  # the cosine of the angle between the jump and the way from the car to the ball, at least
+TOUCH_FASTER = 6.0  # or the ball is this much faster after it: no wall does that
 TOUCH_APART = 2_500  # race clock units (0.25 s) between two touches felt: a ball pushed along is no buzz
 BALL_LOST = 5_000  # the ball not read for this long, or the clock moved back: starts afresh
 
@@ -189,7 +189,7 @@ class BallTouches:
     about 12 times a second, so a read may have the same one as the last."""
 
     def __init__(self):
-        self._clock = None  # the race clock when the ball was last seen to change
+        self._clock = None  # the race clock at the last read
         self._balls = ()
         self._places = {}  # driver -> (x, z) then
         self._felt = None  # the race clock at the last touch
@@ -200,6 +200,7 @@ class BallTouches:
         own = next((p.name for p in players if p.local), None)
         before, balls_before, places_before = self._clock, self._balls, self._places
         if balls and balls == balls_before and 0 <= clock - before <= BALL_LOST:
+            self._clock, self._places = clock, places
             return None
         self._clock, self._balls, self._places = clock, balls, places
         if before is None or not 0 < clock - before <= BALL_LOST or len(balls) != len(balls_before):
@@ -237,7 +238,9 @@ class BallTouches:
         x, z = places_before[own]
         ax, az = old[0] - x, old[2] - z
         away = (dx * ax + dz * az) / (jump * (math.hypot(ax, az) or 1.0))
-        return jump if away >= TOUCH_AWAY else None  # else off a wall or the floor beside you
+        faster = math.hypot(*new[3:]) - math.hypot(*old[3:])
+        # Else off a wall beside you, or slowing down just after a hit.
+        return jump if away >= TOUCH_AWAY or faster >= TOUCH_FASTER else None
 
 
 class SoccerFeel:

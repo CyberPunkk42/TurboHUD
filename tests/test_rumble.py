@@ -1,6 +1,7 @@
 """The controller's rumble on curbs and terrain, with a stand-in for SDL's library."""
 
 import ctypes
+import math
 import struct
 import sys
 import tempfile
@@ -156,7 +157,7 @@ class BallTouchesTests(unittest.TestCase):
     def test_a_ball_pushed_along_does_not_buzz(self):
         me = car('Me', 0, -4, local=True)
         self.see((0, 0, 0, 0, 0), me)
-        felt = [self.see((0, 0, 0.1 * n, 0, 3.0 * n), me) is not None for n in range(1, 8)]
+        felt = [self.see((0, 0, 0.1 * n, 0, 4.0 * n), me) is not None for n in range(1, 8)]
         self.assertEqual(felt, [True, False, False, False, True, False, False])
 
     def test_another_car_closer_or_yours_too_far(self):
@@ -171,6 +172,18 @@ class BallTouchesTests(unittest.TestCase):
         me = car('Me', 0, -4, local=True)
         self.see((0, 0, 0, 0, 20), me)
         self.assertIsNone(self.see((0, 0, 1, 0, -15), me))  # it comes back towards you
+
+    def test_a_shot_not_straight_away_from_you(self):
+        me = car('Me', 0, -3, local=True)
+        self.see((0, 0, 0, 10, 0), me)
+        self.assertAlmostEqual(
+            self.see((1, 0, 0, 30, -5), me), math.hypot(20, 5)
+        )  # faster: no wall does that
+
+    def test_the_kickoff_after_a_long_wait(self):
+        for z in range(-40, -3):  # you drive up to a ball that lies still
+            self.assertIsNone(self.see((0, 0, 0, 0, 0), car('Me', 0, z, local=True)))
+        self.assertAlmostEqual(self.see((0, 0, 1, 0, 50), car('Me', 0, -3, local=True)), 50)
 
     def test_afresh_after_a_jump_in_time_or_without_a_ball(self):
         me = car('Me', 0, -4, local=True)

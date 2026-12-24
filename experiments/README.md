@@ -841,6 +841,14 @@ M4 Pro, the built-in Retina screen (2056 x 1329 for Qt) and a 2560 x 1440 one, 1
   of 120, and each 30 s summary stopped them for 0.7 to 1.3 s. Never judge smoothness with it on; `vmmap` and `heap` also stop
   TurboHUD while they look (4.6 s once).
 
+## Touches of the ball in Soccer (2026-12-24, the Mac, 50 s of a recording with 5 cars)
+
+For the rumble (`core.rumble.BallTouches`), 19 reads a second; TSU's own note of the last touch (`SoccerBall`) is the host's only.
+- At a hit the ball's velocity over the ground jumps by 7 to 81 game units a second (27 in the middle), nearly straight away from the car
+  (cosine mostly over 0.9), whose middle is then 2 to 4.4 units from the ball's. Rolling, it changes by about 0.6 between two states.
+- About 0.1 s after a hit it often jumps again, back towards the car, and slows down: no second hit. Off a wall it slows down too.
+- Two hits went aside of the car's way to the ball, but the ball came out 14 and 25 faster.
+
 ## TSU's sun, for a compass with north from it (2026-11-20, Windows, the user in a session of 4 races)
 
 Asked for by the user: could the compass take north from the game's sun? TSU's metadata (read only) has
