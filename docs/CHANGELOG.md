@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **No stray corner mark in move mode** (`fix/stray-resize-grip`, reported by the user). Of the two Standings, and of the watched
+  driver's two, the one that belongs to the other page is put aside, but its corner mark, and its frame when selected, were still drawn, beside
+  the Standings where the two boxes differ in size. Checked: tests. Not yet: in the app.
 - 2026-12-24: **Layouts in an order of one's own** (`feature/reorder-reachable-layouts`, asked for by the user). ▲ and ▼ on each line of the
   Layouts page move it up or down; the two controller buttons step through the ticked ones in that order, before by number, and the lists of
   layouts show it (`settings.in_order`, `preset_order`). A new layout comes last; a deleted one comes back in its place with Undo. Checked:
