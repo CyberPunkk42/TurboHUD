@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **Teams in a category of its own** (`feature/team-events-category`, asked for by the user). On the Teams & Arena page it stands
+  under Team events, not under Every arena event, as it stays empty in an event without teams. Same section, place and switch. Checked: tests,
+  a picture.
 - 2026-12-24: **No stray corner mark in move mode** (`fix/stray-resize-grip`, reported by the user). Of the two Standings, and of the watched
   driver's two, the one that belongs to the other page is put aside, but its corner mark, and its frame when selected, were still drawn, beside
   the Standings where the two boxes differ in size. Checked: tests. Not yet: in the app.

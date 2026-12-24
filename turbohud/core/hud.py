@@ -1417,7 +1417,8 @@ PANEL_CATEGORIES = (
         ),
     ),
     # The Teams & Arena page's (asked for by the user on 2026-12-22): the sections made only for team and arena events.
-    ('Every arena event', ('arenatimes', 'teams', 'arenawatched')),
+    ('Every arena event', ('arenatimes', 'arenawatched')),
+    ('Team events', ('teams',)),  # in any of them with teams set, empty in the others (the user, 2026-12-24)
     ('Rockets', tuple(ROCKETS_SIZES)),  # in any event that has them, a race too
     ('Capture the flag', ('teamscore', 'flagalert')),
     ('King of the hill', ('hill',)),
@@ -1430,6 +1431,7 @@ PANEL_CATEGORIES = (
 ARENA_CATEGORIES = frozenset(
     {
         'Every arena event',
+        'Team events',
         'Rockets',
         'Capture the flag',
         'King of the hill',
