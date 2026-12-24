@@ -1945,6 +1945,9 @@ def run(args, folder):
             select(None)
             panel.hide()
             native.give_focus_back()
+            if sys.platform == 'darwin' and rumble is not None and rumble.on:
+                # A player on the Mac lost the rumble after changing the HUD, until TurboHUD was started again (2026-12-24).
+                rumble.restart()
             history.record(layout_state())
             save()
             log.info('locked')

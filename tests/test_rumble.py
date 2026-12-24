@@ -10,6 +10,7 @@ import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -805,6 +806,28 @@ class RumbleTests(unittest.TestCase):
         rumble.listen(False)
         self.assertTrue(sdl.ended)
         self.assertEqual((sdl.mapped, sdl.opened, len(sdl.threads)), ([], [], 1))
+
+    def test_started_anew(self):
+        sdl = FakeSdl({1: [True, [0], [0]]})
+        starts = []
+        start = sdl.SDL_Init
+        sdl.SDL_Init = lambda flags: (starts.append(dict(sdl.hints)), start(flags))[1]
+        sdl.SDL_Quit = lambda: (sdl.hints.clear(), setattr(sdl, 'ended', True))
+        rumble = pads.Rumble(core.Feel(100), Path('sdl'), lambda _path: sdl, system='darwin')
+        with mock.patch.object(pads, 'RESTART_SECONDS', 0.05):
+            rumble.restart()  # before it runs: nothing to start anew
+            rumble.set_on(True)
+            rumble.listen(True)
+            self.wait(lambda: sdl.mapped)
+            rumble.restart()
+            self.wait(lambda: len(starts) == 2 and sdl.mapped)
+        self.assertEqual(starts[0], starts[1])  # its hints too
+        self.assertEqual((sdl.opened, sdl.mapped), ([1], [1]))
+        rumble.try_out()
+        self.wait(lambda: any(high for _pad, _low, high in sdl.rumbled))
+        rumble.listen(False)
+        rumble.set_on(False)
+        self.assertEqual((sdl.opened, len(starts), len(sdl.threads)), ([], 2, 1))
 
     def test_without_sdl(self):
         rumble = pads.Rumble(core.Feel(), Path('sdl'), lambda _path: FakeSdl(starts=False))

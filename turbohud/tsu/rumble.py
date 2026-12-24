@@ -54,6 +54,7 @@ USED_SECONDS = 30.0
 TICK_SECONDS = 0.02
 REST_SECONDS = 0.1  # between two looks while nothing is felt
 LASTS_MS = 250  # SDL stops the motors after this unless told again
+RESTART_SECONDS = 1.0  # after restart(): once TSU is in front again
 SAID_SECONDS = 30.0  # between two lines in the log on what was felt
 REOPEN_SECONDS = 2.0  # at least, between two times controllers are opened anew because their rumble failed
 TRY_SECONDS = 0.9  # each half of try_out()
@@ -580,6 +581,7 @@ class Rumble:
         self._stop = None  # the running thread's Event
         self._thread = None
         self._try_from = None
+        self._restart_at = None  # when SDL is started anew (restart)
 
     @property
     def available(self):
@@ -614,6 +616,14 @@ class Rumble:
         self._thread.join(timeout=2)
         self._thread = None
 
+    def restart(self):
+        """Start SDL anew in a moment, with every controller: what starting TurboHUD again does for a rumble that is gone."""
+        self._restart_at = self._clock() + RESTART_SECONDS
+
+    def _restart_due(self):
+        at = self._restart_at
+        return at is not None and self._clock() >= at
+
     def try_out(self):
         """Let every controller feel a curb, then terrain, for a moment each."""
         self._try_from = self._clock()
@@ -635,13 +645,18 @@ class Rumble:
         sdl = None
         try:
             sdl = self._load(self.path)
-            for name, value in {**HINTS, **(WINDOWS_HINTS if self._system == 'win32' else {})}.items():
-                sdl.SDL_SetHint(name.encode(), value.encode())
-            sdl.SDL_SetMainReady()
-            if sdl.SDL_Init(INIT_GAMECONTROLLER) != 0:
-                log.warning('rumble: SDL does not start (%s)', sdl.SDL_GetError())
-                return
-            self._drive(stop, SdlPads(sdl, self.pad), SteamPads(sdl))
+            while not stop.is_set():
+                self._restart_at = None
+                for name, value in {**HINTS, **(WINDOWS_HINTS if self._system == 'win32' else {})}.items():
+                    sdl.SDL_SetHint(name.encode(), value.encode())  # SDL_Quit forgets them
+                sdl.SDL_SetMainReady()
+                if sdl.SDL_Init(INIT_GAMECONTROLLER) != 0:
+                    log.warning('rumble: SDL does not start (%s)', sdl.SDL_GetError())
+                    return
+                self._drive(stop, SdlPads(sdl, self.pad), SteamPads(sdl))
+                if not stop.is_set():
+                    log.info('rumble: SDL started anew')
+                    sdl.SDL_Quit()
         except Exception:  # without it the HUD goes on
             log.exception('rumble: the controllers cannot be reached')
         finally:
@@ -652,7 +667,7 @@ class Rumble:
         pads = (known, steam)
         felt, looked, said = False, None, Said()
         try:
-            while not stop.is_set():
+            while not stop.is_set() and not self._restart_due():
                 now = self._clock()
                 low, high, every = self._wanted(now)
                 feels = (low, high) != STILL
