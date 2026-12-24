@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-25: **The rumble is started anew after move mode on the Mac, and the log tells of it** (`fix/mac-rumble-stops`, a player on macOS: the rumble goes after
+  changing TurboHUD, until it is started again). So SDL, which drives the controllers, is started anew a second after Lock HUD, on the Mac
+  only. **The cause itself is not found**: their log (an Xbox Series X controller by Bluetooth) has the controller read all along
+  and TSU back in front after each move mode, but nothing on the rumble, and there SDL does not say whether a rumble arrived. Now the log has, each
+  half minute, how often it was felt, how strong and to how many controllers it was sent, and when it is quiet as TSU is not in front. Found on
+  the way, in SDL's source: it drives other controllers on the Mac through Apple's haptics engine, and once macOS stops that, every rumble fails
+  until the controller is opened anew. TurboHUD now sees that and opens it anew (every 2 s at most), an 8BitDo too. Checked: tests with a stand-in
+  that fails so; the real SDL started anew five times in a row on Windows, without a controller. Not yet: on a Mac.
 - 2026-12-24: **v2026.12.24.3 is out** (`docs/release-2026-12-24`): `RESUME.md` names it as the last release. Its build passed on Windows, macOS
   and Linux, with the Mac's test of the names above the cars fixed (`fix/release-build-tests`), and the user published it.
 - 2026-12-24: **Quick Start says how to install on the Mac and Linux** (`docs/quick-start-mac-linux`, asked for by the user). Step by step, as for

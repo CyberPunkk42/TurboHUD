@@ -1945,6 +1945,9 @@ def run(args, folder):
             select(None)
             panel.hide()
             native.give_focus_back()
+            if sys.platform == 'darwin' and rumble is not None and rumble.on:
+                # A player on the Mac lost the rumble after changing the HUD, until TurboHUD was started again (2026-12-24).
+                rumble.restart()
             history.record(layout_state())
             save()
             log.info('locked')
@@ -5770,6 +5773,9 @@ def run(args, folder):
             show_cars(game_cars[0])
         if rumble is not None and rumble_front.update(rumble.on, True, time.monotonic()):
             rumble.feel.quiet = rumble_front.veiled
+            log.info(
+                'rumble: %s', 'quiet, TSU is not in front' if rumble_front.veiled else 'TSU is in front again'
+            )
         racing, fresh = False, True
         if live is not None:
             snapshot = live.snapshot()
