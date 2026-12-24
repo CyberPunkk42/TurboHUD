@@ -45,6 +45,10 @@ def draw_arrow(painter, side, angle, far):
     if far is None:
         return
     text, size = f'{far:.0f} m', max(9, round(17 * scale))
+    # Beside the disc it has the least room, its outline too: smaller in a wide font (Orbitron was cut off, 2026-12-24).
+    room = middle - 29 * scale
+    while size > 1 and text_advance(text, size) + 1 + 0.2 * size > room:
+        size -= 1
     wide, tall = text_advance(text, size), cap_height(size)
     # Across from the point, clear of the disc all the way round, so that it slides round it as the arrow turns.
     x = middle - math.sin(angle) * (29 * scale + wide / 2)

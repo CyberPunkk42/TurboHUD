@@ -7,6 +7,7 @@ import os
 import sys
 import time
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
@@ -137,6 +138,10 @@ class WindowTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+        if sys.platform == 'win32':  # offscreen finds no fonts there without this
+            os.environ.setdefault(
+                'QT_QPA_FONTDIR', os.path.join(os.environ.get('WINDIR', r'C:\Windows'), 'Fonts')
+            )
         from PySide6.QtWidgets import QApplication
 
         cls.app = QApplication.instance() or QApplication([])
@@ -168,6 +173,34 @@ class WindowTests(unittest.TestCase):
         window.set_on(True)
         window.set_on(False)
 
+    def at_the_edge(self, image):
+        """Whether anything is drawn in the picture's outermost pixels: then more of it may be cut off."""
+        side, line, data = image.width(), image.bytesPerLine(), bytes(image.constBits())
+        rows = data[:line], data[(side - 1) * line : side * line]
+        return any(map(any, (*rows, data[3::line], data[(side - 1) * 4 + 3 :: line])))
+
+    def test_the_distance_fits_in_a_wide_font_too(self):
+        # Found on 2026-12-24: Orbitron, chosen as the global font, was cut off at the sides.
+        from PySide6.QtGui import QImage, QPainter
+
+        from turbohud.hud import painter as hud_painter
+        from turbohud.overlay import ball_arrow
+
+        fonts = Path(__file__).resolve().parents[1] / 'assets' / 'fonts'
+        families = hud_painter.load_font_files([fonts / 'Orbitron-VariableFont_wght.ttf'])
+        self.assertTrue(families)
+        self.addCleanup(hud_painter.set_family, hud_painter.global_family())
+        for family in families:
+            hud_painter.set_family(family)
+            for side in (110, 178, 356):
+                for turn in range(0, 360, 6):
+                    image = QImage(side, side, QImage.Format_ARGB32_Premultiplied)
+                    image.fill(0)
+                    painter = QPainter(image)
+                    ball_arrow.draw_arrow(painter, side, math.radians(turn), 888)
+                    painter.end()
+                    self.assertFalse(self.at_the_edge(image), (family, side, turn))
+
     def test_all_of_it_fits_and_the_distance_slides_round(self):
         from PySide6.QtGui import QImage, QPainter
 
@@ -186,11 +219,7 @@ class WindowTests(unittest.TestCase):
                 ):
                     ball_arrow.draw_arrow(painter, side, math.radians(turn), 188)
                 painter.end()
-                edge = [
-                    image.pixelColor(a, b).alpha() for i in range(side) for a, b in ((i, 0), (i, side - 1))
-                ]
-                edge += [image.pixelColor(a, i).alpha() for i in range(side) for a in (0, side - 1)]
-                self.assertEqual(max(edge), 0, (side, turn))
+                self.assertFalse(self.at_the_edge(image), (side, turn))
         for (side, x, y), (after, x2, y2) in itertools.pairwise(places):
             if side == after:
                 self.assertLess(math.dist((x, y), (x2, y2)), 0.05 * side)
