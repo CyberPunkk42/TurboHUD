@@ -1826,9 +1826,8 @@ def run(args, folder):
         if panel is None:
             return
         current = preset_in_use()
-        panel.set_current_preset(
-            preset_shown(current, settings.preset_names), None if current is None else current[0]
-        )
+        number, changed = current or (None, False)
+        panel.set_current_preset(preset_shown(current, settings.preset_names), number, changed)
 
     def show_event():
         """The kind of event one is in, on the Layouts page."""
@@ -5183,14 +5182,14 @@ def run(args, folder):
     arrows = {Qt.Key_Left: 'left', Qt.Key_Right: 'right', Qt.Key_Up: 'up', Qt.Key_Down: 'down'}
 
     def save_preset_in_use():
-        """Ctrl+S in move mode (asked for by the user on 2026-12-09): the layout saved into the preset in use, the
+        """Ctrl+S in move mode (asked for by the user on 2026-12-09) and the panel's Save: the layout saved into the preset in use, the
         one the panel shows (current_preset); none in use: said, nothing saved."""
         current = preset_in_use()
         if current is None:
             preset_status(f'No layout in use: {NEW_LAYOUT} keeps it', done=False)
-            log.info('Ctrl+S: no preset in use, nothing saved')
+            log.info('save: no preset in use, nothing saved')
             return
-        log.info('Ctrl+S: saving preset %d', current[0])
+        log.info('save: preset %d', current[0])
         save_preset(current[0])
 
     class ArrowKeys(QObject):
@@ -5506,6 +5505,7 @@ def run(args, folder):
     panel.design_load_requested.connect(design_load)
     panel.design_cancel_requested.connect(design_end)
     panel.relearn_requested.connect(relearn_track)
+    panel.save_requested.connect(save_preset_in_use)
     menu.aboutToShow.connect(relearn_available)
     panel.text_centred_changed.connect(set_text_centred)
     panel.winner_preview_changed.connect(show_winner_preview)

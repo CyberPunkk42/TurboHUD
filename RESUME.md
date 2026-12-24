@@ -35,6 +35,7 @@ for the branch name).
 1. **Newest**
    - **Sumo** (`feature/sumo-section`): right in a recording (the user, 2026-12-24). Left: its box as tall as all the drivers need, wider and narrower;
      a team Sumo, and one you play (You're out, You win!). The log's `sumo:` lines.
+   - **Save** (`feature/save-button`) in move mode's bottom bar: change something, Save: (changed) goes and the button greys out; Undo.
    - **Back in TSU** (`fix/soccer-terrain-rumble`): the HUD there at once. The user saw stutter at times after coming back: does it also come
      with TurboHUD closed (TSU or CrossOver then)? Five times away and back in a recording, with and without, then the log.
    - **Curbs and terrain rumble only in races** (the same branch): nothing on the ground in Soccer; in a race as before.

@@ -74,7 +74,7 @@ running TurboHUD: **Quit it and update**). Later, the icon's menu has
    title on a coloured box and the lap, delta and clock are cards with a label over each number); **Global style**
    sets every section on global at once, and each global style keeps its own layout (a style not
    used yet starts with only the clocks on, for you to place its sections). Its bottom bar has
-   **Undo** and **Redo**; below the page list it says which layout is in use (**Layout: Race**). Its **Layouts** page
+   **Undo**, **Redo** and **Save** (into the layout in use); below the page list it says which layout is in use (**Layout: Race**). Its **Layouts** page
    keeps as many named layouts as you like, each with its own fonts and styles and a key of your choice (**+ New layout**,
    **Save**, **Load**; **Ctrl+S** saves the one in use). Two controller buttons of your choice (**Previous layout**, **Next
    layout**) step through those ticked **Reachable**, as TSU's do through its cameras; the layout's name shows for a moment. One loads by itself as each kind of
