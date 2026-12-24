@@ -6,6 +6,8 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **Soccer's kickoff and post hits probed** (`docs/soccer-kickoff-probe`, notes only): what TSU gives for both, in
+  `experiments/README.md`.
 - 2026-12-24: **Session points on both pages and with every driver; King of the hill with every driver** (`feature/points-and-hill`, asked for by the
   user). Session points stands on the Teams & Arena page too (`hud.ON_BOTH_PAGES`: one section, one switch), and the new option Every driver in
   Session points (off at first, `points_all`) lists all of them, its box fitted as the Standings'. The King of the hill shows every driver, its box
