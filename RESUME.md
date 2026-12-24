@@ -33,6 +33,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Extra time called out** (`feature/soccer-callouts`): the Soccer score in a match or recording with extra time: EXTRA TIME! as it begins.
    - **The rumble in Soccer** (`feature/soccer-rumble`): once there is a match to play, with the rumble on: a goal for and against, a knock at each touch of
      the ball of yours and none at others', the ticks of the last 30 seconds.
    - **The Soccer camera** (`feature/soccer-camera`): a Soccer recording begins with TSU's camera 0; does it show the play well with the Auto director?

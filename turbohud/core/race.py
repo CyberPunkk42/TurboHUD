@@ -93,7 +93,7 @@ from turbohud.core.session import (
 )
 from turbohud.core.settings import LAP_COLUMNS, auto_preset_key, watched_mode
 from turbohud.core.settings import WATCHING as WATCHED_KIND
-from turbohud.core.soccer import BallSpeeds, GoalList, SoccerView, Tally, fresh_goal, match_left
+from turbohud.core.soccer import BallSpeeds, ExtraTime, GoalList, SoccerView, Tally, fresh_goal, match_left
 from turbohud.core.teamscore import TeamScoreView, battle_left, team_score_view
 from turbohud.core.trackmap import OFF_TRACK_LAYERS, lap_length, off_the_track
 from turbohud.core.watched import WATCHING
@@ -1011,6 +1011,7 @@ class LapReader:
         self._battle_clock_said = None  # and its times (_battle_clock)
         self._hill_said = None  # who is on the hill, last logged (_hill_view)
         self._ball_speeds = BallSpeeds()
+        self._extra_time = ExtraTime()
         self._goal_list, self._soccer_said = (
             GoalList(),
             None,
@@ -3096,6 +3097,7 @@ class LapReader:
             fresh_goal(goals, clock, start),
             tuple((name, scored) for name, scored, _assists in tallies.values() if name and scored),
             tuple(name for name, _scored, _assists in tallies.values()),  # as the ranking lists them
+            extra_fresh=self._extra_time.update(stats, clock, extra),
         )
 
     def _rockets(self, state, players, followed=None):

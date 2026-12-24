@@ -86,6 +86,44 @@ class GoalListTests(unittest.TestCase):
         self.assertEqual([goal.scorer for goal in self.look(400_000, one)], ['Tina'])
         self.assertEqual([goal.scorer for goal in self.look(600_100, two)], ['Tina', 'Axel'])
 
+    def test_a_drivers_third_goal_is_a_hat_trick(self):
+        calls = []
+        for scored in range(1, 7):
+            found = self.look(
+                scored * 1_000_000, tally(blue=scored, last=scored * 1_000_000 - 100, tina=(scored, 0))
+            )
+            calls.append(found[-1].call)
+        self.assertEqual(calls, ['GOAL!', 'GOAL!', 'HAT-TRICK!'] * 2)
+        now = tally(blue=7, last=7_000_000, tina=(6, 0), own=(1, 0))  # nobody's
+        self.look(7_000_100, now)
+        self.assertEqual(self.look(7_011_000, now)[-1].call, 'OWN GOAL!')
+
+    def test_two_goals_before_turbohud_looked_count_too(self):
+        goals = GoalList()
+        goals.update(1, 100_000, START, tally(blue=2, last=90_000, tina=(2, 0)))
+        (third,) = goals.update(1, 500_000, START, tally(blue=3, last=499_000, tina=(3, 0)))
+        self.assertTrue(third.hat_trick)
+
+
+class ExtraTimeTests(unittest.TestCase):
+    def test_called_out_as_it_begins(self):
+        extra = soccer.ExtraTime()
+        self.assertFalse(extra.update(1, 1_000, False))
+        self.assertTrue(extra.update(1, 2_000, True))
+        self.assertTrue(extra.update(1, 2_000 + soccer.FRESH - 1, True))
+        self.assertFalse(extra.update(1, 2_000 + soccer.FRESH, True))
+
+    def test_not_when_it_ran_already_or_a_replay_moved(self):
+        extra = soccer.ExtraTime()
+        self.assertFalse(extra.update(1, 1_000, True))  # TurboHUD looks first
+        self.assertFalse(extra.update(1, 2_000, True))
+        extra.update(1, 1_000, False)  # moved back before it
+        self.assertFalse(extra.update(1, 1_000_000, True))  # and far on
+        self.assertFalse(extra.update(1, 1_001_000, True))
+        extra.update(1, 1_000, False)
+        self.assertTrue(extra.update(1, 2_000, True))  # played from there
+        self.assertFalse(extra.update(2, 3_000, True))  # another match
+
 
 class ClockTests(unittest.TestCase):
     def test_the_time_left(self):
@@ -149,6 +187,12 @@ class DrawingTests(unittest.TestCase):
 
         self.assertEqual(at_foot(SOCCER_GOAL_SAMPLE), '#007fff')
         self.assertNotEqual(at_foot(SOCCER_SAMPLE), '#007fff')
+
+    def test_extra_time_called_out_and_a_goal_before_it(self):
+        view = soccer.SOCCER_EXTRA_SAMPLE
+        self.assertEqual(self.picture(view).pixelColor(210, 118).name(), '#ffd21e')
+        goal = replace(view, fresh=SOCCER_GOAL_SAMPLE.fresh)
+        self.assertEqual(self.picture(goal).pixelColor(210, 118).name(), '#007fff')
 
     def test_a_taller_box_shows_more_goals(self):
         from turbohud.hud.graphs import soccer_rows
