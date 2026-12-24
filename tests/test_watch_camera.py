@@ -45,6 +45,18 @@ class WatchCameraTest(unittest.TestCase):
         self.run_for(REPLAY)
         self.assertEqual(self.pressed, ['3', 'shift+7', 'shift+7'])  # again in the next
 
+    def test_a_soccer_match_has_a_camera_of_its_own(self):
+        match = state(replay=True)
+        match.arena = 'soccer'
+        for soccer, pressed in (('0', ['0']), (w.NO_CAMERA, []), (None, ['shift+7'])):
+            with self.subTest(soccer=soccer):
+                self.setUp()
+                for at in range(20):
+                    self.camera.update(match, '3', 'shift+7', at / 10, soccer)
+                self.assertEqual(self.pressed, pressed)
+        self.camera.update(REPLAY, '3', 'shift+7', 5.0, '0')  # any other event: the usual one, there already
+        self.assertEqual(self.pressed, ['shift+7'])
+
     def test_nothing_while_driving_or_with_no_key(self):
         self.run_for(DRIVING)
         self.run_for(SPECTATING, spectating=w.NO_CAMERA)
@@ -98,6 +110,10 @@ class CameraSettingsTest(unittest.TestCase):
             path = Path(folder) / 'settings.json'
             # The user (2026-12-19): Shift+5 until the player chooses; cleared, none.
             self.assertEqual((Settings().spectating_camera, Settings().recording_camera), ('shift+5',) * 2)
+            path.write_text(json.dumps({'soccer_camera': 'x'}), encoding='utf-8')
+            self.assertEqual((Settings().soccer_camera, load_settings(path).soccer_camera), ('0', '0'))
+            save_settings(path, Settings(soccer_camera='shift+2'))
+            self.assertEqual(load_settings(path).soccer_camera, 'shift+2')
             save_settings(path, Settings(spectating_camera=w.NO_CAMERA))
             self.assertEqual(load_settings(path).spectating_camera, w.NO_CAMERA)
             save_settings(path, Settings(spectating_camera='0', recording_camera='shift+9'))

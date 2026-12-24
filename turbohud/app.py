@@ -1175,6 +1175,7 @@ def run(args, folder):
                 or settings.auto_director
                 or settings.spectating_camera != NO_CAMERA
                 or settings.recording_camera != NO_CAMERA
+                or settings.soccer_camera != NO_CAMERA
             )
         ):
             given = ask()
@@ -2541,7 +2542,7 @@ def run(args, folder):
             ask_key_access()  # the Mac: its keys need the Accessibility permission
 
     def set_watch_camera(which, key):
-        """TSU's camera key for `which` ('spectating' or 'recording'), NO_CAMERA for none; in no preset or layout."""
+        """TSU's camera key for `which` ('spectating', 'recording' or 'soccer'), NO_CAMERA for none; in no preset or layout."""
         nonlocal settings
         settings = replace(settings, **{f'{which}_camera': key})
         save()
@@ -3806,7 +3807,7 @@ def run(args, folder):
                     None if names_button is None or car_names is None else button_label(settings.names_button)
                 ),
                 cameras=(
-                    (settings.spectating_camera, settings.recording_camera)
+                    (settings.spectating_camera, settings.recording_camera, settings.soccer_camera)
                     if live is not None and watch_camera.available
                     else None
                 ),
@@ -5422,6 +5423,7 @@ def run(args, folder):
                 settings.spectating_camera,
                 settings.recording_camera,
                 moment,
+                settings.soccer_camera,
             )
             if camera is None:  # one key at a time: the camera first, the director's a frame on
                 director.update(settings.auto_director and racing, snapshot.state, battles, moment)

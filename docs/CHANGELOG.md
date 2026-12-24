@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **A Soccer camera** (`feature/soccer-camera`; the user asked TurboHUD to pick one). As a Soccer match is watched TurboHUD presses 0,
+  TSU's own camera for Soccer, which looks between the car and the ball, in place of Shift+5, whose trackside camera looks at the car alone.
+  Another key or none on the General page. Checked: tests, TSU's camera settings read. Not yet: on the screen in TSU.
 - 2026-12-24: **How fast a goal went in, and the camera at the ball** (`feature/goal-speed`, asked for by the user; backlog 18). The Soccer
   score's call-out shows the ball's speed. In Soccer the Auto director watches the car nearest to the ball instead of the next one every
   20 s, and goes to the scorer after a goal. Checked: tests, and a minute of a real match replayed through the choice of car

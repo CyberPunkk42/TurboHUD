@@ -1617,9 +1617,8 @@ controller button is one for both).
   wrong car, the rest of the move is made behind the black screen). If it still does not get to the car, the black
   screen goes and it stays on the car it is on for about 12 seconds. In Soccer it watches the
   car nearest to the ball instead (another only once that one is clearly closer, and not before about 4 seconds, or 1.5 where
-  the play is far away), and after a goal the driver who scored it, while the goal is called out. It chooses only the car:
-  where TSU's camera stands is up to you. One standing still over the side line, looking at the car, shows the play
-  best. In the other arena events (sumo, tag, capture the flag
+  the play is far away), and after a goal the driver who scored it, while the goal is called out. It chooses only the car;
+  the camera is the **Soccer camera** below. In the other arena events (sumo, tag, capture the flag
   and the others) there are no such battles for places: it goes to TSU's next car every 20 seconds. Each shot lasts at least 12 seconds, so the
   camera does not flick about. It turns the camera with TSU's own keys
   for the next and previous car, as you would: Down and Up (one place down or up the race order), pressing
@@ -1641,12 +1640,15 @@ controller button is one for both).
   the Watched driver banner names each car it turns to. Handy for leaving an AI race running on a
   stream or a second screen.
 - **TSU's camera while watching** (Windows and the Mac): the camera TSU shows as you begin to watch, so you need not
-  choose it each time. **Spectating camera** is for races you spectate, **Recording camera** for recordings (replays).
+  choose it each time. **Spectating camera** is for races you spectate, **Recording camera** for recordings (replays),
+  and **Soccer camera** for a Soccer match, spectated or in a recording, in place of those two: **0** at first, TSU's own camera for
+  Soccer, which looks between the car it follows and the ball. How it looks down and how much it follows the ball you set in TSU's
+  camera settings.
   Click **Set…** and press the key TSU has that camera on, **0** to **9**, alone or with Shift, in the number row above
   the letters, not on the number pad. Ctrl+Shift with a number does not work here: those are TurboHUD's own shortcuts
   (Ctrl+Shift+0 to 9 load your layouts). Escape, or **Set…** again, leaves it as it was. TurboHUD presses that
   key once as you begin to spectate or the recording begins, with the Auto director on or off, and leaves the camera
-  to you after that, until the next one. Both are **Shift+5** until you choose another; **Clear** sets **None**, and
+  to you after that, until the next one. The first two are **Shift+5** until you choose another; **Clear** sets **None**, and
   then nothing is pressed. It never presses while you drive, and it waits while a replay is paused, until TSU is the
   program in front and until TSU's own HUD and replay controls are gone (**Hide TSU's own HUD** does that). If a number
   is no camera's key in TSU's settings, TurboHUD presses the key you gave that camera instead (5: TSU's camera preset 5),

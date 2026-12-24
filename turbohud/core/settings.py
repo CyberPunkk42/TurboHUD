@@ -36,7 +36,7 @@ from turbohud.core.styles import (
     style_value,
     tint_value,
 )
-from turbohud.core.watch_camera import CAMERA_KEYS, DEFAULT_CAMERA, NO_CAMERA
+from turbohud.core.watch_camera import CAMERA_KEYS, DEFAULT_CAMERA, NO_CAMERA, SOCCER_CAMERA
 
 COLOUR_BLIND_MODES = ('off', 'all', 'chosen')  # Settings.colour_blind (hud.COLOUR_BLIND_MODES)
 
@@ -542,6 +542,9 @@ class Settings:
     # CAMERA_KEYS, asked for by the user on 2026-12-19); NO_CAMERA for none. Never in a preset or a layout file.
     spectating_camera: str = DEFAULT_CAMERA
     recording_camera: str = DEFAULT_CAMERA
+    soccer_camera: str = (
+        SOCCER_CAMERA  # in a Soccer match, spectated or in a recording, in place of those two
+    )
     # The controller rumbles on curbs and terrain (core.rumble, asked for by the user on 2026-12-20), and how strongly,
     # in percent. Off by default. Never in a preset or a layout file.
     rumble: bool = False
@@ -940,9 +943,9 @@ def _key(value):
     return value if isinstance(value, str) and re.fullmatch(r'vk:\d{1,3}:[^\n]{0,20}', value) else ''
 
 
-def _camera_key(value):
-    """A camera key from the file (core.watch_camera.CAMERA_KEYS) or NO_CAMERA; DEFAULT_CAMERA for anything else."""
-    return value if isinstance(value, str) and value in (*CAMERA_KEYS, NO_CAMERA) else DEFAULT_CAMERA
+def _camera_key(value, usual=DEFAULT_CAMERA):
+    """A camera key from the file (core.watch_camera.CAMERA_KEYS) or NO_CAMERA; `usual` for anything else."""
+    return value if isinstance(value, str) and value in (*CAMERA_KEYS, NO_CAMERA) else usual
 
 
 def _hints_known(value):
@@ -1288,6 +1291,7 @@ def load_settings(path):
         auto_director=data.get('auto_director') is True,
         spectating_camera=_camera_key(data.get('spectating_camera')),
         recording_camera=_camera_key(data.get('recording_camera')),
+        soccer_camera=_camera_key(data.get('soccer_camera'), SOCCER_CAMERA),
         rumble=data.get('rumble') is True,
         rumble_strength=strength_value(data.get('rumble_strength')),
         rumble_contact=data.get('rumble_contact') is not False,
@@ -1389,6 +1393,7 @@ def save_settings(path, settings):
         'auto_director': settings.auto_director,
         'spectating_camera': settings.spectating_camera,
         'recording_camera': settings.recording_camera,
+        'soccer_camera': settings.soccer_camera,
         'rumble': settings.rumble,
         'rumble_strength': settings.rumble_strength,
         'rumble_contact': settings.rumble_contact,

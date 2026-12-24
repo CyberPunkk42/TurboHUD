@@ -738,8 +738,9 @@ fails and the hider gives up for the session. Linux has no `press_space` yet, an
 
 **In a Soccer match** the director watches the car nearest to the ball (`soccer.BallFollower`: clearly closer, for a moment, and a least
 time on each) and the scorer while a goal is called out. TSU's next and previous car are taken to go by its own ranking (`SoccerView.order`,
-read afresh, as goals change it). TSU's camera has a second target of its own there (`RaceCamera.m_secondaryTargets`, the `SoccerLogic`), which a
-camera standing still was not seen to use (2026-12-24).
+read afresh, as goals change it). TSU's camera has a second target of its own there (`RaceCamera.m_secondaryTargets`, the `SoccerLogic`), which the
+trackside camera (Shift+5) was not seen to use (2026-12-24). So `Settings.soccer_camera` presses 0 there: TSU's special preset, in Soccer made
+from its `SoccerCameraSettings` (within the pitch, `followBallAmount` 50).
 
 **Auto director** (since 2026-12-06, `core/director.py`, Windows and the Mac, off by default): while spectating
 or in a replay, the camera is turned to the battles with TSU's keys for the next and previous car
