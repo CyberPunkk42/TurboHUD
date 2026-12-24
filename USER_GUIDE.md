@@ -1057,18 +1057,18 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
 
   The racing events:
   - **Race**: laps of a circuit, and every racing event below without a layout of its own.
-  - **Team race**: a race with teams set in TSU (as its own teams, whatever clan tags the drivers wear).
+  - **Hotlapping**: a hotlapping event, which is how qualifying is run.
   - **Rally**: TSU has no rally mode, so TurboHUD goes by the class tags: a race in which at least half of the drivers
     wear the clan tag of a **Rally & Off-Road** class (WRX, R1 to R5, RX1 to RX3 and the others under **Car classes**).
     The track does not matter: from A to B, or a stage of 2 laps or more. This is settled in the race's first 10
     seconds, so drivers who come and go later change nothing. Without the tags, load your rally layout yourself (its
     key): it then stays for the races of that session.
   - **Special Event**: a race from A to B that is no rally.
-  - **Hotlapping**: a hotlapping event, which is how qualifying is run.
+  - **Team race**: a race with teams set in TSU (as its own teams, whatever clan tags the drivers wear).
 
   **All arena events** is for every one of these without a layout of its own, and for an arena event TurboHUD cannot
-  tell apart: **Capture the flag**, **Infiltration**, **Deathmatch**, **Team deathmatch** (TSU's Battle modes),
-  **Sumo**, **Tag**, **King of the hill**, **Soccer** and **Coin collector**.
+  tell apart: **Capture the flag**, **Coin collector**, **Deathmatch**, **Infiltration**, **King of the hill**,
+  **Soccer**, **Sumo**, **Tag** and **Team deathmatch**.
 
   The layout loads once, as an event of another kind than the last one begins (also one
   already running when TurboHUD starts). So a section you move during a race stays where you

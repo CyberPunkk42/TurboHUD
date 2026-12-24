@@ -6,6 +6,8 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-24: **The kinds of event in alphabetical order** (`feature/events-in-order`, asked for by the user). In the Layouts page's list Race
+  comes first with its kinds by name under it, then All arena events with theirs. Each keeps the layout chosen for it. Checked: tests, a picture.
 - 2026-12-24: **The ball arrow's distance fits in every font** (`fix/ball-arrow-edge`). In a wide global font, such as Orbitron, the metres were cut
   off at the sides; now they are drawn as much smaller as they need. Its test failed on Windows for another reason: it ran without fonts there.
   Checked: tests, every font TurboHUD comes with, drawn on Windows. Not yet: in TSU on Windows.
