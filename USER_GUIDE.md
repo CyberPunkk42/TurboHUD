@@ -484,6 +484,7 @@ The map is learnt from where the cars drive: on a track new to TurboHUD it grows
 first lap and is complete once a car has driven a whole clean lap (not through the grass
 with all four wheels, not standing or going backwards). TurboHUD compares three clean laps
 and keeps the one nearest the others, so a shortcut is not learnt unless most cars take it.
+On a track that teleports the cars, the road has a gap between the two places.
 The map is saved and shows at once the next time. If it was learnt wrong, use **Relearn
 this track's map**. Only in races and special events, not in the arena modes. Its **Tint**
 in move mode turns its dark square on (the default) or off, and its **Tint %** sets how

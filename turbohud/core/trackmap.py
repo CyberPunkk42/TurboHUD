@@ -22,6 +22,11 @@ shows at once; once LEARN_LAPS are in, laps clearly shorter than the longest are
 (see choose_lap). One lap a car while there are enough cars, so one driver who cuts every
 lap is outvoted. A track saved from a single lap is still shown, and learnt again this way.
 
+A track may teleport its cars (reported by the user on 2026-12-26: "Circuit La Sarthe .zip
+Teleport" sends them from one straight to the next, about 370 units off, every lap). A car put
+back on the track stands still; a teleported one drives on, so its path goes on too, and the
+road has a gap there (TrackOutline.gaps): no line across the map between the two places.
+
 A spectator sees every car, with the leader marked. On the map otherwise: the local player, the race leader, the next car ahead and the next car
 behind in the race order (the player list's, held steady while cars pass), and smaller
 dots for backmarkers (cars the local player is about to lap) on the road between the
@@ -42,11 +47,17 @@ from pathlib import Path
 SMOOTHING = 1  # rounds of corner cutting on the learnt line
 MAP_POINTS = 300  # a learnt line is evened out to about this many points ...
 LEAST_SPACING = 2.0  # ... but no closer than this (game units)
-JUMP = 40.0  # a car this far from its last position (game units) was put back on the track: its path starts afresh
+# A car this far from its last position (game units) was put back on the track, and its path starts afresh, or
+# the track teleported it (see TrackPaths._teleported). So a longer step in a path or a saved lap is a teleport.
+JUMP = 40.0
+TELEPORT_SPEED = 10.0  # game units a second: at least this fast right after a jump, a car was teleported
+TELEPORT_READS = 0.5  # seconds of race time between two reads at most: over that a replay was moved on
+JUMPS_LOGGED = 6  # a track's first jumps are told in the log
 ROAD_SHARE = 0.03  # the road's width on the map, as a share of the map
 LEAST_ROAD = 2.5  # pixels
 LAPPING_SHARE = 0.5  # a car more than half a lap behind in the race and ahead on the road is a backmarker
 TRACKS_FOLDER = 'tracks'
+CLOCK_UNITS = 10_000  # the race clock's units a second (race.UNITS_PER_SECOND; race imports this module)
 CLEAN_GRIP = 0.9  # where a surface's layer is not known: all four wheels on less grip than this are off
 CLEAN_SPEED = 1.0  # slower than this along the car (or backwards): not driving the track
 # The Unity layers of TSU's surfaces (TS.TSMaterialProperties.m_layer; names from the game's
@@ -83,12 +94,14 @@ log = logging.getLogger(__name__)
 class TrackOutline:
     """The track for the map: its line (x, z) through the road, whether it is a loop
     (a whole lap learnt), the start line as (point, direction of travel) or None, and
-    its bounds (min x, min z, max x, max z)."""
+    its bounds (min x, min z, max x, max z). `gaps`: the indices of the points a teleport
+    leads to, with no road from the point before (0: none from the last point)."""
 
     points: tuple
     closed: bool
     start: tuple | None
     bounds: tuple
+    gaps: frozenset = frozenset()
 
 
 @dataclass(frozen=True)
@@ -135,6 +148,29 @@ def stretch(points, start, end):
     count = len(points)
     steps = (end - start) % count or count
     return tuple(points[(start + step) % count] for step in range(steps + 1))
+
+
+def road_parts(points, start, end, gaps):
+    """The `stretch` from `start` to `end` as the pieces of road between its teleports."""
+    parts = [[]]
+    for step, point in enumerate(stretch(points, start, end)):
+        if step and (start + step) % len(points) in gaps:
+            parts.append([])
+        parts[-1].append(point)
+    return [tuple(part) for part in parts if len(part) > 1]
+
+
+def driven_parts(path, closed=False):
+    """A driven `path` cut where the track teleported the car (a step over JUMP). A whole
+    lap (`closed`) with a teleport begins right after one, so no piece runs over its end."""
+    parts = [[path[0]]]
+    for last, point in itertools.pairwise(path):
+        if math.dist(last, point) > JUMP:
+            parts.append([])
+        parts[-1].append(point)
+    if closed and len(parts) > 1 and math.dist(path[-1], path[0]) <= JUMP:
+        parts = [*parts[1:-1], parts[-1] + parts[0]]
+    return parts
 
 
 def _middle(gate):
@@ -188,6 +224,8 @@ def start_mark(path, gate, index=None):
     after the game counted the line; else None."""
     (ax, az), (bx, bz) = gate
     for (x1, z1), (x2, z2) in itertools.pairwise(path):
+        if math.dist((x1, z1), (x2, z2)) > JUMP:
+            continue  # teleported: not driven over the line
         rx, rz, sx, sz = x2 - x1, z2 - z1, bx - ax, bz - az
         cross = rx * sz - rz * sx
         if cross == 0:
@@ -206,25 +244,38 @@ def start_mark(path, gate, index=None):
 
 def outline_from_path(path, closed, start=None):
     """The TrackOutline for a driven `path` [(x, z)]: evened out and smoothed a little;
-    `start` is the start line's mark (see start_mark) or None. None with too short a
-    path."""
+    `start` is the start line's mark (see start_mark) or None. Each piece of road between
+    teleports by itself. None with too short a path."""
     if len(path) < 3:
         return None
-    total = sum(math.dist(a, b) for a, b in itertools.pairwise(path))
+    parts = driven_parts(path, closed)
+    total = sum(path_length(part, False) for part in parts)
     if total <= 0:
         return None
     spacing = max(total / MAP_POINTS, LEAST_SPACING)
-    points = evened(path, spacing)
-    if closed and len(points) > 2 and math.dist(points[-1], points[0]) < spacing:
-        points.pop()  # the lap ends where it began
-    points = tuple(smoothed(points, closed))
+    gaps = set()
+    if len(parts) > 1 or (closed and math.dist(path[-1], path[0]) > JUMP):
+        points = []
+        for part in parts:
+            if points or closed:
+                gaps.add(len(points))
+            points += smoothed(evened(part, spacing), False)
+    else:
+        points = evened(path, spacing)
+        if closed and len(points) > 2 and math.dist(points[-1], points[0]) < spacing:
+            points.pop()  # the lap ends where it began
+        points = smoothed(points, closed)
+    points = tuple(points)
     xs, zs = [x for x, _z in points], [z for _x, z in points]
-    return TrackOutline(points, closed, start, (min(xs), min(zs), max(xs), max(zs)))
+    return TrackOutline(points, closed, start, (min(xs), min(zs), max(xs), max(zs)), frozenset(gaps))
 
 
 def path_length(points, closed=True):
-    total = sum(math.dist(a, b) for a, b in itertools.pairwise(points))
-    return total + (math.dist(points[-1], points[0]) if closed and len(points) > 1 else 0.0)
+    """How long the road along `points` is; a teleport adds nothing."""
+    steps = [math.dist(a, b) for a, b in itertools.pairwise(points)]
+    if closed and len(points) > 1:
+        steps.append(math.dist(points[-1], points[0]))
+    return sum(step for step in steps if step <= JUMP)
 
 
 def lap_gap(first, second):
@@ -249,7 +300,7 @@ def choose_lap(laps):
     sparse = {}
     for i in kept:
         spacing = max(lengths[i] / COMPARE_POINTS, LEAST_SPACING)
-        sparse[i] = evened(laps[i], spacing)
+        sparse[i] = [point for part in driven_parts(laps[i]) for point in evened(part, spacing)]
     return min(kept, key=lambda i: sum(lap_gap(sparse[i], sparse[j]) for j in kept if j != i))
 
 
@@ -332,8 +383,8 @@ def driving_clean(player):
 class TrackPaths:
     """Every car's path as it drives: (checkpoints passed, (x, z)) whenever its
     position changes. A path starts afresh in the pits, when the car is put back on the
-    track (a jump), when it leaves the track or stands (see driving_clean), or when its
-    count goes back (a new race). Only the last lap is
+    track (a jump, but not one by the track's own teleport), when it leaves the track or
+    stands (see driving_clean), or when its count goes back (a new race). Only the last lap is
     kept. `lap()` gives the first whole lap any car has driven."""
 
     def forget(self, name):
@@ -342,8 +393,35 @@ class TrackPaths:
 
     def __init__(self):
         self.paths = {}
+        self._now = None  # the race clock (seconds) at the last read
+        self._jumps = 0  # how many jumps the log was told of
 
-    def add(self, players, laps):
+    def _teleported(self, player, jump, elapsed):
+        """Whether the track teleported the car over this `jump`: it drives on at speed. A car
+        put back on the track stands; where its speed is not known it counts as put back. Not
+        when much race time passed since the last read, or it went back: a replay moved on."""
+        speed = player.forward_speed
+        teleported = (
+            speed is not None
+            and speed >= TELEPORT_SPEED
+            and elapsed is not None
+            and 0 <= elapsed <= TELEPORT_READS
+        )
+        if self._jumps < JUMPS_LOGGED:
+            self._jumps += 1
+            log.info(
+                'track map: a car jumped %.0f units (speed %s, %s s since the last read): %s',
+                jump,
+                'not known' if speed is None else f'{speed:.0f}',
+                '?' if elapsed is None else f'{elapsed:.2f}',
+                'teleported, its lap goes on' if teleported else 'put back, its lap starts afresh',
+            )
+        return teleported
+
+    def add(self, players, laps, now=None):
+        """Follow the cars at `now`, the race clock in seconds."""
+        elapsed = now - self._now if now is not None and self._now is not None else None
+        self._now = now
         for player in players:
             if player.position is None or player.estimated or player.finished:
                 continue
@@ -356,7 +434,8 @@ class TrackPaths:
                 last_count, last = path[-1]
                 if position == last:
                     continue
-                if count < last_count or math.dist(position, last) > JUMP:
+                jump = math.dist(position, last)
+                if count < last_count or (jump > JUMP and not self._teleported(player, jump, elapsed)):
                     path.clear()
             path.append((count, position))
             while laps and len(path) > 2 and path[-1][0] - path[1][0] > laps:
@@ -462,10 +541,12 @@ class TrackMap:
             return None
         if getattr(self, '_along_for', None) is not self.learned:
             total, along = 0.0, [0.0]
-            for a, b in itertools.pairwise(points):
-                total += math.dist(a, b)
+            gaps = self.learned.gaps  # a teleport is no way to drive
+            for index, (a, b) in enumerate(itertools.pairwise(points), 1):
+                total += 0.0 if index in gaps else math.dist(a, b)
                 along.append(total)
-            self._along_for, self._along = self.learned, (along, total + math.dist(points[-1], points[0]))
+            total += 0.0 if 0 in gaps else math.dist(points[-1], points[0])
+            self._along_for, self._along = self.learned, (along, total)
         along, lap = self._along
 
         def nearest(point):
@@ -495,7 +576,9 @@ class TrackMap:
                 index = nearest(range(count))  # at the edge: it moved far, look everywhere
         else:
             index = nearest(range(count))
-        (x0, z0), (x1, z1) = points[index - 1], points[(index + 1) % count]
+        gaps, after = self.learned.gaps, (index + 1) % count
+        (x0, z0) = points[index if index in gaps else index - 1]  # never the way across a teleport
+        (x1, z1) = points[index if after in gaps else after]
         direction = _unit(x1 - x0, z1 - z0)
         return (direction, index) if direction is not None else None
 
@@ -521,14 +604,15 @@ class TrackMap:
         log.info('track map: forgotten, learnt again from the next clean lap')
         return True
 
-    def outline(self, players, gates, laps):
-        """The outline to draw: the learnt lap, or the longest stretch driven so far."""
+    def outline(self, players, gates, laps, now=None):
+        """The outline to draw: the learnt lap, or the longest stretch driven so far. `now`:
+        the race clock in seconds."""
         if gates != self._gates:
             self._gates, self.paths, self._partial, self._laps = gates, TrackPaths(), None, []
             self.learned, self.settled = self._load(gates) if gates else (None, False)
         if self.learned is not None and self.settled:
             return self.learned
-        self.paths.add(players, laps)
+        self.paths.add(players, laps, now)
         lap = self.paths.lap(laps)
         if lap is not None:
             self._take(lap, gates)
@@ -594,7 +678,8 @@ class TrackMap:
         found = []
         for first, after in sorted(sectors):
             if 0 <= first < len(gates) and 0 <= after % len(gates) < len(gates):
-                found.append(stretch(points, self._marks[first], self._marks[after % len(gates)]))
+                ends = self._marks[first], self._marks[after % len(gates)]
+                found += road_parts(points, *ends, self.learned.gaps)
         return tuple(found)
 
     def update(self, state, order, yellow=frozenset(), yellow_sectors=()):
@@ -606,7 +691,7 @@ class TrackMap:
         me = next((p for p in order if p.local), None)
         if me is None and not state.spectating:
             return None
-        outline = self.outline(order, state.gates, lap_length(order, state.gates))
+        outline = self.outline(order, state.gates, lap_length(order, state.gates), state.clock / CLOCK_UNITS)
         if outline is None:
             return None
         if me is None:

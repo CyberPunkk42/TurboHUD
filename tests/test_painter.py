@@ -994,7 +994,7 @@ class RedrawTests(unittest.TestCase):
                 'track',
                 lambda: window.show_content(
                     [],
-                    trackmap=replace(sample, outline=outline_from_path([(0, 0), (50, 10), (90, 40)], False)),
+                    trackmap=replace(sample, outline=outline_from_path([(0, 0), (30, 10), (60, 30)], False)),
                 ),
             ),
         )

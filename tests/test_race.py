@@ -4369,7 +4369,7 @@ class YellowFlagTests(unittest.TestCase):
             for i, name in enumerate(['Leader', 'Me', 'Behind', 'Far back', 'Flagged'])
         ]
         state = race.LapState(clock=0, time_limit=0, laps_completed=1, laps_to_finish=5, lap_starts=[0])
-        with mock.patch.object(TrackMap, 'outline', lambda self, order, gates, length: 'outline'):
+        with mock.patch.object(TrackMap, 'outline', lambda self, order, gates, length, now: 'outline'):
             view = track_map.update(state, players, yellow=frozenset({'Flagged'}))
         flagged = [dot for dot in view.dots if dot.yellow]
         self.assertEqual([dot.position for dot in flagged], [(4.0, 0.0)])
@@ -4377,7 +4377,7 @@ class YellowFlagTests(unittest.TestCase):
             (3.0, 0.0), [dot.position for dot in view.dots]
         )  # an unflagged other car stays hidden
         self.assertFalse(view.dots[-1].yellow)  # my own dot, not flagged
-        with mock.patch.object(TrackMap, 'outline', lambda self, order, gates, length: 'outline'):
+        with mock.patch.object(TrackMap, 'outline', lambda self, order, gates, length, now: 'outline'):
             view = track_map.update(state, players, yellow=frozenset({'Me'}))
         self.assertEqual((view.dots[-1].role, view.dots[-1].yellow), ('me', True))  # asked for by the user
 

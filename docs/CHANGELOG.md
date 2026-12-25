@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-26: **The track map learns tracks that teleport the cars** (`fix/teleport-track-map`, reported by the user on Circuit La Sarthe .zip
+  Teleport: the map was drawn anew every lap). An invisible teleporter there moves each car from one straight to the next, about 370 units on
+  (checkpoints 32 and 33 in the recording). TurboHUD took any jump over 40 units as a car put back on the track and began its path afresh, so no
+  lap was ever whole. A car that drives on at 10 units a second or more right after the jump now counts as teleported and its lap goes on; one put back
+  stands still. The road is drawn with a gap there, and the way ahead, the driving direction and a yellow sector's road leave the gap out. The log tells
+  a track's first 6 jumps (`track map: a car jumped`). Checked: tests with a made-up track that teleports. Not yet: in TSU, so that a car keeps
+  its speed through that teleporter is assumed.
 - 2026-12-25: **The rumble is started anew after move mode on the Mac, and the log tells of it** (`fix/mac-rumble-stops`, a player on macOS: the rumble goes after
   changing TurboHUD, until it is started again). So SDL, which drives the controllers, is started anew a second after Lock HUD, on the Mac
   only. **The cause itself is not found**: their log (an Xbox Series X controller by Bluetooth) has the controller read all along

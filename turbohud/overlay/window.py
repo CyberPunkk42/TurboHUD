@@ -3946,9 +3946,12 @@ class SectionWindow(QWidget):
             painter.drawRoundedRect(box, 10, 10)
         outline = view.outline
         path = QPainterPath(at(outline.points[0]))
-        for point in outline.points[1:]:
-            path.lineTo(at(point))
-        if outline.closed:
+        for index, point in enumerate(outline.points[1:], 1):
+            if index in outline.gaps:  # the track teleports the cars here: no road between
+                path.moveTo(at(point))
+            else:
+                path.lineTo(at(point))
+        if outline.closed and 0 not in outline.gaps:
             path.closeSubpath()
         road = road_width(size)
         painter.setBrush(Qt.NoBrush)
