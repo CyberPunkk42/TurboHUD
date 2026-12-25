@@ -231,6 +231,9 @@ backwards: each of those starts its path afresh), that lap is the track. Until t
 far; with AI or other players on track it is learnt within about a lap. The learnt
 track is saved (see the files below), so the next race on that track has its map at
 once. No track file of the game is read, so it works on every track, online too.
+A jump of more than 40 units ends a path when the car then stands (put back on the track);
+when it drives on at speed the track teleported it, and the road gets a gap there
+(`TrackOutline.gaps`).
 
 ### Online races
 

@@ -1,5 +1,6 @@
 import dataclasses
 import importlib.util
+import itertools
 import json
 import math
 import os
@@ -90,6 +91,35 @@ def drive(track_map, until, gates=GATES, step=0.05, since=0.0, **kwargs):
     return view
 
 
+AWAY = 400.0  # how far off the test track's teleport leads
+
+
+def teleport_at(u):
+    """The test track with a teleport: from line 2 to line 6 it runs AWAY to the right."""
+    turn = 2 * math.pi * u / LINES
+    return (RADIUS * math.cos(turn) + (AWAY if 2 <= u % LINES < 6 else 0.0), RADIUS * math.sin(turn))
+
+
+TELEPORT_GATES = tuple(
+    tuple((x + (AWAY if 2 <= i < 6 else 0.0), z) for x, z in gate) for i, gate in enumerate(GATES)
+)
+
+
+def teleport_drive(track_map, until, since=0.0, forward_speed=50.0, tick=0.05):
+    """As `drive`, on the track with a teleport, `tick` seconds of race time a read. `forward_speed`
+    is the speed at each read right after a jump, 50 elsewhere."""
+    view, last, u = None, None, since
+    while u <= until:
+        at = teleport_at(u)
+        jumped = last is not None and math.dist(at, last) > trackmap.JUMP
+        me = driver('Trainer', u, local=True, forward_speed=forward_speed if jumped else 50.0)
+        me = dataclasses.replace(me, position=at)
+        now = dataclasses.replace(state([me], TELEPORT_GATES), clock=round(u / 0.05 * tick * 10_000))
+        view = track_map.update(now, [me])
+        last, u = at, u + 0.05
+    return view
+
+
 def learnt_map(others=False):
     """A TrackMap that has learnt the test track from a car's lap."""
     track_map = trackmap.TrackMap(others)
@@ -165,6 +195,46 @@ class LearntTrackTests(unittest.TestCase):
         drive(track_map, 4.0, since=4.0, radius=RADIUS + trackmap.JUMP + 10)  # put back elsewhere
         drive(track_map, LINES + 1.5, since=4.05)
         self.assertIsNone(track_map.learned)
+
+    def test_a_track_that_teleports_its_cars_is_learnt_with_a_gap(self):
+        # Reported by the user on 2026-12-26: the map of such a track was drawn anew every lap.
+        with tempfile.TemporaryDirectory() as folder:
+            track_map = trackmap.TrackMap(folder=folder)
+            teleport_drive(track_map, LINES + 1.5)
+            self.assertIsNotNone(track_map.learned)  # after one lap, as on any track
+            teleport_drive(track_map, SAVED, since=LINES + 1.55)
+            self.assertTrue(track_map.settled)
+            again = trackmap.TrackMap(folder=folder)  # and from its file
+            teleport_drive(again, 0.1)
+            for outline in (track_map.learned, again.learned):
+                points, gaps = outline.points, outline.gaps
+                self.assertTrue(outline.closed)
+                self.assertEqual(len(gaps), 2)  # there, and back
+                for index in range(len(points)):
+                    step = math.dist(points[index - 1], points[index])
+                    (self.assertGreater if index in gaps else self.assertLess)(step, trackmap.JUMP, index)
+                self.assertGreater(outline.bounds[2], AWAY - 1)
+
+    def test_on_a_track_that_teleports_the_road_goes_on_over_the_gap(self):
+        track_map = trackmap.TrackMap()
+        teleport_drive(track_map, LINES + 1.5)
+        eighth = 2 * math.pi * RADIUS / 8
+        before, after = teleport_at(1.9), teleport_at(2.1)
+        self.assertAlmostEqual(track_map.road_ahead(before, after), 0.2 * eighth, delta=8)
+        for u in (1.9, 1.99, 2.02, 2.1, 5.95, 6.05):  # the way round, never the way across
+            turn = 2 * math.pi * u / LINES
+            (dx, dz), _index = track_map.heading(teleport_at(u))
+            self.assertGreater(dx * -math.sin(turn) + dz * math.cos(turn), 0.98, u)
+        parts = track_map.yellow_stretches(TELEPORT_GATES, {(1, 4)})
+        self.assertEqual(len(parts), 2)
+        for part in parts:
+            self.assertTrue(all(math.dist(a, b) < trackmap.JUMP for a, b in itertools.pairwise(part)))
+
+    def test_a_car_put_back_or_a_replay_moved_on_is_no_teleport(self):
+        for more in ({'forward_speed': 0.5}, {'forward_speed': 3.0}, {'forward_speed': None}, {'tick': 2.0}):
+            track_map = trackmap.TrackMap()
+            teleport_drive(track_map, 2 * LINES, **more)
+            self.assertIsNone(track_map.learned, more)
 
     def test_a_trip_over_the_grass_is_not_learnt_as_the_track(self):
         # Asked for by the user on 2026-11-11: such a first lap was learnt and kept.
@@ -641,6 +711,24 @@ class MapWindowTests(unittest.TestCase):
         found = yellows()
         self.assertGreater(len(found), 20)
         self.assertTrue(all(y < 130 for _x, y in found))  # the top half of the map: z up
+
+    def test_no_road_is_drawn_across_a_teleport(self):
+        track_map = trackmap.TrackMap()
+        window = self.window()
+        window.backdrop = False
+        window.trackmap = dataclasses.replace(teleport_drive(track_map, LINES + 1.5), dots=())
+        image = window.grab().toImage()
+        plain = window.trackmap.outline
+        window.trackmap = dataclasses.replace(
+            window.trackmap, outline=dataclasses.replace(plain, gaps=frozenset())
+        )
+        across = window.grab().toImage()  # the same road joined up, for comparison
+
+        def drawn(picture):  # in the column midway between the two halves, clear of both
+            return len({picture.pixel(150, y) for y in range(picture.height())}) > 1
+
+        self.assertFalse(drawn(image))
+        self.assertTrue(drawn(across))
 
     def test_a_spectators_map_draws_its_cars(self):
         from PySide6.QtGui import QColor
