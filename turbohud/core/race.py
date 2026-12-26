@@ -5062,7 +5062,7 @@ def race_sections(
         sections.update(rockets_shown(state, clock_now(snapshot, now)))
         sections.update(pitch_shown(snapshot, now, pitch_motion))
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
-        sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps))
+        sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps, class_tags))
         if state.replay or state.spectating:
             sections.update(
                 battle_banner(state, order, clock_now(snapshot, now), battles, retired, class_tags)
@@ -5201,7 +5201,7 @@ def _watching_sections(
             leader_row=leader_row,
         )
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
-        sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps))
+        sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps, class_tags))
         sections.update(battle_banner(state, order, clock_now(snapshot, now), battles, retired, class_tags))
         sections.update(watched_banner(state, order, clock_now(snapshot, now), watched, state.followed))
         line = lap_line(state, order, clock_now(snapshot, now), retired)
@@ -5304,18 +5304,22 @@ def leader_banner(state, order, clock, lead_changes):
     }
 
 
-def fastest_banner(state, clock, fastest_laps):
+def fastest_banner(state, clock, fastest_laps, class_tags=()):
     """{'fastest': [its row], 'fastestbanner': FastestBanner} while the fastest lap banner shows (a
     driver beat the race's fastest lap), else {}: on a track (no laps in an arena event), in a race or
     a hotlapping session alike. The time in the fastest lap's purple. `clock`: the race clock in its
-    units (clock_now)."""
+    units (clock_now). In a multi-class race (car_classes, from `class_tags`) each class's own; TSU's teams are no classes here."""
     if fastest_laps is None or not state.on_a_track:
         return {}
     laps = [(player.name or '?', player_lap_times(player)) for player in state.players]
-    banner = fastest_laps.update(laps, clock / UNITS_PER_SECOND)
+    classes = car_classes(state.players, class_tags)
+    groups = {player.name or '?': classes[id(player)] for player in state.players} if classes else {}
+    if any(group in TEAM_TAGS for group in groups.values()):
+        groups = {}
+    banner = fastest_laps.update(laps, clock / UNITS_PER_SECOND, groups)
     if banner is None:
         return {}
-    return {'fastest': fastest_rows(banner.name, banner.time), 'fastestbanner': banner}
+    return {'fastest': fastest_rows(banner.name, banner.time, banner.group), 'fastestbanner': banner}
 
 
 def flag_alert(state, clock, flag_alerts):
@@ -5338,13 +5342,15 @@ def flag_alert_rows(title, name):
     return [Row(f'{title}  -  {name}', 'title', BANNER_TEXT, centred=True)]
 
 
-def fastest_rows(name, time):
-    """The fastest lap banner's row: the title and the driver, the time after them in purple."""
+def fastest_rows(name, time, group=None):
+    """The fastest lap banner's row: the title (with the class it is the fastest of, `group`) and the driver, the time
+    after them in purple."""
+    title = f'{FASTEST_TITLE} {_class_name(group)}' if group else FASTEST_TITLE
     if len(name) > MAX_NAME_SHOWN:
         name = name[: MAX_NAME_SHOWN - 1] + '…'
     return [
         Row(
-            f'{FASTEST_TITLE}  -  {name}',
+            f'{title}  -  {name}',
             'title',
             BANNER_TEXT,
             centred=True,
