@@ -83,6 +83,7 @@ from turbohud.core.settings import (
     kept_on_screen,
     key_name,
     keys_back,
+    layout_group,
     load_settings,
     moved_in_order,
     named_choices,
@@ -594,16 +595,6 @@ ALREADY_RUNNING = (
 )
 
 
-def new_style_text(style, old):
-    """What the player is told on choosing a HUD style (its label `style`) with no layout of its own yet, coming
-    from `old` (asked for by the user on 2026-12-09)."""
-    return (
-        f'The {style} style has no layout of its own yet, so every section is off but the clocks.\n\n'
-        'Turn on the sections you want on the Sections page and place them: TurboHUD keeps this layout for '
-        f'{style}. Choosing {old} again brings back its own layout.'
-    )
-
-
 def already_running():
     """Tell that TurboHUD runs already: in the terminal, and in a window (a started app has no
     terminal)."""
@@ -1017,7 +1008,6 @@ def run(args, folder):
         back_in_frame,
         below,
         centred,
-        clocks_only,
         colour_blind_for,
         drawing_place,
         first_launch,
@@ -1052,7 +1042,6 @@ def run(args, folder):
         LIST_LAYOUTS,
         LIVE_BATTLE_STYLES,
         MINIMAL_SPEED,
-        STYLES,
         TURBO_LAID,
         card_height,
         card_rows,
@@ -4309,11 +4298,15 @@ def run(args, folder):
         2026-12-06): every section without a style of its own drawn in it, its text fitted to its font. Each
         style has its own layout (asked for by the user on 2026-12-09: Broadcast's places, sized for its slabs,
         were Classic's too): the one left is kept as its own, the one chosen comes back as it was left; a style
-        with none yet starts with the clocks alone, and the player is told to place its sections."""
+        with none yet takes the one in use, the same sections on (the user, 2026-12-26; before, the clocks alone),
+        with those apart that the new style's sizes put on each other. One for races and one for arena events each
+        (reported by the user on 2026-12-26)."""
         nonlocal settings
-        old = settings.hud_style
-        layouts, kept = style_switch(settings.style_layouts, old, layout_state()[0], name)
+        old, group = settings.hud_style, group_in_use(session_presets.mode)
+        before = layout_state()[0]
+        layouts, kept = style_switch(settings.style_layouts, old, before, name, group)
         settings = replace(settings, style_layouts=layouts)
+        was = settings.sections
         use_hud_style(name)
         if name == old:
             return
@@ -4322,33 +4315,32 @@ def run(args, folder):
             apply_places(places)
             settings = replace(settings, sections={**settings.sections, **places})
             write_settings()
-            log.info('HUD style: %s, with its own layout', name)
+            log.info('HUD style: %s, with its own layout (%s)', name, group)
             return
-        for section, place in clocks_only(layout_state()[0]).items():
-            windows[section].set_wanted(place.visible)
-            if panel is not None:
-                panel.set_wanted(section, place.visible)
-        save()
-        log.info('HUD style: %s, no layout of its own yet: the clocks alone', name)
-        QTimer.singleShot(0, lambda: tell_new_style_layout(name, old))
+        # Those it resized from the settings, as the desktop's may lag behind; the others as they are, also one
+        # dragged since the settings last took the places.
+        resized = {n: place for n, place in settings.sections.items() if place != was.get(n)}
+        fitted_now = {section: resized.get(section, place) for section, place in before.items()}
+        places = layout_presets.spread_on_screens(fitted_now, before, screens)
+        apply_places(places)
+        settings = replace(settings, sections={**settings.sections, **places})
+        write_settings()
+        log.info('HUD style: %s, no layout of its own yet: the one in use (%s)', name, group)
 
-    def keep_style_layout():
-        """The layout as it is now kept as the global HUD style's own, before a preset with another style
-        changes it. Not before Undo or Redo: they step back through the changes, so the style's layout as it
-        was before them stays."""
+    def group_in_use(mode=None):
+        """Whether the layout in use is for races or arena events (settings.layout_group)."""
+        current = preset_in_use()
+        return layout_group(current[0] if current else None, auto_choices(), mode)
+
+    def keep_style_layout(group):
+        """The layout as it is now, for the `group` of events, kept as the global HUD style's own, before a
+        preset with another style changes it. Not before Undo or Redo: they step back through the changes, so
+        the style's layout as it was before them stays."""
         nonlocal settings
         layouts, _kept = style_switch(
-            settings.style_layouts, settings.hud_style, layout_state()[0], settings.hud_style
+            settings.style_layouts, settings.hud_style, layout_state()[0], settings.hud_style, group
         )
         settings = replace(settings, style_layouts=layouts)
-
-    def tell_new_style_layout(name, old):
-        """Say that the style `name` has no layout yet, so its sections are off, to be placed."""
-        box = QMessageBox(panel if panel is not None and panel.isVisible() else None)
-        box.setWindowTitle('TurboHUD')
-        box.setIcon(QMessageBox.Information)
-        box.setText(new_style_text(STYLES[name].label, STYLES[old].label))
-        on_top(box, native).exec()
 
     def use_hud_style(name):
         """The global HUD style `name` in the settings, both lists and every section following it."""
@@ -4783,6 +4775,8 @@ def run(args, folder):
         if not places:
             log.info('preset %d is empty', number)
             return
+        # The layout left, not by the event one is in: that may have begun just now, and this is its layout.
+        left = group_in_use()
         last_preset = number
         own_sizes.clear()
         family = settings.preset_fonts.get(number)  # None: a preset saved before presets kept the font
@@ -4791,7 +4785,7 @@ def run(args, folder):
             log.info('preset %d: font %s', number, family or 'the system font')
         style = settings.preset_styles.get(number)  # None: a preset saved before presets kept the style
         if style is not None and style != settings.hud_style:
-            keep_style_layout()
+            keep_style_layout(left)
             use_hud_style(style)
             log.info('preset %d: HUD style %s', number, style)
         if number in settings.preset_colours:  # none: a preset saved before presets kept the colours

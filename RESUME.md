@@ -33,6 +33,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **A style's layouts for races and arena events** (`fix/style-layouts-by-event`): Turbo as the global style in a race: the same sections,
+     in Turbo, none on another; load Soccer, then Race, choose Turbo again: the racing one is back. The log's `HUD style:` line says (race) or (arena).
    - **The map of a track that teleports** (`fix/teleport-track-map`: learnt in TSU, the user, 2026-12-26; `fix/teleport-gap`): on Circuit La Sarthe
      .zip Teleport no line joins the teleport's two ends, with the map saved before too.
    - **The rumble after changing the HUD** (`fix/mac-rumble-stops`, the Mac): in a race with the rumble on, Ctrl+Shift+L, change something, Lock

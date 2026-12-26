@@ -373,8 +373,9 @@ exported layout file gets the global style written into each section on global, 
 made elsewhere. Each global style keeps its own layout (`Settings.style_layouts`, 2026-12-09: the
 styles' boxes differ in size, so one style's places did not fit another's): choosing another global
 style keeps the layout left as that style's and brings back the chosen one's (`settings.style_switch`);
-a style with none yet starts with the clocks alone (`hud.clocks_only`) and the player is told to place
-its sections. A preset with another style keeps the layout left first; Undo and Redo do not touch them. The window resolves its style (`SectionWindow.style`) and font (`family`: its own,
+a style with none yet takes the one in use, its sections refitted and moved apart where that made them overlap
+(`presets.spread_on_screens`; the clocks alone until 2026-12-26). Races and arena events have one each (`settings.style_layout_key`, `layout_group`: by the events the
+preset in use loads for, else the event one is in). A preset with another style keeps the layout left first; Undo and Redo do not touch them. The window resolves its style (`SectionWindow.style`) and font (`family`: its own,
 else its style's, else the global one), measures in that font so the box fits, and draws inside
 `painter.styled(style)`, which the bar, tire, delta bar functions read. Drawings with a look of
 their own: the delta bar (three layouts), the banners (`_paint_styled_banner`) and the track map's
