@@ -8,8 +8,8 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 
 - 2026-12-26: **The Delta bar keeps its height as another section's style changes** (`fix/delta-bar-height`, reported by the user as they gave My laps
   another style). In Cockpit and Minimal its box is made tall enough for the laps beside or under the delta; that ran after every style change, so a bar
-  the player had made lower grew (108 to 198 px). Now only as its own style changes, or the global one where it follows that. Checked: tests. Not yet:
-  by hand.
+  the player had made lower grew (108 to 198 px). Now only as its own style changes, or the global one where it follows that. It also gets its height
+  back as it leaves those styles (asked for by the user), unless it was sized since or TurboHUD was started again. Checked: tests. Not yet: by hand.
 - 2026-12-26: **No road drawn across a teleport** (`fix/teleport-gap`, reported by the user: a straight line joined the teleport's entrance and
   exit, as if one could drive there). `fix/teleport-track-map` left the gap out only on a track with two teleports or more; with one, the lap is a
   single piece of road and was taken for one without. A map saved in between is right as it loads: no Relearn needed. In the user's race the cars

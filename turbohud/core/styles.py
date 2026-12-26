@@ -1870,6 +1870,16 @@ def needs_card_room(changed, own_style):
     return own_style is None if changed is None else changed == 'deltabar'
 
 
+def card_room_height(width, height, style, grown=None):
+    """The delta bar's height as it gets `style`, in a box `width` x `height`: (it, what to remember for the next
+    change). In a style with a card, room for that (card_height); in another, or one that needs less, the height it
+    had before it grew (`grown`, as remembered: width, height before, height after), unless the box was sized
+    since (the user, 2026-12-26: trying styles left it taller and taller)."""
+    before = grown[1] if grown is not None and grown[::2] == (width, height) else height
+    after = card_height(width, before, style) if style in CARD_STYLES else before
+    return after, ((width, before, after) if after != before else None)
+
+
 def minimal_delta_layout(height):
     """(delta's size, its baseline, line top, line thickness, laps' size, their baseline) of the Minimal
     delta bar `height` tall with LAST and BEST under it (as in the concept): the delta big, the thin line
