@@ -710,6 +710,14 @@ class LayoutTests(unittest.TestCase):
             styles.card_parts([finished])[1], [('Best', 'lap', 'text'), ('Last', '1:22.935', 'accent')]
         )
 
+    def test_only_the_delta_bars_own_style_change_makes_it_taller(self):
+        # Reported by the user on 2026-12-26: their lower delta bar grew as My laps got another style.
+        self.assertFalse(styles.needs_card_room('times', None))
+        self.assertFalse(styles.needs_card_room('times', 'minimal'))
+        self.assertTrue(styles.needs_card_room('deltabar', 'minimal'))
+        self.assertTrue(styles.needs_card_room(None, None))  # the global style, which it follows
+        self.assertFalse(styles.needs_card_room(None, 'minimal'))  # it does not
+
     def test_the_cockpit_card_room_and_parts(self):
         self.assertEqual(styles.card_height(360, 36), 108)
         self.assertEqual(styles.card_height(360, 140), 140)  # a taller box stays
