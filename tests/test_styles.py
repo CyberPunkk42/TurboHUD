@@ -710,6 +710,37 @@ class LayoutTests(unittest.TestCase):
             styles.card_parts([finished])[1], [('Best', 'lap', 'text'), ('Last', '1:22.935', 'accent')]
         )
 
+    def test_only_the_delta_bars_own_style_change_makes_it_taller(self):
+        # Reported by the user on 2026-12-26: their lower delta bar grew as My laps got another style.
+        self.assertFalse(styles.needs_card_room('times', None))
+        self.assertFalse(styles.needs_card_room('times', 'minimal'))
+        self.assertTrue(styles.needs_card_room('deltabar', 'minimal'))
+        self.assertTrue(styles.needs_card_room(None, None))  # the global style, which it follows
+        self.assertFalse(styles.needs_card_room(None, 'minimal'))  # it does not
+
+    def test_the_delta_bar_gets_its_height_back_as_it_leaves_a_card_style(self):
+        # Asked for by the user on 2026-12-26: trying styles on it left it taller.
+        minimal = round(800 * styles.MINIMAL_DELTA_SHARE)
+        cockpit = styles.card_height(800, 100)
+        height, grown = 100, None
+        for style, expected in (
+            ('minimal', minimal),
+            ('cockpit', cockpit),
+            ('minimal', minimal),  # less room than Cockpit's
+            ('broadcast', 100),
+            ('cockpit', cockpit),
+            ('turbo', 100),
+            ('classic', 100),
+        ):
+            height, grown = styles.card_room_height(800, height, style, grown)
+            self.assertEqual(height, expected, style)
+        _height, grown = styles.card_room_height(800, 100, 'cockpit')
+        self.assertEqual(
+            styles.card_room_height(800, 150, 'classic', grown), (150, None)
+        )  # sized by hand since
+        self.assertEqual(styles.card_room_height(700, cockpit, 'classic', grown), (cockpit, None))
+        self.assertEqual(styles.card_room_height(800, 400, 'cockpit'), (400, None))  # tall enough already
+
     def test_the_cockpit_card_room_and_parts(self):
         self.assertEqual(styles.card_height(360, 36), 108)
         self.assertEqual(styles.card_height(360, 140), 140)  # a taller box stays

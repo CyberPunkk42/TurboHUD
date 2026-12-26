@@ -1043,9 +1043,10 @@ def run(args, folder):
         LIVE_BATTLE_STYLES,
         MINIMAL_SPEED,
         TURBO_LAID,
-        card_height,
+        card_room_height,
         card_rows,
         list_with_lap,
+        needs_card_room,
         set_style_colours,
         set_tint_strength,
         speed_contents,
@@ -4368,7 +4369,7 @@ def run(args, folder):
             resize_sections({name: fitted(window)})
         else:
             save()
-        card_room()
+        card_room(name)
         window.update()
         log.info('section %s: style %s', name, style or 'global')
 
@@ -4402,16 +4403,21 @@ def run(args, folder):
         save()
         log.info('section borders %s', 'on' if on else 'off')
 
-    def card_room():
-        """The delta bar in the Cockpit style made tall enough for its whole card (styles.card_height):
-        the running lap, the delta, the bar, the last and best lap. Its width and a taller box stay."""
+    card_grown = None  # the delta bar's height before card_room made it taller (styles.card_room_height)
+
+    def card_room(changed=None):
+        """After a style change (`changed`: the section given its own, None: the global one), the delta bar in
+        the Cockpit or Minimal style made tall enough for its whole card (styles.card_height): the running lap,
+        the delta, the bar, the last and best lap; in another style as low again as it was before. Its width and
+        a taller box stay."""
+        nonlocal card_grown
         window = windows.get('deltabar')
-        if window is None or window.style.name not in CARD_STYLES:
+        if window is None or not needs_card_room(changed, window.own_style):
             return
         x, y, width, height = window.placement()
-        taller = card_height(width, height, window.style.name)
-        if taller != height:
-            resize_sections({'deltabar': (x, y, width, taller)})
+        fits, card_grown = card_room_height(width, height, window.style.name, card_grown)
+        if fits != height:
+            resize_sections({'deltabar': (x, y, width, fits)})
 
     @undoable
     def all_global_style():
@@ -4421,6 +4427,7 @@ def run(args, folder):
             panel.set_style(name, None)
         resize_sections({n: fitted(w) for n, w in text_windows().items()})
         save()  # the drawings' too
+        card_room()
         for window in windows.values():
             window.update()
         log.info('every section: the global style')

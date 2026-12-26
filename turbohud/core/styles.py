@@ -1862,6 +1862,24 @@ def card_height(width, height, style='cockpit'):
     return max(height, round(width * CARD_STYLES.get(style, CARD_SHARE)))
 
 
+def needs_card_room(changed, own_style):
+    """Whether the delta bar's box is to be made tall enough for its card (card_height) after a style change: only
+    where its own style changed. `changed`: the section given a style of its own, None for the global one, which a
+    delta bar with its own (`own_style`) does not follow. Any other change left a box the player had made lower
+    (reported by the user on 2026-12-26: it grew as My laps got another style)."""
+    return own_style is None if changed is None else changed == 'deltabar'
+
+
+def card_room_height(width, height, style, grown=None):
+    """The delta bar's height as it gets `style`, in a box `width` x `height`: (it, what to remember for the next
+    change). In a style with a card, room for that (card_height); in another, or one that needs less, the height it
+    had before it grew (`grown`, as remembered: width, height before, height after), unless the box was sized
+    since (the user, 2026-12-26: trying styles left it taller and taller)."""
+    before = grown[1] if grown is not None and grown[::2] == (width, height) else height
+    after = card_height(width, before, style) if style in CARD_STYLES else before
+    return after, ((width, before, after) if after != before else None)
+
+
 def minimal_delta_layout(height):
     """(delta's size, its baseline, line top, line thickness, laps' size, their baseline) of the Minimal
     delta bar `height` tall with LAST and BEST under it (as in the concept): the delta big, the thin line
