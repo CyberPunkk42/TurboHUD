@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 )
 
 from turbohud.core.hud import centred, main_screen
+from turbohud.overlay import layout_items  # noqa: F401 (it mends addLayout)
 
 TITLE = 'Install TurboHUD'
 INSTALL = 'Install'
