@@ -4412,8 +4412,9 @@ def run(args, folder):
         log.info('section borders %s', 'on' if on else 'off')
 
     def card_room(changed=None):
-        """After a style change (`changed`: the section given its own, None: the global one), the delta bar in the Cockpit style made tall enough for its whole card (styles.card_height):
-        the running lap, the delta, the bar, the last and best lap. Its width and a taller box stay."""
+        """After a style change (`changed`: the section given its own, None: the global one), the delta bar in
+        the Cockpit or Minimal style made tall enough for its whole card (styles.card_height): the running lap,
+        the delta, the bar, the last and best lap. Its width and a taller box stay."""
         window = windows.get('deltabar')
         if window is None or window.style.name not in CARD_STYLES:
             return
