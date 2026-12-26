@@ -851,6 +851,56 @@ class StyleLayoutTests(unittest.TestCase):
         self.assertIsNone(kept)
         self.assertIsNone(s.style_switch(layouts, 'broadcast', self.BROADCAST, 'broadcast')[1])  # no switch
 
+    # Reported by the user on 2026-12-26: Turbo chosen in a race brought back their Soccer layout, in Turbo too.
+    SOCCER: ClassVar[dict] = {
+        'soccer': s.SectionPlace(1, 2, 30, 40),
+        'lap': s.SectionPlace(1, 2, 30, 40, visible=False),
+        'localtime': s.SectionPlace(5, 5, 80, 30),
+    }
+
+    def test_a_style_keeps_its_arena_layout_apart_from_its_racing_one(self):
+        # The Soccer layout is left as the Race one loads: Turbo's, but for arena events.
+        layouts, _none = s.style_switch({}, 'turbo', self.SOCCER, 'turbo', 'arena')
+        layouts, kept = s.style_switch(layouts, 'cockpit', self.CLASSIC, 'turbo', 'race')
+        self.assertIsNone(kept)
+        layouts, kept = s.style_switch(layouts, 'turbo', self.BROADCAST, 'cockpit', 'race')
+        self.assertEqual(kept, self.CLASSIC)
+        self.assertEqual(s.style_switch(layouts, 'cockpit', self.CLASSIC, 'turbo', 'race')[1], self.BROADCAST)
+        self.assertEqual(s.style_switch(layouts, 'cockpit', self.CLASSIC, 'turbo', 'arena')[1], self.SOCCER)
+        path = Path(tempfile.mkdtemp()) / 's.json'
+        s.save_settings(path, s.Settings(style_layouts=layouts))
+        self.assertEqual(s.load_settings(path).style_layouts, layouts)
+
+    def test_an_arena_layout_kept_as_a_styles_only_one_becomes_its_arena_one(self):
+        path = Path(tempfile.mkdtemp()) / 's.json'
+        s.save_settings(path, s.Settings(style_layouts={'turbo': self.SOCCER, 'broadcast': self.BROADCAST}))
+        self.assertEqual(
+            s.load_settings(path).style_layouts, {'turbo/arena': self.SOCCER, 'broadcast': self.BROADCAST}
+        )
+
+    def test_a_layout_is_for_the_events_it_loads_for(self):
+        choices = {
+            'race': 4,
+            'hotlapping/watch': 4,
+            'arena': 5,
+            'teamrace': 5,
+            'soccer': 12,
+            'sumo/watch': 10,
+        }
+        for number, mode, group in (
+            (4, None, 'race'),
+            (4, 'soccer', 'race'),  # loaded by hand there
+            (12, 'race', 'arena'),
+            (10, None, 'arena'),
+            (5, None, 'race'),  # for both: the event one is in tells
+            (5, 'ctf/watch', 'arena'),
+            (1, 'soccer', 'arena'),  # for none
+            (1, 'rally', 'race'),
+            (None, None, 'race'),
+        ):
+            with self.subTest(number=number, mode=mode):
+                self.assertEqual(s.layout_group(number, choices, mode), group)
+
 
 class StartPresetTests(unittest.TestCase):
     """The Race preset is the layout TurboHUD starts with (asked for by the user on 2026-11-19)."""

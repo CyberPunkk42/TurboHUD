@@ -282,6 +282,22 @@ class SpreadTests(unittest.TestCase):
         self.assertGreaterEqual(spread['c'].y, 10 + 60 + presets.SPREAD_GAP)  # c went down
         self.assertEqual({n: (p.width, p.height) for n, p in spread.items()}, {n: (150, 60) for n in 'abc'})
 
+    def test_each_screen_by_itself(self):
+        # For a HUD style chosen with no layout of its own (the user, 2026-12-26): the one in use, refitted.
+        screens = [(0, 0, 1000, 600), (1000, 0, 1000, 600)]
+        made = {
+            'a': place(1010, 10, 100, 50),
+            'b': place(1120, 10, 100, 50),
+            'c': place(900, 10, 90, 50),
+            'h': place(1010, 10, 100, 50, visible=False),
+        }
+        fitted = {**made, 'a': place(1010, 10, 150, 50)}
+        spread = presets.spread_on_screens(fitted, made, screens)
+        self.assertEqual(spread['b'], place(1010 + 150 + presets.SPREAD_GAP, 10, 100, 50))
+        self.assertEqual({n: spread[n] for n in 'ach'}, {n: fitted[n] for n in 'ach'})
+        self.assertEqual(presets.spread_on_screens(made, made, screens), made)  # nothing resized
+        self.assertEqual(presets.spread_on_screens(fitted, made, []), fitted)
+
     def test_at_the_screens_edge_the_other_moves(self):
         made = {'a': place(0, 0, 100, 50), 'b': place(200, 0, 100, 50)}
         fitted = {'a': place(800, 0, 150, 50), 'b': place(850, 0, 150, 50)}  # b at the right edge

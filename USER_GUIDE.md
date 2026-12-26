@@ -970,8 +970,9 @@ on the screen opens the page it is on. Where it matters not which, this guide ca
   Each global style has **its own layout**, as the styles' boxes differ in size: choosing another
   one keeps the layout you leave for its style and brings back the one you last had in the style
   you choose (places, sizes, which sections show, their options). A style you have not used yet
-  starts with every section off but the clocks (**Time since start** and **Clock**, as they were),
-  and a message says so: turn on the sections you want on the **Sections** page and place them.
+  takes the layout you are in: the same sections in the new style, moved apart where their new sizes would overlap.
+  Races and arena events have one each in every style, so your Soccer layout does not come up in a race: which of
+  the two TurboHUD takes goes by the events the layout in use loads for (**Layouts** page), else by the event you are in.
   A layout you load brings its own style with its own places, as always.
 - **Global text size (px)**: the text size of every section set to global. **All global**
   sets every text section back to the global size.

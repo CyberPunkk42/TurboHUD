@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-26: **A HUD style keeps its layouts for races and for arena events apart** (`fix/style-layouts-by-event`, reported by the user: choosing
+  Turbo as the global style in a race turned the racing sections off and arena ones on). Each style kept one layout, the one last left in it, also as
+  another layout loads: their Soccer layout is in Turbo, so it became Turbo's as the Race one loaded. Now a style has one for each, by
+  the events the layout in use loads for, else by the event one is in. A kept layout with arena sections and no racing ones becomes the style's
+  arena one as the settings load. **A style with no layout yet now takes the one in use**, the same sections in the new style, moved apart where
+  their new sizes overlap (the user expected that; since 2026-12-09 it began with the clocks alone and a message, both gone). Checked: tests,
+  the user's settings from a copy. Not yet: by hand.
 - 2026-12-26: **No road drawn across a teleport** (`fix/teleport-gap`, reported by the user: a straight line joined the teleport's entrance and
   exit, as if one could drive there). `fix/teleport-track-map` left the gap out only on a track with two teleports or more; with one, the lap is a
   single piece of road and was taken for one without. A map saved in between is right as it loads: no Relearn needed. In the user's race the cars

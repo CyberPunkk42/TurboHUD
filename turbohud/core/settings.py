@@ -14,7 +14,7 @@ from pathlib import Path
 
 from turbohud.core.class_registry import CLASS_TAGS, MAX_CLASS_TAG, class_tag
 from turbohud.core.hints import HINTS
-from turbohud.core.hud import off_where_left_out
+from turbohud.core.hud import ARENA_CATEGORIES, ON_BOTH_PAGES, PANEL_CATEGORIES, off_where_left_out
 from turbohud.core.menu_themes import DEFAULT_MENU_THEME, menu_theme_key
 from turbohud.core.pitch import DEFAULT_LOOK, look_value
 from turbohud.core.pitstops import DEFAULT_PIT_LAYOUT, pit_layout_value
@@ -643,8 +643,9 @@ class Settings:
     preset_colours: dict = field(default_factory=dict)
     # Each global HUD style's own layout (asked for by the user on 2026-12-09: Broadcast's places, sized for its
     # slabs, were Classic's too): a style's name -> a kept `sections`, as it was when the player last left that
-    # style. The style in use has its layout in `sections`; none kept for a style: it starts with the clocks
-    # alone (style_switch).
+    # style. The style in use has its layout in `sections`; none kept for a style: it takes the one in
+    # use (style_switch). The one for arena events is kept apart, as the style's name with ARENA_LAYOUT
+    # (style_layout_key; reported by the user on 2026-12-26: Turbo chosen in a race brought their Soccer layout).
     style_layouts: dict = field(default_factory=dict)
     # Event mode (a key of EVENT_MODES, or one with WATCHING for watching it) -> the preset loaded as such an event
     # begins; none: its group's, or off (auto_preset_key).
@@ -1128,16 +1129,55 @@ def _style_layouts(data):
     """{style: sections} from the file; an unknown style or an empty layout is left out."""
     if not isinstance(data, dict):
         return {}
-    kept = {style: _sections(data.get(style)) for style in STYLE_NAMES}
-    return {style: sections for style, sections in kept.items() if sections}
+    keys = [style_layout_key(style, group) for style in STYLE_NAMES for group in GROUP_NAMES]
+    kept = {key: _sections(data.get(key)) for key in keys}
+    kept = {key: sections for key, sections in kept.items() if sections}
+    for style in STYLE_NAMES:  # from before 2026-12-26 a style kept one, which could be an arena event's
+        arena = style_layout_key(style, 'arena')
+        if style in kept and arena not in kept and _only_arena(kept[style]):
+            kept[arena] = kept.pop(style)
+    return kept
 
 
-def style_switch(style_layouts, old, current, new):
+ARENA_LAYOUT = '/arena'  # after a HUD style's name, in style_layouts: its layout for arena events
+
+
+def style_layout_key(style, group):
+    """Where style_layouts keeps the `style`'s layout for a `group` of events ('race' or 'arena')."""
+    return style + ARENA_LAYOUT if group == 'arena' else style
+
+
+def _only_arena(places):
+    """Whether a layout shows sections made for arena events and none for races."""
+    shown = {name for name, place in places.items() if place.visible}
+    arena, racing = set(), set()
+    for category, names in PANEL_CATEGORIES:
+        if category != 'Other':  # the clocks tell nothing
+            (arena if category in ARENA_CATEGORIES else racing).update(names)
+    return bool(shown & arena) and not shown & (racing - set(ON_BOTH_PAGES))
+
+
+def layout_group(number, choices, mode=None):
+    """Whether the layout in use is for races ('race') or arena events ('arena'): by the events the preset `number` it
+    comes from (None: none) loads for (`choices`, the auto_presets); where that is for neither or both, by the event
+    one is in (`mode`, race.event_mode's answer), else for races. Which sections it shows does not tell: an arena
+    layout made from the Race one shows those too, empty in the event."""
+
+    def group(key):
+        return GROUP_MODE.get(driven_mode(key), driven_mode(key))
+
+    groups = {group(key) for key, chosen in choices.items() if chosen == number}
+    if len(groups) == 1:
+        return groups.pop()
+    return group(mode) if mode else 'race'
+
+
+def style_switch(style_layouts, old, current, new, group='race'):
     """The global HUD style changed by the player from `old` to `new`, the sections as they are now `current`
-    ({name: SectionPlace}): (the style layouts with `current` kept as `old`'s, the layout kept for `new` or None
-    where it has none yet)."""
-    kept = {**style_layouts, old: dict(current)}
-    return kept, (kept.get(new) if new != old else None)
+    ({name: SectionPlace}), a layout for the `group` of events (layout_group): (the style layouts with `current`
+    kept as `old`'s for it, the layout kept for `new` for it or None where it has none yet)."""
+    kept = {**style_layouts, style_layout_key(old, group): dict(current)}
+    return kept, (kept.get(style_layout_key(new, group)) if new != old else None)
 
 
 def preset_name(value):

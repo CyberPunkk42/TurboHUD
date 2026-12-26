@@ -512,6 +512,21 @@ def design_places(places, screen, size, sections, measure, ink):
     return fitted_to(relative(places, screen), screen[2:], size, sections, measure, ink)
 
 
+def spread_on_screens(places, source, screens):
+    """`places` {name: SectionPlace} on the desktop's `screens` with the sections apart that overlap and did not in
+    `source` (spread_out), each on the screen it is on."""
+    by_screen = {}
+    for name, place in places.items():
+        screen = screen_of((place.x, place.y, place.width, place.height), screens)
+        if screen is not None:
+            by_screen.setdefault(tuple(screen), {})[name] = place
+    found = dict(places)
+    for screen, there in by_screen.items():
+        made = relative({name: source[name] for name in there if name in source}, screen)
+        found.update(absolute(spread_out(relative(there, screen), made, screen[2:]), screen))
+    return found
+
+
 def fitted_to(places, from_size, size, sections, measure, ink):
     """`places` made for a screen of `from_size` (from its top left) for one of `size`: fitted (fit_layout) where the
     sizes differ, else as they are; each wholly on it. A file imported on the design screen (asked for by the user
@@ -801,5 +816,6 @@ __all__ = [
     'relative',
     'save_file',
     'shipped',
+    'spread_on_screens',
     'spread_out',
 ]
