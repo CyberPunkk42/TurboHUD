@@ -12,16 +12,16 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   the events the layout in use loads for, else by the event one is in. A kept layout with arena sections and no racing ones becomes the style's
   arena one as the settings load. **A style with no layout yet now takes the one in use**, the same sections in the new style, moved apart where
   their new sizes overlap (the user expected that; since 2026-12-09 it began with the clocks alone and a message, both gone). Checked: tests,
-  the user's settings from a copy. Not yet: by hand.
+  the user's settings from a copy; by the user.
 - 2026-12-26: **The Delta bar keeps its height as another section's style changes** (`fix/delta-bar-height`, reported by the user as they gave My laps
   another style). In Cockpit and Minimal its box is made tall enough for the laps beside or under the delta; that ran after every style change, so a bar
   the player had made lower grew (108 to 198 px). Now only as its own style changes, or the global one where it follows that. It also gets its height
-  back as it leaves those styles (asked for by the user), unless it was sized since or TurboHUD was started again. Checked: tests. Not yet: by hand.
+  back as it leaves those styles (asked for by the user), unless it was sized since or TurboHUD was started again. Checked: tests; by the user.
 - 2026-12-26: **No road drawn across a teleport** (`fix/teleport-gap`, reported by the user: a straight line joined the teleport's entrance and
   exit, as if one could drive there). `fix/teleport-track-map` left the gap out only on a track with two teleports or more; with one, the lap is a
   single piece of road and was taken for one without. A map saved in between is right as it loads: no Relearn needed. In the user's race the cars
   were teleported 720 units, at a speed of about 50. Checked: a test with one teleport, failing before; the user's saved map of that track
-  loaded and drawn. Not yet: in TSU.
+  loaded and drawn; by the user.
 - 2026-12-26: **The track map learns tracks that teleport the cars** (`fix/teleport-track-map`, reported by the user on Circuit La Sarthe .zip
   Teleport: the map was drawn anew every lap). An invisible teleporter there moves each car from one straight to the next, about 720 units on
   (checkpoints 32 and 33 in the recording). TurboHUD took any jump over 40 units as a car put back on the track and began its path afresh, so no
