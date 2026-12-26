@@ -22,6 +22,7 @@ from turbohud.core.codes import DriverCodes, turbometrics_folder
 from turbohud.core.deathmatch import DeathmatchView
 from turbohud.core.director import FADE as DIRECTOR_FADE
 from turbohud.core.director import AutoDirector
+from turbohud.core.errorlog import Told, log_errors, qt_message_hook
 from turbohud.core.front import FrontWatch
 from turbohud.core.game_watch import GameWatch
 from turbohud.core.hill import HillView
@@ -805,6 +806,7 @@ def qt_app():
     """(the one QApplication, the platform chosen for it or None): made on the platform TurboHUD wants
     (overlay.choose_platform), or the one made already, at this start, for the update question (ask_update):
     Qt allows one a process."""
+    from PySide6.QtCore import qInstallMessageHandler
     from PySide6.QtWidgets import QApplication
 
     existing = QApplication.instance()
@@ -812,6 +814,7 @@ def qt_app():
         return existing, None
     from turbohud.overlay import choose_platform
 
+    qInstallMessageHandler(qt_message_hook(Told()))
     platform = choose_platform()
     if platform is not None:
         os.environ['QT_QPA_PLATFORM'] = platform
@@ -6144,6 +6147,7 @@ def main(argv=None):
         already_running()
         return 0
     setup_log(folder)
+    log_errors()
     try:
         result = run(args, folder)
     finally:
