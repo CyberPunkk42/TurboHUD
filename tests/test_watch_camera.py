@@ -41,9 +41,23 @@ class WatchCameraTest(unittest.TestCase):
         self.run_for(None)
         self.run_for(REPLAY)
         self.assertEqual(self.pressed, ['3', 'shift+7'])
-        self.run_for(None)
+        self.run_for(None, seconds=w.REWIND_GAP + 1)
         self.run_for(REPLAY)
         self.assertEqual(self.pressed, ['3', 'shift+7', 'shift+7'])  # again in the next
+
+    def test_a_rewind_leaves_the_camera_chosen_by_hand(self):
+        # The user (2026-12-27): camera 3 by hand, then Shift+5 again after each rewind. TSU's recording is gone for 1 s
+        # each time, then back with TSU's own HUD showing for 2 s.
+        self.run_for(REPLAY)
+        for _ in range(12):
+            self.run_for(None)
+            self.run_for(state(replay=True, hud=True), seconds=2)
+            self.run_for(REPLAY, seconds=1)
+        self.assertEqual(self.pressed, ['shift+7'])
+        self.run_for(None)
+        self.run_for(DRIVING)  # an event of one's own in between
+        self.run_for(REPLAY)
+        self.assertEqual(self.pressed, ['shift+7', 'shift+7'])
 
     def test_a_soccer_match_has_a_camera_of_its_own(self):
         match = state(replay=True)
