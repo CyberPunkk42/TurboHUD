@@ -6,6 +6,8 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-26: **v2026.12.26 is built** (`docs/release-2026-12-26`, asked for by the user): `RESUME.md` names it as the last release. Every test passed
+  on the Mac before the tag, and its build on Windows, macOS and Linux; the draft is the user's to publish.
 - 2026-12-26: **Car classes: SBF is new, G86 takes the place of GT8 and GR8** (`feature/sbf-and-g86-classes`, asked for by the user). `SBF` is the
   Skip Barber Formula, under Formula & Open Wheel; `G86` is one class for the Toyota GT86 and GR86, under One-Make & Manufacturer. A clan tag
   `GT8` or `GR8` is no class any more, but a team's tag. Checked: tests. Not yet: in a race.
