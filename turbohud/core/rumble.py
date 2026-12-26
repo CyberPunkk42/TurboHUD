@@ -87,6 +87,7 @@ class Feel:
         self._motors = STILL
         self._hit = STILL  # a hit's levels (hit), until _hit_until
         self._hit_until = None
+        self._lost = 0  # how often the news of the wheels stopped while they were on something (take_lost)
         self._beats = ()  # (from, until, low, high) of what is felt whatever the wheels do (beat)
 
     def beat(self, beats):
@@ -124,10 +125,19 @@ class Feel:
                 motors = self._motors
                 if self._hit_until is not None and now < self._hit_until:
                     motors = tuple(max(road, hit) for road, hit in zip(motors, self._hit, strict=True))
+            elif self._motors != STILL:
+                self._motors, self._felt = STILL, None
+                self._lost += 1
             for start, until, *beat in self._beats:
                 if start <= now < until:
                     motors = tuple(max(level, felt) for level, felt in zip(motors, beat, strict=True))
             return tuple(level * self.strength / 100 for level in motors)
+
+    def take_lost(self):
+        """How often the rumble of the road ended for want of news since this was last asked, for the log (a pause too)."""
+        with self._lock:
+            lost, self._lost = self._lost, 0
+            return lost
 
 
 def hit_share(closing):

@@ -50,6 +50,9 @@ WINDOWS_HINTS = {  # Xbox-style ones through XInput alone, as turbohud.tsu.xinpu
     'SDL_JOYSTICK_HIDAPI_XBOX': '0',
 }
 AXIS_USED = 8000  # of 32767: how far a stick or trigger must move to count as used (not its jitter)
+AXIS_KEPT = (
+    2500  # and one used lately stays so by this much: flat out for long, the stick moves only a little
+)
 USED_SECONDS = 30.0
 TICK_SECONDS = 0.02
 REST_SECONDS = 0.1  # between two looks while nothing is felt
@@ -199,7 +202,9 @@ def load_sdl(path):
 
 
 class Use:
-    """When a controller was last used: a button, or a stick or trigger moved further than its jitter."""
+    """When a controller was last used: a button, or a stick or trigger moved further than its jitter. While it is in use
+    a smaller move keeps it so: with the throttle held and little steering, its rumble went after USED_SECONDS until the
+    next large move."""
 
     def __init__(self):
         self.at = None
@@ -209,7 +214,8 @@ class Use:
         if self._axes is None:
             self._buttons, self._axes = buttons, axes  # as it was found: not used yet
             return
-        moved = any(abs(a - b) >= AXIS_USED for a, b in zip(axes, self._axes))
+        least = AXIS_KEPT if self.lately(now) else AXIS_USED
+        moved = any(abs(a - b) >= least for a, b in zip(axes, self._axes))
         if moved or buttons != self._buttons:
             self._buttons, self._axes, self.at = buttons, axes, now
 
@@ -539,11 +545,15 @@ class SteamPads:
 
 class Said:
     """What was felt, for the log, a line each SAID_SECONDS at most: without it a log cannot tell a rumble TurboHUD did not
-    send from one the controller did not get."""
+    send from one the controller did not get. With it how often TurboHUD itself cut it off, and why. `lost`: how often the
+    news of the wheels stopped since it was last asked (Feel.take_lost)."""
 
-    def __init__(self):
+    def __init__(self, lost=lambda: 0):
+        self._lost = lost
         self._since = None  # when the first one not yet told of began
         self._times, self._strongest, self._driven = 0, 0.0, 0
+        self._at, self._to = None, None  # the last time it was sent, and to how many
+        self._unused = self._late = 0
 
     def felt(self, low, high, driven, began, now):
         """`driven`: how many controllers were sent it; `began`: it was still before."""
@@ -552,18 +562,28 @@ class Said:
         self._times += began
         self._strongest = max(self._strongest, low, high)
         self._driven = max(self._driven, driven)
+        self._unused += not driven and (began or self._to != 0)
+        self._late += not began and self._at is not None and now - self._at > LASTS_MS / 1000
+        self._at, self._to = now, driven
 
     def tell(self, now, ended=False):
         if self._since is None or (now - self._since < SAID_SECONDS and not ended):
             return
+        cuts = (
+            (self._unused, 'no controller used lately'),
+            (self._lost(), 'no news of the wheels'),
+            (self._late, 'sent too late'),
+        )
+        cut = ', '.join(f'{why} {times} times' for times, why in cuts if times)
         log.info(
-            'rumble: felt %d times in %.0f s, at most %.0f%% strong, sent to %d controllers',
+            'rumble: felt %d times in %.0f s, at most %.0f%% strong, sent to %d controllers%s',
             self._times,
             now - self._since,
             self._strongest * 100,
             self._driven,
+            f'; cut off: {cut}' if cut else '',
         )
-        self.__init__()
+        self.__init__(self._lost)
 
 
 class Rumble:
@@ -665,7 +685,7 @@ class Rumble:
 
     def _drive(self, stop, known, steam):
         pads = (known, steam)
-        felt, looked, said = False, None, Said()
+        felt, looked, said = False, None, Said(self.feel.take_lost)
         try:
             while not stop.is_set() and not self._restart_due():
                 now = self._clock()
