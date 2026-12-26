@@ -230,6 +230,23 @@ class LearntTrackTests(unittest.TestCase):
         for part in parts:
             self.assertTrue(all(math.dist(a, b) < trackmap.JUMP for a, b in itertools.pairwise(part)))
 
+    def test_a_track_with_one_teleport_a_lap_has_its_gap_too(self):
+        # Reported by the user on 2026-12-26: a straight line joined the teleport's two ends. With one
+        # teleport the lap is a single piece of road, from its exit round to its entrance.
+        def at(step):  # round the circle, drifting right all lap, and back at once halfway
+            turn = 2 * math.pi * step / 240
+            return (RADIUS * math.cos(turn) + AWAY * ((step + 120) % 240) / 240, RADIUS * math.sin(turn))
+
+        for first in (0, 60, 119, 120, 121, 200):  # wherever the lap was begun
+            path = [at((first + step) % 240) for step in range(240)]
+            outline = trackmap.outline_from_path(path, True)
+            points = outline.points
+            self.assertEqual(outline.gaps, {0}, first)
+            self.assertGreater(math.dist(points[-1], points[0]), AWAY - 10)
+            self.assertLess(max(math.dist(a, b) for a, b in itertools.pairwise(points)), 10, first)
+            self.assertLess(math.dist(points[0], at(120)), 0.1)
+            self.assertLess(math.dist(points[-1], at(119)), 0.1)
+
     def test_a_car_put_back_or_a_replay_moved_on_is_no_teleport(self):
         for more in ({'forward_speed': 0.5}, {'forward_speed': 3.0}, {'forward_speed': None}, {'tick': 2.0}):
             track_map = trackmap.TrackMap()

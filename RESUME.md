@@ -33,8 +33,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
-   - **The map of a track that teleports** (`fix/teleport-track-map`): play the recording of Circuit La Sarthe .zip Teleport: after one lap the whole
-     track shows, with a gap at the teleport, and stays. If not, the log's `track map: a car jumped` lines say why.
+   - **The map of a track that teleports** (`fix/teleport-track-map`: learnt in TSU, the user, 2026-12-26; `fix/teleport-gap`): on Circuit La Sarthe
+     .zip Teleport no line joins the teleport's two ends, with the map saved before too.
    - **The rumble after changing the HUD** (`fix/mac-rumble-stops`, the Mac): in a race with the rumble on, Ctrl+Shift+L, change something, Lock
      HUD: it still rumbles. A player lost it until TurboHUD was started again (an Xbox Series X controller by Bluetooth);
      SDL is now started anew a second after Lock HUD (`rumble: SDL started anew`). Buttons and pedal bars must work on after it. Still gone: in their log the `rumble:`
