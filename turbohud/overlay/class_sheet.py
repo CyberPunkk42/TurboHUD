@@ -9,6 +9,7 @@ from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from turbohud.core.class_registry import sheet_columns
+from turbohud.overlay import layout_items  # noqa: F401 (it mends addLayout)
 
 log = logging.getLogger(__name__)
 

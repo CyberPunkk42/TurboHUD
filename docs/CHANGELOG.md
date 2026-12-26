@@ -9,6 +9,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 - 2026-12-26: **Car classes: SBF is new, G86 takes the place of GT8 and GR8** (`feature/sbf-and-g86-classes`, asked for by the user). `SBF` is the
   Skip Barber Formula, under Formula & Open Wheel; `G86` is one class for the Toyota GT86 and GR86, under One-Make & Manufacturer. A clan tag
   `GT8` or `GR8` is no class any more, but a team's tag. Checked: tests. Not yet: in a race.
+- 2026-12-26: **Rare errors and crashes in TurboHUD's own window are gone** (`fix/qt-stale-layout-items`, asked for by the user after the tests failed
+  at random: "'QWidgetItem' object has no attribute 'unpolish'", or a crash inside Qt). As a layout is added to another one, PySide makes a Python
+  object for each item inside and keeps it; Qt deletes the item as its widget is moved, unknown to PySide, and whatever Qt puts in that memory next was
+  taken for it. The settings window could hit it too, more so the more its pages are rebuilt. `overlay/layout_items.py` now drops those objects right
+  after each such call. Checked: tests that count the objects left, failing before; the layouts page's tests 16 times in a row
+  without an error (about one run in three failed before); a start on the Mac. Not yet: Windows and Linux.
 - 2026-12-26: **The rumble no longer goes while the throttle is held for long, and the log says why it was cut off** (`fix/rumble-cutouts`; a player on
   macOS: in an event it cut off now and then and came back). Only a controller used in the last 30 s rumbles, and used meant a button or a quarter
   of a stick's or trigger's way: flat out with little steering, the rumble went until the next large move. A controller in use now stays so by

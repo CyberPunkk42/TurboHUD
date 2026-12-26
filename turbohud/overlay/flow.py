@@ -4,6 +4,8 @@ moves under each other, so a narrow window is a list and nothing is cut off."""
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtWidgets import QLayout, QSizePolicy
 
+from turbohud.overlay import layout_items  # noqa: F401 (it mends addLayout)
+
 SLIDER_MOST = 260  # how wide a widget that takes the room left (a slider) gets
 
 

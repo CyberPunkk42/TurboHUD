@@ -974,6 +974,7 @@ turbohud/
                         gives a top-level window whose layout has a height for its width that
                         height whenever TurboHUD resizes it
     flow.py             rows and columns that fold as TurboHUD's window gets narrower
+    layout_items.py     mends PySide's addLayout, which keeps objects of items Qt has deleted
     settings_window.py  tabs Look, Colours, Sections and General (sizes, text colours, options,
                         warning times, reads a second), taken in as pages of the panel, each
                         section's options on its card there, Look and Colours below the
