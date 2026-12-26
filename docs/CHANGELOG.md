@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-26: **The rumble no longer goes while the throttle is held for long, and the log says why it was cut off** (`fix/rumble-cutouts`; a player on
+  macOS: in an event it cut off now and then and came back). Only a controller used in the last 30 s rumbles, and used meant a button or a quarter
+  of a stick's or trigger's way: flat out with little steering, the rumble went until the next large move. A controller in use now stays so by
+  small moves; one laid down still stops after 30 s. **Whether this was that player's cause is not known**: there is no log of that event, and
+  v2026.12.24.3 has neither this nor `fix/mac-rumble-stops`. So the log's `rumble: felt` line now ends with `cut off:` and how often no
+  controller was used lately, the news of the wheels stopped (a pause too), or the motors were told too late. Checked: tests, the first one
+  failing before. Not yet: on a Mac with an Xbox controller, in TSU.
 - 2026-12-26: **A HUD style keeps its layouts for races and for arena events apart** (`fix/style-layouts-by-event`, reported by the user: choosing
   Turbo as the global style in a race turned the racing sections off and arena ones on). Each style kept one layout, the one last left in it, also as
   another layout loads: their Soccer layout is in Turbo, so it became Turbo's as the Race one loaded. Now a style has one for each, by

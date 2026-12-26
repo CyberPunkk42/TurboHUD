@@ -37,6 +37,8 @@ for the branch name).
      HUD: it still rumbles. A player lost it until TurboHUD was started again (an Xbox Series X controller by Bluetooth);
      SDL is now started anew a second after Lock HUD (`rumble: SDL started anew`). Buttons and pedal bars must work on after it. Still gone: in their log the `rumble:`
      lines say how often it was felt and to how many controllers it was sent, whether it failed and was opened anew, or was quiet.
+   - **The rumble cutting off now and then** (`fix/rumble-cutouts`, a player on the Mac): a whole event with it on. If it still goes, their log from right
+     after: the `rumble: felt` lines end with `cut off:` and why; without that, TurboHUD sent it and the controller or Bluetooth lost it.
    - **The window folds** (`feature/narrow-window`): in move mode drag its corner grip to the left: every page a list, nothing cut off, smooth
      while dragged; the width kept after a restart; wide again, all as before. My layouts there: a line each, **▾** opens one's options
      (`feature/one-line-layouts`).

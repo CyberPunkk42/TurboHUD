@@ -109,6 +109,21 @@ class FeelTests(unittest.TestCase):
         self.now += core.FRESH_SECONDS + 0.1
         self.assertEqual(self.feel.levels(), core.STILL)
 
+    def test_news_that_stops_is_counted_once(self):
+        self.feel.feed(30.0, (TERRAIN,) * 4)
+        self.now += core.FRESH_SECONDS + 0.1
+        self.feel.levels()
+        self.feel.levels()
+        self.assertEqual((self.feel.take_lost(), self.feel.take_lost()), (1, 0))
+        self.feel.feed(30.0, (TERRAIN,) * 4)
+        self.assertNotEqual(self.feel.levels(), core.STILL)  # and back with the news
+        self.feel.feed(30.0, (TRACK,) * 4)
+        self.now += core.HOLD_SECONDS
+        self.feel.feed(30.0, (TRACK,) * 4)
+        self.now += 1.0
+        self.feel.levels()
+        self.assertEqual(self.feel.take_lost(), 0)  # nothing was felt then
+
     def test_a_hit_over_the_road_for_a_moment(self):
         self.feel.feed(30.0, (TRACK,) * 4)
         self.feel.hit(1.0)
@@ -507,6 +522,19 @@ class SdlPadsTests(unittest.TestCase):
         found.rumble(1.0, 0.0, 10.1 + pads.USED_SECONDS)
         self.assertEqual(sdl.rumbled, [(1, 0, 0), (2, 0, 0)])
 
+    def test_flat_out_with_little_steering_it_goes_on(self):
+        sdl = FakeSdl({1: [True, [0], [0, 0]], 2: [True, [0], [0, 0]]})
+        found = pads.SdlPads(sdl)
+        found.look(10.0)
+        sdl.joysticks[1][2][1] = sdl.joysticks[2][2][1] = 32_000  # the throttle, held from here on
+        found.look(10.1)
+        for second in range(11, 80):
+            sdl.joysticks[1][2][0] = 3000 if second % 10 < 5 else 0  # a little steering
+            sdl.joysticks[2][2][0] = 300 if second % 2 else 0  # jitter: laid down
+            found.look(float(second))
+        found.rumble(1.0, 0.0, 80.0)
+        self.assertEqual(sdl.rumbled, [(1, 0xFFFF, 0), (2, 0, 0)])
+
     def test_an_8bitdo_by_its_own_report(self):
         sdl = FakeSdl({1: [True, [0], [0]], 2: [True, [0], [0]]})
         sdl.names[1], sdl.eightbitdo = b'8BitDo Ultimate 2 Wireless', True
@@ -750,10 +778,25 @@ class SaidTests(unittest.TestCase):
         self.assertEqual(
             [line.split('rumble: ')[1] for line in logged.output],
             [
-                'felt 2 times in 30 s, at most 60% strong, sent to 1 controllers',
-                'felt 1 times in 1 s, at most 50% strong, sent to 0 controllers',
+                'felt 2 times in 30 s, at most 60% strong, sent to 1 controllers; cut off: no controller used lately 2 times',
+                'felt 1 times in 1 s, at most 50% strong, sent to 0 controllers; cut off: no controller used lately 1 times',
             ],
         )
+
+    def test_why_it_was_cut_off(self):
+        lost = [2]
+        said = pads.Said(lambda: lost.pop() if lost else 0)
+        with self.assertLogs('turbohud.tsu.rumble', 'INFO') as logged:
+            for at in (10.0, 10.02, 10.5, 10.52):  # the motors stop by themselves in between
+                said.felt(0.5, 0.0, 1, at == 10.0, at)
+            said.felt(0.5, 0.0, 1, True, 20.0)  # felt again after a rest: not late
+            said.tell(20.0, ended=True)
+            said.felt(0.5, 0.0, 1, True, 30.0)
+            said.tell(31.0, ended=True)
+        self.assertTrue(
+            logged.output[0].endswith('; cut off: no news of the wheels 2 times, sent too late 1 times')
+        )
+        self.assertTrue(logged.output[1].endswith('sent to 1 controllers'))
 
     def test_how_many_were_driven(self):
         sdl = FakeSdl({1: [True, [0], [0]], 2: [True, [0], [0]]})
