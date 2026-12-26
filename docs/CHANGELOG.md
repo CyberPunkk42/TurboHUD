@@ -6,8 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-26: **No road drawn across a teleport** (`fix/teleport-gap`, reported by the user: a straight line joined the teleport's entrance and
+  exit, as if one could drive there). `fix/teleport-track-map` left the gap out only on a track with two teleports or more; with one, the lap is a
+  single piece of road and was taken for one without. A map saved in between is right as it loads: no Relearn needed. In the user's race the cars
+  were teleported 720 units, at a speed of about 50. Checked: a test with one teleport, failing before; the user's saved map of that track
+  loaded and drawn. Not yet: in TSU.
 - 2026-12-26: **The track map learns tracks that teleport the cars** (`fix/teleport-track-map`, reported by the user on Circuit La Sarthe .zip
-  Teleport: the map was drawn anew every lap). An invisible teleporter there moves each car from one straight to the next, about 370 units on
+  Teleport: the map was drawn anew every lap). An invisible teleporter there moves each car from one straight to the next, about 720 units on
   (checkpoints 32 and 33 in the recording). TurboHUD took any jump over 40 units as a car put back on the track and began its path afresh, so no
   lap was ever whole. A car that drives on at 10 units a second or more right after the jump now counts as teleported and its lap goes on; one put back
   stands still. The road is drawn with a gap there, and the way ahead, the driving direction and a yellow sector's road leave the gap out. The log tells

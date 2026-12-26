@@ -23,7 +23,7 @@ shows at once; once LEARN_LAPS are in, laps clearly shorter than the longest are
 lap is outvoted. A track saved from a single lap is still shown, and learnt again this way.
 
 A track may teleport its cars (reported by the user on 2026-12-26: "Circuit La Sarthe .zip
-Teleport" sends them from one straight to the next, about 370 units off, every lap). A car put
+Teleport" sends them from one straight to the next, about 720 units off, every lap). A car put
 back on the track stands still; a teleported one drives on, so its path goes on too, and the
 road has a gap there (TrackOutline.gaps): no line across the map between the two places.
 
@@ -248,13 +248,15 @@ def outline_from_path(path, closed, start=None):
     teleports by itself. None with too short a path."""
     if len(path) < 3:
         return None
-    parts = driven_parts(path, closed)
+    parts = driven_parts(path, closed)  # one piece too on a lap with a single teleport
+    steps = itertools.pairwise([*path, path[0]] if closed else path)
+    teleports = any(math.dist(a, b) > JUMP for a, b in steps)
     total = sum(path_length(part, False) for part in parts)
     if total <= 0:
         return None
     spacing = max(total / MAP_POINTS, LEAST_SPACING)
     gaps = set()
-    if len(parts) > 1 or (closed and math.dist(path[-1], path[0]) > JUMP):
+    if teleports:
         points = []
         for part in parts:
             if points or closed:
