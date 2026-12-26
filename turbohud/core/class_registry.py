@@ -47,6 +47,7 @@ def _classes(category, *pairs):
 # it (GT3 before GT4). Besides the user's list, the class tags from before the categories
 # (2026-11-11), the long ones shortened by the user on 2026-11-12: LMDH as LDH, LMP1 to LMP3 as
 # LM1 to LM3, GTLM as GLM; HYPER dropped (HYP stays). PRO, AM, PROAM and SILV are still as before.
+# GT8 and GR8 became the one class G86 on 2026-12-26 (the user).
 CLASSES = (
     *_classes(
         PROTOTYPE,
@@ -95,6 +96,7 @@ CLASSES = (
         ('FF', 'Formula Ford'),
         ('FV', 'Formula Vee'),
         ('FR', 'Formula Renault'),
+        ('SBF', 'Skip Barber Formula'),
         ('SF', 'Super Formula'),
         ('SFL', 'Super Formula Lights'),
         ('IND', 'IndyCar'),
@@ -154,8 +156,7 @@ CLASSES = (
         ('MIN', 'Mini'),
         ('MUS', 'Mustang'),
         ('MX5', 'Mazda MX-5'),
-        ('GT8', 'Toyota GT86'),
-        ('GR8', 'Toyota GR86'),
+        ('G86', 'Toyota GT86 / GR86'),
         ('SUP', 'Toyota Supra'),
         ('COR', 'Corvette'),
         ('CAM', 'Camaro'),
