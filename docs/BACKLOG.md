@@ -95,6 +95,7 @@ signpath.org before applying):
   TurboHUD sends no data anywhere (a short privacy note).
 - Two-factor sign-in on GitHub and SignPath for everyone in those roles; each signing request
   approved by hand.
+Avast's CyberCapture held `turbohud-reader.exe` of v2026.12.26 on a player's PC and ran it by itself in a console (2026-12-26).
 Then: the workflow's Windows job signs `TurboHUD.exe` and the reader before zipping; the guides' part
 "When Windows warns or blocks" shortened. The Mac (Apple's $99 a year) stays as it is.
 
@@ -244,6 +245,10 @@ the Mac and Windows; if some is left: a new trace and the replay (8.5 names a mi
 Else: read the last trace (the scratchpad of that session is gone: take a new one); compare with TSU's
 own frames (read 15 to 32 ms apart, so the cars may stutter while the names glide: try names stepping with the reads, no
 going on between them); and ask what the flicker looks like in a group. Then Linux (another build of Unity, its own offsets).
+
+## 24. The Standings black for some seconds (2026-12-27)
+Seen once by the user on the last lap of a race on Windows, the Standings in Turbo; cause not known (`docs/CHANGELOG.md`). If it comes again: the log
+from right after, for `an error nobody caught` or `Qt:` lines.
 
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.

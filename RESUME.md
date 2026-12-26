@@ -3,7 +3,7 @@
 Kept short: the state now and what to do next. Every change, with how it was checked, is in
 `docs/CHANGELOG.md`; open work in `docs/BACKLOG.md`; how it works in `docs/HOW_IT_WORKS.md`.
 
-## Current state (2026-12-26)
+## Current state (2026-12-27)
 - **The app** (`turbohud/`, Python with Qt): a see-through, click-through HUD over TSU, locked or in move mode
   (Ctrl+Shift+L), with a tray icon and one window in move mode (pages Racing, Teams & Arena, Look, Colours, General, Layouts,
   Screen, Theme).
@@ -33,6 +33,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **After the Cadwell Park race** (`fix/cadwell-race-feedback`): in a recording choose camera 3, rewind a few times: it stays. In a race with two
+     classes: "Fastest Lap SBF" and "Fastest Lap G86", each as its class's best falls. The Standings black again: send the log at once.
    - **The rumble after changing the HUD** (`fix/mac-rumble-stops`, the Mac): in a race with the rumble on, Ctrl+Shift+L, change something, Lock
      HUD: it still rumbles. A player lost it until TurboHUD was started again (an Xbox Series X controller by Bluetooth);
      SDL is now started anew a second after Lock HUD (`rumble: SDL started anew`). Buttons and pedal bars must work on after it. Still gone: in their log the `rumble:`

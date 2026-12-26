@@ -210,7 +210,7 @@ Hover over a section's name in the move-mode panel for a short explanation.
   lead for 5 s (none for your own car), "Final Lap" as it begins (in a timed race as the time runs out), and "Race Winner - name" with a waving checkered flag as the winner finishes
   (the **🏁** in the Race leader's options in move mode shows the winner's).
 - **Fastest lap**: a banner for 6 s, "Fastest Lap - name" and the time in purple, when a driver
-  beats the race's fastest lap so far (not the first laps).
+  beats the race's fastest lap so far (not the first laps); in a multi-class race each class has its own.
 - **Battle**: only while watching a replay or spectating, a banner "Battle for P3 / name vs
   name" when a car closes in on the one ahead or sits right behind it, or
   "Group around name" for three cars or more within a second of each other; not in the opening lap. In a race of

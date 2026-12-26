@@ -737,7 +737,8 @@ A banner when a driver beats the fastest lap of the race so far: **Fastest Lap -
 time in the fastest lap's purple. It fades in, stays and fades out, 6 seconds in all. The first
 laps of the race are no news (every first lap is the fastest so far), nor is a fastest lap set
 before TurboHUD was looking (started or switched on mid-race): only a lap that beats one already known
-shows. In a race or a hotlapping session, also while watching or spectating; not in the arena
+shows. In a multi-class race each class has its own, with the class in the title (**Fastest Lap SBF - name**); two at the same
+moment show one after the other. In a race or a hotlapping session, also while watching or spectating; not in the arena
 modes. In the **Broadcast** style it is the TV pill: **FASTEST LAP** in a purple block, then the
 driver and the time in the middle of the rest of the pill (as in every Cockpit banner after its title box), its box
 exactly as large as the pill; in **Broadcast Pro** FASTEST LAP is on a dark slab outlined in purple; the
@@ -1730,7 +1731,7 @@ controller button is one for both).
   the letters, not on the number pad. Ctrl+Shift with a number does not work here: those are TurboHUD's own shortcuts
   (Ctrl+Shift+0 to 9 load your layouts). Escape, or **Set…** again, leaves it as it was. TurboHUD presses that
   key once as you begin to spectate or the recording begins, with the Auto director on or off, and leaves the camera
-  to you after that, until the next one. The first two are **Shift+5** until you choose another; **Clear** sets **None**, and
+  to you after that, until the next one: rewinding a recording does not press it again. The first two are **Shift+5** until you choose another; **Clear** sets **None**, and
   then nothing is pressed. It never presses while you drive, and it waits while a replay is paused, until TSU is the
   program in front and until TSU's own HUD and replay controls are gone (**Hide TSU's own HUD** does that). If a number
   is no camera's key in TSU's settings, TurboHUD presses the key you gave that camera instead (5: TSU's camera preset 5),
@@ -1882,7 +1883,7 @@ nothing into the game's folders.
 
 When reporting a problem, say what you did and what you saw, and send `turbohud.log` right
 after it happened: it is replaced at the next start. The logs can hold player names and
-folder names: look through them first if you like. Every 30 seconds in a race the log says
+folder names: look through them first if you like. An error inside TurboHUD is in it too, once. Every 30 seconds in a race the log says
 how much memory TurboHUD uses and where (`memory:` and `memory parts:`). If it keeps growing,
 start TurboHUD with `TURBOHUD_TRACE_MEMORY=1` set (on Linux and the Mac
 `TURBOHUD_TRACE_MEMORY=1 sh run_turbohud.sh`): the log then also names the places in TurboHUD
