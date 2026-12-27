@@ -2438,7 +2438,11 @@ class SectionWindow(QWidget):
         for text, colour in ((row.right, row.right_color), (row.tail.strip(), row.tail_color)):
             if text:
                 right -= text_advance(text, size)
-                outlined_text(painter, right, baseline, text, size, pick_colour(self.theme, colour), edge)
+                name, _at, share = colour.partition('@')  # 'text@0.40': faded in that far (Final lap)
+                painter.save()
+                painter.setOpacity(painter.opacity() * (float(share) if share else 1.0))
+                outlined_text(painter, right, baseline, text, size, pick_colour(self.theme, name), edge)
+                painter.restore()
                 right -= size * 0.8
 
     def _paint_header(self, painter, rows, scale, down, width=None):

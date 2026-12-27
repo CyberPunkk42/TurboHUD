@@ -536,6 +536,41 @@ class DrawnTurboTests(unittest.TestCase):
                     ]
                     self.assertAlmostEqual((min(word) + max(word)) / 2, image.height() / 2, delta=3)
 
+    def test_the_final_lap_fading_in_leaves_the_standings_whole(self):
+        # The user's stream (2026-12-27): as the final lap was announced the Standings were a black box for 6 seconds. Its
+        # colour comes with how far it is faded in ('text@0.40'), which the heading took for a colour's name.
+        for name, style in itertools.product(('laptimes', 'arenatimes', 'lap'), styles.STYLE_NAMES):
+            for share in ('0.00', '0.40', '1.00'):
+                with self.subTest(section=name, style=style, share=share):
+                    window = self.window(name)
+                    window.hud_style = style
+                    title = Row(
+                        'Lap 27/28  -  4:26 left', 'title', tail=' · Final lap', tail_color=f'text@{share}'
+                    )
+                    given = {**preview_sections(), 'lap': [title]}
+                    given['arenatimes'] = given['laptimes']
+                    layout = window.laid.layout
+                    if layout in styles.TURBO_LAID:
+                        rows = styles.turbo_contents(given, name, layout)
+                    elif name != 'lap' and layout in styles.LIST_LAYOUTS:
+                        rows = styles.list_with_lap(given, layout, name)
+                    else:
+                        rows = given[name]
+                    window.show_content(rows)
+                    self.image(window)  # an error in it fails here
+
+    def test_the_final_lap_in_the_heading_fades_in(self):
+        window, seen = self.window('laptimes'), []
+        for share in ('0.00', '0.50', '1.00'):
+            title = Row('Lap 27/28  -  4:26 left', 'title', tail=' · Final lap', tail_color=f'text@{share}')
+            window.show_content(
+                styles.turbo_contents({**preview_sections(), 'lap': [title]}, 'laptimes', window.laid.layout)
+            )
+            image = self.image(window)  # kept: its bytes go with it
+            seen.append(sum(bytes(image.constBits())))
+        self.assertLess(seen[0], seen[1])
+        self.assertLess(seen[1], seen[2])
+
     def test_every_class_strip_is_as_long_as_the_others(self):
         # Those of a class's first driver and of the last row were shorter (the user, 2026-12-17).
         window = self.window('laptimes')

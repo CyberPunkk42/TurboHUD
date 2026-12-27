@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-27: **The Standings no longer go black as the final lap is announced** (`fix/final-lap-black-standings`, reported by the user, who
+  sent a picture from their stream). For the 6 s "Final lap" shows, its colour comes with how far it is faded in (`text@0.40`); the heading of the
+  Turbo Standings took that for a colour's name, and the error ended the drawing there: a panel without rows, ever darker as nothing cleared it. In
+  the Turbo style alone, in every race with a final lap. The entry below did not find it, as its simulated finish had "Final lap" in a plain colour.
+  Checked: a test in every style, failing before. Not yet: in a race.
 - 2026-12-27: **After a race at Cadwell Park with two classes** (`fix/cadwell-race-feedback`, reported by the user).
   - **The camera stays as chosen after a rewind.** TSU ends a recording and starts it anew at every rewind (gone for about 1 s); TurboHUD took each for a
     new recording and pressed the Recording camera's key again, with the Auto director off too. One back within 5 s is now the same recording. Checked: a
