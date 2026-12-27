@@ -158,6 +158,27 @@ class PageTests(unittest.TestCase):
         self.assertFalse(panel.simple_menu.isHidden())
         self.assertTrue(panel.body.isHidden())
 
+    def test_the_open_window_is_as_large_as_each_list_needs(self):
+        # Reported by the user on 2026-12-27: opened from the full menu, the window was very small.
+        panel = self.panel(on=False)
+        panel.simple_changed.connect(lambda on: on and panel.show_simple('race'))  # as the app does
+        panel.fit_height(1000, 1700)
+        panel.show()
+        self.addCleanup(panel.hide)
+        self.app.processEvents()
+        panel.view.click()
+        for kind in ('race', 'arena', 'watch', 'race'):
+            panel.show_simple(kind)
+            at_once = panel.width(), panel.height()
+            for _ in range(3):
+                self.app.processEvents()
+            width, height = panel.simple_menu.wanted_size()
+            for size in (at_once, (panel.width(), panel.height())):
+                self.assertGreaterEqual(size[0], width, kind)
+                self.assertGreater(size[1], height, kind)  # its two bars too
+            self.assertEqual(panel.simple_menu.area.verticalScrollBar().maximum(), 0, kind)  # the whole list
+            self.assertGreater(width, 900)
+
     def test_a_page_asked_for_opens_the_full_menu(self):
         panel = self.panel()
         told = self.heard(panel.simple_changed)

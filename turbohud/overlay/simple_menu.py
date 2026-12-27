@@ -188,6 +188,8 @@ class SimpleMenu(QWidget):
                 lines.addWidget(about)
             self.grid.addWidget(switch, row, column)
             self.grid.addWidget(entry, row, column + 1)
+            switch.show()  # now: a layout leaves out what is not shown yet, and the window was fitted to an empty list
+            entry.show()
             self.switches[name], self.names[name] = switch, button
         for row in range(self.grid.rowCount()):
             self.grid.setRowStretch(row, 0)

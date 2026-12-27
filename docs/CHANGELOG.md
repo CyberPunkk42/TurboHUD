@@ -14,6 +14,7 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
     fitted to their rows: the shipped Race layout overlapped by that. What the player drags onto another stays. Only while the Simple menu is open: the
     full menu places as before, and a box that grows in a race may still reach another.
   - The starting layouts of a first start are moved apart too (some had Fastest lap on Nearby cars, or the Clock on the Standings).
+  - Its window is as large as its list needs, also opened from the full menu (reported by the user: it came up very small).
   - It saves its layout by itself, at Lock HUD, another kind of event, All options and Quit.
   Checked: tests; the whole app run without a screen as a first start, in every look and kind of event on 1366x768, 1920x1080 and 5120x1440,
   every section switched on one by one, then larger and smaller, Undo, Lock HUD. Not yet: by hand on a real screen, in TSU, on Windows and Linux.
