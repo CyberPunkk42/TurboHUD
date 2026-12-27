@@ -6,6 +6,17 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-27: **After a race at Cadwell Park with two classes** (`fix/cadwell-race-feedback`, reported by the user).
+  - **The camera stays as chosen after a rewind.** TSU ends a recording and starts it anew at every rewind (gone for about 1 s); TurboHUD took each for a
+    new recording and pressed the Recording camera's key again, with the Auto director off too. One back within 5 s is now the same recording. Checked: a
+    test with the log's times, failing before. Not yet: in TSU.
+  - **Each class's fastest lap is told** (asked for by the user), as "Fastest Lap SBF - name"; before, only the race's, so the slower class's never. Two at
+    once show one after the other. Teams of a team event are no classes here. Checked: tests, pictures. Not yet: in a race.
+  - **Errors while drawing are in the log.** The Standings went black for some seconds on the last lap, and the log has nothing on it. **The cause is not
+    found**: the finish drawn from that race's results in the user's style, 1,344 pictures, had no error and no empty one. But an error in a drawing went
+    to a terminal the built app does not have; now it is in the log once, with Qt's own warnings. Checked: tests, one with a real window.
+  - **The classes mixed in the Standings were no fault of `main`**: the installed build was from before SBF and G86 were classes. v2026.12.26 has them; that
+    race's order is split in two by it.
 - 2026-12-26: **Car classes: SBF is new, G86 takes the place of GT8 and GR8** (`feature/sbf-and-g86-classes`, asked for by the user). `SBF` is the
   Skip Barber Formula, under Formula & Open Wheel; `G86` is one class for the Toyota GT86 and GR86, under One-Make & Manufacturer. A clan tag
   `GT8` or `GR8` is no class any more, but a team's tag. Checked: tests. Not yet: in a race.

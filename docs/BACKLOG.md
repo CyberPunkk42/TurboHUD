@@ -95,6 +95,7 @@ signpath.org before applying):
   TurboHUD sends no data anywhere (a short privacy note).
 - Two-factor sign-in on GitHub and SignPath for everyone in those roles; each signing request
   approved by hand.
+Avast's CyberCapture held `turbohud-reader.exe` of v2026.12.26 on a player's PC and ran it by itself in a console (2026-12-26).
 Then: the workflow's Windows job signs `TurboHUD.exe` and the reader before zipping; the guides' part
 "When Windows warns or blocks" shortened. The Mac (Apple's $99 a year) stays as it is.
 
@@ -244,6 +245,22 @@ the Mac and Windows; if some is left: a new trace and the replay (8.5 names a mi
 Else: read the last trace (the scratchpad of that session is gone: take a new one); compare with TSU's
 own frames (read 15 to 32 ms apart, so the cars may stutter while the names glide: try names stepping with the reads, no
 going on between them); and ask what the flicker looks like in a group. Then Linux (another build of Unity, its own offsets).
+
+## 24. The Standings black for some seconds (2026-12-27)
+Seen once by the user on the last lap of a race on Windows, the Standings in Turbo; cause not known (`docs/CHANGELOG.md`). If it comes again: the log
+from right after, for `an error nobody caught` or `Qt:` lines.
+
+## 25. Easier for first-time users (2026-12-27, to go on with later)
+Players told the user that the menu is a lot at once and hard to learn: 41 sections and 8 pages from the first start. Proposed, in this
+order; nothing is built or decided. First step: pictures of 1 and 2 for the user to choose from.
+1. **First-start setup**: three questions with pictures: what you mostly do (race, watch, arena), which look, how much to show
+   (Essential, Standard, Everything). It makes the layouts from the answers; can be run again later.
+2. **Simple and Advanced menu**: Simple has only the sections' switches, the look, the size and Lock HUD. New users start in it;
+   those with settings already stay in Advanced.
+3. **Click a section to change it**: in move mode a small bar beside it: hide, size, style, and More for its card.
+4. **Search**: type "camera" or "fuel" to come to the option.
+5. **Camera options in one place**: the Auto director and the camera keys under one switch, "Let TurboHUD control the camera". The user
+   turned the Auto director off and the Recording camera's key was still pressed.
 
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.

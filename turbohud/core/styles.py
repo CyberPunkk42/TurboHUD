@@ -26,6 +26,7 @@ import functools
 import re
 from dataclasses import dataclass, replace
 
+from turbohud.core.fastest import TITLE as FASTEST_TITLE
 from turbohud.core.hud import (
     BANNER2_LAYOUT,
     BAR2_LAYOUT,
@@ -808,7 +809,8 @@ def _turbo_banner(rows):
         return _turbo_yellow(title, name, rows[1:])
     if dash and first.tail:  # the fastest lap: its time large
         time = replace(first, text=first.tail.strip(), color='text')
-        return [_news('FASTEST', time.text, name, TURBO_PURPLE)]
+        group = title.removeprefix(FASTEST_TITLE).strip()  # in a multi-class race the class before the name
+        return [_news('FASTEST', time.text, f'{group} \u00b7 {name}' if group else name, TURBO_PURPLE)]
     if dash:
         word, small = TURBO_LEADER.get(title, (title.upper(), ''))
         return [_news(word, name, small, '')]

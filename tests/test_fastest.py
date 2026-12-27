@@ -43,6 +43,85 @@ class FastestLapsTest(unittest.TestCase):
         self.assertIsNone(laps.update([('Alpha', [900000, 870000])], 180.0))  # known from this look on
 
 
+class ClassesTest(unittest.TestCase):
+    """The user (2026-12-27): with two classes only the faster one's fastest lap was ever told."""
+
+    def setUp(self):
+        self.groups = {'Alpha': 'G86', 'Bravo': 'G86', 'Slow': 'SBF', 'Slower': 'SBF'}
+
+    def look(self, laps, clock, **times):
+        return laps.update([(name, times.get(name, [])) for name in self.groups], clock, self.groups)
+
+    def test_the_slower_class_has_its_own(self):
+        laps = FastestLaps()
+        self.assertIsNone(self.look(laps, 100.0, Alpha=[900000], Slow=[950000], Slower=[960000]))
+        shown = self.look(laps, 200.0, Alpha=[900000], Slow=[950000], Slower=[960000, 940000])
+        self.assertEqual((shown.name, shown.time, shown.group), ('Slower', 940000, 'SBF'))
+
+    def test_two_at_once_come_one_after_the_other(self):
+        laps = FastestLaps()
+        self.look(laps, 100.0, Alpha=[900000], Slow=[950000])
+        then = {'Alpha': [900000, 890000], 'Slow': [950000, 940000]}
+        first = self.look(laps, 200.0, **then)
+        self.assertEqual(self.look(laps, 206.0, **then).group, first.group)
+        second = self.look(laps, 206.1, **then)
+        self.assertEqual({first.group, second.group}, {'G86', 'SBF'})
+        self.assertEqual(self.look(laps, 209.0, **then).opacity, 1.0)
+        self.assertIsNone(self.look(laps, 212.2, **then))
+
+    def test_a_driver_whose_class_is_read_late_is_no_news(self):
+        laps = FastestLaps()
+        times = [('Alpha', [900000]), ('Slow', [950000]), ('Bravo', [890000])]
+        laps.update(times, 100.0, {'Alpha': 'G86', 'Slow': 'SBF', 'Bravo': 'Other'})
+        self.assertIsNone(laps.update(times, 101.0, {'Alpha': 'G86', 'Slow': 'SBF', 'Bravo': 'G86'}))
+
+    def test_the_banner_names_the_class_in_a_multi_class_race_alone(self):
+        from turbohud.core import race
+        from turbohud.core.class_registry import CLASS_TAGS
+
+        def state(last, teams=(0, 0)):
+            cars = (('Alpha', 'G86', (0, 900000)), ('Slow', 'SBF', last))
+            return race.LapState(
+                10,
+                0,
+                1,
+                5,
+                [0, 0],
+                players=tuple(
+                    race.PlayerState(
+                        name, 0, len(starts) - 1, tuple((s,) for s in starts), tag=tag, car=tag, team=team
+                    )
+                    for (name, tag, starts), team in zip(cars, teams, strict=True)
+                ),
+            )
+
+        units, before, after = race.UNITS_PER_SECOND, (0, 950000), (0, 950000, 1890000)
+        for tags, teams, title in (
+            (CLASS_TAGS, (0, 0), 'Fastest Lap SBF  -  Slow'),
+            ((), (0, 0), None),  # the classes off: the race's fastest alone
+            (CLASS_TAGS, (1, 2), None),
+        ):
+            with self.subTest(tags=bool(tags), teams=teams):
+                laps = FastestLaps()
+                race.fastest_banner(state(before, teams), 100 * units, laps, tags)
+                shown = race.fastest_banner(state(after, teams), 190 * units, laps, tags)
+                self.assertEqual(shown['fastest'][0].text if shown else None, title)
+
+
+class ClassInEveryStyleTest(unittest.TestCase):
+    def test_every_style_says_the_class(self):
+        from turbohud.core import race, styles
+
+        for style in styles.STYLE_NAMES:
+            with self.subTest(style=style):
+                layout = styles.layout_of(style, 'fastest')
+                rows = race.fastest_rows('A Driver', 940000, 'SBF')
+                if style == styles.TURBO:
+                    rows = styles.turbo_contents({'fastest': rows}, 'fastest', layout)
+                (row,) = styles.laid_out_rows(rows, layout)
+                self.assertIn('SBF', row.text + row.tail)
+
+
 class RaceBannerTest(unittest.TestCase):
     """The banner through race.fastest_banner, as the race sections get it."""
 
