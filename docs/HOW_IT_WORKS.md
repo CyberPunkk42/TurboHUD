@@ -880,6 +880,8 @@ turbohud/
     presets.py          layout files per screen size, fitting one to another size, the
                         starting presets, the design screen's frame, and where customization/
                         is (beside the app, or the settings folder; Applications on the Mac)
+    simple.py           the Simple menu: the sections it lists for each kind of event, and where they go so that
+                        none lies on another (parted)
     fonts.py            the player's own fonts: the customization/fonts folder and its files,
                         after the shipped ones (assets/fonts)
     styles.py           the HUD styles (Classic, Broadcast, Cockpit, Minimal, Broadcast Pro, Turbo): each a font, panel,
@@ -980,6 +982,8 @@ turbohud/
                         section's options on its card there, Look and Colours below the
                         panel's own of these (MovePanel.adopt_settings; embed
                         hides what the panel has itself)
+    simple_menu.py      the Simple menu, a page the panel shows instead of its own (MovePanel.set_simple); its
+                        pictures are assets/preview/look-*.png; the app does what is clicked (set_simple_...)
     layouts_window.py   the event one is in and its layout, which layout loads (a line per kind of event,
                         Driving and Watching), the player's layouts (name, key), layout files and the
                         design screen: the panel's Layouts and Screen pages (embed)

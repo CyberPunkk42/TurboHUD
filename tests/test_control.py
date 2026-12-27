@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from turbohud import app, control
-from turbohud.core import hud, presets, settings
+from turbohud.core import hud, presets, settings, simple
 from turbohud.overlay import choose_platform
 
 
@@ -581,7 +581,17 @@ class StartLayoutTests(unittest.TestCase):
         laid = app.first_start_layout(
             settings.Settings(), self.screen, hud.RACE_SECTIONS, self.measure, self.ink
         )
-        return app.with_starting_presets(laid, self.screen, hud.RACE_SECTIONS, self.measure, self.ink)
+        laid = app.with_starting_presets(laid, self.screen, hud.RACE_SECTIONS, self.measure, self.ink)
+        return replace(laid, simple_menu=True)  # a new player's menu
+
+    def test_no_starting_preset_has_a_section_on_another(self):
+        # The user, 2026-12-27: sections must not overlap while they are shown.
+        for screen in ((1366, 768), (1920, 1080), (2560, 1440), (3440, 1440), (5120, 1440)):
+            laid = app.with_starting_presets(
+                settings.Settings(), (0, 0, *screen), hud.RACE_SECTIONS, self.measure, self.ink
+            )
+            for number, places in laid.presets.items():
+                self.assertEqual(simple.overlapping(places), set(), f'{screen}: {number}')
 
     def test_other_size_not_taken(self):
         presets.save_file(self.folder / '2560x1440.json', self.own, (2560, 1440), 13)

@@ -6,7 +6,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
 ## Current state (2026-12-27)
 - **The app** (`turbohud/`, Python with Qt): a see-through, click-through HUD over TSU, locked or in move mode
   (Ctrl+Shift+L), with a tray icon and one window in move mode (pages Racing, Teams & Arena, Look, Colours, General, Layouts,
-  Screen, Theme).
+  Screen, Theme), or the Simple menu, where new players start.
 - **Live race data on all three systems**: offline, hotlapping, Custom races, hosting, online as a client or spectator,
   and replays. Linux through the memory probe Steam starts with TSU; macOS (CrossOver) and Windows through the Rust
   reader (`reader/`).
@@ -33,6 +33,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **The Simple menu** (`feature/simple-menu`): in move mode, **Simple menu** in the title bar: switch sections on and off, pick looks, Smaller
+     and Larger in Races, Watching and Arena events: none lies on another; drag one onto another: it stays. Lock HUD in a race: its layout loads.
    - **After the Cadwell Park race** (`fix/cadwell-race-feedback`): in a recording choose camera 3, rewind a few times: it stays. In a race with two
      classes: "Fastest Lap SBF" and "Fastest Lap G86", each as its class's best falls. The Standings in Turbo stay whole as the final lap is announced
      (`fix/final-lap-black-standings`).

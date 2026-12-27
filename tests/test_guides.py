@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from turbohud.core.hud import CLOCK_SECTIONS, PANEL_CATEGORIES, RACE_SECTIONS, help_lines
+from turbohud.core.simple import SECTIONS
 
 QUICK_START = ROOT / 'QUICK_START.md'
 USER_GUIDE = ROOT / 'USER_GUIDE.md'
@@ -170,7 +171,15 @@ class UserGuideWindowTests(GuideTestCase):
         self.addCleanup(panel.layouts.close)
         # Left out: the help, each section's line on what it shows beside its options, the Theme page's note.
         names = self.names(
-            panel, [*help_lines(True), *(section.tip for section in RACE_SECTIONS), THEME_NOTE]
+            panel,
+            [
+                *help_lines(True),
+                *(section.tip for section in RACE_SECTIONS),
+                *(
+                    words for rows in SECTIONS.values() for _name, words in rows
+                ),  # the Simple menu's few words on each
+                THEME_NOTE,
+            ],
         )
         for expected in ('layouts', 'redo', 'size px', 'lines %'):
             self.assertIn(expected, names)  # the panel is read as meant

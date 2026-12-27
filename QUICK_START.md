@@ -75,7 +75,10 @@ running TurboHUD: **Quit it and update**). Later, the icon's menu has
    its text, an edge sets the box's height or width, kept as set, the content in the middle.
    While it moves, a label shows its X and Y on its screen and its size; its card's **X**, **Y**, **W** and **H** boxes
    show them too, and you can type them.
-3. The panel is one window with pages in a list at its left (its colours: the **Theme** page, 12 neon
+3. New here? The menu starts as the **Simple menu**: pick **Races**, **Watching** or **Arena events**, switch sections on or off, choose
+   a look by its picture and **Smaller** or **Larger**; sections never land on each other. **All options** opens the full menu below,
+   **Simple menu** goes back.
+4. The full menu is one window with pages in a list at its left (its colours: the **Theme** page, 12 neon
    themes, the one picked kept); drag it aside by its background or size it by its corner grip (on a Mac by any edge), and it
    opens there and at that size next time. On **Racing** (and **Teams & Arena** for team and arena events), switch a section on to
    show it, and click its name to see its options beside the list: its group (**Ungroup** **A** to
@@ -102,7 +105,7 @@ running TurboHUD: **Quit it and update**). Later, the icon's menu has
    **Load screen default**, **Export…**, **Import…** and **Design for** for layout files per screen
    size (in `customization/display_presets`; TurboHUD's own never replace yours; while designing, **Load design…**
    brings a saved design back into the frame).
-4. Press **Ctrl+Shift+L** again (or **Lock HUD**) to finish (the **▲** in the panel's title bar folds it out of
+5. Press **Ctrl+Shift+L** again (or **Lock HUD**) to finish (the **▲** in the panel's title bar folds it out of
    the way while you place sections); a race starting also locks it. Your
    layout is saved.
 

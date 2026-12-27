@@ -342,6 +342,7 @@ from turbohud.overlay.dropdown import Dropdown
 from turbohud.overlay.flow import FlowGrid, FlowRow
 from turbohud.overlay.layouts_window import SCREEN_PAGE, LayoutsWindow
 from turbohud.overlay.settings_window import Swatch, readable_tick
+from turbohud.overlay.simple_menu import SimpleMenu
 
 TINT = (23, 56, 97, 153)  # move mode's background: red, green, blue, opacity (0-255)
 # Move mode's place label (SectionWindow.show_place): shown this long after the last move, this
@@ -505,6 +506,9 @@ STATUS_PART_LABELS = (('health', 'Health'), ('tires', 'Tires'), ('fuel', 'Fuel')
 # Sections drawn as one gauge in Cockpit, their ring from their own bar (SectionWindow._with_gauge_level).
 GAUGE_LEVELS = ('fuel', 'tires', 'health')
 PANEL_LIST_WIDTH = 230  # the Sections page's list of sections
+SIMPLE_MENU, FULL_MENU = 'Simple menu', 'All options'  # the title bar's button, from the one to the other
+SIMPLE_MENU_TIP = 'A smaller menu: only the sections, the look and the size'
+FULL_MENU_TIP = 'The full menu: every option of every section, layouts, colours and settings'
 RACING_PAGE = 'Racing'  # the Sections page's two entries in the page list (the user, 2026-12-22)
 ARENA_PAGE = 'Teams & Arena'
 # Between a group's letter and the list's scroll bar: flush with it, the letter's border looked covered by it
@@ -930,6 +934,7 @@ class SectionWindow(QWidget):
         # Vehicle status in the Cockpit style: its gauges one under another (Settings.gauges_stacked)
         self.gauges_stacked = False
         self.moving = False  # dragged by the desktop's own move now (mousePressEvent)
+        self.taken_at = None  # when (time.monotonic) the player last took hold of it, by mouse or arrow key: app.keep_apart
         # Its own tint strength, 0 to 100 (SectionPlace.tint_strength); None: the Look page's, for all.
         self.tint_level = None
         # The Clock as a round face with hands, in every style (Settings.analogue_clock; the app sets it).
@@ -1404,6 +1409,7 @@ class SectionWindow(QWidget):
             return
         self.clicked.emit(self.section.name)
         self.activateWindow()  # the keyboard to TurboHUD: the arrow keys nudge it
+        self.taken_at = time.monotonic()
         edges = self._edges_at(event)
         if self._follows_live():
             self.show_place(self.placement())  # where it is, before it moves
@@ -4936,6 +4942,14 @@ def menu_sheet(theme):
         f' QPushButton[menu_role="quit"] {{ color: {_rgb(accent)}; background: transparent;'
         f' border-color: {_rgb(accent, 153)}; padding: 6px 16px; font-weight: bold; }}'
         f' QPushButton[menu_role="quit"]:hover {{ border-color: {_rgb(accent)}; background: {_rgb(accent, 30)}; }}'
+        f' QPushButton[menu_role="simple_row"] {{ background: transparent; border: none; text-align: left;'
+        f' padding: 0; font-size: 17px; font-weight: bold; color: {text}; }}'
+        f' QPushButton[menu_role="simple_row"]:hover {{ color: {_rgb(main)}; }}'
+        f' QToolButton[menu_role="look"] {{ color: {text}; background: {field}; border: 1px solid {border};'
+        ' border-radius: 6px; padding: 3px; font-weight: 600; }'
+        f' QToolButton[menu_role="look"]:hover {{ border-color: {_rgb(main)}; }}'
+        f' QToolButton[menu_role="look"]:checked {{ color: {_rgb(main)}; background: {_rgb(main, 36)};'
+        f' border: 2px solid {_rgb(main)}; padding: 2px; }}'
         f' QPushButton[menu_role="primary"] {{ color: {on_main}; background: {_rgb(main)};'
         f' border-color: {_rgb(main)}; font-size: 16px; font-weight: bold; padding: 7px 22px; }}'
         f' QPushButton[menu_role="primary"]:hover {{ background: {_rgb(accent)}; border-color: {_rgb(accent)}; }}'
@@ -5424,6 +5438,7 @@ class MovePanel(QWidget):
     tint_changed = Signal(str, bool)  # section name, a tint behind its text
     status_parts_changed = Signal(tuple)  # what Vehicle status shows (Settings.car_status_parts)
 
+    simple_changed = Signal(bool)  # the Simple menu or the full one (Settings.simple_menu)
     analogue_clock_changed = Signal(bool)  # the Clock as a round face (Settings.analogue_clock)
     pit_layout_changed = Signal(str)  # the Pit stop's in the Turbo style (Settings.pit_layout)
     pitch_turned = Signal(bool)  # the Pitch map to lie (True) or stand: its box turned
@@ -5482,9 +5497,12 @@ class MovePanel(QWidget):
         layout_buttons=None,
         layout_cameras=None,
         preset_order=(),
+        simple=False,
     ):
         super().__init__(None, window_flags())
         self.native = native
+        self.simple = False  # the Simple menu instead of the pages (set_simple)
+        self.simple_menu = SimpleMenu(sections)
         self.setWindowTitle('TurboHUD - Move Mode')
         # The mouse wheel scrolls the page, never a value under it (WheelScrolls).
         self._wheel = WheelScrolls(self)
@@ -5570,6 +5588,8 @@ class MovePanel(QWidget):
         body.addWidget(nav)
         body.addLayout(page_room, 1)
         column.addWidget(self.body, 1)
+        self.simple_menu.hide()
+        column.addWidget(self.simple_menu, 1)
         # The sections in two pages of the list (asked for by the user on 2026-12-22): Racing, and below it Teams &
         # Arena with the sections made only for those events; one page, each showing its own side (_show_side).
         self._add_page(
@@ -5654,6 +5674,7 @@ class MovePanel(QWidget):
             self.show_section(sections[0].name)
         self.show_page('sections')
         self.set_menu_theme(self.theme.key)
+        self.set_simple(simple)
         self.fit_height(None)
 
     def _title_bar(self, hint):
@@ -5683,6 +5704,11 @@ class MovePanel(QWidget):
             note,
             hint,
         )  # a shorter one while designing, beside the longer badge (set_designing)
+        # The Simple menu or this full one (the user, 2026-12-27: new players found the full one a lot at once).
+        self.view = QPushButton(FULL_MENU)
+        self.view.setProperty('menu_role', 'ghost')
+        self.view.clicked.connect(self._view_clicked)
+        row.addWidget(self.view, 0, Qt.AlignVCenter)
         # Fold it to its two bars, to see and drag the sections under it (asked for by the user on 2026-12-09: on
         # one screen it can be in the way).
         self.fold = QPushButton(FOLD_SIGNS[False])
@@ -5693,6 +5719,32 @@ class MovePanel(QWidget):
         row.addWidget(self.fold, 0, Qt.AlignVCenter)
         return bar
 
+    def _view_clicked(self):
+        self.set_simple(not self.simple)
+        self.simple_changed.emit(self.simple)
+
+    def set_simple(self, simple):
+        """The Simple menu (`simple`) or the pages with every option in the window, saying nothing back."""
+        self.simple = simple
+        self.view.setText(FULL_MENU if simple else SIMPLE_MENU)
+        self.view.setToolTip(FULL_MENU_TIP if simple else SIMPLE_MENU_TIP)
+        self._show_view()
+        self.fit_height(*self._room)
+
+    def show_simple(self, kind, event=''):
+        """The Simple menu's list for `kind` (core.simple.KINDS; `event`: SimpleMenu.show_layout), the window as tall as it needs."""
+        self.simple_menu.show_layout(kind, event)
+        self.fit_height(*self._room)
+
+    def _show_view(self):
+        """The pages, the Simple menu, or neither while folded, and the buttons that go with each."""
+        self.body.setVisible(not self.folded and not self.simple)
+        self.simple_menu.setVisible(not self.folded and self.simple)
+        self.grip.setVisible(not self.folded and not self.simple)  # the Simple menu has a size of its own
+        self.save.setVisible(not self.simple)  # it saves by itself
+        if self.relearn is not None:
+            self.relearn.setVisible(not self.simple)
+
     def set_folded(self, folded):
         """Fold the window to its title bar and its bottom bar (Undo, Redo, Quit, Lock HUD), the pages hidden, or
         open it again at the size it had."""
@@ -5701,8 +5753,7 @@ class MovePanel(QWidget):
         if folded:
             self._open_width = self.width()  # folded as wide as it is open
         self.folded = folded
-        self.body.setVisible(not folded)
-        self.grip.setVisible(not folded)
+        self._show_view()
         self.fold.setText(FOLD_SIGNS[folded])
         self.fold.setToolTip(FOLD_TIPS[folded])
         self.fit_height(*self._room)
@@ -5832,6 +5883,10 @@ class MovePanel(QWidget):
         page = self.pages.get(key)
         if page is None:
             return
+        if self.simple:
+            self.set_simple(
+                False
+            )  # a page asked for (Settings... in the icon's menu): only the full menu has it
         if key in ('sections', 'arena') and getattr(self, 'section_sides', None) is not None:
             self._show_side('arena' if key == 'arena' else 'racing')
         if getattr(self, 'folded', False):
@@ -6397,6 +6452,8 @@ class MovePanel(QWidget):
         if detail is None:
             return
         side = self.section_sides.get(name, 'racing')
+        if self.simple:
+            return  # its own list, for races or arena events, stays as picked
         if not self._on_page(
             name, self.side
         ):  # clicked on the screen: its own side of the list, and its entry lit where it shows
@@ -6857,6 +6914,21 @@ class MovePanel(QWidget):
             self.resize(width, PANEL_FOLDED_HEIGHT)
             self._fitting = False
             return
+        if self.simple:
+            width, height = self.simple_menu.wanted_size()
+            width = max(width + 2, self._bars_width(False))
+            height += sum(PANEL_BAR_HEIGHT) + 2
+            if available is not None:
+                height = min(height, available - 2 * PANEL_SCREEN_ROOM)
+            if available_width is not None:
+                width = min(width, available_width - 2 * PANEL_SCREEN_ROOM)
+            self.mode_hint[0].setVisible(width >= self._bars_width(True))
+            self.setMinimumSize(width, PANEL_LEAST_HEIGHT)
+            self.setMaximumSize(16777215, 16777215)
+            self._fitting = True
+            self.resize(width, max(height, PANEL_LEAST_HEIGHT))
+            self._fitting = False
+            return
         self.fit_list()
         self._fold(False)
         wanted = self.wanted_width()
@@ -6897,11 +6969,11 @@ class MovePanel(QWidget):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        if not self._fitting and not self.folded:
+        if not self._fitting and not self.folded and not self.simple:
             self._fold()
         # Kept only when dragged by its grip, or on the Mac by any edge (the user, 2026-12-24: not remembered): a size the system gives it is not the player's (seen by the user on
         # 2026-12-09: Windows made it taller once shown, and it kept that height).
-        if self._fitting or self.folded or not self.isVisible():
+        if self._fitting or self.folded or self.simple or not self.isVisible():
             return
         if self._gripping or self._edge_dragged():
             self.sized_by_hand = (self.width(), self.height())
@@ -6913,6 +6985,7 @@ class MovePanel(QWidget):
 
     def set_wanted(self, name, wanted):
         """Show whether a section shows, saying nothing back."""
+        self.simple_menu.set_wanted(name, wanted)
         box = self.boxes.get(name)
         if box is not None and box.isChecked() != wanted:
             box.blockSignals(True)
@@ -7046,6 +7119,7 @@ class MovePanel(QWidget):
     def set_global_style(self, style):
         """Show the global HUD style, saying nothing back; the style colours show that style's where it has them."""
         _show_data(self.global_style, style)
+        self.simple_menu.set_look(style)
         if style in COLOURED_STYLES:
             _show_data(self.colours_of, style)
             self._show_style_colours()
@@ -7226,7 +7300,7 @@ class MovePanel(QWidget):
             self.mode_badge.setText(MOVE_BADGE)
             self.mode_badge.setToolTip('')
             note.setText(hint)
-        if not self.folded:
+        if not self.folded and not self.simple:
             self._fold()  # the badge is longer or shorter: room for the hint or not
 
     def set_own_screen(self, size):

@@ -6,6 +6,17 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-27: **The Simple menu** (`feature/simple-menu`, backlog 25, the user's choice of two pictures). Players found the menu a lot at once. New
+  players now start in a small one: a switch and a few words for each section, for Races, Watching or Arena events, the six looks as pictures, Smaller
+  and Larger, Undo, Quit, Lock HUD. **All options** opens the full menu and back; whoever had settings stays in the full one.
+  - **No section on another** (asked for by the user): one switched on goes to the nearest free spot, smaller where there is little room, else it stays off
+    and the menu says so; the same after another look or size. Also where TurboHUD itself makes one larger just after a layout loads, as the Standings
+    fitted to their rows: the shipped Race layout overlapped by that. What the player drags onto another stays. Only while the Simple menu is open: the
+    full menu places as before, and a box that grows in a race may still reach another.
+  - The starting layouts of a first start are moved apart too (some had Fastest lap on Nearby cars, or the Clock on the Standings).
+  - It saves its layout by itself, at Lock HUD, another kind of event, All options and Quit.
+  Checked: tests; the whole app run without a screen as a first start, in every look and kind of event on 1366x768, 1920x1080 and 5120x1440,
+  every section switched on one by one, then larger and smaller, Undo, Lock HUD. Not yet: by hand on a real screen, in TSU, on Windows and Linux.
 - 2026-12-27: **The Standings no longer go black as the final lap is announced** (`fix/final-lap-black-standings`, reported by the user, who
   sent a picture from their stream). For the 6 s "Final lap" shows, its colour comes with how far it is faded in (`text@0.40`); the heading of the
   Turbo Standings took that for a colour's name, and the error ended the drawing there: a panel without rows, ever darker as nothing cleared it. In

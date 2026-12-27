@@ -248,14 +248,13 @@ going on between them); and ask what the flicker looks like in a group. Then Lin
 
 ## 25. Easier for first-time users (2026-12-27, to go on with later)
 Players told the user that the menu is a lot at once and hard to learn: 41 sections and 8 pages from the first start. Proposed, in this
-order; nothing is built or decided. First step: pictures of 1 and 2 for the user to choose from.
+order. The Simple menu, is built (2026-12-27, see the changelog); the user chose the list of switches from pictures.
 1. **First-start setup**: three questions with pictures: what you mostly do (race, watch, arena), which look, how much to show
-   (Essential, Standard, Everything). It makes the layouts from the answers; can be run again later.
-2. **Simple and Advanced menu**: Simple has only the sections' switches, the look, the size and Lock HUD. New users start in it;
-   those with settings already stay in Advanced.
-3. **Click a section to change it**: in move mode a small bar beside it: hide, size, style, and More for its card.
-4. **Search**: type "camera" or "fuel" to come to the option.
-5. **Camera options in one place**: the Auto director and the camera keys under one switch, "Let TurboHUD control the camera". The user
+   (Essential, Standard, Everything). It makes the layouts from the answers; can be run again later, from the Simple menu. Open: whether
+   the three lists are right, and which look is picked at first (Cockpit in the pictures).
+2. **Click a section to change it**: in move mode a small bar beside it: hide, size, style, and More for its card.
+3. **Search**: type "camera" or "fuel" to come to the option.
+4. **Camera options in one place**: the Auto director and the camera keys under one switch, "Let TurboHUD control the camera". The user
    turned the Auto director off and the Recording camera's key was still pressed.
 
 ## Nice to have (ideas, not planned)
