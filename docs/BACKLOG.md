@@ -246,10 +246,6 @@ Else: read the last trace (the scratchpad of that session is gone: take a new on
 own frames (read 15 to 32 ms apart, so the cars may stutter while the names glide: try names stepping with the reads, no
 going on between them); and ask what the flicker looks like in a group. Then Linux (another build of Unity, its own offsets).
 
-## 24. The Standings black for some seconds (2026-12-27)
-Seen once by the user on the last lap of a race on Windows, the Standings in Turbo; cause not known (`docs/CHANGELOG.md`). If it comes again: the log
-from right after, for `an error nobody caught` or `Qt:` lines.
-
 ## 25. Easier for first-time users (2026-12-27, to go on with later)
 Players told the user that the menu is a lot at once and hard to learn: 41 sections and 8 pages from the first start. Proposed, in this
 order; nothing is built or decided. First step: pictures of 1 and 2 for the user to choose from.
