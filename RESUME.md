@@ -6,7 +6,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
 ## Current state (2026-12-28)
 - **The app** (`turbohud/`, Python with Qt): a see-through, click-through HUD over TSU, locked or in move mode
   (Ctrl+Shift+L), with a tray icon and one window in move mode (pages Racing, Teams & Arena, Look, Colours, General, Layouts,
-  Screen, Theme), or the Simple menu, where new players start.
+  Screen, Theme), or the Simple menu, where new players start, after a setup of three questions and with a short tutorial.
 - **Live race data on all three systems**: offline, hotlapping, Custom races, hosting, online as a client or spectator,
   and replays. Linux through the memory probe Steam starts with TSU; macOS (CrossOver) and Windows through the Rust
   reader (`reader/`).
@@ -33,6 +33,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **The first start** (`feature/first-start`): in the Simple menu **Setup…**, three questions, **Show my HUD**: the layouts for races, watching and
+     arena events as answered, none on another (Undo brings the old ones back). Then **Tutorial**: each step goes on once done; after Lock HUD the line with
+     Ctrl+Shift+L shows over TSU. A real first start: with the settings folder moved away.
    - **The Simple menu** (`feature/simple-menu`): in move mode, **Simple menu** in the title bar: switch sections on and off, pick looks, Smaller
      and Larger in Races, Watching and Arena events: none lies on another; drag one onto another: it stays. Lock HUD in a race: its layout loads.
      Since `fix/simple-menu-overlaps` also in layouts saved before with some on each other: from tab to tab and back; Nearby cars left of the speedometer.

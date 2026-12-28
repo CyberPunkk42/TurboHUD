@@ -3550,6 +3550,10 @@ class LayoutHistory:
             self.future.clear()
         self._seen = state
 
+    def join(self, count):
+        """Every step since there were `count` of them is one: Undo goes back over them all at once."""
+        del self.past[count + 1 :]
+
     def look(self, state, now):
         """What TurboHUD sees at monotonic time `now`, perhaps in the middle of a drag. True once, as a drag has ended."""
         if state != self._seen:

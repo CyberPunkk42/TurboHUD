@@ -214,6 +214,7 @@ from turbohud.core.rev_colours import (
 )
 from turbohud.core.rockets import ROCKETS_SAMPLE, RocketsView
 from turbohud.core.settings import GROUPS, STANDINGS
+from turbohud.core.setup import LOOK_FIRST, NO_TOUR, menu_key
 from turbohud.core.soccer import SOCCER_SAMPLE, SoccerView
 from turbohud.core.speedometers import DEFAULT_SPEEDOMETER, SPEEDOMETERS
 from turbohud.core.styles import (
@@ -342,6 +343,7 @@ from turbohud.overlay.dropdown import Dropdown
 from turbohud.overlay.flow import FlowGrid, FlowRow
 from turbohud.overlay.layouts_window import SCREEN_PAGE, LayoutsWindow
 from turbohud.overlay.settings_window import Swatch, readable_tick
+from turbohud.overlay.setup_page import SetupPage, TourLine
 from turbohud.overlay.simple_menu import SimpleMenu
 
 TINT = (23, 56, 97, 153)  # move mode's background: red, green, blue, opacity (0-255)
@@ -4642,6 +4644,7 @@ class HintWindow(QWidget):
 
 
 MOVE_BADGE = 'MOVE MODE'
+SETUP_BADGE = 'SETUP'
 DESIGN_LABEL_PX = 18  # the design frame's label
 DESIGN_LABEL_ROOM = DESIGN_LABEL_PX + 12  # the strip above or below the frame the label takes
 DESIGN_LABEL_SECONDS = 5  # how long a label inside the frame shows (no room outside it), over the sections
@@ -4950,6 +4953,16 @@ def menu_sheet(theme):
         f' QToolButton[menu_role="look"]:hover {{ border-color: {_rgb(main)}; }}'
         f' QToolButton[menu_role="look"]:checked {{ color: {_rgb(main)}; background: {_rgb(main, 36)};'
         f' border: 2px solid {_rgb(main)}; padding: 2px; }}'
+        f' QPushButton[menu_role="card"] {{ text-align: left; padding: 0; border: 2px solid {border}; border-radius: 8px;'
+        f' background: {field}; }}'
+        f' QPushButton[menu_role="card"]:hover {{ border-color: {_rgb(main)}; }}'
+        f' QPushButton[menu_role="card"]:checked {{ background: {_rgb(main, 36)}; border-color: {_rgb(main)}; }}'
+        f' QLabel[menu_role="card_title"] {{ font-size: 18px; font-weight: bold; }}'
+        f' QLabel[menu_role="setup_title"] {{ font-family: "{PANEL_TITLE_FONT}"; font-size: 20px; font-weight: bold;'
+        f' color: {_rgb(main)}; }}'
+        f' QLabel[menu_role="tour"] {{ font-size: 17px; font-weight: bold; }}'
+        f' QFrame#tour_line {{ border: none; border-bottom: 1px solid {_rgb(accent, 150)};'
+        f' background: {_rgb(accent, 26)}; }}'
         f' QPushButton[menu_role="primary"] {{ color: {on_main}; background: {_rgb(main)};'
         f' border-color: {_rgb(main)}; font-size: 16px; font-weight: bold; padding: 7px 22px; }}'
         f' QPushButton[menu_role="primary"]:hover {{ background: {_rgb(accent)}; border-color: {_rgb(accent)}; }}'
@@ -5503,6 +5516,11 @@ class MovePanel(QWidget):
         self.native = native
         self.simple = False  # the Simple menu instead of the pages (set_simple)
         self.simple_menu = SimpleMenu(sections)
+        self.setup = SetupPage()  # the first start's questions, over either menu (set_setup)
+        self.asking = False  # they show
+        self.tour = TourLine()  # the tutorial's step, above the Simple menu (show_tour)
+        self.tour.key = menu_key(lock_key, shortcuts)
+        self.touring = False
         self.setWindowTitle('TurboHUD - Move Mode')
         # The mouse wheel scrolls the page, never a value under it (WheelScrolls).
         self._wheel = WheelScrolls(self)
@@ -5589,7 +5607,11 @@ class MovePanel(QWidget):
         body.addLayout(page_room, 1)
         column.addWidget(self.body, 1)
         self.simple_menu.hide()
+        self.tour.hide()
+        self.setup.hide()
+        column.addWidget(self.tour)
         column.addWidget(self.simple_menu, 1)
+        column.addWidget(self.setup, 1)
         # The sections in two pages of the list (asked for by the user on 2026-12-22): Racing, and below it Teams &
         # Arena with the sections made only for those events; one page, each showing its own side (_show_side).
         self._add_page(
@@ -5669,7 +5691,8 @@ class MovePanel(QWidget):
         )
         # This window's colours last, under the layouts' pages (asked for by the user on 2026-12-09).
         self._add_page('theme', 'Theme', "This window's colours", self._theme_page())
-        column.addWidget(self._bottom_bar(sections))
+        self.foot = self._bottom_bar(sections)
+        column.addWidget(self.foot)
         if sections:
             self.show_section(sections[0].name)
         self.show_page('sections')
@@ -5749,10 +5772,32 @@ class MovePanel(QWidget):
         self.simple_menu.show_layout(kind, event)
         self.fit_height(*self._room)
 
+    def set_setup(self, asking, look=None, first=True):
+        """The first start's questions instead of the menu (`look`: the one picked as they open), or the menu again."""
+        if asking:
+            self.set_folded(False)
+            self.setup.begin(look or LOOK_FIRST, first)
+        self.asking = asking
+        self._show_view()
+        self.fit_height(*self._room)
+
+    def show_tour(self, step):
+        """The tutorial at `step` (core.setup), or gone at NO_TOUR."""
+        self.touring = step != NO_TOUR
+        if self.touring:
+            self.tour.show_step(step)
+        self._show_view()
+        self.fit_height(*self._room)
+
     def _show_view(self):
         """The pages, the Simple menu, or neither while folded, and the buttons that go with each."""
-        self.body.setVisible(not self.folded and not self.simple)
-        self.simple_menu.setVisible(not self.folded and self.simple)
+        self.setup.setVisible(self.asking)
+        for widget in (self.foot, self.view, self.fold):  # the questions have their own buttons
+            widget.setVisible(not self.asking)
+        self.mode_badge.setText(SETUP_BADGE if self.asking else MOVE_BADGE)
+        self.tour.setVisible(self.touring and self.simple and not self.folded and not self.asking)
+        self.body.setVisible(not self.folded and not self.simple and not self.asking)
+        self.simple_menu.setVisible(not self.folded and self.simple and not self.asking)
         self.grip.setVisible(not self.folded and not self.simple)  # the Simple menu has a size of its own
         self.save.setVisible(not self.simple)  # it saves by itself
         if self.relearn is not None:
@@ -5896,6 +5941,7 @@ class MovePanel(QWidget):
         page = self.pages.get(key)
         if page is None:
             return
+        self.asking = False  # the questions wait for the next time
         if self.simple:
             self.set_simple(
                 False
@@ -6927,15 +6973,21 @@ class MovePanel(QWidget):
             self.resize(width, PANEL_FOLDED_HEIGHT)
             self._fitting = False
             return
-        if self.simple:
-            width, height = self.simple_menu.wanted_size()
-            width = max(width + 2, self._bars_width(False))
-            height += sum(PANEL_BAR_HEIGHT) + 2
+        if self.simple or self.asking:
+            if self.asking:
+                width, height = self.setup.wanted_size()
+                width, height = width + 2, height + PANEL_BAR_HEIGHT[0] + 2
+            else:
+                width, height = self.simple_menu.wanted_size()
+                width = max(width + 2, self._bars_width(False))
+                height += sum(PANEL_BAR_HEIGHT) + 2
+                if self.touring:
+                    height += self.tour.sizeHint().height()
             if available is not None:
                 height = min(height, available - 2 * PANEL_SCREEN_ROOM)
             if available_width is not None:
                 width = min(width, available_width - 2 * PANEL_SCREEN_ROOM)
-            self.mode_hint[0].setVisible(width >= self._bars_width(True))
+            self.mode_hint[0].setVisible(not self.asking and width >= self._bars_width(True))
             self.setMinimumSize(width, PANEL_LEAST_HEIGHT)
             self.setMaximumSize(16777215, 16777215)
             self._fitting = True
@@ -6982,11 +7034,11 @@ class MovePanel(QWidget):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        if not self._fitting and not self.folded and not self.simple:
+        if not self._fitting and not self.folded and not self.simple and not self.asking:
             self._fold()
         # Kept only when dragged by its grip, or on the Mac by any edge (the user, 2026-12-24: not remembered): a size the system gives it is not the player's (seen by the user on
         # 2026-12-09: Windows made it taller once shown, and it kept that height).
-        if self._fitting or self.folded or self.simple or not self.isVisible():
+        if self._fitting or self.folded or self.simple or self.asking or not self.isVisible():
             return
         if self._gripping or self._edge_dragged():
             self.sized_by_hand = (self.width(), self.height())

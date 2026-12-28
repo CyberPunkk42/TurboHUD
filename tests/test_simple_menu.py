@@ -100,6 +100,13 @@ class PartedTests(unittest.TestCase):
         after, left = simple.parted(before, (), screens)
         self.assertEqual((left, box(after['watched'])), (set(), (300, 98, 200, 30)))
 
+    def test_within_brings_what_is_past_an_edge_back_onto_the_screen(self):
+        before = places(speed=(900, 550, 200, 100), lap=(-20, 10, 100, 40), radar=(400, 300, 50, 50))
+        after = simple.within(before, [SCREEN])
+        self.assertEqual(box(after['speed']), (800, 500, 200, 100))
+        self.assertEqual(box(after['lap']), (0, 10, 100, 40))
+        self.assertEqual(after['radar'], before['radar'])
+
     def test_a_group_moves_as_one(self):
         before = places(speed=(0, 0, 300, 100), radar=(250, 50, 50, 50), lap=(250, 110, 50, 50))
         for name in ('radar', 'lap'):

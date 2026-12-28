@@ -685,6 +685,9 @@ class Settings:
     # Move mode's window as the Simple menu (overlay.simple_menu): on at a first start (app.start_layout), off for whoever had
     # settings before it (the user, 2026-12-27).
     simple_menu: bool = False
+    # The setup's questions still to ask, as move mode opens: from a first start until answered or skipped (core.setup).
+    setup_due: bool = False
+    tour: int = 0  # the tutorial's step (core.setup: NO_TOUR to DONE)
     # The size its corner grip was last dragged to (width, height), kept for the next start (asked for by the user
     # on 2026-12-09); None: its own size.
     panel_size: tuple | None = None
@@ -1437,6 +1440,8 @@ def load_settings(path):
         style_colours=style_colours_value(data.get('style_colours')),
         menu_theme=menu_theme_key(data.get('menu_theme')),
         simple_menu=data.get('simple_menu') is True,
+        setup_due=data.get('setup_due') is True,
+        tour=data['tour'] if _is_number(data.get('tour')) and 0 <= data['tour'] <= 4 else 0,
         panel_size=_panel_size(data.get('panel_size')),
         panel_place=_panel_place(data.get('panel_place')),
         applied_preset=data.get('applied_preset') if isinstance(data.get('applied_preset'), str) else '',
@@ -1537,6 +1542,8 @@ def save_settings(path, settings):
         },
         'menu_theme': settings.menu_theme,
         'simple_menu': settings.simple_menu,
+        'setup_due': settings.setup_due,
+        'tour': settings.tour,
         'panel_size': list(settings.panel_size) if settings.panel_size else None,
         'panel_place': list(settings.panel_place) if settings.panel_place else None,
         'applied_preset': settings.applied_preset,
