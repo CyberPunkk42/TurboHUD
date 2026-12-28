@@ -64,6 +64,7 @@ from turbohud.core.pitch import (
     turned_box,
 )
 from turbohud.core.settings import (
+    EVENT_MODES,
     GROUPS,
     LAP_COLUMNS,
     LAPS_ONLY,
@@ -78,6 +79,7 @@ from turbohud.core.settings import (
     SectionPlace,
     auto_preset_key,
     current_preset,
+    driven_mode,
     fit_on_screens,
     free_key,
     in_order,
@@ -451,6 +453,7 @@ def start_layout(settings, screen, layout, measure, ink, folder, shipped=None):
         settings = first_start_layout(settings, screen, layout, measure, ink, shipped)
     if first:
         settings = with_starting_presets(settings, screen, layout, measure, ink, shipped)
+        settings = replace(settings, simple_menu=True)  # a new player's menu (the user, 2026-12-27)
     return settings
 
 
@@ -460,7 +463,7 @@ def with_starting_presets(settings, screen, layout, measure, ink, folder=None):
     where the player has no preset yet (asked for by the user on 2026-11-20). Those made for the screen's
     size as they are, else the nearest size's fitted to it and their sections moved apart where fitting
     made them overlap (presets.spread_out). Unchanged without a file."""
-    from turbohud.core import presets
+    from turbohud.core import presets, simple
 
     if settings.presets:
         return settings
@@ -476,6 +479,7 @@ def with_starting_presets(settings, screen, layout, measure, ink, folder=None):
             places = presets.fit_layout(places, size, screen[2:], sections, measure, ink)
             places = presets.spread_out(places, made, screen[2:])
         places = presets.absolute(presets.on_screen(places, screen[2:]), screen)
+        places, _left = simple.parted(places, (), [tuple(screen)])  # none on another from the start
         fitted[number] = presets.kept_sections(places, sections)
     log.info('first start: presets %s, made for %dx%d', ', '.join(map(str, sorted(fitted))), *size)
     return replace(
@@ -988,6 +992,7 @@ def run(args, folder):
     )
 
     from turbohud.core import presets as layout_presets
+    from turbohud.core import simple
     from turbohud.core.flagstack import blue_shown, combined
     from turbohud.core.fonts import (
         add_font_file,
@@ -1943,6 +1948,8 @@ def run(args, folder):
                 rumble.restart()
             history.record(layout_state())
             save()
+            if panel.simple:
+                end_simple()
             log.info('locked')
         else:
             if panel is not None and arena_event() is not None:  # the page of the event now
@@ -1958,6 +1965,9 @@ def run(args, folder):
             show_history(history.current)
             relearn_available()
             show_hud_screen()  # Design for: this screen's size first
+            panel.set_simple(settings.simple_menu)  # back from a page opened out of the icon's menu
+            if panel.simple:
+                begin_simple()
             panel.show_at(*panel_spot())
             log.info('move mode: panel %s', native.activate(panel))
 
@@ -4233,12 +4243,279 @@ def run(args, folder):
     def open_settings():
         """Settings (the tray, --settings): move mode, with the panel's Look page open."""
         set_locked(False)
+        if panel.simple:
+            keep_simple_layout()  # the page is the full menu's, where Save does it
         panel.show_page('look')
 
     @undoable
     def set_wanted(name, wanted):
         windows[name].set_wanted(wanted)
         log.info('section %s %s', name, 'shown' if wanted else 'hidden')
+
+    # The Simple menu (overlay.simple_menu, core.simple; asked for by the user on 2026-12-27): no section on another by anything
+    # done in it, and its layout kept without a Save.
+    simple_opened = (
+        None  # the sections as move mode opened or a tab was picked: changed since, the layout is saved
+    )
+    simple_allowed = set()  # the pairs of sections the player has on each other: they stay so (simple.parted)
+    simple_came_from = None  # the layout in use as move mode opened, back once locked between events
+
+    def set_simple_menu(on):
+        nonlocal settings
+        if not on:
+            keep_simple_layout()
+        settings = replace(settings, simple_menu=on)
+        write_settings()
+        if on:
+            design_end()  # the design screen is the full menu's
+            begin_simple()
+        log.info('menu: %s', 'simple' if on else 'full')
+
+    def simple_numbers():
+        """{kind (simple.KINDS): the number of its layout}, of those that have one."""
+        choices = auto_choices()
+        found = {key: auto_preset_key(mode, choices) for key, _name, mode in simple.KINDS}
+        return {
+            key: choices[mode] for key, mode in found.items() if mode and choices[mode] in settings.presets
+        }
+
+    def begin_simple():
+        """Move mode opens in the Simple menu, or goes over to it: the list for the kind of event now, else for the kind the
+        layout in use is for."""
+        nonlocal simple_came_from
+        current = preset_in_use()
+        simple_came_from = current[0] if current else None
+        numbers = simple_numbers()
+        mode = session_presets.mode
+        if mode is None:
+            kind = next((key for key, number in numbers.items() if number == simple_came_from), 'race')
+        elif arena_event():
+            kind = 'arena'
+        else:
+            kind = 'watch' if watched_mode(mode) else 'race'
+        show_simple_layout(kind)
+
+    def show_simple_layout(kind):
+        nonlocal simple_opened, simple_allowed
+        kept = settings.presets.get(last_preset) or settings.sections
+        simple_allowed = simple.overlapping({name: place for name, place in kept.items() if name in windows})
+        log.info(
+            'simple menu: layout %s, on each other already: %s', last_preset, sorted(simple_allowed) or 'none'
+        )
+        panel.simple_menu.set_kinds(simple_numbers())
+        event = dict(EVENT_MODES).get(driven_mode(session_presets.mode or ''), '')
+        if event == 'Team deathmatch':
+            event = 'Deathmatch'  # the same section
+        panel.simple_menu.shown = {name for name, window in windows.items() if window.wanted}
+        panel.show_simple(kind, event if event in simple.EVENT_OF.values() else '')
+        panel.set_side('arena' if kind == 'arena' else 'racing')
+        simple_opened = layout_state()[0]
+
+    def show_simple_kind(kind):
+        """Races, Watching or Arena events picked: the layout so far kept, that kind's loaded. Undo begins afresh: a step back
+        into the other layout would be saved as this one."""
+        nonlocal history
+        number = simple_numbers().get(kind)
+        if number is None or kind == panel.simple_menu.kind:
+            panel.simple_menu.kinds[panel.simple_menu.kind].setChecked(True)
+            return
+        keep_simple_layout()
+        if last_preset != number:
+            load_preset(number)
+        history = LayoutHistory(layout_state())
+        show_history(history.current)
+        show_simple_layout(kind)
+
+    def keep_simple_layout():
+        """What was changed in the Simple menu saved into its layout, the one in use."""
+        nonlocal simple_opened
+        if simple_opened is None or design is not None:
+            return
+        if not taken_in_hand():
+            set_apart(layout_state()[0])  # never saved on each other, however soon after a layout is loaded
+        now = layout_state()[0]
+        if now == simple_opened:
+            return
+        simple_opened = now
+        current = preset_in_use()
+        if current is not None and current[1]:
+            keep_preset(current[0])
+
+    def end_simple():
+        """Locked from the Simple menu: its layout kept, then the one for the event now, or between events the one there was,
+        where another was looked at."""
+        nonlocal simple_opened
+        keep_simple_layout()
+        simple_opened = None
+        number = simple_came_from
+        if session_presets.mode is not None:
+            number = session_presets.preset(session_presets.mode, auto_choices())[0] or number
+        if number is not None and number in settings.presets and number != last_preset:
+            load_preset(number)
+
+    def quit_from_panel():
+        if panel.simple:
+            keep_simple_layout()
+        app.quit()
+
+    def places_now():
+        """Each section's SectionPlace where TurboHUD last put it: right after a change the desktop's may lag behind."""
+        return {
+            name: section_place(window, mover.known.get(name) or window.placement())
+            for name, window in windows.items()
+        }
+
+    def part_sections(first=None):
+        """The sections moved apart that lie on each other (simple.parted), but for those the player put so, where all can
+        be; else none, and the pairs left."""
+        now = places_now()
+        places, left = simple.parted(now, simple_allowed, screens, first)
+        moved = {name: place for name, place in places.items() if place != now[name]}
+        if moved and not left:
+            put_places(moved)
+            log.info('sections moved apart: %s', ', '.join(sorted(moved)))
+        return left
+
+    simple_seen = None  # move mode: where the sections were at the last check (keep_apart)
+
+    def taken_in_hand():
+        """The sections the player took hold of in the last moments (SectionWindow.taken_at), their groups with them."""
+        since = time.monotonic() - TAKEN_SECONDS
+        names = {
+            name
+            for name, window in windows.items()
+            if window.taken_at is not None and window.taken_at > since
+        }
+        groups = {windows[name].group for name in names} - {''}
+        return names | {name for name, window in windows.items() if window.group in groups}
+
+    def keep_apart():
+        """The Simple menu open: sections TurboHUD itself made larger (the Standings fitted to the rows shown, just after a
+        layout is loaded) moved apart, as part of the step Undo is at. Never during a drag, and only what stood still since
+        the last check."""
+        nonlocal simple_seen
+        busy = group_moving or mouse_held() or any(w.moving or w.resizing_by_hand for w in windows.values())
+        now = None if busy or not panel.simple else layout_state()[0]
+        if now is not None and taken_in_hand() and now != history.current[0]:
+            now = None  # a drag not yet a step for Undo (LayoutHistory.look), which says what it put on what
+        settled, simple_seen = now is not None and now == simple_seen, now
+        if settled:
+            set_apart(now)
+
+    def set_apart(now):
+        """The sections `now` {name: SectionPlace} moved apart that TurboHUD itself put on each other, no step for Undo."""
+        if not simple.overlapping(now) - simple_allowed:
+            return
+        places, left = simple.parted(now, simple_allowed, screens)
+        simple_allowed.update(left)  # no room: not tried again at every look
+        if left:
+            log.info('sections with no room apart: %s', sorted(left))
+        moved = {name: place for name, place in places.items() if place != now[name]}
+        if moved:
+            put_places(moved)
+            if history is not None:
+                history.amend(lambda state: ({**state[0], **moved}, *state[1:]))
+            log.info('sections moved apart: %s', ', '.join(sorted(moved)))
+
+    def put_places(places):
+        nonlocal settings
+        apply_places(places)
+        settings = replace(settings, sections={**settings.sections, **places})
+        write_settings()
+
+    def sized(places, factor):
+        """`places` {name: SectionPlace} `factor` times as large, by their text size where they have one."""
+        fonts, sizes = {}, {}
+        for name, place in places.items():
+            window = windows[name]
+            if is_text_section(window.section):
+                old = place.font or settings.font_size
+                font = round(old * factor)
+                if font == old and factor != 1:
+                    font += 1 if factor > 1 else -1  # a small text too, a pixel at a time
+                font = min(max(font, FONT_SIZES[0]), FONT_SIZES[1])
+                by = font / old
+                box = (0, 0, round(place.width * by), round(place.height * by))
+                fonts[name] = font
+                sizes[name] = text_box(window.laid, box, font, window.measure, window.ink, True)[2:]
+            else:
+                least = window.minimumWidth(), window.minimumHeight()
+                sizes[name] = tuple(
+                    max(round(side * factor), low) for side, low in zip((place.width, place.height), least)
+                )
+        found = simple.resized(places, sizes, screens)
+        return {
+            name: replace(
+                place,
+                font=fonts.get(name, place.font),
+                set_width=place.width if place.set_width else 0,
+                set_height=place.height if place.set_height else 0,
+            )
+            for name, place in found.items()
+        }
+
+    @undoable
+    def set_simple_wanted(name, wanted):
+        """A section's switch in the Simple menu. Switched on it goes to the nearest free spot, smaller where there is little
+        room; without any it stays off, and the menu says so."""
+        before = layout_state()[0]
+        window = windows[name]
+        window.set_wanted(wanted)
+        panel.set_wanted(name, wanted)
+        panel.simple_menu.say('')
+        log.info('section %s %s', name, 'shown' if wanted else 'hidden')
+        if not wanted:
+            return
+        for step in simple.ROOM_STEPS:
+            if step != 1:
+                put_places({name: replace(sized({name: before[name]}, step)[name], visible=True)})
+            if not part_sections(name):
+                return
+        put_places(before)
+        label = window.section.label
+        panel.simple_menu.say(f'No room for {label}: turn another section off, or pick Smaller, first.')
+        log.info('section %s: no room, off again', name)
+
+    @undoable
+    def set_simple_size(factor):
+        """Smaller or Larger in the Simple menu: every section, still none on another; else all as they were."""
+        before = layout_state()[0]
+        panel.simple_menu.say('')
+        put_places(sized(before, factor))
+        if part_sections():
+            put_places(before)
+            words = 'larger' if factor > 1 else 'smaller'
+            panel.simple_menu.say(f'No room to make them all {words}: turn a section off first.')
+            log.info('no room for every section %s', words)
+        else:
+            log.info('every section %.2f times as large', factor)
+        show_fonts()
+
+    @undoable
+    def set_simple_look(name):
+        """A look picked in the Simple menu: the same sections in it, not the layout the style may have of its own
+        (set_hud_style), smaller where the new look needs more room than there is."""
+        nonlocal settings
+        before = layout_state()[0]
+        old = settings.hud_style
+        if name == old:
+            return
+        layouts, _kept = style_switch(
+            settings.style_layouts, old, before, name, group_in_use(session_presets.mode)
+        )
+        settings = replace(settings, style_layouts=layouts)
+        panel.simple_menu.say('')
+        use_hud_style(name)
+        for _try in range(LOOK_TRIES):
+            if not part_sections():
+                break
+            put_places(sized(places_now(), simple.SMALLER))
+        else:
+            use_hud_style(old)
+            put_places(before)
+            panel.simple_menu.say('No room for that look: turn a section off first.')
+        show_fonts()
+        log.info('HUD style: %s, from the Simple menu', settings.hud_style)
 
     @undoable
     def set_all_wanted(wanted):
@@ -5267,6 +5544,7 @@ def run(args, folder):
         target = (x + dx, y + dy, width, height)
         if design is not None:
             target = inside(target, design[1])  # never out of the design frame
+        window.taken_at = time.monotonic()
         move_window(window, target, settle=True)
 
     arrows = {Qt.Key_Left: 'left', Qt.Key_Right: 'right', Qt.Key_Up: 'up', Qt.Key_Down: 'down'}
@@ -5542,12 +5820,19 @@ def run(args, folder):
         {which: button_label(button.button) for which, button in layout_buttons.items()} or None,
         settings.preset_cameras if live is not None and watch_camera.available else None,
         settings.preset_order,
+        settings.simple_menu,
     )
     show_current_preset()
     show_event()
     make_settings()
     panel.preset_save_requested.connect(save_preset)
     panel.menu_theme_changed.connect(set_menu_theme)
+    panel.simple_changed.connect(set_simple_menu)
+    panel.simple_menu.wanted_changed.connect(set_simple_wanted)
+    panel.simple_menu.picked.connect(select)
+    panel.simple_menu.kind_picked.connect(show_simple_kind)
+    panel.simple_menu.look_picked.connect(set_simple_look)
+    panel.simple_menu.size_step.connect(set_simple_size)
     panel.size_kept.connect(keep_panel_size)
     panel.place_kept.connect(keep_panel_place)
     panel.preset_renamed.connect(rename_preset)
@@ -5621,7 +5906,7 @@ def run(args, folder):
     for name, window in windows.items():
         panel.set_wanted(name, window.wanted)
     panel.lock_requested.connect(lambda: set_locked(True))
-    panel.quit_requested.connect(app.quit)
+    panel.quit_requested.connect(quit_from_panel)
     panel.wanted_changed.connect(set_wanted)
     panel.section_picked.connect(select)
     panel.all_wanted.connect(set_all_wanted)
@@ -5819,6 +6104,11 @@ def run(args, folder):
             if name in windows:
                 side = 'arena' if name in ('arenatimes', 'arenawatched') else 'racing'
                 windows[name].set_aside(not locked and panel is not None and side != panel.side)
+        # In the Simple menu the sections of one kind of arena event at a time: they may all be at the same place.
+        event = panel.simple_menu.event_shown if not locked and panel is not None and panel.simple else None
+        for name, kind in simple.EVENT_OF.items():
+            if name in windows:
+                windows[name].set_aside(event is not None and kind != event)
         current = contents()
         previewing = False
         if not locked:
@@ -5898,6 +6188,7 @@ def run(args, folder):
                 keep_in_frame()
             else:
                 keep_on_screens()
+                keep_apart()
                 follow_hud_screen()
             state = layout_state()
             show_moved_places(state[0])
@@ -5914,6 +6205,12 @@ def run(args, folder):
                 # Dragged or resized: kept now, not only once locked, so the panel says (changed) (reported by the user
                 # on 2026-12-23).
                 save()
+                in_hand_now = taken_in_hand()
+                if in_hand_now:  # dragged onto another: where the player wants it
+                    lying = simple.overlapping(state[0])
+                    simple_allowed.update(pair for pair in lying if in_hand_now & set(pair))
+                    for window in windows.values():
+                        window.taken_at = None
             show_history(state)
         if args.seconds is not None and time.monotonic() - started >= args.seconds:
             log.info('time is up')
@@ -5982,6 +6279,8 @@ def command_of(args):
     return None if args.preset is None else f'preset{args.preset}'
 
 
+TAKEN_SECONDS = 30  # after taking hold of a section, a change of its place is the player's (taken_in_hand)
+LOOK_TRIES = 8  # steps smaller a new look in the Simple menu may take to have room (set_simple_look)
 UNINSTALL_WAIT = 10  # seconds for a running TurboHUD to quit before --uninstall (or an update) goes on
 
 
