@@ -162,6 +162,7 @@ class UserGuideWindowTests(GuideTestCase):
         return sorted(found - {None})
 
     def test_every_move_panel_button_and_column(self):
+        from PySide6.QtWidgets import QLabel
         from shiboken6 import delete
 
         from turbohud.overlay.window import THEME_NOTE, MovePanel
@@ -169,7 +170,13 @@ class UserGuideWindowTests(GuideTestCase):
         panel = MovePanel(self.Native(), RACE_SECTIONS, True)
         self.addCleanup(delete, panel)  # not only closed: its wheel filter on the app slowed each later test
         self.addCleanup(panel.layouts.close)
-        # Left out: the help, each section's line on what it shows beside its options, the Theme page's note.
+        # Left out: the help, each section's line on what it shows beside its options, the Theme page's note, and what the
+        # setup's questions and the tutorial explain in their own words (not the questions and the answers' names).
+        said = [
+            text
+            for text in panel.setup.findChildren(QLabel)
+            if text.property('menu_role') not in ('setup_title', 'card_title')
+        ]
         names = self.names(
             panel,
             [
@@ -179,6 +186,7 @@ class UserGuideWindowTests(GuideTestCase):
                     words for rows in SECTIONS.values() for _name, words in rows
                 ),  # the Simple menu's few words on each
                 THEME_NOTE,
+                *(text.text() for text in (*said, panel.tour.words, panel.tour.count)),
             ],
         )
         for expected in ('layouts', 'redo', 'size px', 'lines %'):

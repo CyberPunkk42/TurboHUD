@@ -453,7 +453,8 @@ def start_layout(settings, screen, layout, measure, ink, folder, shipped=None):
         settings = first_start_layout(settings, screen, layout, measure, ink, shipped)
     if first:
         settings = with_starting_presets(settings, screen, layout, measure, ink, shipped)
-        settings = replace(settings, simple_menu=True)  # a new player's menu (the user, 2026-12-27)
+        # A new player's menu (the user, 2026-12-27), its questions first (2026-12-28).
+        settings = replace(settings, simple_menu=True, setup_due=True)
     return settings
 
 
@@ -1040,6 +1041,7 @@ def run(args, folder):
     )
     from turbohud.core.hud import players_section as nearby_section
     from turbohud.core.rev_colours import OWN_PALETTE, rev_colours_of, speed_colours
+    from turbohud.core.setup import CHANGE, DRAG, ESSENTIAL, LOCK, NO_TOUR, sections_for, tour_after
     from turbohud.core.styles import (
         BROADCAST2_BAR,
         BROADCAST_BAR,
@@ -1246,6 +1248,7 @@ def run(args, folder):
     hints = Hints(settings.hints_known)
     # Not on Hyprland, where a window that opens takes the focus from TSU.
     layout_said = LayoutName()  # the layout just loaded, on the same line
+    tour_said = LayoutName()  # the tutorial's: how the menu comes back, once locked
     hints_possible = live is not None and not getattr(native, 'keeps_labels_open', False)
     hint_said = (None, '')  # the hint on screen and its text: TSU's key is looked up once a hint
     hint_window = None  # overlay.window.HintWindow, made when first needed
@@ -1950,6 +1953,10 @@ def run(args, folder):
             save()
             if panel.simple:
                 end_simple()
+            if panel.touring and not panel.asking:  # the one thing to remember, over the game
+                tour_on(LOCK)
+                tour_said.say(f'{panel.tour.key} brings the menu back', time.monotonic(), TOUR_SAID_SECONDS)
+            panel.asking = False
             log.info('locked')
         else:
             if panel is not None and arena_event() is not None:  # the page of the event now
@@ -1968,6 +1975,10 @@ def run(args, folder):
             panel.set_simple(settings.simple_menu)  # back from a page opened out of the icon's menu
             if panel.simple:
                 begin_simple()
+            tour_said.clear()
+            panel.show_tour(settings.tour)
+            if settings.setup_due:
+                panel.set_setup(True)
             panel.show_at(*panel_spot())
             log.info('move mode: panel %s', native.activate(panel))
 
@@ -4500,27 +4511,139 @@ def run(args, folder):
     def set_simple_wanted(name, wanted):
         """A section's switch in the Simple menu. Switched on it goes to the nearest free spot, smaller where there is little
         room; without any it stays off, and the menu says so."""
-        before = layout_state()[0]
         window = windows[name]
-        window.set_wanted(wanted)
-        panel.set_wanted(name, wanted)
         panel.simple_menu.say('')
-        log.info('section %s %s', name, 'shown' if wanted else 'hidden')
-        if not wanted:
+        if wanted:
+            if not switch_on(name):
+                label = window.section.label
+                panel.simple_menu.say(
+                    f'No room for {label}: turn another section off, or pick Smaller, first.'
+                )
             return
+        window.set_wanted(False)
+        panel.set_wanted(name, False)
+        log.info('section %s hidden', name)
+
+    def switch_on(name):
+        """Section `name` on, at a spot clear of the others; False: none has room, it stays off."""
+        before = layout_state()[0]
+        windows[name].set_wanted(True)
+        panel.set_wanted(name, True)
+        log.info('section %s shown', name)
+        put_within()  # it may have had its place past an edge
         now = shown_here(places_now())
-        start = before[name]
+        start = now[name]
         if any(name in pair for pair in simple.overlapping(now)):  # its own place is taken
             start = simple.beside(now, name)
         for step in simple.ROOM_STEPS:
-            if step != 1 or start != before[name]:
+            if step != 1 or start != now[name]:
                 put_places({name: replace(sized({name: start}, step)[name], visible=True)})
             if not part_sections(name):
-                return
+                return True
         put_places(before)
-        label = window.section.label
-        panel.simple_menu.say(f'No room for {label}: turn another section off, or pick Smaller, first.')
         log.info('section %s: no room, off again', name)
+        return False
+
+    def show_tour(step):
+        """The tutorial at `step` (core.setup), kept for the next start."""
+        nonlocal settings
+        settings = replace(settings, tour=step)
+        write_settings()
+        panel.show_tour(step)
+        log.info('tutorial: step %d', step)
+
+    def tour_on(done):
+        """The player did what the tutorial's step `done` asks for."""
+        after = tour_after(settings.tour, done)
+        if after != settings.tour and panel.simple:
+            show_tour(after)
+
+    def leave_setup():
+        """The questions skipped (at a first start: the layouts stay as shipped, the tutorial still comes) or cancelled."""
+        nonlocal settings
+        first = settings.setup_due
+        settings = replace(settings, setup_due=False)
+        write_settings()
+        panel.set_setup(False)
+        log.info('setup: %s', 'skipped' if first else 'cancelled')
+        if first:
+            open_layout('race')
+            show_tour(DRAG)
+        panel.show_at(*panel_spot())
+
+    def open_layout(kind):
+        """The layout for events of `kind` loaded and shown in the Simple menu, where there is one."""
+        nonlocal simple_came_from
+        number = simple_numbers().get(kind)
+        if number is None:
+            return
+        if last_preset != number:
+            load_preset(number)
+        simple_came_from = number
+        show_simple_layout(kind)
+
+    def finish_setup(kinds, look, amount):
+        """The questions answered: a layout for each kind of event, in `look`, with what `amount` shows in those of `kinds` and
+        the essential ones in the others. At a first start every other shipped layout takes the look too."""
+        nonlocal settings
+        first = settings.setup_due
+        settings = replace(settings, setup_due=False)
+        make_layouts(kinds, look, amount, first)
+        panel.set_setup(False)
+        open_layout(kinds[0])
+        log.info('setup: %s, %s, %s', ', '.join(kinds), look, amount)
+        if first:
+            show_tour(DRAG)
+        panel.show_at(*panel_spot())
+
+    def make_layouts(kinds, look, amount, everywhere):
+        """The layouts of finish_setup made one after another, all of them one step for Undo."""
+        nonlocal simple_allowed
+        history.record(layout_state())
+        steps = len(history.past)
+        numbers = simple_numbers()
+        simple_allowed = set()
+        if everywhere:
+            for number in sorted(settings.presets.keys() - set(numbers.values())):
+                panel.simple_menu.kind = 'race'
+                make_layout(number, look, None)
+        # Those ticked last, the first of them at the very end: it is the one shown.
+        for kind in sorted(
+            numbers, key=lambda kind: (kind in kinds, -[k for k, _n, _m in simple.KINDS].index(kind))
+        ):
+            panel.simple_menu.kind = kind
+            make_layout(numbers[kind], look, sections_for(kind, amount if kind in kinds else ESSENTIAL))
+        history.record(layout_state())
+        history.join(steps)
+        show_history(history.current)
+
+    def make_layout(number, look, names):
+        """Layout `number` in `look` with the sections `names` alone (None: those it has), none on another, and kept."""
+        load_preset(number)
+        for name in shown_here(windows):
+            if names is not None and name not in names:
+                windows[name].set_wanted(False)
+        for name, window in windows.items():  # one look for everything
+            window.own_style = None
+            panel.set_style(name, None)
+        use_hud_style(look)
+        for _try in range(LOOK_TRIES):
+            put_within()
+            if not part_sections():
+                break
+            put_places(sized(places_now(), simple.SMALLER))
+        for name in names or ():
+            if name in windows and not windows[name].wanted:
+                switch_on(name)
+        put_within()
+        keep_preset(number)
+
+    def put_within():
+        """Every section wholly on its screen: another look may make one larger than its room at the edge."""
+        now = places_now()
+        moved = {name: p for name, p in simple.within(now, screens).items() if p != now[name]}
+        if moved:
+            put_places(moved)
 
     @undoable
     def set_simple_size(factor):
@@ -5882,6 +6005,13 @@ def run(args, folder):
     panel.simple_menu.kind_picked.connect(show_simple_kind)
     panel.simple_menu.look_picked.connect(set_simple_look)
     panel.simple_menu.size_step.connect(set_simple_size)
+    panel.simple_menu.setup_requested.connect(lambda: panel.set_setup(True, settings.hud_style, first=False))
+    panel.simple_menu.tour_requested.connect(lambda: show_tour(DRAG))
+    panel.simple_menu.wanted_changed.connect(lambda *_: tour_on(CHANGE))
+    panel.simple_menu.look_picked.connect(lambda _look: tour_on(CHANGE))
+    panel.tour.ended.connect(lambda: show_tour(NO_TOUR))
+    panel.setup.left.connect(leave_setup)
+    panel.setup.finished.connect(finish_setup)
     panel.size_kept.connect(keep_panel_size)
     panel.place_kept.connect(keep_panel_place)
     panel.preset_renamed.connect(rename_preset)
@@ -6070,7 +6200,12 @@ def run(args, folder):
         if not grid or front.veiled or design is not None:
             layout_said.clear()  # during an event only
         name_level = layout_said.level(now)
-        if hints.name is None and name_level <= 0.0 and (hint_window is None or not hint_window.isVisible()):
+        tour_level = tour_said.level(now) if locked else 0.0
+        if (
+            hints.name is None
+            and max(name_level, tour_level) <= 0.0
+            and (hint_window is None or not hint_window.isVisible())
+        ):
             return
         if hint_window is None:
             hint_window = HintWindow(native)
@@ -6083,7 +6218,9 @@ def run(args, folder):
                 own = player_keys.hud_key()
                 key = tsu_key_label(own) if own is not None else "TSU's Hide UI key"
             hint_said = (hints.name, HINT_TEXTS.get(hints.name, '').format(key=key))
-        if name_level > 0.0:  # over a hint: it is what the player just did
+        if tour_level > 0.0:
+            hint_window.step(tour_said.text, tour_level, screen)
+        elif name_level > 0.0:  # over a hint: it is what the player just did
             hint_window.step(layout_said.text, name_level, screen)
         else:
             hint_window.step(hint_said[1], hints.level(now), screen)
@@ -6259,6 +6396,7 @@ def run(args, folder):
                 save()
                 in_hand_now = taken_in_hand()
                 if in_hand_now:  # dragged onto another: where the player wants it
+                    tour_on(DRAG)
                     if panel.simple:
                         allow_overlaps(state[0], in_hand_now)
                     for window in windows.values():
@@ -6292,8 +6430,9 @@ def run(args, folder):
         live.on_read = race_read
         apply_car_names()
     signal.signal(signal.SIGINT, lambda *_: app.quit())
-    if args.move or not shortcuts and not tray.isVisible():
-        set_locked(False)  # without shortcuts or tray, locked could not be undone
+    # Without shortcuts or tray, locked could not be undone; a first start begins with the setup's questions.
+    if args.move or settings.setup_due or not shortcuts and not tray.isVisible():
+        set_locked(False)
     app.exec()
     if not locked:
         set_locked(True)  # saves and hands the focus back
@@ -6332,6 +6471,7 @@ def command_of(args):
 
 
 TAKEN_SECONDS = 30  # after taking hold of a section, a change of its place is the player's (taken_in_hand)
+TOUR_SAID_SECONDS = 8.0  # how long the tutorial's line stays over the game once locked
 LOOK_TRIES = 8  # steps smaller a new look in the Simple menu may take to have room (set_simple_look)
 UNINSTALL_WAIT = 10  # seconds for a running TurboHUD to quit before --uninstall (or an update) goes on
 

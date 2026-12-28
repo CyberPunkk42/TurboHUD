@@ -62,7 +62,7 @@ running TurboHUD: **Quit it and update**). Later, the icon's menu has
   grid; online, finding the race takes up to about 10 seconds; a replay started from TSU's menu up
   to about a minute (on the Mac up to about two).
 - Nothing showing? Rest the pointer on the icon: it says what TurboHUD is waiting for.
-- The first start lays out the HUD for your screen and makes five layouts (Recording,
+- The first start asks three questions (**Skip the setup** if you like), lays out the HUD for your screen and makes five layouts (Recording,
   Spectator/RD, Practice/Hotlapping, Race, Special Event; Ctrl+Shift+1 to 5), each loading by itself for its kind
   of event: see the **Layouts** page in move mode to change them.
 
@@ -75,7 +75,8 @@ running TurboHUD: **Quit it and update**). Later, the icon's menu has
    its text, an edge sets the box's height or width, kept as set, the content in the middle.
    While it moves, a label shows its X and Y on its screen and its size; its card's **X**, **Y**, **W** and **H** boxes
    show them too, and you can type them.
-3. New here? The menu starts as the **Simple menu**: pick **Races**, **Watching** or **Arena events**, switch sections on or off, choose
+3. New here? The first start asks three questions with pictures (what you do in TSU, which look, how much to show), makes your layouts from them
+   and shows the menu in three short steps. **Setup…** and **Tutorial** in the Simple menu bring them back. The menu starts as the **Simple menu**: pick **Races**, **Watching** or **Arena events**, switch sections on or off, choose
    a look by its picture and **Smaller** or **Larger**; sections never land on each other. **All options** opens the full menu below,
    **Simple menu** goes back.
 4. The full menu is one window with pages in a list at its left (its colours: the **Theme** page, 12 neon

@@ -113,6 +113,10 @@ class LayoutName:
         self.text = f'Layout {number}: {name}' if name else f'Layout {number}'
         self._until = now + LAYOUT_SECONDS
 
+    def say(self, text, now, seconds):
+        """Another text of TurboHUD's own, for `seconds`."""
+        self.text, self._began, self._until = text, now, now + seconds
+
     def clear(self):
         self.text = ''
 

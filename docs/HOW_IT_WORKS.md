@@ -882,6 +882,8 @@ turbohud/
                         is (beside the app, or the settings folder; Applications on the Mac)
     simple.py           the Simple menu: the sections it lists for each kind of event, and where they go so that
                         none lies on another (parted)
+    setup.py            the setup of a first start (its questions, how many sections each amount shows) and the
+                        tutorial's steps; the app makes the layouts (finish_setup, make_layouts)
     fonts.py            the player's own fonts: the customization/fonts folder and its files,
                         after the shipped ones (assets/fonts)
     styles.py           the HUD styles (Classic, Broadcast, Cockpit, Minimal, Broadcast Pro, Turbo): each a font, panel,
@@ -984,6 +986,8 @@ turbohud/
                         hides what the panel has itself)
     simple_menu.py      the Simple menu, a page the panel shows instead of its own (MovePanel.set_simple); its
                         pictures are assets/preview/look-*.png; the app does what is clicked (set_simple_...)
+    setup_page.py       the setup's three questions, shown by the panel instead of either menu (MovePanel.set_setup;
+                        pictures: assets/preview/setup-*.png), and the tutorial's line above the Simple menu
     layouts_window.py   the event one is in and its layout, which layout loads (a line per kind of event,
                         Driving and Watching), the player's layouts (name, key), layout files and the
                         design screen: the panel's Layouts and Screen pages (embed)

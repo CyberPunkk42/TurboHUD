@@ -582,7 +582,7 @@ class StartLayoutTests(unittest.TestCase):
             settings.Settings(), self.screen, hud.RACE_SECTIONS, self.measure, self.ink
         )
         laid = app.with_starting_presets(laid, self.screen, hud.RACE_SECTIONS, self.measure, self.ink)
-        return replace(laid, simple_menu=True)  # a new player's menu
+        return replace(laid, simple_menu=True, setup_due=True)  # a new player's menu, its questions first
 
     def test_no_starting_preset_has_a_section_on_another(self):
         # The user, 2026-12-27: sections must not overlap while they are shown.

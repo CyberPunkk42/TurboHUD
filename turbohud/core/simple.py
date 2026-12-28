@@ -222,6 +222,26 @@ def below_bars(screens, usable):
     return found
 
 
+def within(places, screens):
+    """`places` {name: SectionPlace} with each shown section wholly on its screen of `screens`, a group moved as one."""
+    boxes, found, done = _boxes(places), dict(places), set()
+    for name in boxes:
+        if name in done:
+            continue
+        group = places[name].group
+        unit = [n for n in boxes if n == name or (group and places[n].group == group)]
+        done.update(unit)
+        x, y, width, height = _round([boxes[n] for n in unit])
+        screen = screen_of((x, y, width, height), screens)
+        if screen is None:
+            continue
+        dx = max(min(x, screen[0] + screen[2] - width), screen[0]) - x
+        dy = max(min(y, screen[1] + screen[3] - height), screen[1]) - y
+        if dx or dy:
+            found.update({n: replace(places[n], x=places[n].x + dx, y=places[n].y + dy) for n in unit})
+    return found
+
+
 def beside(places, name):
     """The place of section `name` at the left of the one it belongs beside (BESIDE), their lower edges in line; its own
     where that one is off or it has none."""

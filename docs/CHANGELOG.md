@@ -6,6 +6,18 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-28: **The first start: a setup and a tutorial** (`feature/first-start`, backlog 25, asked for by the user).
+  - **Three questions with pictures**, those shown to the user on 2026-12-27: what you do in TSU (races and watching ticked at first), which look
+    (Cockpit first), how much to show (Standard first; 7, 14 or 16 sections in a race, 6, 11 or 15 while watching, 7, 12 or 17 in arena events, the
+    most useful first). They make the layouts; what is left unticked gets the essential ones. At a first start the other shipped layouts take the look too.
+  - **A tutorial to do, not to read**, in three steps above the Simple menu: drag a section, change one, Lock HUD. Once locked, a line over the game
+    says what brings the menu back (Ctrl+Shift+L), the one thing to remember.
+  - Both can be skipped, wait for the next start where TurboHUD is quit half way, and come again from the Simple menu (**Setup…**, **Tutorial**);
+    a setup run again is one step for Undo. Whoever had TurboHUD before sees neither by itself.
+  - A first start opens in move mode for it; before, it started locked.
+  Checked: tests; the whole app without a screen as a first start on 1366x768, 1920x1080, 2056x1329, 2560x1440 and 5120x1440 in all six looks: the
+  right sections, none on another or past an edge; the tutorial to its end, Skip, the setup again, Cancel and Undo. Not yet: by hand on a real screen,
+  the line over TSU itself, Windows and Linux; on Hyprland that line does not show (as the hints there).
 - 2026-12-28: **The Simple menu parts what a layout was saved with on each other** (`fix/simple-menu-overlaps`, reported by the user, with a
   picture: going from Watching to another kind of event and back, sections lay on each other, New race leader under the Team score).
   - It took every overlap in a saved layout for the player's own wish. Now they are moved apart as the layout opens there, one step for Undo, and saved

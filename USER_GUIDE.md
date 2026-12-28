@@ -817,6 +817,25 @@ sector bars, gear, km/h or mph). In a race, the sections show the race instead.
 A name too long for its room ends in "…": in **Nearby cars** a car's pit times take their room
 from its name while they show, and no name ever runs into the next column.
 
+### The first start: setup and tutorial
+The first start opens with three questions, each answered by its picture:
+1. **What do you do in TSU?** **Race**, **Watch** (recordings and spectating), **Arena events**: tick all that apply. Each gets a layout,
+   which loads by itself; one you leave unticked gets a small one.
+2. **Which look do you like?** One of the six HUD styles, for everything.
+3. **How much do you want to see?** **Essential**, **Standard** or **Everything**: 7, 14 or 16 sections in a race.
+
+**Show my HUD** makes the layouts; **Back** goes to the question before; **Skip the setup** keeps the layouts TurboHUD comes with. If you
+quit or lock before you have answered, the questions come again the next time.
+
+Then a short **tutorial**: a line above the Simple menu says what to do, and goes on once you have done it.
+1. Drag a section on the screen (or nudge it with the arrow keys).
+2. Switch a section on or off, or pick another look.
+3. Press **Lock HUD**. Over the game a line then says how the menu comes back: **Ctrl+Shift+L**. Press it, and **Done** ends the tutorial.
+
+**Skip the tutorial** ends it at any time. **Setup…** and **Tutorial** in the Simple menu bring them back. **Setup…** makes the layouts for
+races, watching and arena events anew, so your own changes to those three are gone; **Undo** right after it brings them back, and **Cancel**
+leaves all as it was. Your other layouts stay as they are.
+
 ### The Simple menu
 New players start with the **Simple menu**: only the sections, the look and the size. **All options** in its title bar opens
 the full menu described below, and **Simple menu** there goes back; TurboHUD remembers which one you use. Whoever had

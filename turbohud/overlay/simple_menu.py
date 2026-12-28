@@ -30,6 +30,8 @@ NAME_WIDTH = 236  # a section's name and its few words
 LIST_COLUMNS = 2
 EVENTS_NOTE = 'Sections for one kind of event show only in it. Here you see one event at a time: click a name to see it.'
 MOVE_NOTE = 'Drag a section on the screen to move it.'
+SETUP, SETUP_TIP = 'Setup…', 'The questions of the first start again: they make your layouts anew'
+TUTORIAL, TUTORIAL_TIP = 'Tutorial', 'Three short steps on how to use this menu'
 KIND_WORDS = {'race': 'in races', 'watch': 'while watching', 'arena': 'in arena events'}
 NO_LAYOUT_TIP = 'No layout for this yet: choose one on the Layouts page (All options)'
 
@@ -42,6 +44,8 @@ class SimpleMenu(QWidget):
     kind_picked = Signal(str)  # Races, Watching or Arena events (core.simple.KINDS)
     look_picked = Signal(str)  # a HUD style's name
     size_step = Signal(float)  # every section this many times as large
+    setup_requested = Signal()  # the first start's questions again (overlay.setup_page)
+    tour_requested = Signal()  # the tutorial again
 
     def __init__(self, sections):
         super().__init__()
@@ -142,6 +146,20 @@ class SimpleMenu(QWidget):
             self.sizes[text] = button
         column.addLayout(sizes)
         column.addStretch()
+        again = QHBoxLayout()
+        again.setSpacing(8)
+        self.again = {}
+        for text, tip, signal in (
+            (SETUP, SETUP_TIP, self.setup_requested),
+            (TUTORIAL, TUTORIAL_TIP, self.tour_requested),
+        ):
+            button = QPushButton(text)
+            button.setProperty('menu_role', 'ghost')
+            button.setToolTip(tip)
+            button.clicked.connect(signal)
+            again.addWidget(button)
+            self.again[text] = button
+        column.addLayout(again)
         hint = QLabel(MOVE_NOTE)
         hint.setProperty('menu_role', 'muted')
         hint.setWordWrap(True)
