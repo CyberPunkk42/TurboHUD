@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from turbohud.core import simple
 from turbohud.core.hud import RACE_SECTIONS
-from turbohud.core.settings import SectionPlace, Settings, load_settings, save_settings
+from turbohud.core.settings import SectionPlace, Settings, load_settings, save_settings, without_preset
 from turbohud.core.styles import STYLES
 
 SCREEN = (0, 0, 1000, 600)
@@ -37,11 +37,15 @@ class ListTests(unittest.TestCase):
             self.assertTrue(all(words for _name, words in rows), kind)
 
     def test_any_other_section_on_has_a_switch_too(self):
-        # What is on the screen can always be turned off there, but for the twin that shows only in other events.
+        # What is on the screen can always be turned off there; what shows only in other events is not in its list.
         for kind in simple.SECTIONS:
             names = {name for name, _words in simple.listed(kind, set(KNOWN), KNOWN)}
-            for name in set(KNOWN) - names:
-                self.assertIn(simple.other_of(name), names, f'{kind}: {name}')
+            self.assertEqual(names, {name for name in KNOWN if simple.counts(name, kind)}, kind)
+        for kind in ('race', 'watch'):
+            for name in ('teamscore', 'hill', 'arenatimes', 'arenawatched'):
+                self.assertFalse(simple.counts(name, kind), f'{kind}: {name}')
+        self.assertFalse(simple.counts('laptimes', 'arena'))
+        self.assertTrue(simple.counts('teamscore', 'arena'))
 
     def test_sections_never_on_at_once_may_share_a_place(self):
         self.assertFalse(simple.together('laptimes', 'arenatimes'))
@@ -74,6 +78,28 @@ class PartedTests(unittest.TestCase):
         before = places(speed=(0, 0, 1000, 600), radar=(150, 50, 100, 100))
         self.assertEqual(simple.parted(before, (), [SCREEN]), (before, {('radar', 'speed')}))
 
+    def test_nearby_cars_goes_to_the_left_of_the_speedometer(self):
+        before = places(
+            speed=(400, 500, 200, 100), players=(700, 500, 150, 60), trackmap=(690, 400, 310, 200)
+        )
+        wished = {**before, 'players': simple.beside(before, 'players')}
+        self.assertEqual(box(wished['players']), (400 - simple.GAP - 150, 540, 150, 60))
+        self.assertEqual(simple.parted(wished, (), [SCREEN], first='players'), (wished, set()))
+        # Taken there too: as near to it as there is room. No speedometer: its own place.
+        after, left = simple.parted(
+            {**wished, **places(laptimes=(0, 0, 300, 560))}, (), [SCREEN], first='players'
+        )
+        self.assertEqual((left, box(after['players'])), (set(), (308, 432, 150, 60)))
+        before['speed'] = replace(before['speed'], visible=False)
+        self.assertEqual(simple.beside(before, 'players'), before['players'])
+
+    def test_none_is_moved_under_the_menu_bar(self):
+        screens = simple.below_bars([SCREEN, (1000, 0, 500, 400)], [(0, 40, 1000, 520), (1000, 0, 500, 400)])
+        self.assertEqual(screens, [(0, 40, 1000, 560), (1000, 0, 500, 400)])  # the Dock hides in a race
+        before = places(lap=(300, 50, 200, 40), watched=(300, 70, 200, 30))
+        after, left = simple.parted(before, (), screens)
+        self.assertEqual((left, box(after['watched'])), (set(), (300, 98, 200, 30)))
+
     def test_a_group_moves_as_one(self):
         before = places(speed=(0, 0, 300, 100), radar=(250, 50, 50, 50), lap=(250, 110, 50, 50))
         for name in ('radar', 'lap'):
@@ -101,6 +127,22 @@ class SettingTests(unittest.TestCase):
         self.assertTrue(load_settings(path).simple_menu)
         path.write_text('{"menu_theme": "cyan"}', encoding='utf-8')
         self.assertFalse(load_settings(path).simple_menu)
+
+    def test_what_the_player_put_on_each_other_is_kept_for_each_layout(self):
+        path = Path(tempfile.mkdtemp()) / 'settings.json'
+        layouts = {n: places(speed=(0, 0, 200, 100), radar=(150, 50, 100, 100)) for n in (1, 2)}
+        pairs = {1: (('radar', 'speed'),), 2: (('lap', 'speed'), ('radar', 'speed'))}
+        save_settings(path, Settings(presets=layouts, simple_overlaps=pairs))
+        loaded = load_settings(path)
+        self.assertEqual(loaded.simple_overlaps, pairs)
+        self.assertEqual(without_preset(loaded, 1).simple_overlaps, {2: pairs[2]})
+        path.write_text(
+            path.read_text(encoding='utf-8').replace(
+                '"simple_overlaps": {', '"simple_overlaps": {"3": 5, "x": [],'
+            ),
+            encoding='utf-8',
+        )
+        self.assertEqual(load_settings(path).simple_overlaps, pairs)  # nonsense left out
 
 
 @unittest.skipUnless(importlib.util.find_spec('PySide6'), 'needs Qt')

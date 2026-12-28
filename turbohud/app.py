@@ -4257,7 +4257,10 @@ def run(args, folder):
     simple_opened = (
         None  # the sections as move mode opened or a tab was picked: changed since, the layout is saved
     )
-    simple_allowed = set()  # the pairs of sections the player has on each other: they stay so (simple.parted)
+    simple_allowed = (
+        set()
+    )  # the pairs the player put on each other in this menu: they stay so (simple.parted)
+    simple_stuck = set()  # the pairs no move parts: not tried again at every look
     simple_came_from = None  # the layout in use as move mode opened, back once locked between events
 
     def set_simple_menu(on):
@@ -4297,10 +4300,10 @@ def run(args, folder):
 
     def show_simple_layout(kind):
         nonlocal simple_opened, simple_allowed
-        kept = settings.presets.get(last_preset) or settings.sections
-        simple_allowed = simple.overlapping({name: place for name, place in kept.items() if name in windows})
+        simple_allowed = set(settings.simple_overlaps.get(last_preset, ()))
+        simple_stuck.clear()
         log.info(
-            'simple menu: layout %s, on each other already: %s', last_preset, sorted(simple_allowed) or 'none'
+            'simple menu: layout %s, put on each other: %s', last_preset, sorted(simple_allowed) or 'none'
         )
         panel.simple_menu.set_kinds(simple_numbers())
         event = dict(EVENT_MODES).get(driven_mode(session_presets.mode or ''), '')
@@ -4310,6 +4313,44 @@ def run(args, folder):
         panel.show_simple(kind, event if event in simple.EVENT_OF.values() else '')
         panel.set_side('arena' if kind == 'arena' else 'racing')
         simple_opened = layout_state()[0]
+        if simple.overlapping(shown_here(places_now())) - simple_allowed:
+            part_opened()
+
+    @undoable
+    def part_opened():
+        """The sections a layout was saved with on each other moved apart as the menu shows it (reported by the user on
+        2026-12-28: they stayed so), one step for Undo; it is then saved so, as any change here."""
+        now = shown_here(places_now())
+        places, left = simple.parted(now, simple_allowed, below_bars())
+        simple_stuck.update(left)
+        moved = {name: place for name, place in places.items() if place != now[name]}
+        log.info('layout opened: moved apart %s, no room %s', sorted(moved) or 'none', sorted(left) or 'none')
+        if moved:
+            put_places(moved)
+            panel.simple_menu.say(
+                'Some sections lay on each other and were moved apart. Undo puts them back.'
+            )
+
+    def below_bars():
+        """The screens without the menu bar at their top: a section moved there lay under it, and under a MacBook's notch."""
+        return simple.below_bars(screens, usable)
+
+    def shown_here(places):
+        """Those of `places` {name: SectionPlace} that show in the kind of event the Simple menu is at."""
+        return simple.counted(places, panel.simple_menu.kind)
+
+    def allow_overlaps(places, names=None):
+        """The sections of `places` on each other are so by the player's own hand (of `names` alone, where given): the Simple
+        menu leaves them, also after a restart."""
+        nonlocal settings
+        lying = simple.overlapping(shown_here(places))
+        simple_allowed.update(pair for pair in lying if names is None or names & set(pair))
+        kept = {number: pairs for number, pairs in settings.simple_overlaps.items() if number != last_preset}
+        if last_preset is not None and simple_allowed & lying:
+            kept[last_preset] = tuple(sorted(simple_allowed & lying))
+        if kept != settings.simple_overlaps:
+            settings = replace(settings, simple_overlaps=kept)
+            write_settings()
 
     def show_simple_kind(kind):
         """Races, Watching or Arena events picked: the layout so far kept, that kind's loaded. Undo begins afresh: a step back
@@ -4368,8 +4409,8 @@ def run(args, folder):
     def part_sections(first=None):
         """The sections moved apart that lie on each other (simple.parted), but for those the player put so, where all can
         be; else none, and the pairs left."""
-        now = places_now()
-        places, left = simple.parted(now, simple_allowed, screens, first)
+        now = shown_here(places_now())
+        places, left = simple.parted(now, simple_allowed, below_bars(), first)
         moved = {name: place for name, place in places.items() if place != now[name]}
         if moved and not left:
             put_places(moved)
@@ -4404,10 +4445,11 @@ def run(args, folder):
 
     def set_apart(now):
         """The sections `now` {name: SectionPlace} moved apart that TurboHUD itself put on each other, no step for Undo."""
-        if not simple.overlapping(now) - simple_allowed:
+        now = shown_here(now)
+        if not simple.overlapping(now) - simple_allowed - simple_stuck:
             return
-        places, left = simple.parted(now, simple_allowed, screens)
-        simple_allowed.update(left)  # no room: not tried again at every look
+        places, left = simple.parted(now, simple_allowed | simple_stuck, below_bars())
+        simple_stuck.update(left)
         if left:
             log.info('sections with no room apart: %s', sorted(left))
         moved = {name: place for name, place in places.items() if place != now[name]}
@@ -4466,9 +4508,13 @@ def run(args, folder):
         log.info('section %s %s', name, 'shown' if wanted else 'hidden')
         if not wanted:
             return
+        now = shown_here(places_now())
+        start = before[name]
+        if any(name in pair for pair in simple.overlapping(now)):  # its own place is taken
+            start = simple.beside(now, name)
         for step in simple.ROOM_STEPS:
-            if step != 1:
-                put_places({name: replace(sized({name: before[name]}, step)[name], visible=True)})
+            if step != 1 or start != before[name]:
+                put_places({name: replace(sized({name: start}, step)[name], visible=True)})
             if not part_sections(name):
                 return
         put_places(before)
@@ -5647,6 +5693,9 @@ def run(args, folder):
         write_settings()
         panel.set_presets_saved(presets)
         panel.set_preset_choices(names, auto, keys, cameras)
+        if panel.simple:
+            allow_overlaps(sections)  # as they were, wanted so
+            panel.simple_menu.say('')
         show_history(previous)
         log.info('undone; %d more to go back', len(history.past))
 
@@ -6105,7 +6154,10 @@ def run(args, folder):
                 side = 'arena' if name in ('arenatimes', 'arenawatched') else 'racing'
                 windows[name].set_aside(not locked and panel is not None and side != panel.side)
         # In the Simple menu the sections of one kind of arena event at a time: they may all be at the same place.
-        event = panel.simple_menu.event_shown if not locked and panel is not None and panel.simple else None
+        # In Races and Watching none of them (''): they never show there.
+        event = None
+        if not locked and panel is not None and panel.simple:
+            event = panel.simple_menu.event_shown if panel.simple_menu.kind == 'arena' else ''
         for name, kind in simple.EVENT_OF.items():
             if name in windows:
                 windows[name].set_aside(event is not None and kind != event)
@@ -6207,8 +6259,8 @@ def run(args, folder):
                 save()
                 in_hand_now = taken_in_hand()
                 if in_hand_now:  # dragged onto another: where the player wants it
-                    lying = simple.overlapping(state[0])
-                    simple_allowed.update(pair for pair in lying if in_hand_now & set(pair))
+                    if panel.simple:
+                        allow_overlaps(state[0], in_hand_now)
                     for window in windows.values():
                         window.taken_at = None
             show_history(state)
