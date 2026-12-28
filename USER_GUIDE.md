@@ -825,7 +825,7 @@ TurboHUD before it stays in the full menu. Both set the same HUD. **Settings…*
   loads by itself for a race, for watching a race and for all arena events, and the switches, look and size below are that layout's.
 - **The switches** turn a section on or off, each with a few words on what it shows. A section you turn on goes to the nearest free
   spot, a little smaller if there is hardly any room; with no room at all it stays off and the menu says so. Click a section's
-  name to mark it on the screen. Anything else that is on in the layout is listed too.
+  name to mark it on the screen; **All options** then opens with its options. Anything else that is on in the layout is listed too.
 - **Look in races** (or while watching, in arena events): one of the six HUD styles, by its picture. Your sections stay as they are and only move apart, or get a little
   smaller, where the new look needs more room.
 - **Size in races** (the same): **Smaller** and **Larger** make every section a step smaller or larger, as far as they all have room.

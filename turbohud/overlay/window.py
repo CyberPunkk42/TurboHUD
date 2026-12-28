@@ -5730,6 +5730,19 @@ class MovePanel(QWidget):
         self.view.setToolTip(FULL_MENU_TIP if simple else SIMPLE_MENU_TIP)
         self._show_view()
         self.fit_height(*self._room)
+        if not simple and self.details:
+            self._catch_up()
+
+    def _catch_up(self):
+        """The full menu opened from the Simple one, which leaves the pages as they were (show_section): the section selected
+        there is picked here too (reported by the user on 2026-12-28), else one of the list that shows."""
+        if self.selected_names:
+            name = self.selected_names[-1]
+            self.show_section(name)
+            # Once more when the list is laid out: until then it does not scroll as far as it should.
+            QTimer.singleShot(0, self, lambda: self.rows_area.ensureWidgetVisible(self.names[name]))
+        else:
+            self._show_side(self.side)
 
     def show_simple(self, kind, event=''):
         """The Simple menu's list for `kind` (core.simple.KINDS; `event`: SimpleMenu.show_layout), the window as tall as it needs."""

@@ -179,6 +179,33 @@ class PageTests(unittest.TestCase):
             self.assertEqual(panel.simple_menu.area.verticalScrollBar().maximum(), 0, kind)  # the whole list
             self.assertGreater(width, 900)
 
+    def test_the_section_selected_in_it_is_picked_in_the_full_menu(self):
+        # Reported by the user on 2026-12-28: the full menu still had the section picked there before.
+        panel = self.panel()
+        panel.simple_menu.picked.connect(lambda name: panel.set_selected([name]))  # as the app does
+        panel.fit_height(1000, 1700)
+        panel.show()
+        self.addCleanup(panel.hide)
+        for kind, name in (('race', 'radar'), ('arena', 'sumo'), ('race', 'speed')):
+            panel.show_simple(kind)
+            panel.simple_menu.names[name].click()
+            panel.view.click()
+            self.app.processEvents()
+            self.assertEqual(panel.picked_section(), name)
+            self.assertTrue(panel.names[name].isChecked(), name)
+            self.assertFalse(panel.names[name].isHidden(), name)  # its side of the list
+            self.assertFalse(panel.names[name].visibleRegion().isEmpty(), name)  # scrolled to
+            panel.view.click()
+            panel.view.click()
+            self.assertEqual(panel.picked_section(), name)  # there and back, still picked
+            panel.view.click()
+
+    def test_with_none_selected_the_full_menu_picks_one_of_its_list(self):
+        panel = self.panel()
+        panel.set_side('arena')
+        panel.view.click()
+        self.assertTrue(panel._on_page(panel.picked_section(), 'arena'))
+
     def test_a_page_asked_for_opens_the_full_menu(self):
         panel = self.panel()
         told = self.heard(panel.simple_changed)
