@@ -252,6 +252,7 @@ order. The Simple menu, is built (2026-12-27, see the changelog); the user chose
 1. **First-start setup**: three questions with pictures: what you mostly do (race, watch, arena), which look, how much to show
    (Essential, Standard, Everything). It makes the layouts from the answers; can be run again later, from the Simple menu. Open: whether
    the three lists are right, and which look is picked at first (Cockpit in the pictures).
+   The user also asked for some sort of tutorial that catches the essence (2026-12-28); its form is not decided.
 2. **Click a section to change it**: in move mode a small bar beside it: hide, size, style, and More for its card.
 3. **Search**: type "camera" or "fuel" to come to the option.
 4. **Camera options in one place**: the Auto director and the camera keys under one switch, "Let TurboHUD control the camera". The user

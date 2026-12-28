@@ -6,6 +6,16 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-28: **The Simple menu parts what a layout was saved with on each other** (`fix/simple-menu-overlaps`, reported by the user, with a
+  picture: going from Watching to another kind of event and back, sections lay on each other, New race leader under the Team score).
+  - It took every overlap in a saved layout for the player's own wish. Now they are moved apart as the layout opens there, one step for Undo, and saved
+    so. Only what the player drags onto another in this menu, or brings back with Undo, stays, kept for each layout (`simple_overlaps` in the settings).
+  - **Races and Watching leave out the sections only arena events show** (Team score, King of the hill ...): the user's Watching layout had two on, in
+    the way at the top though they never show there.
+  - **Nearby cars goes to the left of the speedometer** (asked for by the user) where its own place is taken, or as near to it as there is room.
+  - A section moved out of the way no longer goes under the Mac's menu bar and notch.
+  Checked: tests; the whole app without a screen on a copy of the user's layouts, through Races, Watching, Arena events and back, Nearby cars on, Undo.
+  Not yet: by hand on a real screen, in TSU, on Windows and Linux.
 - 2026-12-27: **The Simple menu** (`feature/simple-menu`, backlog 25, the user's choice of two pictures). Players found the menu a lot at once. New
   players now start in a small one: a switch and a few words for each section, for Races, Watching or Arena events, the six looks as pictures, Smaller
   and Larger, Undo, Quit, Lock HUD. **All options** opens the full menu and back; whoever had settings stays in the full one.

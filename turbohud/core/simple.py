@@ -70,8 +70,8 @@ SECTIONS = {
         ('localtime', 'The time of day'),
     ),
 }
-# Never on the screen together: of each pair one shows in races, the other in arena events.
-TWINS = (frozenset({'laptimes', 'arenatimes'}), frozenset({'watched', 'arenawatched'}))
+# Never on the screen together: of each pair the first shows in races, the other in arena events.
+TWINS = (('laptimes', 'arenatimes'), ('watched', 'arenawatched'))
 _ANY_ARENA = {'Every arena event', 'Team events', 'Rockets'}  # sections of more than one kind of event
 # {section: the one kind of arena event it shows in}, as the Teams & Arena page's headings have them.
 EVENT_OF = {
@@ -80,29 +80,39 @@ EVENT_OF = {
     if heading in ARENA_CATEGORIES - _ANY_ARENA
     for name in names
 }
+# Where one switched on goes when its own place is taken: beside this one, at its left (the user, 2026-12-28).
+BESIDE = {'players': 'speed'}
 GAP = 8  # pixels kept between a section moved out of the way and its neighbours
 LARGER, SMALLER = 1.1, 1 / 1.1  # a step of the Size buttons
 ROOM_STEPS = (1.0, 0.85, 0.7)  # the sizes a section switched on is tried at where there is little room
 
 
-def other_of(name):
-    """The section that takes `name`'s place in the other kind of event (TWINS), or None."""
-    return next((other for pair in TWINS if name in pair for other in pair - {name}), None)
+def counts(name, kind):
+    """Whether section `name` can show in events of `kind`: in races and while watching one, none made for a kind of arena
+    event (a layout may have them on all the same), and of each two TWINS only that kind's."""
+    if kind == 'arena':
+        return name not in {race for race, _arena in TWINS}
+    return name not in EVENT_OF and name not in {arena for _race, arena in TWINS}
+
+
+def counted(places, kind):
+    """Those of `places` {name: SectionPlace} that can show in events of `kind`: only they can be in each other's way."""
+    return {name: place for name, place in places.items() if counts(name, kind)}
 
 
 def listed(kind, shown, known):
     """[(section name, its few words)] of the menu's list for `kind`: its own, then whatever else is on in the layout
-    (`shown`), so that everything on the screen has a switch. Only sections in `known`; not the twin of one listed, which
-    does not show with it."""
+    (`shown`), so that everything on the screen has a switch. Only sections in `known`; none that does not show in such
+    events (counts)."""
     own = [(name, words) for name, words in SECTIONS[kind] if name in known]
     have = {name for name, _words in own}
-    more = [name for name in known if name in shown and name not in have and other_of(name) not in have]
+    more = [name for name in known if name in shown and name not in have and counts(name, kind)]
     return own + [(name, '') for name in more]
 
 
 def together(a, b):
     """Whether two sections can be on the screen at once: not the twins, nor sections of two kinds of arena event."""
-    if frozenset({a, b}) in TWINS:
+    if (a, b) in TWINS or (b, a) in TWINS:
         return False
     return a not in EVENT_OF or b not in EVENT_OF or EVENT_OF[a] == EVENT_OF[b]
 
@@ -201,6 +211,24 @@ def parted(places, allowed, screens, first=None):
         else:
             boxes.update(moved)
     return {n: replace(p, x=boxes[n][0], y=boxes[n][1]) if n in boxes else p for n, p in places.items()}, left
+
+
+def below_bars(screens, usable):
+    """`screens` [(x, y, width, height)] from where `usable`, the same screens without the system's bars, begin at the top."""
+    found = []
+    for (x, y, width, height), (_x, top, _width, _height) in zip(screens, usable, strict=True):
+        top = max(y, top)
+        found.append((x, top, width, y + height - top))
+    return found
+
+
+def beside(places, name):
+    """The place of section `name` at the left of the one it belongs beside (BESIDE), their lower edges in line; its own
+    where that one is off or it has none."""
+    place, by = places[name], places.get(BESIDE.get(name))
+    if by is None or not by.visible:
+        return place
+    return replace(place, x=by.x - GAP - place.width, y=by.y + by.height - place.height)
 
 
 def _kept_at(start, size, low, room, new):
