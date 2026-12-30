@@ -647,6 +647,7 @@ PANEL_EMPTY = '#5d7799'  # the dot where a section has no such option
 # 15 px (Adwaita Sans 11 pt), which made the panel 866 px tall with a row per section.
 PANEL_FONT_PX = 15  # Rajdhani is narrow and small for its size: 15 px reads as other fonts' 13
 PANEL_NAV_PX = 17  # the page list's names
+PANEL_NAV_GAP = 3  # between two of them: all of them fit at PANEL_HEIGHT
 # The window's fonts, as in the mockup the user chose (2026-12-09): Rajdhani for its text, Orbitron for
 # its name and the pages' headings; both ship in assets/fonts.
 PANEL_FONT = 'Rajdhani'
@@ -5007,7 +5008,7 @@ def menu_sheet(theme):
         ' QPushButton[menu_role="theme"] { outline: none; }'
         f' QPushButton:disabled {{ color: {dim}; border-color: {_rgb(theme.border, 120)}; }}'
         f' QPushButton[menu_role="nav"] {{ color: {text}; background: transparent; border: 1px solid transparent;'
-        f' border-radius: 8px; padding: 8px 12px; text-align: left; font-size: {PANEL_NAV_PX}px;'
+        f' border-radius: 8px; padding: 6px 12px; text-align: left; font-size: {PANEL_NAV_PX}px;'
         ' font-weight: bold; }'
         f' QPushButton[menu_role="nav"]:hover {{ color: {_rgb(main)}; }}'
         f' QPushButton[menu_role="nav"]:checked {{ color: {_rgb(main)}; background: {_rgb(main, 30)};'
@@ -5824,7 +5825,7 @@ class MovePanel(QWidget):
         nav = QFrame()
         nav.setObjectName('nav')
         nav.setFixedWidth(PANEL_NAV_WIDTH)
-        side = QVBoxLayout(nav)
+        self.nav_side = side = QVBoxLayout(nav)
         side.setContentsMargins(12, 12, 12, 16)
         side.setSpacing(10)
         self.search = QLineEdit()  # overlay.search
@@ -5839,13 +5840,18 @@ class MovePanel(QWidget):
         self.found = FoundPage()
         self.found.chosen.connect(self.open_found)
         self._searched_from = None  # the page's key as the search began, back once it is cleared
-        self.nav_column = QVBoxLayout()
-        self.nav_column.setSpacing(6)
-        side.addLayout(self.nav_column, 1)
+        # The page list scrolls where the window is too low for it: with the Images page Car classes and About no longer fit
+        # at its usual height, and were gone (2026-12-30).
+        pages = QWidget()
+        self.nav_column = QVBoxLayout(pages)
+        self.nav_column.setContentsMargins(0, 0, 0, 0)
+        self.nav_column.setSpacing(PANEL_NAV_GAP)
+        self.nav_area = self._scrolling(pages, across=False)
+        side.addWidget(self.nav_area, 1)
         self.nav_group = QButtonGroup(self)
         self.nav_column.addStretch()
         self.extra = QVBoxLayout()  # below the page list: Car classes and About (adopt_settings)
-        self.extra.setSpacing(6)
+        self.extra.setSpacing(PANEL_NAV_GAP)
         self.nav_column.addLayout(self.extra)
         # The preset in use (asked for by the user on 2026-11-19), at the foot of the page list as in the
         # mockup, in the theme's accent.
@@ -5858,7 +5864,7 @@ class MovePanel(QWidget):
         self.current_preset.setToolTip(
             'The layout in use; (changed): moved on from the one loaded or saved last'
         )
-        self.nav_column.addWidget(self.current_preset)
+        side.addWidget(self.current_preset)
         self.stack = QStackedWidget()
         self.stack.addWidget(self.found)
         page_room = QVBoxLayout()
@@ -7787,7 +7793,7 @@ class MovePanel(QWidget):
         is `changed`."""
         self.save.setEnabled(changed)
         self.current_preset.ensurePolished()
-        edges, own = self.nav_column.contentsMargins(), self.current_preset.contentsMargins().left()
+        edges, own = self.nav_side.contentsMargins(), self.current_preset.contentsMargins().left()
         room = PANEL_NAV_WIDTH - edges.left() - edges.right() - own - 2  # a pixel a side to spare
         self.current_preset.setText(in_lines(text, self.current_preset.fontMetrics(), room))
         self.layouts.set_current_preset(text, number)
