@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-30: **The log of the start before is kept** (`feature/keep-previous-log`, asked for by the user). Each start replaced
+  `turbohud.log`, so a player who started TurboHUD again after a problem had lost it. Now the old one becomes `turbohud-previous.log`,
+  one start back. A menu item that opens the log's folder is backlog item 26. Checked: tests; two starts on the Mac with throwaway settings.
+  Not yet: Windows and Linux by hand.
 - 2026-12-30: **A shorter Quick Start, the README and the window pictures as the app is now** (`docs/readme-quick-start-pictures`, asked for by
   the user).
   - `QUICK_START.md` was meant as one page and had 4,600 words. Now: install, the three questions, the tutorial, changing the HUD in the Simple menu,

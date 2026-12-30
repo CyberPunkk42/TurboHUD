@@ -109,8 +109,8 @@ TSU, such as `[GT3]`; with two or more classes in a race the Standings come by c
 - **Ctrl+Shift+L does nothing (AMD graphics cards)**: AMD Software: Adrenalin Edition uses it too. Open it, then the gear icon
   (**Settings**), **Hotkeys**, remove the entry set to **Ctrl+Shift+L**, and start TurboHUD again. Until then use
   **Ctrl+Shift+F12**.
-- **Reporting a problem**: send `turbohud.log` right after it happened, before you start TurboHUD again. It is in
-  `%APPDATA%\TurboHUD` (Windows), `~/Library/Application Support/TurboHUD` (macOS) or `~/.config/TurboHUD` (Linux). It can hold
-  player names, so look through it first.
+- **Reporting a problem**: send `turbohud.log`, or, if you have started TurboHUD again since, `turbohud-previous.log`. They are in
+  `%APPDATA%\TurboHUD` (Windows), `~/Library/Application Support/TurboHUD` (macOS) or `~/.config/TurboHUD` (Linux). They can
+  hold player names, so look through them first.
 
 TurboHUD by CyberPunkk42 is free software under the GNU GPL version 3 (`License.txt`, `Notice.txt`).

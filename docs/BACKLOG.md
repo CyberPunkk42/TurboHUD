@@ -240,6 +240,11 @@ Else: read the last trace (the scratchpad of that session is gone: take a new on
 own frames (read 15 to 32 ms apart, so the cars may stutter while the names glide: try names stepping with the reads, no
 going on between them); and ask what the flicker looks like in a group. Then Linux (another build of Unity, its own offsets).
 
+## 26. Show the log files (the user, 2026-12-30; after the next release)
+One item in the icon's menu, **Show log files**, that opens the settings folder, so a player need not look for it. They send the log
+to the owner privately. Kept simple on purpose (the user): nothing sent by TurboHUD, no link to GitHub (issues are public, a log
+can hold player names), no ZIP and no clean-up of names.
+
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.
 - **Championship standings typed in, over several weeks** (a player, 2026-12-11, beside item 16): a file of each

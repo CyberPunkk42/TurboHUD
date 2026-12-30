@@ -1925,14 +1925,15 @@ TurboHUD writes only its own files, in its settings folder:
 There you find `settings.json` (your layout, each HUD style's own layout, saved layouts, colours and options,
 and the panel's theme, size and place), `tracks/` (the
 learnt track maps), `flags/` (TSU's flag pictures, read from your copy of the game and made
-small), `cars/` (TSU's cars from above, drawn from your copy of the game), and the logs: `turbohud.log`, plus `bottle_reader.log` on the Mac and
+small), `cars/` (TSU's cars from above, drawn from your copy of the game), and the logs: `turbohud.log`, `turbohud-previous.log` (the start before), plus `bottle_reader.log` on the Mac and
 `memory_probe.log` on Linux. Beside TurboHUD (or in that folder, as section 5 says: so on the Mac
 with `TurboHUD.app` in Applications) it makes
 `customization/`, with your layouts in `display_presets` and your fonts in `fonts`. It writes
 nothing into the game's folders.
 
 When reporting a problem, say what you did and what you saw, and send `turbohud.log` right
-after it happened: it is replaced at the next start. The logs can hold player names and
+after it happened. Each start makes a new one and keeps the one before as `turbohud-previous.log`: if you have started
+TurboHUD again once since, send that one; after two starts it is gone. The logs can hold player names and
 folder names: look through them first if you like. An error inside TurboHUD is in it too, once. Every 30 seconds in a race the log says
 how much memory TurboHUD uses and where (`memory:` and `memory parts:`). If it keeps growing,
 start TurboHUD with `TURBOHUD_TRACE_MEMORY=1` set (on Linux and the Mac

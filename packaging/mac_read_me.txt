@@ -68,7 +68,8 @@ Say what you did and what you saw, and send these two files from
 (in Finder: Go > Go to Folder, and paste that line):
     turbohud.log
     bottle_reader.log (if it is there)
-turbohud.log is replaced at each start, so copy it before you start TurboHUD again. The logs can
+turbohud.log is new at each start; the one before is kept as turbohud-previous.log. Started
+TurboHUD again since the problem? Then send that one too. The logs can
 hold player names and the folders on your Mac: look through them first if you like.
 
 

@@ -222,7 +222,7 @@ Older checks, and rare cases not yet seen: backlog item 14.
 - Lint and format: `.buildtools/ruff-venv/bin/ruff check .` and `ruff format --check .`.
 - After a change to `turbohud/app.py`: start TurboHUD for 6 s (`sh run_turbohud.sh --seconds 6`) and
   look for tracebacks; unit tests do not go through the app's own wiring.
-- The log (`turbohud.log` in the settings folder) is replaced at each start: ask the user to send it
-  before TurboHUD is started again.
+- The log (`turbohud.log` in the settings folder) is new at each start; the one before is `turbohud-previous.log`.
+  After two starts it is gone: ask the user to send it soon.
 - `releases/` is local to each machine (gitignored).
 - If the HUD lags: `experiments/README.md`, "How the slow reads were found".

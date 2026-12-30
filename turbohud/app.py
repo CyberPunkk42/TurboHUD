@@ -1,6 +1,7 @@
 """Starting TurboHUD: settings, log, the overlay window, shortcuts and the tray icon."""
 
 import argparse
+import contextlib
 import functools
 import logging
 import math
@@ -74,6 +75,7 @@ from turbohud.core.settings import (
     LOG_FILE,
     PRESET_KEYS,
     PRESET_MATCH_PIXELS,
+    PREVIOUS_LOG_FILE,
     SETTINGS_FILE,
     STANDINGS,
     STATUS_PARTS,
@@ -641,10 +643,14 @@ def about_text(version):
 
 
 def setup_log(folder):
-    """Log to the terminal and to turbohud.log in the settings folder, replaced each run."""
+    """Log to the terminal and to turbohud.log in the settings folder, new each run; the run before's is kept as
+    turbohud-previous.log, so a player who started TurboHUD again after a problem still has it (2026-12-30)."""
     handlers = [logging.StreamHandler()] if sys.stderr else []  # a windowed app has no terminal
     try:
         folder.mkdir(parents=True, exist_ok=True)
+        # None yet, or held by another program: this run's log goes on without it.
+        with contextlib.suppress(OSError):
+            os.replace(folder / LOG_FILE, folder / PREVIOUS_LOG_FILE)
         handlers.append(logging.FileHandler(folder / LOG_FILE, mode='w', encoding='utf-8'))
     except OSError:
         pass  # the terminal still gets the log
