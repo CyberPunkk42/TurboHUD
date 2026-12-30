@@ -915,6 +915,8 @@ turbohud/
     rockets.py          the Rockets sections: when the next booster or rocket can go, and what each kind does
     crosshair.py        the Crosshair's shapes and its look
     pictures.py         the player's own images: the customization/images folder and what is kept of each
+    packed.py           the player's images and fonts inside a layout file: packed as it is exported, checked and
+                        put in the folders as it is imported, never over a file there
     lapline.py          how far round the lap each checkpoint is, for the Lap line
     pedalgraph.py       the pedals' last seconds, for the Pedal graph
     rev_colours.py      the Turbo style's colour sets: its speedometer's, and any section's

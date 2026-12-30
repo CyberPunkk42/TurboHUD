@@ -18,7 +18,7 @@ your own. Open TurboHUD's full menu (Ctrl+Shift+L) and its page Images: "Add ima
 file here and shows it. A file you put here by hand is in the list "File" on an image's card.
 Delete a file here to be rid of it.
 
-A layout file you give to someone names its images, it does not hold them: send the PNG files too.
+Export... asks whether the images go into the layout file; Import... puts those of a file here.
 """
 NAME_MOST = 200  # letters of a file's name that are kept
 OPACITIES = (5, 100)  # percent
