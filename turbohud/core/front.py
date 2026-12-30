@@ -61,3 +61,10 @@ def front_is_tsu(pid, own_pid, runs):
     if pid == own_pid:
         return False
     return runs(pid)
+
+
+def to_lift(order, sections, tops):
+    """Which of `tops` (the menu, then the section's bar) to bring forward, in this order, so that they are in front of all the
+    `sections`, the last one foremost; () where they are. `order`: the windows, the foremost first."""
+    seen = [window for window in order if window in sections or window in tops]
+    return () if seen[: len(tops)] == list(reversed(tops)) else tuple(tops)

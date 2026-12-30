@@ -903,7 +903,7 @@ TurboHUD before it stays in the full menu. Both set the same HUD. **Settings…*
 **The panel.** One window holds everything: a bar along the top with TurboHUD's name, **MOVE MODE** and
 how to move a section; a list of **pages** at its left (**Racing**, **Teams & Arena**, **Look**, **Colours**,
 **General**, **Layouts**, **Screen** and **Theme**), the open one beside it under its name; and a bar at the
-bottom that is always there. Click a page's name to open it. Below the list, **Car classes** shows
+bottom that is always there. Click a page's name to open it. The window stays in front of the sections. Below the list, **Car classes** shows
 every car class a clan tag can name, in its colour, and **About** shows TurboHUD's name and version;
 under them, in the theme's accent colour, the layout in use (see **The layout in use** below).
 

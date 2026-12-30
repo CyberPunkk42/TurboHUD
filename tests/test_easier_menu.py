@@ -11,6 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from turbohud.core import watch_camera
+from turbohud.core.front import to_lift
 from turbohud.core.hud import RACE_SECTIONS, bar_spot, has_style
 from turbohud.core.menu_themes import menu_palette
 from turbohud.core.settings import Settings, load_settings, save_settings
@@ -38,20 +39,39 @@ class CameraSwitchTests(unittest.TestCase):
             )
 
 
+class InFrontTests(unittest.TestCase):
+    def test_no_section_in_front_of_the_menu_or_the_bar(self):
+        sections, tops = ['map', 'laps'], ['menu', 'bar']
+        self.assertEqual(to_lift(['bar', 'menu', 'map', 'laps'], sections, tops), ())
+        self.assertEqual(to_lift(['grid', 'bar', 'menu', 'map', 'laps'], sections, tops), ())  # not a section
+        for order in (['laps', 'bar', 'menu', 'map'], ['bar', 'map', 'menu', 'laps'], ['menu', 'bar', 'map']):
+            self.assertEqual(to_lift(order, sections, tops), ('menu', 'bar'), order)
+        self.assertEqual(to_lift(['map', 'menu'], sections, ['menu']), ('menu',))  # no bar
+        self.assertEqual(to_lift(['map'], sections, []), ())
+
+
 class BarSpotTests(unittest.TestCase):
     def test_above_else_below_else_beside(self):
-        self.assertEqual(bar_spot((100, 300, 200, 100), BAR, [SCREEN]), (100, 250))
-        self.assertEqual(bar_spot((100, 0, 200, 100), BAR, [SCREEN]), (100, 110))
+        self.assertEqual(bar_spot((100, 300, 200, 100), BAR, [SCREEN]), (100, 220))
+        self.assertEqual(bar_spot((100, 0, 200, 100), BAR, [SCREEN]), (100, 140))
+        self.assertEqual(bar_spot((100, 60, 200, 510), BAR, [SCREEN]), (100, 10))  # room for the bar alone
         self.assertEqual(bar_spot((0, 0, 200, 600), BAR, [SCREEN]), (210, 0))
         self.assertEqual(bar_spot((800, 0, 200, 600), BAR, [SCREEN]), (490, 0))
 
     def test_where_it_covers_least_of_the_others(self):
-        self.assertEqual(bar_spot((100, 300, 200, 100), BAR, [SCREEN], [(0, 200, 1000, 95)]), (100, 410))
+        self.assertEqual(bar_spot((100, 300, 200, 100), BAR, [SCREEN], [(0, 200, 1000, 95)]), (100, 440))
 
     def test_never_past_an_edge(self):
         for place in ((900, 560, 100, 40), (0, 0, 1000, 600), (950, 0, 50, 20), (-20, 300, 100, 50)):
             x, y = bar_spot(place, BAR, [SCREEN])
             self.assertTrue(0 <= x <= 700 and 0 <= y <= 560, (place, x, y))
+
+    def test_above_a_wide_section_low_on_the_screen_not_over_the_map_beside_it(self):
+        # The user's layout of 2026-12-30: it went to the right, over the Track map.
+        others = [(1760, 1035, 296, 294), (480, 904, 468, 157)]
+        self.assertEqual(
+            bar_spot((677, 1135, 692, 193), (505, 42), [(0, 0, 2056, 1329)], others)[1], 1135 - 10 - 42
+        )
 
     def test_on_the_sections_own_screen(self):
         x, _y = bar_spot((1100, 300, 100, 50), BAR, [SCREEN, (1000, 0, 800, 600)])
@@ -119,6 +139,18 @@ class SectionBarTests(QtTestCase):
         bar = self.bar()
         bar.show_for(next(section for section in RACE_SECTIONS if not has_style(section)), None)
         self.assertTrue(bar.style_box.isHidden())
+
+    def test_in_front_whenever_it_comes_or_moves(self):
+        bar, front = self.bar(), []
+        bar.native = self.Native()
+        bar.native.to_front = front.append
+        bar.show_for(RACE_SECTIONS[0], None)
+        size = bar.wanted_size()
+        bar.step((10, 20, *size))
+        bar.step((10, 20, *size))
+        self.assertEqual(front, [bar])
+        bar.step((40, 20, *size))
+        self.assertEqual(front, [bar, bar])
 
     def test_it_comes_and_goes(self):
         bar = self.bar()

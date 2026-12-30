@@ -119,6 +119,7 @@ class SectionBar(QWidget):
             self.setGeometry(*place)
             self.show()
             self.native.raise_window(self)
+            self._to_front()
             return
         if self.geometry().getRect() == tuple(place):
             return
@@ -128,6 +129,15 @@ class SectionBar(QWidget):
             move(self, place, False)
         else:
             self.setGeometry(*place)
+        self._to_front()
+
+    def _to_front(self):
+        """Never behind a section it reaches over (reported by the user on 2026-12-30: More… and × under the Track map)."""
+        to_front = getattr(self.native, 'to_front', None)
+        if to_front is not None:
+            to_front(self)
+        else:
+            self.raise_()
 
     def paintEvent(self, _event):
         painter = QPainter(self)
