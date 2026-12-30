@@ -628,6 +628,7 @@ ABOUT_LICENCE = (
     '(Notice.txt in the download); it comes with no warranty.'
 )
 SOURCE_URL = 'https://github.com/CyberPunkk42/TurboHUD'
+DISCORD_NAME = 'CyberPunk_42'  # the owner's there, not spelled as on GitHub
 
 
 def about_text(version):
@@ -651,7 +652,7 @@ def report_text(others=()):
     `others`: the names of the logs there beside TurboHUD's own (the reader's or the probe's)."""
     also = ''.join(f'<br>Please add <b>{name}</b> too.' for name in others)
     return (
-        '<p><b>Send the log to CyberPunkk42 on Discord</b></p>'
+        f'<p><b>Send the log to {DISCORD_NAME} on Discord</b></p>'
         '<p>Say what you did and what you saw, and send this file as a direct message:</p>'
         f'<p><b>{LOG_FILE}</b><br>Started TurboHUD again since the problem? Then send <b>{PREVIOUS_LOG_FILE}</b>.{also}</p>'
         '<p><small>The log can hold player names, so do not post it in public. TurboHUD sends nothing by itself.</small></p>'

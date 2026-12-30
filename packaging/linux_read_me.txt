@@ -46,8 +46,9 @@ anything goes wrong there, the game still starts as usual.
 
 
 WHAT TO EXPECT
-TurboHUD opens no window. You see its icon in the tray of your desktop's panel (a
-speedometer) and, once TSU runs, a small clock on the screen. On GNOME the tray needs the
+The first start asks three questions (what you do in TSU, which look, how much to see), makes
+your layouts from the answers and shows a short tutorial. After that TurboHUD opens no window:
+you see its icon in the tray of your desktop's panel (a speedometer) and, once TSU runs, a small clock on the screen. On GNOME the tray needs the
 "AppIndicator and KStatusNotifierItem Support" extension (Ubuntu has it already).
 
 The race sections appear when the cars stand on the grid. Online, finding the race can take
@@ -56,9 +57,9 @@ a few seconds after the start. Hover over the tray icon to see what TurboHUD is 
 
 USE
 On Hyprland (Omarchy and others), while TurboHUD runs:
-    Ctrl+Shift+L       move mode on or off: drag and resize the sections, tick off the
-                       ones you do not want (Ctrl+Shift+F12 if your setup has Ctrl+Shift+L)
-    Ctrl+Shift+1 to 5  load a saved layout
+    Ctrl+Shift+L       move mode on or off: drag and resize the sections, switch off
+                       the ones you do not want (Ctrl+Shift+F12 if your setup has Ctrl+Shift+L)
+    Ctrl+Shift+1 to 9  load the layout with that key (0 too)
     Ctrl+Shift+S       the standings' narrow view
     Ctrl+Shift+Q       quit
 TurboHUD adds these keys to Hyprland only where nothing else uses them, takes them away when
@@ -67,8 +68,8 @@ it quits, and changes none of your Hyprland files.
 Other desktops have no shortcuts in TurboHUD. Use the tray icon's menu, or these commands
 (you can put them on keys in your desktop's keyboard settings):
     TurboHUD --toggle       move mode on or off: drag and resize the sections,
-                            tick off the ones you do not want
-    TurboHUD --preset 1     load a saved layout (1 to 5)
+                            switch off the ones you do not want
+    TurboHUD --preset 1     load the layout with that key (0 to 9)
     TurboHUD --quit         quit
 with TurboHUD as ~/.local/share/TurboHUD/TurboHUD once installed (or ~/TurboHUD/TurboHUD in
 the unpacked folder). The app menu entry has Move mode on or off and Quit TurboHUD too.
@@ -84,7 +85,7 @@ WHAT IS NOT FINISHED
 
 REPORTING A PROBLEM
 Choose Report a problem... in the icon's menu: Open log folder opens ~/.config/TurboHUD. Send
-these files to CyberPunkk42 on Discord as a direct message, with what you did, what you saw, your
+these files to CyberPunk_42 on Discord as a direct message, with what you did, what you saw, your
 Linux and desktop (for example "Fedora 41, KDE"):
     turbohud.log
     memory_probe.log

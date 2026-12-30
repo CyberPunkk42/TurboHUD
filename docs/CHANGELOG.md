@@ -6,12 +6,15 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-30: **The owner's Discord name put right** (`fix/discord-name`): CyberPunk_42, not the GitHub name, in **Report a problem…**, the guides,
+  the README, `CONTRIBUTING.md` and the packages' read-mes. Checked: tests, a new one that they all name the same.
+  All the documents read again: the Mac's and Linux's read-mes now tell of the setup, the tutorial and the layout keys 1 to 9 and 0.
 - 2026-12-30: **The bar beside a section brings it back too** (`fix/section-bar-show-again`, asked for by the user). After **Hide** the bar
   stayed only while the pointer was on it, and had no way back. Now it stays until another section is clicked or × is pressed, and the
   button is **Show**. Smaller, Larger and the look are greyed while the section is off. In the Simple menu, without room, it stays off and the menu says so.
   Checked: tests; in the whole app without a screen, in both menus: Hide, pointer away, Show, Undo, another section clicked, ×, Lock HUD. Not yet: by hand on any system.
 - 2026-12-30: **Report a problem…** in the icon's menu (`feature/show-log-files`, backlog 26, asked for by the user). A small window says which
-  log to send to CyberPunkk42 on Discord, and **Open log folder** opens its folder. Kept simple: TurboHUD sends nothing. The README and
+  log to send to CyberPunk_42 on Discord, and **Open log folder** opens its folder. Kept simple: TurboHUD sends nothing. The README and
   `CONTRIBUTING.md` no longer ask for logs in GitHub issues, which are public, as a log can hold player names.
   Checked: tests; the menu item and its button in the whole app without a screen. Not yet: by hand on any system.
 - 2026-12-30: **The log of the start before is kept** (`feature/keep-previous-log`, asked for by the user). Each start replaced
