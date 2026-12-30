@@ -5164,6 +5164,7 @@ def race_sections(
                 car_classes(state.players, class_tags),
                 poses,
                 ghosted=state.ghosted,
+                flags=carried_flags(state.players) if state.arena == 'ctf' else None,
             )
             if radar is not None
             else None
@@ -8243,6 +8244,7 @@ class Blip:
         False  # its outline meets the local car's (radar_gap), or did in the last CONTACT_HOLD seconds
     )
     name: str | None = None  # the driver's
+    flag: str = ''  # the colour of the flag they carry in capture the flag (carried_flags)
 
 
 # The compass (asked for by the user on 2026-11-20): which way the car points. TSU has no north of its
@@ -8677,11 +8679,14 @@ class Radar:
             for blip in blips
         )
 
-    def update(self, players, read_at, draft=None, classes=None, poses=None, now=None, ghosted=False):
+    def update(
+        self, players, read_at, draft=None, classes=None, poses=None, now=None, ghosted=False, flags=None
+    ):
         """`classes` (car_classes, {} outside a multi-class race): a car of another class than
         the local one gets its class's colour. `poses` ({driver: ((x, z), (x, z) heading or None)}, where TSU draws the
         cars now, read 60 times a second: race.poses_of): those cars are shown there, not carried on from their
-        position, which TSU moves on about ten times a second. `now`: when, for the contact's hold (else `read_at`)."""
+        position, which TSU moves on about ten times a second. `now`: when, for the contact's hold (else `read_at`).
+        `flags`: {driver: the colour of the flag they carry} (carried_flags)."""
         poses = poses or {}
         if not self.cone:
             draft = None
@@ -8716,6 +8721,11 @@ class Radar:
             {o[3] for o in others if o[4] is None},
             read_at if now is None else now,
         )
+        if flags:
+            blips = tuple(
+                dataclasses.replace(blip, flag=flags[blip.name]) if blip.name in flags else blip
+                for blip in blips
+            )
         if fresh:
             nearest = min((b.seconds for b in blips if b.seconds is not None), default=None)
             target = radar_opacity(nearest, self.within)

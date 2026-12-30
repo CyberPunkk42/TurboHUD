@@ -741,6 +741,7 @@ What you see on it:
 | **Cyan cone** behind a car ahead | Its slipstream, as far and as wide as the event has it; brighter while you are in it |
 | **Cyan outline** round a car ahead | The car whose slipstream you are in now |
 | **Orange outline** round a car | It touches your car now, or did a moment ago (Windows) |
+| **Small flag** at a car, or over an arrow | In capture the flag: that driver carries a flag, in the colour of the team whose flag it is (white with three teams or more, as TSU does not say whose) |
 | **Arrow** at the bottom edge | A car behind you that is further away than the radar shows: coloured as a car would be, fainter the further off it is. A car ahead beyond the radar is not shown |
 | **Lit sector** (Turbo) or **band** (Cockpit) to your left or right | The nearest car on that side: **red** while it is alongside, **yellow** while it is just ahead or behind (below) |
 

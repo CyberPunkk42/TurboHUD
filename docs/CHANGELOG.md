@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-30: **Flag carriers on the radar** (`feature/ctf-radar`, chosen by the user, backlog 18). In capture the flag a car near you that carries a flag
+  has it at its side in the colour of the team whose flag it is, also over the arrow of one behind you past the radar's edge (`Blip.flag`). The
+  radar comes and goes as before. Checked: tests; pictures in all six styles. Not yet: in an event.
 - 2026-12-30: **Flag feed** (`feature/ctf-feed`, chosen by the user, backlog 18, sample C of the capture the flag samples). A new section, off at first: the
   last five moves of the flags with the flag, the driver in their team's colour, what they did (took, dropped, captured) and the race clock; the newest on top. The following
   of the flags is taken out of the Flag alerts (`core.flagalerts.FlagMoves`), so both tell the same. The sample's "returned" is left out: TSU does not

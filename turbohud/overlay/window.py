@@ -318,6 +318,7 @@ from turbohud.hud.painter import (
     draw_bar,
     draw_bars,
     draw_car,
+    draw_carried_at,
     draw_delta_bar,
     draw_gauge,
     draw_hud,
@@ -713,6 +714,10 @@ RADAR_ARROW_OTHER = '#d3d9e2'  # such a car's arrow at the edge: lighter, to be 
 # A section's border (asked for by the user on 2026-12-12): the Look page's choice, or its own.
 BORDER_CHOICES = (('Global', None), ('On', True), ('Off', False))
 BORDER_TIP = "The line round this section's panel (Cockpit draws one): Global (the Look page's), on or off"
+RADAR_FLAG, RADAR_FLAG_LEAST = (
+    0.6,
+    13,
+)  # a carried flag's size on the radar, in car lengths, and the least in pixels
 RADAR_SAMPLE = (
     Blip(-1.0, 3.0, 0.0, 0.0),
     Blip(-9.5, -1.0, 0.1, 0.3),
@@ -3791,6 +3796,17 @@ class SectionWindow(QWidget):
             painter.setBrush(QColor(shaded(color)))
             painter.drawPolygon(QPolygonF([QPointF(*point) for point in points]))
             painter.restore()
+            if blip.flag:
+                middle = sum(x for x, _y in points) / len(points)
+                carried(blip, middle, min(y for _x, y in points) - flag_size * 0.6)
+
+        flag_size = max(RADAR_FLAG_LEAST, h * RADAR_FLAG)
+
+        def carried(blip, x, y):
+            """The flag a car carries (capture the flag), upright and inside the radar."""
+            half = flag_size / 2
+            x = min(max(x, box.left() + half), box.right() - half)
+            draw_carried_at(painter, x, max(y, box.top() + half), flag_size, blip.flag)
 
         def class_colour(blip):  # its class's colour, in colour-blind colours where chosen
             return radar_class_colour(blip.class_color, self.colour_blind)
@@ -3838,6 +3854,13 @@ class SectionWindow(QWidget):
                 painter.drawRoundedRect(QRectF(-w / 2 - 1, -h / 2 - 1, w + 2, h + 2), w / 4, w / 4)
                 painter.restore()
         car(0.0, 0.0, 0.0, TURBO_YELLOW if round_face else RADAR_ME)
+        for blip in view.blips:  # over every car: at its upper right
+            if blip.flag and abs(blip.ahead) <= view.view:
+                carried(
+                    blip,
+                    centre.x() + blip.side * per_unit + (w + flag_size) / 2,
+                    centre.y() - blip.ahead * per_unit - h / 4,
+                )
         painter.setClipping(False)
         for blip in radar_edge_blips(view):  # behind, beyond the radar's reach: an arrow at its edge
             color = class_colour(blip) or blip_color(blip)  # another class: its colour
