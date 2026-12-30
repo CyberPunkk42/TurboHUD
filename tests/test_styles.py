@@ -1948,7 +1948,7 @@ class StyleListTests(unittest.TestCase):
 
         panel = self.panel()
         self.assertEqual(
-            set(panel.styles), {s.name for s in RACE_SECTIONS} - {'pitchmap', 'crosshair'}
+            set(panel.styles), {s.name for s in RACE_SECTIONS} - {'pitchmap', 'arenamap', 'crosshair'}
         )  # their looks instead
         self.assertIn('lettering', panel.styles['rocketpanel'].toolTip())
         box = panel.styles['laptimes']

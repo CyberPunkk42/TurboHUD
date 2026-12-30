@@ -195,15 +195,15 @@ kind first, as for item 16 (Soccer is done).
    Capture the flag: the reader reads who carries a flag and the captures (`feature/ctf-flag-carrier`, a small flag
    over the carrier's name) and the Team score (`feature/ctf-scoreboard`, with the battle points in the Standings);
    the flag alerts, the time left, the Standings' carrier mark, the feed (`feature/ctf-feed`)
-   and the carriers on the radar (`feature/ctf-radar`) are built. Left, of the samples (https://claude.ai/artifact/CK29KZQ61C4WsGCev3uzSV): the carriers
-   on a map of the arena, and the bases' flags.
+   and the carriers on the radar (`feature/ctf-radar`) are built. The Arena map with the carriers too
+   (`feature/arena-map`). Left, of the samples (https://claude.ai/artifact/CK29KZQ61C4WsGCev3uzSV): the bases' flags.
 2. **Team score**: capture the flag done (`feature/ctf-scoreboard`), Soccer too (`feature/soccer-scoreboard`).
    A layout per kind of event is done (`feature/event-mode-layouts`, `feature/layout-per-event`); the Rockets sections too
    (`feature/rockets`), with what each kind does (`feature/rocket-kinds`), left there: see
    a limited number fall, a jump booster, missiles that only push, rear ones and the selected one changing; infiltration and
    team deathmatch checked live (the log's `event kind:` line; the other modes were on 2026-12-23: `experiments/README.md`).
 3. **Pitch map and Pitch close-up** (Soccer, the ball radar in it): done (`feature/pitch-map`), to be seen online too. Left: the size of
-   TSU's ready-made models (ramps, pillars), which are not drawn; a map of the other arenas from the same parts (`core/pitch.py`).
+   TSU's ready-made models (ramps, pillars), which are not drawn.
 4. **Event status**, one section by mode: Sumo, Deathmatch and Tag are built (`feature/sumo-section`,
    `feature/deathmatch-section`, `feature/tag-section`; teams, rounds, respawning and a Tag passed on not seen live yet); left: items collected (Collector). King of the hill is done (`feature/hill-section`), but for how TSU
    itself counts a team's time (`TS.HillRanking.m_teamRanking`, seen only as null): to compare in one with teams.
@@ -268,6 +268,8 @@ Ideas talked over and left for later; none is being worked on. Take one up only 
   one-window canvas on Linux (item 1c decides); sector times as numbers; a blue flag for the leader only;
   the settings window remembering where it was dragged; fixed slots for other numbers (fuel and tires move
   by a digit going from 100 to 99%).
+- **TSU's own saved times** (2026-12-31): the delta can compare with a lap TurboHUD saved (`feature/saved-laps`); TSU's `Ghosts` (`.gho`) and
+  `Leaderboards` (`.lbd`) files might give a ghost's or the leaderboard's lap without having seen it driven. Their format is not looked into.
 - **The delta against TSU's ghost:** the bar compares with the best lap of the race, not the ghost, so it
   seemed late against the tester's ghost. To follow the ghost: record a race against one with
   `experiments/tsu_race_recorder.py`, then read `EventPlayer.m_comparedTimes` /

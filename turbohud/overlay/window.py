@@ -78,6 +78,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from turbohud.core.arenamap import ARENA_SAMPLE, ArenaView
 from turbohud.core.arrows import ARROW_SECONDS, POINTS_SECONDS, points_shown, turning
 from turbohud.core.crosshair import COLOURS as CROSSHAIR_COLOURS
 from turbohud.core.crosshair import DEFAULT as DEFAULT_CROSSHAIR
@@ -294,6 +295,7 @@ from turbohud.core.turbo import FITTED, card, card_for_box
 from turbohud.core.turbo import TITLE as TURBO_TITLE
 from turbohud.hud import turbo
 from turbohud.hud.arena import draw_board, draw_lineup, draw_soccer, draw_team_score
+from turbohud.hud.arenamap import draw_arena
 from turbohud.hud.crosshair import draw_crosshair
 from turbohud.hud.graphs import (
     LINE_HEIGHT,
@@ -1844,6 +1846,9 @@ class SectionWindow(QWidget):
             return
         if self.section.drawing == 'crosshair':
             self._paint_crosshair(painter)
+            return
+        if self.section.drawing == 'arena':
+            self._paint_arena(painter)
             return
         if self.section.drawing in ('pitch', 'pitchclose'):
             self._paint_pitch(painter)
@@ -4180,6 +4185,15 @@ class SectionWindow(QWidget):
         view = self.rows if isinstance(self.rows, CrosshairView) else None
         if not self.locked or (view is not None and (view.missiles or self.crosshair.always)):
             draw_crosshair(painter, self.width(), self.height(), self.crosshair)
+        self._paint_drawing_border(painter)
+
+    def _paint_arena(self, painter):
+        """The Arena map (core.arenamap), in an arena event but Soccer. In move mode a sample, with a border."""
+        view = self.rows if isinstance(self.rows, ArenaView) else None
+        if view is None and not self.locked:
+            view = ARENA_SAMPLE
+        if view is not None:
+            draw_arena(painter, self.width(), self.height(), view)
         self._paint_drawing_border(painter)
 
     def _paint_pitch(self, painter):
