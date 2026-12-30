@@ -39,6 +39,10 @@ NEWS = (
                 'How far each driver has come since the grid: tick "Places +/-" in the options of the Standings.',
             ),
             (
+                'A flag feed for capture the flag',
+                'The last flags taken, dropped and captured. On the page Teams & Arena.',
+            ),
+            (
                 'Images of your own',
                 'Up to 8 PNG pictures in each layout, in front of the sections or behind them. On the page Images.',
             ),

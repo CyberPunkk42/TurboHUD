@@ -25,7 +25,7 @@ class AnswerTests(unittest.TestCase):
             for amount, _name, _words in setup.AMOUNTS
         }
         self.assertEqual(
-            shown, {'essential': [7, 6, 7], 'standard': [14, 11, 12], 'everything': [16, 15, 17]}
+            shown, {'essential': [7, 6, 7], 'standard': [14, 11, 12], 'everything': [16, 15, 18]}
         )
 
     def test_no_amount_puts_a_crosshair_in_the_picture(self):

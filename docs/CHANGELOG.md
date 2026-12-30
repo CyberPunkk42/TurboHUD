@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-30: **Flag feed** (`feature/ctf-feed`, chosen by the user, backlog 18, sample C of the capture the flag samples). A new section, off at first: the
+  last five moves of the flags with the flag, the driver in their team's colour, what they did (took, dropped, captured) and the race clock; the newest on top. The following
+  of the flags is taken out of the Flag alerts (`core.flagalerts.FlagMoves`), so both tell the same. The sample's "returned" is left out: TSU does not
+  say who brings a lost flag back. Checked: tests; pictures in all six styles. Not yet: in an event or a recording.
 - 2026-12-30: **Places won or lost in the Standings** (`feature/places-gained`, chosen by the user, from the Cockpit pictures). A column just
   after the names, **Places +/-**: a green arrow up or a red one down since the grid and how many, a dash for none; in their class in a race with classes. The grid
   is the order of the last read before the lights go out (`core/gridplaces.py`), so it also works while spectating and in a replay; a race
