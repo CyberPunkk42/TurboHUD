@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-30: **How your race went, as you finish** (`feature/race-summary`, chosen by the user). One line at the top of the screen for 12 s:
+  the place and the places won or lost since the grid (also in the class), the best lap, the pit stops and their time
+  (`core/summary.py`). Said once TSU has written the crossing, which can come a moment after its finished mark. An option on the General
+  page, on at first; in the log either way. Checked: tests with the preview race. Not yet: at the end of a real race.
 - 2026-12-30: **Click a driver in the Standings to watch them** (`feature/click-to-watch`, chosen by the user). While spectating a race or in a
   replay, on Windows and the Mac: a see-through window over the drivers' rows alone (`overlay/watch_rows.py`) takes the click, and the
   director (`AutoDirector.watch`) goes there with TSU's keys, also with the Auto director off, then leaves the camera alone for 30 s. Not

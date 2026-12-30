@@ -555,6 +555,7 @@ class Settings:
     rockets_said: bool = (
         True  # what boosters and missiles an event has, said as it begins (core.rockets.RocketsNews)
     )
+    race_summary: bool = True  # how the player's race went, said as they finish (core.summary)
     pit_layout: str = DEFAULT_PIT_LAYOUT  # the Pit stop's in the Turbo style (core.pitstops.PIT_LAYOUTS)
     yellow_flags: bool = True  # the yellow flag section and the yellow rings on the track map
     # A blue frame on the yellow box while both flags are out in one spot (core.flagstack); off since 2026-12-15.
@@ -1406,6 +1407,7 @@ def load_settings(path):
         pitch_look=look_value(data.get('pitch_look')),
         rockets_look=rockets_look_value(data.get('rockets_look')),
         rockets_said=data.get('rockets_said') is not False,
+        race_summary=data.get('race_summary') is not False,
         ball_arrow=data.get('ball_arrow') is not False,
         pitch_see_through=data.get('pitch_see_through') is not False,
         pit_layout=pit_layout_value(data.get('pit_layout')),
@@ -1520,6 +1522,7 @@ def save_settings(path, settings):
         'pitch_look': settings.pitch_look,
         'rockets_look': settings.rockets_look,
         'rockets_said': settings.rockets_said,
+        'race_summary': settings.race_summary,
         'ball_arrow': settings.ball_arrow,
         'pitch_see_through': settings.pitch_see_through,
         'pit_layout': settings.pit_layout,

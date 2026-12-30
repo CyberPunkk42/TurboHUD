@@ -130,6 +130,7 @@ from turbohud.core.settings import (
     with_standings_options,
     without_preset,
 )
+from turbohud.core.summary import RaceSummary
 from turbohud.core.sumo import SumoView
 from turbohud.core.tagevent import TagView
 from turbohud.core.tsu_keys import PlayerKeys
@@ -262,6 +263,8 @@ HINTS_LABEL = 'Short hints'  # the option, in the General tab
 LAYOUT_NAME_LABEL = 'Layout name when it changes'  # beside it
 ROCKETS_SAID_LABEL = 'Boosters and missiles as an event begins'  # and this
 ROCKETS_SAID_SECONDS = 6.0
+RACE_SUMMARY_LABEL = 'How your race went as you finish'  # and this
+RACE_SUMMARY_SECONDS = 12.0
 # What each hint says (core.hints); {key} TSU's key for it, or the shortcut for the auto director.
 HINT_TEXTS = {
     'tsu_hud': "TSU's own HUD is on. Press {key} to hide it.",
@@ -1324,6 +1327,7 @@ def run(args, folder):
         RocketsNews(),
         LayoutName(),
     )  # what boosters and missiles the event has, on it too
+    race_summary, summary_line = RaceSummary(), LayoutName()  # how the player's race went
     tour_said = LayoutName()  # the tutorial's: how the menu comes back, once locked
     hints_possible = live is not None and not getattr(native, 'keeps_labels_open', False)
     hint_said = (None, '')  # the hint on screen and its text: TSU's key is looked up once a hint
@@ -2721,6 +2725,17 @@ def run(args, folder):
                     ),
                 )
             )
+            listed.append(
+                (
+                    'race_summary',
+                    RACE_SUMMARY_LABEL,
+                    settings.race_summary,
+                    (
+                        'A line at the top of the screen as you finish a race: your place and the places won or lost since the'
+                        ' grid, your best lap and your pit stops'
+                    ),
+                )
+            )
         if live is not None:  # TurboHUD reads TSU here, so it knows when the game quits
             listed.append(
                 (
@@ -2879,6 +2894,15 @@ def run(args, folder):
         show_option('rockets_said', on)
         save()
         log.info('boosters and missiles as an event begins %s', 'on' if on else 'off')
+
+    def set_race_summary(on):
+        nonlocal settings
+        settings = replace(settings, race_summary=on)
+        if not on:
+            summary_line.clear()
+        show_option('race_summary', on)
+        save()
+        log.info('how your race went as you finish %s', 'on' if on else 'off')
 
     def apply_rumble():
         """The controllers' motors, and the reading of the wheels for them, on or off as the option says."""
@@ -4431,6 +4455,7 @@ def run(args, folder):
                 'hints': set_hints,
                 'layout_name': set_layout_name,
                 'rockets_said': set_rockets_said,
+                'race_summary': set_race_summary,
                 'start_message': set_start_message,
                 'start_at_login': set_start_at_login,
                 'yellow_flags': set_yellow_flags,
@@ -6844,9 +6869,17 @@ def run(args, folder):
         if news:
             rockets_line.say(news, now, ROCKETS_SAID_SECONDS)
         rockets_level = rockets_line.level(now) if locked else 0.0
+        # Not cleared as the event ends: whoever is the last one in reads it over TSU's results.
+        tags = settings.class_tags if standings_options(settings, RACE_STANDINGS).classes else ()
+        how = race_summary.update(snapshot.state if snapshot.status == RACING else None, tags)
+        if how:
+            log.info('race summary: %s', how)
+            if settings.race_summary and locked:
+                summary_line.say(how, now, RACE_SUMMARY_SECONDS)
+        summary_level = summary_line.level(now) if locked and not front.veiled else 0.0
         if (
             hints.name is None
-            and max(name_level, tour_level, rockets_level) <= 0.0
+            and max(name_level, tour_level, rockets_level, summary_level) <= 0.0
             and (hint_window is None or not hint_window.isVisible())
         ):
             return
@@ -6865,6 +6898,8 @@ def run(args, folder):
             hint_window.step(tour_said.text, tour_level, screen)
         elif name_level > 0.0:  # over a hint: it is what the player just did
             hint_window.step(layout_said.text, name_level, screen)
+        elif summary_level > 0.0:
+            hint_window.step(summary_line.text, summary_level, screen)
         elif rockets_level > 0.0:
             hint_window.step(rockets_line.text, rockets_level, screen)
         else:
