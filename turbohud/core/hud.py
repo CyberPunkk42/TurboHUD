@@ -3646,6 +3646,19 @@ class LayoutHistory:
         return self.current
 
 
+def pulled_along(state, before, after):
+    """The step `state` (its first part {name: SectionPlace}) with the sections TurboHUD moved by itself from the boxes `before` to
+    `after` ({name: box}) at their new spots, for LayoutHistory.amend: only those the step has where they were moved from. A
+    drag not yet a step keeps the place it started at, so that Undo goes back there."""
+    sections, *rest = state
+    moved = {
+        name: replace(sections[name], x=box[0], y=box[1])
+        for name, box in after.items()
+        if name in sections and (sections[name].x, sections[name].y) == tuple(before[name][:2])
+    }
+    return ({**sections, **moved}, *rest)
+
+
 FREE_STEP = 40  # pixels between the spots free_spot tries
 FREE_GAP = 12  # room kept between the panel and a section
 
