@@ -299,6 +299,13 @@ in its own folder. Where the game is not found, the system's emoji flags show (o
 which has none, the country code). A driver who has crossed the finish line has a checkered flag in
 place of their country's, in the Standings and Nearby cars alike (the **Flag** column turns both off).
 
+**Places won or lost.** The **Places +/-** column, just after the names, shows how far each driver has come since the grid: a green
+arrow up and the number of places won, a red arrow down and the places lost, a dash for none; in a race with classes, their places in the class.
+It is off at first, as it makes the box wider: tick **Places +/-** in the Standings' options in the full menu (section 6). It also shows
+while you spectate or watch a replay, as long as TurboHUD saw the cars on the grid: TSU does not say who started where, so in a
+race you join later the column stays away until the next one. A driver who came later or is out has none, and places are also won
+when a car ahead drops back or leaves.
+
 **Car classes (multi-class races).** Drivers name their class with their clan tag in TSU
 (`[GT3]`, `[LMP]`, `[LMP2]` ...). With two or more classes in a race, the standings come by
 class, a little apart, each below a thin line with its name in the class's colour (a lit row,
@@ -1633,7 +1640,7 @@ controller button is one for both).
   first: TurboHUD reads (never writes) the list your post-race report TurboMetrics keeps,
   `Documents\TurboMetrics\driver_codes.txt` (or in the folder `TURBOMETRICS_FOLDER` names), one driver a line,
   the code first (`SUN  Lea Sun`); a change there shows at once.
-- **Columns:** **Flag**, **Lap** (the lap each driver is on), **Tire**, **Fuel** (each driver's fuel
+- **Columns:** **Flag**, **Places +/-** (the places won or lost since the grid; off at first), **Lap** (the lap each driver is on), **Tire**, **Fuel** (each driver's fuel
   as a bar beside the tire; off at first), **Gap** (to the
   car ahead), **Best**, **Last** (the last lap), **Class code** and **Overall place** (in a race with
   classes), **Points** (in a session of several events, from each driver's finish; in a team battle, each driver's battle points): which columns the standings show. The place and the name always show. Each
