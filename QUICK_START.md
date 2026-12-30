@@ -107,7 +107,8 @@ Rest the pointer on a section's name in the full menu to see what it shows. All 
 
 As you finish a race, a line at the top of the screen says how it went: your place, the places won or lost, your best lap and pit stops.
 
-Lap times: purple is the fastest of all, green your own best, yellow slower. **Car classes**: put a class code in your clan tag in
+Lap times: purple is the fastest of all, green your own best, yellow slower. Your best lap on each track is saved: to race it in a
+later event, choose **My saved best** under **Against** in the options of the Delta bar or Delta to best. **Car classes**: put a class code in your clan tag in
 TSU, such as `[GT3]`; with two or more classes in a race the Standings come by class.
 
 ## 6. Something wrong?

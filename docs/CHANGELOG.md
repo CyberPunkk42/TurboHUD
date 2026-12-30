@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-31: **The documents after the Arena map** (`docs/after-arena-map`). README and the Quick Start say the saved laps, the sectors while hotlapping and the
+  Arena map; the User Guide and the app's tooltips that Relearn map forgets an arena too; how the delta and the Sectors column work; the arena levels
+  looked at (`experiments/README.md`). Checked: every section, option and file against the app; the guides' tests; the links.
 - 2026-12-31: **Arena map** (`feature/arena-map`, chosen by the user, backlog 18). A new section, off at first, in every arena event but Soccer: the arena from above, every car in its
   team's colour, a flag beside who carries one. The levels of three capture arenas (TSU's own files, read only) are platforms, bridges and ramps over water, so the
   Soccer way (filling the floor up to the walls) would draw them wrong: the floor is learnt from where the cars drive, not in the air, and kept in `arenas/`

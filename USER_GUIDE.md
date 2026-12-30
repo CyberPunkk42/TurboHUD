@@ -71,7 +71,7 @@ behind the **^** arrow), and in the tray of your desktop's panel on Linux. Its m
   The colour choices (**Colour-blind friendly colours** and **TSU Legacy colours**) are only on the panel's
   **Colours** page (section 6).
 - **Relearn this track's map**: during a race, forgets the map of this track (the saved one
-  too); the map is then learnt again from the next whole clean lap.
+  too); the map is then learnt again from the next whole clean lap. In an arena event it forgets the **Arena map**'s floor there.
 - **Settings…**: starts move mode with the panel on its **Look** page (section 6).
 - **What's new…**: what you can notice of this version, in a few lines. After an update it opens by itself, once: not during an event
   or in move mode, and it goes away as an event begins, to come back after it until you close it. **Open the menu** starts move mode.
@@ -168,7 +168,7 @@ Your own things stay, unless you tick them under **Also remove:** (nothing is ti
 - **My settings and layouts**: every option, colour and layout, with their keys, and your saved best laps.
 - **My fonts, images and layout files**: what you added with **Add font...** and **Add image…**, and the layouts you exported. Not ticked,
   TurboHUD puts them in the settings folder first.
-- **Track maps, pictures and logs**: what TurboHUD made itself. A new install makes them again; a track is learnt again as you drive it.
+- **Track maps, pictures and logs**: what TurboHUD made itself. A new install makes them again; a track or an arena is learnt again as you drive it.
 
 What you keep is in the settings folder (section 8), and a new install finds it there. With all three ticked that folder goes too.
 **Cancel** changes nothing. Older versions than this one deleted the fonts, images and layout files on Windows and Linux without asking:
@@ -223,6 +223,7 @@ card of **Delta to best** or the **Delta bar**, choose under **Against** (it cou
 
 As long as there is no such lap yet, the delta is to your best of this event. The button beside **Saved** (**Forget saved lap**)
 shows the saved time and forgets it, if it was no real lap. Laps with a missed checkpoint are not saved.
+The speed's bar in Broadcast and Broadcast Pro says VS BEST whichever lap you chose.
 
 **Delta bar**
 The same delta as a bar from the middle: to the right when you are ahead, to the left

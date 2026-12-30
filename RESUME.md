@@ -3,7 +3,7 @@
 Kept short: the state now and what to do next. Every change, with how it was checked, is in
 `docs/CHANGELOG.md`; open work in `docs/BACKLOG.md`; how it works in `docs/HOW_IT_WORKS.md`.
 
-## Current state (2026-12-30)
+## Current state (2026-12-31)
 - **The app** (`turbohud/`, Python with Qt): a see-through, click-through HUD over TSU, locked or in move mode
   (Ctrl+Shift+L), with a tray icon and one window in move mode (pages Racing, Teams & Arena, Images, Look, Colours, General, Layouts,
   Screen, Theme), or the Simple menu, where new players start, after a setup of three questions and with a short tutorial.
@@ -11,7 +11,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
 - **Live race data on all three systems**: offline, hotlapping, Custom races, hosting, online as a client or spectator,
   and replays. Linux through the memory probe Steam starts with TSU; macOS (CrossOver) and Windows through the Rust
   reader (`reader/`).
-- **Sections**: 45, listed in `docs/HOW_IT_WORKS.md`. Off at first: Vehicle status, Pit stop, Pedal graph, Lap line and
+- **Sections**: 47, listed in `docs/HOW_IT_WORKS.md`. Off at first: Vehicle status, Pit stop, Pedal graph, Lap line and
   Session points, and the arena sections but the Arena standings and watched driver. A compass is built but hidden (backlog 13).
   Beside them up to 8 images of the player's own in each layout.
 - **Looks**: six HUD styles (Classic, Broadcast, Cockpit, Minimal, Broadcast Pro, Turbo), for all or per section, each
@@ -28,6 +28,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 - **Controllers**: smooth pedal and steering bars and buttons for the Standings' narrow view and to step through the
   layouts on all three systems; rumble on
   curbs and terrain, off at first, and when your car touches another (Windows and the Mac).
+- **Kept from event to event**: the learnt track maps and arenas, and the best lap on each track with each car (the player's and the fastest
+  seen), which the delta can compare with.
 - **Messages**: What's new once after an update (`core/news.py`: add to its top entry), how the race went as the player finishes, short
   hints, the layout's name, boosters and missiles.
 - **Releases**: the last is v2026.12.26. A `v...` tag builds all three systems
@@ -252,8 +254,8 @@ Older checks, and rare cases not yet seen: backlog item 14.
 ## Working notes
 - Tests: `.buildtools/venv/bin/python -B tools/run_tests.py` (macOS, Linux; Windows:
   `.buildtools\venv\Scripts\python.exe -B tools/run_tests.py`; not `py -3`, which has no PySide6), best
-  while TurboHUD is closed: the tests the branch's changes reach, many at once (`--all`: every test, about 10 s
-  on the Mac; `--list`: which would run). The Rust reader's:
+  while TurboHUD is closed: the tests the branch's changes reach, many at once (about 30 s on the Mac;
+  `--all`: every test; `--list`: which would run). The Rust reader's:
   `eval "$(sh tools/get_rust.sh --env)"`, then `cargo test --offline` in `reader/` (Windows:
   `cargo +1.99.1 test --offline --target x86_64-pc-windows-gnullvm`).
 - Lint and format: `.buildtools/ruff-venv/bin/ruff check .` and `ruff format --check .`.
