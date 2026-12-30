@@ -73,6 +73,8 @@ behind the **^** arrow), and in the tray of your desktop's panel on Linux. Its m
 - **Relearn this track's map**: during a race, forgets the map of this track (the saved one
   too); the map is then learnt again from the next whole clean lap.
 - **Settings…**: starts move mode with the panel on its **Look** page (section 6).
+- **Report a problem…**: says which log to send to CyberPunkk42 on Discord; **Open log folder** ends move mode and opens the folder it is
+  in (section 8). TurboHUD sends nothing by itself.
 - **About TurboHUD…**: the name and the version you have, its credit and copyright (TurboHUD by
   CyberPunkk42), its licence and where its source code is.
 - **Install TurboHUD…**: only when this TurboHUD runs from elsewhere than its install folder (the
@@ -1931,8 +1933,9 @@ with `TurboHUD.app` in Applications) it makes
 `customization/`, with your layouts in `display_presets` and your fonts in `fonts`. It writes
 nothing into the game's folders.
 
-When reporting a problem, say what you did and what you saw, and send `turbohud.log` right
-after it happened. Each start makes a new one and keeps the one before as `turbohud-previous.log`: if you have started
+To report a problem, choose **Report a problem…** in the icon's menu: **Open log folder** opens the folder above. Send `turbohud.log`
+to CyberPunkk42 on Discord as a direct message, right after it happened, with what you did and what you saw. Do not post it in public, such as in a
+GitHub issue. Each start makes a new one and keeps the one before as `turbohud-previous.log`: if you have started
 TurboHUD again once since, send that one; after two starts it is gone. The logs can hold player names and
 folder names: look through them first if you like. An error inside TurboHUD is in it too, once. Every 30 seconds in a race the log says
 how much memory TurboHUD uses and where (`memory:` and `memory parts:`). If it keeps growing,

@@ -5,9 +5,9 @@ Sliders Unlimited community by CyberPunkk42, who decides what goes into it.
 
 ## Reporting a bug or an idea
 
-Open an issue in this repository: say what you did, what you saw, and add `turbohud.log` (see "Reporting
-a problem" in `USER_GUIDE.md`). The log can hold player names and the folders on your computer: look
-through it first.
+Open an issue in this repository: say what you did, what you saw. Do not attach `turbohud.log`:
+issues are public, and the log can hold player names and the folders on your computer. Send it to CyberPunkk42 on Discord as a
+direct message instead (**Report a problem…** in the icon's menu opens its folder).
 
 ## Forks and changed versions
 

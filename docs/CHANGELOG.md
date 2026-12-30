@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-30: **Report a problem…** in the icon's menu (`feature/show-log-files`, backlog 26, asked for by the user). A small window says which
+  log to send to CyberPunkk42 on Discord, and **Open log folder** opens its folder. Kept simple: TurboHUD sends nothing. The README and
+  `CONTRIBUTING.md` no longer ask for logs in GitHub issues, which are public, as a log can hold player names.
+  Checked: tests; the menu item and its button in the whole app without a screen. Not yet: by hand on any system.
 - 2026-12-30: **The log of the start before is kept** (`feature/keep-previous-log`, asked for by the user). Each start replaced
   `turbohud.log`, so a player who started TurboHUD again after a problem had lost it. Now the old one becomes `turbohud-previous.log`,
   one start back. A menu item that opens the log's folder is backlog item 26. Checked: tests; two starts on the Mac with throwaway settings.
