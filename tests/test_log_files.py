@@ -1,0 +1,64 @@
+"""turbohud.log, and the log of the start before kept beside it (app.setup_log)."""
+
+import logging
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from turbohud import app
+from turbohud.core.settings import LOG_FILE, PREVIOUS_LOG_FILE
+
+
+class LogFilesTest(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.folder = Path(temporary.name) / 'TurboHUD'
+
+    def start(self, said):
+        """One start of TurboHUD that logs `said`, on a logger of its own, not the tests'."""
+        root = logging.getLogger('test_log_files')
+        root.propagate = False
+        root.handlers.clear()
+
+        def configure(level, format, datefmt, handlers):
+            root.setLevel(level)
+            for handler in handlers:
+                root.addHandler(handler)
+
+        with (
+            mock.patch.object(app.logging, 'basicConfig', configure),
+            mock.patch.object(app.sys, 'stderr', None),
+        ):
+            app.setup_log(self.folder)
+        root.info(said)
+        for handler in root.handlers:
+            handler.close()
+
+    def read(self, name):
+        return (self.folder / name).read_text(encoding='utf-8').strip()
+
+    def test_a_first_start_has_no_previous_log(self):
+        self.start('first')
+        self.assertEqual(self.read(LOG_FILE), 'first')
+        self.assertFalse((self.folder / PREVIOUS_LOG_FILE).exists())
+
+    def test_the_start_before_is_kept_and_only_that_one(self):
+        for said in ('first', 'second', 'third'):
+            self.start(said)
+        self.assertEqual(self.read(LOG_FILE), 'third')
+        self.assertEqual(self.read(PREVIOUS_LOG_FILE), 'second')
+
+    def test_a_log_that_cannot_be_moved_stops_nothing(self):
+        self.start('first')
+        with mock.patch.object(app.os, 'replace', side_effect=PermissionError):
+            self.start('second')
+        self.assertEqual(self.read(LOG_FILE), 'second')
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -87,7 +87,8 @@ Say what you did and what you saw, your Linux and desktop (for example "Fedora 4
 send these files from ~/.config/TurboHUD:
     turbohud.log
     memory_probe.log
-turbohud.log is replaced at each start, so copy it before you start TurboHUD again. The logs
+turbohud.log is new at each start; the one before is kept as turbohud-previous.log. Started
+TurboHUD again since the problem? Then send that one too. The logs
 can hold player names and the folders on your PC: look through them first if you like.
 
 

@@ -503,7 +503,8 @@ macOS `~/Library/Application Support/TurboHUD`, Windows `%APPDATA%\TurboHUD`):
 - `turbohud.lock`: held while TurboHUD runs, so only one runs at a time
 - `tracks/`: the track map's learnt tracks, one small file per track (the line it
   draws, and the start line), named from the track's checkpoint lines
-- `turbohud.log`: what TurboHUD did in this run (replaced at each start), with numbers to
+- `turbohud.log`: what TurboHUD did in this run (new at each start; the one before is kept as
+  `turbohud-previous.log`, `app.setup_log`), with numbers to
   go by if the HUD lags: every 30 s in a race how long its reads took, TurboHUD's memory and where it
   is (`memory parts:`; with `TURBOHUD_TRACE_MEMORY=1` also where Python's grew), and when each
   search for an online race ran and what it found. No names or IDs of players.

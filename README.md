@@ -102,8 +102,9 @@ Both guides are in every download too (`Quick Start.txt`, `User Guide.txt`).
 
 Open an [issue](https://github.com/CyberPunkk42/TurboHUD/issues): say what you did and what you saw,
 and attach `turbohud.log` from TurboHUD's settings folder (Windows `%APPDATA%\TurboHUD`, macOS
-`~/Library/Application Support/TurboHUD`, Linux `~/.config/TurboHUD`). It is replaced at the next
-start, so copy it right away, and look through it first: it can hold player names and folder names.
+`~/Library/Application Support/TurboHUD`, Linux `~/.config/TurboHUD`). Started
+TurboHUD again since? Then attach `turbohud-previous.log` beside it, the log of the start before. Look through them first: they
+can hold player names and folder names.
 
 ## License
 

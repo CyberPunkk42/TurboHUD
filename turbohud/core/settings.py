@@ -43,6 +43,7 @@ COLOUR_BLIND_MODES = ('off', 'all', 'chosen')  # Settings.colour_blind (hud.COLO
 APP_NAME = 'TurboHUD'
 SETTINGS_FILE = 'settings.json'
 LOG_FILE = 'turbohud.log'
+PREVIOUS_LOG_FILE = 'turbohud-previous.log'  # the log of the start before
 DEFAULT_PLACEMENT = (40, 40, 420, 190)  # x, y, width, height
 MIN_WIDTH = 240
 MIN_HEIGHT = 100
