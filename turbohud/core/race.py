@@ -35,6 +35,7 @@ import zlib
 from dataclasses import dataclass
 
 from turbohud.core import carnames
+from turbohud.core.arrows import MOVED_HEADING, moved_text
 from turbohud.core.battle import GROUP, class_title
 from turbohud.core.class_registry import (
     CATEGORIES,
@@ -4685,17 +4686,22 @@ class StandingsRoom:
             used.add('fuel')
         if 'session' in self.facts and 'points' in columns:
             used.add('points')
+        if 'grid' in self.facts and 'moved' in columns:
+            used.add('moved')
         return frozenset(used)
 
 
-def standings_facts(players, order, class_tags=(), session=None, top_down=()):
+def standings_facts(players, order, class_tags=(), session=None, top_down=(), grid_places=None):
     """What the Standings' optional columns need to know of the drivers shown (StandingsRoom):
     'classes' in a race with classes, 'classed' with a driver shown in a class, 'tagged' with a
-    driver shown of no class (or in a team) who has a clan tag, 'teams' in a team event, 'fuel' with a driver shown whose fuel is read. Whatever the
+    driver shown of no class (or in a team) who has a clan tag, 'teams' in a team event, 'fuel' with a driver shown whose fuel is read, 'grid' where
+    the places on the grid are known (`grid_places`). Whatever the
     columns shown, so each view can tell from them."""
     order = list(ranked(players) if order is None else order)
     classes = car_classes(order, class_tags)
     facts = {'classes'} if classes else set()
+    if grid_places is not None and grid_places.places(class_tags):
+        facts.add('grid')
     if worth_showing(session):
         facts.add('session')  # a session of several events: the Points column gets room
     if classes:
@@ -4919,6 +4925,7 @@ def race_sections(
     pitch_motion=None,
     points_all=False,
     class_order=None,
+    grid_places=None,
 ):
     """{section name: rows} for a live-reader snapshot (see core.hud.RACE_SECTIONS); a
     section with nothing to show has no rows. Nothing before the grid: in the menus, the
@@ -4948,11 +4955,14 @@ def race_sections(
     team's colour in a race of one class (team_colors). `nearby_fuel`: each car's fuel bar in Nearby cars.
     `pitch_motion` (a core.pitch.PitchMotion): the two pitch sections of a Soccer match.
     `tyre_wear`, `nearby_tyre_wear`: the tires left on the compound rings in the Standings and in Nearby cars, each
-    its own option (the user, 2026-12-15). `class_order` (a core.classorder.ClassOrder): the faster class on top."""
+    its own option (the user, 2026-12-15). `class_order` (a core.classorder.ClassOrder): the faster class on top.
+    `grid_places` (a core.gridplaces.GridPlaces): the places on the grid, for the Standings' +/- column."""
     if not on_grid(snapshot, now):
         return {}
     state = snapshot.state
     top_down = classes_by_speed(state, class_tags, class_order, now)
+    if grid_places is not None:
+        grid_places.update(state)
     retired = retirements.update(state) if retirements is not None and state.players else frozenset()
     if state.spectating and not any(player.local for player in state.players):
         # Spectating without the camera's car read: the race only. With it (LapReader._watched), what a
@@ -4985,6 +4995,7 @@ def race_sections(
             pitch_motion=pitch_motion,
             points_all=points_all,
             top_down=top_down,
+            grid_places=grid_places,
         )
     if state.finished or state.laps_to_finish and state.laps_completed >= state.laps_to_finish:
         # Finished: the lap sections say so, and the rest stays (the player list above
@@ -5064,7 +5075,7 @@ def race_sections(
         cuts = shortcuts.left(state) if shortcuts is not None else None
         jumped = shortcuts.jump_starts(state) if shortcuts is not None else frozenset()
         sections['standingsfacts'] = standings_facts(
-            state.players, order, class_tags, state.session, top_down
+            state.players, order, class_tags, state.session, top_down, grid_places
         )
         sections['laptimes'] = lap_times_rows(
             state.players,
@@ -5088,6 +5099,7 @@ def race_sections(
             wear=tyre_wear,
             leader_row=leader_row,
             top_down=top_down,
+            grid_places=grid_places,
         )
         rows = shortcut_rows(state, cuts or {}, jumped)
         if rows:
@@ -5199,6 +5211,7 @@ def _watching_sections(
     points_all=False,
     speed_unit='kmh',
     top_down=(),
+    grid_places=None,
 ):
     """What a spectator sees: the race, with the leader's lap, the player list with the
     gaps to the leader, the lap times and the map; nothing about a car of their own. The watched
@@ -5234,7 +5247,7 @@ def _watching_sections(
         if points:
             sections['points'] = points
         sections['standingsfacts'] = standings_facts(
-            state.players, order, class_tags, state.session, top_down
+            state.players, order, class_tags, state.session, top_down, grid_places
         )
         sections['laptimes'] = lap_times_rows(
             state.players,
@@ -5256,6 +5269,7 @@ def _watching_sections(
             wear=tyre_wear,
             leader_row=leader_row,
             top_down=top_down,
+            grid_places=grid_places,
         )
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
         sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps, class_tags))
@@ -7249,6 +7263,7 @@ def lap_times_rows(
     wear=True,
     leader_row=True,
     top_down=(),
+    grid_places=None,
 ):
     """The lap times list: a heading, then each driver in race order with flag and name,
     their best lap and their last lap (asked for by the user on 2026-11-12; before, the running one) at
@@ -7276,7 +7291,8 @@ def lap_times_rows(
 
     `arrows` (a core.arrows.PositionArrows): a driver whose place changed has an arrow in their
     number's place for a while (Row.arrow), from monotonic time `now`. `wear`: the tires left on the compound
-    rings. `top_down`: the classes' order (by_class)."""
+    rings. `top_down`: the classes' order (by_class). `grid_places` (a core.gridplaces.GridPlaces): where each driver
+    started, for the +/- column."""
     order = list(ranked(players) if order is None else order)
     order_overall = list(order)  # the places points are given by, whatever the classes
     classes = car_classes(order, class_tags)
@@ -7323,11 +7339,13 @@ def lap_times_rows(
     captures = any(getattr(player, 'captures', None) is not None for player in order) and not any(
         player_lap_times(player) for player in order
     )
+    started = grid_places.places(class_tags) if grid_places is not None and 'moved' in columns else {}
     rows = [
         Row(
             'Driver',
             'small',
             'accent',
+            moved=MOVED_HEADING if started else '',
             middle='Best',
             middle_color='accent',
             right='Flags' if captures else 'Last',
@@ -7408,6 +7426,7 @@ def lap_times_rows(
                 lead_color='accent' if player.local else 'text',  # never the name's purple
                 own=player.local,
                 driver=player.name or '',
+                moved=moved_text(started.get(player.name), position) if player.name not in retired else '',
                 class_color=colors.get(group, '') if group is not None else teams.get(id(player), ''),
                 arrow=marks[player.name][0] if player.name in marks else '',
                 arrow_since=marks[player.name][1] if player.name in marks else 0.0,
@@ -7518,6 +7537,8 @@ def _only_columns(row, columns):
         changes['before'] = ''
     if 'tyre' not in columns:
         changes['tyre'] = ''
+    if 'moved' not in columns and row.moved:
+        changes['moved'] = ''
     if 'fuel' not in columns and row.fuel_left is not None:
         changes['fuel_left'] = None
     if 'points' not in columns and row.points:
@@ -7554,6 +7575,9 @@ def standings_section(
     # The Points column only where the event in view is a session of several events (StandingsRoom): its room is
     # added then, never in a layout made without one.
     with_points = 'points' in columns and used is not None and 'points' in used
+    # And the +/- column's only where the places on the grid are known (off at first, so in no layout made without it).
+    if 'moved' in columns and used is not None and 'moved' in used:
+        drop['moved'] = MOVED_SAMPLE
     samples = tuple(
         tuple(
             _with_points(
@@ -7576,6 +7600,7 @@ def standings_section(
     return dataclasses.replace(section, samples=samples)
 
 
+MOVED_SAMPLE = '+10'  # the +/- column's: every number has the room of two figures (hud.moved_width)
 POINTS_SAMPLE = (
     '999 (+50)'  # the Points column's widest: a total of three figures, a table's most seen for a win
 )

@@ -20,6 +20,7 @@ from turbohud.core.codes import DriverCodes
 from turbohud.core.crosshair import CrosshairView
 from turbohud.core.deathmatch import DEATHMATCH_SAMPLE
 from turbohud.core.flags import FLAGS
+from turbohud.core.gridplaces import GridPlaces
 from turbohud.core.hill import HILL_SAMPLE
 from turbohud.core.hud import BANNER_TEXT, OVERTAKE_COLOUR, Row
 from turbohud.core.lapline import LAP_LINE_SAMPLE
@@ -151,6 +152,25 @@ PITTED_TIMES = (24.6, 8.2)
 CUT = 14  # slowed for a shortcut, with the seconds left
 CUT_LEFT = 2.4
 RETIRED = 19  # out of the race: DNF
+
+
+class _Grid:
+    """Where the made-up drivers started (core.gridplaces.GridPlaces): the +/- column shows each of its looks."""
+
+    def __init__(self, moves=(2, 0, -2, 1, -1, 3, 0, -3)):
+        self.moves = moves
+
+    def update(self, state):
+        self.state = state
+
+    def places(self, class_tags=()):
+        grid = GridPlaces()
+        grid._order = race.ranked(self.state.players, False, self.state.gates)
+        now = grid.places(class_tags)
+        return {
+            name: max(place + self.moves[at % len(self.moves)], 1)
+            for at, (name, place) in enumerate(now.items())
+        }
 
 
 class _Penalties:
@@ -464,6 +484,7 @@ def preview_sections(
         'nearby_fuel': nearby_fuel,
         'tyre_wear': tyre_wear,
         'nearby_tyre_wear': nearby_tyre_wear,
+        'grid_places': _Grid(),
         'leader_row': leader_row,  # the Standings' Leader row, also in move mode (the user, 2026-12-21)
     }
     # Twice, as the radar and the delta bar follow the cars from one read to the next.

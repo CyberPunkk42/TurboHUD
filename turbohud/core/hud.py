@@ -49,6 +49,7 @@ class Line:
     across: bool = False  # Row.across
     points: str = ''  # Row.points
     points_since: float = 0.0  # Row.points_since
+    moved: str = ''  # Row.moved
 
 
 LEADER_LABEL = 'Leader'  # the Standings' row over the first place: the player's own gap to the leader
@@ -129,6 +130,9 @@ class Row:
     heading: bool = False
     # The driver a row of the Standings is of, their whole name, for a click on it (overlay.watch_rows); '' none.
     driver: str = ''
+    # The Standings' +/- column, just after the name: the places won ('+2') or lost ('-1') since the grid, drawn as an arrow
+    # and the number, '0' as a dash (core.gridplaces.moved_text); on the head row its heading; '' none.
+    moved: str = ''
 
 
 FLAG_WIDTH = 1.5  # a flag's room before the text, in font sizes
@@ -317,6 +321,7 @@ def _content(rows, sizes):
                 row.across,
                 row.points,
                 row.points_since,
+                row.moved,
             )
         )
         if row.level:
@@ -342,6 +347,8 @@ def _left_width(line, measure):
 def line_width(line, measure):
     """How wide a line is with its flag and its columns."""
     width = _left_width(line, measure)
+    if line.moved:
+        width += COLUMN_GAP * line.size + moved_width([line], measure)
     if line.points:
         width += COLUMN_GAP * line.size + measure(line.points, line.size)
     if line.overall:
@@ -379,9 +386,11 @@ def lines_width(lines, measure):
     overall = max((measure(line.overall, line.size) for line in lines if line.overall), default=None)
     points = max((measure(line.points, line.size) for line in lines if line.points), default=None)
     tyre = tyre_width(lines)
+    moved = moved_width(lines, measure)
     lead = max((measure(line.lead, line.size) for line in lines if line.lead), default=None)
     return (
         max(_left_width(line, measure) for line in lines)
+        + (moved + gap if moved else 0)
         + (overall + gap if overall is not None else 0)
         + (points + gap if points is not None else 0)
         + (tag + gap if tag is not None else 0)
@@ -423,6 +432,24 @@ def middle_right(lines, width, margin, measure):
     right = max((measure(line.right, line.size) for line in lines if line.middle and line.right), default=0)
     gap = max((COLUMN_GAP * line.size for line in lines if line.middle), default=0)
     return width - margin - right - gap
+
+
+MOVED_ARROW = 0.7  # the +/- column's arrow with the gap after it, in font sizes
+
+
+def moved_width(lines, measure):
+    """How wide the +/- column (Line.moved) is: an arrow and a number of two figures, or its heading; 0 without it."""
+    return max(
+        (
+            max(
+                MOVED_ARROW * line.size + measure('00', line.size),
+                measure(steady_text(line.moved), line.size),
+            )
+            for line in lines
+            if line.moved
+        ),
+        default=0,
+    )
 
 
 def tyre_width(lines):
@@ -495,7 +522,9 @@ def unused_dropped(lines, reserve):
     the laps (asked for by the user on 2026-11-15). The other columns keep their room for their
     widest text (L99, PIT, CUT, JUMP, DNF), so a pit stop or a penalty moves nothing."""
     drop = tuple(
-        name for name in ('overall', 'tag', 'points') if not any(getattr(line, name) for line in lines)
+        name
+        for name in ('overall', 'tag', 'points', 'moved')
+        if not any(getattr(line, name) for line in lines)
     )
     if not drop:
         return list(reserve)

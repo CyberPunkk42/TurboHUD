@@ -29,6 +29,7 @@ from turbohud.core.director import AutoDirector
 from turbohud.core.errorlog import Told, log_errors, qt_message_hook
 from turbohud.core.front import FrontWatch, to_lift
 from turbohud.core.game_watch import GameWatch
+from turbohud.core.gridplaces import GridPlaces
 from turbohud.core.hill import HillView
 from turbohud.core.hints import HINTS, Hints, LayoutName
 from turbohud.core.hud import (
@@ -149,6 +150,11 @@ ICON = 'tsu_turbo_hud.png'  # in assets/, also the bundled app's icon
 # The settings window's switches for the lap times' columns (LAP_COLUMNS): (column, label, tooltip)
 LAP_COLUMN_OPTIONS = (
     ('flag', 'Flag', "Each driver's country flag before the name"),
+    (
+        'moved',
+        'Places +/-',
+        "The places each driver has won (green arrow) or lost (red) since the grid; in their class in a race with classes",
+    ),
     ('lap', 'Lap', 'The lap each driver is on (L3)'),
     (
         'tyre',
@@ -1442,6 +1448,7 @@ def run(args, folder):
         battles = Battles()
         position_arrows = PositionArrows()  # the Standings' overtake arrows
         class_order = ClassOrder()  # which class is on top in the Standings
+        grid_places = GridPlaces()  # for the Standings' +/- column
         points_changes = PointsChanges()  # when the Standings' points came, for their transition
         # The Standings' three-letter codes, the user's own first: TurboMetrics' list, read only (core.codes).
         codes_folder = turbometrics_folder(QStandardPaths.writableLocation(QStandardPaths.DocumentsLocation))
@@ -1483,6 +1490,7 @@ def run(args, folder):
             mode = event_modes.began(snapshot, time.monotonic())
             if mode is not None:
                 standings_room.reset()  # its drivers, read below, set the room afresh
+                grid_places.reset()
                 position_arrows.reset()
                 points_changes.reset()
                 session_presets.began(mode)
@@ -1559,6 +1567,7 @@ def run(args, folder):
                 pitch_motion=pitch_motion,
                 points_all=settings.points_all,
                 class_order=class_order,
+                grid_places=grid_places,
             )
             if 'crosshair' in current:  # in an event: the player's images show
                 current.update(dict.fromkeys(IMAGE_NAMES, True))

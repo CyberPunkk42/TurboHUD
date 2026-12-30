@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-30: **Places won or lost in the Standings** (`feature/places-gained`, chosen by the user, from the Cockpit pictures). A column just
+  after the names, **Places +/-**: a green arrow up or a red one down since the grid and how many, a dash for none; in their class in a race with classes. The grid
+  is the order of the last read before the lights go out (`core/gridplaces.py`), so it also works while spectating and in a replay; a race
+  joined later has no column. Off at first: it makes the box wider. Checked: tests; pictures in all six styles. Not yet: in TSU.
 - 2026-12-30: **The documents and window pictures match the app** (`docs/match-the-app`, asked for by the user). The README and Quick Start
   tell of the four new features; the guides no longer say that every click goes to TSU, nor that the Leader row's option is on the
   General page; the window pictures are drawn anew, with one of the Images page; the backlog loses the click on a driver.

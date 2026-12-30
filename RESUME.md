@@ -40,6 +40,8 @@ for the branch name).
    - **Images of your own** (`feature/images`): Images page, **Add image…**, a PNG: dragged under some sections, **Behind the sections**: they stay
      on it, in move mode, after clicking the image, after Lock HUD and a restart; **In front**: on top, but under the menu. Windows and
      Linux too: "behind" was only tried on the Mac.
+   - **Places won or lost** (`feature/places-gained`): tick **Places +/-** in the Standings' options: a dash for everyone on the grid, right in the
+     race, also while spectating and in a replay from its start; no column in a race joined late.
    - **Car classes and About** (`fix/car-classes-in-sight`): both at the foot of the full menu's page list, also in a low window, where it scrolls.
    - **How your race went** (`feature/race-summary`): finish a race, once with a pit stop: is the line right, and is it in the way of anything?
    - **Click a driver to watch them** (`feature/click-to-watch`): spectating and in a replay, with the Auto director on and off: is there a

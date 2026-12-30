@@ -35,6 +35,10 @@ NEWS = (
                 '12 shapes in 11 colours, for arena events. On the page Teams & Arena.',
             ),
             (
+                'Places won or lost in the Standings',
+                'How far each driver has come since the grid: tick "Places +/-" in the options of the Standings.',
+            ),
+            (
                 'Images of your own',
                 'Up to 8 PNG pictures in each layout, in front of the sections or behind them. On the page Images.',
             ),

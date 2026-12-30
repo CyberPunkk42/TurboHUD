@@ -21,19 +21,21 @@ from PySide6.QtGui import (
     QTextLayout,
 )
 
-from turbohud.core.arrows import SETTLED, UP, points_shown, turn_at
+from turbohud.core.arrows import DOWN, SETTLED, UP, points_shown, turn_at
 from turbohud.core.hud import (
     BAR_BRAKE,
     BAR_DELTA_LABEL,
     BAR_LAP_LABEL,
     BAR_THROTTLE,
     CAP_SHARE,
+    COLUMN_GAP,
     FLAG_WIDTH,
     FUEL_WIDTH,
     GAUGE_STROKE,
     LAP_LABEL,
     LEADER_BADGE,
     MARGIN,
+    MOVED_ARROW,
     PENALTY_LABEL,
     TYRE_WIDTH,
     before_right,
@@ -46,6 +48,7 @@ from turbohud.core.hud import (
     lead_right,
     level_color,
     middle_right,
+    moved_width,
     overall_right,
     penalty_parts,
     points_right,
@@ -1684,6 +1687,7 @@ class turned_position:
         self.painter.restore()
 
 
+MOVED_GAP = 0.1  # between the +/- column's arrow and its number, in font sizes
 ARROW_WIDTH = 0.9  # an overtake arrow's width, in font sizes, at most (the number's room limits it too)
 ARROW_HEIGHT = 1.1  # and its height, in capital letters' heights: as tall as the text beside it
 
@@ -1796,9 +1800,14 @@ def draw_hud(
         columns_start = first_column(
             placed, steady_advance, middle_end, tyre_end, before_end, tag_start, overall_end, points_end
         )
+        moved_end = None  # the +/- column: just after the names, before all the others
+        moved = moved_width(placed, steady_advance)
+        if moved and columns_start is not None:
+            moved_end = columns_start - max(COLUMN_GAP * line.size for line in placed)
+            columns_start = moved_end - moved
         ring_end = tyre_end - fuel_room(placed) if tyre_end is not None else None  # the fuel bars after it
     else:
-        columns_start = None
+        columns_start = moved_end = None
     usual_outline = outline
     for line in lines:
         # Dark letters on the player's own band (Turbo): no dark edge there.
@@ -1850,6 +1859,8 @@ def draw_hud(
                 _pick(colors, line.middle_color),
                 outline,
             )
+        if line.moved and moved_end is not None:
+            _draw_moved(painter, line, moved_end, colors, outline)
         if line.tyre and ring_end is not None:
             draw_tyre(painter, ring_end, line, outline)
         if line.fuel_left is not None and tyre_end is not None:
@@ -3034,6 +3045,26 @@ class _same_font:
 
     def __exit__(self, *_exc):
         return False
+
+
+def _draw_moved(painter, line, end, colors, outline):
+    """The Standings' places won or lost since the grid (Line.moved), ending at `end`: a green arrow up or a red one down and
+    how many; a dash for none; the heading as it is. On the Turbo style's band for the player in its dark ink."""
+    text, colour = line.moved, _pick(colors, line.color)
+    if text == '0':
+        text = '-'
+    elif text[1:].isdigit():
+        up, text = text[0] == '+', text[1:]
+        if line.color != TURBO_INK:
+            colour = _pick(colors, 'ahead' if up else 'behind')
+        width = text_advance('0' * max(len(text), 2), line.size)
+        room = (MOVED_ARROW - MOVED_GAP) * line.size
+        left = end - width - MOVED_ARROW * line.size
+        middle = line.baseline - cap_height(line.size) / 2
+        draw_arrow(painter, left, room, middle, line.size, UP if up else DOWN, outline, colour)
+    outlined_text(
+        painter, end - text_advance(text, line.size), line.baseline, text, line.size, colour, outline
+    )
 
 
 def _draw_points(painter, line, end, color, green, outline):

@@ -83,6 +83,16 @@ class PositionArrows:
         return {name: arrow for name, arrow in self.arrows.items() if now - arrow[1] < ARROW_SECONDS}
 
 
+MOVED_HEADING = '+/-'  # the Standings' column of the places won or lost since the grid (core.gridplaces)
+
+
+def moved_text(started, place):
+    """'+2' for two places won, '-1' for one lost, '0' for none; '' where the place on the grid is not known."""
+    if started is None:
+        return ''
+    return f'{started - place:+d}' if started != place else '0'
+
+
 # The Standings' Points as a driver's points come in (asked for by the user on 2026-12-12: a transition): the session
 # total counts up from before to after in POINTS_COUNT, this event's points in green fading to the row's colour by
 # POINTS_SECONDS.
