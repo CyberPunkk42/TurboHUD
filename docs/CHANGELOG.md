@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-30: **The faster class on top in the Standings** (`feature/class-order-by-speed`, asked for by the user: a player asked why SBF stood
+  over G86). The classes came in the class list's fixed order, by category, which says nothing of their speed in TSU. Now that order holds until every
+  class has driven 3 laps (or a driver 6); then a class goes over those its fastest lap beats by 1% or more, once, and it stays for the race.
+  The auto director's round of the field goes the same way. Team events and the colours stay as they were.
+  Checked: tests, also through a whole read of the race. Not yet: in TSU.
 - 2026-12-30: **The owner's Discord name put right** (`fix/discord-name`): CyberPunk_42, not the GitHub name, in **Report a problem…**, the guides,
   the README, `CONTRIBUTING.md` and the packages' read-mes. Checked: tests, a new one that they all name the same.
   All the documents read again: the Mac's and Linux's read-mes now tell of the setup, the tutorial and the layout keys 1 to 9 and 0;

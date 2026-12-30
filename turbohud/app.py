@@ -18,6 +18,7 @@ from pathlib import Path
 from turbohud import __version__
 from turbohud.core import stalls
 from turbohud.core.carnames import STALE, RaceView, Tag, tag_text
+from turbohud.core.classorder import ClassOrder
 from turbohud.core.codes import FILE as CODES_FILE
 from turbohud.core.codes import DriverCodes, turbometrics_folder
 from turbohud.core.deathmatch import DeathmatchView
@@ -1395,6 +1396,7 @@ def run(args, folder):
         flag_alerts = FlagAlerts()
         battles = Battles()
         position_arrows = PositionArrows()  # the Standings' overtake arrows
+        class_order = ClassOrder()  # which class is on top in the Standings
         points_changes = PointsChanges()  # when the Standings' points came, for their transition
         # The Standings' three-letter codes, the user's own first: TurboMetrics' list, read only (core.codes).
         codes_folder = turbometrics_folder(QStandardPaths.writableLocation(QStandardPaths.DocumentsLocation))
@@ -1510,6 +1512,7 @@ def run(args, folder):
                 poses=poses_of(live.names(), time.perf_counter()) if live.on_names is not None else None,
                 pitch_motion=pitch_motion,
                 points_all=settings.points_all,
+                class_order=class_order,
             )
             if listed != 'laptimes' and 'laptimes' in current:
                 current[listed] = current.pop('laptimes')

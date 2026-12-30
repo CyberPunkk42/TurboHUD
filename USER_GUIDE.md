@@ -300,6 +300,12 @@ turned off under **Settings…**; the class lines still divide the list. A drive
 car no one tagged come last under **Other**. Classes need two different cars: when everyone
 drives the same car, the tags name no classes.
 
+**Which class is on top.** The race starts with the classes in a fixed order: prototypes, GT cars, formula cars, touring
+cars, stock cars, rally cars, one-make cars, and in each the usual order, such as GT3 over GT4. That says little about how fast the
+cars are in TSU, so once every class has driven 3 laps, a class whose fastest lap is clearly better (by 1% or more, about a
+second on a 90-second lap) goes over the slower one. That happens once; then the order stays until the race is over. A class that sets no lap time is not
+waited for beyond a driver's 6th lap, and goes below the others.
+
 **Team events.** In an event with teams in TSU (a team battle such as capture the flag, a team race),
 TSU's own teams take the place of classes, whatever the clan tags and options: the standings come by
 team, each under a line with its name (Blue, Red, Yellow ...), in TSU's colour for it, the team's
@@ -1736,8 +1742,8 @@ controller button is one for both).
   stick (the new place held for 5 seconds), or once the two have not swapped places for 30 seconds. Then it goes to the next battle, wherever it is, and comes back to
   that one only after a minute. If two cars elsewhere get within 0.1 seconds of each other (an overtake about to
   happen), it goes there at once (after at least 4 seconds on the shot shown) and stays by the same rules. With no battle
-  it goes through the field from the top class down (with **Car classes**: the prototypes from their leader to
-  their last car, then the GT cars; in one class, from the leader to the last car), 20 seconds on each, and round
+  it goes through the field from the top class down (with **Car classes**, in the order of the Standings: the first class from its leader to
+  its last car, then the next; in one class, from the leader to the last car), 20 seconds on each, and round
   again, passing by a car shown in the last minute. A pace or safety car is never shown.
 
   At the finish: from about 30 seconds before the leader crosses the line, a battle on screen stays for as
