@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-30: **Choose what goes when you uninstall** (`feature/uninstall-choices`, backlog 29, asked for by the user). Uninstalling on Windows
+  and Linux deleted the fonts, images and exported layouts with the install folder, while the box said "Your settings and layouts stay".
+  Now a window has a tick each, all off, for the settings and layouts, for the fonts, images and layout files, and for the track maps,
+  pictures and logs. The files one keeps go to the settings folder before anything is deleted; a new install takes them from there. If one
+  cannot be kept, nothing is removed.
+  Checked: tests, in temporary folders. Not yet: a real uninstall and a new install, on any system.
 - 2026-12-30: **The documents checked again** (`docs/check-after-images`, asked for by the user). The README names the arena events, the
   crosshair and the images; the User Guide says that uninstalling on Windows and Linux takes added fonts, images and exported layouts
   with it (backlog 29), that the log before is kept, that `scale` is only in `settings.json`, and lists the Flag alerts and the Images page

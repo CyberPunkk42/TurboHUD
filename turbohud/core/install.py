@@ -11,8 +11,8 @@ files: the Steam launch option stays a step by hand (it is shown with a Copy but
     Windows  %LOCALAPPDATA%\\Programs\\TurboHUD    launcher Start menu\\Programs\\TurboHUD.lnk
     macOS    /Applications/TurboHUD.app (else ~/Applications) and no launcher: Applications is one
 
-The settings folder (turbohud.core.settings.settings_dir) is never touched: installing again or
-uninstalling keeps the player's settings and layouts.
+Installing again keeps the player's settings, layouts and files. Uninstalling deletes of them only what the player
+ticked (REMOVABLE); the files it keeps go from the install folder to the settings folder first.
 """
 
 import os
@@ -23,6 +23,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from turbohud.core.presets import keep_customization
 from turbohud.core.system_env import system_env
 
 APP_NAME = 'TurboHUD'
@@ -39,6 +40,12 @@ LOGIN_FLAG = '--login'
 NEW_SUFFIX = '.new'  # the copy being made beside the install folder, renamed into place when whole
 OLD_SUFFIX = '.old'  # the install folder it replaces, deleted once the new one is in place
 CUSTOM = 'customization'  # the player's layouts and fonts beside the program (core.presets, core.fonts)
+# What uninstalling can delete besides TurboHUD itself, each only if ticked (asked for by the user on 2026-12-30).
+REMOVE_SETTINGS = 'settings'  # settings.json, with the layouts, and its earlier versions
+REMOVE_FILES = 'files'  # customization/: the fonts and images added, the layout files
+REMOVE_DATA = 'data'  # what TurboHUD made itself: the tracks' maps, pictures from the game, the logs
+REMOVABLE = (REMOVE_SETTINGS, REMOVE_FILES, REMOVE_DATA)
+DATA_FOLDERS = ('tracks', 'flags', 'cars')
 _DETACHED = getattr(subprocess, 'DETACHED_PROCESS', 0)  # Windows only
 ICON_IN_BUNDLE = Path('_internal') / 'assets' / 'tsu_turbo_hud.png'  # Linux: the icon PyInstaller ships
 
@@ -512,6 +519,27 @@ def is_installed_somewhere(where):
     return where.folder.name in (APP_NAME, f'{APP_NAME}.app') and where.program.exists()
 
 
+def part_of(name):
+    """Which of REMOVABLE the file or folder `name` in the settings folder belongs to; None for one TurboHUD does not know."""
+    if name == CUSTOM:
+        return REMOVE_FILES
+    if name in DATA_FOLDERS or name.endswith('.log'):
+        return REMOVE_DATA
+    if name.startswith('settings.'):
+        return REMOVE_SETTINGS
+    return None
+
+
+def to_remove(settings_folder, remove):
+    """What goes from the settings folder with the parts `remove` ticked: the whole folder with all of them."""
+    folder = Path(settings_folder)
+    if set(remove) == set(REMOVABLE):
+        return [folder]
+    if not remove or not folder.is_dir():
+        return []
+    return sorted(path for path in folder.iterdir() if part_of(path.name) in remove)
+
+
 def uninstall(
     where,
     pid=None,
@@ -520,26 +548,39 @@ def uninstall(
     popen=subprocess.Popen,
     settings_folder=None,
     apps=None,
+    remove=(),
 ):
     """Remove the installed TurboHUD: its launcher, its start at login and (Windows) its entry in the
     list of apps now, its install folder once the TurboHUD with process id `pid` (this one) has quit, so
-    a running TurboHUD never loses its own files. `settings_folder` (the player's settings, layouts and
-    log) goes too when given, else it stays. Raises InstallError where the folder does not hold
-    TurboHUD, or the settings folder is not TurboHUD's."""
+    a running TurboHUD never loses its own files. Of the player's own only the parts `remove` (REMOVABLE) go;
+    their fonts, images and layout files in the install folder are else copied to `settings_folder` first. Returns the names of
+    those. Raises InstallError, with nothing deleted, where the folder does not hold TurboHUD, the settings folder is
+    not TurboHUD's, or a file could not be kept."""
     folder = where.folder
     if not is_installed_somewhere(where):
         raise InstallError(f'{folder} does not hold an installed TurboHUD')
     folders = [folder]
+    if settings_folder is not None and Path(settings_folder).name != APP_NAME:
+        raise InstallError(f'{settings_folder} is not a TurboHUD settings folder')
+    kept = []
+    if REMOVE_FILES not in remove and where.system != 'mac' and (folder / CUSTOM).is_dir():
+        if settings_folder is None:
+            raise InstallError('no settings folder to keep your files in')
+        try:
+            kept = keep_customization(folder / CUSTOM, settings_folder)
+        except OSError as error:
+            raise InstallError(
+                f'your fonts, images and layout files could not be kept ({error.strerror or error}), so nothing was removed'
+            ) from error
     if settings_folder is not None:
-        if Path(settings_folder).name != APP_NAME:
-            raise InstallError(f'{settings_folder} is not a TurboHUD settings folder')
-        folders.append(Path(settings_folder))
+        folders += to_remove(settings_folder, remove)
     remove_launcher(where)
     if starts_at_login(where, registry):
         set_start_at_login(where, False, registry=registry)
     if where.system == 'windows':
         (apps or WindowsApps()).delete()
     remove_after_exit(folders, os.getpid() if pid is None else pid, platform, popen)
+    return kept
 
 
 def removal_command(folders, pid, platform=sys.platform):

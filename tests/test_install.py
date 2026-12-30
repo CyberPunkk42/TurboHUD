@@ -334,7 +334,13 @@ class UninstallTests(unittest.TestCase):
             install.add_launcher(where)
             install.set_start_at_login(where, True)
             started = []
-            install.uninstall(where, pid=4242, platform='linux', popen=lambda *a, **k: started.append((a, k)))
+            install.uninstall(
+                where,
+                pid=4242,
+                platform='linux',
+                popen=lambda *a, **k: started.append((a, k)),
+                settings_folder=Path(root) / 'TurboHUD',
+            )
             self.assertFalse(where.launcher.exists())
             self.assertFalse(where.autostart.exists())
             self.assertTrue(where.folder.exists())  # until TurboHUD has quit
@@ -402,6 +408,7 @@ class CleanUninstallTests(unittest.TestCase):
                 platform='linux',
                 popen=lambda *a, **k: started.append(a),
                 settings_folder=settings,
+                remove=install.REMOVABLE,
             )
             ((command,),) = started
             self.assertEqual(command[-3:], ['4242', str(where.folder), str(settings)])
@@ -415,13 +422,111 @@ class CleanUninstallTests(unittest.TestCase):
             self.assertFalse(settings.exists())
             self.assertTrue(Path(root, '.config').exists())  # only TurboHUD's own folder
 
-    def test_by_default_the_settings_stay(self):
+    def installed(self, root):
+        """An installed TurboHUD with files of the player's, and a settings folder with one of everything."""
+        where = linux_places(root)
+        make_bundle(
+            where.folder.parent,
+            files={
+                'customization/fonts/My Font.ttf': 'my font',
+                'customization/fonts/README.txt': 'read me',
+                'customization/images/logo.png': 'my logo',
+                'customization/display_presets/mine.json': 'my layout',
+            },
+        )
+        settings = Path(root) / '.config' / 'TurboHUD'
+        for name in ('tracks/a.json', 'flags/fi.png', 'cars/a.png', 'recordings/one.gz'):
+            (settings / name).parent.mkdir(parents=True, exist_ok=True)
+            (settings / name).write_text('x')
+        for name in (
+            'settings.json',
+            'settings.before-layout-9.json',
+            'turbohud.log',
+            'turbohud-previous.log',
+        ):
+            (settings / name).write_text('x')
+        return where, settings
+
+    def gone(self, where, settings, remove):
+        """The names of what an uninstall with `remove` ticked deletes after the install folder."""
+        started = []
+        install.uninstall(
+            where,
+            pid=1,
+            platform='linux',
+            popen=lambda *a, **k: started.append(a),
+            settings_folder=settings,
+            remove=remove,
+        )
+        command = started[0][0]
+        first = command.index('1')
+        self.assertEqual(command[first + 1], str(where.folder))
+        return [Path(path).name for path in command[first + 2 :]]
+
+    def test_only_what_is_ticked_goes(self):
+        for remove, names in (
+            ((), []),
+            (('settings',), ['settings.before-layout-9.json', 'settings.json']),
+            (('data',), ['cars', 'flags', 'tracks', 'turbohud-previous.log', 'turbohud.log']),
+            (('files',), ['customization']),
+            (install.REMOVABLE, ['TurboHUD']),
+        ):
+            with self.subTest(remove=remove), tempfile.TemporaryDirectory() as root:
+                where, settings = self.installed(root)
+                (settings / 'customization').mkdir()  # kept by an uninstall before
+                self.assertEqual(self.gone(where, settings, remove), names)
+
+    def test_the_players_files_are_kept_and_come_back_with_a_new_install(self):
+        from turbohud.core import presets
+
         with tempfile.TemporaryDirectory() as root:
-            where = linux_places(root)
-            make_bundle(where.folder.parent)
-            started = []
-            install.uninstall(where, pid=1, platform='linux', popen=lambda *a, **k: started.append(a))
-            self.assertEqual(started[0][0][-2:], ['1', str(where.folder)])
+            where, settings = self.installed(root)
+            older = settings / 'customization' / 'images' / 'logo.png'
+            older.parent.mkdir(parents=True)
+            older.write_text('an older logo')
+            self.gone(where, settings, ('settings', 'data'))
+            kept = settings / 'customization'
+            names = sorted(path.relative_to(kept).as_posix() for path in kept.rglob('*') if path.is_file())
+            self.assertEqual(
+                names,
+                ['display_presets/mine.json', 'fonts/My Font.ttf', 'images/logo (2).png', 'images/logo.png'],
+            )  # neither the read-me nor TurboHUD's own layouts
+            self.assertEqual(older.read_text(), 'my logo')
+            self.assertEqual(older.with_name('logo (2).png').read_text(), 'an older logo')
+            new = Path(root) / 'new' / 'TurboHUD'
+            make_bundle(new.parent)
+            self.assertEqual(presets.bring_back_customization(settings, new, applications=()), names)
+            self.assertEqual((new / 'customization' / 'fonts' / 'My Font.ttf').read_text(), 'my font')
+            self.assertFalse(kept.exists())
+            self.assertEqual(presets.bring_back_customization(settings, new, applications=()), [])
+
+    def test_a_macs_applications_has_nothing_to_bring_back(self):
+        from turbohud.core import presets
+
+        with tempfile.TemporaryDirectory() as root:
+            logo = Path(root) / 'TurboHUD' / 'customization' / 'images' / 'logo.png'
+            logo.parent.mkdir(parents=True)
+            logo.write_text('my logo')
+            apps = Path(root) / 'Applications'
+            apps.mkdir()
+            self.assertEqual(
+                presets.bring_back_customization(Path(root) / 'TurboHUD', apps, applications=(apps,)), []
+            )
+            self.assertTrue(logo.exists())
+
+    def test_a_file_that_cannot_be_kept_stops_it_with_nothing_deleted(self):
+        with tempfile.TemporaryDirectory() as root:
+            where, settings = self.installed(root)
+            install.add_launcher(where)
+            with (
+                mock.patch.object(install, 'keep_customization', side_effect=OSError(28, 'No space left')),
+                self.assertRaisesRegex(install.InstallError, 'nothing was removed'),
+            ):
+                install.uninstall(where, pid=1, platform='linux', popen=self.fail, settings_folder=settings)
+            with self.assertRaises(install.InstallError):  # nowhere to keep them
+                install.uninstall(where, pid=1, platform='linux', popen=self.fail)
+            self.assertTrue(where.launcher.exists())
+            self.assertTrue(where.program.exists())
 
     def test_it_never_deletes_a_settings_folder_not_named_turbohud(self):
         with tempfile.TemporaryDirectory() as root:

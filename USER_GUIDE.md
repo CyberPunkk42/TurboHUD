@@ -156,19 +156,23 @@ TurboHUD's code is open on GitHub, each release is built there from it, and each
 
 Three ways, all the same: **Uninstall TurboHUD…** in the icon's menu of the installed TurboHUD;
 `TurboHUD --uninstall` in a terminal (the installed program or a download; it quits a running
-TurboHUD first); on Windows, **Uninstall** at TurboHUD in Settings > Apps. A box asks first and says
+TurboHUD first); on Windows, **Uninstall** at TurboHUD in Settings > Apps. A window asks first and says
 what goes:
 - now: the app menu entry (Linux) or Start menu shortcut and the entry in Settings > Apps (Windows),
   and the start at login; then TurboHUD quits, which also takes its shortcuts out of Hyprland;
 - once it has quit: the install folder.
-- **Also remove my settings and layouts**: off by default. Ticked, the settings folder (section 8:
-  settings, layouts, the tracks' maps, the logs) goes too; otherwise it stays, and a new install
-  finds it all again.
-- On Windows and Linux the install folder holds the `customization/` folder too, with the fonts and images you added and the layout
-  files you exported: it goes with it, ticked or not. Copy it somewhere else first if you want to keep them. (On the Mac it is in the
-  settings folder.) The layouts on the **Layouts** page are in the settings and stay.
 
-On Linux, the box also shows TSU's launch option: clear it in Steam (right-click Turbo Sliders
+Your own things stay, unless you tick them under **Also remove:** (nothing is ticked at first):
+- **My settings and layouts**: every option, colour and layout, with their keys.
+- **My fonts, images and layout files**: what you added with **Add font...** and **Add image…**, and the layouts you exported. Not ticked,
+  TurboHUD puts them in the settings folder first.
+- **Track maps, pictures and logs**: what TurboHUD made itself. A new install makes them again; a track is learnt again as you drive it.
+
+What you keep is in the settings folder (section 8), and a new install finds it there. With all three ticked that folder goes too.
+**Cancel** changes nothing. Older versions than this one deleted the fonts, images and layout files on Windows and Linux without asking:
+with one of those, copy the `customization/` folder somewhere else first.
+
+On Linux, the window also shows TSU's launch option: clear it in Steam (right-click Turbo Sliders
 Unlimited > Properties > General > Launch Options), as Steam cannot start the game while that line
 points at a TurboHUD that is gone. TurboHUD never changes Steam's settings itself. Then **TurboHUD is
 uninstalled** says it is done. The unpacked download, if you kept it, is yours to delete.

@@ -518,8 +518,10 @@ Your own layouts go in `customization/display_presets` beside TurboHUD (in the s
 where that one cannot be written to, or is a Mac's Applications folder: an admin account can write
 to `/Applications`, which is no place for a player's files; `presets.move_old_customization` moves
 what an older TurboHUD put there): layout files with places, sizes and options only. The player's fonts and images are
-beside it, in `customization/fonts` and `customization/images`; an update keeps all three (`install._keep_customization`),
-uninstalling on Windows and Linux does not (backlog item 29). TurboHUD's own
+beside it, in `customization/fonts` and `customization/images`; an update keeps all three (`install._keep_customization`).
+Uninstalling (`install.uninstall`) asks what of the player's goes too (`REMOVABLE`: settings, files, data; nothing ticked at first); files
+that stay are copied to the settings folder before anything is deleted (`presets.keep_customization`), and the first start of a
+new install moves them back beside the app (`bring_back_customization`). TurboHUD's own
 layouts per screen size are there too, as `<width>x<height> (TurboHUD default).json`: in the
 Windows and Linux downloads, and written again from the ones inside the app at each start where
 missing or older. A first start takes the one for the main screen; they never replace sections
