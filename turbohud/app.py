@@ -61,6 +61,7 @@ from turbohud.core.hud import (
 from turbohud.core.lineup import laid_box
 from turbohud.core.menu_themes import menu_palette
 from turbohud.core.native_hud import NativeHudHider
+from turbohud.core.news import NEWEST, NEWS, unseen
 from turbohud.core.pictures import NONE as NO_PICTURE
 from turbohud.core.pictures import (
     Picture,
@@ -276,6 +277,7 @@ REPORT_LABEL = 'Report a problem…'  # the tray menu: which log to send, and wh
 REPORT_OPEN = 'Open log folder'  # the button in its window
 OTHER_LOGS = ('bottle_reader.log', 'memory_probe.log')  # the Mac's reader, Linux' probe
 UNINSTALLED = 'TurboHUD is uninstalled.'
+NEWS_AFTER = 3.0  # seconds after the start: TurboHUD knows by then whether an event runs
 # The banners that fade in and out (overlay.window): section name -> the key of what it shows (race_sections).
 BANNERS = {
     'leader': 'banner',
@@ -480,7 +482,9 @@ def start_layout(settings, screen, layout, measure, ink, folder, shipped=None):
     if first:
         settings = with_starting_presets(settings, screen, layout, measure, ink, shipped)
         # A new player's menu (the user, 2026-12-27), its questions first (2026-12-28).
-        settings = replace(settings, simple_menu=True, setup_due=True)
+        settings = replace(
+            settings, simple_menu=True, setup_due=True, news_seen=NEWEST
+        )  # nothing is new to them
     return settings
 
 
@@ -1139,7 +1143,9 @@ def run(args, folder):
         native_for,
     )
     from turbohud.overlay.dialogs import ask_packed, on_top, open_path, save_path, warn
+    from turbohud.overlay.install_window import show_on_main
     from turbohud.overlay.layouts_window import NEW_LAYOUT
+    from turbohud.overlay.news_window import NewsWindow
     from turbohud.overlay.section_bar import SectionBar
     from turbohud.overlay.settings_window import SettingsWindow
     from turbohud.overlay.window import (
@@ -6349,6 +6355,43 @@ def run(args, folder):
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
             log.info('opened the log folder')
 
+    news_window = None
+    news_due = time.monotonic() + NEWS_AFTER if unseen(settings.news_seen) and args.seconds is None else None
+
+    def show_news(entries):
+        """What's new, in front, without waiting for it to be closed."""
+        nonlocal news_window
+        if news_window is not None:
+            news_window.deleteLater()
+        news_window = on_top(NewsWindow(entries), native)
+        news_window.read.connect(news_read)
+        news_window.menu_wanted.connect(lambda: set_locked(False))
+        show_on_main(news_window, native)
+        news_window.show()
+        log.info("what's new: shown")
+
+    def news_read():
+        nonlocal settings, news_due
+        news_due = None
+        if settings.news_seen != NEWEST:
+            settings = replace(settings, news_seen=NEWEST)
+            write_settings()
+
+    def step_news(racing, now):
+        """After an update What's new shows once, a moment after the start: never over an event or move mode, where it waits until
+        they are over; hidden as an event begins."""
+        showing = news_window is not None and news_window.isVisible()
+        if racing and showing:
+            news_window.hide()
+        elif news_due is not None and now >= news_due and not racing and locked and not showing:
+            if news_window is None:
+                show_news(unseen(settings.news_seen))
+            else:
+                news_window.show()
+                native.raise_window(news_window)
+
+    news_action = QAction("What's new…", menu)
+    news_action.triggered.connect(lambda: show_news(NEWS[:1]))
     report_action = QAction(REPORT_LABEL, menu)
     report_action.triggered.connect(lambda: show_report())
     quit_action.triggered.connect(app.quit)
@@ -6791,7 +6834,9 @@ def run(args, folder):
                 'rumble: %s', 'quiet, TSU is not in front' if rumble_front.veiled else 'TSU is in front again'
             )
         racing, fresh = False, True
-        if live is not None:
+        if live is None:
+            step_news(False, time.monotonic())
+        else:
             snapshot = live.snapshot()
             if game_watch.gone(snapshot.status, time.monotonic()) and (settings.quit_with_tsu or started_tsu):
                 log.info(
@@ -6802,6 +6847,7 @@ def run(args, folder):
                 return
             racing = snapshot.status == RACING
             moment = time.monotonic()
+            step_news(racing, moment)
             native_hud.update(settings.hide_tsu_hud, snapshot.state, on_grid(snapshot, moment), moment)
             own_cameras = watching_cameras(settings, last_preset)
             camera = watch_camera.update(

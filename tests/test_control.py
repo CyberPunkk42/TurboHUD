@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from turbohud import app, control
 from turbohud.core import hud, presets, settings, simple
+from turbohud.core.news import NEWEST
 from turbohud.overlay import choose_platform
 
 
@@ -582,7 +583,9 @@ class StartLayoutTests(unittest.TestCase):
             settings.Settings(), self.screen, hud.RACE_SECTIONS, self.measure, self.ink
         )
         laid = app.with_starting_presets(laid, self.screen, hud.RACE_SECTIONS, self.measure, self.ink)
-        return replace(laid, simple_menu=True, setup_due=True)  # a new player's menu, its questions first
+        return replace(
+            laid, simple_menu=True, setup_due=True, news_seen=NEWEST
+        )  # a new player's menu, its questions first
 
     def test_no_starting_preset_has_a_section_on_another(self):
         # The user, 2026-12-27: sections must not overlap while they are shown.
