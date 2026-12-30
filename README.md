@@ -66,8 +66,14 @@ through TurboHUD: the install window shows the line for TSU's **Launch Options**
 
 ## First steps
 
-TurboHUD opens no window: you see its icon (a speedometer) in the tray or menu bar, a small clock
-once TSU runs, and the race sections when a race starts.
+The first start asks three questions with pictures (what you do in TSU, which look, how much to see), makes your layouts from
+the answers and shows the menu in a tutorial of three short steps. You start in the **Simple menu**: a switch for each section, the six looks as pictures, Smaller
+and Larger. Click a section on the screen for a small bar beside it that changes that one alone.
+
+![The Simple menu over the HUD, with the small bar beside the Standings](docs/screenshots/windows/on-screen.png)
+
+After that TurboHUD opens no window at a start: you see its icon (a speedometer) in the tray or menu bar, a small clock
+once TSU runs, and the race sections when a race starts. **Ctrl+Shift+L** brings the menu back.
 
 | Keys | Does |
 |---|---|
@@ -78,14 +84,14 @@ once TSU runs, and the race sections when a race starts.
 | **Ctrl+Shift+Q** | Quit |
 
 The keys work on Windows, macOS and Hyprland (for example Omarchy); on other Linux desktops use
-the icon's menu or the `TurboHUD --toggle` style commands in the User Guide. Move mode opens
-TurboHUD's window ([pictures](docs/screenshots/windows)): its sections, look, colour theme, settings and layouts on pages. Everything else is in
-the icon's menu (**Settings…**, **Options**, **Move mode**).
+the icon's menu or the `TurboHUD --toggle` style commands in the User Guide. **All options** in the Simple menu opens the full
+menu ([pictures](docs/screenshots/windows)): every section's options, looks, colours, settings and layouts on pages, with a search
+over all of them. The icon's menu has **Settings…**, **Options** and **Move mode**.
 
 ## Guides
 
-- [QUICK_START.md](QUICK_START.md): one page: install, first start, placing the HUD, shortcuts, and
-  what to do when AMD Software takes Ctrl+Shift+L.
+- [QUICK_START.md](QUICK_START.md): the short version: install, first start, changing the HUD, shortcuts,
+  and what to do when something is wrong.
 - [USER_GUIDE.md](USER_GUIDE.md): every section, menu item, button and option, live race data on
   each system, and where TurboHUD keeps its files.
 - Pictures of the sections, TurboHUD's window and the five starting layouts: [docs/screenshots](docs/screenshots).
