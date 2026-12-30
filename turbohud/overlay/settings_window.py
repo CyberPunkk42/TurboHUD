@@ -84,7 +84,7 @@ GROUPS = {
     # The General tab's, a heading each (GENERAL_HEADINGS; the user, 2026-12-24: 13 ticks stood under one).
     'app': ('hide_behind', 'hide_tsu_hud', 'grid', 'mph'),
     'names': ('car_names', 'car_name_codes'),
-    'watching': ('auto_director',),
+    'watching': ('camera_control', 'auto_director'),
     'soccer': ('ball_arrow', 'pitch_see_through'),
     'messages': ('hints', 'layout_name', 'start_message'),
     'starting': ('start_tsu', 'quit_with_tsu', 'start_at_login'),
@@ -159,7 +159,9 @@ NEEDS = {
 }
 ARENA_PREFIX = 'arena_'  # before the Standings' option keys: the Arena standings' own
 NEEDS |= {ARENA_PREFIX + key: ARENA_PREFIX + needed for key, needed in NEEDS.items()}
+NEEDS['auto_director'] = 'camera_control'
 NEEDS_TIP = 'Only in a race with classes: turn on Classes in the standings'
+CAMERA_NEEDS_TIP = 'TurboHUD leaves the camera alone now: turn on Let TurboHUD control the camera'
 UNUSABLE = '#5d7799'  # a greyed-out option's name: the move-mode panel's faint blue (PANEL_EMPTY)
 SYSTEM_FONT = 'System font'  # the font choice for the system's own font
 HEADING = '#9fb8d8'  # the headings, as in the move-mode panel
@@ -513,6 +515,7 @@ class SettingsWindow(QWidget):
         listed = {key: (label, on, tip) for key, label, on, tip in options}
         self.options = {}
         self.camera_buttons = {}
+        self.camera_rows = []  # what is greyed out with the camera left alone (_follow_needs)
         # Tabs, as move mode's panel has (asked for by the user on 2026-11-21: a tidier window): each a
         # column of headings, in the order a player looks for them.
         self.tabs = QTabWidget()
@@ -728,14 +731,14 @@ class SettingsWindow(QWidget):
                 self._names_rows(general, names_key, names_button)
             group('watching', cameras is not None)
             if cameras is not None:
-                self._camera_key_rows(general, cameras, ('spectating', 'recording'))
-            group('soccer', cameras is not None)
-            if cameras is not None:
-                self._camera_key_rows(general, cameras, ('soccer',))
+                # Every camera key in one place (the user, 2026-12-30; Soccer's was under Soccer).
+                self._camera_key_rows(general, cameras)
                 self.whole_pitch = QLabel(WHOLE_PITCH_NOTE)
                 self.whole_pitch.setWordWrap(True)  # else the widest line of the page
                 self.whole_pitch.setToolTip(WHOLE_PITCH_TIP)
                 general.addWidget(self.whole_pitch)
+                self._follow_needs()
+            group('soccer')
             if rumbles:
                 general.addWidget(self._heading(RUMBLE_HEADING))
                 self._boxes(general, listed, tuple(key for key in RUMBLE_OPTIONS if key in listed))
@@ -941,7 +944,11 @@ class SettingsWindow(QWidget):
                 continue
             usable = other.isChecked()
             box.setEnabled(usable)
-            box.setToolTip(box.property('tip') if usable else NEEDS_TIP)
+            why = CAMERA_NEEDS_TIP if needed == 'camera_control' else NEEDS_TIP
+            box.setToolTip(box.property('tip') if usable else why)
+        allowed = self.options.get('camera_control')
+        for rows in self.camera_rows:  # the camera keys, their choice kept
+            rows.setEnabled(allowed is None or allowed.isChecked())
 
     def _boxes(self, layout, listed, keys):
         for key in keys:
@@ -1058,12 +1065,12 @@ class SettingsWindow(QWidget):
         self.narrow_button_set.setText(BUTTON_SET)
         self.narrow_button_clear.setEnabled(bool(name))
 
-    def _camera_key_rows(self, column, keys, wanted):
-        """TSU's camera key for each of CAMERA_ROWS `wanted`, of `keys` for all of them: its name, Set… and Clear."""
-        grid = QGridLayout()
+    def _camera_key_rows(self, column, keys):
+        """TSU's camera key for each of CAMERA_ROWS, `keys`: its name, Set… and Clear."""
+        holder = QWidget()
+        grid = QGridLayout(holder)
+        grid.setContentsMargins(0, 0, 0, 0)
         for row, ((which, label, when), key) in enumerate(zip(CAMERA_ROWS, keys)):
-            if which not in wanted:
-                continue
             tip = CAMERA_TIP.format(when=when, usual=CAMERA_USUAL.get(which, 'Shift+5'))
             name, chosen, choose, clear = (
                 QLabel(label + ':'),
@@ -1082,7 +1089,8 @@ class SettingsWindow(QWidget):
             self.camera_keys[which] = (chosen, choose, clear)
             self._show_camera(which, key)
         grid.setColumnStretch(4, 1)
-        column.addLayout(grid)
+        self.camera_rows.append(holder)
+        column.addWidget(holder)
 
     def _rumble_row(self, strength):
         """The rumble's strength, and a try of it."""

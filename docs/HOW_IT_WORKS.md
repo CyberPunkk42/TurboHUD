@@ -814,7 +814,8 @@ for recordings (`Settings.spectating_camera`, `recording_camera`; `CAMERA_KEYS`,
 each begins, with the director on or off; `DEFAULT_CAMERA` (Shift+5) until the player chooses, nothing once cleared (`NO_CAMERA`). It waits as the director
 does (TSU in front, its HUD and replay controls gone, the replay not paused) and goes before the director's keys. General
 settings, never in a layout file; a layout's own camera (`Settings.preset_cameras`, `watching_cameras`) comes before them while it is in use. The settings window takes the key by its place on the keyboard
-(`settings_window.camera_key`), as it is pressed. Whether TSU changed its camera is not read.
+(`settings_window.camera_key`), as it is pressed. Whether TSU changed its camera is not read. `Settings.camera_control` (since
+2026-12-30) is over these and the director: off, `watching_cameras` gives no key and `app.directing` is False.
 
 PyInstaller builds only for the system it runs on. Releases on GitHub (since 2026-12-05) come
 from the GitHub Actions workflow (`.github/workflows/build.yml`): a tag `vYYYY.MM.DD[.N]` on `main`,
@@ -988,6 +989,9 @@ turbohud/
                         hides what the panel has itself)
     simple_menu.py      the Simple menu, a page the panel shows instead of its own (MovePanel.set_simple); its
                         pictures are assets/preview/look-*.png; the app does what is clicked (set_simple_...)
+    section_bar.py      the small bar beside the section selected, a window of its own (app.step_bar: hud.bar_spot finds
+                        its place; it stays while the pointer is on it)
+    search.py           the full menu's search: reads the options off the pages (MovePanel.entries), so new ones are found
     setup_page.py       the setup's three questions, shown by the panel instead of either menu (MovePanel.set_setup;
                         pictures: assets/preview/setup-*.png), and the tutorial's line above the Simple menu
     layouts_window.py   the event one is in and its layout, which layout loads (a line per kind of event,

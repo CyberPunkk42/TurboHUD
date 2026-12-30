@@ -72,14 +72,16 @@ running TurboHUD: **Quit it and update**). Later, the icon's menu has
    and outside a race every section shows a made-up race at Laguna Seca, so you see it filled.
 2. HUD on the wrong monitor? On the **Screen** page, **Show the HUD on:** moves it and all your layouts to another.
    Drag a section (it stays wholly on its screen), or click it and nudge it with the arrow keys (Shift: 10 px). A corner sizes
-   its text, an edge sets the box's height or width, kept as set, the content in the middle.
+   its text, an edge sets the box's height or width, kept as set, the content in the middle. The small bar beside the
+   section you clicked makes it smaller or larger, gives it another look, hides it, or opens its options (**More…**).
    While it moves, a label shows its X and Y on its screen and its size; its card's **X**, **Y**, **W** and **H** boxes
    show them too, and you can type them.
 3. New here? The first start asks three questions with pictures (what you do in TSU, which look, how much to show), makes your layouts from them
    and shows the menu in three short steps. **Setup…** and **Tutorial** in the Simple menu bring them back. The menu starts as the **Simple menu**: pick **Races**, **Watching** or **Arena events**, switch sections on or off, choose
    a look by its picture and **Smaller** or **Larger**; sections never land on each other. **All options** opens the full menu below,
    **Simple menu** goes back.
-4. The full menu is one window with pages in a list at its left (its colours: the **Theme** page, 12 neon
+4. Looking for an option? Type a word in **Search options**, above the page list: it finds it on every page.
+   The full menu is one window with pages in a list at its left (its colours: the **Theme** page, 12 neon
    themes, the one picked kept); drag it aside by its background or size it by its corner grip (on a Mac by any edge), and it
    opens there and at that size next time. On **Racing** (and **Teams & Arena** for team and arena events), switch a section on to
    show it, and click its name to see its options beside the list: its group (**Ungroup** **A** to
@@ -126,6 +128,7 @@ section's panel (**Section borders**, or one section's own **Border**), which st
 slipstream cones, Cockpit's bands and lines or the plain radar, how soon it shows), the yellow and blue flags, how often the race is read,
 **Hide the HUD when TSU is not in front** (after Alt+Tab; on by default, but off on the Mac),
 **Hide TSU's own HUD** (Windows and the Mac, where macOS asks you to allow TurboHUD under Accessibility, a notice from the menu bar icon says when it is missing, and **Accessibility settings** on the General page opens the place: TurboHUD presses Space, or your own key for it in TSU, once a race; the same key brings it back; on by default), **Names above the cars** (Windows and the Mac, off by default: the nearest 3 cars from the driver's seat, 10 in the other cameras; with the place and the team's colour, fainter the farther away, nothing behind them; a small flag before a flag carrier's name in capture the flag; a **Key for the names above the cars** and a **Controller button for the names above the cars** switch them on and off in TSU; **Three-letter names above the cars** shows the Standings' codes, such as SUN, instead of the whole names), **Short hints** (a line for a few seconds on how to hide TSU's own HUD again, or to switch the Auto director on),
+**Let TurboHUD control the camera** (on by default; off, TurboHUD leaves TSU's camera alone: no Auto director and none of the cameras below),
 **Auto director: the camera follows the battles** (Windows and the Mac, where macOS asks you to allow TurboHUD under Accessibility; while spectating or in a replay: TurboHUD turns TSU's camera to the
 highest-placed battle and stays with it until a driver gets 0.5 s away, a pass sticks or 30 s pass with no swap, and goes at once to cars 0.1 s apart, else through the field from the top class down;
 at the finish a battle or the leader from 30 s out, the leader from 7 s, then a battle or the cars about to finish; in Soccer the car nearest to the ball, and the scorer after a goal; in other arena events the next car every 20 s;

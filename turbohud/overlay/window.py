@@ -15,6 +15,7 @@ import math
 import sys
 import textwrap
 import time
+from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 from typing import ClassVar
@@ -60,6 +61,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLayout,
+    QLineEdit,
     QPushButton,
     QScrollArea,
     QScrollBar,
@@ -342,6 +344,16 @@ from turbohud.hud.rockets import draw_rockets
 from turbohud.overlay.dropdown import Dropdown
 from turbohud.overlay.flow import FlowGrid, FlowRow
 from turbohud.overlay.layouts_window import SCREEN_PAGE, LayoutsWindow
+from turbohud.overlay.search import (
+    SEARCH_HINT,
+    SEARCH_TIP,
+    Entry,
+    FoundPage,
+    matching,
+    options_in,
+    plain,
+    reveal,
+)
 from turbohud.overlay.settings_window import Swatch, readable_tick
 from turbohud.overlay.setup_page import SetupPage, TourLine
 from turbohud.overlay.simple_menu import SimpleMenu
@@ -509,6 +521,7 @@ STATUS_PART_LABELS = (('health', 'Health'), ('tires', 'Tires'), ('fuel', 'Fuel')
 GAUGE_LEVELS = ('fuel', 'tires', 'health')
 PANEL_LIST_WIDTH = 230  # the Sections page's list of sections
 SIMPLE_MENU, FULL_MENU = 'Simple menu', 'All options'  # the title bar's button, from the one to the other
+SHARED_OPTION = 5  # an option on this many sections' cards is every section's (Style, Group ...): found once
 SIMPLE_MENU_TIP = 'A smaller menu: only the sections, the look and the size'
 FULL_MENU_TIP = 'The full menu: every option of every section, layouts, colours and settings'
 RACING_PAGE = 'Racing'  # the Sections page's two entries in the page list (the user, 2026-12-22)
@@ -5579,9 +5592,24 @@ class MovePanel(QWidget):
         nav = QFrame()
         nav.setObjectName('nav')
         nav.setFixedWidth(PANEL_NAV_WIDTH)
-        self.nav_column = QVBoxLayout(nav)
-        self.nav_column.setContentsMargins(12, 16, 12, 16)
+        side = QVBoxLayout(nav)
+        side.setContentsMargins(12, 12, 12, 16)
+        side.setSpacing(10)
+        self.search = QLineEdit()  # overlay.search
+        self.search.setPlaceholderText(SEARCH_HINT)
+        self.search.setToolTip(SEARCH_TIP)
+        self.search.setClearButtonEnabled(True)
+        self.search.setAccessibleName(SEARCH_HINT)
+        self.search.textChanged.connect(self._searched)
+        self.search.returnPressed.connect(self._open_first)
+        self.search.installEventFilter(self)  # Escape clears it
+        side.addWidget(self.search)
+        self.found = FoundPage()
+        self.found.chosen.connect(self.open_found)
+        self._searched_from = None  # the page's key as the search began, back once it is cleared
+        self.nav_column = QVBoxLayout()
         self.nav_column.setSpacing(6)
+        side.addLayout(self.nav_column, 1)
         self.nav_group = QButtonGroup(self)
         self.nav_column.addStretch()
         self.extra = QVBoxLayout()  # below the page list: Car classes and About (adopt_settings)
@@ -5600,6 +5628,7 @@ class MovePanel(QWidget):
         )
         self.nav_column.addWidget(self.current_preset)
         self.stack = QStackedWidget()
+        self.stack.addWidget(self.found)
         page_room = QVBoxLayout()
         page_room.setContentsMargins(*PANEL_PAGE_MARGINS)
         page_room.addWidget(self.stack)
@@ -5748,6 +5777,8 @@ class MovePanel(QWidget):
 
     def set_simple(self, simple):
         """The Simple menu (`simple`) or the pages with every option in the window, saying nothing back."""
+        if self._searched_from is not None:
+            self.show_page(self._searched_from)
         self.simple = simple
         self.view.setText(FULL_MENU if simple else SIMPLE_MENU)
         self.view.setToolTip(FULL_MENU_TIP if simple else SIMPLE_MENU_TIP)
@@ -5942,6 +5973,7 @@ class MovePanel(QWidget):
         if page is None:
             return
         self.asking = False  # the questions wait for the next time
+        self._end_search()
         if self.simple:
             self.set_simple(
                 False
@@ -5955,8 +5987,70 @@ class MovePanel(QWidget):
 
     def current_page(self):
         """The open page's key ('arena' while the Sections page shows Teams & Arena)."""
+        if self._searched_from is not None:
+            return self._searched_from
         key = next(key for key, page in self.pages.items() if page is self.stack.currentWidget())
         return 'arena' if key == 'sections' and getattr(self, 'side', 'racing') == 'arena' else key
+
+    # The search above the page list (overlay.search).
+
+    def _end_search(self):
+        """No search any more; what shows next is the caller's."""
+        self._searched_from = None
+        if self.search.text():
+            self.search.blockSignals(True)
+            self.search.clear()
+            self.search.blockSignals(False)
+
+    def _searched(self, text):
+        if not text.strip():
+            if self._searched_from is not None:
+                self.show_page(self._searched_from)
+            return
+        if self._searched_from is None:
+            self._searched_from = self.current_page()
+        self.found.show_found(matching(self.entries(), text))
+        self.stack.setCurrentWidget(self.found)
+
+    def _open_first(self):
+        if self._searched_from is not None and self.found.entries:
+            self.open_found(self.found.entries[0])
+
+    def entries(self):
+        """Everything the search looks through: the pages, the sections, each section's own options, and the other pages'.
+        What every card has (Style, Border ...) once, on the card of the section picked."""
+        found = []
+        for key, button in self.nav.items():
+            found.append(Entry(plain(button.text()), key, 'Page', plain(button.toolTip())))
+        sides = {'racing': ('sections', RACING_PAGE), 'arena': ('arena', ARENA_PAGE)}
+        cards = {name: options_in(page) for name, page in self.details.items()}
+        times = Counter(text for card in cards.values() for text, *_rest in card)
+        for name, button in self.names.items():
+            key, page = sides[self.section_sides.get(name, 'racing')]
+            label = plain(button.text())
+            found.append(Entry(label, key, f'{page}: a section', plain(button.toolTip()), name, button))
+            for text, tip, _heading, widget in cards[name]:
+                if times[text] < SHARED_OPTION or name == self.picked_section():
+                    found.append(Entry(text, key, f'{page} › {label}', tip, name, widget))
+        for key, page in self.pages.items():
+            if key in ('sections', 'arena'):
+                continue
+            inner = page.content.widget() if isinstance(page.content, QScrollArea) else page.content
+            title = plain(self.nav[key].text())
+            for text, tip, heading, widget in options_in(inner):
+                where = f'{title} › {heading.capitalize()}'.replace('Tsu ', 'TSU ') if heading else title
+                found.append(Entry(text, key, where, tip, '', widget))
+        return found
+
+    def open_found(self, entry):
+        """The page of an Entry found, its section picked, scrolled to it and framed for a moment."""
+        self.show_page(entry.page)
+        if entry.section:
+            self._pick(entry.section)
+        self.search.clearFocus()
+        if entry.widget is not None:
+            # Once the page is laid out: until then it does not scroll as far as it should.
+            QTimer.singleShot(0, self, lambda: reveal(entry.widget, self.theme.accent))
 
     # The Sections page: the list with each section's Show tick, and the picked section's options.
 
@@ -7030,6 +7124,13 @@ class MovePanel(QWidget):
         # height they gave it was not kept).
         if watched is getattr(self, 'grip', None) and event.type() == QEvent.MouseButtonPress:
             self._gripping = True
+        if (
+            watched is getattr(self, 'search', None)
+            and event.type() == QEvent.KeyPress
+            and event.key() == Qt.Key_Escape
+        ):
+            self.search.clear()
+            return True
         return super().eventFilter(watched, event)
 
     def resizeEvent(self, event):

@@ -489,7 +489,8 @@ class SettingsWindowTests(unittest.TestCase):
                 heading = widget.text().removeprefix('<small><b>').removesuffix('</b></small>')
                 found[heading] = []
             elif widget is not None:
-                found[heading].append(widget.text())
+                grid = widget.layout()  # the camera keys, in one widget
+                found[heading].append(widget.text() if grid is None else grid.itemAt(0).widget().text())
             elif item.layout() is not None:
                 grid = item.layout()
                 found[heading].append(grid.itemAt(0).widget().text())
@@ -506,8 +507,10 @@ class SettingsWindowTests(unittest.TestCase):
                 'READING THE RACE',
             ],
         )
-        self.assertEqual(found['WHILE WATCHING'], ['auto_director', 'Spectating camera:'])
-        self.assertEqual(found['SOCCER'][:3], ['ball_arrow', 'pitch_see_through', 'Soccer camera:'])
+        self.assertEqual(
+            found['WHILE WATCHING'][:3], ['camera_control', 'auto_director', 'Spectating camera:']
+        )
+        self.assertEqual(found['SOCCER'], ['ball_arrow', 'pitch_see_through'])
         self.assertEqual(found['TURBOHUD'], ['hide_behind', 'hide_tsu_hud', 'grid', 'mph'])
         self.assertEqual(set(window.camera_keys), {'spectating', 'recording', 'soccer'})
         # The cameras alone still have their headings.
