@@ -29,8 +29,10 @@ If there is no Open Anyway button, type this in Terminal and press Return, then 
 
 
 WHAT TO EXPECT
-TurboHUD opens no window and has no Dock icon. You should see its icon in the menu bar (a
-speedometer) and, once TSU runs, a small clock on the screen.
+The first start asks three questions (what you do in TSU, which look, how much to see), makes
+your layouts from the answers and shows a short tutorial. After that TurboHUD opens no window:
+you see its icon in the menu bar (a speedometer; none in the Dock) and, once TSU runs, a small
+clock on the screen.
 
 Start TSU, in either order. The race sections appear when the cars stand on the grid. Online,
 finding the race can take a few seconds after the start. Hover over the menu bar icon to see
@@ -38,9 +40,10 @@ what TurboHUD is waiting for.
 
 
 USE
-- Ctrl+Shift+L, or the menu bar icon: move mode. Drag and resize the sections, and tick off the
-  ones you do not want. Press it again to go back to the game.
-- Ctrl+Shift+1 to 5: load a saved layout (presets).
+- Ctrl+Shift+L, or the menu bar icon: move mode. Drag and resize the sections, and switch off
+  the ones you do not want in the menu. Click a section for a small bar beside it that changes
+  that one alone. Press it again to go back to the game.
+- Ctrl+Shift+1 to 9, and 0: load the layout with that key.
 - Ctrl+Shift+S: the standings' narrow view.
 - Ctrl+Shift+D: the auto director: while you spectate or watch a replay, the camera follows the battles.
 - Ctrl+Shift+Q, or the menu bar icon: quit.
@@ -64,7 +67,7 @@ WHAT IS NOT FINISHED
 
 REPORTING A PROBLEM
 Choose Report a problem... in the icon's menu: Open log folder opens
-~/Library/Application Support/TurboHUD. Send these two files to CyberPunkk42 on Discord as a
+~/Library/Application Support/TurboHUD. Send these two files to CyberPunk_42 on Discord as a
 direct message, with what you did and what you saw:
     turbohud.log
     bottle_reader.log (if it is there)

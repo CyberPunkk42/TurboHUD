@@ -67,6 +67,16 @@ class ReportTest(unittest.TestCase):
             self.assertIn(said, text)
         self.assertNotIn('add <b>', text)
 
+    def test_the_owners_discord_name_everywhere(self):
+        """Not the GitHub name: a log could go to a stranger (2026-12-30)."""
+        self.assertIn(f'to {app.DISCORD_NAME} on Discord', app.report_text())
+        root = Path(__file__).resolve().parents[1]
+        guides = ('README.md', 'QUICK_START.md', 'USER_GUIDE.md', 'CONTRIBUTING.md')
+        for name in (*guides, 'packaging/mac_read_me.txt', 'packaging/linux_read_me.txt'):
+            words = ' '.join((root / name).read_text(encoding='utf-8').split())
+            self.assertIn(f'to {app.DISCORD_NAME} on Discord', words, name)
+            self.assertNotIn('CyberPunkk42 on Discord', words, name)
+
     def test_the_readers_log_only_where_it_is(self):
         text = app.report_text(['bottle_reader.log'])
         self.assertIn('bottle_reader.log', text)

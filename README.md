@@ -100,7 +100,7 @@ Both guides are in every download too (`Quick Start.txt`, `User Guide.txt`).
 
 ## Problems and ideas
 
-**A problem:** in the icon's menu choose **Report a problem…**. Its button opens the folder with TurboHUD's log: send the log to CyberPunkk42 on
+**A problem:** in the icon's menu choose **Report a problem…**. Its button opens the folder with TurboHUD's log: send the log to CyberPunk_42 on
 Discord as a direct message, with what you did and what you saw. TurboHUD sends nothing by itself.
 
 **An idea**, or a problem you can describe without a log: open an [issue](https://github.com/CyberPunkk42/TurboHUD/issues). Do not
