@@ -6568,7 +6568,9 @@ def run(args, folder):
     if live is not None and director.available:
         options_menu.addAction(director_action)
     relearn_action = QAction('Relearn this track\'s map', menu)
-    relearn_action.setToolTip('Forget the map of the track being raced; the next clean lap draws it again')
+    relearn_action.setToolTip(
+        'Forget the map of the track or arena you are in; it is drawn again as it is driven'
+    )
     relearn_action.triggered.connect(lambda: relearn_track())
     if any(section.drawing == 'map' for section in layout):
         menu.addAction(relearn_action)

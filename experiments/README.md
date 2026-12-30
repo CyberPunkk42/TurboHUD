@@ -1202,3 +1202,13 @@ Soccer levels (copies, read only):
 - The ball: `m_lastQuantizedObjectStates` of the recorder or the recording, new about 12 times a second. x and z as the cars'
   ((value - 2**20) / 1024), the height with a zero of its own ((value - 2**18) / 1024), the velocity (value - 2**17) / 512 a second. It lies 1.5 over
   the floor and rose to 20 over it. Read with the cars' zero its height came out at -675, taken at first for a ball fallen out of the level.
+
+## What arenas are made of (2026-12-31, the Mac, TSU's own files, read only)
+Question: can the other arenas be drawn as the Soccer pitch is, from the level's parts?
+- A level is a `.lvl` file, a zip with `properties.bin`, `objects.bin`, `roads.bin`, `nature.bin`, `meshes.bin` and two pictures of it, `thumb1.jpg` and
+  `thumb2.jpg` (1129 `.lvl` files in the workshop's folder). A recording holds the same `.bin` files. The settings' version in `rec.tsu`, after the level's name and
+  20 bytes, is one byte.
+- By their pictures three capture the flag levels and a King of the hill one are platforms, bridges, ramps and round islands over water, some on top of
+  each other: nothing walls them in, so filling the floor up to the walls (`core/pitch.py`) finds no edge, and their ready-made parts have no size there.
+- So the Arena map learns the floor from where the cars drive (`core/arenamap.py`). `objects.bin` was not decoded.
+- TSU keeps `Ghosts/*.gho` and `Leaderboards/*.lbd` per level in the account's folder; not looked into.

@@ -7347,8 +7347,8 @@ class MovePanel(QWidget):
             self.relearn = QPushButton('Relearn map')
             self.relearn.setProperty('menu_role', 'ghost')
             self.relearn.setToolTip(
-                'Forget the map of the track being raced (also the saved one);\n'
-                'the next clean lap any car drives draws it again'
+                'Forget the map of the track or arena you are in (also the saved one);\n'
+                'it is drawn again as the cars drive'
             )
             self.relearn.setEnabled(False)
             self.relearn.clicked.connect(self.relearn_requested)

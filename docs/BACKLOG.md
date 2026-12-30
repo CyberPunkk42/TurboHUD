@@ -106,7 +106,7 @@ If XWayland is not enough, the layer-shell extension (KDE, Sway; not GNOME) need
 
 ## 6. Track map: the modes, and checks in races
 The map shows only in `TS.RaceEventMode` (regular races; special events expected the same); the arena
-modes have none. Still to see in the log's `event type:` line: a special event (if another mode, add it
+modes have the Arena map (`feature/arena-map`). Still to see in the log's `event type:` line: a special event (if another mode, add it
 to `TRACK_MODES` in `turbohud/core/race.py`), King of the Hill or Sumo. `experiments/tsu_race_recorder.py`
 records each event's mode: record Sumo, King of the Hill, Soccer, Tag and a special event, for what an
 arena HUD could show.

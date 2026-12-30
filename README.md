@@ -5,13 +5,13 @@ through, and shows what matters while you race. It works with TSU's Fullscreen m
 
 ![TurboHUD's Race layout on a 5120x1440 screen](docs/screenshots/presets/preset-4-race.png)
 
-**What it shows:** lap times and the delta to your best lap, fuel, tires, car health, your pit stop with
+**What it shows:** lap times and the delta to your best lap (of this event or your saved best on the track, or to the fastest of anyone), fuel, tires, car health, your pit stop with
 the seconds left and your car from above, the slipstream, speed with pedal bars, a graph of your
-pedals, the cars near you with their gaps, the standings, the points of a cup as they stand live, yellow
+pedals, the cars near you with their gaps, the standings (with the places won or lost, and each driver's sectors while hotlapping), the points of a cup as they stand live, yellow
 and blue flags, a radar, a track map, every car on a line from start to finish, and banners for a new race
 leader, the final lap, the winner, a new fastest lap and, while watching, a battle and the driver shown.
 In team and arena events also the score, the pitch and the arrow to the ball in Soccer, King of the hill, Sumo, Deathmatch, Tag and
-capture the flag, your boosters and missiles, and a crosshair in 12 shapes. PNG images of your own can go in front of all that or behind it.
+capture the flag, a map of the arena with who carries a flag, your boosters and missiles, and a crosshair in 12 shapes. PNG images of your own can go in front of all that or behind it.
 As options, each driver's name (or three-letter code) above their car on Windows and the Mac, with TSU's own HUD
 hidden; and your controller rumbling on curbs, on terrain and when you touch another car, which TSU itself does not do.
 As you finish a race, a line says how it went: your place, the places won or lost, your best lap and your pit stops. While you watch
