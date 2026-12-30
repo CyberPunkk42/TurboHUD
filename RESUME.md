@@ -43,6 +43,8 @@ for the branch name).
    - **Flag feed** (`feature/ctf-feed`): turn it on (Teams & Arena), a capture the flag event or its recording: each flag taken, dropped and captured
      is there once, with the right driver, flag and time.
    - **Flags on the radar** (`feature/ctf-radar`): there too, with the Radar on: a flag at the car of a carrier near you, gone as they lose it.
+   - **Racing another time** (`feature/saved-laps`): hotlap a few laps, start a new hotlap event on the same track with the same car, **Against** on
+     My saved best: the delta there from the first lap; Fastest saved after watching a recording there.
    - **Sectors while hotlapping** (`feature/hotlap-sectors`): tick **Sectors** in the Standings' options: the bars as in My laps, for every driver, live
      and while spectating; the column gone in a race.
    - **Places won or lost** (`feature/places-gained`): tick **Places +/-** in the Standings' options: a dash for everyone on the grid, right in the

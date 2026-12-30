@@ -1050,7 +1050,7 @@ def turbo_contents(contents, name, layout):
         return [Row('CURRENT LAP', 'medium', right=rows[0].text, right_color=rows[0].color, tail=note)]
     if name == 'delta':
         if not rows[0].tail:  # 'vs best  -': no best lap yet
-            return [Row('DELTA', 'medium', right='-', tail='vs best')]
+            return [Row('DELTA', 'medium', right='-', tail=rows[0].text.removesuffix('-').strip())]
         return [
             replace(_turbo_value(rows[0]), text='DELTA', tail_color='text')
         ]  # its colour on the number alone

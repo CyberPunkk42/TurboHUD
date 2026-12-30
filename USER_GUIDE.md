@@ -165,7 +165,7 @@ what goes:
 - once it has quit: the install folder.
 
 Your own things stay, unless you tick them under **Also remove:** (nothing is ticked at first):
-- **My settings and layouts**: every option, colour and layout, with their keys.
+- **My settings and layouts**: every option, colour and layout, with their keys, and your saved best laps.
 - **My fonts, images and layout files**: what you added with **Add font...** and **Add image…**, and the layouts you exported. Not ticked,
   TurboHUD puts them in the settings folder first.
 - **Track maps, pictures and logs**: what TurboHUD made itself. A new install makes them again; a track is learnt again as you drive it.
@@ -211,6 +211,18 @@ own best, yellow when slower than your best. Then it counts the new lap in white
 How far ahead (minus, green) or behind (plus, red) your best lap of this race you are,
 right now, in hundredths of a second. It is live between checkpoints, worked out from
 where your car is.
+
+**Racing another time.** The delta can compare with another lap than your best of this event. In the full menu (section 6), on the
+card of **Delta to best** or the **Delta bar**, choose under **Against** (it counts for both):
+- **My best here**: your best lap of this event, as at first (vs best);
+- **My saved best**: your best lap ever on this track with this car (vs PB). TurboHUD saves it by itself, so the next time you
+  hotlap there the delta runs from your first lap;
+- **Event's fastest**: the fastest lap of anyone in this event (vs top);
+- **Fastest saved**: the fastest lap TurboHUD has seen on this track with this car, by anyone (vs rec). To race a friend's lap, watch a
+  recording of it once with TurboHUD running, then choose this.
+
+As long as there is no such lap yet, the delta is to your best of this event. The button beside **Saved** (**Forget saved lap**)
+shows the saved time and forgets it, if it was no real lap. Laps with a missed checkpoint are not saved.
 
 **Delta bar**
 The same delta as a bar from the middle: to the right when you are ahead, to the left
@@ -2026,7 +2038,7 @@ TurboHUD writes only its own files, in its settings folder:
 
 There you find `settings.json` (your layout, each HUD style's own layout, saved layouts, colours and options,
 and the panel's theme, size and place), `tracks/` (the
-learnt track maps), `flags/` (TSU's flag pictures, read from your copy of the game and made
+learnt track maps), `bestlaps/` (your saved best laps and the fastest seen, only their times), `flags/` (TSU's flag pictures, read from your copy of the game and made
 small), `cars/` (TSU's cars from above, drawn from your copy of the game), and the logs: `turbohud.log`, `turbohud-previous.log` (the start before), plus `bottle_reader.log` on the Mac and
 `memory_probe.log` on Linux. Beside TurboHUD (or in that folder, as section 5 says: so on the Mac
 with `TurboHUD.app` in Applications) it makes

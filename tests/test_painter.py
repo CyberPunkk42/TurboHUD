@@ -2081,6 +2081,23 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.speedometer.setCurrentIndex(panel.speedometer.findData('virtual'))
         self.assertEqual(said, ['virtual'])
 
+    def test_both_deltas_have_the_lap_they_compare_with(self):
+        panel = self.panel()
+        said, forgotten = [], []
+        panel.delta_against_changed.connect(said.append)
+        panel.lap_forgotten.connect(lambda: forgotten.append(True))
+        panel.set_delta_against('saved')
+        self.assertEqual({box.currentData() for box in panel.delta_against.values()}, {'saved'})
+        self.assertEqual((set(panel.delta_against), said), ({'delta', 'deltabar'}, []))
+        panel.delta_against['deltabar'].setCurrentIndex(panel.delta_against['deltabar'].findData('record'))
+        self.assertEqual(said, ['record'])
+        button = panel.forget_lap['delta']
+        self.assertFalse(button.isEnabled())
+        panel.set_delta_lap('1:21.058')
+        self.assertEqual((button.text(), button.isEnabled()), ('Forget 1:21.058', True))
+        button.click()
+        self.assertEqual(forgotten, [True])
+
     def test_the_pitch_map_has_its_looks(self):
         panel = self.panel()
         said = []

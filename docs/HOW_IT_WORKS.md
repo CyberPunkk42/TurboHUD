@@ -509,6 +509,8 @@ macOS `~/Library/Application Support/TurboHUD`, Windows `%APPDATA%\TurboHUD`):
 - `turbohud.lock`: held while TurboHUD runs, so only one runs at a time
 - `tracks/`: the track map's learnt tracks, one small file per track (the line it
   draws, and the start line), named from the track's checkpoint lines
+- `bestlaps/`: the laps the delta can compare with, one small file per track (named as in `tracks/`): for each car the player's own
+  best and the fastest seen by anyone, as times at each checkpoint, without names (`core/savedlaps.py`)
 - `turbohud.log`: what TurboHUD did in this run (new at each start; the one before is kept as
   `turbohud-previous.log`, `app.setup_log`), with numbers to
   go by if the HUD lags: every 30 s in a race how long its reads took, TurboHUD's memory and where it
@@ -940,6 +942,7 @@ turbohud/
     flagalerts.py       capture the flag's alerts: a flag taken, dropped or brought home
     fastest.py          the fastest lap banner: when a lap beats the race's fastest, and its fade
     gridplaces.py       the places on the grid, for the Standings' places won or lost
+    savedlaps.py        the best laps kept from event to event, for the delta
     hotlapsectors.py    each driver's sectors while hotlapping, for the Standings' Sectors column
     arrows.py           the overtake arrows: which drivers' places changed, and the turn's timing
     codes.py            three-letter driver codes, the player's own from TurboMetrics' list first

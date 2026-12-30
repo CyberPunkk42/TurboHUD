@@ -30,6 +30,8 @@ from turbohud.core.rev_colours import (
 from turbohud.core.rockets import DEFAULT_LOOK as DEFAULT_ROCKETS_LOOK
 from turbohud.core.rockets import look_value as rockets_look_value
 from turbohud.core.rumble import STRENGTH_DEFAULT, strength_value
+from turbohud.core.savedlaps import SESSION as DELTA_SESSION
+from turbohud.core.savedlaps import against_value
 from turbohud.core.speedometers import DEFAULT_SPEEDOMETER, speedometer_value
 from turbohud.core.styles import (
     CLASSIC,
@@ -566,6 +568,7 @@ class Settings:
     ball_arrow: bool = True  # in Soccer an arrow at the picture's edge to a ball out of it (core.ballarrow)
     pitch_see_through: bool = True  # in Soccer the sections fade while a car or the ball is under them
     pitch_look: str = DEFAULT_LOOK  # the Pitch map's look (core.pitch.LOOKS)
+    delta_against: str = DELTA_SESSION  # the lap the delta compares with (core.savedlaps.AGAINST)
     rockets_look: str = DEFAULT_ROCKETS_LOOK  # the Rockets panel's look (core.rockets.LOOKS)
     rockets_said: bool = (
         True  # what boosters and missiles an event has, said as it begins (core.rockets.RocketsNews)
@@ -1420,6 +1423,7 @@ def load_settings(path):
         rev_palette=rev_palette_value(data.get('rev_palette')),
         rev_own=_rev_own(data.get('rev_own')),
         pitch_look=look_value(data.get('pitch_look')),
+        delta_against=against_value(data.get('delta_against')),
         rockets_look=rockets_look_value(data.get('rockets_look')),
         rockets_said=data.get('rockets_said') is not False,
         race_summary=data.get('race_summary') is not False,
@@ -1535,6 +1539,7 @@ def save_settings(path, settings):
         'rev_palette': settings.rev_palette,
         'rev_own': list(settings.rev_own),
         'pitch_look': settings.pitch_look,
+        'delta_against': settings.delta_against,
         'rockets_look': settings.rockets_look,
         'rockets_said': settings.rockets_said,
         'race_summary': settings.race_summary,

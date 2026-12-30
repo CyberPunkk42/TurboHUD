@@ -228,6 +228,7 @@ from turbohud.core.rev_colours import (
 from turbohud.core.rockets import DEFAULT_LOOK as DEFAULT_ROCKETS_LOOK
 from turbohud.core.rockets import LOOKS as ROCKETS_LOOKS
 from turbohud.core.rockets import ROCKETS_SAMPLE, RocketsView
+from turbohud.core.savedlaps import AGAINST
 from turbohud.core.settings import GROUPS, STANDINGS
 from turbohud.core.setup import LOOK_FIRST, NO_TOUR, menu_key
 from turbohud.core.soccer import SOCCER_SAMPLE, SoccerView
@@ -563,6 +564,9 @@ SECTORS_SAMPLE = Sectors(
 )  # the sector bars in move mode
 PIT_LAYOUT_TIP = 'The Pit stop in the Turbo style: a tall card, or a low and wide strip'
 DIAL_COLOURS_TIP = 'What the revs are lit in, from the first to the last, in the Turbo style; its highlight and lines go with them'
+DELTA_AGAINST_TIP = 'The lap the delta compares with, on Delta to best and the Delta bar alike'
+FORGET_LAP = 'Forget saved lap'
+FORGET_LAP_TIP = 'Forget the lap kept for this choice on this track with this car, if it was no real lap'
 PITCH_LOOK_TIP = 'How the Pitch map is drawn: grass, dark, or only the lines'
 CROSSHAIR_ALWAYS_TIP = 'Show it in every event; not ticked, only in one with missiles to shoot'
 ROCKETS_LOOK_TIP = 'How the Rockets panel shows the boosters and missiles: a line each, a tile each, or the one selected large'
@@ -5720,6 +5724,8 @@ class MovePanel(QWidget):
     pit_layout_changed = Signal(str)  # the Pit stop's in the Turbo style (Settings.pit_layout)
     pitch_turned = Signal(bool)  # the Pitch map to lie (True) or stand: its box turned
     teams_laid = Signal(bool)  # the Teams one under another (True) or side by side: its box changes shape
+    delta_against_changed = Signal(str)  # the lap the delta compares with (Settings.delta_against)
+    lap_forgotten = Signal()  # forget the lap kept for it on this track
     pitch_look_changed = Signal(str)  # the Pitch map's (Settings.pitch_look)
     picture_changed = Signal(str, object)  # an image section, what it shows now (core.pictures.Picture)
     image_wanted = Signal()  # Add image…
@@ -6397,6 +6403,7 @@ class MovePanel(QWidget):
         self.side_headings = []  # (side, its heading in the list)
         self.side = 'racing'  # the side the list shows (_show_side)
         self.event_side = 'racing'  # the last of Racing and Teams & Arena that it showed
+        self.delta_against, self.forget_lap = {}, {}  # the two delta sections' cards
         self.titles, self.picture_cards = (
             {},
             {},
@@ -6557,6 +6564,17 @@ class MovePanel(QWidget):
         """Show the speed's Turbo speedometer on its card, saying nothing back."""
         _show_data(getattr(self, 'speedometer', None), key)
 
+    def set_delta_against(self, key):
+        """Show the lap the delta compares with on its cards, saying nothing back."""
+        for box in self.delta_against.values():
+            _show_data(box, key)
+
+    def set_delta_lap(self, time):
+        """The `time` of the lap kept for that choice on this track, as text, on its button; '' none to forget."""
+        for button in self.forget_lap.values():
+            button.setText(f'Forget {time}' if time else FORGET_LAP)
+            button.setEnabled(bool(time))
+
     def set_pitch_look(self, key):
         """Show the Pitch map's look on its card, saying nothing back."""
         _show_data(getattr(self, 'pitch_look', None), key)
@@ -6613,6 +6631,21 @@ class MovePanel(QWidget):
             lambda index: self.pitch_turned.emit(self.pitch_direction.itemData(index))
         )
         return 'Direction', PITCH_DIRECTION_TIP, self.pitch_direction
+
+    def _delta_lines(self, name):
+        box = self.delta_against[name] = Dropdown()
+        box.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+        box.setToolTip(DELTA_AGAINST_TIP)
+        for key, (label, tip, _word) in AGAINST.items():
+            box.addItem(label, key)
+            box.setItemData(box.count() - 1, tip, Qt.ToolTipRole)
+        box.currentIndexChanged.connect(lambda index: self.delta_against_changed.emit(box.itemData(index)))
+        forget = self.forget_lap[name] = QPushButton(FORGET_LAP)
+        forget.setProperty('menu_role', 'ghost')
+        forget.setToolTip(FORGET_LAP_TIP)
+        forget.setEnabled(False)
+        forget.clicked.connect(self.lap_forgotten)
+        return [('Against', DELTA_AGAINST_TIP, box), ('Saved', FORGET_LAP_TIP, forget)]
 
     def _pitch_look_line(self):
         self.pitch_look = Dropdown()
@@ -6871,6 +6904,8 @@ class MovePanel(QWidget):
             lines[:0] = self.crosshair_look.lines  # first: they are what one comes for
         if section.name == 'rocketpanel':
             lines.append(self._rockets_look_line())
+        if section.name in ('delta', 'deltabar'):
+            lines += self._delta_lines(section.name)
         if section.name == 'pitchmap':
             lines.append(self._pitch_look_line())
             lines.append(self._pitch_direction_line())

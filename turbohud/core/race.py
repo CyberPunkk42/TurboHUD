@@ -103,7 +103,7 @@ from turbohud.core.sumo import FRESH_FOR, PushedOut, SumoDriver, SumoView
 from turbohud.core.sumo import time_left as sumo_time_left
 from turbohud.core.tagevent import TagDriver, TagEntry, TagView, TagWatch, seconds_it
 from turbohud.core.teamscore import TeamScoreView, battle_left, team_score_view
-from turbohud.core.trackmap import OFF_TRACK_LAYERS, lap_length, off_the_track
+from turbohud.core.trackmap import NO_CHECKPOINT, OFF_TRACK_LAYERS, lap_length, off_the_track
 from turbohud.core.watched import WATCHING
 
 log = logging.getLogger(__name__)
@@ -128,7 +128,6 @@ DELTA_EVEN = 50  # under half a hundredth: shown as 0.00, neither ahead nor behi
 SESSION_BEST_COLOR = '#c77dff'  # purple, as in F1: the fastest lap of anyone in the race
 PERSONAL_BEST_COLOR = '#5ee07a'  # green: the driver's own best (the HUD's 'ahead' colour)
 LAP_FLASH = 6 * UNITS_PER_SECOND  # how long the track map's road shows a fast lap's colour
-NO_CHECKPOINT = 0xFFFF_FFFF  # how a missed checkpoint may be marked
 SECTOR_SLOW_COLOR = '#c9a227'  # dark yellow: a sector slower than the driver's best
 SECTORS_WITHOUT_LINES = 3  # sectors of a lap on a track without sector lines, as in F1
 CHECKPOINT_SECTOR = 0  # TS.CheckpointType.Sector (Normal is 1, Minor 2), from the game's metadata
@@ -236,7 +235,17 @@ class LapState:
         if best_index is None or len(self.checkpoints) < 2 or best_index >= len(self.checkpoints) - 1:
             return None
         current, best = self.checkpoints[-1], self.checkpoints[best_index]
-        live = self._live_delta(current, best, best_index)
+        return self._delta(current, best, self.lap_starts[best_index + 1])
+
+    def delta_to(self, lap):
+        """As delta_to_best, against `lap`: its times from its start to each checkpoint and to the line (core.savedlaps). Known
+        from the first lap on."""
+        if not self.checkpoints or not self.checkpoints[-1] or len(lap) < 2:
+            return None
+        return self._delta(self.checkpoints[-1], lap[:-1], lap[-1])
+
+    def _delta(self, current, best, finish):
+        live = self._live_delta(current, best, finish)
         if live is not None:
             return live
         for k in range(min(len(current), len(best)) - 1, 0, -1):
@@ -254,7 +263,9 @@ class LapState:
         best_index = self.best_lap_index
         if best_index is None or len(self.checkpoints) < 2 or best_index >= len(self.checkpoints) - 1:
             return None
-        current, best = self.checkpoints[-1], self.checkpoints[best_index]
+        return self._stretch(self.checkpoints[-1], self.checkpoints[best_index])
+
+    def _stretch(self, current, best):
         k = len(current) - 1  # the last line passed in this lap
         if self.position is None or len(self.gates) != len(best) or k >= len(best):
             return None
@@ -279,15 +290,16 @@ class LapState:
         ahead = [self.gates[i % len(self.gates)] for i in range(following, end + 1)]
         return start, k, following, end, gate_share(behind, ahead, self.position)
 
-    def _live_delta(self, current, best, best_index):
-        place = self.stretch()
+    def _live_delta(self, current, best, finish):
+        """`finish`: when the lap `best` ended."""
+        place = self._stretch(current, best)
         if place is None:
             return None
         start, _k, following_line, _end, share = place
         if not (_passed(current, start) and _passed(best, start)):
             return None
         if following_line == len(best):
-            following = self.lap_starts[best_index + 1]  # the next line is the finish
+            following = finish  # the next line is the finish
         elif _passed(best, following_line):
             following = best[following_line]
         else:
@@ -4526,6 +4538,7 @@ class DeltaBar:
 
     def __init__(self):
         self._lap = self._clock = self._view = None
+        self._against_lap = None  # the lap compared with at the last look
         self._extreme = None  # the best delta in this colour: the lowest while green, highest while red
         self._side = None  # -1 green, 1 red: the colour the bar goes towards
         self._against = None  # the race clock since when the delta has been DELTA_SWITCH the other way
@@ -4533,13 +4546,15 @@ class DeltaBar:
         self._fill = None  # the fill shown, gliding towards the delta
         self._shown = None  # the number shown (0.1 ms), gliding towards the delta
 
-    def update(self, state):
-        """The view for the race `state`; at most once a read does it work anything out."""
-        if state.clock == self._clock and state.laps_completed == self._lap:
+    def update(self, state, against=None):
+        """The view for the race `state`; at most once a read does it work anything out. `against`: the lap to compare with
+        (LapState.delta_to), None the best of this race."""
+        if state.clock == self._clock and state.laps_completed == self._lap and against == self._against_lap:
             return self._view
-        delta = state.delta_to_best
-        if state.laps_completed != self._lap or delta is None:
+        delta = state.delta_to(against) if against else state.delta_to_best
+        if state.laps_completed != self._lap or delta is None or against != self._against_lap:
             self._side = self._extreme = self._against = self._fill = self._shown = None
+        self._against_lap = against
         last_clock = self._clock if self._side is not None else None
         self._lap, self._clock, self._view = state.laps_completed, state.clock, None
         if delta is None:
@@ -4935,6 +4950,7 @@ def race_sections(
     grid_places=None,
     hotlap_sectors=None,
     flag_feed=None,
+    delta_lap=(None, 'best'),
 ):
     """{section name: rows} for a live-reader snapshot (see core.hud.RACE_SECTIONS); a
     section with nothing to show has no rows. Nothing before the grid: in the menus, the
@@ -4966,7 +4982,8 @@ def race_sections(
     `tyre_wear`, `nearby_tyre_wear`: the tires left on the compound rings in the Standings and in Nearby cars, each
     its own option (the user, 2026-12-15). `class_order` (a core.classorder.ClassOrder): the faster class on top.
     `grid_places` (a core.gridplaces.GridPlaces): the places on the grid, for the Standings' +/- column;
-    `hotlap_sectors` (a core.hotlapsectors.HotlapSectors): each driver's sectors while hotlapping, for its Sectors column."""
+    `hotlap_sectors` (a core.hotlapsectors.HotlapSectors): each driver's sectors while hotlapping, for its Sectors column.
+    `delta_lap`: the lap the delta compares with (core.savedlaps) and its word, None for this race's best."""
     if not on_grid(snapshot, now):
         return {}
     state = snapshot.state
@@ -5027,10 +5044,10 @@ def race_sections(
             ],
         }
     else:
-        sections = _racing_sections(snapshot, now)
+        sections = _racing_sections(snapshot, now, *delta_lap)
         if state.spectating:
             sections['lap'] = [lap_title_row(state, 'Spectating  -  ')]  # the watched car's lap
-        view = delta_bar.update(state) if delta_bar is not None else None
+        view = delta_bar.update(state, delta_lap[0]) if delta_bar is not None else None
         if view is not None:
             sections['deltaview'] = view
     sections.update(car_sections(state.car, state.laps_to_go, speed_unit))
@@ -5698,17 +5715,18 @@ def _leader_crossed(state, lap):
     return min(began) if began else None
 
 
-def _racing_sections(snapshot, now):
-    """The lap sections while the local player races."""
+def _racing_sections(snapshot, now, against=None, word='best'):
+    """The lap sections while the local player races. `against`: the lap the delta compares with, `word` what it is called;
+    None: the best of this race."""
     state = snapshot.state
-    delta = state.delta_to_best
+    delta = state.delta_to(against) if against else state.delta_to_best
     if delta is None:
-        delta_row = Row('vs best  -', 'medium')
+        delta_row = Row(f'vs {word}  -', 'medium')
     else:
         color = 'text' if abs(delta) < DELTA_EVEN else 'ahead' if delta < 0 else 'behind'
         # The number on its own, with a true minus, as wide as a plus: only the number changes.
         number = format_delta(delta, DELTA_PLACES).replace('-', '\u2212')
-        delta_row = Row(number, 'medium', color, tail=' vs best', tail_color=color, slot=DELTA_SLOT)
+        delta_row = Row(number, 'medium', color, tail=f' vs {word}', tail_color=color, slot=DELTA_SLOT)
     return {
         'lap': [lap_title_row(state)],
         'current': [current_lap_row(snapshot, now)],

@@ -89,7 +89,11 @@ UNINSTALL = 'Uninstall'
 CANCEL = 'Cancel'
 # The ticks of the uninstall window, all off at first: (what goes, its label, what that is).
 REMOVE_CHOICES = (
-    (REMOVE_SETTINGS, 'My settings and layouts', 'Every option, colour and layout, with their keys.'),
+    (
+        REMOVE_SETTINGS,
+        'My settings and layouts',
+        'Every option, colour and layout, with their keys, and your saved best laps.',
+    ),
     (
         REMOVE_FILES,
         'My fonts, images and layout files',
