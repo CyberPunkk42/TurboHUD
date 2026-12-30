@@ -41,10 +41,11 @@ NEW_SUFFIX = '.new'  # the copy being made beside the install folder, renamed in
 OLD_SUFFIX = '.old'  # the install folder it replaces, deleted once the new one is in place
 CUSTOM = 'customization'  # the player's layouts and fonts beside the program (core.presets, core.fonts)
 # What uninstalling can delete besides TurboHUD itself, each only if ticked (asked for by the user on 2026-12-30).
-REMOVE_SETTINGS = 'settings'  # settings.json, with the layouts, and its earlier versions
+REMOVE_SETTINGS = 'settings'  # settings.json, with the layouts, and its earlier versions, and the best laps kept (core.savedlaps)
 REMOVE_FILES = 'files'  # customization/: the fonts and images added, the layout files
 REMOVE_DATA = 'data'  # what TurboHUD made itself: the tracks' maps, pictures from the game, the logs
 REMOVABLE = (REMOVE_SETTINGS, REMOVE_FILES, REMOVE_DATA)
+LAPS_FOLDER = 'bestlaps'  # savedlaps.FOLDER: a new install cannot make them again
 DATA_FOLDERS = ('tracks', 'flags', 'cars')
 _DETACHED = getattr(subprocess, 'DETACHED_PROCESS', 0)  # Windows only
 ICON_IN_BUNDLE = Path('_internal') / 'assets' / 'tsu_turbo_hud.png'  # Linux: the icon PyInstaller ships
@@ -525,7 +526,7 @@ def part_of(name):
         return REMOVE_FILES
     if name in DATA_FOLDERS or name.endswith('.log'):
         return REMOVE_DATA
-    if name.startswith('settings.'):
+    if name.startswith('settings.') or name == LAPS_FOLDER:
         return REMOVE_SETTINGS
     return None
 

@@ -56,6 +56,7 @@ JUMPS_LOGGED = 6  # a track's first jumps are told in the log
 ROAD_SHARE = 0.03  # the road's width on the map, as a share of the map
 LEAST_ROAD = 2.5  # pixels
 LAPPING_SHARE = 0.5  # a car more than half a lap behind in the race and ahead on the road is a backmarker
+NO_CHECKPOINT = 0xFFFF_FFFF  # how a missed checkpoint may be marked in a lap's times
 TRACKS_FOLDER = 'tracks'
 CLOCK_UNITS = 10_000  # the race clock's units a second (race.UNITS_PER_SECOND; race imports this module)
 CLEAN_GRIP = 0.9  # where a surface's layer is not known: all four wheels on less grip than this are off

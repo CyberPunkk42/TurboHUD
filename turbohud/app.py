@@ -86,6 +86,7 @@ from turbohud.core.pitch import (
     turned_box,
 )
 from turbohud.core.rockets import RocketsNews
+from turbohud.core.savedlaps import AGAINST, KEPT, SavedLaps
 from turbohud.core.settings import (
     EVENT_MODES,
     GROUPS,
@@ -1253,7 +1254,8 @@ def run(args, folder):
     names_key = None  # its presses (controller.KeyPress)
     button_timer = QTimer()  # looks for its presses (watch_narrow_button)
     track_map = None  # the live race's TrackMap, for Relearn
-    from turbohud.core.race import SessionPresets, StandingsRoom
+    saved_laps = None  # and its SavedLaps
+    from turbohud.core.race import SessionPresets, StandingsRoom, format_time
     from turbohud.core.settings import watched_mode
 
     session_presets = SessionPresets()  # the preset each kind of event loads this session
@@ -1444,6 +1446,7 @@ def run(args, folder):
             ShortcutPenalties()
         )  # not `shortcuts`: that name holds whether the hotkeys are there
         track_map = TrackMap(settings.map_others, folder)  # learnt tracks beside the settings
+        saved_laps = SavedLaps(folder)  # the best laps kept for the delta, beside the settings
         race_starts = RaceStarts()
         event_modes = EventModes()
         retirements = Retirements()
@@ -1537,6 +1540,9 @@ def run(args, folder):
                 watched_driver.reset()
             passing = steady_watching(snapshot.state)
             shown = standings_options(settings, listed)
+            if snapshot.state is not None:
+                saved_laps.update(snapshot.state)
+            target = saved_laps.lap(settings.delta_against)
             current = race_sections(
                 snapshot,
                 time.monotonic(),
@@ -1577,6 +1583,7 @@ def run(args, folder):
                 class_order=class_order,
                 grid_places=grid_places,
                 hotlap_sectors=hotlap_sectors if 'sectors' in standings_columns(shown) else None,
+                delta_lap=(target, AGAINST[settings.delta_against][2]) if target else (None, 'best'),
             )
             if 'crosshair' in current:  # in an event: the player's images show
                 current.update(dict.fromkeys(IMAGE_NAMES, True))
@@ -4001,6 +4008,27 @@ def run(args, folder):
         """Forget the current track's map; the next clean lap learns it again."""
         if track_map is None or not track_map.relearn():
             log.info('relearn the track map: no track known yet')
+
+    def set_delta_against(key):
+        """The lap the delta compares with (its cards in the move-mode panel)."""
+        nonlocal settings
+        settings = replace(settings, delta_against=key)
+        panel.set_delta_against(key)  # on the other card too
+        show_saved_lap()
+        save()
+        log.info('the delta compares with: %s', key)
+
+    def show_saved_lap():
+        """The time of the lap kept for that choice, on the cards' button."""
+        kept = (
+            saved_laps.lap(settings.delta_against) if saved_laps and settings.delta_against in KEPT else None
+        )
+        panel.set_delta_lap(format_time(kept[-1]) if kept else '')
+
+    def forget_lap():
+        if saved_laps is not None:
+            saved_laps.forget(settings.delta_against)
+            show_saved_lap()
 
     def relearn_available():
         available = track_map is not None and track_map.has_track
@@ -6747,6 +6775,9 @@ def run(args, folder):
     panel.set_speedometer(settings.speedometer)
     panel.speedometer_changed.connect(set_speedometer)
     panel.set_pitch_look(settings.pitch_look)
+    panel.set_delta_against(settings.delta_against)
+    panel.delta_against_changed.connect(set_delta_against)
+    panel.lap_forgotten.connect(forget_lap)
     panel.set_rockets_look(settings.rockets_look)
     panel.rockets_look_changed.connect(set_rockets_look)
     panel.pitch_look_changed.connect(set_pitch_look)
@@ -7004,6 +7035,7 @@ def run(args, folder):
         previewing = False
         if not locked:
             relearn_available()  # a race may start or end while the panel is open
+            show_saved_lap()
             if 'lap' not in current and live is not None:
                 current = {**preview(), **current}  # no race: the preview race, to place the sections by
                 previewing = True

@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-31: **The delta against another lap** (`feature/saved-laps`, asked for by the user: to hotlap against another best time than the session's). TurboHUD keeps, for each
+  track and car, the player's best lap and the fastest seen by anyone, recordings included (`core/savedlaps.py`, `bestlaps/`; times only, no names). **Against** on
+  the cards of Delta to best and the Delta bar: My best here (as before), My saved best, Event's fastest, Fastest saved; the delta says which (vs PB, vs
+  top, vs rec) and runs from the first lap. A button forgets a saved lap. Uninstalling keeps them with the settings. TSU's own ghost and leaderboard
+  times are not read. Checked: tests; the whole app with a made-up event. Not yet: in TSU.
 - 2026-12-31: **Sectors in the Standings while hotlapping** (`feature/hotlap-sectors`, chosen by the user from the Cockpit ideas). A column, off at first,
   **Sectors**: a bar for each sector of every driver, coloured as in My laps; the lap being driven once its first sector is done, until then the lap before
   (`core/hotlapsectors.py`; each finished lap is looked at once). No room outside hotlapping. Checked: tests, also against My laps' own

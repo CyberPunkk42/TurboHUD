@@ -20,6 +20,13 @@ NEWS = (
         '2026-12-31',
         (
             (
+                'Race another time',
+                (
+                    'Your best lap on each track is saved. Under "Against" on the Delta bar\'s card, the delta compares with it, or with the'
+                    ' fastest lap of anyone.'
+                ),
+            ),
+            (
                 'Sectors while hotlapping',
                 'Each driver\'s sectors in purple, green and yellow: tick "Sectors" in the options of the Standings.',
             ),
