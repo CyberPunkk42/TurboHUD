@@ -129,6 +129,7 @@ class Battles:
         self.near = frozenset()  # the cars within `fight_gap` of the one ahead or behind at the last update
         self.gaps = {}  # (ahead, behind) -> the gap in seconds at the last update, for neighbours both racing
         self.classes = {}  # name -> its class in a multi-class race, at the last update ({} in one class)
+        self.top_down = ()  # those classes from the top, by speed (core.classorder); (): the class list's order
 
     def update(self, order, clock, gap_of, out=frozenset(), classes=None):
         """The Battle to show now, or None. `order`: the players in race order (the standings');

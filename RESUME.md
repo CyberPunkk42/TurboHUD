@@ -34,6 +34,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **The faster class on top** (`feature/class-order-by-speed`): a race with two classes or more: after 3 laps of each the faster is on top, and it
+     stays so. The log's `classes by speed:` line.
    - **Show again from the bar** (`fix/section-bar-show-again`): **Hide** on a section's bar, move the pointer away: the bar stays, with **Show**.
    - **Report a problem…** (`feature/show-log-files`): in the icon's menu; the window in front, **Open log folder** ends move mode and opens the folder.
    - **An easier menu** (`feature/easier-menu`): in move mode click a section: a small bar beside it; −, +, a look, **Hide**, **More…**, in both

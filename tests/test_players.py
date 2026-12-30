@@ -8,7 +8,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from turbohud.core import hud, race
+from turbohud.core import class_registry, hud, race
 from turbohud.core.flags import CHECKERED, FLAGS, flag_code, flag_emoji, flag_text, row_flag
 
 GERMANY = [name for name, _code in FLAGS].index('Germany')
@@ -1211,12 +1211,12 @@ class TsuTeamTests(unittest.TestCase):
         cars = [
             dataclasses.replace(car, team=0, tag=tag, car=f'car {tag}') for car, tag in zip(self.cars, tags)
         ]
-        classes = race.car_classes(cars, race.CLASS_TAGS)
+        classes = race.car_classes(cars, class_registry.CLASS_TAGS)
         self.assertEqual([classes[id(car)] for car in cars], list(tags))
         self.assertIs(
             race.class_leader(cars, classes, cars[3]), cars[1]
         )  # their class's leader, not the race's
-        rows = race.lap_times_rows(cars, cars, class_tags=race.CLASS_TAGS)
+        rows = race.lap_times_rows(cars, cars, class_tags=class_registry.CLASS_TAGS)
         self.assertEqual([row.rule for row in rows if row.rule], ['GT3', 'GRN'])
 
 

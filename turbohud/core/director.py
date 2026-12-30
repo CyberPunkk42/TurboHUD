@@ -6,7 +6,7 @@ Which car (the user, 2026-12-07): a battle shown stays, whatever other battles t
 overtake will not come: its car out of the fight (Battles.fighting, looser than a battle) for BATTLE_OVER seconds.
 Then the battle of the highest place, wherever it is (core.battle.Battles.held), shown from the car behind (the
 one attacking); a long move is made behind the cover. With no battle, the round of the field from the top class
-down: its cars in race order, then the next class's (the class list's order, Prototype before GT), SHOT_QUIET
+down: its cars in race order, then the next class's (in the Standings' order, core.classorder), SHOT_QUIET
 seconds each. A shot lasts at least SHOT_MIN seconds, so the camera does not flick.
 
 How: TSU's keys for the next and previous car are Down and Up (seen in the user's AI race and replays,
@@ -82,7 +82,7 @@ without them nothing is pressed. No Qt here.
 import logging
 import re
 
-from turbohud.core.class_registry import CLASS_TAGS
+from turbohud.core.classorder import class_ranks
 from turbohud.core.race import UNITS_PER_SECOND, ranked, seconds_to_finish
 from turbohud.core.soccer import BallFollower
 
@@ -520,7 +520,7 @@ class AutoDirector:
             return
         # The round of the field from the top class down (the user, 2026-12-07), one car after another, SHOT_QUIET
         # each; from the leader of the top class as the director begins, then on from the car shown.
-        line = self._top_down(order, classes)
+        line = self._top_down(order, classes, getattr(battles, 'top_down', ()))
         if not line:
             return
         index = line.index(followed) + 1 if followed in line and self._round_started else 0
@@ -670,10 +670,10 @@ class AutoDirector:
         log.info('auto director: the battle of %s is over', name)
         return False
 
-    def _top_down(self, order, classes):
-        """The cars of the round: the top class's in race order, then the next class's, and so on (the class
-        list's order, Prototype before GT); one class, the race order. Never a pace or safety car."""
-        rank = {tag: index for index, tag in enumerate(CLASS_TAGS)}
+    def _top_down(self, order, classes, by_speed=()):
+        """The cars of the round: the top class's in race order, then the next class's, and so on (as the Standings: `by_speed`,
+        else the class list's order, Prototype before GT); one class, the race order. Never a pace or safety car."""
+        rank = class_ranks(by_speed)
         seen = []
         for name in order:
             group = classes.get(name)

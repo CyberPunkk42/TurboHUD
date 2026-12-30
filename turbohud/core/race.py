@@ -38,7 +38,6 @@ from turbohud.core import carnames
 from turbohud.core.battle import GROUP, class_title
 from turbohud.core.class_registry import (
     CATEGORIES,
-    CLASS_TAGS,
     RALLY_TAGS,
     TEAM_TAGS,
     class_colors,
@@ -47,6 +46,7 @@ from turbohud.core.class_registry import (
     shown_code,
     team_tag,
 )
+from turbohud.core.classorder import class_ranks
 from turbohud.core.deathmatch import DeathmatchDriver, DeathmatchView, LastWreck, Wreck
 from turbohud.core.eventpoints import (
     EXTRAS,
@@ -4642,7 +4642,7 @@ class StandingsRoom:
         return frozenset(used)
 
 
-def standings_facts(players, order, class_tags=(), session=None):
+def standings_facts(players, order, class_tags=(), session=None, top_down=()):
     """What the Standings' optional columns need to know of the drivers shown (StandingsRoom):
     'classes' in a race with classes, 'classed' with a driver shown in a class, 'tagged' with a
     driver shown of no class (or in a team) who has a clan tag, 'teams' in a team event, 'fuel' with a driver shown whose fuel is read. Whatever the
@@ -4653,7 +4653,7 @@ def standings_facts(players, order, class_tags=(), session=None):
     if worth_showing(session):
         facts.add('session')  # a session of several events: the Points column gets room
     if classes:
-        order, _places = by_class(order, classes)
+        order, _places = by_class(order, classes, top_down)
     for _position, player in shown_players(players, MAX_LAP_TIME_ROWS, order):
         if getattr(player, 'fuel_left', None) is not None:
             facts.add('fuel')
@@ -4872,6 +4872,7 @@ def race_sections(
     flag_alerts=None,
     pitch_motion=None,
     points_all=False,
+    class_order=None,
 ):
     """{section name: rows} for a live-reader snapshot (see core.hud.RACE_SECTIONS); a
     section with nothing to show has no rows. Nothing before the grid: in the menus, the
@@ -4901,10 +4902,11 @@ def race_sections(
     team's colour in a race of one class (team_colors). `nearby_fuel`: each car's fuel bar in Nearby cars.
     `pitch_motion` (a core.pitch.PitchMotion): the two pitch sections of a Soccer match.
     `tyre_wear`, `nearby_tyre_wear`: the tires left on the compound rings in the Standings and in Nearby cars, each
-    its own option (the user, 2026-12-15)."""
+    its own option (the user, 2026-12-15). `class_order` (a core.classorder.ClassOrder): the faster class on top."""
     if not on_grid(snapshot, now):
         return {}
     state = snapshot.state
+    top_down = classes_by_speed(state, class_tags, class_order, now)
     retired = retirements.update(state) if retirements is not None and state.players else frozenset()
     if state.spectating and not any(player.local for player in state.players):
         # Spectating without the camera's car read: the race only. With it (LapReader._watched), what a
@@ -4936,6 +4938,7 @@ def race_sections(
             flag_alerts=flag_alerts,
             pitch_motion=pitch_motion,
             points_all=points_all,
+            top_down=top_down,
         )
     if state.finished or state.laps_to_finish and state.laps_completed >= state.laps_to_finish:
         # Finished: the lap sections say so, and the rest stays (the player list above
@@ -5014,7 +5017,9 @@ def race_sections(
             sections['points'] = points
         cuts = shortcuts.left(state) if shortcuts is not None else None
         jumped = shortcuts.jump_starts(state) if shortcuts is not None else frozenset()
-        sections['standingsfacts'] = standings_facts(state.players, order, class_tags, state.session)
+        sections['standingsfacts'] = standings_facts(
+            state.players, order, class_tags, state.session, top_down
+        )
         sections['laptimes'] = lap_times_rows(
             state.players,
             order,
@@ -5036,6 +5041,7 @@ def race_sections(
             team_tags=team_tags,
             wear=tyre_wear,
             leader_row=leader_row,
+            top_down=top_down,
         )
         rows = shortcut_rows(state, cuts or {}, jumped)
         if rows:
@@ -5065,7 +5071,7 @@ def race_sections(
         sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps, class_tags))
         if state.replay or state.spectating:
             sections.update(
-                battle_banner(state, order, clock_now(snapshot, now), battles, retired, class_tags)
+                battle_banner(state, order, clock_now(snapshot, now), battles, retired, class_tags, top_down)
             )
             local = next((player.name for player in state.players if player.local), None)
             sections.update(watched_banner(state, order, clock_now(snapshot, now), watched, local))
@@ -5145,6 +5151,7 @@ def _watching_sections(
     pitch_motion=None,
     points_all=False,
     speed_unit='kmh',
+    top_down=(),
 ):
     """What a spectator sees: the race, with the leader's lap, the player list with the
     gaps to the leader, the lap times and the map; nothing about a car of their own. The watched
@@ -5179,7 +5186,9 @@ def _watching_sections(
         )
         if points:
             sections['points'] = points
-        sections['standingsfacts'] = standings_facts(state.players, order, class_tags, state.session)
+        sections['standingsfacts'] = standings_facts(
+            state.players, order, class_tags, state.session, top_down
+        )
         sections['laptimes'] = lap_times_rows(
             state.players,
             order,
@@ -5199,10 +5208,13 @@ def _watching_sections(
             team_tags=team_tags,
             wear=tyre_wear,
             leader_row=leader_row,
+            top_down=top_down,
         )
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
         sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps, class_tags))
-        sections.update(battle_banner(state, order, clock_now(snapshot, now), battles, retired, class_tags))
+        sections.update(
+            battle_banner(state, order, clock_now(snapshot, now), battles, retired, class_tags, top_down)
+        )
         sections.update(watched_banner(state, order, clock_now(snapshot, now), watched, state.followed))
         line = lap_line(state, order, clock_now(snapshot, now), retired)
         if line is not None:
@@ -5379,7 +5391,7 @@ def battle_class_place(battle, order, classes):
     return place, (None if name == OTHER_CLASS else name)
 
 
-def battle_banner(state, order, clock, battles, retired=frozenset(), class_tags=()):
+def battle_banner(state, order, clock, battles, retired=frozenset(), class_tags=(), top_down=()):
     """{'battle': its three rows, 'battlebanner': Battle} while the battle warning shows, else {}:
     only in a race on a track (none in hotlapping, nor in an arena event). The caller asks only
     while watching. `clock`: the race clock in its units (clock_now)."""
@@ -5400,6 +5412,7 @@ def battle_banner(state, order, clock, battles, retired=frozenset(), class_tags=
         found = {}  # a team event: battles between the teams, not within them
     classes = {player.name: found[id(player)] for player in state.players if id(player) in found}
     battle = battles.update(order, clock / UNITS_PER_SECOND, gap_of, retired, classes)
+    battles.top_down = top_down
     if battle is None:
         return {}
     title = class_title(battle, *battle_class_place(battle, order, classes), clock / UNITS_PER_SECOND)
@@ -7081,6 +7094,22 @@ def radar_class_colors(classes):
     return colors | class_colors(set(classes.values()) & set(TEAM_TAGS))  # teams in TSU's colours
 
 
+def classes_by_speed(state, class_tags, class_order, now):
+    """The race's classes from the top down as `class_order` (a core.classorder.ClassOrder) has them now; () in the class
+    list's order. TSU's teams are no classes here."""
+    if class_order is None or not state.players:
+        return ()
+    classes = car_classes(state.players, class_tags)
+    if set(classes.values()) & set(TEAM_TAGS):
+        return ()
+    laps = [
+        (classes[id(player)], player_lap_times(player))
+        for player in state.players
+        if classes.get(id(player), OTHER_CLASS) != OTHER_CLASS
+    ]
+    return class_order.update(laps, state.track, now)
+
+
 def car_classes(players, class_tags):
     """{id(player): class} for a multi-class race (asked for by the user on 2026-11-11, as
     in WEC or IMSA): the class a driver's clan tag names (one of `class_tags`); for a
@@ -7122,15 +7151,15 @@ def car_classes(players, class_tags):
     return named
 
 
-def by_class(order, classes):
+def by_class(order, classes, top_down=()):
     """`order` (race order) grouped by class, each in race order, and each player's place in
-    its class. The classes come in the class list's order (CLASS_TAGS: Prototype before GT,
-    GT3 before GT4), from the start whoever qualified where (asked for by the user on
-    2026-11-12); a class from the settings file's own list after those, OTHER_CLASS last."""
+    its class. The classes come as `top_down` has them (core.classorder: by speed, once the race has shown it), else in
+    the class list's order (CLASS_TAGS: Prototype before GT, GT3 before GT4), from the start whoever qualified where (asked
+    for by the user on 2026-11-12); a class from the settings file's own list after those, OTHER_CLASS last."""
     found = {}
     for player in order:
         found.setdefault(classes[id(player)], []).append(player)
-    rank = {tag: index for index, tag in enumerate(CLASS_TAGS)}
+    rank = class_ranks(top_down)
     rank.update({tag: index for index, tag in enumerate(TEAM_TAGS)})  # teams by TSU's number: Blue, Red, ...
     seen = list(found)
     groups = {
@@ -7171,6 +7200,7 @@ def lap_times_rows(
     team_tags=False,
     wear=True,
     leader_row=True,
+    top_down=(),
 ):
     """The lap times list: a heading, then each driver in race order with flag and name,
     their best lap and their last lap (asked for by the user on 2026-11-12; before, the running one) at
@@ -7198,7 +7228,7 @@ def lap_times_rows(
 
     `arrows` (a core.arrows.PositionArrows): a driver whose place changed has an arrow in their
     number's place for a while (Row.arrow), from monotonic time `now`. `wear`: the tires left on the compound
-    rings."""
+    rings. `top_down`: the classes' order (by_class)."""
     order = list(ranked(players) if order is None else order)
     order_overall = list(order)  # the places points are given by, whatever the classes
     classes = car_classes(order, class_tags)
@@ -7208,7 +7238,7 @@ def lap_times_rows(
     # column of its own (asked for by the user on 2026-11-13).
     overall = {id(player): index for index, player in enumerate(order, start=1)} if classes else {}
     if classes:
-        order, places = by_class(order, classes)
+        order, places = by_class(order, classes, top_down)
         colors = class_colors(set(classes.values()) - {OTHER_CLASS})
     teams = (
         team_colors(order, classes) if team_tags else {}

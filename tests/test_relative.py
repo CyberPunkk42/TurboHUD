@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from turbohud.core import race
+from turbohud.core import class_registry, race
 from turbohud.core.flags import FLAGS
 
 GERMANY = [name for name, _code in FLAGS].index('Germany')
@@ -170,7 +170,7 @@ class ClassOrderTests(unittest.TestCase):
         gt3 = car('Gt3', 40_000, 8, tag='GT3', start=2000)
         other = car('Team', 40_000, 8, tag='FTR', start=3000)
         rows = race.lap_times_rows(
-            [gt4, lmp, gt3, other], order=[gt4, lmp, gt3, other], class_tags=race.CLASS_TAGS
+            [gt4, lmp, gt3, other], order=[gt4, lmp, gt3, other], class_tags=class_registry.CLASS_TAGS
         )
         self.assertEqual([row.rule for row in rows if row.rule], ['LMP', 'GT3', 'GT4', race.OTHER_CLASS])
 
