@@ -1,0 +1,83 @@
+"""What's new (chosen by the user on 2026-12-30): what a player can notice of a new version, in a small window once after an
+update and from the icon's menu. One entry for each release, the newest first: add to the top one until it is released (its key the
+day it was last added to), then begin another. Only what a player sees or can use, in a line or two; the rest is in
+docs/CHANGELOG.md. No Qt here."""
+
+from dataclasses import dataclass
+from html import escape
+
+LENGTH = 40  # letters of a kept key at the most
+
+
+@dataclass(frozen=True)
+class News:
+    key: str  # sorts by age: '2026-12-30', or '2026-12-30.2'
+    items: tuple  # ((what, a line or two on it), ...)
+
+
+NEWS = (
+    News(
+        '2026-12-30',
+        (
+            (
+                'A simple menu',
+                (
+                    'Ctrl+Shift+L, then "Simple menu" in the title bar: switches, six looks as pictures, Smaller and Larger.'
+                    ' "Setup…" there makes your layouts from three questions.'
+                ),
+            ),
+            (
+                'A small bar beside each section',
+                'Click a section in move mode: make it smaller or larger, give it a look of its own, or hide it.',
+            ),
+            (
+                'A crosshair to aim missiles by',
+                '12 shapes in 11 colours, for arena events. On the page Teams & Arena.',
+            ),
+            (
+                'Images of your own',
+                'Up to 8 PNG pictures in each layout, in front of the sections or behind them. On the page Images.',
+            ),
+            (
+                'What your rockets do',
+                'The Rockets sections show whether they boost, jump, damage or push, and a line says so as an event begins.',
+            ),
+            (
+                'Layouts to share, with everything in them',
+                'Export… on the page Screen can put your images and fonts into the file.',
+            ),
+            (
+                'The faster class on top',
+                'With several classes in a race, the Standings go by their real speed after 3 laps.',
+            ),
+            (
+                'Find an option',
+                'Type a word above the list of pages in the full menu, such as camera or fuel.',
+            ),
+            (
+                'Something wrong?',
+                '"Report a problem…" in the icon\'s menu says which log to send, and opens its folder.',
+            ),
+        ),
+    ),
+)
+NEWEST = NEWS[0].key
+
+
+def seen_value(value):
+    """The key kept of the last news seen; '' for anything else."""
+    return value if isinstance(value, str) and len(value) <= LENGTH else ''
+
+
+def unseen(seen, news=NEWS):
+    """The entries newer than `seen`; for a player from before there were any ('') only the newest."""
+    if not seen:
+        return news[:1]
+    return tuple(entry for entry in news if entry.key > seen)
+
+
+def news_text(entries):
+    """`entries` as rich text."""
+    return ''.join(
+        f'<p><b>{escape(what)}</b><br>{escape(words)}</p>' for entry in entries for what, words in entry.items
+    )

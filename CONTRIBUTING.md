@@ -61,6 +61,8 @@ Every change comes with tests, and all of them pass before it is proposed. `test
 fails when something the app shows is missing from `QUICK_START.md` or `USER_GUIDE.md`: a change a
 player can see updates the guides in the same change.
 
+What a player can notice also gets a line in `turbohud/core/news.py`, the **What's new…** window: in its top entry, or a new one after a release.
+
 ### Builds and releases
 - A build for trying a change: `python tools/build_app.py --smoke` with `requirements-build.txt`
   installed, on the system the build is for (the Rust reader for Windows and the Mac first with

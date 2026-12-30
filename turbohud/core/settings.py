@@ -17,6 +17,7 @@ from turbohud.core.crosshair import Crosshair, crosshair_data, crosshair_value
 from turbohud.core.hints import HINTS
 from turbohud.core.hud import ARENA_CATEGORIES, ON_BOTH_PAGES, PANEL_CATEGORIES, off_where_left_out
 from turbohud.core.menu_themes import DEFAULT_MENU_THEME, menu_theme_key
+from turbohud.core.news import seen_value
 from turbohud.core.pictures import Picture, picture_data, picture_value
 from turbohud.core.pitch import DEFAULT_LOOK, look_value
 from turbohud.core.pitstops import DEFAULT_PIT_LAYOUT, pit_layout_value
@@ -703,6 +704,7 @@ class Settings:
     # The setup's questions still to ask, as move mode opens: from a first start until answered or skipped (core.setup).
     setup_due: bool = False
     tour: int = 0  # the tutorial's step (core.setup: NO_TOUR to DONE)
+    news_seen: str = ''  # the key of the last What's new that was read (core.news)
     # The size its corner grip was last dragged to (width, height), kept for the next start (asked for by the user
     # on 2026-12-09); None: its own size.
     panel_size: tuple | None = None
@@ -1463,6 +1465,7 @@ def load_settings(path):
         menu_theme=menu_theme_key(data.get('menu_theme')),
         simple_menu=data.get('simple_menu') is True,
         setup_due=data.get('setup_due') is True,
+        news_seen=seen_value(data.get('news_seen')),
         tour=data['tour'] if _is_number(data.get('tour')) and 0 <= data['tour'] <= 4 else 0,
         panel_size=_panel_size(data.get('panel_size')),
         panel_place=_panel_place(data.get('panel_place')),
@@ -1568,6 +1571,7 @@ def save_settings(path, settings):
         'menu_theme': settings.menu_theme,
         'simple_menu': settings.simple_menu,
         'setup_due': settings.setup_due,
+        'news_seen': settings.news_seen,
         'tour': settings.tour,
         'panel_size': list(settings.panel_size) if settings.panel_size else None,
         'panel_place': list(settings.panel_place) if settings.panel_place else None,

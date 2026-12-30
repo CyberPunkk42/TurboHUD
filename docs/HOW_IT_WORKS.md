@@ -915,6 +915,7 @@ turbohud/
     rockets.py          the Rockets sections: when the next booster or rocket can go, and what each kind does
     crosshair.py        the Crosshair's shapes and its look
     pictures.py         the player's own images: the customization/images folder and what is kept of each
+    news.py             What's new: a few lines for players on each release, shown once after an update
     packed.py           the player's images and fonts inside a layout file: packed as it is exported, checked and
                         put in the folders as it is imported, never over a file there
     lapline.py          how far round the lap each checkpoint is, for the Lap line
@@ -1017,6 +1018,7 @@ turbohud/
                         design screen: the panel's Layouts and Screen pages (embed)
     dialogs.py          file and message windows that open above TurboHUD's own
     class_sheet.py      the list of car classes, opened from the settings
+    news_window.py      the What's new window
     dropdown.py         the dropdowns' open lists in the theme's look
     install_window.py   the install window: menu entry, Start TSU with TurboHUD, start at login, the Steam
                         launch option

@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-30: **What's new after an update** (`feature/whats-new`, chosen by the user). A small window with what a player can notice of the new
+  version, once, a few seconds after the start: not at a first start, during an event or in move mode; an event hides it. Again from the
+  icon's menu, **What's new…**. Its lines are in `turbohud/core/news.py`. Checked: tests; in the whole app without a screen: shown,
+  read, not shown again. Not yet: by hand after a real update.
 - 2026-12-30: **A layout shared as one file, with its images and fonts** (`feature/layout-with-files`, chosen by the user). A layout file held
   only their names. Now **Export…** and **Save design…** ask, where the layout uses files of the player's own, whether the images (ticked) and the
   fonts (not ticked, for their licences) go into it; **Import…** and **Load design…** put them into the player's folders, under another
