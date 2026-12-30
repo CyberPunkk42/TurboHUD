@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-30: **Images of one's own** (`feature/images`, backlog 28, a player's wish passed on by the user, who wanted them behind the
+  sections too). A page **Images** in the full menu: **Add image…** copies a PNG file into `customization/images` and shows it, in front of
+  the sections or behind them, with its opacity and shape; up to 8 in each layout. Each is dragged, sized, grouped and undone as a section.
+  A layout file holds the images' names, not the files.
+  Checked: tests; in the whole app without a screen: added, moved behind, Undo, Redo, another layout and back, removed; the order of real
+  windows on the Mac. Not yet: seen over TSU on any system; the order on Windows and Linux.
 - 2026-12-30: **A Crosshair section** (`feature/crosshair`, backlog 27, a player's wish passed on by the user, who chose the shapes from samples). A mark
   to aim missiles by, off at first, on the Teams & Arena page: 12 shapes, 11 colours, opacity, line thickness, any size, in the middle of the
   screen or where one puts it. It shows only in an event with missiles to shoot, or in every one with **Always**. Its look is kept with

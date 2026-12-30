@@ -721,19 +721,20 @@ BORDERED_DRAWINGS = (
     'soccer',
     'teams',
 )
-ONE_LOOK_DRAWINGS = ('rockets', 'pitch', 'pitchclose', 'crosshair')
+ONE_LOOK_DRAWINGS = ('rockets', 'pitch', 'pitchclose', 'crosshair', 'image')
 TEAM_COLOURED_DRAWINGS = ('score', 'soccer', 'teams')
 
 
 def has_style(section):
     """Whether a section has a Style option: all but the Pitch map and the Crosshair, which have looks of their own and no
     lettering."""
-    return section.drawing not in ('pitch', 'crosshair')
+    return section.drawing not in ('pitch', 'crosshair', 'image')
 
 
 def has_box(section):
-    """Whether a section has something behind its content that Tint % makes see-through: all but the Crosshair."""
-    return section.drawing != 'crosshair'
+    """Whether a section has something behind its content that Tint % makes see-through: all but the Crosshair and
+    the player's images."""
+    return section.drawing not in ('crosshair', 'image')
 
 
 def only_lettering(section):
@@ -1271,6 +1272,20 @@ EVERY_RACE_SECTION += tuple(
 # places in the settings and the presets are kept for when they come (app.save, save_preset).
 COMPASS_AVAILABLE = False
 HIDDEN_SECTIONS = frozenset() if COMPASS_AVAILABLE else frozenset({'compass'})
+# The player's own images (core.pictures): the app has them beside RACE_SECTIONS, each free until it is given a file.
+IMAGE_NAMES = tuple(f'image{number}' for number in range(1, 9))
+IMAGES_HEADING = 'Your images'
+IMAGE_SECTIONS = tuple(
+    Section(
+        name,
+        f'Image {number}',
+        (),
+        bar=(200, 200),
+        drawing='image',
+        tip='An image of your own, in every event while this layout is in use',
+    )
+    for number, name in enumerate(IMAGE_NAMES, start=1)
+)
 RACE_SECTIONS = tuple(section for section in EVERY_RACE_SECTION if section.name not in HIDDEN_SECTIONS)
 # Sections off where no layout says (asked for by the user on 2026-11-20): Vehicle status shows what the
 # Fuel, Fuel to finish, Tire wear and Health sections do, so it is one to turn on instead of them.
@@ -1310,7 +1325,7 @@ def off_where_left_out(places, current):
         return places
     hidden = {
         name: replace(current[name], visible=False)
-        for name in OFF_AT_FIRST
+        for name in (*OFF_AT_FIRST, *IMAGE_NAMES)
         if name not in places and name in current
     }
     return {**hidden, **places}
@@ -1603,18 +1618,22 @@ def with_code_room(row):
 
 
 def panel_categories(sections):
-    """[(heading, [sections])] for the move-mode panel, in PANEL_CATEGORIES' order, empty
+    """[(heading, [sections])] for the move-mode panel, in PANEL_CATEGORIES' order, the player's images last, empty
     headings left out; one heading alone is no heading ('', [all])."""
     named = {name: index for index, (_heading, names) in enumerate(PANEL_CATEGORIES) for name in names}
     found = [(heading, []) for heading, _names in PANEL_CATEGORIES]
+    images = [section for section in sections if section.name in IMAGE_NAMES]
     for section in sections:
-        found[named.get(section.name, len(found) - 1)][1].append(section)
+        if section not in images:
+            found[named.get(section.name, len(found) - 1)][1].append(section)
     order = {name: place for _heading, names in PANEL_CATEGORIES for place, name in enumerate(names)}
     kept = [
         (heading, sorted(listed, key=lambda s: order.get(s.name, len(order))))
         for heading, listed in found
         if listed
     ]
+    if images:
+        kept.append((IMAGES_HEADING, images))
     if len(kept) == 1:
         return [('', kept[0][1])]
     return kept
@@ -3272,7 +3291,7 @@ def drawing_place(section, size, screen, margin=LAYOUT_MARGIN):
         x, y, screen_width, screen_height = screen
         across, down = ROCKETS_PLACES[section.name]
         return (x + round(screen_width * across - width / 2), y + round(screen_height * down), width, height)
-    if section.drawing == 'crosshair':  # in the very middle
+    if section.drawing in ('crosshair', 'image'):  # in the very middle
         width, height = size
         x, y, screen_width, screen_height = screen
         return (x + (screen_width - width) // 2, y + (screen_height - height) // 2, width, height)

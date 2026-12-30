@@ -124,7 +124,7 @@ main screen (the largest, where the HUD first goes) and in front:
   select and copy), and how to start it from now on. It stays until you are done with it:
   **Open folder** shows that folder, and **Close** (or closing the window) closes it and quits this
   TurboHUD. Nothing starts by itself: start TurboHUD from the Start menu (or your app menu) when you
-  want, and with **Start TSU with TurboHUD** on, TSU starts with it then. Your settings, layouts and fonts stay, also those in its `customization/` folder.
+  want, and with **Start TSU with TurboHUD** on, TSU starts with it then. Your settings, layouts, fonts and images stay, also those in its `customization/` folder.
   If the installed TurboHUD is running, quit it first. If something goes wrong, the installed one
   stays as it was and TurboHUD runs from here.
 - **Run from here**: no install; TurboHUD starts from where it is.
@@ -174,7 +174,7 @@ uninstalled** says it is done. The unpacked download, if you kept it, is yours t
 ## 3. The sections
 
 In move mode the panel's **Racing** page lists the sections under five headings (section 4):
-**Timing**, **Car**, **Race**, **While watching** and **Other**; the **Teams & Arena** page below it lists the sections made only for team
+**Timing**, **Car**, **Race**, **While watching** and **Other**; the **Images** page has your own pictures (**Images of your own**), and the **Teams & Arena** page lists the sections made only for team
 events and arena modes (now **Arena standings** and **Arena watched driver**, under **Every arena event**, **Teams**, under **Team events**, the four **Rockets** sections and the **Crosshair**, **Team score** and **Flag alerts**, under **Capture the flag**, **King of the hill**, **Sumo**, **Deathmatch**, **Tag**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**). Hover over a section's name in the panel, or over the section itself in
 move mode, for a line on what it shows. The colours below are the default ones; the text, highlight and
 outline colours can be changed in the settings.
@@ -669,6 +669,26 @@ of its box (**W** and **H**). On its card too:
 Each layout keeps its own. It may lie over other sections: the Simple menu does not move them apart. It is off at first: turn it on on the
 panel's **Teams & Arena** page, under Rockets, or in the Simple menu under Arena events.
 
+**Images of your own**
+Up to 8 PNG pictures in each layout, for example a background for a part of the HUD or a logo. They show in every event. On the panel's
+**Images** page:
+- **Add image…** copies the PNG file you choose into the images folder and shows it in the middle of the screen, at most half the
+  screen wide and high. Drag it, size it at an edge or a corner, group it or undo it as any section. See-through parts of the file stay see-through.
+- **Images folder…** opens that folder, `customization/images`, and ends move mode. A PNG file you put there yourself is in the
+  **File** list the next time move mode opens.
+
+Your images are listed there by their files' names. Click one for its card:
+- **File**: which file of the images folder it shows. "(missing)" after a name: the file is no longer there. In move mode the
+  image says so too; locked, nothing shows.
+- **Where**: **In front** of the sections, or **Behind the sections**, as a background. A section's own dark box covers what is behind it:
+  lower **Tint strength** (the **Look** page) or that section's **Tint %** to see more of the image.
+- **Opacity**: from 5 % (hardly there) to 100 % (as the file is).
+- **Keep shape**: ticked, the image is as large as its box allows, in its own shape; not ticked, it is stretched to the whole box.
+- **Remove**: takes it out of this layout. The file stays in the folder; **Undo** brings the image back.
+
+Each layout keeps its own images. The Simple menu does not move the sections off them. On Linux an image behind the sections depends
+on the desktop: with some it may come in front.
+
 **Radar**
 The cars around you, seen from above, so you know where they are without looking round:
 your car in the middle (white, in Turbo yellow), heading up; what is above the middle line is ahead of you, below it
@@ -933,7 +953,7 @@ TurboHUD before it stays in the full menu. Both set the same HUD. **Settings…*
   screen opening or closing) show no label.
 
 **The panel.** One window holds everything: a bar along the top with TurboHUD's name, **MOVE MODE** and
-how to move a section; a list of **pages** at its left (**Racing**, **Teams & Arena**, **Look**, **Colours**,
+how to move a section; a list of **pages** at its left (**Racing**, **Teams & Arena**, **Images**, **Look**, **Colours**,
 **General**, **Layouts**, **Screen** and **Theme**), the open one beside it under its name; and a bar at the
 bottom that is always there. Click a page's name to open it. The window stays in front of the sections. Below the list, **Car classes** shows
 every car class a clan tag can name, in its colour, and **About** shows TurboHUD's name and version;
@@ -963,8 +983,8 @@ on the screen opens the page it is on. Where it matters not which, this guide ca
     section 6. A style with a font of its own draws the section in it, unless the section has its
     own **Font**, and its box is fitted to it at once. The Soccer score, the Team score and King of
     the hill have a look of their own in every style, always in the teams' colours. In the Rockets sections and the Pitch close-up a
-    style changes only the lettering; the Pitch map has a **Look** instead, and the Rockets panel one too. The Crosshair has
-    options of its own, and neither a Style nor a Tint %.
+    style changes only the lettering; the Pitch map has a **Look** instead, and the Rockets panel one too. The Crosshair and your
+    images have options of their own, and neither a Style nor a Tint %.
   - **Group**: put sections in the same group (A to G) to move them together; resizing one
     resizes the others by the same amount.
   - **Centre**: **↔** centres the section across the screen it is on, **↕** down it.
@@ -1292,7 +1312,7 @@ like `2560x1440 (TurboHUD default).json`.
 places, sizes, text sizes, fonts and options: nothing personal, so it can be shared. Its fonts
 are names: the font files themselves are not in it, so whoever imports it needs the same fonts
 in their fonts folder (else those sections show the system font, and the **Font** list says
-"(missing)"). Imported, the sections that followed the global font of the file's maker get
+"(missing)"). The same goes for its images: send the PNG files too, for the other player's images folder. Imported, the sections that followed the global font of the file's maker get
 that font as their own, so the layout looks as it was made, and your global font stays as it is.
 
 
@@ -1965,7 +1985,7 @@ learnt track maps), `flags/` (TSU's flag pictures, read from your copy of the ga
 small), `cars/` (TSU's cars from above, drawn from your copy of the game), and the logs: `turbohud.log`, `turbohud-previous.log` (the start before), plus `bottle_reader.log` on the Mac and
 `memory_probe.log` on Linux. Beside TurboHUD (or in that folder, as section 5 says: so on the Mac
 with `TurboHUD.app` in Applications) it makes
-`customization/`, with your layouts in `display_presets` and your fonts in `fonts`. It writes
+`customization/`, with your layouts in `display_presets`, your fonts in `fonts` and your images in `images`. It writes
 nothing into the game's folders.
 
 To report a problem, choose **Report a problem…** in the icon's menu: **Open log folder** opens the folder above. Send `turbohud.log`

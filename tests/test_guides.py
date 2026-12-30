@@ -169,12 +169,14 @@ class UserGuideWindowTests(GuideTestCase):
         from PySide6.QtWidgets import QLabel
         from shiboken6 import delete
 
-        from turbohud.overlay.window import THEME_NOTE, MovePanel
+        from turbohud.core.hud import IMAGE_SECTIONS
+        from turbohud.overlay.window import NO_IMAGES, THEME_NOTE, MovePanel
 
-        panel = MovePanel(self.Native(), RACE_SECTIONS, True)
+        panel = MovePanel(self.Native(), RACE_SECTIONS + IMAGE_SECTIONS, True)
         self.addCleanup(delete, panel)  # not only closed: its wheel filter on the app slowed each later test
         self.addCleanup(panel.layouts.close)
-        # Left out: the help, each section's line on what it shows beside its options, the Theme page's note, and what the
+        # Left out: the help, each section's line on what it shows beside its options, the Theme and Images pages' notes, the free
+        # images' names (in no list), and what the
         # setup's questions and the tutorial explain in their own words (not the questions and the answers' names).
         said = [
             text
@@ -185,15 +187,17 @@ class UserGuideWindowTests(GuideTestCase):
             panel,
             [
                 *help_lines(True),
-                *(section.tip for section in RACE_SECTIONS),
+                *(section.tip for section in RACE_SECTIONS + IMAGE_SECTIONS),
+                *(section.label for section in IMAGE_SECTIONS),
                 *(
                     words for rows in SECTIONS.values() for _name, words in rows
                 ),  # the Simple menu's few words on each
                 THEME_NOTE,
+                NO_IMAGES,
                 *(text.text() for text in (*said, panel.tour.words, panel.tour.count)),
             ],
         )
-        for expected in ('layouts', 'redo', 'size px', 'lines %'):
+        for expected in ('layouts', 'redo', 'size px', 'lines %', 'keep shape'):
             self.assertIn(expected, names)  # the panel is read as meant
         self.assertMentions(USER_GUIDE, names)
 

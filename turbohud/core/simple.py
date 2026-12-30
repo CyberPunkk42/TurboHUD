@@ -4,7 +4,7 @@ that none lies on another as they are switched on, sized or drawn in another loo
 
 from dataclasses import replace
 
-from turbohud.core.hud import ARENA_CATEGORIES, PANEL_CATEGORIES, screen_of
+from turbohud.core.hud import ARENA_CATEGORIES, IMAGE_NAMES, PANEL_CATEGORIES, screen_of
 from turbohud.core.settings import WATCHING
 
 # The menu's three kinds of event: (key, its name, the Load by itself key of its layout (settings.auto_preset_key)).
@@ -81,8 +81,8 @@ EVENT_OF = {
     if heading in ARENA_CATEGORIES - _ANY_ARENA
     for name in names
 }
+OVER_ALL = frozenset({'crosshair', *IMAGE_NAMES})  # they may lie on the others, or under them
 # Where one switched on goes when its own place is taken: beside this one, at its left (the user, 2026-12-28).
-OVER_ALL = 'crosshair'
 BESIDE = {'players': 'speed'}
 GAP = 8  # pixels kept between a section moved out of the way and its neighbours
 LARGER, SMALLER = 1.1, 1 / 1.1  # a step of the Size buttons
@@ -114,8 +114,8 @@ def listed(kind, shown, known):
 
 def together(a, b):
     """Whether two sections can be in each other's way: not the twins, nor sections of two kinds of
-    arena event, nor the Crosshair, which stays where one aims."""
-    if OVER_ALL in (a, b):
+    arena event, nor the Crosshair, which stays where one aims, nor the player's images."""
+    if a in OVER_ALL or b in OVER_ALL:
         return False
     if (a, b) in TWINS or (b, a) in TWINS:
         return False
