@@ -214,6 +214,8 @@ from turbohud.core.rev_colours import (
     SET_LINES,
     section_scheme,
 )
+from turbohud.core.rockets import DEFAULT_LOOK as DEFAULT_ROCKETS_LOOK
+from turbohud.core.rockets import LOOKS as ROCKETS_LOOKS
 from turbohud.core.rockets import ROCKETS_SAMPLE, RocketsView
 from turbohud.core.settings import GROUPS, STANDINGS
 from turbohud.core.setup import LOOK_FIRST, NO_TOUR, menu_key
@@ -537,6 +539,7 @@ SECTORS_SAMPLE = Sectors(
 PIT_LAYOUT_TIP = 'The Pit stop in the Turbo style: a tall card, or a low and wide strip'
 DIAL_COLOURS_TIP = 'What the revs are lit in, from the first to the last, in the Turbo style; its highlight and lines go with them'
 PITCH_LOOK_TIP = 'How the Pitch map is drawn: grass, dark, or only the lines'
+ROCKETS_LOOK_TIP = 'How the Rockets panel shows the boosters and missiles: a line each, a tile each, or the one selected large'
 TEAMS_LAYOUT_TIP = 'The teams side by side, or one under another: a box taller than wide has them so too'
 PITCH_DIRECTION_TIP = "The pitch lying, its goals left and right as in TSU's Soccer camera, or upright, the left goal at the bottom"
 SPEEDOMETER_TIP = 'The speedometer in the Turbo style. At Tint % 0 it has no background'
@@ -957,6 +960,7 @@ class SectionWindow(QWidget):
         self.pit_layout = DEFAULT_PIT_LAYOUT  # the Pit stop's in the Turbo style (Settings.pit_layout)
         self.seen_level = 1.0  # less while the play of a Soccer match is under it (see_through)
         self.pitch_look = DEFAULT_LOOK  # the Pitch map's (Settings.pitch_look)
+        self.rockets_look = DEFAULT_ROCKETS_LOOK  # the Rockets panel's (Settings.rockets_look)
         self.speedometer = DEFAULT_SPEEDOMETER  # the speed's in the Turbo style (Settings.speedometer)
         self.rev_colours = DEFAULT_REV_COLOURS  # what it is lit in (Settings.rev_palette)
         self.delta_view = None  # the delta bar's content (a DeltaBarView)
@@ -4088,7 +4092,7 @@ class SectionWindow(QWidget):
         if view is None and not self.locked:
             view = ROCKETS_SAMPLE
         if view is not None:
-            draw_rockets(painter, self.width(), self.height(), view, self.section.name)
+            draw_rockets(painter, self.width(), self.height(), view, self.section.name, self.rockets_look)
         self._paint_drawing_border(painter)
 
     def _paint_pitch(self, painter):
@@ -5470,6 +5474,7 @@ class MovePanel(QWidget):
     pitch_turned = Signal(bool)  # the Pitch map to lie (True) or stand: its box turned
     teams_laid = Signal(bool)  # the Teams one under another (True) or side by side: its box changes shape
     pitch_look_changed = Signal(str)  # the Pitch map's (Settings.pitch_look)
+    rockets_look_changed = Signal(str)  # the Rockets panel's (Settings.rockets_look)
     speedometer_changed = Signal(str)  # the speed's in the Turbo style (Settings.speedometer)
     section_colours_changed = Signal(
         str, object
@@ -6244,6 +6249,10 @@ class MovePanel(QWidget):
         """Show the Pitch map's look on its card, saying nothing back."""
         _show_data(getattr(self, 'pitch_look', None), key)
 
+    def set_rockets_look(self, key):
+        """Show the Rockets panel's look on its card, saying nothing back."""
+        _show_data(getattr(self, 'rockets_look', None), key)
+
     def _teams_layout_line(self):
         self.teams_layout = Dropdown()
         self.teams_layout.setSizeAdjustPolicy(QComboBox.AdjustToContents)
@@ -6277,6 +6286,18 @@ class MovePanel(QWidget):
             lambda index: self.pitch_look_changed.emit(self.pitch_look.itemData(index))
         )
         return 'Look', PITCH_LOOK_TIP, self.pitch_look
+
+    def _rockets_look_line(self):
+        self.rockets_look = Dropdown()
+        self.rockets_look.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+        self.rockets_look.setToolTip(ROCKETS_LOOK_TIP)
+        for key, (name, tip) in ROCKETS_LOOKS.items():
+            self.rockets_look.addItem(name, key)
+            self.rockets_look.setItemData(self.rockets_look.count() - 1, tip, Qt.ToolTipRole)
+        self.rockets_look.currentIndexChanged.connect(
+            lambda index: self.rockets_look_changed.emit(self.rockets_look.itemData(index))
+        )
+        return 'Look', ROCKETS_LOOK_TIP, self.rockets_look
 
     def _speedometer_line(self):
         self.speedometer = Dropdown()
@@ -6496,6 +6517,8 @@ class MovePanel(QWidget):
             lines.append(self._pit_layout_line())
         if section.name == 'teams':
             lines.append(self._teams_layout_line())
+        if section.name == 'rocketpanel':
+            lines.append(self._rockets_look_line())
         if section.name == 'pitchmap':
             lines.append(self._pitch_look_line())
             lines.append(self._pitch_direction_line())

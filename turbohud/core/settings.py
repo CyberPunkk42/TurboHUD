@@ -24,6 +24,8 @@ from turbohud.core.rev_colours import (
     rev_palette_value,
     section_colours_value,
 )
+from turbohud.core.rockets import DEFAULT_LOOK as DEFAULT_ROCKETS_LOOK
+from turbohud.core.rockets import look_value as rockets_look_value
 from turbohud.core.rumble import STRENGTH_DEFAULT, strength_value
 from turbohud.core.speedometers import DEFAULT_SPEEDOMETER, speedometer_value
 from turbohud.core.styles import (
@@ -542,6 +544,10 @@ class Settings:
     ball_arrow: bool = True  # in Soccer an arrow at the picture's edge to a ball out of it (core.ballarrow)
     pitch_see_through: bool = True  # in Soccer the sections fade while a car or the ball is under them
     pitch_look: str = DEFAULT_LOOK  # the Pitch map's look (core.pitch.LOOKS)
+    rockets_look: str = DEFAULT_ROCKETS_LOOK  # the Rockets panel's look (core.rockets.LOOKS)
+    rockets_said: bool = (
+        True  # what boosters and missiles an event has, said as it begins (core.rockets.RocketsNews)
+    )
     pit_layout: str = DEFAULT_PIT_LAYOUT  # the Pit stop's in the Turbo style (core.pitstops.PIT_LAYOUTS)
     yellow_flags: bool = True  # the yellow flag section and the yellow rings on the track map
     # A blue frame on the yellow box while both flags are out in one spot (core.flagstack); off since 2026-12-15.
@@ -1384,6 +1390,8 @@ def load_settings(path):
         rev_palette=rev_palette_value(data.get('rev_palette')),
         rev_own=_rev_own(data.get('rev_own')),
         pitch_look=look_value(data.get('pitch_look')),
+        rockets_look=rockets_look_value(data.get('rockets_look')),
+        rockets_said=data.get('rockets_said') is not False,
         ball_arrow=data.get('ball_arrow') is not False,
         pitch_see_through=data.get('pitch_see_through') is not False,
         pit_layout=pit_layout_value(data.get('pit_layout')),
@@ -1494,6 +1502,8 @@ def save_settings(path, settings):
         'rev_palette': settings.rev_palette,
         'rev_own': list(settings.rev_own),
         'pitch_look': settings.pitch_look,
+        'rockets_look': settings.rockets_look,
+        'rockets_said': settings.rockets_said,
         'ball_arrow': settings.ball_arrow,
         'pitch_see_through': settings.pitch_see_through,
         'pit_layout': settings.pit_layout,

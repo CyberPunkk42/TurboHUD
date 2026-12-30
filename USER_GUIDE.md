@@ -633,17 +633,27 @@ shows where it is and how far; a bar in the other team's colour does the same fo
 Pitch map, and is off at first too: turn it on on the panel's **Teams & Arena** page. While spectating it shows the driver you watch.
 
 **Rockets panel**, **Rockets dial**, **Rockets rack**, **Rockets bar**
-In any event with boosters or rockets, a race too: when you can boost or shoot next, and how many you have left. All four show
-the same in another look; each has its own switch, place and size, so turn on the one you like or combine them:
-- **Rockets panel**: a wide bar that fills as the next one loads, with the seconds left or **READY** in it; above it how many are left.
-- **Rockets dial**: a ring that fills, with the seconds left in it, or a rocket once it is ready; small enough to stand beside the speed.
+In any event with boosters or missiles, a race too: what they do, when you can boost or shoot next, and how many you have left. All
+four show the same in another look; each has its own switch, place and size, so turn on the one you like or combine them:
+- **Rockets panel**: each kind with its sign, its name and how many are left, and a wide bar that fills as the next one loads, with the
+  seconds left or **READY** in it. **Look**, on its card, has three: **Lines** (a line for each kind), **Tiles** (a tile for each, side
+  by side) and **Compact** (the kind you have selected large, the others small beside it).
+- **Rockets dial**: a ring that fills, with the sign of what goes next and the seconds left in it; small enough to stand beside the speed.
 - **Rockets rack**: a rocket for each one left, the next one filling up; the faint ones are used.
-- **Rockets bar**: a thin bar without a box, to stand close to your car.
+- **Rockets bar**: a thin bar without a box, to stand close to your car, the sign at its left.
 
-Green is ready, yellow loading, red with **EMPTY** none left; the infinity sign means the event sets no limit. Where an event has both,
-a rocket standing on its flame is a booster and a leaning one (in the rack the lower row, without flames) is one to shoot; TSU loads both
-together, so there is one time for the two. After a goal in Soccer the wait is longer than a usual load: the bar stays empty at first while the seconds count down. In a
-replay and while spectating they show the watched driver's. They are off at first: turn them on on the panel's **Teams & Arena** page.
+The signs, the same in all four:
+- Blue is for your own car: a rocket with a flame behind it is **BOOST** (it pushes you on), one with an arrow up **JUMP** (it lifts you);
+  with both it does both.
+- Orange is to shoot: a rocket with a red burst is **DAMAGE** (a hit costs health), one with waves **PUSH** (a hit only pushes). A
+  missile that flies backwards points the other way, and its name says **REAR**. **MISSILE** alone: TurboHUD could not read what it does.
+- Where the event has more than one kind, the one you have selected in TSU has a frame round it.
+
+Green is ready, yellow loading, red with **EMPTY** none left; the infinity sign means the event sets no limit. TSU loads boosters and
+missiles together, so there is one time for all. Front and rear missiles are one supply. After a goal in Soccer the wait is longer than a
+usual load: the bar stays empty at first while the seconds count down. In a replay and while spectating they show the watched driver's.
+They are off at first: turn them on on the panel's **Teams & Arena** page. With them off too, a line at the top of the screen says what
+an event has as it begins (**Boosters and missiles as an event begins**, on the **General** page).
 
 **Radar**
 The cars around you, seen from above, so you know where they are without looking round:
@@ -939,7 +949,7 @@ on the screen opens the page it is on. Where it matters not which, this guide ca
     section 6. A style with a font of its own draws the section in it, unless the section has its
     own **Font**, and its box is fitted to it at once. The Soccer score, the Team score and King of
     the hill have a look of their own in every style, always in the teams' colours. In the Rockets sections and the Pitch close-up a
-    style changes only the lettering; the Pitch map has a **Look** instead.
+    style changes only the lettering; the Pitch map has a **Look** instead, and the Rockets panel one too.
   - **Group**: put sections in the same group (A to G) to move them together; resizing one
     resizes the others by the same amount.
   - **Centre**: **↔** centres the section across the screen it is on, **↕** down it.
@@ -976,7 +986,7 @@ on the screen opens the page it is on. Where it matters not which, this guide ca
     digits, in every style; its box becomes square at once (**Size px** or a corner drag sizes it).
     With **Tint** on, a dark disc behind it.
   - **Turbo colours** (not on Speed and pedals, which has **Dial colours**, nor on the Soccer score, the Team score and the Teams, which have the teams'
-    colours, nor on the Rockets sections and the two pitch sections, which have one look): this section's colours in the
+    colours, nor on the Rockets sections and the two pitch sections, which have colours of their own): this section's colours in the
     Turbo style. **Global** (the default) follows the Colours page; **Turbo**, **Ice**, **Acid**, **Neon** and **Mono** are
     the same sets as the speedometer's; with **Your own** you pick the **Highlight** (your own row, your place) and the
     **Lines** (the line round the panel, under a heading, a banner's block) below it. Colours with a meaning (gaining
@@ -1841,6 +1851,9 @@ controller button is one for both).
 - **Layout name when it changes:** on by default (not on Hyprland, as above). When a layout loads during an event, by
   its key, your controller's buttons or by itself, its number and name (**Layout 2: Spectator**) show for about 2.5
   seconds at the top middle of the screen. Stepping through several, the line stays and changes with each.
+- **Boosters and missiles as an event begins:** on by default (not on Hyprland, as above). In an event with them, a line at the
+  top middle of the screen says for 6 seconds what they do and how many each driver has: **Missiles: damage 50%, no limit** or
+  **Boosters: jump, 5 each**. It comes once an event, also in a replay and while spectating.
 - **Say when TurboHUD starts:** on by default. At each start the icon shows "TurboHUD is running", with
   the move mode key, as TurboHUD opens no window of its own.
 

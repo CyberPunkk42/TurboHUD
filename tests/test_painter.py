@@ -2062,6 +2062,17 @@ class MovePanelPresetTests(unittest.TestCase):
         panel.pitch_look.setCurrentIndex(panel.pitch_look.findData('dark'))
         self.assertEqual(said, ['dark'])
 
+    def test_the_rockets_panel_has_its_looks(self):
+        panel = self.panel()
+        said = []
+        panel.rockets_look_changed.connect(said.append)
+        panel.set_rockets_look('tiles')
+        self.assertEqual(
+            (panel.rockets_look.currentText(), said), ('Tiles', [])
+        )  # set by the app: not said back
+        panel.rockets_look.setCurrentIndex(panel.rockets_look.findData('compact'))
+        self.assertEqual(said, ['compact'])
+
     def test_any_section_turns_see_through_whole(self):
         """The user, 2026-12-24: with TSU's Soccer camera the score and the others hid the cars at the far side line."""
         from PySide6.QtGui import QImage, QPainter

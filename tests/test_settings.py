@@ -1286,6 +1286,16 @@ class AnalogueClockSettingTests(unittest.TestCase):
             path.write_text(json.dumps({'pitch_look': 3}))
             self.assertEqual(s.load_settings(path).pitch_look, 'grass')
 
+    def test_the_rockets_look_and_line_are_kept(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'settings.json'
+            self.assertEqual((s.Settings().rockets_look, s.Settings().rockets_said), ('lines', True))
+            s.save_settings(path, s.Settings(rockets_look='tiles', rockets_said=False))
+            found = s.load_settings(path)
+            self.assertEqual((found.rockets_look, found.rockets_said), ('tiles', False))
+            path.write_text(json.dumps({'rockets_look': 3}))
+            self.assertEqual(s.load_settings(path).rockets_look, 'lines')
+
     def test_the_turbo_pit_stop_layout_is_kept(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'settings.json'
