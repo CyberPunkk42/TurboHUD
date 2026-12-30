@@ -8,7 +8,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 
 - 2026-12-30: **The owner's Discord name put right** (`fix/discord-name`): CyberPunk_42, not the GitHub name, in **Report a problem…**, the guides,
   the README, `CONTRIBUTING.md` and the packages' read-mes. Checked: tests, a new one that they all name the same.
-  All the documents read again: the Mac's and Linux's read-mes now tell of the setup, the tutorial and the layout keys 1 to 9 and 0.
+  All the documents read again: the Mac's and Linux's read-mes now tell of the setup, the tutorial and the layout keys 1 to 9 and 0;
+  the User Guide says where the overtake arrows, the car classes and the first layouts are now; `docs/HOW_IT_WORKS.md` no longer says the log
+  holds no names (`docs/stale-lines`).
 - 2026-12-30: **The bar beside a section brings it back too** (`fix/section-bar-show-again`, asked for by the user). After **Hide** the bar
   stayed only while the pointer was on it, and had no way back. Now it stays until another section is clicked or × is pressed, and the
   button is **Show**. Smaller, Larger and the look are greyed while the section is off. In the Simple menu, without room, it stays off and the menu says so.

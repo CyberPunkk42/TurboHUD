@@ -48,8 +48,9 @@ anything goes wrong there, the game still starts as usual.
 WHAT TO EXPECT
 The first start asks three questions (what you do in TSU, which look, how much to see), makes
 your layouts from the answers and shows a short tutorial. After that TurboHUD opens no window:
-you see its icon in the tray of your desktop's panel (a speedometer) and, once TSU runs, a small clock on the screen. On GNOME the tray needs the
-"AppIndicator and KStatusNotifierItem Support" extension (Ubuntu has it already).
+you see its icon in the tray of your desktop's panel (a speedometer) and, once TSU runs, a
+small clock on the screen. On GNOME the tray needs the "AppIndicator and KStatusNotifierItem
+Support" extension (Ubuntu has it already).
 
 The race sections appear when the cars stand on the grid. Online, finding the race can take
 a few seconds after the start. Hover over the tray icon to see what TurboHUD is waiting for.
