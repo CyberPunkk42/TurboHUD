@@ -6905,7 +6905,7 @@ class MovePanel(QWidget):
         if section.name == 'rocketpanel':
             lines.append(self._rockets_look_line())
         if section.name in ('delta', 'deltabar'):
-            lines += self._delta_lines(section.name)
+            lines[:0] = self._delta_lines(section.name)  # first: below, one had to scroll to find them
         if section.name == 'pitchmap':
             lines.append(self._pitch_look_line())
             lines.append(self._pitch_direction_line())
