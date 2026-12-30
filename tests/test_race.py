@@ -17,7 +17,7 @@ from turbohud.core import il2cpp as il
 from turbohud.core import pitch as race_pitch
 from turbohud.core import race, settings
 from turbohud.core.rockets import SECTIONS as ROCKETS_SECTIONS
-from turbohud.core.rockets import Load, Rockets
+from turbohud.core.rockets import Facts, Load, Rockets
 from turbohud.core.soccer import Tally
 
 HEAP = (0x1000_0000, 0x1010_0000)
@@ -631,23 +631,38 @@ def build(
                 ('m_weaponAmountLeft', 0x1C, False, 0x08),
                 ('m_canHaveBoosters', 0x20, False, 0x02),
                 ('m_canHaveWeapons', 0x21, False, 0x02),
+                ('m_selectedMissileTypeIndex', 0x24, False, 0x08),
+                ('m_availableMissileTypes', 0x28, False),
             ],
         )
         rules = g.alloc_obj(
             g.klass(
                 'TS',
                 'WeaponsSettings',
-                [('m_boostersCount', 0x10, False, 0x08), ('m_missilesCount', 0x14, False, 0x08)],
+                [
+                    ('m_boostersCount', 0x10, False, 0x08),
+                    ('m_missilesCount', 0x14, False, 0x08),
+                    ('missileDamage', 0x18, False, 0x08),
+                    ('boosterJump', 0x1C, False, 0x0C),
+                    ('boosterAcceleration', 0x20, False, 0x0C),
+                ],
             )
         )
         boosters, shots = weapons['boosters'] or (0, 0), weapons['shots'] or (0, 0)
         g.put(rules + 0x10, struct.pack('<2i', boosters[1], shots[1]))
+        damage, jump, push, types, selected = weapons.get('facts', (50, 0, 20, (0,), 0))
+        g.put(rules + 0x18, struct.pack('<iff', damage, jump, push))
+        listed = g.alloc_obj(0)
+        g.put(listed + 0x18, struct.pack('<i', len(types)))
+        g.put(listed + 0x20, struct.pack(f'<{len(types)}i', *types))
         cars = []
         for own in weapons['mine']:  # the others' far off, so a wrong car shows
             cars.append(g.alloc_obj(own_class))
             numbers = (200, weapons['next'] if own else 1, boosters[0], shots[0])
             g.put(cars[-1] + 0x10, struct.pack('<4i', *numbers))
             g.put(cars[-1] + 0x20, bytes([weapons['boosters'] is not None, weapons['shots'] is not None]))
+            g.put(cars[-1] + 0x24, struct.pack('<i', selected))
+            g.q(cars[-1] + 0x28, listed)
         holder = g.alloc_obj(
             g.klass('TS', 'Weapons', [('m_settings', 0x10, False), ('m_playerWeapons', 0x18, False)])
         )
@@ -2218,8 +2233,14 @@ class CarTests(unittest.TestCase):
     def test_boosters_and_rockets(self):
         """TS.PlayerWeapons of the player's own car: what is left, and the tick (50 a second) the next can go at."""
 
-        def read(boosters, shots, tick=1100):
-            given = {'boosters': boosters, 'shots': shots, 'next': tick, 'mine': (False, True)}
+        def read(boosters, shots, tick=1100, facts=(50, 0, 20, (2,), 0)):
+            given = {
+                'boosters': boosters,
+                'shots': shots,
+                'next': tick,
+                'mine': (False, True),
+                'facts': facts,
+            }
             reader = build(
                 [10_000],
                 laps_completed=0,
@@ -2231,12 +2252,15 @@ class CarTests(unittest.TestCase):
             return reader.read()
 
         state = read((15, 15), None)
-        self.assertEqual(state.rockets, Rockets(Load(15, 15), None, 220_000, 40_000))
+        self.assertEqual(state.rockets, Rockets(Load(15, 15), None, 220_000, 40_000, Facts(50, types=(2,))))
         self.assertTrue(state.rockets.boosters.unlimited)
         sections = race.race_sections(race.Snapshot(race.RACING, state, running=False), now=0.0)
         for name in ROCKETS_SECTIONS:
             self.assertEqual((sections[name].word, sections[name].share), ('2.0', 0.5))
         self.assertEqual(read((2, 5), (3, 4)).rockets.shots, Load(3, 4))
+        found = read((2, 5), (3, 4), facts=(0, 12, 0, (0, 1, 2), 1)).rockets
+        self.assertEqual(found.facts, Facts(0, True, False, (0, 1, 2), 1))
+        self.assertEqual([k.word for k in found.at(0).kinds], ['JUMP', 'PUSH', 'PUSH REAR'])
         self.assertIsNone(read(None, None).rockets)
         none = build([10_000], laps_completed=0, clock=20_000, limit=0).read()
         self.assertIsNone(none.rockets)

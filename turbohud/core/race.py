@@ -82,8 +82,8 @@ from turbohud.core.lineup import lineup_view
 from turbohud.core.pitch import BOXES as PITCH_BOXES
 from turbohud.core.pitch import MARKS as PITCH_MARKS
 from turbohud.core.pitch import Part, Pitch, PitchView, as_on_map, goals_of, make_pitch
+from turbohud.core.rockets import BOOST, FRONT, REAR, UNLIMITED, Facts, Load, Rockets
 from turbohud.core.rockets import SECTIONS as ROCKETS_SECTIONS
-from turbohud.core.rockets import UNLIMITED, Load, Rockets
 from turbohud.core.session import (
     SessionDriver,
     SessionStandings,
@@ -1039,6 +1039,8 @@ class LapReader:
             None,
         )  # the match's goals, and what was last logged (_soccer_view)
         self._rockets_said = None  # what was last logged of the boosters (_rockets)
+        self._rocket_facts = (None, None)  # (the event and car they are of, the Facts)
+        self._rocket_error = ''  # why they were last not read
         self._pitch_for, self._pitch, self._pitch_said = None, None, None  # see _soccer_pitch
         self._goal_numbers, self._goals_said = (
             (),
@@ -3463,15 +3465,58 @@ class LapReader:
             said = f'not read ({error})'
             found = None
         else:
-            found = Rockets(*kinds, ready_at, loading)
+            facts = self._facts_of(weapons, rules, own)
+            found = Rockets(*kinds, ready_at, loading, facts)
             said = 'boosters {}, to shoot {} (left, of; 15 no limit), {:.1f} s a load'.format(
                 *((load.left, load.most) if load else 'none' for load in kinds),
                 loading / UNITS_PER_SECOND,
             )
+            said += f'; {found.text}; types {facts.types}, selected {facts.selected}'
         if said != self._rockets_said:
             self._rockets_said = said
             log.info('rockets: %s', said)
         return found
+
+    def _facts_of(self, weapons, rules, own):
+        """The Facts (core.rockets) of the car whose TS.PlayerWeapons `own` is; its defaults for what is not read. The
+        event's own are read every 2 seconds (seen live on 2026-12-30: demo 11 and a Soccer recording), the kind selected each
+        time."""
+        key = weapons, rules, own, int(time.monotonic() / 2)
+        if self._rocket_facts[0] != key:
+            facts = Facts()
+            try:
+                facts = dataclasses.replace(
+                    facts,
+                    damage=round(self._number('weapon rules', rules, 'missileDamage')),
+                    jump=self._number('weapon rules', rules, 'boosterJump') > 0,
+                    pushes=self._number('weapon rules', rules, 'boosterAcceleration') > 0,
+                )
+                listed = self._ref('player weapons', own, 'm_availableMissileTypes')
+                facts = dataclasses.replace(facts, types=self._missile_types(listed))
+            except (NotFound, ReadError, OSError, struct.error) as error:
+                if str(error) != self._rocket_error:
+                    self._rocket_error = str(error)
+                    log.info('rockets: what they do not read (%s)', error)
+            self._rocket_facts = key, facts
+        facts = self._rocket_facts[1]
+        if len(facts.types) < 2:
+            return facts
+        try:
+            chosen = self._number('player weapons', own, 'm_selectedMissileTypeIndex')
+        except (NotFound, ReadError, OSError, struct.error):
+            return facts
+        return dataclasses.replace(facts, selected=chosen)
+
+    def _missile_types(self, listed):
+        """A TS.MissileType[]: its enum lies in 4 bytes or in one (only arrays of one were seen live, which do not tell)."""
+        size = self.il.memory.i32(listed + ARRAY_LENGTH)
+        if not 0 < size <= 3:
+            return ()
+        data = self.il.memory.read(listed + ARRAY_DATA, 4 * size)
+        for found in (struct.unpack(f'<{size}i', data), tuple(data[:size])):
+            if set(found) <= {FRONT, REAR, BOOST}:
+                return found
+        return ()
 
     def _soccer_pitch(self, state, players=()):
         """The Pitch (core.pitch) of a Soccer match, made from the level's parts and the goal lines once an event (some

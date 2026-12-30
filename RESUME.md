@@ -34,6 +34,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **What the rockets do** (`feature/rocket-kinds`): demo 11: "Missiles: damage 50%, no limit" at the top as it begins; the Rockets sections with
+     the orange sign, the panel's three looks. A Soccer recording: blue, BOOST. Then a jump booster, missiles without damage, rear ones, two kinds
+     at once (the frame goes with the one selected): the log's `rockets:` lines.
    - **The faster class on top** (`feature/class-order-by-speed`): a race with two classes or more: after 3 laps of each the faster is on top, and it
      stays so. The log's `classes by speed:` line.
    - **Show again from the bar** (`fix/section-bar-show-again`): **Hide** on a section's bar, move the pointer away: the bar stays, with **Show**.
@@ -96,7 +99,7 @@ for the branch name).
    - **Layouts by their names** (`feature/layouts-by-name`): an event loads the layout named after it; **Always load "..." here** on the
      Layouts page, then the recording again: the log's `began: preset` line.
    - **The arena sections** (Soccer score, Teams, the pitch sections, Rockets, King of the hill, Arena standings and watched driver) work in TSU
-     (the user, 2026-12-24). Left: a match online with others; rockets to shoot (TSU's demos 11 to 13); a King of the hill with teams.
+     (the user, 2026-12-24). Left: a match online with others; a King of the hill with teams.
    - **Capture the flag** (`feature/ctf-alerts`): the flag alerts are right (the user, 2026-12-24). Left: the time left against TSU's own
      clock, in a second round too; in the Standings the carriers' flags and the Flags column. The log's `battle clock:` lines.
    - **Arena events in the Standings** (`feature/event-points`): KOTH right in the McHill recording (the user, 2026-12-23);

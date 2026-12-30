@@ -196,7 +196,8 @@ kind first, as for item 16 (Soccer is done).
    (https://claude.ai/artifact/CK29KZQ61C4WsGCev3uzSV): the feed; then the carriers on the radar, and on a map of the arena.
 2. **Team score**: capture the flag done (`feature/ctf-scoreboard`), Soccer too (`feature/soccer-scoreboard`).
    A layout per kind of event is done (`feature/event-mode-layouts`, `feature/layout-per-event`); the Rockets sections too
-   (`feature/rockets`), left there: see a limited number fall and rockets to shoot (TSU's demos 11 to 13), front and rear apart; infiltration and
+   (`feature/rockets`), with what each kind does (`feature/rocket-kinds`), left there: see
+   a limited number fall, a jump booster, missiles that only push, rear ones and the selected one changing; infiltration and
    team deathmatch checked live (the log's `event kind:` line; the other modes were on 2026-12-23: `experiments/README.md`).
 3. **Pitch map and Pitch close-up** (Soccer, the ball radar in it): done (`feature/pitch-map`), to be seen online too. Left: the size of
    TSU's ready-made models (ramps, pillars), which are not drawn; a map of the other arenas from the same parts (`core/pitch.py`).
@@ -239,6 +240,14 @@ the Mac and Windows; if some is left: a new trace and the replay (8.5 names a mi
 Else: read the last trace (the scratchpad of that session is gone: take a new one); compare with TSU's
 own frames (read 15 to 32 ms apart, so the cars may stutter while the names glide: try names stepping with the reads, no
 going on between them); and ask what the flicker looks like in a group. Then Linux (another build of Unity, its own offsets).
+
+## 27. A crosshair section (the user, 2026-12-30): next
+On the Teams & Arena page, off at first: one of 12 shapes (all approved from samples), colour, opacity, size, line thickness, and its
+place across and down, in the middle of the screen at first. To decide: only in events with missiles to shoot, or always.
+
+## 28. The player's own images (a player's wish, the user, 2026-12-30): after 27
+PNGs with a size, place and opacity, in front of the sections or behind them, kept in the layouts. First try "behind" on each system: Linux
+has no `place_below`, and the Mac draws the sections on one canvas.
 
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.

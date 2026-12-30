@@ -1030,7 +1030,14 @@ between them, and with `--watch` (a line every 2 s) across a finish:
   `m_nextLaunchTick`, `m_launchIntervalInTicks` (200). 50 ticks a second of the race clock; a boost sets the next launch 4 s on. 15 is
   no limit (`UnlimitedAmount` in the metadata; a limit is 14 at the most). After a goal every car's next launch is 11.0 s after it (seen
   twice), perhaps the kickoff at 7 s and a load of 4: a lead for the kickoff's 3-2-1. `TS.MissileType`: Front 0, Rear 1, Boost 2. Not
-  seen: a limited number falling, rockets to shoot.
+  seen: a limited number falling.
+  - What they do (2026-12-30, read only: TSU's demo 11, a Weapon Battle of 20 cars, and a Soccer recording). `TS.WeaponsSettings`, demo 11
+    then Soccer: `boostersOn` False, True; `m_weaponsOn` True, False; `missileDamage` 50, 33 (percent: a hit takes 5000 of 10000);
+    `boosterAcceleration` 20, 30; `boosterJump` 0, 0; `boosterTime` 10, 10. Demo 11 also: `m_missilesCount` 15 (no limit),
+    `minMissileReloadTime` 2, `friendlyFire` 100, `missileHitImpulse` 25, `missileBlastRadius` 0.
+  - `TS.PlayerWeapons.m_availableMissileTypes`, a `TS.MissileType[]`: [0] (front) and [2] (boost). `m_selectedMissileTypeIndex` is an index
+    into it, 0 in both. Not seen: a jump booster, missiles without damage, rear ones, more than one type (so whether the array holds
+    4 bytes or 1 each; the reader takes both), the selected one changing. The log's `rockets:` lines say all of it.
 - **Soccer's kickoff and what the ball hits** (2026-12-24, a replay of 4 cars and 9 goals, read 25 times a second; a scratch probe):
   - After a goal the cars and the ball are put back 4.1 s later, each time. The kickoff then comes after a wait that differs: 6.06 to 7.56 s
     after the goal in the 9. It is known at the reset: every car's `m_nextLaunchTick` (200 a tick) less the load (`m_launchIntervalInTicks`)

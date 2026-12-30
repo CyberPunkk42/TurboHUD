@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-30: **The Rockets sections say what the rockets do** (`feature/rocket-kinds`, asked for by the user, who chose from samples).
+  - Each kind has its sign, the rockets all lying flat: BOOST, JUMP or both in blue, DAMAGE or PUSH in orange, rear missiles the other way;
+    the kind selected in TSU framed. Read from the event's rules (`experiments/README.md`).
+  - The Rockets panel has a **Look**: Lines, Tiles or Compact. The dial, the rack and the bar have the same signs.
+  - A line at the top as an event begins ("Missiles: damage 50%, no limit"), with an option on the General page, on at first.
+  Checked: tests; pictures of every kind and look; a start on the Mac with throwaway settings. Demo 11 and a Soccer recording were read before it
+  was built. Not yet: seen in TSU; a jump booster, missiles without damage, rear ones and two kinds at once were never met.
 - 2026-12-30: **The faster class on top in the Standings** (`feature/class-order-by-speed`, asked for by the user: a player asked why SBF stood
   over G86). The classes came in the class list's fixed order, by category, which says nothing of their speed in TSU. Now that order holds until every
   class has driven 3 laps (or a driver 6); then a class goes over those its fastest lap beats by 1% or more, once, and it stays for the race.

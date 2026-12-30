@@ -67,6 +67,7 @@ from turbohud.core.pitch import (
     is_under,
     turned_box,
 )
+from turbohud.core.rockets import RocketsNews
 from turbohud.core.settings import (
     EVENT_MODES,
     GROUPS,
@@ -240,6 +241,8 @@ CAR_NAMES_LABEL = 'Names above the cars'  # the option, on the General page
 CAR_NAME_CODES_LABEL = 'Three-letter names above the cars'  # with it, the Standings' codes
 HINTS_LABEL = 'Short hints'  # the option, in the General tab
 LAYOUT_NAME_LABEL = 'Layout name when it changes'  # beside it
+ROCKETS_SAID_LABEL = 'Boosters and missiles as an event begins'  # and this
+ROCKETS_SAID_SECONDS = 6.0
 # What each hint says (core.hints); {key} TSU's key for it, or the shortcut for the auto director.
 HINT_TEXTS = {
     'tsu_hud': "TSU's own HUD is on. Press {key} to hide it.",
@@ -1283,6 +1286,10 @@ def run(args, folder):
     hints = Hints(settings.hints_known)
     # Not on Hyprland, where a window that opens takes the focus from TSU.
     layout_said = LayoutName()  # the layout just loaded, on the same line
+    rockets_news, rockets_line = (
+        RocketsNews(),
+        LayoutName(),
+    )  # what boosters and missiles the event has, on it too
     tour_said = LayoutName()  # the tutorial's: how the menu comes back, once locked
     hints_possible = live is not None and not getattr(native, 'keeps_labels_open', False)
     hint_said = (None, '')  # the hint on screen and its text: TSU's key is looked up once a hint
@@ -1765,6 +1772,7 @@ def run(args, folder):
         window.sector_bars = settings.sector_bars
         window.pit_layout = settings.pit_layout
         window.pitch_look = settings.pitch_look
+        window.rockets_look = settings.rockets_look
         window.speedometer = settings.speedometer
         window.own_colours = saved.colours if saved else None  # in the Turbo style; None: the style's
         if name == 'speed':
@@ -2627,6 +2635,17 @@ def run(args, folder):
                     ),
                 )
             )
+            listed.append(
+                (
+                    'rockets_said',
+                    ROCKETS_SAID_LABEL,
+                    settings.rockets_said,
+                    (
+                        'In an event with boosters or missiles, a line at the top of the screen as it begins: what they'
+                        ' do (boost, jump, damage or push only) and how many each driver has'
+                    ),
+                )
+            )
         if live is not None:  # TurboHUD reads TSU here, so it knows when the game quits
             listed.append(
                 (
@@ -2768,6 +2787,15 @@ def run(args, folder):
         show_option('layout_name', on)
         save()
         log.info('layout name as it changes %s', 'on' if on else 'off')
+
+    def set_rockets_said(on):
+        nonlocal settings
+        settings = replace(settings, rockets_said=on)
+        if not on:
+            rockets_line.clear()
+        show_option('rockets_said', on)
+        save()
+        log.info('boosters and missiles as an event begins %s', 'on' if on else 'off')
 
     def apply_rumble():
         """The controllers' motors, and the reading of the wheels for them, on or off as the option says."""
@@ -3139,6 +3167,17 @@ def run(args, folder):
             window.update()
         save()
         log.info('pitch map: %s', key)
+
+    def set_rockets_look(key):
+        """The Rockets panel's look (its card in the move-mode panel)."""
+        nonlocal settings
+        settings = replace(settings, rockets_look=key)
+        window = windows.get('rocketpanel')
+        if window is not None:
+            window.rockets_look = key
+            window.update()
+        save()
+        log.info('rockets panel: %s', key)
 
     def set_speedometer(key):
         """Speed and pedals' speedometer in the Turbo style (its card in the move-mode panel; the user, 2026-12-19), its
@@ -4264,6 +4303,7 @@ def run(args, folder):
                 'rumble_soccer': set_rumble_soccer,
                 'hints': set_hints,
                 'layout_name': set_layout_name,
+                'rockets_said': set_rockets_said,
                 'start_message': set_start_message,
                 'start_at_login': set_start_at_login,
                 'yellow_flags': set_yellow_flags,
@@ -6298,6 +6338,8 @@ def run(args, folder):
     panel.set_speedometer(settings.speedometer)
     panel.speedometer_changed.connect(set_speedometer)
     panel.set_pitch_look(settings.pitch_look)
+    panel.set_rockets_look(settings.rockets_look)
+    panel.rockets_look_changed.connect(set_rockets_look)
     panel.pitch_look_changed.connect(set_pitch_look)
     panel.pitch_turned.connect(turn_pitch)
     panel.teams_laid.connect(lay_teams)
@@ -6427,11 +6469,18 @@ def run(args, folder):
             save()
         if not grid or front.veiled or design is not None:
             layout_said.clear()  # during an event only
+            rockets_line.clear()
         name_level = layout_said.level(now)
         tour_level = tour_said.level(now) if locked else 0.0
+        rockets = snapshot.state.rockets if grid and snapshot.state is not None else None
+        may_say = settings.rockets_said and locked and not front.veiled and hints.name is None
+        news = rockets_news.due(rockets, now, may_say and max(name_level, tour_level) <= 0.0)
+        if news:
+            rockets_line.say(news, now, ROCKETS_SAID_SECONDS)
+        rockets_level = rockets_line.level(now) if locked else 0.0
         if (
             hints.name is None
-            and max(name_level, tour_level) <= 0.0
+            and max(name_level, tour_level, rockets_level) <= 0.0
             and (hint_window is None or not hint_window.isVisible())
         ):
             return
@@ -6450,6 +6499,8 @@ def run(args, folder):
             hint_window.step(tour_said.text, tour_level, screen)
         elif name_level > 0.0:  # over a hint: it is what the player just did
             hint_window.step(layout_said.text, name_level, screen)
+        elif rockets_level > 0.0:
+            hint_window.step(rockets_line.text, rockets_level, screen)
         else:
             hint_window.step(hint_said[1], hints.level(now), screen)
 
