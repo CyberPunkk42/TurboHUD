@@ -78,6 +78,13 @@ class GridTests(unittest.TestCase):
         self.places.update(grid(200_000))
         self.assertEqual(self.places.places(), {})
 
+    def test_another_track_forgets_it(self):
+        self.places.update(grid(replay=True, track='One'))
+        self.places.update(grid(400_000, replay=True, track='One'))
+        self.assertEqual(len(self.places.places()), 3)
+        self.places.update(grid(500_000, replay=True, track='Two'))
+        self.assertEqual(self.places.places(), {})
+
     def test_none_in_hotlapping_nor_arena_events(self):
         for more in ({'hotlapping': True}, {'arena': 'ctf'}):
             self.places.update(grid(**more))

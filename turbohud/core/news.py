@@ -40,7 +40,7 @@ NEWS = (
             ),
             (
                 'A flag feed for capture the flag',
-                'The last flags taken, dropped and captured. On the page Teams & Arena.',
+                'The last flags taken, dropped and captured. On the page Teams & Arena. The radar shows who near you carries a flag.',
             ),
             (
                 'Images of your own',

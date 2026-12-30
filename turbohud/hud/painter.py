@@ -1436,6 +1436,13 @@ def draw_carried(painter, x, baseline, size, colour, outline):
     painter.restore()
 
 
+def draw_carried_at(painter, x, y, size, colour):
+    """The same flag with its middle at `x`, `y` (the radar)."""
+    draw_carried(
+        painter, x - FLAG_BOX_WIDTH * size / 2, y + FLAG_MIDDLE * size, size, colour, QColor(0, 0, 0, 200)
+    )
+
+
 def draw_flag(painter, x, baseline, code, size, outline):
     """A country flag from its code: TSU's own image where it was read from the game
     (all of the same height, and none wider than its box), else an emoji where a colour

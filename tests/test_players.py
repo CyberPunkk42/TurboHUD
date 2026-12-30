@@ -1379,6 +1379,20 @@ class WarningTimeTests(unittest.TestCase):
         self.assertAlmostEqual(views[0], race.RADAR_ZOOM_LEAST)
 
 
+class RadarFlagTests(unittest.TestCase):
+    """A car carrying a flag in capture the flag has it on the radar (the user, 2026-12-30)."""
+
+    def test_only_the_carrier_has_it(self):
+        me = moving('Me', (0.0, 0.0), (0.0, 40.0), local=True)
+        cars = [me, moving('Ada', (3.0, 2.0), (0.0, 40.0)), moving('Bo', (-3.0, 2.0), (0.0, 40.0))]
+        for flags, shown in (
+            ({'Ada': '#007FFF'}, {'Ada': '#007FFF', 'Bo': ''}),
+            (None, {'Ada': '', 'Bo': ''}),
+        ):
+            view = race.Radar().update(cars, 1.0, flags=flags)
+            self.assertEqual({blip.name: blip.flag for blip in view.blips}, shown)
+
+
 class RadarSteadyTests(unittest.TestCase):
     """As on a hosted online server: positions move on only every other read (0.1 s),
     reads come every 0.05 s, and the game gives each car's velocity and direction."""

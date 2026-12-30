@@ -13,7 +13,7 @@ class GridPlaces:
 
     def reset(self):
         self._order = []  # the drivers (PlayerState) as they stood on the grid
-        self._clock = None
+        self._clock = self._track = None
         self._places = {}  # the class tags in use -> {name: place}, worked out once for each grid
 
     def update(self, state):
@@ -21,6 +21,9 @@ class GridPlaces:
         if state.hotlapping or state.arena or not state.on_a_track or not state.players:
             self.reset()
             return
+        if state.track != self._track:
+            self.reset()
+            self._track = state.track
         # Another race; in a replay the player only moved back in the same one.
         if self._clock is not None and state.clock < self._clock and not state.replay:
             self.reset()

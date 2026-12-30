@@ -416,6 +416,36 @@ class RedrawTests(unittest.TestCase):
         self.assertEqual(image.pixelColor(40, 40).alpha(), 0)  # away from the lines and the cars
         self.assertGreater(image.pixelColor(100, 100).alpha(), 0)  # the local car, in the middle
 
+    def test_a_carried_flag_is_drawn_on_the_radar(self):
+        from PySide6.QtGui import QColor
+
+        from turbohud.core.hud import RACE_SECTIONS
+        from turbohud.core.race import Blip, RadarView
+        from turbohud.core.settings import Theme
+        from turbohud.core.styles import STYLE_NAMES
+        from turbohud.overlay.window import SectionWindow
+
+        class Native:
+            def raise_window(self, window):
+                return 'test'
+
+        window = SectionWindow(Native(), Theme(), next(s for s in RACE_SECTIONS if s.name == 'radar'))
+        self.addCleanup(window.close)
+        window.resize(300, 300)
+        for style in STYLE_NAMES:
+            window.hud_style = style
+            for ahead in (6.0, -30.0):  # beside, and behind past the edge: over its arrow
+                for flag in ('', '#007FFF'):
+                    blip = Blip(ahead, 3.0, 0.0, 0.2, flag=flag)
+                    window.show_content([], radar=RadarView(1.0, (blip,), 20.0))
+                    image = window.grab().toImage()
+                    blue = sum(
+                        image.pixelColor(x, y).rgb() == QColor('#007FFF').rgb()
+                        for x in range(image.width())
+                        for y in range(image.height())
+                    )
+                    self.assertEqual(blue > 10, bool(flag), (style, ahead))
+
     def test_a_car_past_the_radars_edge_is_an_arrow_there(self):
         # Asked for by the user on 2026-11-11: the radar no longer zooms out to fit a far car.
         from turbohud.core.hud import RACE_SECTIONS
