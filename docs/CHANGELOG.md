@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-31: **Sectors in the Standings while hotlapping** (`feature/hotlap-sectors`, chosen by the user from the Cockpit ideas). A column, off at first,
+  **Sectors**: a bar for each sector of every driver, coloured as in My laps; the lap being driven once its first sector is done, until then the lap before
+  (`core/hotlapsectors.py`; each finished lap is looked at once). No room outside hotlapping. Checked: tests, also against My laps' own
+  colours; pictures in all six styles; the whole app with a made-up event. Not yet: in TSU.
 - 2026-12-30: **A flag alert no longer lost as it comes** (on `feature/ctf-radar`, found by running the whole app with a made-up event). Between two reads
   the race clock runs on by itself, so the next read can be some milliseconds earlier; an alert begun that very moment was then taken as over and never
   showed. The Flag feed had the same. Checked: tests that failed before; the same run again.

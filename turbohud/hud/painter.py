@@ -53,6 +53,7 @@ from turbohud.core.hud import (
     penalty_parts,
     points_right,
     rule_height,
+    sectors_width,
     shade,
     snug_width,
     speed_label,
@@ -1807,14 +1808,20 @@ def draw_hud(
         columns_start = first_column(
             placed, steady_advance, middle_end, tyre_end, before_end, tag_start, overall_end, points_end
         )
-        moved_end = None  # the +/- column: just after the names, before all the others
+        gap = max((COLUMN_GAP * line.size for line in placed), default=0)
+        sectors_end = None  # the Sectors column: before all the others but the next
+        sectors = sectors_width(placed, steady_advance)
+        if sectors and columns_start is not None:
+            sectors_end = columns_start - gap
+            columns_start = sectors_end - sectors
+        moved_end = None  # the +/- column: just after the names
         moved = moved_width(placed, steady_advance)
         if moved and columns_start is not None:
-            moved_end = columns_start - max(COLUMN_GAP * line.size for line in placed)
+            moved_end = columns_start - gap
             columns_start = moved_end - moved
         ring_end = tyre_end - fuel_room(placed) if tyre_end is not None else None  # the fuel bars after it
     else:
-        columns_start = moved_end = None
+        columns_start = moved_end = sectors_end = None
     usual_outline = outline
     for line in lines:
         # Dark letters on the player's own band (Turbo): no dark edge there.
@@ -1868,6 +1875,8 @@ def draw_hud(
             )
         if line.moved and moved_end is not None:
             _draw_moved(painter, line, moved_end, colors, outline)
+        if line.sectors and sectors_end is not None:
+            _draw_row_sectors(painter, line, sectors_end, sectors, _pick(colors, line.color), outline)
         if line.tyre and ring_end is not None:
             draw_tyre(painter, ring_end, line, outline)
         if line.fuel_left is not None and tyre_end is not None:
@@ -3072,6 +3081,39 @@ def _draw_moved(painter, line, end, colors, outline):
     outlined_text(
         painter, end - text_advance(text, line.size), line.baseline, text, line.size, colour, outline
     )
+
+
+ROW_SECTOR_HIGH, ROW_SECTOR_GAP = 0.34, 0.14  # a row's sector bar and the gap between two, in font sizes
+ROW_SECTOR_EMPTY = (128, 128, 128, 110)
+
+
+def _draw_row_sectors(painter, line, end, width, colour, outline):
+    """The Standings' sectors of a driver while hotlapping (Line.sectors) in the `width` before `end`: a bar each in its colour,
+    faint while still to come; the heading as it is."""
+    if isinstance(line.sectors, str):
+        left = end - (width + text_advance(line.sectors, line.size)) / 2
+        outlined_text(painter, left, line.baseline, line.sectors, line.size, colour, outline)
+        return
+    gap, high = ROW_SECTOR_GAP * line.size, ROW_SECTOR_HIGH * line.size
+    across = (width + gap) / len(line.sectors)
+    top = line.baseline - cap_height(line.size) / 2 - high / 2
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    if (
+        line.color == TURBO_INK
+    ):  # on the player's own yellow band: on dark, as a yellow bar would not show there
+        edge = gap * 0.8
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QColor(TURBO_INK))
+        painter.drawRoundedRect(
+            QRectF(end - width - edge, top - edge, width + 2 * edge, high + 2 * edge), edge, edge
+        )
+    for index, sector in enumerate(line.sectors):
+        painter.setPen(QPen(QColor(*FUEL_EDGE), 1) if sector else Qt.NoPen)
+        painter.setBrush(QColor(shaded(sector)) if sector else QColor(*ROW_SECTOR_EMPTY))
+        box = QRectF(end - width + index * across, top, max(across - gap, 1.0), high)
+        painter.drawRoundedRect(box, high / 4, high / 4)
+    painter.restore()
 
 
 def _draw_points(painter, line, end, color, green, outline):

@@ -940,6 +940,7 @@ turbohud/
     flagalerts.py       capture the flag's alerts: a flag taken, dropped or brought home
     fastest.py          the fastest lap banner: when a lap beats the race's fastest, and its fade
     gridplaces.py       the places on the grid, for the Standings' places won or lost
+    hotlapsectors.py    each driver's sectors while hotlapping, for the Standings' Sectors column
     arrows.py           the overtake arrows: which drivers' places changed, and the turn's timing
     codes.py            three-letter driver codes, the player's own from TurboMetrics' list first
     eventpoints.py      what each kind of arena event gives beside the places' points

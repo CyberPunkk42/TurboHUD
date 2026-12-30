@@ -51,6 +51,7 @@ class Line:
     points: str = ''  # Row.points
     points_since: float = 0.0  # Row.points_since
     moved: str = ''  # Row.moved
+    sectors: tuple | str = ()  # Row.sectors
 
 
 LEADER_LABEL = 'Leader'  # the Standings' row over the first place: the player's own gap to the leader
@@ -134,6 +135,9 @@ class Row:
     # The Standings' +/- column, just after the name: the places won ('+2') or lost ('-1') since the grid, drawn as an arrow
     # and the number, '0' as a dash (core.gridplaces.moved_text); on the head row its heading; '' none.
     moved: str = ''
+    # The Standings' Sectors column while hotlapping, after that one: a bar a sector, '#rrggbb' or None for one still to come
+    # (core.hotlapsectors); on the head row its heading; () none.
+    sectors: tuple | str = ()
 
 
 FLAG_WIDTH = 1.5  # a flag's room before the text, in font sizes
@@ -323,6 +327,7 @@ def _content(rows, sizes):
                 row.points,
                 row.points_since,
                 row.moved,
+                row.sectors,
             )
         )
         if row.level:
@@ -350,6 +355,8 @@ def line_width(line, measure):
     width = _left_width(line, measure)
     if line.moved:
         width += COLUMN_GAP * line.size + moved_width([line], measure)
+    if line.sectors:
+        width += COLUMN_GAP * line.size + sectors_width([line], measure)
     if line.points:
         width += COLUMN_GAP * line.size + measure(line.points, line.size)
     if line.overall:
@@ -388,10 +395,12 @@ def lines_width(lines, measure):
     points = max((measure(line.points, line.size) for line in lines if line.points), default=None)
     tyre = tyre_width(lines)
     moved = moved_width(lines, measure)
+    sectors = sectors_width(lines, measure)
     lead = max((measure(line.lead, line.size) for line in lines if line.lead), default=None)
     return (
         max(_left_width(line, measure) for line in lines)
         + (moved + gap if moved else 0)
+        + (sectors + gap if sectors else 0)
         + (overall + gap if overall is not None else 0)
         + (points + gap if points is not None else 0)
         + (tag + gap if tag is not None else 0)
@@ -448,6 +457,24 @@ def moved_width(lines, measure):
             )
             for line in lines
             if line.moved
+        ),
+        default=0,
+    )
+
+
+SECTORS_WIDE = 3.4  # the Sectors column's bars together, in font sizes, however many a track has
+
+
+def sectors_width(lines, measure):
+    """How wide the Sectors column (Line.sectors) is: its bars, or its heading; 0 without it."""
+    return max(
+        (
+            max(
+                SECTORS_WIDE * line.size,
+                measure(line.sectors, line.size) if isinstance(line.sectors, str) else 0,
+            )
+            for line in lines
+            if line.sectors
         ),
         default=0,
     )
@@ -524,7 +551,7 @@ def unused_dropped(lines, reserve):
     widest text (L99, PIT, CUT, JUMP, DNF), so a pit stop or a penalty moves nothing."""
     drop = tuple(
         name
-        for name in ('overall', 'tag', 'points', 'moved')
+        for name in ('overall', 'tag', 'points', 'moved', 'sectors')
         if not any(getattr(line, name) for line in lines)
     )
     if not drop:

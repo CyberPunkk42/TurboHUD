@@ -4689,20 +4689,26 @@ class StandingsRoom:
             used.add('points')
         if 'grid' in self.facts and 'moved' in columns:
             used.add('moved')
+        if 'hotlap' in self.facts and 'sectors' in columns:
+            used.add('sectors')
         return frozenset(used)
 
 
-def standings_facts(players, order, class_tags=(), session=None, top_down=(), grid_places=None):
+def standings_facts(
+    players, order, class_tags=(), session=None, top_down=(), grid_places=None, hotlap_sectors=None
+):
     """What the Standings' optional columns need to know of the drivers shown (StandingsRoom):
     'classes' in a race with classes, 'classed' with a driver shown in a class, 'tagged' with a
     driver shown of no class (or in a team) who has a clan tag, 'teams' in a team event, 'fuel' with a driver shown whose fuel is read, 'grid' where
-    the places on the grid are known (`grid_places`). Whatever the
+    the places on the grid are known (`grid_places`), 'hotlap' where `hotlap_sectors` has the drivers' sectors. Whatever the
     columns shown, so each view can tell from them."""
     order = list(ranked(players) if order is None else order)
     classes = car_classes(order, class_tags)
     facts = {'classes'} if classes else set()
     if grid_places is not None and grid_places.places(class_tags):
         facts.add('grid')
+    if hotlap_sectors is not None and hotlap_sectors.colours:
+        facts.add('hotlap')
     if worth_showing(session):
         facts.add('session')  # a session of several events: the Points column gets room
     if classes:
@@ -4927,6 +4933,7 @@ def race_sections(
     points_all=False,
     class_order=None,
     grid_places=None,
+    hotlap_sectors=None,
     flag_feed=None,
 ):
     """{section name: rows} for a live-reader snapshot (see core.hud.RACE_SECTIONS); a
@@ -4958,13 +4965,16 @@ def race_sections(
     `pitch_motion` (a core.pitch.PitchMotion): the two pitch sections of a Soccer match.
     `tyre_wear`, `nearby_tyre_wear`: the tires left on the compound rings in the Standings and in Nearby cars, each
     its own option (the user, 2026-12-15). `class_order` (a core.classorder.ClassOrder): the faster class on top.
-    `grid_places` (a core.gridplaces.GridPlaces): the places on the grid, for the Standings' +/- column."""
+    `grid_places` (a core.gridplaces.GridPlaces): the places on the grid, for the Standings' +/- column;
+    `hotlap_sectors` (a core.hotlapsectors.HotlapSectors): each driver's sectors while hotlapping, for its Sectors column."""
     if not on_grid(snapshot, now):
         return {}
     state = snapshot.state
     top_down = classes_by_speed(state, class_tags, class_order, now)
     if grid_places is not None:
         grid_places.update(state)
+    if hotlap_sectors is not None:
+        hotlap_sectors.update(state)
     retired = retirements.update(state) if retirements is not None and state.players else frozenset()
     if state.spectating and not any(player.local for player in state.players):
         # Spectating without the camera's car read: the race only. With it (LapReader._watched), what a
@@ -4998,6 +5008,7 @@ def race_sections(
             points_all=points_all,
             top_down=top_down,
             grid_places=grid_places,
+            hotlap_sectors=hotlap_sectors,
             flag_feed=flag_feed,
         )
     if state.finished or state.laps_to_finish and state.laps_completed >= state.laps_to_finish:
@@ -5078,7 +5089,7 @@ def race_sections(
         cuts = shortcuts.left(state) if shortcuts is not None else None
         jumped = shortcuts.jump_starts(state) if shortcuts is not None else frozenset()
         sections['standingsfacts'] = standings_facts(
-            state.players, order, class_tags, state.session, top_down, grid_places
+            state.players, order, class_tags, state.session, top_down, grid_places, hotlap_sectors
         )
         sections['laptimes'] = lap_times_rows(
             state.players,
@@ -5103,6 +5114,7 @@ def race_sections(
             leader_row=leader_row,
             top_down=top_down,
             grid_places=grid_places,
+            hotlap_sectors=hotlap_sectors,
         )
         rows = shortcut_rows(state, cuts or {}, jumped)
         if rows:
@@ -5219,6 +5231,7 @@ def _watching_sections(
     speed_unit='kmh',
     top_down=(),
     grid_places=None,
+    hotlap_sectors=None,
     flag_feed=None,
 ):
     """What a spectator sees: the race, with the leader's lap, the player list with the
@@ -5255,7 +5268,7 @@ def _watching_sections(
         if points:
             sections['points'] = points
         sections['standingsfacts'] = standings_facts(
-            state.players, order, class_tags, state.session, top_down, grid_places
+            state.players, order, class_tags, state.session, top_down, grid_places, hotlap_sectors
         )
         sections['laptimes'] = lap_times_rows(
             state.players,
@@ -5278,6 +5291,7 @@ def _watching_sections(
             leader_row=leader_row,
             top_down=top_down,
             grid_places=grid_places,
+            hotlap_sectors=hotlap_sectors,
         )
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
         sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps, class_tags))
@@ -7305,6 +7319,7 @@ def lap_times_rows(
     leader_row=True,
     top_down=(),
     grid_places=None,
+    hotlap_sectors=None,
 ):
     """The lap times list: a heading, then each driver in race order with flag and name,
     their best lap and their last lap (asked for by the user on 2026-11-12; before, the running one) at
@@ -7333,7 +7348,7 @@ def lap_times_rows(
     `arrows` (a core.arrows.PositionArrows): a driver whose place changed has an arrow in their
     number's place for a while (Row.arrow), from monotonic time `now`. `wear`: the tires left on the compound
     rings. `top_down`: the classes' order (by_class). `grid_places` (a core.gridplaces.GridPlaces): where each driver
-    started, for the +/- column."""
+    started, for the +/- column; `hotlap_sectors` (a core.hotlapsectors.HotlapSectors) for the Sectors column."""
     order = list(ranked(players) if order is None else order)
     order_overall = list(order)  # the places points are given by, whatever the classes
     classes = car_classes(order, class_tags)
@@ -7380,6 +7395,7 @@ def lap_times_rows(
     captures = any(getattr(player, 'captures', None) is not None for player in order) and not any(
         player_lap_times(player) for player in order
     )
+    sectors = hotlap_sectors.colours if hotlap_sectors is not None and 'sectors' in columns else {}
     started = grid_places.places(class_tags) if grid_places is not None and 'moved' in columns else {}
     rows = [
         Row(
@@ -7387,6 +7403,7 @@ def lap_times_rows(
             'small',
             'accent',
             moved=MOVED_HEADING if started else '',
+            sectors='Sectors' if sectors else (),
             middle='Best',
             middle_color='accent',
             right='Flags' if captures else 'Last',
@@ -7468,6 +7485,7 @@ def lap_times_rows(
                 own=player.local,
                 driver=player.name or '',
                 moved=moved_text(started.get(player.name), position) if player.name not in retired else '',
+                sectors=sectors.get(player.name, ()),
                 class_color=colors.get(group, '') if group is not None else teams.get(id(player), ''),
                 arrow=marks[player.name][0] if player.name in marks else '',
                 arrow_since=marks[player.name][1] if player.name in marks else 0.0,
@@ -7580,6 +7598,8 @@ def _only_columns(row, columns):
         changes['tyre'] = ''
     if 'moved' not in columns and row.moved:
         changes['moved'] = ''
+    if 'sectors' not in columns and row.sectors:
+        changes['sectors'] = ()
     if 'fuel' not in columns and row.fuel_left is not None:
         changes['fuel_left'] = None
     if 'points' not in columns and row.points:
@@ -7619,6 +7639,8 @@ def standings_section(
     # And the +/- column's only where the places on the grid are known (off at first, so in no layout made without it).
     if 'moved' in columns and used is not None and 'moved' in used:
         drop['moved'] = MOVED_SAMPLE
+    if 'sectors' in columns and used is not None and 'sectors' in used:  # and the Sectors' while hotlapping
+        drop['sectors'] = 'Sectors'
     samples = tuple(
         tuple(
             _with_points(

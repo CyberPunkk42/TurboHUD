@@ -168,6 +168,24 @@ FEED_SAMPLE = tuple(
 )
 
 
+class _Hotlap:
+    """The made-up drivers' sectors, as if they were hotlapping (core.hotlapsectors.HotlapSectors): the Sectors column shows each
+    of its colours, one purple a sector as in an event."""
+
+    def __init__(self):
+        self.colours = {}
+
+    def update(self, state):
+        best, own, slow = race.SESSION_BEST_COLOR, race.PERSONAL_BEST_COLOR, race.SECTOR_SLOW_COLOR
+        first = ((best, own, None), (own, best, slow), (slow, own, best), (own, None, None))
+        after = ((own, slow, None), (slow, slow, own), (slow, None, None), (own, own, None))
+        self.colours = {
+            player.name: first[at] if at < len(first) else after[at % len(after)]
+            for at, player in enumerate(state.players)
+        }
+        return self.colours
+
+
 class _Grid:
     """Where the made-up drivers started (core.gridplaces.GridPlaces): the +/- column shows each of its looks."""
 
@@ -499,6 +517,7 @@ def preview_sections(
         'tyre_wear': tyre_wear,
         'nearby_tyre_wear': nearby_tyre_wear,
         'grid_places': _Grid(),
+        'hotlap_sectors': _Hotlap(),
         'leader_row': leader_row,  # the Standings' Leader row, also in move mode (the user, 2026-12-21)
     }
     # Twice, as the radar and the delta bar follow the cars from one read to the next.
