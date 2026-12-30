@@ -5,12 +5,12 @@ every menu item, button and option does, and where TurboHUD keeps its files. For
 version (install, first start, shortcuts), see `Quick Start.txt`.
 
 TurboHUD is an overlay for Turbo Sliders Unlimited (TSU). It sits on top of the running
-game, lets every click through to it, and only reads the game: it never changes it, sends
+game, lets every click through to it (but on the Standings' drivers while you watch, below), and only reads the game: it never changes it, sends
 nothing to other players or servers, and gives no control over the car. The keys it presses: on
 Windows and the Mac, Space (or the key you gave that job in TSU), once a race, to hide TSU's own HUD (**Hide TSU's own HUD**, which you can turn
 off); as you begin to spectate or a replay begins, once the key of TSU's camera you want for it (**While
 watching**, Shift+5 at first; **Clear** for none); and, while you spectate or watch a replay with **Auto director: the
-camera follows the battles** on (off by default), TSU's keys for the next and previous car. In a replay on Windows and the Mac it may also click the left mouse
+camera follows the battles** on (off by default), or as you click a driver in the Standings, TSU's keys for the next and previous car. In a replay on Windows and the Mac it may also click the left mouse
 button once in TSU, to close TSU's replay control bar (pause, play, fast forward), which takes the keys while it
 shows. To your controller it sends only the rumble, and only with **Rumble on curbs and terrain** on (off by default).
 
@@ -1786,9 +1786,15 @@ controller button is one for both).
 
 **While watching**
 - **Let TurboHUD control the camera:** on by default, on Windows and the Mac. One switch over all that touches TSU's camera: the
-  Auto director, the three cameras below and a layout's own **Camera** (the Layouts page). Off, TurboHUD never presses a camera
+  Auto director, a click on a driver in the Standings, the three cameras below and a layout's own **Camera** (the Layouts page). Off, TurboHUD never presses a camera
   key; what you chose is kept, greyed out, for when you switch it on again. Turning the Auto director on with **Ctrl+Shift+D** or in the
   icon's menu switches this on too.
+- **Click a driver in the Standings to watch them:** on by default, on Windows and the Mac (on the Mac with the Accessibility
+  permission, asked for at your first click). While you spectate a race or watch a replay, the driver under the pointer is framed
+  in the Standings; a click turns TSU's camera to them, past several cars behind a short black cut. The Auto director then leaves the
+  camera there for 30 seconds. It needs TSU in front, its own HUD hidden (**Hide TSU's own HUD**) and a pointer to click with; a driver
+  who has finished or is out cannot be picked. Clicks elsewhere go to TSU, and so does every click while you drive, while a replay
+  stands paused and in arena events. Off, all of them always do.
 - **Auto director: the camera follows the battles:** off by default, on Windows and the Mac (on the Mac with the
   Accessibility permission, as for **Hide TSU's own HUD** above; until it is given, nothing is pressed). While
   you spectate a race or watch a replay, TurboHUD works the camera for you, like a TV director. As it begins it

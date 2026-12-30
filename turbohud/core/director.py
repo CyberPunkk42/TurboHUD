@@ -73,6 +73,9 @@ the highest place, else the leader; from FINISH_LEADER the leader, whatever else
 on them, then a battle, wherever it is; with none, the car nearest its own finish within FINISH_NEAR, until it is in
 (finished cars are out of TSU's next and previous, so the camera can only stay on one, not go to it).
 
+A driver clicked in the Standings (chosen by the user on 2026-12-30; `watch`, `_to_asked`) is gone to in the same way, with the option
+off too; then the camera is the player's for HANDS_OFF seconds, as if they had turned it themselves.
+
 TSU's camera it begins with (the player's, else Shift+5) is pressed by core.watch_camera.
 
 The system's Native presses the keys (`press_key`, by name) and tells whether TSU is in front; on a system
@@ -103,6 +106,10 @@ BALL_UNREACHED = 10.0  # seconds a car the camera did not get to is left out the
 PRESS_WAIT = 1.0  # seconds a known key's press is waited on before it is taken as missed
 IGNORED_MOST = 3  # presses in a row that do not move the camera before the car is left for another
 KEY_CHECK = 1.5  # seconds for the camera to turn after a press before the key is taken as not working
+ASKED_WAIT = (
+    0.2  # seconds after a click on a driver before the first press: TurboHUD's own window is gone by then
+)
+ASKED_MOST = 10.0  # seconds in which the driver clicked is to be reached
 LATE_TURN = 2.0  # seconds after a press of its own in which a turn of the camera is taken as its own
 HANDS_OFF = 30.0  # seconds left alone after the player turned the camera themselves
 FADE = 0.25  # seconds TurboHUD's black cover takes to fade in before the presses (and out after them)
@@ -147,6 +154,7 @@ class AutoDirector:
         self._after = {}  # name -> the car the camera went to after it with the pair's "next" key
         self._before = {}  # with its "previous" key
         self._replay = None  # whether the keys were learned in a replay (True) or spectating (False)
+        self.asked = None  # (name, when): the driver the player clicked, until reached or given up (watch)
         self._retry_at = None  # in a replay with no key found: when to try the keys again
         self._waiting_for = None  # why it holds its presses, as last logged (_waiting)
         self.reset()
@@ -188,6 +196,33 @@ class AutoDirector:
         self._swap = None  # (the battle shot car's place, when it last changed, or the shot began)
         self._ended = {}  # name -> when its battle shot ended: not chosen again within RECENT unless hot
 
+    def watch(self, name, now):
+        """Turn the camera to `name`, whom the player clicked in the Standings, whatever it was at."""
+        last = self._last_press_at
+        self.reset()
+        self._last_press_at = last  # a press of a moment ago may still turn the camera
+        self.given_up, self._retry_at = False, None
+        self.asked = (name, now)
+        log.info('camera: to a driver clicked in the Standings')
+
+    def _to_asked(self, followed, state, battles, now):
+        """On to the driver asked for. Reached, or not within ASKED_MOST seconds: the camera stays, the player's."""
+        name, since = self.asked
+        self._order = tuple(battles.order) if battles is not None else ()
+        aimed = self._target is not None and self._target[0] == name
+        begun = self._presses > 0 or self._shot_since is not None
+        lost = name not in self._order or begun and not aimed or self._presses > len(self._order) + 2
+        if followed == name or lost or now - since > ASKED_MOST:
+            log.info('camera: %s', 'there' if followed == name else 'the driver was not reached')
+            self.reset()
+            self.asked, self._hands_off_until = None, now + HANDS_OFF
+            return None
+        if now - since < ASKED_WAIT:
+            return None
+        if not aimed:
+            self._set((name, 'asked for'))
+        return self._turn(followed, state, now)
+
     @property
     def cover(self):
         """Whether TurboHUD's black cover should be over TSU now: a move past several cars is made behind
@@ -197,6 +232,7 @@ class AutoDirector:
     def update(self, wanted, state, battles, now):
         """`wanted`: the option is on; `state`: the race (LapState) or None; `battles`: the Battles kept
         up to date, or None; `now`: time.monotonic(). Returns the key pressed, or None."""
+        wanted = wanted or self.asked is not None
         key = self._update(wanted, state, battles, now)
         if self._cover_since is not None:
             followed = getattr(state, 'followed', None) if state is not None else None
@@ -212,6 +248,7 @@ class AutoDirector:
         replay = bool(getattr(state, 'replay', False)) if state is not None else False
         watching = state is not None and (replay or getattr(state, 'spectating', False))
         if not wanted or not watching or getattr(state, 'paused', False):
+            self.asked = None
             if self._target is not None:
                 self.reset()
             if not watching:
@@ -226,11 +263,17 @@ class AutoDirector:
         if self._retry_at is not None and now >= self._retry_at:
             self._retry_at, self.given_up = None, False
             self._look_up_keys()  # the player may have changed them since
-        if self.given_up or not self.available:
+        if not self.available:
             return None
         followed = getattr(state, 'followed', None)
+        if self.given_up:
+            if self.asked is not None and now - self.asked[1] > ASKED_MOST:
+                self._to_asked(followed, state, battles, now)
+            return None
         if self._watch_presses(followed, now):
             return None
+        if self.asked is not None:
+            return self._to_asked(followed, state, battles, now)
         if self._hands_off_until is not None and now < self._hands_off_until:
             return None
         self._hands_off_until = None
@@ -243,6 +286,10 @@ class AutoDirector:
             return None
         self._stay_until = None
         self._choose(followed, battles, now, state)
+        return self._turn(followed, state, now)
+
+    def _turn(self, followed, state, now):
+        """The next press towards the target, or None: there already, one press still on its way, or the cover not black yet."""
         if self._target is None or followed is None or followed == self._target[0]:
             return None
         if self._pressed is not None or not self._may_press(state, now):

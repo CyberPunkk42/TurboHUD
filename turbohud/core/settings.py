@@ -570,6 +570,8 @@ class Settings:
     # While spectating, TurboHUD turns TSU's camera to the battles with TSU's keys for the next and previous car
     # (core.director, asked for by the user on 2026-12-06); off at first.
     auto_director: bool = False
+    # While watching, a click on a driver in the Standings turns the camera to them (chosen by the user on 2026-12-30).
+    click_to_watch: bool = True
     # Whether TurboHUD may press any of TSU's camera keys at all, its Auto director's too (the user, 2026-12-30: one switch).
     camera_control: bool = True
     # TSU's camera key pressed once as the player begins to spectate, and as a recording begins (core.watch_camera.
@@ -1420,6 +1422,7 @@ def load_settings(path):
         hints_known=_hints_known(data.get('hints_known')),
         layout_name=data.get('layout_name') is not False,
         auto_director=data.get('auto_director') is True,
+        click_to_watch=data.get('click_to_watch') is not False,
         camera_control=data.get('camera_control') is not False,
         spectating_camera=_camera_key(data.get('spectating_camera')),
         recording_camera=_camera_key(data.get('recording_camera')),
@@ -1533,6 +1536,7 @@ def save_settings(path, settings):
         'hints_known': list(settings.hints_known),
         'layout_name': settings.layout_name,
         'auto_director': settings.auto_director,
+        'click_to_watch': settings.click_to_watch,
         'camera_control': settings.camera_control,
         'spectating_camera': settings.spectating_camera,
         'recording_camera': settings.recording_camera,

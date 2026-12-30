@@ -134,6 +134,7 @@ from turbohud.core.hud import (
     drawn_as_one,
     drawn_scale,
     drawn_width,
+    driver_rows,
     end_room,
     fitted_name,
     fitted_rows,
@@ -953,6 +954,7 @@ class SectionWindow(QWidget):
         self.theme = theme
         self.section = section
         self.rows = []
+        self.driver_rows = ()  # ((driver, top, bottom), ...) as last drawn (hud.driver_rows)
         self.pedals = None  # (throttle, brake), 0 to 1, for a section with pedal bars
         self.opacity = None  # the blue flag's opacity, 0 to 1; None: not shown
         self.radar = None  # the radar's turbohud.core.race.RadarView; None: not shown
@@ -2053,6 +2055,10 @@ class SectionWindow(QWidget):
             )
             if not section.level and not section.steer:
                 down = centred_down  # with the rev lights or steering below, those are centred with the text
+        # Where each driver's row is drawn, for a click on it (overlay.watch_rows).
+        self.driver_rows = driver_rows(
+            rows, self._lines(rows, scale), down + (self.height() - self._piece_height()) / 2
+        )
         painter.translate(0, down)
         centre = self.text_centred and text_can_centre(section)
         theme = self.theme

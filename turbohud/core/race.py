@@ -7407,6 +7407,7 @@ def lap_times_rows(
                 lead=_gap_to(player, ahead[id(player)], retired),
                 lead_color='accent' if player.local else 'text',  # never the name's purple
                 own=player.local,
+                driver=player.name or '',
                 class_color=colors.get(group, '') if group is not None else teams.get(id(player), ''),
                 arrow=marks[player.name][0] if player.name in marks else '',
                 arrow_since=marks[player.name][1] if player.name in marks else 0.0,

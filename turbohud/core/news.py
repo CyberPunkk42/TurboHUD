@@ -51,6 +51,10 @@ NEWS = (
                 'With several classes in a race, the Standings go by their real speed after 3 laps.',
             ),
             (
+                'Click a driver to watch them',
+                'While you spectate a race or watch a replay, click a driver in the Standings (Windows and the Mac).',
+            ),
+            (
                 'Find an option',
                 'Type a word above the list of pages in the full menu, such as camera or fuel.',
             ),
