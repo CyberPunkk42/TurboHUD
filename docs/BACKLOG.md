@@ -194,8 +194,8 @@ kind first, as for item 16 (Soccer is done).
    still has no colour per car.
    Capture the flag: the reader reads who carries a flag and the captures (`feature/ctf-flag-carrier`, a small flag
    over the carrier's name) and the Team score (`feature/ctf-scoreboard`, with the battle points in the Standings);
-   the flag alerts, the time left and the Standings' carrier mark are built (`feature/ctf-alerts`). Next, of the samples
-   (https://claude.ai/artifact/CK29KZQ61C4WsGCev3uzSV): the feed; then the carriers on the radar, and on a map of the arena.
+   the flag alerts, the time left and the Standings' carrier mark and the feed (`feature/ctf-feed`)
+   are built. Next, of the samples (https://claude.ai/artifact/CK29KZQ61C4WsGCev3uzSV): the carriers on the radar, and on a map of the arena.
 2. **Team score**: capture the flag done (`feature/ctf-scoreboard`), Soccer too (`feature/soccer-scoreboard`).
    A layout per kind of event is done (`feature/event-mode-layouts`, `feature/layout-per-event`); the Rockets sections too
    (`feature/rockets`), with what each kind does (`feature/rocket-kinds`), left there: see

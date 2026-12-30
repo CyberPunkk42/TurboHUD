@@ -40,6 +40,8 @@ for the branch name).
    - **Images of your own** (`feature/images`): Images page, **Add image…**, a PNG: dragged under some sections, **Behind the sections**: they stay
      on it, in move mode, after clicking the image, after Lock HUD and a restart; **In front**: on top, but under the menu. Windows and
      Linux too: "behind" was only tried on the Mac.
+   - **Flag feed** (`feature/ctf-feed`): turn it on (Teams & Arena), a capture the flag event or its recording: each flag taken, dropped and captured
+     is there once, with the right driver, flag and time.
    - **Places won or lost** (`feature/places-gained`): tick **Places +/-** in the Standings' options: a dash for everyone on the grid, right in the
      race, also while spectating and in a replay from its start; no column in a race joined late.
    - **Car classes and About** (`fix/car-classes-in-sight`): both at the foot of the full menu's page list, also in a low window, where it scrolls.

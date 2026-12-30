@@ -19,6 +19,7 @@ from turbohud.core import race
 from turbohud.core.codes import DriverCodes
 from turbohud.core.crosshair import CrosshairView
 from turbohud.core.deathmatch import DEATHMATCH_SAMPLE
+from turbohud.core.flagalerts import CAPTURED, DROPPED, TAKEN, FlagMove
 from turbohud.core.flags import FLAGS
 from turbohud.core.gridplaces import GridPlaces
 from turbohud.core.hill import HILL_SAMPLE
@@ -152,6 +153,19 @@ PITTED_TIMES = (24.6, 8.2)
 CUT = 14  # slowed for a shortcut, with the seconds left
 CUT_LEFT = 2.4
 RETIRED = 19  # out of the race: DNF
+
+
+# The Flag feed's: the player in the Blue team, the newest move on top.
+FEED_SAMPLE = tuple(
+    FlagMove(kind, NAMES[driver], team, clock, frozenset({1, 2}))
+    for kind, driver, team, clock in (
+        (CAPTURED, LOCAL, 1, 331),
+        (TAKEN, LOCAL, 1, 305),
+        (DROPPED, 1, 2, 280),
+        (TAKEN, 1, 2, 252),
+        (TAKEN, 3, 1, 118),
+    )
+)
 
 
 class _Grid:
@@ -533,6 +547,8 @@ def preview_sections(
         sections['lapline'] = LAP_LINE_SAMPLE
     if not sections.get('flagalert'):
         sections['flagalert'] = race.flag_alert_rows('Your flag is taken', NAMES[1])
+    if not sections.get('flagfeed'):
+        sections['flagfeed'] = [race.flag_feed_row(move, 1) for move in FEED_SAMPLE]
     if not sections.get('teamscore'):
         sections['teamscore'] = TEAM_SCORE_SAMPLE
     if not sections.get('teams'):

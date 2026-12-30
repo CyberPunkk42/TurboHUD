@@ -8,7 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from turbohud.core import flags, race
-from turbohud.core.flagalerts import ALERT_LEAST, ALERT_SHOWN, FlagAlerts
+from turbohud.core.flagalerts import ALERT_LEAST, ALERT_SHOWN, FEED_ROWS, FlagAlerts, FlagFeed, feed_words
 from turbohud.core.teamscore import battle_left
 
 
@@ -112,6 +112,63 @@ class FlagAlertsTests(unittest.TestCase):
         race.flag_alert(dataclasses.replace(state, replay=True), 10_000, alerts)
         found = race.flag_alert(dataclasses.replace(taken, replay=True), 20_000, alerts)
         self.assertEqual(found['flagalert'][0].text, 'Blue flag is taken  -  Bo')
+
+
+class FlagFeedTests(unittest.TestCase):
+    def setUp(self):
+        self.feed = FlagFeed()
+        self.feed.update(cars(), 10.0, 1)
+
+    def look(self, clock, round_number=1, mine=1, **now):
+        moves = self.feed.update(cars(**now), clock, round_number)
+        return [f'{move.clock:.0f} {move.name} {feed_words(move, mine)}' for move in moves]
+
+    def test_the_moves_stay_the_newest_first(self):
+        self.look(11.0, bo=(True, 0))
+        self.look(12.0)
+        self.look(13.0)
+        self.look(14.0, ada=(True, 0))
+        self.assertEqual(
+            self.look(16.0, ada=(False, 1)),
+            [
+                '16 Ada captured the Red flag',
+                '14 Ada took the Red flag',
+                '13 Bo dropped your flag',
+                '11 Bo took your flag',
+            ],
+        )
+        self.assertEqual(len(self.look(20.0, ada=(False, 1))), 4)
+        self.assertIn('16 Ada captured the Red flag', self.look(21.0, 2, mine=0, ada=(False, 1)))
+
+    def test_no_more_than_it_has_room_for(self):
+        for captures in range(1, FEED_ROWS + 4):
+            shown = self.look(10.0 + captures, ada=(False, captures))
+        self.assertEqual(len(shown), FEED_ROWS)
+        self.assertTrue(shown[0].startswith(f'{13 + FEED_ROWS} Ada'))
+
+    def test_a_replay_moved_back_forgets_what_comes_after(self):
+        self.look(11.0, bo=(True, 0))
+        self.look(14.0, ada=(True, 0), bo=(True, 0))
+        self.assertEqual(self.look(12.0, bo=(True, 0)), ['11 Bo took your flag'])
+        self.assertEqual(self.look(2.0), [])
+
+    def test_the_section(self):
+        from turbohud.core.flags import CARRIED
+
+        state = race.LapState(0, 0, 0, 0, [], players=cars(), arena='ctf')
+        taken = dataclasses.replace(state, players=cars(bo=(True, 0)))
+        for arena, rows in (('ctf', 1), ('deathmatch', 0)):
+            feed = FlagFeed()
+            race.flag_feed_rows(dataclasses.replace(state, arena=arena), 600_000, feed)
+            found = race.flag_feed_rows(dataclasses.replace(taken, arena=arena), 610_000, feed)
+            self.assertEqual(len(found), rows, arena)
+            if rows:
+                self.assertEqual(
+                    (found[0].text, found[0].tail, found[0].right), ('Bo', '  took your flag', '1:01')
+                )
+                self.assertTrue(found[0].flag.startswith(CARRIED))
+                self.assertNotEqual(found[0].flag, f'{CARRIED}{found[0].color}')  # the other team's flag
+        self.assertEqual(race.flag_feed_rows(taken, 0, None), [])
 
 
 class BattleLeftTests(unittest.TestCase):

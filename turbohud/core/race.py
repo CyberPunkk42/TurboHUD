@@ -61,6 +61,7 @@ from turbohud.core.eventpoints import (
     leading_team,
 )
 from turbohud.core.fastest import TITLE as FASTEST_TITLE
+from turbohud.core.flagalerts import feed_words, flag_team
 from turbohud.core.flags import carried_mark, row_flag
 from turbohud.core.hill import HillDriver, HillView, hill_moves, time_left
 from turbohud.core.hud import (
@@ -4926,6 +4927,7 @@ def race_sections(
     points_all=False,
     class_order=None,
     grid_places=None,
+    flag_feed=None,
 ):
     """{section name: rows} for a live-reader snapshot (see core.hud.RACE_SECTIONS); a
     section with nothing to show has no rows. Nothing before the grid: in the menus, the
@@ -4947,7 +4949,7 @@ def race_sections(
     lap's holder in purple without the Best column as while watching (move mode's preview).
     `compass_sun`: the compass's north from the track's sun (sun_north), else up on the map.
     `flag_alerts` (a core.flagalerts.FlagAlerts) the flag alerts of capture the flag, under 'flagalert' and its FlagAlert
-    under 'flagalertbanner'; `fastest_laps` (a core.fastest.FastestLaps) the fastest lap banner, under 'fastest' and its
+    under 'flagalertbanner', and `flag_feed` (a FlagFeed) its last moves, under 'flagfeed'; `fastest_laps` (a core.fastest.FastestLaps) the fastest lap banner, under 'fastest' and its
     FastestBanner under 'fastestbanner'. `position_arrows` (a core.arrows.PositionArrows) the Standings'
     overtake arrows. `driver_codes` (a core.codes.DriverCodes): the Standings name each driver by their three-letter
     code (F1's way), else by name; `nearby_codes` (the same) Nearby cars. `points_changes` (a core.arrows.PointsChanges):
@@ -4996,6 +4998,7 @@ def race_sections(
             points_all=points_all,
             top_down=top_down,
             grid_places=grid_places,
+            flag_feed=flag_feed,
         )
     if state.finished or state.laps_to_finish and state.laps_completed >= state.laps_to_finish:
         # Finished: the lap sections say so, and the rest stays (the player list above
@@ -5110,6 +5113,9 @@ def race_sections(
         if state.team_score is not None:
             sections['teamscore'] = state.team_score  # a TeamScoreView, not rows
         sections.update(flag_alert(state, clock_now(snapshot, now), flag_alerts))
+        feed = flag_feed_rows(state, clock_now(snapshot, now), flag_feed)
+        if feed:
+            sections['flagfeed'] = feed
         if state.hill is not None:
             sections['hill'] = state.hill  # a HillView, not rows
         if state.sumo is not None:
@@ -5212,6 +5218,7 @@ def _watching_sections(
     speed_unit='kmh',
     top_down=(),
     grid_places=None,
+    flag_feed=None,
 ):
     """What a spectator sees: the race, with the leader's lap, the player list with the
     gaps to the leader, the lap times and the map; nothing about a car of their own. The watched
@@ -5283,6 +5290,9 @@ def _watching_sections(
         if state.team_score is not None:
             sections['teamscore'] = state.team_score
         sections.update(flag_alert(state, clock_now(snapshot, now), flag_alerts))
+        feed = flag_feed_rows(state, clock_now(snapshot, now), flag_feed)
+        if feed:
+            sections['flagfeed'] = feed
         if state.hill is not None:
             sections['hill'] = state.hill
         if state.sumo is not None:
@@ -5408,6 +5418,36 @@ def flag_alert(state, clock, flag_alerts):
     if alert is None:
         return {}
     return {'flagalert': flag_alert_rows(alert.title, alert.name), 'flagalertbanner': alert}
+
+
+def flag_feed_rows(state, clock, flag_feed):
+    """The Flag feed's rows (core.flagalerts.FlagFeed), in capture the flag only: the flag, who (in their team's colour), what they
+    did with it, and when on the race clock; the newest on top."""
+    if flag_feed is None or state.arena != 'ctf':
+        return []
+    watching = state.replay or state.spectating
+    mine = 0 if watching else next((player.team for player in state.players if player.local), 0)
+    number = state.team_score.round if state.team_score is not None else 0
+    return [
+        flag_feed_row(move, mine)
+        for move in flag_feed.update(state.players, clock / UNITS_PER_SECOND, number)
+    ]
+
+
+def flag_feed_row(move, mine=0):
+    def colour(team, other):
+        return class_colors({team_tag(team)}).popitem()[1] if team else other
+
+    name = move.name if len(move.name) <= MAX_NAME_SHOWN else move.name[: MAX_NAME_SHOWN - 1] + '…'
+    minutes, seconds = divmod(int(move.clock), 60)
+    return Row(
+        name,
+        'small',
+        colour(move.team, 'text'),
+        tail=f'  {feed_words(move, mine)}',
+        flag=carried_mark(colour(flag_team(move), FLAG_OF_SOMEONE)),
+        right=f'{minutes}:{seconds:02d}',
+    )
 
 
 def flag_alert_rows(title, name):

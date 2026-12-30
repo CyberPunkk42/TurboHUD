@@ -1354,7 +1354,7 @@ def run(args, folder):
         from turbohud.core.arrows import PointsChanges, PositionArrows
         from turbohud.core.battle import Battles
         from turbohud.core.fastest import FastestLaps
-        from turbohud.core.flagalerts import FlagAlerts
+        from turbohud.core.flagalerts import FlagAlerts, FlagFeed
         from turbohud.core.leader import LeadChanges
         from turbohud.core.pedalgraph import PedalTrace
         from turbohud.core.race import (
@@ -1444,7 +1444,7 @@ def run(args, folder):
         lead_changes = LeadChanges()
         lead_changes.final_lap = settings.final_lap
         fastest_laps = FastestLaps()
-        flag_alerts = FlagAlerts()
+        flag_alerts, flag_feed = FlagAlerts(), FlagFeed()
         battles = Battles()
         position_arrows = PositionArrows()  # the Standings' overtake arrows
         class_order = ClassOrder()  # which class is on top in the Standings
@@ -1491,6 +1491,7 @@ def run(args, folder):
             if mode is not None:
                 standings_room.reset()  # its drivers, read below, set the room afresh
                 grid_places.reset()
+                flag_feed.reset()
                 position_arrows.reset()
                 points_changes.reset()
                 session_presets.began(mode)
@@ -1514,6 +1515,7 @@ def run(args, folder):
             telling_flags = alerting is not None and alerting.wanted
             if not telling_flags:
                 flag_alerts.reset()
+            feeding = windows.get('flagfeed')
             battle = windows.get('battle')
             watching_battles = battle is not None and battle.wanted
             battles.live = battle is not None and battle.style.name in LIVE_BATTLE_STYLES
@@ -1554,6 +1556,7 @@ def run(args, folder):
                 compass_sun=settings.compass_sun,
                 fastest_laps=fastest_laps if timing_fastest else None,
                 flag_alerts=flag_alerts if telling_flags else None,
+                flag_feed=flag_feed if feeding is not None and feeding.wanted else None,
                 position_arrows=position_arrows if shown.standings_arrows else None,
                 leader_row=shown.leader_row,
                 points_changes=points_changes,

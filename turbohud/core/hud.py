@@ -7,6 +7,7 @@ import time
 from dataclasses import dataclass, field, replace
 
 from turbohud.core import class_registry
+from turbohud.core.flagalerts import FEED_ROWS
 from turbohud.core.lineup import LINEUP_SIDE
 from turbohud.core.stalls import STALL, clock_text, slowest_parts
 
@@ -1160,6 +1161,23 @@ EVERY_RACE_SECTION = (
         tip='In capture the flag: a flag taken, dropped or brought home, and by whom',
     ),
     Section(
+        'flagfeed',
+        'Flag feed',
+        (
+            tuple(
+                Row(
+                    'Playername12345678',  # race.MAX_NAME_SHOWN letters
+                    'small',
+                    tail='  captured the Emerald flag',
+                    flag='DE',
+                    right='00:00',
+                )
+                for _row in range(FEED_ROWS)
+            ),
+        ),
+        tip='In capture the flag: the last flags taken, dropped and captured, by whom and when',
+    ),
+    Section(
         'teamscore',
         'Team score',
         (),
@@ -1352,6 +1370,7 @@ OFF_AT_FIRST = frozenset(
         'deathmatch',
         'tagevent',
         'flagalert',
+        'flagfeed',
         'soccer',
         'teams',
         'crosshair',
@@ -1359,7 +1378,10 @@ OFF_AT_FIRST = frozenset(
     | set(ROCKETS_SIZES)
     | set(PITCH_SIZES)
 )
-OFF_AT_FIRST_AT = {'points': 'players'}  # where one starts, hidden (app.in_fuels_place): else at Fuel's place
+OFF_AT_FIRST_AT = {
+    'points': 'players',
+    'flagfeed': 'players',
+}  # where one starts, hidden (app.in_fuels_place): else at Fuel's place
 
 
 def off_where_left_out(places, current):
@@ -1488,7 +1510,7 @@ PANEL_CATEGORIES = (
     ('Every arena event', ('arenatimes', 'arenawatched')),
     ('Team events', ('teams',)),  # in any of them with teams set, empty in the others (the user, 2026-12-24)
     ('Rockets', (*ROCKETS_SIZES, 'crosshair')),  # in any event that has them, a race too
-    ('Capture the flag', ('teamscore', 'flagalert')),
+    ('Capture the flag', ('teamscore', 'flagalert', 'flagfeed')),
     ('King of the hill', ('hill',)),
     ('Sumo', ('sumo',)),
     ('Deathmatch', ('deathmatch',)),
@@ -3259,9 +3281,10 @@ def first_launch(sections, sizes, origin=(0, 0), reference=REFERENCE_SCREEN, mar
     vertically centred, so the middle stays free. What does not fit in the height starts
     another column to the right; nothing overlaps. Bars (the blue flag) and the banners (race
     leader, battle, watched driver) are not in the column: see drawing_place. The Arena standings go where the
-    Standings do, as only one of the two shows at a time."""
-    arena = any(section.name == 'arenatimes' for section in sections)
-    sections = [s for s in sections if not s.bar and not s.banner and s.name != 'arenatimes']
+    Standings do, as only one of the two shows at a time, and the Flag feed, off at first, where Nearby cars does."""
+    beside = {'arenatimes': 'laptimes', 'flagfeed': 'players'}
+    beside = {name: other for name, other in beside.items() if any(s.name == name for s in sections)}
+    sections = [s for s in sections if not s.bar and not s.banner and s.name not in beside]
     room = reference[1] - 2 * margin
     columns, column, height = [], [], 0
     for section in sections:
@@ -3283,8 +3306,7 @@ def first_launch(sections, sizes, origin=(0, 0), reference=REFERENCE_SCREEN, mar
             places[section.name] = (x, y, width, section_height)
             y += section_height + gap
         x += max(sizes[s.name][0] for s in column) + gap
-    if arena and 'laptimes' in places:
-        places['arenatimes'] = places['laptimes']
+    places |= {name: places[other] for name, other in beside.items() if other in places}
     return places
 
 

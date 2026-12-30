@@ -17,7 +17,10 @@ ALERT_FADE = 0.4
 ALERT_LEAST = 1.5  # an alert stays this long before the next takes its place
 DROP_HOLD = 0.5  # seconds after which a flag gone from its carrier counts as dropped
 ROUND_QUIET = 1.5  # seconds after a capture or a new round in which a flag gone is only back at its base
+FEED_ROWS = 5  # how many moves the feed shows
 JUMP = 5.0  # a race clock further on than this since the last look: a replay moved on, its news is old
+
+TAKEN, DROPPED, CAPTURED = 'took', 'dropped', 'captured'
 
 
 @dataclass(frozen=True)
@@ -44,9 +47,26 @@ def flag_words(team, teams, mine):
     return 'Your flag' if other == mine else f'{team_name(other)} flag'
 
 
-class FlagAlerts:
-    """Follows the flags from one read to the next and says when the banner shows (`update`). One for each run of
-    TurboHUD: a race clock that goes back, or jumps on, starts afresh."""
+def alert_title(move, mine):
+    if move.kind == CAPTURED:
+        who = 'Your team' if move.team and move.team == mine else team_name(move.team)
+        return f'{who} captures the flag'
+    return f'{flag_words(move.team, move.teams, mine)} is {"taken" if move.kind == TAKEN else "dropped"}'
+
+
+@dataclass(frozen=True)
+class FlagMove:
+    """What happened to a flag."""
+
+    kind: str  # TAKEN, DROPPED or CAPTURED
+    name: str  # by whom
+    team: int  # their team; 0: not known
+    clock: float  # when, on the race clock in seconds
+    teams: frozenset = frozenset()  # the teams playing, to tell whose flag it is (flag_words)
+
+
+class FlagMoves:
+    """Follows the flags from one read to the next (`update`), for the alerts and for the feed."""
 
     def __init__(self):
         self.reset()
@@ -56,13 +76,10 @@ class FlagAlerts:
         self._gone = {}  # name -> (their team, when their flag went), not yet told
         self._quiet = None  # since when flags only go back to their bases
         self._round = None
-        self._shown = None  # (title, name, when it began)
-        self._waiting = []  # the alerts to show next, the same
         self._clock = None
 
-    def update(self, players, clock, mine=0, round_number=0):
-        """The FlagAlert to show now, or None. `players` (PlayerState), `clock` the race clock in seconds, `mine` the
-        player's own team (0: none), `round_number` the round under way."""
+    def update(self, players, clock, round_number=0):
+        """The FlagMoves since the last look; None at a first look, also after a race clock that goes back or jumps on."""
         if self._clock is not None and not -1.0 <= clock - self._clock <= JUMP:
             self.reset()
         self._clock = clock
@@ -74,7 +91,12 @@ class FlagAlerts:
             self._round = round_number
         if known is None:
             return None  # what is carried as TurboHUD looks first is no news
-        teams = {team for _carrying, _captures, team in now.values()} - {0}
+        teams = frozenset(team for _carrying, _captures, team in now.values()) - {0}
+        moves = []
+
+        def tell(kind, name, team):
+            moves.append(FlagMove(kind, name, team, clock, teams))
+
         captured = [
             (name, team)
             for name, (_carrying, captures, team) in now.items()
@@ -83,28 +105,81 @@ class FlagAlerts:
         if captured:
             self._round_over(clock)
             for name, team in captured:
-                who = 'Your team' if team and team == mine else team_name(team)
-                self._tell(f'{who} captures the flag', name, clock)
+                tell(CAPTURED, name, team)
         quiet = self._quiet is not None and clock - self._quiet < ROUND_QUIET
         for name, (carrying, _captures, team) in now.items():
             before = known.get(name, (False, 0, 0))[0]
             if carrying and not before:
                 if self._gone.pop(name, None) is None:  # not one read without it
-                    self._tell(f'{flag_words(team, teams, mine)} is taken', name, clock)
+                    tell(TAKEN, name, team)
             elif before and not carrying and not quiet and not captured:
                 self._gone[name] = (team, clock)
         for name, (team, since) in list(self._gone.items()):
             if clock - since >= DROP_HOLD:
                 del self._gone[name]
-                self._tell(f'{flag_words(team, teams, mine)} is dropped', name, clock)
-        return self._showing(clock)
+                tell(DROPPED, name, team)
+        return moves
 
     def _round_over(self, clock):
         self._quiet = clock
         self._gone.clear()
 
-    def _tell(self, title, name, clock):
-        self._waiting.append((title, name, clock))
+
+class FlagFeed:
+    """The last flag moves of the event, for the Flag feed (from the samples; the user, 2026-12-30)."""
+
+    def __init__(self):
+        self.reset()
+
+    def reset(self):
+        self._follow = FlagMoves()
+        self._moves = []
+
+    def update(self, players, clock, round_number=0):
+        """The last FEED_ROWS FlagMoves, the newest first. A replay moved back forgets those after its moment."""
+        found = self._follow.update(players, clock, round_number)
+        self._moves = [move for move in self._moves if move.clock <= clock] + (found or [])
+        del self._moves[:-FEED_ROWS]
+        return tuple(reversed(self._moves))
+
+
+def feed_words(move, mine):
+    """What the feed says after the driver's name: 'took your flag', 'captured the Blue flag'."""
+    whose = flag_words(move.team, move.teams, mine)
+    whose = whose[0].lower() + whose[1:] if whose[:2] in ('Yo', 'A ') else f'the {whose}'
+    return f'{move.kind} {whose}'
+
+
+def flag_team(move):
+    """The team whose flag it is; 0 where TSU does not say (more than two teams)."""
+    others = move.teams - {move.team}
+    return next(iter(others)) if len(move.teams) == 2 and len(others) == 1 else 0
+
+
+class FlagAlerts:
+    """Says when the banner shows (`update`). One for each run of TurboHUD: a race clock that goes back, or jumps on,
+    starts afresh."""
+
+    def __init__(self):
+        self.reset()
+
+    def reset(self):
+        self._follow = FlagMoves()
+        self._forget()
+
+    def _forget(self):
+        self._shown = None  # (title, name, when it began)
+        self._waiting = []  # the alerts to show next, the same
+
+    def update(self, players, clock, mine=0, round_number=0):
+        """The FlagAlert to show now, or None. `players` (PlayerState), `clock` the race clock in seconds, `mine` the
+        player's own team (0: none), `round_number` the round under way."""
+        moves = self._follow.update(players, clock, round_number)
+        if moves is None:
+            self._forget()
+            return None
+        self._waiting += [(alert_title(move, mine), move.name, clock) for move in moves]
+        return self._showing(clock)
 
     def _showing(self, clock):
         if self._waiting and (self._shown is None or clock - self._shown[2] >= ALERT_LEAST):

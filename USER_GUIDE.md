@@ -184,7 +184,7 @@ uninstalled** says it is done. The unpacked download, if you kept it, is yours t
 
 In move mode the panel's **Racing** page lists the sections under five headings (section 4):
 **Timing**, **Car**, **Race**, **While watching** and **Other**; the **Teams & Arena** page below it lists the sections made only for team
-events and arena modes (now **Arena standings** and **Arena watched driver**, under **Every arena event**, **Teams**, under **Team events**, the four **Rockets** sections and the **Crosshair**, **Team score** and **Flag alerts**, under **Capture the flag**, **King of the hill**, **Sumo**, **Deathmatch**, **Tag**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**), and the **Images** page your own pictures (**Images of your own**, below). Hover over a section's name in the panel, or over the section itself in
+events and arena modes (now **Arena standings** and **Arena watched driver**, under **Every arena event**, **Teams**, under **Team events**, the four **Rockets** sections and the **Crosshair**, **Team score**, **Flag alerts** and **Flag feed**, under **Capture the flag**, **King of the hill**, **Sumo**, **Deathmatch**, **Tag**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**), and the **Images** page your own pictures (**Images of your own**, below). Hover over a section's name in the panel, or over the section itself in
 move mode, for a line on what it shows. The colours below are the default ones; the text, highlight and
 outline colours can be changed in the settings.
 
@@ -544,6 +544,13 @@ replay or spectating) no flag is yours: the teams are named. Two alerts close to
 teams or more TSU does not say whose flag it is: **A flag is taken**. A flag already carried when TurboHUD looks first, or as a
 replay jumps, is not told. It is off at first: turn it on on the panel's **Teams & Arena** page; it starts at the top in the
 middle, under the Team score.
+
+**Flag feed**
+In capture the flag, the last five things that happened to a flag, the newest on top: the flag in its team's colour, the driver in theirs,
+what they did and when (the race clock): `Sofia took your flag  4:12`, **dropped**, or **captured** (brought home). While you watch no flag is
+yours: the teams are named. With three teams or more it says **a flag**, as TSU does not tell whose. It is empty until the first move, starts
+afresh with each event, and goes back with a replay you wind back. TurboHUD cannot tell who brings a lost flag back to its base, as TSU does not say. It is
+off at first: turn it on on the panel's **Teams & Arena** page.
 
 **Teams**
 In a team event (Soccer, Capture the flag ...): who plays with whom. Each team's players stand under its name, colour and score (where the
@@ -980,7 +987,7 @@ under them, in the theme's accent colour, the layout in use (see **The layout in
 where it is. Click one, or press Enter for the first: its page opens and a frame shows it for a moment. Escape or the cross clears it.
 
 **Racing** lists the sections under the headings Timing, Car, Race, While watching, Other, and **Teams & Arena** the sections made
-only for team events and arena modes (**Arena standings** and **Arena watched driver**, under Every arena event, **Teams**, under Team events, the four **Rockets** sections and the **Crosshair**, under Rockets, **Team score** and **Flag alerts**, under Capture the flag, **King of the hill**, **Sumo**, **Deathmatch**, **Tag**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**); both work alike, and a section clicked
+only for team events and arena modes (**Arena standings** and **Arena watched driver**, under Every arena event, **Teams**, under Team events, the four **Rockets** sections and the **Crosshair**, under Rockets, **Team score**, **Flag alerts** and **Flag feed**, under Capture the flag, **King of the hill**, **Sumo**, **Deathmatch**, **Tag**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**); both work alike, and a section clicked
 on the screen opens the page it is on. **Images** lists your own pictures in the same way, once you have added one (section 3, **Images of your own**). Where it matters not which, this guide calls them the **Sections** page:
 - **Show**: the switch before a section's name shows it (lit: shown); clicking it also picks that
   section, its options beside the list, as clicking its name does. A section in a group has

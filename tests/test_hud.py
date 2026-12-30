@@ -541,6 +541,7 @@ class FirstLaunchTests(unittest.TestCase):
         self.assertGreater(places.pop('pitstop')[0], 40)
         # The Arena standings, shown in place of the Standings: at the same spot (2026-12-23).
         self.assertEqual(places.pop('arenatimes'), places['laptimes'])
+        self.assertEqual(places.pop('flagfeed'), places['players'])  # off at first (2026-12-30)
         boxes = [places[s.name] for s in hud.RACE_SECTIONS if s.name in places]
         self.assertNotIn('blueflag', places)  # a bar: top centre instead
         self.assertNotIn('battle', places)  # a banner: below the race leader banner instead
@@ -689,6 +690,7 @@ class SectionTests(unittest.TestCase):
                 'trackmap',
                 'pedalgraph',
                 'flagalert',
+                'flagfeed',
                 'teamscore',
                 'hill',
                 'sumo',
