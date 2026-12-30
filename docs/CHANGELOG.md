@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-31: **Arena map** (`feature/arena-map`, chosen by the user, backlog 18). A new section, off at first, in every arena event but Soccer: the arena from above, every car in its
+  team's colour, a flag beside who carries one. The levels of three capture arenas (TSU's own files, read only) are platforms, bridges and ramps over water, so the
+  Soccer way (filling the floor up to the walls) would draw them wrong: the floor is learnt from where the cars drive, not in the air, and kept in `arenas/`
+  (`core/arenamap.py`, `hud/arenamap.py`). Relearn map forgets the arena in view. A read takes 0.2 ms with 16 cars, a redraw 4 ms once a second while it
+  grows. Checked: tests; pictures; the whole app with a made-up event. Not yet: in TSU, live, in a recording and online.
 - 2026-12-31: **The delta against another lap** (`feature/saved-laps`, asked for by the user: to hotlap against another best time than the session's). TurboHUD keeps, for each
   track and car, the player's best lap and the fastest seen by anyone, recordings included (`core/savedlaps.py`, `bestlaps/`; times only, no names). **Against** on
   the cards of Delta to best and the Delta bar: My best here (as before), My saved best, Event's fastest, Fastest saved; the delta says which (vs PB, vs

@@ -60,6 +60,7 @@ off. On Linux and Windows each section keeps its own window for now.
 | Deathmatch | off at first, only in a deathmatch, with teams or without; each car's health (read at every read), who was wrecked by whom, the time left, rounds and teams (`LapReader._deathmatch_view`: `TS.BattleStats` as in a Sumo; `core/deathmatch.py`); a `Board` too |
 | Tag | off at first, only in that event; who is it, who tagged whom, how many are free, the time left (`LapReader._tag_view`: `TS.TagStats`; `core/tagevent.py`: `TagWatch` tells who did it by the count of others tagged going up, as TSU does not say); a `Board` too |
 | Soccer score | off at first, only in a Soccer match; the score, the time left, each goal's scorer, minute and assist, a goal called out for 6 s with the ball's speed as last read before it (`BallSpeeds`) (`LapReader._soccer_view`: `TS.SoccerStats`; `core/soccer.py`: `GoalList` makes the list, as TSU keeps only totals); a drawing (`hud/graphs.py`) in every style |
+| Arena map | off at first, in arena events but Soccer; the floor learnt from where the cars drive (`core/arenamap.py`: squares of 2 units, not while a car is in the air, kept by the level's name), as arenas are platforms and ramps partly of ready-made models whose size the level does not say; the cars as on the Pitch map (`PitchMotion`), the carried flags in capture the flag |
 | Pitch map, Pitch close-up | off at first, only in a Soccer match; the stadium from above in three looks (`Settings.pitch_look`), or the pitch round the player's car (`LapReader._soccer_pitch`, once an event: the level's parts, goal lines and playable area; `_balls`; `core/pitch.py`: `make_pitch` fills the floor from the middle until it meets the walls, `PitchMotion` carries cars and ball on between TSU's updates; `PictureSide`: the sides of TSU's Soccer camera, for the Soccer score and the Teams too); drawings (`hud/pitch.py`), the pitch kept as an image |
 | Rockets panel, dial, rack, bar | off at first, only in an event with boosters or rockets; the seconds until the next can go and how many are left, of the player's car or the watched driver's (`LapReader._rockets`: `TS.PlayerWeapons`, one loading time for all kinds; `core/rockets.py`) and what each kind does (`_facts_of`: `TS.WeaponsSettings`: boost, jump, damage or push, front or rear, the one selected), also said in a line as the event begins (`RocketsNews`); the panel in three looks (`Settings.rockets_look`); four drawings of the same (`hud/rockets.py`) in every style, each a section of its own so they combine |
 | Crosshair | off at first, only in an event with missiles to shoot (`Rockets.shots`) or, with its option, in every one; one of 12 shapes (`core/crosshair.py`, drawn by `hud/crosshair.py`), its look kept with its place (`SectionPlace.crosshair`), so Undo and the layouts have it; it lies over the others: `simple.together` never parts it from them, nor does it fade in Soccer |
@@ -509,6 +510,7 @@ macOS `~/Library/Application Support/TurboHUD`, Windows `%APPDATA%\TurboHUD`):
 - `turbohud.lock`: held while TurboHUD runs, so only one runs at a time
 - `tracks/`: the track map's learnt tracks, one small file per track (the line it
   draws, and the start line), named from the track's checkpoint lines
+- `arenas/`: the Arena map's learnt floors, one small file per arena, named from the level's name
 - `bestlaps/`: the laps the delta can compare with, one small file per track (named as in `tracks/`): for each car the player's own
   best and the fastest seen by anyone, as times at each checkpoint, without names (`core/savedlaps.py`)
 - `turbohud.log`: what TurboHUD did in this run (new at each start; the one before is kept as
@@ -916,6 +918,7 @@ turbohud/
     tagevent.py         the Tag: who is it, who tagged whom
     soccer.py           the Soccer score: its clock, and its list of goals made from TSU's totals
     soccerplay.py       and the kickoff, saves and clears it calls out, told from the ball and the cars
+    arenamap.py         the Arena map: the learnt floor, and the cars on it
     pitch.py            the pitch of a Soccer match from the level's parts, and its cars and ball
     ballarrow.py        in Soccer, where the ball is while it is out of TSU's picture
     rockets.py          the Rockets sections: when the next booster or rocket can go, and what each kind does
@@ -989,6 +992,7 @@ turbohud/
                         (`styled`: bars, tire rings, the delta bar)
   hud/graphs.py         the Pedal graph, the Lap line, the Team score, the King of the hill, the Sumo, the Deathmatch, the Tag and the Soccer score
   hud/arena.py          the Team score, the King of the hill, the Sumo, the Deathmatch, the Tag and the Soccer score in the other HUD styles' looks (Classic's in graphs.py)
+  hud/arenamap.py       the Arena map
   hud/pitch.py          the Pitch map and the Pitch close-up
   hud/rockets.py        the four Rockets sections
   hud/crosshair.py      the Crosshair

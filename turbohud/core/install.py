@@ -46,7 +46,7 @@ REMOVE_FILES = 'files'  # customization/: the fonts and images added, the layout
 REMOVE_DATA = 'data'  # what TurboHUD made itself: the tracks' maps, pictures from the game, the logs
 REMOVABLE = (REMOVE_SETTINGS, REMOVE_FILES, REMOVE_DATA)
 LAPS_FOLDER = 'bestlaps'  # savedlaps.FOLDER: a new install cannot make them again
-DATA_FOLDERS = ('tracks', 'flags', 'cars')
+DATA_FOLDERS = ('tracks', 'arenas', 'flags', 'cars')
 _DETACHED = getattr(subprocess, 'DETACHED_PROCESS', 0)  # Windows only
 ICON_IN_BUNDLE = Path('_internal') / 'assets' / 'tsu_turbo_hud.png'  # Linux: the icon PyInstaller ships
 

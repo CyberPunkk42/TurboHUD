@@ -2547,6 +2547,7 @@ class MovePanelPresetTests(unittest.TestCase):
             'crosshair',
             'pitchmap',
             'pitchclose',
+            'arenamap',
         }
         by_text = {s.name for s in RACE_SECTIONS if SectionWindow(Native(), Theme(), s).text}
         self.assertEqual(by_text, {s.name for s in RACE_SECTIONS} - drawn)

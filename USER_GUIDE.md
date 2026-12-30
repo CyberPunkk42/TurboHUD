@@ -184,7 +184,7 @@ uninstalled** says it is done. The unpacked download, if you kept it, is yours t
 
 In move mode the panel's **Racing** page lists the sections under five headings (section 4):
 **Timing**, **Car**, **Race**, **While watching** and **Other**; the **Teams & Arena** page below it lists the sections made only for team
-events and arena modes (now **Arena standings** and **Arena watched driver**, under **Every arena event**, **Teams**, under **Team events**, the four **Rockets** sections and the **Crosshair**, **Team score**, **Flag alerts** and **Flag feed**, under **Capture the flag**, **King of the hill**, **Sumo**, **Deathmatch**, **Tag**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**), and the **Images** page your own pictures (**Images of your own**, below). Hover over a section's name in the panel, or over the section itself in
+events and arena modes (now **Arena standings**, **Arena watched driver**, and **Arena map**, under **Every arena event**, **Teams**, under **Team events**, the four **Rockets** sections and the **Crosshair**, **Team score**, **Flag alerts** and **Flag feed**, under **Capture the flag**, **King of the hill**, **Sumo**, **Deathmatch**, **Tag**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**), and the **Images** page your own pictures (**Images of your own**, below). Hover over a section's name in the panel, or over the section itself in
 move mode, for a line on what it shows. The colours below are the default ones; the text, highlight and
 outline colours can be changed in the settings.
 
@@ -652,6 +652,13 @@ from before TurboHUD saw the match, and those skipped in a replay, are in the sc
 goals, wider for longer names, or drag a corner to make all of it larger. It shows only in this event and is off at first:
 turn it on on the panel's **Teams & Arena** page. It always has its own dark box.
 
+**Arena map**
+In an arena event but Soccer (which has the **Pitch map**): the arena from above, with every car as an arrow in its team's colour, yours (in a
+replay the watched driver's) with a yellow edge. In capture the flag, whoever carries a flag has it beside them, in the colour of the team whose
+flag it is. TurboHUD learns the floor from where the cars drive, so in a new arena the map grows during the first minutes; it is kept for
+the next event there. Where no car has been is not on it, and floors over each other show as one. **Relearn map** in the full menu
+forgets the arena you are in. It is off at first: turn it on on the panel's **Teams & Arena** page.
+
 **Pitch map**
 In a Soccer match: the whole stadium from above, with every car and the ball. Each stadium is drawn from its own walls, lines and
 goals, so a custom one looks as it is; one without lines gets the usual ones of a football pitch. The cars are arrows in their team's
@@ -1005,7 +1012,7 @@ under them, in the theme's accent colour, the layout in use (see **The layout in
 where it is. Click one, or press Enter for the first: its page opens and a frame shows it for a moment. Escape or the cross clears it.
 
 **Racing** lists the sections under the headings Timing, Car, Race, While watching, Other, and **Teams & Arena** the sections made
-only for team events and arena modes (**Arena standings** and **Arena watched driver**, under Every arena event, **Teams**, under Team events, the four **Rockets** sections and the **Crosshair**, under Rockets, **Team score**, **Flag alerts** and **Flag feed**, under Capture the flag, **King of the hill**, **Sumo**, **Deathmatch**, **Tag**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**); both work alike, and a section clicked
+only for team events and arena modes (**Arena standings**, **Arena watched driver** and **Arena map**, under Every arena event, **Teams**, under Team events, the four **Rockets** sections and the **Crosshair**, under Rockets, **Team score**, **Flag alerts** and **Flag feed**, under Capture the flag, **King of the hill**, **Sumo**, **Deathmatch**, **Tag**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**); both work alike, and a section clicked
 on the screen opens the page it is on. **Images** lists your own pictures in the same way, once you have added one (section 3, **Images of your own**). Where it matters not which, this guide calls them the **Sections** page:
 - **Show**: the switch before a section's name shows it (lit: shown); clicking it also picks that
   section, its options beside the list, as clicking its name does. A section in a group has
@@ -1025,7 +1032,7 @@ on the screen opens the page it is on. **Images** lists your own pictures in the
     section 6. A style with a font of its own draws the section in it, unless the section has its
     own **Font**, and its box is fitted to it at once. The Soccer score, the Team score and King of
     the hill have a look of their own in every style, always in the teams' colours. In the Rockets sections and the Pitch close-up a
-    style changes only the lettering; the Pitch map has a **Look** instead, and the Rockets panel one too. The Crosshair and your
+    style changes only the lettering; the Pitch map has a **Look** instead, and the Rockets panel one too, and the Arena map has one look. The Crosshair and your
     images have options of their own, and neither a Style nor a Tint %.
   - **Group**: put sections in the same group (A to G) to move them together; resizing one
     resizes the others by the same amount.
@@ -1046,7 +1053,7 @@ on the screen opens the page it is on. **Images** lists your own pictures in the
     ticked (the default) it follows the **Tint strength** slider on the **Look** page; untick it and
     drag its own slider, or type a number in the box beside it (0 clear, 50 as made, 100 solid): each
     follows the other. Kept with its place, in every saved layout. Sections in a group under one tint share
-    the global strength. On the flags, the Penalties, the banners, the Delta bar, the Team score, the King of the hill, the Sumo, the Deathmatch, the Tag, the Soccer score, the Rockets sections (the bar has no box), the Pitch map (in Grass only the green, in Lines only none) and the Pitch close-up it is
+    the global strength. On the flags, the Penalties, the banners, the Delta bar, the Team score, the King of the hill, the Sumo, the Deathmatch, the Tag, the Soccer score, the Rockets sections (the bar has no box), the Pitch map (in Grass only the green, in Lines only none), the Pitch close-up and the Arena map it is
     the box behind them: at 0 it is gone and their text, coloured labels and lines stay, the text with a dark edge; the yellow
     flag's and the Penalties' dark text then takes the flag's colour. With **Global** ticked, the boxes there that have a strength of
     their own stay as made, whatever the slider on the **Look** page.
@@ -2038,7 +2045,7 @@ TurboHUD writes only its own files, in its settings folder:
 
 There you find `settings.json` (your layout, each HUD style's own layout, saved layouts, colours and options,
 and the panel's theme, size and place), `tracks/` (the
-learnt track maps), `bestlaps/` (your saved best laps and the fastest seen, only their times), `flags/` (TSU's flag pictures, read from your copy of the game and made
+learnt track maps), `arenas/` (the learnt arenas), `bestlaps/` (your saved best laps and the fastest seen, only their times), `flags/` (TSU's flag pictures, read from your copy of the game and made
 small), `cars/` (TSU's cars from above, drawn from your copy of the game), and the logs: `turbohud.log`, `turbohud-previous.log` (the start before), plus `bottle_reader.log` on the Mac and
 `memory_probe.log` on Linux. Beside TurboHUD (or in that folder, as section 5 says: so on the Mac
 with `TurboHUD.app` in Applications) it makes

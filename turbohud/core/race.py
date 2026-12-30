@@ -4951,6 +4951,7 @@ def race_sections(
     hotlap_sectors=None,
     flag_feed=None,
     delta_lap=(None, 'best'),
+    arena_map=None,
 ):
     """{section name: rows} for a live-reader snapshot (see core.hud.RACE_SECTIONS); a
     section with nothing to show has no rows. Nothing before the grid: in the menus, the
@@ -4983,7 +4984,8 @@ def race_sections(
     its own option (the user, 2026-12-15). `class_order` (a core.classorder.ClassOrder): the faster class on top.
     `grid_places` (a core.gridplaces.GridPlaces): the places on the grid, for the Standings' +/- column;
     `hotlap_sectors` (a core.hotlapsectors.HotlapSectors): each driver's sectors while hotlapping, for its Sectors column.
-    `delta_lap`: the lap the delta compares with (core.savedlaps) and its word, None for this race's best."""
+    `delta_lap`: the lap the delta compares with (core.savedlaps) and its word, None for this race's best.
+    `arena_map` (a core.arenamap.ArenaMap): the Arena map, in an arena event but Soccer."""
     if not on_grid(snapshot, now):
         return {}
     state = snapshot.state
@@ -5027,6 +5029,7 @@ def race_sections(
             grid_places=grid_places,
             hotlap_sectors=hotlap_sectors,
             flag_feed=flag_feed,
+            arena_map=arena_map,
         )
     if state.finished or state.laps_to_finish and state.laps_completed >= state.laps_to_finish:
         # Finished: the lap sections say so, and the rest stays (the player list above
@@ -5161,6 +5164,7 @@ def race_sections(
         sections.update(rockets_shown(state, clock_now(snapshot, now)))
         sections['crosshair'] = CrosshairView(state.rockets is not None and bool(state.rockets.shots))
         sections.update(pitch_shown(snapshot, now, pitch_motion))
+        sections.update(arena_shown(state, now, arena_map))
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
         sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps, class_tags))
         if state.replay or state.spectating:
@@ -5250,6 +5254,7 @@ def _watching_sections(
     grid_places=None,
     hotlap_sectors=None,
     flag_feed=None,
+    arena_map=None,
 ):
     """What a spectator sees: the race, with the leader's lap, the player list with the
     gaps to the leader, the lap times and the map; nothing about a car of their own. The watched
@@ -5339,6 +5344,7 @@ def _watching_sections(
         sections.update(rockets_shown(state, clock_now(snapshot, now)))
         sections['crosshair'] = CrosshairView(state.rockets is not None and bool(state.rockets.shots))
         sections.update(pitch_shown(snapshot, now, pitch_motion))
+        sections.update(arena_shown(state, now, arena_map))
         if track_map is not None and state.on_a_track:
             shown = track_map.update(state, order)
             if shown is not None:
@@ -5367,6 +5373,14 @@ def teams_shown(state, motion=None):
 def rockets_shown(state, clock):
     """{section: RocketsView} of the four Rockets sections at `clock`; {} in an event without them."""
     return {} if state.rockets is None else dict.fromkeys(ROCKETS_SECTIONS, state.rockets.at(clock))
+
+
+def arena_shown(state, now, arena_map):
+    """{'arenamap': ArenaView} in an arena event but Soccer, where any of its floor is known; else {}."""
+    if arena_map is None or state.on_a_track:
+        return {}
+    view = arena_map.view(state, now, carried_flags(state.players) if state.arena == 'ctf' else None)
+    return {} if view is None else {'arenamap': view}
 
 
 def pitch_shown(snapshot, now, motion):

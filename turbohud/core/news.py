@@ -20,6 +20,10 @@ NEWS = (
         '2026-12-31',
         (
             (
+                'Arena map',
+                'The arena from above with every car, and who carries a flag. Turn it on on the Teams & Arena page.',
+            ),
+            (
                 'Race another time',
                 (
                     'Your best lap on each track is saved. Under "Against" on the Delta bar\'s card, the delta compares with it, or with the'

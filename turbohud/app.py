@@ -18,6 +18,7 @@ from pathlib import Path
 
 from turbohud import __version__
 from turbohud.core import packed, stalls
+from turbohud.core.arenamap import ArenaMap
 from turbohud.core.carnames import STALE, RaceView, Tag, tag_text
 from turbohud.core.classorder import ClassOrder
 from turbohud.core.codes import FILE as CODES_FILE
@@ -1255,6 +1256,7 @@ def run(args, folder):
     button_timer = QTimer()  # looks for its presses (watch_narrow_button)
     track_map = None  # the live race's TrackMap, for Relearn
     saved_laps = None  # and its SavedLaps
+    arena_map = None  # and its ArenaMap
     from turbohud.core.race import SessionPresets, StandingsRoom, format_time
     from turbohud.core.settings import watched_mode
 
@@ -1447,6 +1449,7 @@ def run(args, folder):
         )  # not `shortcuts`: that name holds whether the hotkeys are there
         track_map = TrackMap(settings.map_others, folder)  # learnt tracks beside the settings
         saved_laps = SavedLaps(folder)  # the best laps kept for the delta, beside the settings
+        arena_map = ArenaMap(folder)  # the arenas learnt, beside the settings too
         race_starts = RaceStarts()
         event_modes = EventModes()
         retirements = Retirements()
@@ -1542,6 +1545,8 @@ def run(args, folder):
             shown = standings_options(settings, listed)
             if snapshot.state is not None:
                 saved_laps.update(snapshot.state)
+                arena_map.update(snapshot.state)  # also while its section is off: known when it is turned on
+            arena = windows.get('arenamap')
             target = saved_laps.lap(settings.delta_against)
             current = race_sections(
                 snapshot,
@@ -1583,6 +1588,7 @@ def run(args, folder):
                 class_order=class_order,
                 grid_places=grid_places,
                 hotlap_sectors=hotlap_sectors if 'sectors' in standings_columns(shown) else None,
+                arena_map=arena_map if arena is not None and arena.wanted else None,
                 delta_lap=(target, AGAINST[settings.delta_against][2]) if target else (None, 'best'),
             )
             if 'crosshair' in current:  # in an event: the player's images show
@@ -3288,7 +3294,7 @@ def run(args, folder):
         shown = over_play()
         for name in shown:
             if name not in seen_through:
-                least = UNDER_LEVEL if name in ('pitchmap', 'pitchclose') else UNDER_LEVEL_TEXT
+                least = UNDER_LEVEL if name in ('pitchmap', 'pitchclose', 'arenamap') else UNDER_LEVEL_TEXT
                 seen_through[name] = SeeThrough(least)
         read = live.names() if shown else None
         fresh = read is not None and time.perf_counter() - read.at < STALE
@@ -4006,6 +4012,8 @@ def run(args, folder):
 
     def relearn_track():
         """Forget the current track's map; the next clean lap learns it again."""
+        if arena_map is not None and arena_map.relearn():
+            return
         if track_map is None or not track_map.relearn():
             log.info('relearn the track map: no track known yet')
 
@@ -4031,7 +4039,9 @@ def run(args, folder):
             show_saved_lap()
 
     def relearn_available():
-        available = track_map is not None and track_map.has_track
+        available = (track_map is not None and track_map.has_track) or (
+            arena_map is not None and arena_map.has_arena
+        )
         relearn_action.setEnabled(available)
         panel.set_relearn_available(available)
 

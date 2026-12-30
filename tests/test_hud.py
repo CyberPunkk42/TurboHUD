@@ -705,6 +705,7 @@ class SectionTests(unittest.TestCase):
                 'crosshair',
                 'pitchmap',
                 'pitchclose',
+                'arenamap',
                 'lapline',
                 'compass',
                 'arenatimes',
@@ -1314,6 +1315,7 @@ class CentreTests(unittest.TestCase):
                 'crosshair',
                 'pitchmap',
                 'pitchclose',
+                'arenamap',
             }
             - hud.HIDDEN_SECTIONS,
         )
@@ -1638,6 +1640,7 @@ class TextSizeTests(unittest.TestCase):
                 'crosshair',
                 'pitchmap',
                 'pitchclose',
+                'arenamap',
             }
             - hud.HIDDEN_SECTIONS,
         )

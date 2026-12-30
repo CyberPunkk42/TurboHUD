@@ -570,6 +570,7 @@ class Dot:
     way: tuple  # where it points, (u, v), length 1
     team: int
     mine: bool = False
+    flag: str = ''  # '#rrggbb' of a flag it carries (the Arena map)
 
 
 @dataclass(frozen=True)
@@ -825,9 +826,9 @@ class PitchMotion:
             way = (forward[0] / long, forward[1] / long)
         return last.at(now, pace), way
 
-    def view(self, pitch, players, balls, followed=None, now=0.0, clock=0):
+    def view(self, pitch, players, balls, followed=None, now=0.0, clock=0, flags=None):
         """The PitchView of `players` (race.PlayerState) and `balls` ((x, y, z, velocity x, velocity z), ...) read at `clock`
-        and drawn at `now`; `followed`: the driver a spectator watches."""
+        and drawn at `now`; `followed`: the driver a spectator watches; `flags`: {name: the colour of the flag they carry}."""
         if pitch is None:
             self.seen.clear()
             self.steps.clear()
@@ -849,7 +850,15 @@ class PitchMotion:
             u, v = pitch.turn(way or pitch.up)
             angle = math.radians(round(math.degrees(math.atan2(u, v))))
             place = tuple(_stepped(value) for value in pitch.place(*place))
-            cars.append(Dot(place, (math.sin(angle), math.cos(angle)), player.team, mine))
+            cars.append(
+                Dot(
+                    place,
+                    (math.sin(angle), math.cos(angle)),
+                    player.team,
+                    mine,
+                    (flags or {}).get(player.name, ''),
+                )
+            )
         cars.sort(key=lambda car: car.mine)
         shown = []
         for index, (x, y, z, vx, vz) in enumerate(balls):

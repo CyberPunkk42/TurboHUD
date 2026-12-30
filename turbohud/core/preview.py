@@ -16,6 +16,7 @@ import math
 from dataclasses import replace
 
 from turbohud.core import race
+from turbohud.core.arenamap import ARENA_SAMPLE
 from turbohud.core.codes import DriverCodes
 from turbohud.core.crosshair import CrosshairView
 from turbohud.core.deathmatch import DEATHMATCH_SAMPLE
@@ -585,6 +586,7 @@ def preview_sections(
     for name in ROCKETS_SECTIONS:
         sections.setdefault(name, ROCKETS_SAMPLE)
     sections['crosshair'] = CrosshairView()
+    sections.setdefault('arenamap', ARENA_SAMPLE)
     for name in ('pitchmap', 'pitchclose'):
         sections.setdefault(name, PITCH_SAMPLE)
     sections['arenatimes'] = sections['laptimes']  # with these options; the app makes each with its own

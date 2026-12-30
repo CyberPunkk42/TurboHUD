@@ -794,14 +794,14 @@ BORDERED_DRAWINGS = (
     'soccer',
     'teams',
 )
-ONE_LOOK_DRAWINGS = ('rockets', 'pitch', 'pitchclose', 'crosshair', 'image')
+ONE_LOOK_DRAWINGS = ('rockets', 'pitch', 'pitchclose', 'arena', 'crosshair', 'image')
 TEAM_COLOURED_DRAWINGS = ('score', 'soccer', 'teams')
 
 
 def has_style(section):
-    """Whether a section has a Style option: all but the Pitch map and the Crosshair, which have looks of their own and no
+    """Whether a section has a Style option: all but the Pitch map, the Arena map and the Crosshair, which have looks of their own and no
     lettering."""
-    return section.drawing not in ('pitch', 'crosshair', 'image')
+    return section.drawing not in ('pitch', 'arena', 'crosshair', 'image')
 
 
 def has_box(section):
@@ -870,6 +870,7 @@ ROCKETS_SIZES = {  # and the Rockets sections' (turbohud.hud.rockets.draw_rocket
 }
 CROSSHAIR_SIZE = (96, 96)  # the Crosshair's (turbohud.hud.crosshair)
 PITCH_SIZES = {'pitchmap': (182, 298), 'pitchclose': (212, 212)}  # and the pitch's (turbohud.hud.pitch)
+ARENA_MAP_SIZE = (230, 230)  # the Arena map's (turbohud.hud.arenamap)
 
 EVERY_RACE_SECTION = (
     Section(
@@ -1317,6 +1318,14 @@ EVERY_RACE_SECTION = (
         tip='In a Soccer match: the pitch around your car, turning with it, and where the ball and the goal to shoot at are',
     ),
     Section(
+        'arenamap',
+        'Arena map',
+        (),
+        bar=ARENA_MAP_SIZE,
+        drawing='arena',
+        tip='In an arena event but Soccer: the arena from above, learnt as it is driven, with every car and who carries a flag',
+    ),
+    Section(
         'lapline',
         'Lap line',
         (),
@@ -1401,6 +1410,7 @@ OFF_AT_FIRST = frozenset(
         'soccer',
         'teams',
         'crosshair',
+        'arenamap',
     }
     | set(ROCKETS_SIZES)
     | set(PITCH_SIZES)
@@ -1534,7 +1544,7 @@ PANEL_CATEGORIES = (
         ('battle', 'watched'),
     ),  # only then do they show (the user, 2026-12-24: a long Race list)
     # The Teams & Arena page's (asked for by the user on 2026-12-22): the sections made only for team and arena events.
-    ('Every arena event', ('arenatimes', 'arenawatched')),
+    ('Every arena event', ('arenatimes', 'arenawatched', 'arenamap')),
     ('Team events', ('teams',)),  # in any of them with teams set, empty in the others (the user, 2026-12-24)
     ('Rockets', (*ROCKETS_SIZES, 'crosshair')),  # in any event that has them, a race too
     ('Capture the flag', ('teamscore', 'flagalert', 'flagfeed')),
@@ -3389,7 +3399,11 @@ def drawing_place(section, size, screen, margin=LAYOUT_MARGIN):
         width, height = size
         x, y, screen_width, screen_height = screen
         return (x + (screen_width - width) // 2, y + (screen_height - height) // 2, width, height)
-    if section.drawing in ('pitch', 'pitchclose'):  # the map at the right edge, the close-up at its left
+    if section.drawing in (
+        'pitch',
+        'pitchclose',
+        'arena',
+    ):  # the maps at the right edge, the close-up at its left
         width, height = size
         x, y, screen_width, screen_height = screen
         beside = PITCH_SIZES['pitchmap'][0] + margin if section.drawing == 'pitchclose' else 0

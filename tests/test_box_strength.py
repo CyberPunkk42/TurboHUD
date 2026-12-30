@@ -35,6 +35,7 @@ class BoxStrengthTests(unittest.TestCase):
 
     def window(self, section, style):
         """The section as a race shows it, locked, with its content."""
+        from turbohud.core.arenamap import ARENA_SAMPLE
         from turbohud.core.deathmatch import DEATHMATCH_SAMPLE
         from turbohud.core.hill import HILL_SAMPLE
         from turbohud.core.lineup import LINEUP_SAMPLE
@@ -66,6 +67,7 @@ class BoxStrengthTests(unittest.TestCase):
             'tagevent': TAG_SAMPLE,
         }
         samples.update(dict.fromkeys(ROCKETS_SECTIONS, ROCKETS_SAMPLE))
+        samples['arenamap'] = ARENA_SAMPLE
         samples.update(dict.fromkeys(('pitchmap', 'pitchclose'), PITCH_SAMPLE))
         rows = samples.get(section.name)
         if rows is None:

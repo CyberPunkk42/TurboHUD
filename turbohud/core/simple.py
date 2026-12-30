@@ -65,6 +65,7 @@ SECTIONS = {
         ('rocketbar', 'Your next rocket loading'),
         ('crosshair', 'To aim missiles by'),
         ('flagfeed', 'Capture the flag: the last moves'),
+        ('arenamap', 'The arena from above'),
         ('teams', 'Who plays with whom'),
         ('pitchclose', 'Soccer: around your car'),
         ('speed', 'Speed, throttle and brake'),
