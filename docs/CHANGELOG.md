@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-30: **Undo goes on past a section at the screen's edge** (`fix/undo-after-all`, found while testing the images). A section a little over
+  the edge (a banner widened by its style) is pulled onto its screen in move mode. Undo took that for a change of the player's:
+  it put the section back over the edge, it was pulled in again, and no Undo went further, as after **All**. Now the pull belongs to the step
+  Undo is at; a drag past the edge is still one step. Checked: tests; in the whole app without a screen: All, then Undo twice.
 - 2026-12-30: **Images of one's own** (`feature/images`, backlog 28, a player's wish passed on by the user, who wanted them behind the
   sections too). A page **Images** in the full menu: **Add image…** copies a PNG file into `customization/images` and shows it, in front of
   the sections or behind them, with its opacity and shape; up to 8 in each layout. Each is dragged, sized, grouped and undone as a section.

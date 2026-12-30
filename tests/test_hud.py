@@ -1117,6 +1117,33 @@ class LayoutHistoryTests(unittest.TestCase):
         self.assertFalse(history.can_undo('START'))
         self.assertEqual(history.redo('START'), 'matched')  # Redo still there
 
+    def test_a_section_pulled_onto_its_screen_is_no_step(self):
+        from turbohud.core.settings import SectionPlace
+
+        def state(x, shown=True):
+            return {'watched': SectionPlace(x, 126, 438, 31, visible=shown)}, 'presets'
+
+        def pull(history):
+            history.amend(
+                lambda step: hud.pulled_along(
+                    step, {'watched': (-6, 126, 438, 31)}, {'watched': (0, 126, 438, 31)}
+                )
+            )
+
+        history = hud.LayoutHistory(state(-6, False))
+        history.record(state(-6, True))  # All
+        history.record(({**state(-6)[0], 'lap': SectionPlace(1, 2, 3, 4)}, 'presets'))
+        self.assertEqual(history.undo(history.current), state(-6))
+        pull(history)
+        self.assertEqual(history.undo(state(0)), state(-6, False))  # the step before, not the pull
+        # A drag past the edge, pulled in before it was a step: one step, back to where it began.
+        history = hud.LayoutHistory(state(300))
+        history.look(state(-6), 0.0)
+        pull(history)
+        history.look(state(0), 0.2)
+        history.look(state(0), 5.0)
+        self.assertEqual((history.current, history.past), (state(0), [state(300)]))
+
     def test_a_button_right_after_a_drag_is_a_step_of_its_own(self):
         history = hud.LayoutHistory('start')
         history.look('dragged', 0.2)

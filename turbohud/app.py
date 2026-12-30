@@ -1076,6 +1076,7 @@ def run(args, folder):
         panel_place,
         place_numbers,
         points_section,
+        pulled_along,
         screen_of,
         session_rows,
         slow_frame_after,
@@ -4030,7 +4031,12 @@ def run(args, folder):
             return
         places = {name: tuple(place) for name, place in placements().items() if windows[name].wanted}
         settled = {name: place for name, place in places.items() if still.get(name) == place}
-        still = {**places, **pull_onto_screens(places, settled, screens)}
+        pulled = pull_onto_screens(places, settled, screens)
+        still = {**places, **pulled}
+        if pulled and history is not None:
+            # No step of its own: Undo put it back over the edge, it was pulled in again, and the next Undo took only that back,
+            # for ever (found on 2026-12-30: after All, Undo did nothing).
+            history.amend(lambda state: pulled_along(state, settled, pulled))
 
     def pull_onto_screens(places, settled, onto):
         """The sections of `places` {name: box} that stick out of the screens `onto` moved wholly onto them, a group
