@@ -241,11 +241,6 @@ Else: read the last trace (the scratchpad of that session is gone: take a new on
 own frames (read 15 to 32 ms apart, so the cars may stutter while the names glide: try names stepping with the reads, no
 going on between them); and ask what the flicker looks like in a group. Then Linux (another build of Unity, its own offsets).
 
-## 29. Uninstalling deletes the player's own fonts, images and exported layouts (found 2026-12-30)
-On Windows and Linux `customization/` is in the install folder, which `install.uninstall` deletes whole, while the box says "Your
-settings and layouts stay". Then: move the player's files to the settings folder first, unless **Also remove my settings and layouts**
-is ticked, and find them there after a new install. The User Guide warns of it until then ("Uninstalling").
-
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.
 - **Championship standings typed in, over several weeks** (a player, 2026-12-11, beside item 16): a file of each

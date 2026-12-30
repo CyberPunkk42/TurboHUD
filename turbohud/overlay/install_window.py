@@ -1,4 +1,4 @@
-"""The install window: offered when the built TurboHUD starts from elsewhere than its install folder
+"""The install window, and the one that uninstalls (UninstallWindow). Install: offered when the built TurboHUD starts from elsewhere than its install folder
 (asked for by the user on 2026-12-05), and by Install TurboHUD... in the tray menu or --install.
 
 It only asks; turbohud.core.install does the work. On Linux it also shows the line for TSU's launch
@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 )
 
 from turbohud.core.hud import centred, main_screen
+from turbohud.core.install import REMOVE_DATA, REMOVE_FILES, REMOVE_SETTINGS
 from turbohud.overlay import layout_items  # noqa: F401 (it mends addLayout)
 
 TITLE = 'Install TurboHUD'
@@ -82,6 +83,24 @@ STEAM_TEXT = (
 COPY = 'Copy'
 MIN_WIDTH = 560  # pixels: the launch option's line and the buttons fit
 COPIED = 'Copied'
+
+UNINSTALL_TITLE = 'Uninstall TurboHUD'
+UNINSTALL = 'Uninstall'
+CANCEL = 'Cancel'
+# The ticks of the uninstall window, all off at first: (what goes, its label, what that is).
+REMOVE_CHOICES = (
+    (REMOVE_SETTINGS, 'My settings and layouts', 'Every option, colour and layout, with their keys.'),
+    (
+        REMOVE_FILES,
+        'My fonts, images and layout files',
+        'What you added with Add font and Add image, and the layouts you exported.',
+    ),
+    (
+        REMOVE_DATA,
+        'Track maps, pictures and logs',
+        'What TurboHUD made itself. A new install makes them again; a track is learnt again as you drive it.',
+    ),
+)
 
 
 def centred_on_main(size, screens):
@@ -362,3 +381,57 @@ class InstallWindow(QDialog):
             # time, as the player may have changed their mind (asked for by the user on 2026-12-05).
             ask_again=not (self._run_here and self.ask_box.isChecked()),
         )
+
+
+class UninstallWindow(QDialog):
+    """Asks before uninstalling, with a tick for each thing of the player's that can go too (asked for by the user on
+    2026-12-30: one tick had to do for all, and the fonts and images went without a word). `chosen()` says which."""
+
+    def __init__(self, text, settings_folder, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(UNINSTALL_TITLE)
+        self.setMinimumWidth(MIN_WIDTH)
+        layout = QVBoxLayout(self)
+        self.text = self._words(text)
+        layout.addWidget(self.text)
+        also = QGroupBox('Also remove:')
+        ticks = QVBoxLayout(also)
+        self.ticks = {}
+        for part, label, about in REMOVE_CHOICES:
+            tick = QCheckBox(label)
+            ticks.addWidget(tick)
+            note = self._words(escape(about))
+            note.setIndent(26)
+            ticks.addWidget(note)
+            self.ticks[part] = tick
+        layout.addWidget(also)
+        layout.addWidget(
+            self._words(
+                f'What you do not tick stays in <code>{escape(str(settings_folder))}</code>, and a new install finds it there.'
+            )
+        )
+        layout.addStretch(1)  # room left over goes here, not between the texts
+        buttons = QHBoxLayout()
+        buttons.addStretch(1)
+        self.cancel_button = QPushButton(CANCEL)
+        self.cancel_button.setDefault(True)  # Enter never uninstalls
+        self.cancel_button.clicked.connect(self.reject)
+        self.uninstall_button = QPushButton(UNINSTALL)
+        self.uninstall_button.setAutoDefault(False)
+        self.uninstall_button.clicked.connect(self.accept)
+        buttons.addWidget(self.cancel_button)
+        buttons.addWidget(self.uninstall_button)
+        layout.addLayout(buttons)
+        self.resize(self.width(), layout.totalHeightForWidth(max(self.width(), MIN_WIDTH)))
+
+    @staticmethod
+    def _words(text):
+        label = QLabel(text)
+        label.setTextFormat(Qt.RichText)
+        label.setWordWrap(True)
+        label.setTextInteractionFlags(Qt.TextSelectableByMouse)  # the Steam line and the folder can be copied
+        return label
+
+    def chosen(self):
+        """The parts ticked (install.REMOVABLE)."""
+        return frozenset(part for part, tick in self.ticks.items() if tick.isChecked())

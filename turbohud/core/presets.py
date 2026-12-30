@@ -677,14 +677,23 @@ def move_old_customization(settings_folder, start=None, applications=None):
     old = start / CUSTOM_FOLDER.parent
     if not in_applications(start, applications) or not old.is_dir():
         return []
-    new = Path(settings_folder) / CUSTOM_FOLDER.parent
+    return _move_files(old, Path(settings_folder) / CUSTOM_FOLDER.parent)
+
+
+def _turbohuds_own(path):
+    """Whether a file in customization/ is not the player's: a read-me, a default layout, Finder's."""
+    return path.name in (CUSTOM_README, '.DS_Store') or is_default_file(path)
+
+
+def _move_files(old, new):
+    """What move_old_customization does, from the customization folder `old` to `new`."""
     moved = []
     for path in sorted(old.rglob('*'), reverse=True):  # files before the folders holding them
         try:
             if path.is_dir():
                 if not any(path.iterdir()):
                     path.rmdir()
-            elif path.name in (CUSTOM_README, '.DS_Store') or is_default_file(path):
+            elif _turbohuds_own(path):
                 path.unlink()
             else:
                 target = new / path.relative_to(old)
@@ -699,6 +708,39 @@ def move_old_customization(settings_folder, start=None, applications=None):
     except OSError:
         pass  # files the player keeps there
     return sorted(moved)
+
+
+def keep_customization(old, settings_folder):
+    """Before an uninstall deletes the customization folder `old` with the install folder: copy the player's files in it (fonts,
+    images, layout files) to the settings folder's, from where bring_back_customization takes them after a new install. Another
+    file of the same name there, from an earlier uninstall, is kept as "name (2)". Their names; OSError where one
+    could not be copied: then nothing may be deleted."""
+    old, new = Path(old), Path(settings_folder) / CUSTOM_FOLDER.parent
+    kept = []
+    for path in sorted(old.rglob('*')) if old.is_dir() else []:
+        if not path.is_file() or _turbohuds_own(path):
+            continue
+        target = new / path.relative_to(old)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if target.exists() and target.read_bytes() != path.read_bytes():
+            number = 2
+            while (other := target.with_name(f'{target.stem} ({number}){target.suffix}')).exists():
+                number += 1
+            target.rename(other)
+        shutil.copy2(path, target)
+        kept.append(path.relative_to(old).as_posix())
+    return kept
+
+
+def bring_back_customization(settings_folder, start=None, applications=None):
+    """After a new install: the player's files an uninstall kept in the settings folder (keep_customization) moved beside the
+    app, where it looks for them; one whose name is taken there stays. Nothing where the app has them in the settings
+    folder anyway (a Mac's Applications). The names of the files moved."""
+    kept = Path(settings_folder) / CUSTOM_FOLDER.parent
+    here = custom_folder(settings_folder, start, applications).parent
+    if here == kept or not kept.is_dir():
+        return []
+    return _move_files(kept, here)
 
 
 def ready_folder(folder):
@@ -792,6 +834,7 @@ __all__ = [
     'absolute',
     'app_folder',
     'applications_folders',
+    'bring_back_customization',
     'custom_folder',
     'custom_for',
     'default_files',
@@ -806,6 +849,7 @@ __all__ = [
     'in_applications',
     'into_frame',
     'is_default_file',
+    'keep_customization',
     'kept_sections',
     'layout_for',
     'load_file',

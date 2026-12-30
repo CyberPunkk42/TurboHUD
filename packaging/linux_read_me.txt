@@ -98,6 +98,7 @@ can hold player names and the folders on your PC: do not post them in public.
 REMOVING IT
 Uninstall TurboHUD... in the icon's menu, or in a terminal:
     ~/.local/share/TurboHUD/TurboHUD --uninstall
-It asks first; tick "Also remove my settings and layouts" to remove ~/.config/TurboHUD too.
+It asks first. Your settings, layouts, fonts and images stay in ~/.config/TurboHUD unless you
+tick them there.
 Then clear TSU's Launch Options in Steam: with the TurboHUD line there, Steam cannot start the
 game. Not installed? Quit it and delete the unpacked folder (and ~/.config/TurboHUD if you like).

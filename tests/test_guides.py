@@ -104,20 +104,20 @@ class UserGuideTests(GuideTestCase):
     def test_installing_and_the_start_options(self):
         from turbohud.app import (
             INSTALL_LABEL,
-            REMOVE_SETTINGS_LABEL,
             REPORT_LABEL,
             REPORT_OPEN,
             START_AT_LOGIN_LABEL,
             START_MESSAGE_LABEL,
             UNINSTALL_LABEL,
         )
+        from turbohud.overlay.install_window import REMOVE_CHOICES
 
         self.assertMentions(
             USER_GUIDE,
             [
                 INSTALL_LABEL,
                 UNINSTALL_LABEL,
-                REMOVE_SETTINGS_LABEL,
+                *(label for _part, label, _about in REMOVE_CHOICES),
                 START_AT_LOGIN_LABEL,
                 START_MESSAGE_LABEL,
             ],

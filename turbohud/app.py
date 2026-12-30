@@ -13,6 +13,7 @@ import threading
 import time
 from dataclasses import replace
 from functools import partial
+from html import escape
 from pathlib import Path
 
 from turbohud import __version__
@@ -274,7 +275,6 @@ UNINSTALL_LABEL = 'Uninstall TurboHUD…'  # the tray menu, for the installed ap
 REPORT_LABEL = 'Report a problem…'  # the tray menu: which log to send, and where
 REPORT_OPEN = 'Open log folder'  # the button in its window
 OTHER_LOGS = ('bottle_reader.log', 'memory_probe.log')  # the Mac's reader, Linux' probe
-REMOVE_SETTINGS_LABEL = 'Also remove my settings and layouts'  # in the uninstall box, off by default
 UNINSTALLED = 'TurboHUD is uninstalled.'
 # The banners that fade in and out (overlay.window): section name -> the key of what it shows (race_sections).
 BANNERS = {
@@ -888,49 +888,48 @@ def installed_instead(args, installed, version=__version__):
 
 
 def uninstall_text(where, steam_line=None):
-    """What the uninstall box says."""
+    """What the uninstall window says first (rich text)."""
     entry = {
         'windows': 'its Start menu shortcut, its entry in Settings > Apps',
         'linux': 'its app menu entry',
     }
     text = (
-        f'Remove TurboHUD from {where.folder}, with {entry.get(where.system, "")}'
-        f'{", " if where.system in entry else ""}its start at login and its shortcuts?\n\n'
-        'Your settings and layouts stay, unless you tick the box below.'
+        f'<p>Remove TurboHUD from <code>{escape(str(where.folder))}</code>, with {escape(entry.get(where.system, ""))}'
+        f'{" and " if where.system in entry else ""}its start at login?</p>'
+        '<p>Your own things stay, unless you tick them below.</p>'
     )
     if steam_line:
         text += (
-            "\n\nThen clear TSU's Launch Options in Steam (right-click Turbo Sliders Unlimited > Properties "
-            '> General): with this line there, Steam cannot start the game once TurboHUD is gone:\n\n'
-            f'{steam_line}'
+            "<p>Then clear TSU's Launch Options in Steam (right-click Turbo Sliders Unlimited &gt; Properties "
+            '&gt; General): with this line there, Steam cannot start the game once TurboHUD is gone:</p>'
+            f'<p><code>{escape(steam_line)}</code></p>'
         )
     return text
 
 
-def confirm_uninstall(where, native, box_class=None):
-    """Ask before uninstalling: None (cancelled), or whether to remove the settings folder too."""
-    from PySide6.QtWidgets import QCheckBox, QMessageBox
+def uninstalled_text(settings_folder, remove):
+    """What it says once done: what stays, and where."""
+    from turbohud.overlay.install_window import REMOVE_CHOICES
 
-    from turbohud.overlay.install_window import show_on_main
+    stay = [label for part, label, _about in REMOVE_CHOICES if part not in remove]
+    if not stay:
+        return UNINSTALLED
+    return f'{UNINSTALLED}\n\nStill in {settings_folder}:\n' + '\n'.join(f'- {label}' for label in stay)
 
-    box_class = box_class or QMessageBox
+
+def confirm_uninstall(where, native, settings_folder, window_class=None):
+    """Ask before uninstalling: None (cancelled), or which of the player's own things go too (install.REMOVABLE)."""
+    from PySide6.QtWidgets import QDialog
+
+    from turbohud.overlay.install_window import UninstallWindow, show_on_main
+
     steam = launch_option(frozen=True, executable=where.program) if where.system == 'linux' else None
-    box = box_class(
-        QMessageBox.Question,
-        'Uninstall TurboHUD',
-        uninstall_text(where, steam),
-        QMessageBox.Yes | QMessageBox.Cancel,
-    )
-    box.setDefaultButton(QMessageBox.Cancel)
-    tick = QCheckBox(REMOVE_SETTINGS_LABEL)
-    box.setCheckBox(tick)
-    show_on_main(box, native)  # not on whichever screen has the focus, as the install window
-    if box.exec() != QMessageBox.Yes:
-        return None
-    return tick.isChecked()
+    window = (window_class or UninstallWindow)(uninstall_text(where, steam), settings_folder)
+    show_on_main(window, native)  # not on whichever screen has the focus, as the install window
+    return window.chosen() if window.exec() == QDialog.Accepted else None
 
 
-def uninstall_now(where, native, settings_folder, remove_settings):
+def uninstall_now(where, native, settings_folder, remove):
     """Uninstall (the folders go once this TurboHUD has quit) and say so. Whether it was."""
     from PySide6.QtWidgets import QMessageBox
 
@@ -939,16 +938,20 @@ def uninstall_now(where, native, settings_folder, remove_settings):
     from turbohud.overlay.install_window import show_on_main
 
     try:
-        install.uninstall(where, settings_folder=settings_folder if remove_settings else None)
+        kept = install.uninstall(where, settings_folder=settings_folder, remove=remove)
     except (install.InstallError, OSError) as error:
         log.warning('uninstall failed: %s', error)
         warn(None, native, f'TurboHUD could not be uninstalled: {error}')
         return False
     log.info(
-        'uninstalled from %s%s: quitting', where.folder, ', with the settings' if remove_settings else ''
+        'uninstalled from %s, with: %s; files kept: %d: quitting',
+        where.folder,
+        ', '.join(sorted(remove)) or 'nothing else',
+        len(kept),
     )
-    kept = '' if remove_settings else f'\n\nYour settings and layouts stay in {settings_folder}.'
-    box = QMessageBox(QMessageBox.Information, 'TurboHUD', UNINSTALLED + kept, QMessageBox.Ok)
+    box = QMessageBox(
+        QMessageBox.Information, 'TurboHUD', uninstalled_text(settings_folder, remove), QMessageBox.Ok
+    )
     show_on_main(box, native)
     box.exec()
     return True
@@ -1185,10 +1188,10 @@ def run(args, folder):
             log.info('--uninstall: no installed TurboHUD')
             warn(None, native, f'No installed TurboHUD in {where.folder if where else "this system"}.')
             return 1
-        remove_settings = confirm_uninstall(where, native)
-        if remove_settings is None:
+        remove = confirm_uninstall(where, native, folder)
+        if remove is None:
             return 0
-        return 0 if uninstall_now(where, native, folder, remove_settings) else 1
+        return 0 if uninstall_now(where, native, folder, remove) else 1
     if args.install and bundle is None:
         log.info('--install: only the built TurboHUD installs, not the source folder')
     if args.seconds is None and install.offer_wanted(bundle, where, settings.ask_install, args.install):
@@ -1654,6 +1657,10 @@ def run(args, folder):
         log.info(
             'customization: moved from beside the app to the settings folder: %s', ', '.join(moved_files)
         )
+    if installed_copy:  # after a new install: the files the uninstall before it kept
+        back = layout_presets.bring_back_customization(settings_dir())
+        if back:
+            log.info('customization: back from the settings folder: %s', ', '.join(back))
     fonts_dir = ready_fonts_folder(fonts_folder(layout_presets.custom_folder(settings_dir())))
 
     # The player's own images (customization/images), beside them.
@@ -6321,8 +6328,8 @@ def run(args, folder):
             app.quit()  # this copy, run from the download, quits; nothing starts by itself
 
     def uninstall_from_menu():
-        remove_settings = confirm_uninstall(where, native)
-        if remove_settings is not None and uninstall_now(where, native, folder, remove_settings):
+        remove = confirm_uninstall(where, native, folder)
+        if remove is not None and uninstall_now(where, native, folder, remove):
             app.quit()
 
     if bundle is not None and where is not None:

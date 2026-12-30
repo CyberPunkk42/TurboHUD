@@ -38,6 +38,8 @@ for the branch name).
    - **Images of your own** (`feature/images`): Images page, **Add image…**, a PNG: dragged under some sections, **Behind the sections**: they stay
      on it, in move mode, after clicking the image, after Lock HUD and a restart; **In front**: on top, but under the menu. Windows and
      Linux too: "behind" was only tried on the Mac.
+   - **Uninstall** (`feature/uninstall-choices`), in a build, Windows first: add a font and an image, uninstall with nothing ticked; both are in
+     the settings folder's `customization/`; install again: both back. Then with a tick: only that goes.
    - **Undo after All** (`fix/undo-after-all`): in move mode **All**, wait a second, **Undo** once: the sections as before. A section dragged
      past the screen's edge: pulled back, and one Undo puts it where the drag began.
    - **The Crosshair** (`feature/crosshair`): turn it on (Teams & Arena page, under Rockets), demo 11: in the middle, over TSU; each shape, a colour,

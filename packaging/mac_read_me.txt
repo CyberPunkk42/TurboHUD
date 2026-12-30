@@ -78,5 +78,5 @@ hold player names and the folders on your Mac: do not post them in public.
 
 REMOVING IT
 Uninstall TurboHUD... in the icon's menu: it asks first, removes TurboHUD from Applications and its
-start at login, and with "Also remove my settings and layouts" ticked the folder above too. Or quit
+start at login, and of your own things in the folder above only what you tick. Or quit
 TurboHUD and move it from Applications to the Bin; its settings then stay in the folder above.

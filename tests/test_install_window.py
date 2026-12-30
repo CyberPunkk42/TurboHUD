@@ -240,11 +240,11 @@ class InstallCommandLineTests(unittest.TestCase):
             where = places(root)
             text = app.uninstall_text(where, '"/home/u/.local/share/TurboHUD/TurboHUD" --probe %command%')
             self.assertIn('app menu entry', text)
-            self.assertIn('settings and layouts stay', text)
+            self.assertIn('Your own things stay', text)
             self.assertIn('Steam cannot start the game', text)
             self.assertIn('--probe %command%', text)
             text = app.uninstall_text(places(root, 'windows'))
-            self.assertIn('Settings > Apps', text)
+            self.assertIn('Settings &gt; Apps', text)
             self.assertNotIn('Steam', text)
 
     def test_an_installed_copy_as_new_runs_in_place_of_the_window(self):
@@ -429,30 +429,41 @@ class InstallWindowTests(unittest.TestCase):
             self.assertFalse(window.isVisible())
             self.assertIsNone(window.program)
 
-    def test_the_uninstall_box_has_the_settings_tick_off(self):
-        from PySide6.QtWidgets import QMessageBox
+    def test_the_uninstall_window_says_what_goes_and_ticks_nothing(self):
+        from PySide6.QtWidgets import QDialog
 
-        shown = []
+        from turbohud.overlay.install_window import UninstallWindow
 
-        class Box(QMessageBox):
-            answer = QMessageBox.Yes
-            tick = False
+        class Window(UninstallWindow):
+            ticked, pressed = (), 'uninstall_button'
 
             def exec(self):
-                shown.append((self.checkBox().text(), self.checkBox().isChecked(), self.defaultButton()))
-                self.checkBox().setChecked(self.tick)
-                return self.answer
+                self.first = self.chosen()
+                shown.append(self)
+                for part in self.ticked:
+                    self.ticks[part].setChecked(True)
+                getattr(self, self.pressed).click()
+                return self.result()
 
+        shown = []
         with tempfile.TemporaryDirectory() as root:
-            where = places(root)
-            self.assertFalse(app.confirm_uninstall(where, FakeNative(), Box))
-            Box.tick = True
-            self.assertTrue(app.confirm_uninstall(where, FakeNative(), Box))
-            Box.answer = QMessageBox.Cancel
-            self.assertIsNone(app.confirm_uninstall(where, FakeNative(), Box))
-        text, ticked, _default = shown[0]
-        self.assertEqual(text, app.REMOVE_SETTINGS_LABEL)
-        self.assertFalse(ticked)
+            where, folder = places(root), Path(root) / 'TurboHUD'
+            self.assertEqual(app.confirm_uninstall(where, FakeNative(), folder, Window), frozenset())
+            self.assertEqual(shown[0].first, frozenset())
+            self.assertTrue(shown[0].cancel_button.isDefault())  # Enter never uninstalls
+            Window.ticked = ('files', 'data')
+            self.assertEqual(
+                app.confirm_uninstall(where, FakeNative(), folder, Window), frozenset({'files', 'data'})
+            )
+            Window.pressed = 'cancel_button'
+            self.assertIsNone(app.confirm_uninstall(where, FakeNative(), folder, Window))
+            self.assertEqual(shown[-1].result(), QDialog.Rejected)
+
+    def test_once_uninstalled_it_says_what_stays(self):
+        self.assertEqual(app.uninstalled_text('/s', {'settings', 'files', 'data'}), app.UNINSTALLED)
+        text = app.uninstalled_text('/s', {'data'})
+        self.assertIn('Still in /s:\n- My settings and layouts\n- My fonts, images and layout files', text)
+        self.assertNotIn('logs', text)
 
     def test_closing_it_runs_from_here_and_asks_again_next_time(self):
         with tempfile.TemporaryDirectory() as root:
