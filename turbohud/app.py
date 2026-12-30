@@ -31,6 +31,7 @@ from turbohud.core.hud import (
     CLOCK_SECTIONS,
     RACE_SECTIONS,
     STATUS_WORDS,
+    bar_spot,
     base_size,
     car_status_section,
     common_font,
@@ -52,6 +53,7 @@ from turbohud.core.hud import (
     tight_place,
 )
 from turbohud.core.lineup import laid_box
+from turbohud.core.menu_themes import menu_palette
 from turbohud.core.native_hud import NativeHudHider
 from turbohud.core.pitch import (
     NEVER_THROUGH,
@@ -224,6 +226,7 @@ LEADER_ROW_LABEL = 'Leader row in the Standings'  # your own gap to the leader, 
 STANDINGS_ARROWS_LABEL = 'Overtake arrows in the Standings and Nearby cars'
 TEAM_TAGS_LABEL = 'Team colours from clan tags'  # the option, in the settings window (2026-12-12)
 DRIVER_CODES_LABEL = 'Three-letter names in the Standings (F1 style)'  # the option, in the settings window
+CAMERA_CONTROL_LABEL = 'Let TurboHUD control the camera'  # over every camera option, in the General tab
 AUTO_DIRECTOR_LABEL = 'Auto director: the camera follows the battles'  # the option, in the General tab
 NAME_TEXT_SHARE = 1 / 75  # a name above a car: its letters' size, as a share of TSU's picture's height
 NAME_TEXT_LEAST = 12  # pixels
@@ -1090,6 +1093,7 @@ def run(args, folder):
     )
     from turbohud.overlay.dialogs import on_top, open_path, save_path, warn
     from turbohud.overlay.layouts_window import NEW_LAYOUT
+    from turbohud.overlay.section_bar import SectionBar
     from turbohud.overlay.settings_window import SettingsWindow
     from turbohud.overlay.window import (
         DESIGN_LABEL_ROOM,
@@ -1212,6 +1216,10 @@ def run(args, folder):
         find_key=player_keys.hud_key,
     )
 
+    def directing():
+        """Whether the auto director is on, and TurboHUD may control the camera at all."""
+        return settings.auto_director and settings.camera_control
+
     def ask_key_access():
         """The Mac: macOS posts TurboHUD's keys (Space, the auto director's, the camera's) and its click only with the Accessibility
         permission. Asked for as any of these is on, at the start or when turned on, so that the system's window
@@ -1222,11 +1230,14 @@ def run(args, folder):
             and live is not None
             and (
                 settings.hide_tsu_hud
-                or settings.auto_director
-                or settings.spectating_camera != NO_CAMERA
-                or settings.recording_camera != NO_CAMERA
-                or settings.soccer_camera != NO_CAMERA
-                or any(camera != NO_CAMERA for camera in settings.preset_cameras.values())
+                or settings.camera_control
+                and (
+                    settings.auto_director
+                    or settings.spectating_camera != NO_CAMERA
+                    or settings.recording_camera != NO_CAMERA
+                    or settings.soccer_camera != NO_CAMERA
+                    or any(camera != NO_CAMERA for camera in settings.preset_cameras.values())
+                )
             )
         ):
             given = ask()
@@ -1428,7 +1439,7 @@ def run(args, folder):
             battle = windows.get('battle')
             watching_battles = battle is not None and battle.wanted
             battles.live = battle is not None and battle.style.name in LIVE_BATTLE_STYLES
-            if not watching_battles and not settings.auto_director:
+            if not watching_battles and not directing():
                 battles.reset()
             listed = standings_now()  # the Standings of the event now: races' or arena events'
             in_arena = listed == 'arenatimes'
@@ -1459,7 +1470,7 @@ def run(args, folder):
                 settings.radar_cockpit_only,
                 settings.nearby_short,
                 lead_changes if following else None,
-                battles if watching_battles or settings.auto_director else None,
+                battles if watching_battles or directing() else None,
                 watched_driver if naming_watched else None,
                 compass_sun=settings.compass_sun,
                 fastest_laps=fastest_laps if timing_fastest else None,
@@ -1925,6 +1936,7 @@ def run(args, folder):
         locked = value
         if value:
             show_grid(False)
+            section_bar.step(None)
         for window in windows.values():
             window.set_locked(value)
         if canvas is not None:
@@ -1986,6 +1998,7 @@ def run(args, folder):
         """The window's colour theme picked on its Theme page, kept for the next start."""
         nonlocal settings
         settings = replace(settings, menu_theme=key)
+        section_bar.set_theme(menu_palette(key))
         save()
         log.info('menu theme: %s', key)
 
@@ -2508,6 +2521,19 @@ def run(args, folder):
                     ),
                 )
             )
+        if live is not None and (director.available or watch_camera.available):
+            listed.append(
+                (
+                    'camera_control',
+                    CAMERA_CONTROL_LABEL,
+                    settings.camera_control,
+                    (
+                        "While you spectate or watch a recording, TurboHUD may press TSU's camera keys: the cameras"
+                        ' below, a layout\'s own Camera and the Auto director. Off: it never touches the camera, and'
+                        ' what you chose is kept'
+                    ),
+                )
+            )
         if live is not None and director.available:
             listed.append(
                 (
@@ -2662,8 +2688,23 @@ def run(args, folder):
         save()
         log.info('start TSU with TurboHUD %s', 'on' if on else 'off')
 
+    def set_camera_control(on):
+        """Whether TurboHUD may press TSU's camera keys at all; off, what is chosen for them is kept."""
+        nonlocal settings
+        settings = replace(settings, camera_control=on)
+        show_option('camera_control', on)
+        director_action.setChecked(directing())
+        if not on:
+            director.reset()
+        save()
+        log.info('camera: %s', 'TurboHUD may control it' if on else 'left alone')
+        if on:
+            ask_key_access()  # the Mac: its keys need the Accessibility permission
+
     def set_auto_director(on):
         nonlocal settings
+        if on and not settings.camera_control:  # by its key or the icon's menu: it needs the camera
+            set_camera_control(True)
         settings = replace(settings, auto_director=on)
         show_option('auto_director', on)
         director_action.setChecked(on)
@@ -4185,6 +4226,7 @@ def run(args, folder):
                 'quit_with_tsu': set_quit_with_tsu,
                 'start_tsu': set_start_tsu,
                 'hide_behind': set_hide_behind,
+                'camera_control': set_camera_control,
                 'auto_director': set_auto_director,
                 'hide_tsu_hud': set_hide_tsu_hud,
                 'car_names': set_car_names,
@@ -4638,6 +4680,96 @@ def run(args, folder):
         put_within()
         keep_preset(number)
 
+    bar_at = None  # what the section bar's spot was found for: it stays there until that changes
+
+    def step_bar(places):
+        """Move mode's small bar (overlay.section_bar) beside the section selected, where `places` {name: SectionPlace} has it; gone
+        while that is dragged or sized, with several selected, or none."""
+        nonlocal bar_at
+        if section_bar.in_use():
+            return
+        name = chosen[0] if len(chosen) == 1 else None
+        window = windows.get(name)
+        if (
+            window is None
+            or not window.wanted
+            or window.aside
+            or panel.asking
+            or not panel.isVisible()
+            or group_moving
+            or window.moving
+            or window.resizing_by_hand
+        ):
+            section_bar.step(None)
+            bar_at = None
+            return
+        section_bar.show_for(window.section, window.own_style)
+        box = (places[name].x, places[name].y, places[name].width, places[name].height)
+        size = section_bar.wanted_size()
+        if bar_at is not None and bar_at[0] == (name, box, size):
+            section_bar.step(bar_at[1])
+            return
+        if bar_at is not None and bar_at[0][0] == name and bar_at[0][1] != box and section_bar.isVisible():
+            section_bar.step(None)  # it moves: back beside it once it stands still
+            bar_at = ((name, box, None), None)
+            return
+        others = [
+            (p.x, p.y, p.width, p.height)
+            for n, p in places.items()
+            if n != name and p.visible and not windows[n].aside
+        ]
+        others.append(panel.geometry().getRect())
+        if window.place_label and window.label_window is not None:
+            others.append(window.label_window.geometry().getRect())
+        spot = (*bar_spot(box, size, usable or screens, others), *size)
+        bar_at = ((name, box, size), spot)
+        section_bar.step(spot)
+
+    def bar_changed(name, change, words):
+        """`change()` made to section `name` alone from its bar. In the Simple menu the others make room, or it is all as it was."""
+        before = layout_state()[0]
+        panel.simple_menu.say('')
+        change()
+        put_within()
+        if panel.simple and part_sections(name):
+            put_places(before)
+            log.info('section %s: no room for it %s', name, words)
+            panel.simple_menu.say(
+                f'No room for {windows[name].section.label} {words}: turn another section off first.'
+            )
+            return
+        show_fonts()
+        tour_on(CHANGE)
+
+    @undoable
+    def size_section(name, factor):
+        """Smaller or larger, from the section's bar."""
+        bar_changed(name, lambda: put_places(sized({name: places_now()[name]}, factor)), 'at that size')
+        log.info('section %s: %.2f times as large, from its bar', name, factor)
+
+    @undoable
+    def style_from_bar(name, style):
+        def change():
+            use_section_style(
+                name, style
+            )  # not the undoable one: with the sections moved apart after it, two steps
+            panel.set_style(name, style)
+
+        bar_changed(name, change, 'in that look')
+
+    def hide_from_bar(name):
+        (set_simple_wanted if panel.simple else set_wanted)(name, False)
+        panel.set_wanted(name, False)
+        tour_on(CHANGE)
+
+    def options_from_bar(name):
+        """More…: the section's card in the full menu, for this time where the Simple menu is the usual one (open_settings)."""
+        if panel.simple:
+            keep_simple_layout()
+        panel.show_page('arena' if panel.section_sides.get(name) == 'arena' else 'sections')
+        panel.show_section(name)
+        panel.show_at(*panel_spot())
+
     def put_within():
         """Every section wholly on its screen: another look may make one larger than its room at the edge."""
         now = places_now()
@@ -4810,7 +4942,10 @@ def run(args, folder):
 
     @undoable
     def set_section_style(name, style):
-        """A section's own HUD style from the move-mode panel (None: the global one), its box
+        use_section_style(name, style)
+
+    def use_section_style(name, style):
+        """A section's own HUD style from the move-mode panel or its bar (None: the global one), its box
         fitted to the style's font."""
         window = windows[name]
         window.own_style = style
@@ -5866,7 +6001,7 @@ def run(args, folder):
     grid_action.triggered.connect(lambda checked: set_grid(checked))
     options_menu.addAction(grid_action)
     director_action = QAction(f'{AUTO_DIRECTOR_LABEL} ({DIRECTOR_KEY})', menu, checkable=True)
-    director_action.setChecked(settings.auto_director)
+    director_action.setChecked(directing())
     director_action.triggered.connect(lambda checked: set_auto_director(checked))
     if live is not None and director.available:
         options_menu.addAction(director_action)
@@ -5922,7 +6057,7 @@ def run(args, folder):
             QTimer.singleShot(0, toggle_standings_narrow)
         elif number == HOTKEY_DIRECTOR:
             log.info('%s pressed', DIRECTOR_KEY)
-            QTimer.singleShot(0, lambda: set_auto_director(not settings.auto_director))
+            QTimer.singleShot(0, lambda: set_auto_director(not directing()))
         elif number in HOTKEY_PRESETS:
             key = HOTKEY_PRESETS[number]
             log.info('%s pressed', key_name(key))
@@ -5955,7 +6090,7 @@ def run(args, folder):
             'lock': lambda: set_locked(True),
             'settings': open_settings,
             'standings': toggle_standings_narrow,
-            'director': lambda: set_auto_director(not settings.auto_director),
+            'director': lambda: set_auto_director(not directing()),
             'quit': app.quit,
             **{f'preset{key}': partial(load_key, key) for key in PRESET_KEYS},
         }
@@ -5994,6 +6129,7 @@ def run(args, folder):
         settings.preset_order,
         settings.simple_menu,
     )
+    section_bar = SectionBar(native, panel.theme)  # beside the section selected in move mode
     show_current_preset()
     show_event()
     make_settings()
@@ -6088,6 +6224,11 @@ def run(args, folder):
     panel.quit_requested.connect(quit_from_panel)
     panel.wanted_changed.connect(set_wanted)
     panel.section_picked.connect(select)
+    section_bar.size_step.connect(size_section)
+    section_bar.style_picked.connect(style_from_bar)
+    section_bar.hide_wanted.connect(hide_from_bar)
+    section_bar.more_wanted.connect(options_from_bar)
+    section_bar.left.connect(lambda: select(None))
     panel.all_wanted.connect(set_all_wanted)
     panel.group_changed.connect(set_group)
     panel.ungroup_all_requested.connect(ungroup_all)
@@ -6192,7 +6333,8 @@ def run(args, folder):
         if not hints_possible:
             return
         clear = settings.hints and locked and not front.veiled
-        director_on = settings.auto_director if director.available else None
+        # No hint about it where the player wants the camera left alone.
+        director_on = settings.auto_director if director.available and settings.camera_control else None
         grid = on_grid(snapshot, now)
         if hints.update(snapshot.state, grid, now, clear, director_on, native_hud.last_press):
             settings = replace(settings, hints_known=tuple(name for name in HINTS if name in hints.known))
@@ -6273,7 +6415,7 @@ def run(args, folder):
                 own_cameras[2],
             )
             if camera is None:  # one key at a time: the camera first, the director's a frame on
-                director.update(settings.auto_director and racing, snapshot.state, battles, moment)
+                director.update(directing() and racing, snapshot.state, battles, moment)
             step_cover(moment)
             if camera is not None:
                 pitch_motion.side.reset()  # the camera it was looked up by is about to go
@@ -6381,6 +6523,7 @@ def run(args, folder):
                 follow_hud_screen()
             state = layout_state()
             show_moved_places(state[0])
+            step_bar(state[0])
             if panel is not None:  # each card's X, Y, W and H follow the sections
                 frame = design[1:3] if design is not None else None
                 panel.show_places(

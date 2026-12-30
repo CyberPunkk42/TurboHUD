@@ -3773,6 +3773,9 @@ def typed_place(place, screens, which, value, design=None):
 PLACE_LABEL_GAP = 4  # pixels between a section and its place label, above or below it
 
 
+BAR_GAP = 10  # pixels between a section and its bar: its edges stay free to size it by
+
+
 def label_spot(place, size, screens, gap=PLACE_LABEL_GAP):
     """(x, y) of the place label (`size`: width, height) for a section at `place` (x, y, width,
     height): just above the section, out of its way (asked for by the user on 2026-11-20: over a
@@ -3794,6 +3797,37 @@ def label_spot(place, size, screens, gap=PLACE_LABEL_GAP):
         spot_y = max(y, top)  # a section as tall as its screen: over its corner, as before
     spot_x = min(max(x, left), left + screen_width - label_width)
     return round(max(spot_x, left)), round(spot_y)
+
+
+def bar_spot(place, size, screens, others=(), gap=BAR_GAP):
+    """(x, y) of move mode's small bar (`size`: width, height) for the section at `place`: above it, below it, or at its right or
+    left, wholly on its screen, where it covers least of `others` (boxes: the other sections, the menu); over its top where
+    none of the four has room."""
+    x, y, width, height = place
+    own_width, own_height = size
+    screen = screen_of(place, screens)
+    if screen is None:
+        return round(x), round(y - gap - own_height)
+    left, top, screen_width, screen_height = screen
+    right, bottom = left + screen_width - own_width, top + screen_height - own_height
+    across, down = max(min(x, right), left), max(min(y, bottom), top)
+    spots = [
+        (across, y - gap - own_height),
+        (across, y + height + gap),
+        (x + width + gap, down),
+        (x - gap - own_width, down),
+    ]
+
+    def covered(spot):
+        return sum(
+            max(min(spot[0] + own_width, ox + ow) - max(spot[0], ox), 0)
+            * max(min(spot[1] + own_height, oy + oh) - max(spot[1], oy), 0)
+            for ox, oy, ow, oh in others
+        )
+
+    fitting = [spot for spot in spots if left <= spot[0] <= right and top <= spot[1] <= bottom]
+    best = min(fitting, key=covered, default=(across, down))
+    return round(best[0]), round(best[1])
 
 
 def inside(place, frame):

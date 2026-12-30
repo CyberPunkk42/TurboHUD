@@ -865,6 +865,11 @@ TurboHUD before it stays in the full menu. Both set the same HUD. **Settings…*
   group as one, keeping its shape).
 - **Click** a section to select it (a frame in the highlight colour), then **nudge** it with
   the arrow keys: 1 px, with Shift 10 px.
+- **The small bar** beside the section you clicked (in the Simple menu too) changes that section alone: **−** and **+** make it a
+  little smaller or larger, the list gives it a look of its own (**Global**: as all the others), **Hide** turns it off, and **More…**
+  opens the full menu at its options. **×** closes the bar; click a section to have it back. Each is one step for **Undo**. In the
+  Simple menu the other sections make room; without any it stays as it was, and the menu says so. The bar goes while you drag, and with
+  several sections selected.
 - **Drag a corner** to make its text bigger or smaller; **drag an edge** to give it more room
   (the top or bottom edge height, a side width). A box is never smaller than its text needs at its
   size: an edge dragged further in springs back. Every section can be made taller at its top or
@@ -902,6 +907,9 @@ how to move a section; a list of **pages** at its left (**Racing**, **Teams & Ar
 bottom that is always there. Click a page's name to open it. Below the list, **Car classes** shows
 every car class a clan tag can name, in its colour, and **About** shows TurboHUD's name and version;
 under them, in the theme's accent colour, the layout in use (see **The layout in use** below).
+
+**Search options**, above the page list: type a word, such as camera or fuel, and every page's options with it are listed, each with
+where it is. Click one, or press Enter for the first: its page opens and a frame shows it for a moment. Escape or the cross clears it.
 
 **Racing** lists the sections under the headings Timing, Car, Race, While watching, Other, and **Teams & Arena** the sections made
 only for team events and arena modes (**Arena standings** and **Arena watched driver**, under Every arena event, **Teams**, under Team events, the four **Rockets** sections, **Team score**, under Capture the flag, **King of the hill**, **Sumo**, **Deathmatch**, **Tag**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**); both work alike, and a section clicked
@@ -1710,6 +1718,10 @@ controller button is one for both).
     TurboMetrics first), not the whole name. It works whether the Standings' option is on or off.
 
 **While watching**
+- **Let TurboHUD control the camera:** on by default, on Windows and the Mac. One switch over all that touches TSU's camera: the
+  Auto director, the three cameras below and a layout's own **Camera** (the Layouts page). Off, TurboHUD never presses a camera
+  key; what you chose is kept, greyed out, for when you switch it on again. Turning the Auto director on with **Ctrl+Shift+D** or in the
+  icon's menu switches this on too.
 - **Auto director: the camera follows the battles:** off by default, on Windows and the Mac (on the Mac with the
   Accessibility permission, as for **Hide TSU's own HUD** above; until it is given, nothing is pressed). While
   you spectate a race or watch a replay, TurboHUD works the camera for you, like a TV director. As it begins it
@@ -1761,7 +1773,7 @@ controller button is one for both).
   **Ctrl+Shift+D** or under **Options** in the icon's menu. With **Keep the watched driver shown**
   the Watched driver banner names each car it turns to. Handy for leaving an AI race running on a
   stream or a second screen.
-- **Spectating camera** and **Recording camera**, and under Soccer the **Soccer camera** (Windows and the Mac): the camera TSU shows as you begin to watch, so you need not
+- **Spectating camera**, **Recording camera** and **Soccer camera** (Windows and the Mac): the camera TSU shows as you begin to watch, so you need not
   choose it each time. **Spectating camera** is for races you spectate, **Recording camera** for recordings (replays),
   and **Soccer camera** for a Soccer match, spectated or in a recording, in place of those two: **0** at first, TSU's own camera for
   Soccer, which looks between the car it follows and the ball. How it looks down and how much it follows the ball you set in TSU's
@@ -1790,8 +1802,6 @@ controller button is one for both).
   section turns see-through while a car or the ball is under it, and comes back a moment after they have gone: the Pitch map and
   the Pitch close-up nearly whole, the others, such as the Soccer score, so that they can still be read. One tint behind a group
   goes with them. The Radar and the Compass stay as they are, as they belong round your own car.
-- **Soccer camera:** TSU's camera as you begin to watch a Soccer match, chosen as the other two cameras, with what to set in TSU to
-  see the whole pitch (**While watching**, above).
 
 **Controller**
 - **Rumble on curbs and terrain:** off by default. On, your controller rumbles finely while a wheel is on a

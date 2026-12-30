@@ -39,7 +39,10 @@ def key_label(key):
 
 
 def watching_cameras(settings, layout):
-    """The keys for `update` (spectating, a recording, a Soccer match) with the layout number `layout` in use."""
+    """The keys for `update` (spectating, a recording, a Soccer match) with the layout number `layout` in use; none
+    with Settings.camera_control off."""
+    if not settings.camera_control:
+        return NO_CAMERA, NO_CAMERA, NO_CAMERA
     own = settings.preset_cameras.get(layout)
     if own is not None:
         return own, own, own

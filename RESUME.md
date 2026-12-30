@@ -3,10 +3,11 @@
 Kept short: the state now and what to do next. Every change, with how it was checked, is in
 `docs/CHANGELOG.md`; open work in `docs/BACKLOG.md`; how it works in `docs/HOW_IT_WORKS.md`.
 
-## Current state (2026-12-28)
+## Current state (2026-12-30)
 - **The app** (`turbohud/`, Python with Qt): a see-through, click-through HUD over TSU, locked or in move mode
   (Ctrl+Shift+L), with a tray icon and one window in move mode (pages Racing, Teams & Arena, Look, Colours, General, Layouts,
   Screen, Theme), or the Simple menu, where new players start, after a setup of three questions and with a short tutorial.
+  A small bar beside the section clicked; a search over the full menu's options.
 - **Live race data on all three systems**: offline, hotlapping, Custom races, hosting, online as a client or spectator,
   and replays. Linux through the memory probe Steam starts with TSU; macOS (CrossOver) and Windows through the Rust
   reader (`reader/`).
@@ -33,6 +34,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **An easier menu** (`feature/easier-menu`): in move mode click a section: a small bar beside it; −, +, a look, **Hide**, **More…**, in both
+     menus; Undo takes each back in one step. In the full menu type camera in **Search options** and click a line: its page, a frame round it. On
+     the General page **Let TurboHUD control the camera** off: open a recording, the camera stays; on again: Shift+5 is pressed.
    - **The first start** (`feature/first-start`): in the Simple menu **Setup…**, three questions, **Show my HUD**: the layouts for races, watching and
      arena events as answered, none on another (Undo brings the old ones back). Then **Tutorial**: each step goes on once done; after Lock HUD the line with
      Ctrl+Shift+L shows over TSU. A real first start: with the settings folder moved away.

@@ -6,6 +6,17 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-30: **An easier menu: a bar beside the section, a search, one camera switch** (`feature/easier-menu`, backlog 25, asked for by the user).
+  - **Click a section and a small bar shows beside it**, in both menus: smaller, larger, its own look, Hide, and More… for its options in the full
+    menu. Above, below or beside the section, where it covers least of the others; it stays put while the pointer is on it. In the Simple
+    menu the others make room, or all stays as it was and the menu says so.
+  - **Search options** above the full menu's page list: the options of every page by a word in their name, place or tooltip. One clicked opens
+    its page, scrolls to it and frames it for 2.5 s. Read off the pages themselves, so a new option is found without more work.
+  - **Let TurboHUD control the camera** (General, While watching), on at first: off, no camera key is pressed, neither the Auto director's nor
+    the cameras' nor a layout's own; the choices are kept. The user had turned the Auto director off and the Recording camera's key was
+    still pressed. The Soccer camera moved to the other two, all in one place. Ctrl+Shift+D turns the switch on with the director.
+  Checked: tests; the whole app without a screen: the bar for every section shown, its buttons and Undo, the search, both menus, Lock HUD.
+  Not yet: by hand on a real screen, the camera switch in TSU, Windows and Linux (on Hyprland the bar's window takes the focus as it opens).
 - 2026-12-28: **The first start: a setup and a tutorial** (`feature/first-start`, backlog 25, asked for by the user).
   - **Three questions with pictures**, those shown to the user on 2026-12-27: what you do in TSU (races and watching ticked at first), which look
     (Cockpit first), how much to show (Standard first; 7, 14 or 16 sections in a race, 6, 11 or 15 while watching, 7, 12 or 17 in arena events, the
