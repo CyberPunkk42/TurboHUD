@@ -116,7 +116,7 @@ class SectionBarTests(QtTestCase):
     def test_every_button_says_its_section(self):
         bar = self.bar()
         sizes, styles = self.heard(bar.size_step), self.heard(bar.style_picked)
-        hidden, more = self.heard(bar.hide_wanted), self.heard(bar.more_wanted)
+        hidden, more = self.heard(bar.wanted_picked), self.heard(bar.more_wanted)
         for section in RACE_SECTIONS:
             bar.show_for(section, None)
             for button in (*bar.sizes.values(), bar.hide_button, bar.more):
@@ -124,6 +124,25 @@ class SectionBarTests(QtTestCase):
             self.assertEqual({said[-1][0] for said in (sizes, hidden, more)}, {section.name})
             self.assertEqual([step > 1 for _name, step in sizes[-2:]], [False, True])
         self.assertEqual(styles, [])  # shown, not picked
+
+    def test_hide_becomes_show_and_back(self):
+        bar = self.bar()
+        told = self.heard(bar.wanted_picked)
+        section = RACE_SECTIONS[0]
+        bar.show_for(section, None)
+        bar.step((10, 20, *bar.wanted_size()))
+        size = bar.wanted_size()
+        bar.hide_button.click()
+        bar.show_for(section, None, False)
+        self.assertEqual(bar.hide_button.text(), 'Show')
+        self.assertEqual(bar.wanted_size(), size)  # no button slips away from under the pointer
+        self.assertFalse(any(widget.isEnabled() for widget in (*bar.sizes.values(), bar.style_box)))
+        self.assertTrue(bar.more.isEnabled() and bar.close_button.isEnabled())
+        bar.hide_button.click()
+        bar.show_for(section, None, True)
+        self.assertEqual(bar.hide_button.text(), 'Hide')
+        self.assertTrue(all(widget.isEnabled() for widget in (*bar.sizes.values(), bar.style_box)))
+        self.assertEqual(told, [(section.name, False), (section.name, True)])
 
     def test_its_style_and_back_to_global(self):
         bar = self.bar()

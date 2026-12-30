@@ -4731,18 +4731,23 @@ def run(args, folder):
                     bring_forward(widget)
 
     bar_at = None  # what the section bar's spot was found for: it stays there until that changes
+    bar_hid = None  # the section turned off from its bar, which stays for it, with Show (asked for by the user on 2026-12-30)
 
     def step_bar(places):
         """Move mode's small bar (overlay.section_bar) beside the section selected, where `places` {name: SectionPlace} has it; gone
         while that is dragged or sized, with several selected, or none."""
-        nonlocal bar_at
-        if section_bar.in_use():
-            return
+        nonlocal bar_at, bar_hid
         name = chosen[0] if len(chosen) == 1 else None
         window = windows.get(name)
+        if window is None or window.wanted or name != bar_hid:
+            bar_hid = None
+        if section_bar.in_use():
+            if window is not None and name == section_bar.name:  # on or off by a shortcut meanwhile
+                section_bar.show_for(window.section, window.own_style, window.wanted)
+            return
         if (
             window is None
-            or not window.wanted
+            or (not window.wanted and bar_hid is None)
             or window.aside
             or panel.asking
             or not panel.isVisible()
@@ -4753,7 +4758,10 @@ def run(args, folder):
             section_bar.step(None)
             bar_at = None
             return
-        section_bar.show_for(window.section, window.own_style)
+        section_bar.show_for(window.section, window.own_style, window.wanted)
+        if not window.wanted and bar_at is not None and bar_at[0][0] == name and bar_at[1] is not None:
+            section_bar.step(bar_at[1])  # where it was as the section went
+            return
         box = (places[name].x, places[name].y, places[name].width, places[name].height)
         size = section_bar.wanted_size()
         if bar_at is not None and bar_at[0] == (name, box, size):
@@ -4805,9 +4813,14 @@ def run(args, folder):
 
         bar_changed(name, change, 'in that look')
 
-    def hide_from_bar(name):
-        (set_simple_wanted if panel.simple else set_wanted)(name, False)
-        panel.set_wanted(name, False)
+    def wanted_from_bar(name, wanted):
+        """Hide, then Show: the bar stays until another section is clicked. With no room in the Simple menu it stays off."""
+        nonlocal bar_hid
+        (set_simple_wanted if panel.simple else set_wanted)(name, wanted)
+        window = windows[name]
+        panel.set_wanted(name, window.wanted)
+        bar_hid = None if window.wanted else name
+        section_bar.show_for(window.section, window.own_style, window.wanted)  # at once, under the pointer
         tour_on(CHANGE)
 
     def options_from_bar(name):
@@ -6295,7 +6308,7 @@ def run(args, folder):
     panel.section_picked.connect(select)
     section_bar.size_step.connect(size_section)
     section_bar.style_picked.connect(style_from_bar)
-    section_bar.hide_wanted.connect(hide_from_bar)
+    section_bar.wanted_picked.connect(wanted_from_bar)
     section_bar.more_wanted.connect(options_from_bar)
     section_bar.left.connect(lambda: select(None))
     panel.all_wanted.connect(set_all_wanted)
