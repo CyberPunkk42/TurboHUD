@@ -164,6 +164,9 @@ what goes:
 - **Also remove my settings and layouts**: off by default. Ticked, the settings folder (section 8:
   settings, layouts, the tracks' maps, the logs) goes too; otherwise it stays, and a new install
   finds it all again.
+- On Windows and Linux the install folder holds the `customization/` folder too, with the fonts and images you added and the layout
+  files you exported: it goes with it, ticked or not. Copy it somewhere else first if you want to keep them. (On the Mac it is in the
+  settings folder.) The layouts on the **Layouts** page are in the settings and stay.
 
 On Linux, the box also shows TSU's launch option: clear it in Steam (right-click Turbo Sliders
 Unlimited > Properties > General > Launch Options), as Steam cannot start the game while that line
@@ -174,8 +177,8 @@ uninstalled** says it is done. The unpacked download, if you kept it, is yours t
 ## 3. The sections
 
 In move mode the panel's **Racing** page lists the sections under five headings (section 4):
-**Timing**, **Car**, **Race**, **While watching** and **Other**; the **Images** page has your own pictures (**Images of your own**), and the **Teams & Arena** page lists the sections made only for team
-events and arena modes (now **Arena standings** and **Arena watched driver**, under **Every arena event**, **Teams**, under **Team events**, the four **Rockets** sections and the **Crosshair**, **Team score** and **Flag alerts**, under **Capture the flag**, **King of the hill**, **Sumo**, **Deathmatch**, **Tag**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**). Hover over a section's name in the panel, or over the section itself in
+**Timing**, **Car**, **Race**, **While watching** and **Other**; the **Teams & Arena** page below it lists the sections made only for team
+events and arena modes (now **Arena standings** and **Arena watched driver**, under **Every arena event**, **Teams**, under **Team events**, the four **Rockets** sections and the **Crosshair**, **Team score** and **Flag alerts**, under **Capture the flag**, **King of the hill**, **Sumo**, **Deathmatch**, **Tag**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**), and the **Images** page your own pictures (**Images of your own**, below). Hover over a section's name in the panel, or over the section itself in
 move mode, for a line on what it shows. The colours below are the default ones; the text, highlight and
 outline colours can be changed in the settings.
 
@@ -913,7 +916,7 @@ TurboHUD before it stays in the full menu. Both set the same HUD. **Settings…*
 - **Drag** a section to move it anywhere, also to another screen (the whole HUD at once:
   **Show the HUD on:** on the **Screen** page, section 4).
   A section left partly past a screen's edge goes back wholly onto that screen once you let go (a
-  group as one, keeping its shape).
+  group as one, keeping its shape); **Undo** then takes back your drag, all in one step.
 - **Click** a section to select it (a frame in the highlight colour), then **nudge** it with
   the arrow keys: 1 px, with Shift 10 px.
 - **The small bar** beside the section you clicked (in the Simple menu too) changes that section alone: **−** and **+** make it a
@@ -963,8 +966,8 @@ under them, in the theme's accent colour, the layout in use (see **The layout in
 where it is. Click one, or press Enter for the first: its page opens and a frame shows it for a moment. Escape or the cross clears it.
 
 **Racing** lists the sections under the headings Timing, Car, Race, While watching, Other, and **Teams & Arena** the sections made
-only for team events and arena modes (**Arena standings** and **Arena watched driver**, under Every arena event, **Teams**, under Team events, the four **Rockets** sections and the **Crosshair**, **Team score**, under Capture the flag, **King of the hill**, **Sumo**, **Deathmatch**, **Tag**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**); both work alike, and a section clicked
-on the screen opens the page it is on. Where it matters not which, this guide calls them the **Sections** page:
+only for team events and arena modes (**Arena standings** and **Arena watched driver**, under Every arena event, **Teams**, under Team events, the four **Rockets** sections and the **Crosshair**, under Rockets, **Team score** and **Flag alerts**, under Capture the flag, **King of the hill**, **Sumo**, **Deathmatch**, **Tag**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**); both work alike, and a section clicked
+on the screen opens the page it is on. **Images** lists your own pictures in the same way, once you have added one (section 3, **Images of your own**). Where it matters not which, this guide calls them the **Sections** page:
 - **Show**: the switch before a section's name shows it (lit: shown); clicking it also picks that
   section, its options beside the list, as clicking its name does. A section in a group has
   the group's letter after its name. **All** and **None** show or hide every
@@ -1103,7 +1106,7 @@ stay as they are (the Colours page). The themes:
 - **Hot pink** Pink · cyan
 
 **Colours** and **General** are the settings (section 6); each section's own options are on its card on
-**Racing** or **Teams & Arena**. **Layouts** has your
+**Racing**, **Teams & Arena** or **Images**. **Layouts** has your
 layouts, their keys and controller buttons, and which one loads for each kind of event, and **Screen** the monitor the HUD
 is on, layout files and the design screen (see below).
 
@@ -1309,7 +1312,7 @@ like `2560x1440 (TurboHUD default).json`.
   deleted). To change one, arrange the HUD and save it under another name: **Export…** does.
 
 **Export…**, **Import…** and **Save design…** open that folder. A layout file holds only
-places, sizes, text sizes, fonts and options: nothing personal, so it can be shared. Its fonts
+places, sizes, text sizes, fonts, options and the names of your images: nothing personal, so it can be shared. Its fonts
 are names: the font files themselves are not in it, so whoever imports it needs the same fonts
 in their fonts folder (else those sections show the system font, and the **Font** list says
 "(missing)"). The same goes for its images: send the PNG files too, for the other player's images folder. Imported, the sections that followed the global font of the file's maker get
@@ -2047,8 +2050,8 @@ Start TSU and TurboHUD in either order; online, finding the race takes a few sec
 event starts (about 6 s at most).
 
 If the HUD lags or TSU stutters, `turbohud.log` shows how long the race reads took, TurboHUD's own
-memory, and when each search ran; it is replaced at the next start, so look before starting
-TurboHUD again.
+memory, and when each search ran. The next start makes a new one and keeps this one as
+`turbohud-previous.log`.
 
 **Linux desktops.** On Hyprland (for example Omarchy) TurboHUD asks Hyprland to float and pin its
 own windows above the game, without a frame and without taking the keyboard focus, and adds its
@@ -2065,5 +2068,5 @@ With a classic `hyprland.conf`:
 `bind = SUPER SHIFT, H, exec, /home/<user>/.local/share/TurboHUD/TurboHUD --toggle`.
 
 **The look by hand.** In `settings.json`, `theme` sets the text colour, accent colour, outline colour
-(`#rrggbb` or `#rrggbbaa`) and `scale` (0.5 to 3), as Settings > Look does. Change it while TurboHUD
+(`#rrggbb` or `#rrggbbaa`) and `scale` (0.5 to 3). The colours are also on the **Colours** page; `scale` is only here. Change it while TurboHUD
 is closed.

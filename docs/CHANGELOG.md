@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-30: **The documents checked again** (`docs/check-after-images`, asked for by the user). The README names the arena events, the
+  crosshair and the images; the User Guide says that uninstalling on Windows and Linux takes added fonts, images and exported layouts
+  with it (backlog 29), that the log before is kept, that `scale` is only in `settings.json`, and lists the Flag alerts and the Images page
+  where it lists the others. Checked: tests; every file and link the documents name is there. Not redone: the pictures of the menu, which
+  show no Images page yet.
 - 2026-12-30: **Undo goes on past a section at the screen's edge** (`fix/undo-after-all`, found while testing the images). A section a little over
   the edge (a banner widened by its style) is pulled onto its screen in move mode. Undo took that for a change of the player's:
   it put the section back over the edge, it was pulled in again, and no Undo went further, as after **All**. Now the pull belongs to the step
