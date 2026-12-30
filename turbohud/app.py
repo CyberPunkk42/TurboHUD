@@ -253,6 +253,9 @@ HIDE_TSU_HUD_LABEL = "Hide TSU's own HUD"  # the option, in the settings window'
 START_AT_LOGIN_LABEL = 'Start TurboHUD when I log in'  # the option, in the settings window's General tab
 INSTALL_LABEL = 'Install TurboHUD…'  # the tray menu, for the built app run from elsewhere
 UNINSTALL_LABEL = 'Uninstall TurboHUD…'  # the tray menu, for the installed app
+REPORT_LABEL = 'Report a problem…'  # the tray menu: which log to send, and where
+REPORT_OPEN = 'Open log folder'  # the button in its window
+OTHER_LOGS = ('bottle_reader.log', 'memory_probe.log')  # the Mac's reader, Linux' probe
 REMOVE_SETTINGS_LABEL = 'Also remove my settings and layouts'  # in the uninstall box, off by default
 UNINSTALLED = 'TurboHUD is uninstalled.'
 # The banners that fade in and out (overlay.window): section name -> the key of what it shows (race_sections).
@@ -639,6 +642,19 @@ def about_text(version):
         '<p>A HUD overlay for Turbo Sliders Unlimited.</p>'
         f'<p>{ABOUT_CREDIT}<br>{ABOUT_COPYRIGHT}</p>'
         f'<p><small>{ABOUT_LICENCE}<br>Source code, licence and credits: {SOURCE_URL}</small></p>'
+    )
+
+
+def report_text(others=()):
+    """What Report a problem says (asked for by the user on 2026-12-30): the logs go to the owner on Discord, by the
+    player; TurboHUD sends nothing, and not on GitHub, as its issues are public and a log can hold player names.
+    `others`: the names of the logs there beside TurboHUD's own (the reader's or the probe's)."""
+    also = ''.join(f'<br>Please add <b>{name}</b> too.' for name in others)
+    return (
+        '<p><b>Send the log to CyberPunkk42 on Discord</b></p>'
+        '<p>Say what you did and what you saw, and send this file as a direct message:</p>'
+        f'<p><b>{LOG_FILE}</b><br>Started TurboHUD again since the problem? Then send <b>{PREVIOUS_LOG_FILE}</b>.{also}</p>'
+        '<p><small>The log can hold player names, so do not post it in public. TurboHUD sends nothing by itself.</small></p>'
     )
 
 
@@ -6009,6 +6025,25 @@ def run(args, folder):
 
     about_action = QAction('About TurboHUD…', menu)
     about_action.triggered.connect(lambda: show_about())
+
+    def show_report():
+        """Which log to send and where, with a button to its folder. The folder opens beneath TurboHUD's windows, so move
+        mode ends first (as open_fonts_folder)."""
+        box = QMessageBox()
+        box.setWindowTitle('Report a problem')
+        box.setTextFormat(Qt.RichText)
+        box.setText(report_text([name for name in OTHER_LOGS if (folder / name).exists()]))
+        open_folder = box.addButton(REPORT_OPEN, QMessageBox.AcceptRole)
+        box.addButton(QMessageBox.Close)
+        box.setDefaultButton(open_folder)
+        on_top(box, native).exec()
+        if box.clickedButton() is open_folder:
+            set_locked(True)
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
+            log.info('opened the log folder')
+
+    report_action = QAction(REPORT_LABEL, menu)
+    report_action.triggered.connect(lambda: show_report())
     quit_action.triggered.connect(app.quit)
     menu.addAction(move_action)
     # The on/off options for the whole HUD; a section's own are on its card alone (the user, 2026-12-15). In a
@@ -6046,6 +6081,7 @@ def run(args, folder):
     settings_action = QAction('Settings…', menu)
     settings_action.triggered.connect(lambda: open_settings())
     menu.addAction(settings_action)
+    menu.addAction(report_action)
     menu.addAction(about_action)
 
     def install_from_menu():

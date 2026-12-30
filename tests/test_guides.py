@@ -105,6 +105,8 @@ class UserGuideTests(GuideTestCase):
         from turbohud.app import (
             INSTALL_LABEL,
             REMOVE_SETTINGS_LABEL,
+            REPORT_LABEL,
+            REPORT_OPEN,
             START_AT_LOGIN_LABEL,
             START_MESSAGE_LABEL,
             UNINSTALL_LABEL,
@@ -121,6 +123,8 @@ class UserGuideTests(GuideTestCase):
             ],
         )
         self.assertMentions(QUICK_START, [INSTALL_LABEL])
+        for guide in (QUICK_START, USER_GUIDE):
+            self.assertMentions(guide, [REPORT_LABEL, REPORT_OPEN])
 
     def test_every_lap_times_column(self):
         from turbohud.app import LAP_COLUMN_OPTIONS

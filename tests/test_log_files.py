@@ -60,5 +60,18 @@ class LogFilesTest(unittest.TestCase):
         self.assertEqual(self.read(LOG_FILE), 'second')
 
 
+class ReportTest(unittest.TestCase):
+    def test_it_names_the_logs_and_where_they_go(self):
+        text = app.report_text()
+        for said in (LOG_FILE, PREVIOUS_LOG_FILE, 'Discord', 'do not post it in public'):
+            self.assertIn(said, text)
+        self.assertNotIn('add <b>', text)
+
+    def test_the_readers_log_only_where_it_is(self):
+        text = app.report_text(['bottle_reader.log'])
+        self.assertIn('bottle_reader.log', text)
+        self.assertNotIn('memory_probe.log', text)
+
+
 if __name__ == '__main__':
     unittest.main()

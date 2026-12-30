@@ -83,13 +83,14 @@ WHAT IS NOT FINISHED
 
 
 REPORTING A PROBLEM
-Say what you did and what you saw, your Linux and desktop (for example "Fedora 41, KDE"), and
-send these files from ~/.config/TurboHUD:
+Choose Report a problem... in the icon's menu: Open log folder opens ~/.config/TurboHUD. Send
+these files to CyberPunkk42 on Discord as a direct message, with what you did, what you saw, your
+Linux and desktop (for example "Fedora 41, KDE"):
     turbohud.log
     memory_probe.log
 turbohud.log is new at each start; the one before is kept as turbohud-previous.log. Started
 TurboHUD again since the problem? Then send that one too. The logs
-can hold player names and the folders on your PC: look through them first if you like.
+can hold player names and the folders on your PC: do not post them in public.
 
 
 REMOVING IT

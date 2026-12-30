@@ -63,14 +63,14 @@ WHAT IS NOT FINISHED
 
 
 REPORTING A PROBLEM
-Say what you did and what you saw, and send these two files from
-~/Library/Application Support/TurboHUD
-(in Finder: Go > Go to Folder, and paste that line):
+Choose Report a problem... in the icon's menu: Open log folder opens
+~/Library/Application Support/TurboHUD. Send these two files to CyberPunkk42 on Discord as a
+direct message, with what you did and what you saw:
     turbohud.log
     bottle_reader.log (if it is there)
 turbohud.log is new at each start; the one before is kept as turbohud-previous.log. Started
 TurboHUD again since the problem? Then send that one too. The logs can
-hold player names and the folders on your Mac: look through them first if you like.
+hold player names and the folders on your Mac: do not post them in public.
 
 
 REMOVING IT

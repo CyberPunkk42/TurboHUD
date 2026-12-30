@@ -34,6 +34,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Report a problem…** (`feature/show-log-files`): in the icon's menu; the window in front, **Open log folder** ends move mode and opens the folder.
    - **An easier menu** (`feature/easier-menu`): in move mode click a section: a small bar beside it; −, +, a look, **Hide**, **More…**, in both
      menus; Undo takes each back in one step. In the full menu type camera in **Search options** and click a line: its page, a frame round it. On
      the General page **Let TurboHUD control the camera** off: open a recording, the camera stays; on again: Shift+5 is pressed.
