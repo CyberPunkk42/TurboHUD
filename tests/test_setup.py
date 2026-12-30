@@ -28,6 +28,10 @@ class AnswerTests(unittest.TestCase):
             shown, {'essential': [7, 6, 7], 'standard': [14, 11, 12], 'everything': [16, 15, 17]}
         )
 
+    def test_no_amount_puts_a_crosshair_in_the_picture(self):
+        self.assertNotIn('crosshair', setup.sections_for('arena', setup.EVERYTHING))
+        self.assertIn('crosshair', [name for name, _words in simple.SECTIONS['arena']])  # its switch is there
+
     def test_a_larger_amount_has_all_of_the_smaller_one(self):
         for kind, _name, _mode in simple.KINDS:
             few, more, all_ = (set(setup.sections_for(kind, key)) for key, _n, _w in setup.AMOUNTS)

@@ -23,6 +23,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import NamedTuple
 
+from turbohud.core.crosshair import crosshair_data
 from turbohud.core.hud import FONT_SIZES, is_text_section, screen_of, text_box
 from turbohud.core.settings import SectionPlace, _font, _sections, _spacing, font_family_value
 from turbohud.core.styles import CLASSIC, style_colours_data, style_colours_value
@@ -69,6 +70,7 @@ def preset_data(places, size, font_size, family=''):
                 **({'parts': list(place.parts)} if place.parts is not None else {}),
                 **({'border': place.border} if place.border is not None else {}),
                 **({'colours': place.colours} if place.colours is not None else {}),
+                **({'crosshair': crosshair_data(place.crosshair)} if place.crosshair is not None else {}),
             }
             for name, place in places.items()
         },

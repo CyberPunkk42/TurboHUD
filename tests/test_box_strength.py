@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from turbohud.core.hud import RACE_SECTIONS, Row, has_tint
+from turbohud.core.hud import RACE_SECTIONS, Row, has_box, has_tint
 
 STYLES = ('classic', 'broadcast', 'cockpit', 'minimal', 'broadcast2', 'turbo')
 
@@ -90,7 +90,7 @@ class BoxStrengthTests(unittest.TestCase):
         return bytes(image.constBits())
 
     def test_at_50_as_made_and_at_0_the_box_gone_with_its_text_whole(self):
-        for section in (s for s in RACE_SECTIONS if not has_tint(s)):
+        for section in (s for s in RACE_SECTIONS if has_box(s) and not has_tint(s)):
             for style in STYLES:
                 with self.subTest(section=section.name, style=style):
                     window = self.window(section, style)
@@ -113,13 +113,15 @@ class BoxStrengthTests(unittest.TestCase):
             (swapped.color, swapped.tail_color, swapped.level), ('#ff8c1a', '#ffffff', (0.5, '#ff8c1a'))
         )
 
-    def test_every_card_has_its_slider(self):
+    def test_every_card_with_a_box_has_its_slider(self):
         from turbohud.overlay.window import MovePanel
 
         panel = MovePanel(Native(), RACE_SECTIONS, True)
         self.addCleanup(panel.deleteLater)
         self.addCleanup(panel.close)
-        self.assertEqual(set(panel.tint_strengths), {section.name for section in RACE_SECTIONS})
+        self.assertEqual(
+            set(panel.tint_strengths), {section.name for section in RACE_SECTIONS if has_box(section)}
+        )
         got = []
         panel.tint_strength_changed.connect(lambda *change: got.append(change))
         panel.set_tint_strength('yellowflag', 20)

@@ -725,7 +725,11 @@ SIDE_STEADY = (
 SIDE_LOOK = 10.0  # and how long it is looked for at most
 STRAIGHT = 0.05  # the goals this near to level in the picture: some 3 degrees
 STEEP = 60  # degrees down: TSU's Soccer camera has 75, the trackside one 40
-NEVER_THROUGH = ('radar', 'compass')  # meant to be round the player's own car
+NEVER_THROUGH = (
+    'radar',
+    'compass',
+    'crosshair',
+)  # meant to be round the player's own car, or over the others
 # A car's room round its middle, in the game's units (one is some 4 long): only once part of it is under the map. With 5 the map
 # faded for cars beside it more often than for those under it (the user, 2026-12-24).
 UNDER_REACH = 1.0

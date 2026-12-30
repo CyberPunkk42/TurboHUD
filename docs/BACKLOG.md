@@ -241,11 +241,7 @@ Else: read the last trace (the scratchpad of that session is gone: take a new on
 own frames (read 15 to 32 ms apart, so the cars may stutter while the names glide: try names stepping with the reads, no
 going on between them); and ask what the flicker looks like in a group. Then Linux (another build of Unity, its own offsets).
 
-## 27. A crosshair section (the user, 2026-12-30): next
-On the Teams & Arena page, off at first: one of 12 shapes (all approved from samples), colour, opacity, size, line thickness, and its
-place across and down, in the middle of the screen at first. To decide: only in events with missiles to shoot, or always.
-
-## 28. The player's own images (a player's wish, the user, 2026-12-30): after 27
+## 28. The player's own images (a player's wish, the user, 2026-12-30): next
 PNGs with a size, place and opacity, in front of the sections or behind them, kept in the layouts. First try "behind" on each system: Linux
 has no `place_below`, and the Mac draws the sections on one canvas.
 

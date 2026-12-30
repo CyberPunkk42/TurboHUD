@@ -79,6 +79,10 @@ from PySide6.QtWidgets import (
 )
 
 from turbohud.core.arrows import ARROW_SECONDS, POINTS_SECONDS, points_shown, turning
+from turbohud.core.crosshair import COLOURS as CROSSHAIR_COLOURS
+from turbohud.core.crosshair import DEFAULT as DEFAULT_CROSSHAIR
+from turbohud.core.crosshair import LINES as CROSSHAIR_LINES
+from turbohud.core.crosshair import OPACITIES, SHAPES, Crosshair, CrosshairView
 from turbohud.core.deathmatch import DEATHMATCH_SAMPLE, DeathmatchView
 from turbohud.core.hill import HILL_SAMPLE, HillView
 from turbohud.core.hud import (
@@ -140,6 +144,7 @@ from turbohud.core.hud import (
     group_tint_boxes,
     hand_room,
     has_border,
+    has_box,
     has_style,
     has_tint,
     has_turbo_colours,
@@ -282,6 +287,7 @@ from turbohud.core.turbo import FITTED, card, card_for_box
 from turbohud.core.turbo import TITLE as TURBO_TITLE
 from turbohud.hud import turbo
 from turbohud.hud.arena import draw_board, draw_lineup, draw_soccer, draw_team_score
+from turbohud.hud.crosshair import draw_crosshair
 from turbohud.hud.graphs import (
     LINE_HEIGHT,
     LINE_NARROW,
@@ -369,6 +375,7 @@ PLACE_LABEL_BACK = (12, 16, 24, 240)  # nearly solid: the section's large sample
 BORDER = (120, 170, 230)
 LABEL_COLOR = (200, 220, 245)
 MIN_WIDTH = 40
+CROSSHAIR_LEAST = (20, 20)  # pixels: the Crosshair may be small
 MIN_HEIGHT = 10  # a text section's box: any shorter and there is nothing left to grab
 BLUE_FLAG = (0, 0, 128)  # navy
 BLUE_FLAG_EDGE = (0, 0, 64)  # its outline, a darker blue
@@ -539,6 +546,7 @@ SECTORS_SAMPLE = Sectors(
 PIT_LAYOUT_TIP = 'The Pit stop in the Turbo style: a tall card, or a low and wide strip'
 DIAL_COLOURS_TIP = 'What the revs are lit in, from the first to the last, in the Turbo style; its highlight and lines go with them'
 PITCH_LOOK_TIP = 'How the Pitch map is drawn: grass, dark, or only the lines'
+CROSSHAIR_ALWAYS_TIP = 'Show it in every event; not ticked, only in one with missiles to shoot'
 ROCKETS_LOOK_TIP = 'How the Rockets panel shows the boosters and missiles: a line each, a tile each, or the one selected large'
 TEAMS_LAYOUT_TIP = 'The teams side by side, or one under another: a box taller than wide has them so too'
 PITCH_DIRECTION_TIP = "The pitch lying, its goals left and right as in TSU's Soccer camera, or upright, the left goal at the bottom"
@@ -960,6 +968,7 @@ class SectionWindow(QWidget):
         self.pit_layout = DEFAULT_PIT_LAYOUT  # the Pit stop's in the Turbo style (Settings.pit_layout)
         self.seen_level = 1.0  # less while the play of a Soccer match is under it (see_through)
         self.pitch_look = DEFAULT_LOOK  # the Pitch map's (Settings.pitch_look)
+        self.crosshair = DEFAULT_CROSSHAIR  # the Crosshair's look (SectionPlace.crosshair)
         self.rockets_look = DEFAULT_ROCKETS_LOOK  # the Rockets panel's (Settings.rockets_look)
         self.speedometer = DEFAULT_SPEEDOMETER  # the speed's in the Turbo style (Settings.speedometer)
         self.rev_colours = DEFAULT_REV_COLOURS  # what it is lit in (Settings.rev_palette)
@@ -1057,6 +1066,8 @@ class SectionWindow(QWidget):
         lowest = round(self.base[1] * 0.3)
         if self.text:
             self.setMinimumSize(1, 1)  # its box follows its text size, however small
+        elif section.drawing == 'crosshair':
+            self.setMinimumSize(*CROSSHAIR_LEAST)
         else:
             self.setMinimumSize(MIN_WIDTH, lowest if section.bar else max(lowest, MIN_HEIGHT))
 
@@ -1798,6 +1809,9 @@ class SectionWindow(QWidget):
             return
         if self.section.drawing == 'rockets':
             self._paint_rockets(painter)
+            return
+        if self.section.drawing == 'crosshair':
+            self._paint_crosshair(painter)
             return
         if self.section.drawing in ('pitch', 'pitchclose'):
             self._paint_pitch(painter)
@@ -4095,6 +4109,14 @@ class SectionWindow(QWidget):
             draw_rockets(painter, self.width(), self.height(), view, self.section.name, self.rockets_look)
         self._paint_drawing_border(painter)
 
+    def _paint_crosshair(self, painter):
+        """The Crosshair (core.crosshair), in an event with missiles to shoot, or in any where the player wants it so; always in
+        move mode, with a border."""
+        view = self.rows if isinstance(self.rows, CrosshairView) else None
+        if not self.locked or (view is not None and (view.missiles or self.crosshair.always)):
+            draw_crosshair(painter, self.width(), self.height(), self.crosshair)
+        self._paint_drawing_border(painter)
+
     def _paint_pitch(self, painter):
         """The Pitch map or the Pitch close-up (core.pitch), in a Soccer match only. In move mode a sample, with a border."""
         view = self.rows if isinstance(self.rows, PitchView) else None
@@ -5411,6 +5433,92 @@ class SectionColours(QWidget):
         self.changed.emit(tuple(self.own) if key == OWN_PALETTE else key or None)
 
 
+def crosshair_icon(shape):
+    """The Crosshair's `shape` small, for its name in the list."""
+    side = 22
+    image = QPixmap(2 * side, 2 * side)
+    image.setDevicePixelRatio(2)
+    image.fill(QColor('#3a3e44'))
+    painter = QPainter(image)
+    painter.setRenderHint(QPainter.Antialiasing)
+    draw_crosshair(painter, side, side, Crosshair(shape, line=2))
+    painter.end()
+    return QIcon(image)
+
+
+class CrosshairLook(QObject):
+    """The Crosshair's options on its card, a line each (`lines`): its shape, colour, opacity, line, and when it shows."""
+
+    changed = Signal(object)  # the core.crosshair.Crosshair picked
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.look = DEFAULT_CROSSHAIR
+        self.shape = Dropdown()
+        self.shape.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+        self.shape.setIconSize(QSize(22, 22))
+        for key, (name, _parts) in SHAPES.items():
+            self.shape.addItem(crosshair_icon(key), name, key)
+        self.shape.currentIndexChanged.connect(lambda index: self._pick(shape=self.shape.itemData(index)))
+        self.colours = QWidget()
+        row = QHBoxLayout(self.colours)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(2)
+        self.swatches = []
+        for colour in CROSSHAIR_COLOURS:
+            button = Swatch(colour)
+            button.clicked.connect(lambda _checked=False, colour=colour: self._pick(colour=colour))
+            row.addWidget(button)
+            self.swatches.append(button)
+        self.opacity = self._number(OPACITIES, 10, ' %')
+        self.opacity.valueChanged.connect(lambda value: self._pick(opacity=value))
+        self.line = self._number(CROSSHAIR_LINES, 1, ' px')
+        self.line.valueChanged.connect(lambda value: self._pick(line=value))
+        self.always = readable_tick(QCheckBox())
+        self.always.toggled.connect(lambda on: self._pick(always=on))
+        self.lines = [
+            ('Shape', 'What the crosshair looks like', self.shape),
+            ('Colour', 'Its colour; the thin dark edge round it stays', self.colours),
+            ('Opacity', 'How much of it shows: 100 % solid, 10 % hardly there', self.opacity),
+            ('Line', 'How thick its lines are', self.line),
+            ('Always', CROSSHAIR_ALWAYS_TIP, self.always),
+        ]
+        for _text, tip, widget in self.lines:
+            widget.setToolTip(tip)
+        self.show_look(self.look)
+
+    @staticmethod
+    def _number(span, step, suffix):
+        box = FittedSpinBox()
+        box.setRange(*span)
+        box.setSingleStep(step)
+        box.setSuffix(suffix)
+        box.setKeyboardTracking(False)  # the number typed, not each digit on the way
+        return box
+
+    def show_look(self, look):
+        """Show `look`, saying nothing back."""
+        self.look = look
+        widgets = (self.shape, self.opacity, self.line, self.always)
+        for widget in widgets:
+            widget.blockSignals(True)
+        self.shape.setCurrentIndex(self.shape.findData(look.shape))
+        self.opacity.setValue(look.opacity)
+        self.line.setValue(look.line)
+        self.always.setChecked(look.always)
+        for widget in widgets:
+            widget.blockSignals(False)
+        for button in self.swatches:
+            button.chosen = button.color == look.colour
+            button.update()
+
+    def _pick(self, **change):
+        look = replace(self.look, **change)
+        if look != self.look:
+            self.show_look(look)
+            self.changed.emit(look)
+
+
 class MovePanel(QWidget):
     """TurboHUD's one window, shown in move mode (asked for by the user on 2026-12-08: the move-mode panel,
     the settings window and the layouts window were three windows, a lot to take in): its pages in a list
@@ -5474,6 +5582,7 @@ class MovePanel(QWidget):
     pitch_turned = Signal(bool)  # the Pitch map to lie (True) or stand: its box turned
     teams_laid = Signal(bool)  # the Teams one under another (True) or side by side: its box changes shape
     pitch_look_changed = Signal(str)  # the Pitch map's (Settings.pitch_look)
+    crosshair_changed = Signal(object)  # the Crosshair's look (core.crosshair.Crosshair)
     rockets_look_changed = Signal(str)  # the Rockets panel's (Settings.rockets_look)
     speedometer_changed = Signal(str)  # the speed's in the Turbo style (Settings.speedometer)
     section_colours_changed = Signal(
@@ -6249,6 +6358,12 @@ class MovePanel(QWidget):
         """Show the Pitch map's look on its card, saying nothing back."""
         _show_data(getattr(self, 'pitch_look', None), key)
 
+    def set_crosshair(self, look):
+        """Show the Crosshair's look on its card, saying nothing back."""
+        card = getattr(self, 'crosshair_look', None)
+        if card is not None:
+            card.show_look(look)
+
     def set_rockets_look(self, key):
         """Show the Rockets panel's look on its card, saying nothing back."""
         _show_data(getattr(self, 'rockets_look', None), key)
@@ -6477,8 +6592,9 @@ class MovePanel(QWidget):
         strength.changed.connect(
             lambda value, name=section.name: self.tint_strength_changed.emit(name, value)
         )
-        self.tint_strengths[section.name] = strength
-        lines.append(('Tint %', tip, strength))
+        if has_box(section):
+            self.tint_strengths[section.name] = strength
+            lines.append(('Tint %', tip, strength))
         if text_can_centre(section):
             middle = readable_tick(QCheckBox())
             middle.setToolTip('Put the text in the middle of the box, not at its left')
@@ -6517,6 +6633,10 @@ class MovePanel(QWidget):
             lines.append(self._pit_layout_line())
         if section.name == 'teams':
             lines.append(self._teams_layout_line())
+        if section.name == 'crosshair':
+            self.crosshair_look = CrosshairLook(self)
+            self.crosshair_look.changed.connect(self.crosshair_changed)
+            lines[:0] = self.crosshair_look.lines  # first: they are what one comes for
         if section.name == 'rocketpanel':
             lines.append(self._rockets_look_line())
         if section.name == 'pitchmap':

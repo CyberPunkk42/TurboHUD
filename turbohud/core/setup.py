@@ -2,7 +2,7 @@
 pictures the user was shown on 2026-12-27): what the player does in TSU, which look, how much to show; then three steps to do
 once on the real HUD. The pages: overlay.setup_page; the layouts are made by the app (finish_setup)."""
 
-from turbohud.core.simple import SECTIONS
+from turbohud.core.simple import OVER_ALL, SECTIONS
 from turbohud.core.styles import BROADCAST2, CLASSIC, TURBO
 
 # What the player does: (a kind of event (core.simple.KINDS), its name, a few words).
@@ -28,7 +28,8 @@ AMOUNTS = (
     (EVERYTHING, 'Everything', 'also the slipstream and a clock'),
 )
 AMOUNT_FIRST = STANDARD
-# How many of each kind's list (core.simple.SECTIONS, the most useful first) an amount shows; Everything: all of it.
+# How many of each kind's list (core.simple.SECTIONS, the most useful first) an amount shows; Everything: all of it but the
+# Crosshair.
 _COUNTS = {
     ESSENTIAL: {'race': 7, 'watch': 6, 'arena': 7},
     STANDARD: {'race': 14, 'watch': 11, 'arena': 12},
@@ -46,8 +47,9 @@ TOUR_STEPS = 3  # those counted: DONE is none to do
 
 
 def sections_for(kind, amount):
-    """The sections `amount` shows in events of `kind`, the most useful first."""
-    names = tuple(name for name, _words in SECTIONS[kind])
+    """The sections `amount` shows in events of `kind`, the most useful first; never the Crosshair, in the middle of the
+    picture: only for who turns it on."""
+    names = tuple(name for name, _words in SECTIONS[kind] if name != OVER_ALL)
     return names[: _COUNTS.get(amount, {}).get(kind, len(names))]
 
 

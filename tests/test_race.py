@@ -2257,6 +2257,10 @@ class CarTests(unittest.TestCase):
         sections = race.race_sections(race.Snapshot(race.RACING, state, running=False), now=0.0)
         for name in ROCKETS_SECTIONS:
             self.assertEqual((sections[name].word, sections[name].share), ('2.0', 0.5))
+        self.assertFalse(sections['crosshair'].missiles)  # boosters only
+        state = read((2, 5), (3, 4))
+        sections = race.race_sections(race.Snapshot(race.RACING, state, running=False), now=0.0)
+        self.assertTrue(sections['crosshair'].missiles)
         self.assertEqual(read((2, 5), (3, 4)).rockets.shots, Load(3, 4))
         found = read((2, 5), (3, 4), facts=(0, 12, 0, (0, 1, 2), 1)).rockets
         self.assertEqual(found.facts, Facts(0, True, False, (0, 1, 2), 1))
@@ -4864,8 +4868,9 @@ class WatchingTests(unittest.TestCase):
     def test_shows_the_race_and_nothing_of_a_car(self):
         sections = race.race_sections(self.watched(), 100.0)
         self.assertEqual(
-            sorted(sections), ['lap', 'lapline', 'laptimes', 'players', 'standingsfacts']
-        )  # facts: the Standings' box
+            sorted(sections), ['crosshair', 'lap', 'lapline', 'laptimes', 'players', 'standingsfacts']
+        )  # facts: the Standings' box; the Crosshair is told that there are no missiles
+        self.assertFalse(sections['crosshair'].missiles)
 
     def test_the_title_says_so_with_the_leaders_lap(self):
         rows = race.race_sections(self.watched(), 100.0)['lap']

@@ -2497,6 +2497,7 @@ class MovePanelPresetTests(unittest.TestCase):
             'rocketdial',
             'rocketrack',
             'rocketbar',
+            'crosshair',
             'pitchmap',
             'pitchclose',
         }

@@ -13,6 +13,7 @@ from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 
 from turbohud.core.class_registry import CLASS_TAGS, MAX_CLASS_TAG, class_tag
+from turbohud.core.crosshair import Crosshair, crosshair_data, crosshair_value
 from turbohud.core.hints import HINTS
 from turbohud.core.hud import ARENA_CATEGORIES, ON_BOTH_PAGES, PANEL_CATEGORIES, off_where_left_out
 from turbohud.core.menu_themes import DEFAULT_MENU_THEME, menu_theme_key
@@ -320,6 +321,9 @@ class SectionPlace:
     # Its own colours in the Turbo style (asked for by the user on 2026-12-19): a set's key or the player's own two
     # (rev_colours.section_colours_value); None: the style's. Speed and pedals has Settings.rev_palette instead.
     colours: str | tuple | None = None
+    crosshair: Crosshair | None = (
+        None  # the Crosshair's look (core.crosshair); None: as at first, and any other section
+    )
 
 
 FAMILY_MOST = 100  # the most letters a font family's name has in the settings file
@@ -963,6 +967,7 @@ def _sections(data, tint=False):
             parts=_place_parts(entry.get('parts')),
             border=entry.get('border') if isinstance(entry.get('border'), bool) else None,
             colours=section_colours_value(entry.get('colours')),
+            crosshair=crosshair_value(entry.get('crosshair')),
         )
     return with_arena_standings(places)
 
@@ -1334,6 +1339,7 @@ def _section_data(sections):
             **({'parts': list(place.parts)} if place.parts is not None else {}),
             **({'border': place.border} if place.border is not None else {}),
             **({'colours': place.colours} if place.colours is not None else {}),
+            **({'crosshair': crosshair_data(place.crosshair)} if place.crosshair is not None else {}),
         }
         for name, place in sections.items()
     }

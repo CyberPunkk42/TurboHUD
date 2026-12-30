@@ -63,6 +63,7 @@ SECTIONS = {
         ('carstatus', "Your car's health"),
         ('pitchmap', 'Soccer: the pitch from above'),
         ('rocketbar', 'Your next rocket loading'),
+        ('crosshair', 'To aim missiles by'),
         ('teams', 'Who plays with whom'),
         ('pitchclose', 'Soccer: around your car'),
         ('speed', 'Speed, throttle and brake'),
@@ -81,6 +82,7 @@ EVENT_OF = {
     for name in names
 }
 # Where one switched on goes when its own place is taken: beside this one, at its left (the user, 2026-12-28).
+OVER_ALL = 'crosshair'
 BESIDE = {'players': 'speed'}
 GAP = 8  # pixels kept between a section moved out of the way and its neighbours
 LARGER, SMALLER = 1.1, 1 / 1.1  # a step of the Size buttons
@@ -111,7 +113,10 @@ def listed(kind, shown, known):
 
 
 def together(a, b):
-    """Whether two sections can be on the screen at once: not the twins, nor sections of two kinds of arena event."""
+    """Whether two sections can be in each other's way: not the twins, nor sections of two kinds of
+    arena event, nor the Crosshair, which stays where one aims."""
+    if OVER_ALL in (a, b):
+        return False
     if (a, b) in TWINS or (b, a) in TWINS:
         return False
     return a not in EVENT_OF or b not in EVENT_OF or EVENT_OF[a] == EVENT_OF[b]

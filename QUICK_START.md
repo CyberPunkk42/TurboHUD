@@ -93,7 +93,8 @@ Rest the pointer on a section's name in the full menu to see what it shows. All 
 - **Race**: Nearby cars, Lap line, Track map, Radar, Blue flag, Yellow flag, Penalties, Race leader, Fastest lap, Session points.
 - **While watching**: Battle, Watched driver.
 - **Team and arena events**: Arena standings, Arena watched driver, Teams, Team score, Flag alerts, King of the hill, Sumo,
-  Deathmatch, Tag, Soccer score, Pitch map, Pitch close-up, Rockets panel, Rockets dial, Rockets rack, Rockets bar.
+  Deathmatch, Tag, Soccer score, Pitch map, Pitch close-up, Rockets panel, Rockets dial, Rockets rack, Rockets bar,
+  Crosshair.
 - **Other**: Clock, and Time since start where TurboHUD cannot read TSU.
 
 Lap times: purple is the fastest of all, green your own best, yellow slower. **Car classes**: put a class code in your clan tag in

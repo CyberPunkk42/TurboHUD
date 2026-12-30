@@ -721,13 +721,19 @@ BORDERED_DRAWINGS = (
     'soccer',
     'teams',
 )
-ONE_LOOK_DRAWINGS = ('rockets', 'pitch', 'pitchclose')
+ONE_LOOK_DRAWINGS = ('rockets', 'pitch', 'pitchclose', 'crosshair')
 TEAM_COLOURED_DRAWINGS = ('score', 'soccer', 'teams')
 
 
 def has_style(section):
-    """Whether a section has a Style option: all but the Pitch map, which has looks of its own and no lettering."""
-    return section.drawing != 'pitch'
+    """Whether a section has a Style option: all but the Pitch map and the Crosshair, which have looks of their own and no
+    lettering."""
+    return section.drawing not in ('pitch', 'crosshair')
+
+
+def has_box(section):
+    """Whether a section has something behind its content that Tint % makes see-through: all but the Crosshair."""
+    return section.drawing != 'crosshair'
 
 
 def only_lettering(section):
@@ -788,6 +794,7 @@ ROCKETS_SIZES = {  # and the Rockets sections' (turbohud.hud.rockets.draw_rocket
     'rocketrack': (236, 64),
     'rocketbar': (220, 30),
 }
+CROSSHAIR_SIZE = (96, 96)  # the Crosshair's (turbohud.hud.crosshair)
 PITCH_SIZES = {'pitchmap': (182, 298), 'pitchclose': (212, 212)}  # and the pitch's (turbohud.hud.pitch)
 
 EVERY_RACE_SECTION = (
@@ -1195,6 +1202,14 @@ EVERY_RACE_SECTION = (
         tip='In an event with boosters or rockets: a thin bar without a box, to stand close to your car',
     ),
     Section(
+        'crosshair',
+        'Crosshair',
+        (),
+        bar=CROSSHAIR_SIZE,
+        drawing='crosshair',
+        tip='In an event with missiles to shoot: a mark in the middle of the screen, or where you put it, to aim by',
+    ),
+    Section(
         'pitchmap',
         'Pitch map',
         (),
@@ -1279,6 +1294,7 @@ OFF_AT_FIRST = frozenset(
         'flagalert',
         'soccer',
         'teams',
+        'crosshair',
     }
     | set(ROCKETS_SIZES)
     | set(PITCH_SIZES)
@@ -1302,8 +1318,8 @@ def off_where_left_out(places, current):
 
 # Colour choices (asked for by the user on 2026-11-21). A section draws with at most one: colour-blind
 # where the player chose it for that section, else Legacy for the car sections where it is on. The blue
-# and yellow flags keep their colours whatever is chosen.
-NO_COLOUR_CHOICE = frozenset({'blueflag', 'yellowflag'})
+# and yellow flags keep their colours whatever is chosen; so does the Crosshair, whose colour is the player's own.
+NO_COLOUR_CHOICE = frozenset({'blueflag', 'yellowflag', 'crosshair'})
 COLOUR_BLIND_MODES = ('off', 'all', 'chosen')  # Settings.colour_blind
 # From TurboHUD's own colours ('#rrggbb', lower case) to the Okabe-Ito palette's, told apart with each of
 # the common kinds of colour blindness: green (gaining, a level well up, a personal best) to sky blue, red
@@ -1411,7 +1427,7 @@ PANEL_CATEGORIES = (
     # The Teams & Arena page's (asked for by the user on 2026-12-22): the sections made only for team and arena events.
     ('Every arena event', ('arenatimes', 'arenawatched')),
     ('Team events', ('teams',)),  # in any of them with teams set, empty in the others (the user, 2026-12-24)
-    ('Rockets', tuple(ROCKETS_SIZES)),  # in any event that has them, a race too
+    ('Rockets', (*ROCKETS_SIZES, 'crosshair')),  # in any event that has them, a race too
     ('Capture the flag', ('teamscore', 'flagalert')),
     ('King of the hill', ('hill',)),
     ('Sumo', ('sumo',)),
@@ -3256,6 +3272,10 @@ def drawing_place(section, size, screen, margin=LAYOUT_MARGIN):
         x, y, screen_width, screen_height = screen
         across, down = ROCKETS_PLACES[section.name]
         return (x + round(screen_width * across - width / 2), y + round(screen_height * down), width, height)
+    if section.drawing == 'crosshair':  # in the very middle
+        width, height = size
+        x, y, screen_width, screen_height = screen
+        return (x + (screen_width - width) // 2, y + (screen_height - height) // 2, width, height)
     if section.drawing in ('pitch', 'pitchclose'):  # the map at the right edge, the close-up at its left
         width, height = size
         x, y, screen_width, screen_height = screen
