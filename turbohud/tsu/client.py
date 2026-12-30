@@ -20,7 +20,7 @@ from turbohud.core import stalls
 from turbohud.core.il2cpp import Il2Cpp, Memory, NotFound, ReadError
 from turbohud.core.race import RACING, STARTING, WAITING_FOR_GAME, WAITING_FOR_RACE, LapReader, Snapshot
 from turbohud.core.stalls import STALL, clock_text
-from turbohud.tsu.gamelog import EventLog, RecordingWatch, tsu_data
+from turbohud.tsu.gamelog import EventLog, LevelWatch, RecordingWatch, tsu_data
 from turbohud.tsu.probe import receive_message, send_message, socket_path
 from turbohud.tsu.winmemory import PAGE, CachedReader, PageCache
 
@@ -117,7 +117,10 @@ def connect(path=None):
         memory.forget = cache.forget
         il2cpp = Il2Cpp(memory, Path(metadata[4]).read_bytes(), metadata[0])
         reader = LapReader(
-            il2cpp, event_running=EventLog().running, recording_opened=RecordingWatch(tsu_data()).opened
+            il2cpp,
+            event_running=EventLog().running,
+            recording_opened=RecordingWatch(tsu_data()).opened,
+            level_loaded=LevelWatch(tsu_data()).loaded,
         )
         return CachedReader(reader, cache), conn
     except BaseException:

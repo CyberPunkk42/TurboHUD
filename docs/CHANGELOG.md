@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-30: **Recordings found at once on Linux too** (`fix/recordings-found-linux`, backlog 15, asked for by the user). Since 2026-12-24 a search
+  comes as TSU's `Player.log` tells of a level loaded, but only through the Rust reader (Windows and the Mac). Now also on Linux and in
+  Windows' Python reader, where a recording in a TSU just started could take up to a minute.
+  - Everywhere, a TSU that keeps writing that log no longer brings one search after another: at least 10 s apart, then up to 60 s.
+  - The cap of 20 s on the wait, planned in the backlog, is left out: each search reads all of the game's data, and the log tells sooner.
+  Checked: tests. Not yet: in TSU on Linux, and that TSU writes `Player.log` there as a recording loads.
 - 2026-12-28: **The first start: a setup and a tutorial** (`feature/first-start`, backlog 25, asked for by the user).
   - **Three questions with pictures**, those shown to the user on 2026-12-27: what you do in TSU (races and watching ticked at first), which look
     (Cockpit first), how much to show (Standard first; 7, 14 or 16 sections in a race, 6, 11 or 15 while watching, 7, 12 or 17 in arena events, the
