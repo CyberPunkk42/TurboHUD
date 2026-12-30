@@ -48,7 +48,7 @@ shows. To your controller it sends only the rumble, and only with **Rumble on cu
 
 ## 2. The TurboHUD icon and its menu
 
-TurboHUD has no window of its own and no Dock or taskbar button. Its icon (a speedometer)
+TurboHUD opens no window at a start (but for the setup at the very first one, section 4) and has no Dock or taskbar button. Its icon (a speedometer)
 sits in the menu bar on the Mac, in the notification area of the taskbar on Windows (maybe
 behind the **^** arrow), and in the tray of your desktop's panel on Linux. Its menu:
 

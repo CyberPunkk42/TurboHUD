@@ -6,6 +6,14 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-30: **A shorter Quick Start, the README and the window pictures as the app is now** (`docs/readme-quick-start-pictures`, asked for by
+  the user).
+  - `QUICK_START.md` was meant as one page and had 4,600 words. Now: install, the three questions, the tutorial, changing the HUD in the Simple menu,
+    shortcuts, the sections by name, what to do when something is wrong. What each section and option does is in `USER_GUIDE.md` alone.
+  - `README.md` tells of the setup, the tutorial, the Simple menu, the bar beside a section and the search; it said TurboHUD opens no window.
+  - The pictures in `docs/screenshots/windows` drawn anew from a first start, with the Mac's options; new: the setup, the Simple menu, the search,
+    and the whole screen with the bar beside the Standings.
+  Checked: the guides' and the build's tests; the pictures looked at.
 - 2026-12-30: **The menu and the section's bar always in front of the sections** (`fix/section-bar-in-front`, reported by the user with a picture:
   More… and × lay behind the Track map, My laps over the menu's corner; "keep the menu always in front"). A section clicked or turned on
   comes forward. In move mode TurboHUD now looks at the order of its windows five times a second (the Mac, Windows) and puts the menu, then
