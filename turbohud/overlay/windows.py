@@ -442,6 +442,11 @@ class Native:
             return 'below its sections'
         return f'not placed (error {ctypes.get_last_error()})'
 
+    def front_to_back(self, widgets):
+        """`widgets` (shown) in the order of their windows, the foremost first."""
+        found = {int(widget.winId()): widget for widget in widgets}
+        return [found[hwnd] for hwnd in window_order() if hwnd in found]
+
     def take_focus(self):
         self.previous = user32.GetForegroundWindow()
 

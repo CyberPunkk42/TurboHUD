@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-30: **The menu and the section's bar always in front of the sections** (`fix/section-bar-in-front`, reported by the user with a picture:
+  More… and × lay behind the Track map, My laps over the menu's corner; "keep the menu always in front"). A section clicked or turned on
+  comes forward. In move mode TurboHUD now looks at the order of its windows five times a second (the Mac, Windows) and puts the menu, then
+  the bar, in front again; on Linux after each click on a section. Not while a dialog or a list is open.
+  The bar also went to the right of the section only to keep off the place label: it now stands above or below it.
+  Checked: tests; the whole app with its real windows on the Mac, throwaway settings: four sections clicked and one turned off and on,
+  the bar and the menu in front again each time. Not yet: by the user; Windows and Linux.
 - 2026-12-30: **An easier menu: a bar beside the section, a search, one camera switch** (`feature/easier-menu`, backlog 25, asked for by the user).
   - **Click a section and a small bar shows beside it**, in both menus: smaller, larger, its own look, Hide, and More… for its options in the full
     menu. Above, below or beside the section, where it covers least of the others; it stays put while the pointer is on it. In the Simple

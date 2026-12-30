@@ -541,6 +541,21 @@ class Native:
         send(window, 'orderFrontRegardless', restype=None)
         return 'in front'
 
+    def to_front(self, widget):
+        """`widget` in front of TurboHUD's other windows, the keyboard left where it is: raise_window alone puts it behind those
+        already on the level (see activate; the section's bar lay behind the Track map, the user, 2026-12-30)."""
+        window = send(c_void_p(int(widget.winId())), 'window')
+        send(window, 'orderFrontRegardless', restype=None)
+
+    def front_to_back(self, widgets):
+        """`widgets` (shown) in the order of their windows, the foremost first."""
+
+        def index(widget):
+            window = send(c_void_p(int(widget.winId())), 'window')
+            return send(window, 'orderedIndex', restype=c_long)
+
+        return sorted(widgets, key=index)
+
     def give_focus_back(self):
         previous, self.previous = self.previous, None
         if previous:

@@ -23,7 +23,7 @@ from turbohud.core.deathmatch import DeathmatchView
 from turbohud.core.director import FADE as DIRECTOR_FADE
 from turbohud.core.director import AutoDirector
 from turbohud.core.errorlog import Told, log_errors, qt_message_hook
-from turbohud.core.front import FrontWatch
+from turbohud.core.front import FrontWatch, to_lift
 from turbohud.core.game_watch import GameWatch
 from turbohud.core.hill import HillView
 from turbohud.core.hints import HINTS, Hints, LayoutName
@@ -4680,6 +4680,34 @@ def run(args, folder):
         put_within()
         keep_preset(number)
 
+    def keep_menu_in_front():
+        """Move mode: no section in front of the menu or the section's bar (asked for by the user on 2026-12-30: My laps lay over the
+        menu's corner). A section comes forward when it is clicked or turned on. Not with a dialog or a list open, which
+        are in front of the menu."""
+        if QApplication.activeModalWidget() is not None or QApplication.activePopupWidget() is not None:
+            return
+        tops = [widget for widget in (panel, section_bar) if widget.isVisible()]
+        sections = [window for window in windows.values() if window.isVisible()]
+        in_order = getattr(native, 'front_to_back', None)
+        # Hyprland tells no order: forward after a click there (window.clicked).
+        order = in_order([*sections, *tops]) if in_order is not None else [*reversed(tops), *sections]
+        for widget in to_lift(order, sections, tops):
+            bring_forward(widget)
+
+    def bring_forward(widget):
+        to_front = getattr(native, 'to_front', None)
+        if to_front is not None:
+            to_front(widget)
+        else:
+            widget.raise_()
+
+    def menu_forward():
+        """After a click on a section, once it has come forward itself."""
+        if not locked:
+            for widget in (panel, section_bar):
+                if widget.isVisible():
+                    bring_forward(widget)
+
     bar_at = None  # what the section bar's spot was found for: it stays there until that changes
 
     def step_bar(places):
@@ -4719,8 +4747,6 @@ def run(args, folder):
             if n != name and p.visible and not windows[n].aside
         ]
         others.append(panel.geometry().getRect())
-        if window.place_label and window.label_window is not None:
-            others.append(window.label_window.geometry().getRect())
         spot = (*bar_spot(box, size, usable or screens, others), *size)
         bar_at = ((name, box, size), spot)
         section_bar.step(spot)
@@ -5906,6 +5932,7 @@ def run(args, folder):
     app.installEventFilter(arrow_keys)
     for window in windows.values():
         window.clicked.connect(select)
+        window.clicked.connect(lambda _name: QTimer.singleShot(0, menu_forward))
         window.toggled.connect(toggle)
 
     def undo():
@@ -6524,6 +6551,7 @@ def run(args, folder):
             state = layout_state()
             show_moved_places(state[0])
             step_bar(state[0])
+            keep_menu_in_front()
             if panel is not None:  # each card's X, Y, W and H follow the sections
                 frame = design[1:3] if design is not None else None
                 panel.show_places(

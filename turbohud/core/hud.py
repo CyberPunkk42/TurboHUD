@@ -3774,6 +3774,7 @@ PLACE_LABEL_GAP = 4  # pixels between a section and its place label, above or be
 
 
 BAR_GAP = 10  # pixels between a section and its bar: its edges stay free to size it by
+BAR_LABEL_GAP = 40  # the same with the place label (label_spot) between them
 
 
 def label_spot(place, size, screens, gap=PLACE_LABEL_GAP):
@@ -3801,8 +3802,8 @@ def label_spot(place, size, screens, gap=PLACE_LABEL_GAP):
 
 def bar_spot(place, size, screens, others=(), gap=BAR_GAP):
     """(x, y) of move mode's small bar (`size`: width, height) for the section at `place`: above it, below it, or at its right or
-    left, wholly on its screen, where it covers least of `others` (boxes: the other sections, the menu); over its top where
-    none of the four has room."""
+    left, wholly on its screen, where it covers least of `others` (boxes: the other sections, the menu); above and below with
+    room for the place label between them where there is; over its top where nothing has room."""
     x, y, width, height = place
     own_width, own_height = size
     screen = screen_of(place, screens)
@@ -3812,6 +3813,8 @@ def bar_spot(place, size, screens, others=(), gap=BAR_GAP):
     right, bottom = left + screen_width - own_width, top + screen_height - own_height
     across, down = max(min(x, right), left), max(min(y, bottom), top)
     spots = [
+        (across, y - BAR_LABEL_GAP - own_height),
+        (across, y + height + BAR_LABEL_GAP),
         (across, y - gap - own_height),
         (across, y + height + gap),
         (x + width + gap, down),
