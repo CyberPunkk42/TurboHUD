@@ -25,6 +25,7 @@ from turbohud.overlay import (
 )
 
 WINDOW_LEVEL = 1000  # NSScreenSaverWindowLevel
+NONACTIVATING_PANEL = 1 << 7  # NSWindowStyleMaskNonactivatingPanel
 GAME_AREA_EVERY = 0.5  # seconds TSU's picture's place is kept (game_area)
 NS_WINDOW_BELOW = -1  # NSWindowOrderingMode: with no window to go by, the back of the level
 NS_ACTIVATION_POLICY_ACCESSORY = 1
@@ -509,6 +510,18 @@ class Native:
     def mouse_held(self):
         """Whether the left mouse button is down now, also in a drag macOS runs itself, which Qt says nothing of."""
         return bool(send(cls('NSEvent'), 'pressedMouseButtons', restype=c_ulong) & 1)
+
+    def keep_inactive(self, widget):
+        """A click on `widget` (a Qt.Tool, so an NSPanel) leaves TSU the app in front (overlay.watch_rows). The style alone, set
+        once the panel is made, does not reach the window server; _setPreventsActivation: does, where macOS has it."""
+        window = send(c_void_p(int(widget.winId())), 'window')
+        if not send(window, 'isKindOfClass:', cls('NSPanel'), restype=c_bool, argtypes=[c_void_p]):
+            return
+        style = send(window, 'styleMask', restype=c_ulong)
+        send(window, 'setStyleMask:', style | NONACTIVATING_PANEL, restype=None, argtypes=[c_ulong])
+        prevents = objc.sel_registerName(b'_setPreventsActivation:')
+        if send(window, 'respondsToSelector:', prevents, restype=c_bool, argtypes=[c_void_p]):
+            send(window, '_setPreventsActivation:', True, restype=None, argtypes=[c_bool])
 
     def place_below(self, widget, above):
         """`widget`'s window at the back of TurboHUD's level, beneath its other windows there (`above`

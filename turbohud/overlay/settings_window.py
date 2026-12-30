@@ -84,7 +84,7 @@ GROUPS = {
     # The General tab's, a heading each (GENERAL_HEADINGS; the user, 2026-12-24: 13 ticks stood under one).
     'app': ('hide_behind', 'hide_tsu_hud', 'grid', 'mph'),
     'names': ('car_names', 'car_name_codes'),
-    'watching': ('camera_control', 'auto_director'),
+    'watching': ('camera_control', 'auto_director', 'click_to_watch'),
     'soccer': ('ball_arrow', 'pitch_see_through'),
     'messages': ('hints', 'layout_name', 'rockets_said', 'start_message'),
     'starting': ('start_tsu', 'quit_with_tsu', 'start_at_login'),
@@ -159,7 +159,7 @@ NEEDS = {
 }
 ARENA_PREFIX = 'arena_'  # before the Standings' option keys: the Arena standings' own
 NEEDS |= {ARENA_PREFIX + key: ARENA_PREFIX + needed for key, needed in NEEDS.items()}
-NEEDS['auto_director'] = 'camera_control'
+NEEDS['auto_director'] = NEEDS['click_to_watch'] = 'camera_control'
 NEEDS_TIP = 'Only in a race with classes: turn on Classes in the standings'
 CAMERA_NEEDS_TIP = 'TurboHUD leaves the camera alone now: turn on Let TurboHUD control the camera'
 UNUSABLE = '#5d7799'  # a greyed-out option's name: the move-mode panel's faint blue (PANEL_EMPTY)
@@ -230,7 +230,7 @@ DIGIT_CODES = {
     code: digit  # the Mac's key codes (kVK_ANSI_0 ...)
     for digit, code in enumerate((0x1D, 0x12, 0x13, 0x14, 0x15, 0x17, 0x16, 0x1A, 0x1C, 0x19))
 }
-KEY_ACCESS_KEYS = ('hide_tsu_hud', 'auto_director')  # the options that need it
+KEY_ACCESS_KEYS = ('hide_tsu_hud', 'auto_director', 'click_to_watch')  # the options that need it
 SIZE_STEP = 1.1  # Bigger: 10 % larger; Smaller: the same back
 SECTIONS_PER_ROW = 3  # the Colours tab's section ticks in a row
 # Colour-blind friendly colours: (Settings.colour_blind, button, tooltip)

@@ -508,7 +508,8 @@ class SettingsWindowTests(unittest.TestCase):
             ],
         )
         self.assertEqual(
-            found['WHILE WATCHING'][:3], ['camera_control', 'auto_director', 'Spectating camera:']
+            found['WHILE WATCHING'][:4],
+            ['camera_control', 'auto_director', 'click_to_watch', 'Spectating camera:'],
         )
         self.assertEqual(found['SOCCER'], ['ball_arrow', 'pitch_see_through'])
         self.assertEqual(found['TURBOHUD'], ['hide_behind', 'hide_tsu_hud', 'grid', 'mph'])

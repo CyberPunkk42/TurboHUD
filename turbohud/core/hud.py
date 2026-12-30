@@ -127,6 +127,8 @@ class Row:
     body: int | None = None
     # A section's heading in the Turbo style (STANDINGS, NEARBY): a stepped line under it (HEADING_ROOM).
     heading: bool = False
+    # The driver a row of the Standings is of, their whole name, for a click on it (overlay.watch_rows); '' none.
+    driver: str = ''
 
 
 FLAG_WIDTH = 1.5  # a flag's room before the text, in font sizes
@@ -154,6 +156,20 @@ RULE_MIDDLE = 1.06
 RULE_GAP = (
     0.56  # its label (painter.RULE_LABEL) clear of both rows: at 0.4 a lit row covered its foot (2026-12-23)
 )
+
+
+def driver_rows(rows, lines, down=0.0):
+    """((driver, top, bottom), ...) of the `rows` of a driver as laid out in `lines` (hud_lines), drawn `down` lower."""
+    return tuple(
+        (row.driver, down + line.baseline - RULE_MIDDLE * line.size, down + line.baseline + 0.3 * line.size)
+        for row, line in zip(rows, lines)
+        if row.driver
+    )
+
+
+def driver_at(boxes, y):
+    """The driver whose row (driver_rows) is at height `y`, or None."""
+    return next((name for name, top, bottom in boxes if top <= y < bottom), None)
 
 
 def rule_height(line):

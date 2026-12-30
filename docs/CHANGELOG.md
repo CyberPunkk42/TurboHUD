@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-30: **Click a driver in the Standings to watch them** (`feature/click-to-watch`, chosen by the user). While spectating a race or in a
+  replay, on Windows and the Mac: a see-through window over the drivers' rows alone (`overlay/watch_rows.py`) takes the click, and the
+  director (`AutoDirector.watch`) goes there with TSU's keys, also with the Auto director off, then leaves the camera alone for 30 s. Not
+  while driving, in arena events (TSU's order is not known there), in move mode or with TSU not in front. An option, on at first.
+  Checked: tests with a stand-in for TSU's camera; the rows' places in all six styles. Not yet: in TSU itself, above all whether
+  it shows a pointer while spectating.
 - 2026-12-30: **What's new after an update** (`feature/whats-new`, chosen by the user). A small window with what a player can notice of the new
   version, once, a few seconds after the start: not at a first start, during an event or in move mode; an event hides it. Again from the
   icon's menu, **What's new…**. Its lines are in `turbohud/core/news.py`. Checked: tests; in the whole app without a screen: shown,

@@ -1019,6 +1019,7 @@ turbohud/
     dialogs.py          file and message windows that open above TurboHUD's own
     class_sheet.py      the list of car classes, opened from the settings
     news_window.py      the What's new window
+    watch_rows.py       the clicks on the Standings' drivers while watching
     dropdown.py         the dropdowns' open lists in the theme's look
     install_window.py   the install window: menu entry, Start TSU with TurboHUD, start at login, the Steam
                         launch option

@@ -94,6 +94,7 @@ from turbohud.core.settings import (
     PRESET_KEYS,
     PRESET_MATCH_PIXELS,
     PREVIOUS_LOG_FILE,
+    RACE_STANDINGS,
     SETTINGS_FILE,
     STANDINGS,
     STATUS_PARTS,
@@ -246,6 +247,8 @@ LEADER_ROW_LABEL = 'Leader row in the Standings'  # your own gap to the leader, 
 STANDINGS_ARROWS_LABEL = 'Overtake arrows in the Standings and Nearby cars'
 TEAM_TAGS_LABEL = 'Team colours from clan tags'  # the option, in the settings window (2026-12-12)
 DRIVER_CODES_LABEL = 'Three-letter names in the Standings (F1 style)'  # the option, in the settings window
+CLICK_TO_WATCH_LABEL = 'Click a driver in the Standings to watch them'
+TSU_FRONT_EVERY = 0.3  # seconds between two looks at whether TSU is in front, for the clicks on the Standings
 CAMERA_CONTROL_LABEL = 'Let TurboHUD control the camera'  # over every camera option, in the General tab
 AUTO_DIRECTOR_LABEL = 'Auto director: the camera follows the battles'  # the option, in the General tab
 NAME_TEXT_SHARE = 1 / 75  # a name above a car: its letters' size, as a share of TSU's picture's height
@@ -1273,7 +1276,11 @@ def run(args, folder):
         """Whether the auto director is on, and TurboHUD may control the camera at all."""
         return settings.auto_director and settings.camera_control
 
-    def ask_key_access():
+    def click_wanted():
+        """Whether a click on a driver in the Standings may turn the camera to them."""
+        return settings.click_to_watch and settings.camera_control and live is not None and director.available
+
+    def ask_key_access(clicked=False):
         """The Mac: macOS posts TurboHUD's keys (Space, the auto director's, the camera's) and its click only with the Accessibility
         permission. Asked for as any of these is on, at the start or when turned on, so that the system's window
         does not come on the grid."""
@@ -1282,7 +1289,8 @@ def run(args, folder):
             ask is not None
             and live is not None
             and (
-                settings.hide_tsu_hud
+                clicked
+                or settings.hide_tsu_hud
                 or settings.camera_control
                 and (
                     settings.auto_director
@@ -1497,7 +1505,8 @@ def run(args, folder):
             battle = windows.get('battle')
             watching_battles = battle is not None and battle.wanted
             battles.live = battle is not None and battle.style.name in LIVE_BATTLE_STYLES
-            if not watching_battles and not directing():
+            by_director = directing() or click_wanted()
+            if not watching_battles and not by_director:
                 battles.reset()
             listed = standings_now()  # the Standings of the event now: races' or arena events'
             in_arena = listed == 'arenatimes'
@@ -1528,7 +1537,7 @@ def run(args, folder):
                 settings.radar_cockpit_only,
                 settings.nearby_short,
                 lead_changes if following else None,
-                battles if watching_battles or directing() else None,
+                battles if watching_battles or by_director else None,
                 watched_driver if naming_watched else None,
                 compass_sun=settings.compass_sun,
                 fastest_laps=fastest_laps if timing_fastest else None,
@@ -2637,6 +2646,17 @@ def run(args, folder):
                     ),
                 )
             )
+            listed.append(
+                (
+                    'click_to_watch',
+                    CLICK_TO_WATCH_LABEL,
+                    settings.click_to_watch,
+                    (
+                        'While you spectate a race or watch a replay, a click on a driver in the Standings turns the camera to'
+                        " them, with TSU's keys for the next car. Off: every click there goes to TSU"
+                    ),
+                )
+            )
         if rumble is not None and rumble.available:
             listed.append(
                 (
@@ -2796,6 +2816,7 @@ def run(args, folder):
         director_action.setChecked(directing())
         if not on:
             director.reset()
+            director.asked = None
         save()
         log.info('camera: %s', 'TurboHUD may control it' if on else 'left alone')
         if on:
@@ -2814,6 +2835,13 @@ def run(args, folder):
         log.info('auto director %s', 'on' if on else 'off')
         if on:
             ask_key_access()  # the Mac: its keys need the Accessibility permission
+
+    def set_click_to_watch(on):
+        nonlocal settings
+        settings = replace(settings, click_to_watch=on)
+        show_option('click_to_watch', on)
+        save()
+        log.info('click a driver to watch them: %s', 'on' if on else 'off')
 
     def set_watch_camera(which, key):
         """TSU's camera key for `which` ('spectating', 'recording' or 'soccer'), NO_CAMERA for none; in no preset or layout."""
@@ -2914,6 +2942,8 @@ def run(args, folder):
 
     seen_through = {}  # section name -> its SeeThrough (step_see_through)
     ball_arrow = None  # overlay.ball_arrow.BallArrowWindow, made when first needed
+    watch_rows = None  # overlay.watch_rows.WatchRows, made when first needed
+    tsu_front = (0.0, False)  # when TSU was last looked for, and whether it was in front
     names_area = (None, None)  # the last read of the names and where TSU's picture was then
     race_view = (
         RaceView()
@@ -2934,6 +2964,38 @@ def run(args, folder):
         """What the arrow to the ball goes by: (read, TSU's picture, the balls), or None."""
         found = picture_read() if ball_wanted() else None
         return None if found is None else (*found[:2], live.snapshot().state.balls)
+
+    def watch_driver(name):
+        """A driver clicked in the Standings: the camera to them."""
+        ask_key_access(clicked=True)  # the Mac: its keys need the Accessibility permission
+        director.watch(name, time.monotonic())
+        watch_rows.put_away()
+
+    def step_watch_rows(racing, state, now):
+        """The window that takes the clicks over the Standings' rows: only while a race is watched, with TSU in front. Not while the
+        camera is on its way, nor while the director may click TSU's replay controls away: that click must reach TSU."""
+        nonlocal watch_rows, tsu_front
+        window = windows.get(RACE_STANDINGS)
+        watching = racing and state is not None and (state.replay or state.spectating) and not state.paused
+        wanted = watching and locked and not front.veiled and state.on_a_track and not state.arena
+        wanted = wanted and click_wanted() and director.asked is None and not director.cover
+        wanted = wanted and not (directing() and state.replay_controls)
+        wanted = (
+            wanted and window is not None and window.wanted and bool(window.rows) and bool(window.driver_rows)
+        )
+        if wanted and now - tsu_front[0] >= TSU_FRONT_EVERY:
+            tsu_front = (now, director.tsu_in_front() is True)
+        if not wanted or not tsu_front[1]:
+            if watch_rows is not None:
+                watch_rows.put_away()
+            return
+        if watch_rows is None:
+            from turbohud.overlay.watch_rows import WatchRows
+
+            watch_rows = WatchRows(native)
+            watch_rows.picked.connect(watch_driver)
+        can = frozenset(battles.order) - {state.followed}
+        watch_rows.show_rows(window.x(), window.y(), window.drawn_width(), window.driver_rows, can)
 
     def step_ball_arrow():
         nonlocal ball_arrow
@@ -4357,6 +4419,7 @@ def run(args, folder):
                 'hide_behind': set_hide_behind,
                 'camera_control': set_camera_control,
                 'auto_director': set_auto_director,
+                'click_to_watch': set_click_to_watch,
                 'hide_tsu_hud': set_hide_tsu_hud,
                 'car_names': set_car_names,
                 'car_name_codes': set_car_name_codes,
@@ -6865,6 +6928,7 @@ def run(args, folder):
             step_side(snapshot.state, moment)
             step_see_through(moment)
             step_ball_arrow()
+            step_watch_rows(on_grid(snapshot, moment), snapshot.state, moment)
             step_hints(snapshot, moment)
             due, fresh = pacer.due(snapshot.read_at, racing, time.monotonic())
             if not due:

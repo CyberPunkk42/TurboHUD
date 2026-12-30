@@ -38,6 +38,8 @@ for the branch name).
    - **Images of your own** (`feature/images`): Images page, **Add image…**, a PNG: dragged under some sections, **Behind the sections**: they stay
      on it, in move mode, after clicking the image, after Lock HUD and a restart; **In front**: on top, but under the menu. Windows and
      Linux too: "behind" was only tried on the Mac.
+   - **Click a driver to watch them** (`feature/click-to-watch`): spectating and in a replay, with the Auto director on and off: is there a
+     pointer, does TSU stay in front, does the camera get there; clicks beside the Standings still reach TSU.
    - **What's new…** (`feature/whats-new`): opens by itself once at the next start, in front; closed, not again; in the icon's menu.
    - **A layout with its files** (`feature/layout-with-files`): a layout with an image and an added font, **Export…** (Screen page) with both
      ticked, **Import…** on another computer: it looks the same.
