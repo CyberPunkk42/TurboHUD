@@ -17,7 +17,7 @@ from html import escape
 from pathlib import Path
 
 from turbohud import __version__
-from turbohud.core import stalls
+from turbohud.core import packed, stalls
 from turbohud.core.carnames import STALE, RaceView, Tag, tag_text
 from turbohud.core.classorder import ClassOrder
 from turbohud.core.codes import FILE as CODES_FILE
@@ -1115,6 +1115,7 @@ def run(args, folder):
     from turbohud.hud.graphs import board_height
     from turbohud.hud.painter import (
         cached_images,
+        files_of,
         global_family,
         load_font_files,
         name_tag,
@@ -1137,7 +1138,7 @@ def run(args, folder):
         STANDINGS_KEY,
         native_for,
     )
-    from turbohud.overlay.dialogs import on_top, open_path, save_path, warn
+    from turbohud.overlay.dialogs import ask_packed, on_top, open_path, save_path, warn
     from turbohud.overlay.layouts_window import NEW_LAYOUT
     from turbohud.overlay.section_bar import SectionBar
     from turbohud.overlay.settings_window import SettingsWindow
@@ -5863,12 +5864,65 @@ def run(args, folder):
         if laid:
             load_layout(layout_presets.absolute(laid, target), f'the default for {target[2]}x{target[3]}')
 
+    def files_for(places):
+        """The player's own images and fonts that `places` use, for the file they are saved to (packed.packed), as the
+        player says; {} without any, None where they cancelled or one could not be read."""
+        images = [images_dir / name for name in packed.images_of(places)] if images_dir is not None else []
+        images = [path for path in images if path.is_file()]
+        own_fonts()  # the files put in the folder since are known too
+        families = packed.families_of(places, settings.font_family)
+        fonts = files_of(families, fonts_dir) if fonts_dir is not None else []
+        if not images and not fonts:
+            return {}
+        try:
+            said = [
+                f'{", ".join(path.name for path in paths)} ({packed.in_words(sum(p.stat().st_size for p in paths))})'
+                if paths
+                else ''
+                for paths in (images, fonts)
+            ]
+            answer = ask_packed(panel, native, *said)
+            if answer is None:
+                return None
+            log.info('layout file: images in it %s, fonts in it %s', *answer)
+            return packed.packed(images if answer[0] else [], fonts if answer[1] else [])
+        except OSError as error:
+            log.warning('own files not read for a layout file: %s', error.strerror or error)
+            warn(panel, native, f'Your images or fonts could not be read ({error.strerror}).')
+            return None
+
+    def files_from(chosen, places):
+        """The images and fonts in the layout file `chosen` put into the player's folders; `places`, its sections, with the
+        images' names there."""
+        images, fonts = packed.unpacked(chosen)
+        if not images and not fonts:
+            return places
+        names, failed = packed.put_in(images, images_dir)
+        added, not_added = packed.put_in(fonts, fonts_dir)
+        if added:
+            panel.set_fonts(own_fonts(), settings.font_family)
+        if names:
+            forget_images()
+            panel.set_image_files(image_names(images_dir))
+        log.info('from the layout file: %d images, %d font files', len(names), len(added))
+        if failed or not_added:
+            log.warning('from the layout file, not written: %d', len(failed) + len(not_added))
+            warn(
+                panel,
+                native,
+                f'These files of the layout could not be saved: {", ".join(failed + not_added)}.',
+            )
+        return packed.with_images(places, names)
+
     def export_layout():
         """The layout to a file, for the screen the sections are on. On the design screen: the
         design, as Save design (exported there, it was the shrunken layout in the frame saved as one
         for this screen: found in the user's files on 2026-11-13)."""
         if design is not None:
             design_save()
+            return
+        files = files_for(layout_state()[0])
+        if files is None:
             return
         target = busiest_screen()
         # customization/display_presets beside the app (asked for by the user on 2026-11-13).
@@ -5882,7 +5936,13 @@ def run(args, folder):
         )
         try:
             layout_presets.save_file(
-                chosen, places, target[2:], settings.font_size, settings.font_family, settings.style_colours
+                chosen,
+                places,
+                target[2:],
+                settings.font_size,
+                settings.font_family,
+                settings.style_colours,
+                files,
             )
         except OSError as error:
             log.warning('the layout could not be exported: %s', error.strerror or error)
@@ -5901,6 +5961,7 @@ def run(args, folder):
             warn(panel, native, 'That file is not a TurboHUD layout.')
             return
         size, places = found
+        places = files_from(chosen, places)
         target = busiest_screen()
         if tuple(size) != tuple(target[2:]):
             known = {section.name: section for section in layout}
@@ -5926,6 +5987,7 @@ def run(args, folder):
             warn(panel, native, 'That file is not a TurboHUD layout.')
             return
         size, places = found
+        places = files_from(chosen, places)
         known = {section.name: section for section in layout}
         laid = layout_presets.fitted_to(places, size, designed, known, text_width, text_ink)
         colours = layout_presets.file_colours(chosen)
@@ -6003,6 +6065,9 @@ def run(args, folder):
         places = layout_presets.with_style(
             layout_presets.out_of_frame(shown, frame, scale, size), settings.hud_style
         )
+        files = files_for(places)
+        if files is None:
+            return  # still designing
         folder = layout_presets.ready_folder(own_folder) or Path.home()
         suggested = folder / layout_presets.file_name(size)
         chosen = save_path(panel, native, 'Save design', suggested, 'TurboHUD layouts (*.json)')
@@ -6010,7 +6075,13 @@ def run(args, folder):
             return  # still designing
         try:
             layout_presets.save_file(
-                chosen, places, size, settings.font_size, settings.font_family, settings.style_colours
+                chosen,
+                places,
+                size,
+                settings.font_size,
+                settings.font_family,
+                settings.style_colours,
+                files,
             )
         except OSError as error:
             log.warning('the design could not be saved: %s', error.strerror or error)

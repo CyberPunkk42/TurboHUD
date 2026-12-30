@@ -1262,6 +1262,10 @@ open it or TurboHUD starts anew; opening the settings from the icon's menu opens
   (your own for that size first, see section 5).
   **Export…** saves the layout to a file, to share or keep. **Import…** loads one, fitted to this screen if it was
   made for another.
+  Where the layout shows images or fonts you added, **Export…** (and **Save design…**) first asks what goes into the file: **Put my images in
+  the file** (ticked at first) and **Put my fonts in the file** (not ticked: many fonts may not be passed on, so look at
+  their licence). **Import…** (and **Load design…**) puts such files into the images and fonts folders. It never replaces one of yours: a
+  different file of the same name comes in as "logo (2).png".
 - **Design for another screen**: **Design for:** picks a screen size, this screen's first, marked "(this
   screen)". **Design** shows that size as a frame on your screen, to scale, with a layout
   inside to arrange: with a layout in use (the one named below the page list, a Recording one say), its
@@ -1316,10 +1320,11 @@ like `2560x1440 (TurboHUD default).json`.
   deleted). To change one, arrange the HUD and save it under another name: **Export…** does.
 
 **Export…**, **Import…** and **Save design…** open that folder. A layout file holds only
-places, sizes, text sizes, fonts, options and the names of your images: nothing personal, so it can be shared. Its fonts
-are names: the font files themselves are not in it, so whoever imports it needs the same fonts
-in their fonts folder (else those sections show the system font, and the **Font** list says
-"(missing)"). The same goes for its images: send the PNG files too, for the other player's images folder. Imported, the sections that followed the global font of the file's maker get
+places, sizes, text sizes, colours, options and the names of your fonts and images: nothing personal, so it can be shared. The
+fonts and images you added are in it only if you ticked them (section 4, **Layout files**), just as they are on your disk. Without them the
+other player needs the same files in their own folders, else those sections show the system font, the images nothing, and the lists say
+"(missing)". They come in with **Import…**; a file only put in this folder brings its layout, not its images and fonts. TurboHUDs
+from before 2026-12-30 load the layout without the files. Imported, the sections that followed the global font of the file's maker get
 that font as their own, so the layout looks as it was made, and your global font stays as it is.
 
 

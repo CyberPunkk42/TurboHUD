@@ -38,6 +38,8 @@ for the branch name).
    - **Images of your own** (`feature/images`): Images page, **Add image…**, a PNG: dragged under some sections, **Behind the sections**: they stay
      on it, in move mode, after clicking the image, after Lock HUD and a restart; **In front**: on top, but under the menu. Windows and
      Linux too: "behind" was only tried on the Mac.
+   - **A layout with its files** (`feature/layout-with-files`): a layout with an image and an added font, **Export…** (Screen page) with both
+     ticked, **Import…** on another computer: it looks the same.
    - **Uninstall** (`feature/uninstall-choices`), in a build, Windows first: add a font and an image, uninstall with nothing ticked; both are in
      the settings folder's `customization/`; install again: both back. Then with a tick: only that goes.
    - **Undo after All** (`fix/undo-after-all`): in move mode **All**, wait a second, **Undo** once: the sections as before. A section dragged

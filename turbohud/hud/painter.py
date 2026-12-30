@@ -4,6 +4,7 @@ import time
 from collections import OrderedDict
 from dataclasses import replace
 from functools import cache, lru_cache
+from pathlib import Path
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import (
@@ -122,6 +123,15 @@ def load_font_files(paths):
     if new:
         forget_fonts()
     return dict(sorted(families.items(), key=lambda item: item[0].lower()))
+
+
+def files_of(families, folder):
+    """The font files in `folder` that hold any of `families` (load_font_files): a family can be in several, one for each weight."""
+    return sorted(
+        Path(path)
+        for path, held in _loaded.items()
+        if Path(path).parent == Path(folder) and Path(path).is_file() and set(held) & set(families)
+    )
 
 
 # A shipped font the systems name differently: Windows leaves the width out of Saira Expanded's family, macOS keeps it.

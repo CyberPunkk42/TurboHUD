@@ -14,7 +14,16 @@ background, on the light background of the system's look (the About box, reporte
 """
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import QFileDialog, QMessageBox
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QDialog,
+    QFileDialog,
+    QHBoxLayout,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QVBoxLayout,
+)
 
 # The text in the dialog's own colour (its palette's), not the white a TurboHUD window gives its labels:
 # a widget's own style sheet wins over its parent's.
@@ -74,4 +83,67 @@ def warn(parent, native, text):
     on_top(box, native).exec()
 
 
-__all__ = ['on_top', 'open_path', 'save_path', 'warn']
+PACK_IMAGES = 'Put my images in the file'
+PACK_FONTS = 'Put my fonts in the file'
+PACK_FONTS_NOTE = (
+    'Tick this only if the licence of the font lets you pass it on: many bought fonts do not. Without it the other player sees'
+    ' the system font there until they add the same font.'
+)
+
+
+class PackWindow(QDialog):
+    """Asked before a layout with the player's own images or fonts is saved to a file: which of them go into it. `images` and
+    `fonts`: what each has, in words ('' : none, no tick). The images are ticked at first, the fonts never (their licences)."""
+
+    def __init__(self, images, fonts, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle('Files of your own')
+        self.setMinimumWidth(460)
+        layout = QVBoxLayout(self)
+        layout.addWidget(
+            self._words(
+                'This layout uses files of your own. For another player it looks the same only with them.'
+            )
+        )
+        self.images = self.fonts = None
+        if images:
+            self.images = QCheckBox(PACK_IMAGES)
+            self.images.setChecked(True)
+            layout.addWidget(self.images)
+            layout.addWidget(self._words(images, 26))
+        if fonts:
+            self.fonts = QCheckBox(PACK_FONTS)
+            layout.addWidget(self.fonts)
+            layout.addWidget(self._words(fonts, 26))
+            layout.addWidget(self._words(PACK_FONTS_NOTE, 26))
+        layout.addStretch(1)
+        buttons = QHBoxLayout()
+        buttons.addStretch(1)
+        self.cancel_button, self.go_button = QPushButton('Cancel'), QPushButton('Continue…')
+        self.cancel_button.clicked.connect(self.reject)
+        self.go_button.clicked.connect(self.accept)
+        self.go_button.setDefault(True)
+        buttons.addWidget(self.cancel_button)
+        buttons.addWidget(self.go_button)
+        layout.addLayout(buttons)
+
+    @staticmethod
+    def _words(text, indent=0):
+        label = QLabel(text)
+        label.setTextFormat(Qt.PlainText)  # file names, as they are
+        label.setWordWrap(True)
+        label.setIndent(indent)
+        return label
+
+    def chosen(self):
+        """(whether the images go in, whether the fonts do)."""
+        return tuple(box is not None and box.isChecked() for box in (self.images, self.fonts))
+
+
+def ask_packed(parent, native, images, fonts):
+    """PackWindow's answer; None where the player cancelled."""
+    window = PackWindow(images, fonts, parent)
+    return window.chosen() if on_top(window, native).exec() == QDialog.Accepted else None
+
+
+__all__ = ['PackWindow', 'ask_packed', 'on_top', 'open_path', 'save_path', 'warn']

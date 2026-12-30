@@ -6,6 +6,13 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-30: **A layout shared as one file, with its images and fonts** (`feature/layout-with-files`, chosen by the user). A layout file held
+  only their names. Now **Export…** and **Save design…** ask, where the layout uses files of the player's own, whether the images (ticked) and the
+  fonts (not ticked, for their licences) go into it; **Import…** and **Load design…** put them into the player's folders, under another
+  name where a different one is there. The file is still a `.json`, the files in it as text: an older TurboHUD loads it without
+  them. What comes in is checked: no paths, only PNG and font files, 32 MB each at most.
+  Checked: tests; in the whole app without a screen: exported with an image, imported over a different one of its name. Not yet: by
+  hand, and between two computers.
 - 2026-12-30: **Choose what goes when you uninstall** (`feature/uninstall-choices`, backlog 29, asked for by the user). Uninstalling on Windows
   and Linux deleted the fonts, images and exported layouts with the install folder, while the box said "Your settings and layouts stay".
   Now a window has a tick each, all off, for the settings and layouts, for the fonts, images and layout files, and for the track maps,

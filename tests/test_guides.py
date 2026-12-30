@@ -126,6 +126,11 @@ class UserGuideTests(GuideTestCase):
         for guide in (QUICK_START, USER_GUIDE):
             self.assertMentions(guide, [REPORT_LABEL, REPORT_OPEN])
 
+    def test_the_files_in_a_layout_file(self):
+        from turbohud.overlay.dialogs import PACK_FONTS, PACK_IMAGES
+
+        self.assertMentions(USER_GUIDE, [PACK_IMAGES, PACK_FONTS])
+
     def test_every_lap_times_column(self):
         from turbohud.app import LAP_COLUMN_OPTIONS
 

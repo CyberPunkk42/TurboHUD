@@ -23,6 +23,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import NamedTuple
 
+from turbohud.core import packed
 from turbohud.core.crosshair import crosshair_data
 from turbohud.core.hud import FONT_SIZES, is_text_section, screen_of, text_box
 from turbohud.core.pictures import picture_data
@@ -139,14 +140,16 @@ def with_style(places, hud_style):
     return {name: place if place.style else replace(place, style=hud_style) for name, place in places.items()}
 
 
-def save_file(path, places, size, font_size, family='', colours=None):
+def save_file(path, places, size, font_size, family='', colours=None, files=None):
     """Write a preset file (preset_data), whole or not at all; with `colours` ({style: (accent, panel)}, the
-    styles' colours, 2026-12-10) those too, so it looks as made wherever it is loaded."""
+    styles' colours, 2026-12-10) those too, so it looks as made wherever it is loaded; with `files` (packed.packed) the player's images and fonts."""
     path = Path(path)
     temporary = path.with_name(path.name + '.tmp')
     data = preset_data(places, size, font_size, family)
     if colours is not None:
         data['style_colours'] = style_colours_data(colours)
+    if files:
+        data[packed.KEY] = files
     temporary.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
     temporary.replace(path)
 
