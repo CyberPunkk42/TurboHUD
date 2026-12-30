@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-30: **Car classes and About back in the full menu** (`fix/car-classes-in-sight`, found while making the window pictures). With the
+  Images page the list at the left was one name too long for the window's usual height, and those two were gone. The names stand a
+  little closer, and the list scrolls where the window is too low for it. Checked: a test at the usual and the least height.
 - 2026-12-30: **How your race went, as you finish** (`feature/race-summary`, chosen by the user). One line at the top of the screen for 12 s:
   the place and the places won or lost since the grid (also in the class), the best lap, the pit stops and their time
   (`core/summary.py`). Said once TSU has written the crossing, which can come a moment after its finished mark. An option on the General

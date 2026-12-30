@@ -182,14 +182,14 @@ class SectionBarTests(QtTestCase):
 
 
 class SearchTests(QtTestCase):
-    def panel(self):
+    def panel(self, sections=RACE_SECTIONS):
         from shiboken6 import delete
 
         from turbohud.core.settings import Theme
         from turbohud.overlay.settings_window import SettingsWindow
         from turbohud.overlay.window import MovePanel, window_flags
 
-        panel = MovePanel(self.Native(), RACE_SECTIONS, True)
+        panel = MovePanel(self.Native(), sections, True)
         self.addCleanup(delete, panel)
         window = SettingsWindow(
             self.Native(),
@@ -229,6 +229,33 @@ class SearchTests(QtTestCase):
         for button in panel.nav.values():
             name = button.text().replace('&&', '&')
             self.assertIn(name, [text for text, *_rest in self.found(panel, name)])
+
+    def test_every_name_in_the_page_list_is_in_sight(self):
+        # Car classes and About were gone at the window's usual height once the Images page was in the list (2026-12-30).
+        from PySide6.QtCore import QPoint, QRect
+        from PySide6.QtWidgets import QPushButton
+
+        from turbohud.core.hud import IMAGE_SECTIONS
+        from turbohud.overlay.window import PANEL_HEIGHT, PANEL_LEAST_HEIGHT
+
+        panel = self.panel(RACE_SECTIONS + IMAGE_SECTIONS)
+        panel.fit_height(None)
+        panel.show()
+        names = [b for b in panel.nav_area.widget().findChildren(QPushButton)]
+        self.assertTrue({'Images', 'Car classes', 'About'} <= {b.text() for b in names})
+
+        def shown(button):
+            box = QRect(button.mapTo(panel.nav_area, QPoint(0, 0)), button.size())
+            return button.isVisible() and panel.nav_area.rect().contains(box)
+
+        self.assertEqual(panel.height(), PANEL_HEIGHT)
+        self.app.processEvents()
+        self.assertEqual([b.text() for b in names if not shown(b)], [])
+        panel.resize(panel.width(), PANEL_LEAST_HEIGHT)
+        self.app.processEvents()
+        for button in names:  # low: they scroll, each as tall as ever
+            panel.nav_area.ensureWidgetVisible(button)
+            self.assertTrue(shown(button), button.text())
 
     def test_what_every_card_has_is_found_once(self):
         panel = self.panel()
