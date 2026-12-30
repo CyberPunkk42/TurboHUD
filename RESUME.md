@@ -11,7 +11,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
 - **Live race data on all three systems**: offline, hotlapping, Custom races, hosting, online as a client or spectator,
   and replays. Linux through the memory probe Steam starts with TSU; macOS (CrossOver) and Windows through the Rust
   reader (`reader/`).
-- **Sections**: 44, listed in `docs/HOW_IT_WORKS.md`. Off at first: Vehicle status, Pit stop, Pedal graph, Lap line and
+- **Sections**: 45, listed in `docs/HOW_IT_WORKS.md`. Off at first: Vehicle status, Pit stop, Pedal graph, Lap line and
   Session points, and the arena sections but the Arena standings and watched driver. A compass is built but hidden (backlog 13).
 - **Looks**: six HUD styles (Classic, Broadcast, Cockpit, Minimal, Broadcast Pro, Turbo), for all or per section, each
   with its own layout and colours; Turbo has five speedometers, colour sets for each section, two Pit stop layouts and the car from above.
@@ -34,6 +34,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **The Crosshair** (`feature/crosshair`): turn it on (Teams & Arena page, under Rockets), demo 11: in the middle, over TSU; each shape, a colour,
+     opacity and line; dragged to where the missiles go, and the same after Lock HUD and a restart. None in a Soccer recording, unless **Always**.
    - **What the rockets do** (`feature/rocket-kinds`): demo 11: "Missiles: damage 50%, no limit" at the top as it begins; the Rockets sections with
      the orange sign, the panel's three looks. A Soccer recording: blue, BOOST. Then a jump booster, missiles without damage, rear ones, two kinds
      at once (the frame goes with the one selected): the log's `rockets:` lines.

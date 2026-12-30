@@ -21,6 +21,7 @@ from turbohud.core.carnames import STALE, RaceView, Tag, tag_text
 from turbohud.core.classorder import ClassOrder
 from turbohud.core.codes import FILE as CODES_FILE
 from turbohud.core.codes import DriverCodes, turbometrics_folder
+from turbohud.core.crosshair import DEFAULT as DEFAULT_CROSSHAIR
 from turbohud.core.deathmatch import DeathmatchView
 from turbohud.core.director import FADE as DIRECTOR_FADE
 from turbohud.core.director import AutoDirector
@@ -1774,6 +1775,7 @@ def run(args, folder):
         window.pitch_look = settings.pitch_look
         window.rockets_look = settings.rockets_look
         window.speedometer = settings.speedometer
+        window.crosshair = (saved.crosshair if saved else None) or DEFAULT_CROSSHAIR
         window.own_colours = saved.colours if saved else None  # in the Turbo style; None: the style's
         if name == 'speed':
             window.own_colours = speed_colours(settings.rev_palette, settings.rev_own)
@@ -1862,6 +1864,7 @@ def run(args, folder):
             set_height=getattr(window, 'set_height', 0),
             parts=settings.car_status_parts if window is windows.get('carstatus') else None,
             colours=None if window is windows.get('speed') else window.own_colours,  # its: rev_palette
+            crosshair=None if window.crosshair == DEFAULT_CROSSHAIR else window.crosshair,
         )
 
     def all_tinted():
@@ -5081,6 +5084,15 @@ def run(args, folder):
         save()
         log.info('section %s: turbo colours %s', name, colours or 'global')
 
+    @undoable
+    def set_crosshair(look):
+        """The Crosshair's look (core.crosshair.Crosshair), from its card in the move-mode panel."""
+        window = windows['crosshair']
+        window.crosshair = look
+        window.update()
+        save()
+        log.info('crosshair: %s', look)
+
     def set_borders(on):
         """The border round every section's panel, from the Look page (each section's own choice kept)."""
         nonlocal settings
@@ -5532,6 +5544,9 @@ def run(args, folder):
             if name != 'speed':  # it has Settings.rev_palette
                 window.own_colours = place.colours
                 panel.set_section_colours(name, place.colours)
+            if name == 'crosshair':
+                window.crosshair = place.crosshair or DEFAULT_CROSSHAIR
+                panel.set_crosshair(window.crosshair)
             window.extra_height = place.extra_height  # added again by the next fit to the race's rows
             window.tint_level = place.tint_strength
             window.extra_width = place.extra_width
@@ -6305,6 +6320,9 @@ def run(args, folder):
         panel.set_border(name, window.own_border)
         panel.set_section_colours(name, window.own_colours)
     panel.section_colours_changed.connect(set_section_colours)
+    if 'crosshair' in windows:
+        panel.set_crosshair(windows['crosshair'].crosshair)
+    panel.crosshair_changed.connect(set_crosshair)
     panel.style_changed.connect(set_section_style)
     panel.border_changed.connect(set_section_border)
     panel.global_style_changed.connect(set_hud_style)

@@ -47,6 +47,7 @@ from turbohud.core.class_registry import (
     team_tag,
 )
 from turbohud.core.classorder import class_ranks
+from turbohud.core.crosshair import CrosshairView
 from turbohud.core.deathmatch import DeathmatchDriver, DeathmatchView, LastWreck, Wreck
 from turbohud.core.eventpoints import (
     EXTRAS,
@@ -5111,6 +5112,7 @@ def race_sections(
             )  # a SoccerView, not rows
         sections.update(teams_shown(state, pitch_motion))
         sections.update(rockets_shown(state, clock_now(snapshot, now)))
+        sections['crosshair'] = CrosshairView(state.rockets is not None and bool(state.rockets.shots))
         sections.update(pitch_shown(snapshot, now, pitch_motion))
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
         sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps, class_tags))
@@ -5279,6 +5281,7 @@ def _watching_sections(
             sections['soccer'] = soccer_shown(state, speed_unit == 'mph', pitch_motion)
         sections.update(teams_shown(state, pitch_motion))
         sections.update(rockets_shown(state, clock_now(snapshot, now)))
+        sections['crosshair'] = CrosshairView(state.rockets is not None and bool(state.rockets.shots))
         sections.update(pitch_shown(snapshot, now, pitch_motion))
         if track_map is not None and state.on_a_track:
             shown = track_map.update(state, order)

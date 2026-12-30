@@ -700,6 +700,7 @@ class SectionTests(unittest.TestCase):
                 'rocketdial',
                 'rocketrack',
                 'rocketbar',
+                'crosshair',
                 'pitchmap',
                 'pitchclose',
                 'lapline',
@@ -1281,6 +1282,7 @@ class CentreTests(unittest.TestCase):
                 'rocketdial',
                 'rocketrack',
                 'rocketbar',
+                'crosshair',
                 'pitchmap',
                 'pitchclose',
             }
@@ -1604,6 +1606,7 @@ class TextSizeTests(unittest.TestCase):
                 'rocketdial',
                 'rocketrack',
                 'rocketbar',
+                'crosshair',
                 'pitchmap',
                 'pitchclose',
             }

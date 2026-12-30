@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-30: **A Crosshair section** (`feature/crosshair`, backlog 27, a player's wish passed on by the user, who chose the shapes from samples). A mark
+  to aim missiles by, off at first, on the Teams & Arena page: 12 shapes, 11 colours, opacity, line thickness, any size, in the middle of the
+  screen or where one puts it. It shows only in an event with missiles to shoot, or in every one with **Always**. Its look is kept with
+  its place: each layout has its own, and Undo takes it back.
+  Checked: tests; pictures of every shape, small and large; its card; a start on the Mac with throwaway settings. Not yet: over TSU.
 - 2026-12-30: **The Rockets sections say what the rockets do** (`feature/rocket-kinds`, asked for by the user, who chose from samples).
   - Each kind has its sign, the rockets all lying flat: BOOST, JUMP or both in blue, DAMAGE or PUSH in orange, rear missiles the other way;
     the kind selected in TSU framed. Read from the event's rules (`experiments/README.md`).

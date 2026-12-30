@@ -175,7 +175,7 @@ uninstalled** says it is done. The unpacked download, if you kept it, is yours t
 
 In move mode the panel's **Racing** page lists the sections under five headings (section 4):
 **Timing**, **Car**, **Race**, **While watching** and **Other**; the **Teams & Arena** page below it lists the sections made only for team
-events and arena modes (now **Arena standings** and **Arena watched driver**, under **Every arena event**, **Teams**, under **Team events**, the four **Rockets** sections, **Team score** and **Flag alerts**, under **Capture the flag**, **King of the hill**, **Sumo**, **Deathmatch**, **Tag**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**). Hover over a section's name in the panel, or over the section itself in
+events and arena modes (now **Arena standings** and **Arena watched driver**, under **Every arena event**, **Teams**, under **Team events**, the four **Rockets** sections and the **Crosshair**, **Team score** and **Flag alerts**, under **Capture the flag**, **King of the hill**, **Sumo**, **Deathmatch**, **Tag**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**). Hover over a section's name in the panel, or over the section itself in
 move mode, for a line on what it shows. The colours below are the default ones; the text, highlight and
 outline colours can be changed in the settings.
 
@@ -655,6 +655,20 @@ usual load: the bar stays empty at first while the seconds count down. In a repl
 They are off at first: turn them on on the panel's **Teams & Arena** page. With them off too, a line at the top of the screen says what
 an event has as it begins (**Boosters and missiles as an event begins**, on the **General** page).
 
+**Crosshair**
+In an event with missiles to shoot: a mark to aim by, in the middle of the screen at first. Drag it to where your missiles go, or set it
+on its card with **Centre** (↔ across, ↕ down) and **X** and **Y**; TurboHUD does not work out where a missile will hit. Its size is that
+of its box (**W** and **H**). On its card too:
+- **Shape**: Gap and dot, Dot, Cross, Cross with a gap, T shape, Circle, Circle and dot, Circle and cross, Corner brackets, Chevron,
+  Diamond or Four dots.
+- **Colour**: white or one of ten others. A thin dark edge round it makes it show on snow and sand too.
+- **Opacity**: from 10 % (hardly there) to 100 % (solid).
+- **Line**: how thick its lines are, 1 to 12 px.
+- **Always**: ticked, it shows in every event; else only in one with missiles.
+
+Each layout keeps its own. It may lie over other sections: the Simple menu does not move them apart. It is off at first: turn it on on the
+panel's **Teams & Arena** page, under Rockets, or in the Simple menu under Arena events.
+
 **Radar**
 The cars around you, seen from above, so you know where they are without looking round:
 your car in the middle (white, in Turbo yellow), heading up; what is above the middle line is ahead of you, below it
@@ -929,7 +943,7 @@ under them, in the theme's accent colour, the layout in use (see **The layout in
 where it is. Click one, or press Enter for the first: its page opens and a frame shows it for a moment. Escape or the cross clears it.
 
 **Racing** lists the sections under the headings Timing, Car, Race, While watching, Other, and **Teams & Arena** the sections made
-only for team events and arena modes (**Arena standings** and **Arena watched driver**, under Every arena event, **Teams**, under Team events, the four **Rockets** sections, **Team score**, under Capture the flag, **King of the hill**, **Sumo**, **Deathmatch**, **Tag**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**); both work alike, and a section clicked
+only for team events and arena modes (**Arena standings** and **Arena watched driver**, under Every arena event, **Teams**, under Team events, the four **Rockets** sections and the **Crosshair**, **Team score**, under Capture the flag, **King of the hill**, **Sumo**, **Deathmatch**, **Tag**, and **Soccer score**, **Pitch map** and **Pitch close-up**, under **Soccer**); both work alike, and a section clicked
 on the screen opens the page it is on. Where it matters not which, this guide calls them the **Sections** page:
 - **Show**: the switch before a section's name shows it (lit: shown); clicking it also picks that
   section, its options beside the list, as clicking its name does. A section in a group has
@@ -949,7 +963,8 @@ on the screen opens the page it is on. Where it matters not which, this guide ca
     section 6. A style with a font of its own draws the section in it, unless the section has its
     own **Font**, and its box is fitted to it at once. The Soccer score, the Team score and King of
     the hill have a look of their own in every style, always in the teams' colours. In the Rockets sections and the Pitch close-up a
-    style changes only the lettering; the Pitch map has a **Look** instead, and the Rockets panel one too.
+    style changes only the lettering; the Pitch map has a **Look** instead, and the Rockets panel one too. The Crosshair has
+    options of its own, and neither a Style nor a Tint %.
   - **Group**: put sections in the same group (A to G) to move them together; resizing one
     resizes the others by the same amount.
   - **Centre**: **↔** centres the section across the screen it is on, **↕** down it.

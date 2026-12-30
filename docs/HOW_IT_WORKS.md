@@ -58,6 +58,7 @@ off. On Linux and Windows each section keeps its own window for now.
 | Soccer score | off at first, only in a Soccer match; the score, the time left, each goal's scorer, minute and assist, a goal called out for 6 s with the ball's speed as last read before it (`BallSpeeds`) (`LapReader._soccer_view`: `TS.SoccerStats`; `core/soccer.py`: `GoalList` makes the list, as TSU keeps only totals); a drawing (`hud/graphs.py`) in every style |
 | Pitch map, Pitch close-up | off at first, only in a Soccer match; the stadium from above in three looks (`Settings.pitch_look`), or the pitch round the player's car (`LapReader._soccer_pitch`, once an event: the level's parts, goal lines and playable area; `_balls`; `core/pitch.py`: `make_pitch` fills the floor from the middle until it meets the walls, `PitchMotion` carries cars and ball on between TSU's updates; `PictureSide`: the sides of TSU's Soccer camera, for the Soccer score and the Teams too); drawings (`hud/pitch.py`), the pitch kept as an image |
 | Rockets panel, dial, rack, bar | off at first, only in an event with boosters or rockets; the seconds until the next can go and how many are left, of the player's car or the watched driver's (`LapReader._rockets`: `TS.PlayerWeapons`, one loading time for all kinds; `core/rockets.py`) and what each kind does (`_facts_of`: `TS.WeaponsSettings`: boost, jump, damage or push, front or rear, the one selected), also said in a line as the event begins (`RocketsNews`); the panel in three looks (`Settings.rockets_look`); four drawings of the same (`hud/rockets.py`) in every style, each a section of its own so they combine |
+| Crosshair | off at first, only in an event with missiles to shoot (`Rockets.shots`) or, with its option, in every one; one of 12 shapes (`core/crosshair.py`, drawn by `hud/crosshair.py`), its look kept with its place (`SectionPlace.crosshair`), so Undo and the layouts have it; it lies over the others: `simple.together` never parts it from them, nor does it fade in Soccer |
 | Radar | your car and the cars around you, when one is within 0.5 s behind, beside or ahead: red beside, yellow closing in, grey not counting, a class colour for another class, arrows for cars behind past its edge; in Cockpit and Turbo the side of the nearest car beside you lit, red alongside and yellow just ahead or behind (`race.RadarBands`); the slipstream behind cars ahead and the car you draft outlined; cars at their real size, zoomed in on the closest car, to 3.5 car lengths at the closest (cars further behind arrows at its edge), out quickly and in gently; every car's position read in one request at the end of a read, so all are of the same moment; by default only in cockpit cameras |
 | Track map | the track from above, with you, the race leader (gold), the next car ahead (red), the next car behind (green), backmarkers between you and the car ahead (small, bluish), and as an option the other cars (faint grey) |
 | Clock | your computer's clock, once TSU runs |
@@ -905,7 +906,8 @@ turbohud/
     soccerplay.py       and the kickoff, saves and clears it calls out, told from the ball and the cars
     pitch.py            the pitch of a Soccer match from the level's parts, and its cars and ball
     ballarrow.py        in Soccer, where the ball is while it is out of TSU's picture
-    rockets.py          the Rockets sections: when the next booster or rocket can go
+    rockets.py          the Rockets sections: when the next booster or rocket can go, and what each kind does
+    crosshair.py        the Crosshair's shapes and its look
     lapline.py          how far round the lap each checkpoint is, for the Lap line
     pedalgraph.py       the pedals' last seconds, for the Pedal graph
     rev_colours.py      the Turbo style's colour sets: its speedometer's, and any section's
@@ -969,6 +971,7 @@ turbohud/
   hud/arena.py          the Team score, the King of the hill, the Sumo, the Deathmatch, the Tag and the Soccer score in the other HUD styles' looks (Classic's in graphs.py)
   hud/pitch.py          the Pitch map and the Pitch close-up
   hud/rockets.py        the four Rockets sections
+  hud/crosshair.py      the Crosshair
   hud/turbo.py          the Turbo style's panel, cards, headings, delta bar and radar face
   overlay/
     window.py           the section windows (drawings: blue flag, delta bar, radar, track
