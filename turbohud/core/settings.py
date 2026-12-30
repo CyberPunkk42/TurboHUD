@@ -359,8 +359,22 @@ OLD_CLASS_TAGS = (
 # (OFF_AT_FIRST): the columns shown at first are LAP_COLUMNS_AT_FIRST.
 # Since 2026-12-12 the points of a session (asked for by the user): shown only in a session of several events.
 # Since 2026-12-30 the places won or lost since the grid (core.gridplaces), off at first too: it makes the box wider.
-LAP_COLUMNS = ('flag', 'moved', 'lap', 'tyre', 'fuel', 'gap', 'best', 'current', 'class', 'overall', 'points')
-OFF_AT_FIRST = ('fuel', 'moved')
+# Since 2026-12-31 each driver's sectors while hotlapping (core.hotlapsectors), off at first for the same reason.
+LAP_COLUMNS = (
+    'flag',
+    'moved',
+    'sectors',
+    'lap',
+    'tyre',
+    'fuel',
+    'gap',
+    'best',
+    'current',
+    'class',
+    'overall',
+    'points',
+)
+OFF_AT_FIRST = ('fuel', 'moved', 'sectors')
 LAP_COLUMNS_AT_FIRST = tuple(column for column in LAP_COLUMNS if column not in OFF_AT_FIRST)
 FIRST_LAP_COLUMNS = ('flag', 'lap', 'tyre', 'best', 'current')  # a file without `lap_columns_known`
 # The Standings' narrow view (asked for by the user on 2026-12-04): a second set of columns, switched
@@ -369,7 +383,7 @@ FIRST_LAP_COLUMNS = ('flag', 'lap', 'tyre', 'best', 'current')  # a file without
 NARROW_COLUMNS = ('gap',)
 # An arena event is not run by laps: the Arena standings have neither these columns nor the Leader row, and no lap in
 # their heading (the user, 2026-12-23).
-LAPS_ONLY = ('moved', 'lap', 'gap')
+LAPS_ONLY = ('moved', 'sectors', 'lap', 'gap')
 
 
 def _lap_columns(value, known=None):

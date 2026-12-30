@@ -17,8 +17,12 @@ class News:
 
 NEWS = (
     News(
-        '2026-12-30',
+        '2026-12-31',
         (
+            (
+                'Sectors while hotlapping',
+                'Each driver\'s sectors in purple, green and yellow: tick "Sectors" in the options of the Standings.',
+            ),
             (
                 'A simple menu',
                 (

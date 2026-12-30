@@ -32,6 +32,7 @@ from turbohud.core.game_watch import GameWatch
 from turbohud.core.gridplaces import GridPlaces
 from turbohud.core.hill import HillView
 from turbohud.core.hints import HINTS, Hints, LayoutName
+from turbohud.core.hotlapsectors import HotlapSectors
 from turbohud.core.hud import (
     CLOCK_SECTIONS,
     IMAGE_NAMES,
@@ -154,6 +155,11 @@ LAP_COLUMN_OPTIONS = (
         'moved',
         'Places +/-',
         "The places each driver has won (green arrow) or lost (red) since the grid; in their class in a race with classes",
+    ),
+    (
+        'sectors',
+        'Sectors',
+        "While hotlapping, each driver's sectors as bars: purple the fastest of all, green their own best, yellow slower",
     ),
     ('lap', 'Lap', 'The lap each driver is on (L3)'),
     (
@@ -1449,6 +1455,7 @@ def run(args, folder):
         position_arrows = PositionArrows()  # the Standings' overtake arrows
         class_order = ClassOrder()  # which class is on top in the Standings
         grid_places = GridPlaces()  # for the Standings' +/- column
+        hotlap_sectors = HotlapSectors()  # and its Sectors column
         points_changes = PointsChanges()  # when the Standings' points came, for their transition
         # The Standings' three-letter codes, the user's own first: TurboMetrics' list, read only (core.codes).
         codes_folder = turbometrics_folder(QStandardPaths.writableLocation(QStandardPaths.DocumentsLocation))
@@ -1569,6 +1576,7 @@ def run(args, folder):
                 points_all=settings.points_all,
                 class_order=class_order,
                 grid_places=grid_places,
+                hotlap_sectors=hotlap_sectors if 'sectors' in standings_columns(shown) else None,
             )
             if 'crosshair' in current:  # in an event: the player's images show
                 current.update(dict.fromkeys(IMAGE_NAMES, True))

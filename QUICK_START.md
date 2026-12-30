@@ -93,7 +93,7 @@ The keys work while you play, on Windows, the Mac and Hyprland. On other Linux d
 Rest the pointer on a section's name in the full menu to see what it shows. All of them, by where they are listed there:
 
 - **Timing**: Race progress, Current lap, Delta to best, Delta bar, My laps, Standings (its options choose the columns, such as
-  **Places +/-**: the places won or lost since the grid).
+  **Places +/-**: the places won or lost since the grid; **Sectors**: each driver's sectors while hotlapping).
 - **Car**: Fuel, Fuel to finish, Tire wear, Health, Vehicle status (those four in one box), Pit stop, Slipstream, Speed and
   pedals, Pedal graph.
 - **Race**: Nearby cars, Lap line, Track map, Radar, Blue flag, Yellow flag, Penalties, Race leader, Fastest lap, Session points.
