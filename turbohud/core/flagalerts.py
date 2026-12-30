@@ -18,6 +18,7 @@ ALERT_LEAST = 1.5  # an alert stays this long before the next takes its place
 DROP_HOLD = 0.5  # seconds after which a flag gone from its carrier counts as dropped
 ROUND_QUIET = 1.5  # seconds after a capture or a new round in which a flag gone is only back at its base
 FEED_ROWS = 5  # how many moves the feed shows
+SLIP = 1.0  # the race clock runs on between two reads, so the next one can be a little earlier: not a replay moved back
 JUMP = 5.0  # a race clock further on than this since the last look: a replay moved on, its news is old
 
 TAKEN, DROPPED, CAPTURED = 'took', 'dropped', 'captured'
@@ -80,7 +81,7 @@ class FlagMoves:
 
     def update(self, players, clock, round_number=0):
         """The FlagMoves since the last look; None at a first look, also after a race clock that goes back or jumps on."""
-        if self._clock is not None and not -1.0 <= clock - self._clock <= JUMP:
+        if self._clock is not None and not -SLIP <= clock - self._clock <= JUMP:
             self.reset()
         self._clock = clock
         now = {p.name: (p.carrying_flag, p.captures or 0, p.team) for p in players if p.name}
@@ -134,11 +135,16 @@ class FlagFeed:
     def reset(self):
         self._follow = FlagMoves()
         self._moves = []
+        self._event = None
 
-    def update(self, players, clock, round_number=0):
-        """The last FEED_ROWS FlagMoves, the newest first. A replay moved back forgets those after its moment."""
+    def update(self, players, clock, round_number=0, event=None):
+        """The last FEED_ROWS FlagMoves, the newest first. A replay moved back forgets those after its moment, another
+        `event` (its track) all of them."""
+        if event != self._event:
+            self.reset()
+            self._event = event
         found = self._follow.update(players, clock, round_number)
-        self._moves = [move for move in self._moves if move.clock <= clock] + (found or [])
+        self._moves = [move for move in self._moves if move.clock <= clock + SLIP] + (found or [])
         del self._moves[:-FEED_ROWS]
         return tuple(reversed(self._moves))
 
@@ -191,7 +197,7 @@ class FlagAlerts:
         if self._shown is None:
             return None
         title, name, began = self._shown
-        opacity = banner_opacity(clock - began, ALERT_SHOWN, ALERT_FADE)
+        opacity = banner_opacity(max(clock - began, 0.0), ALERT_SHOWN, ALERT_FADE)
         if opacity is None:
             self._shown = None
             return None

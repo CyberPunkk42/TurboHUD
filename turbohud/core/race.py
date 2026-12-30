@@ -5431,7 +5431,7 @@ def flag_feed_rows(state, clock, flag_feed):
     number = state.team_score.round if state.team_score is not None else 0
     return [
         flag_feed_row(move, mine)
-        for move in flag_feed.update(state.players, clock / UNITS_PER_SECOND, number)
+        for move in flag_feed.update(state.players, clock / UNITS_PER_SECOND, number, state.track)
     ]
 
 

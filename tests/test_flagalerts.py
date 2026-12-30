@@ -140,6 +140,20 @@ class FlagFeedTests(unittest.TestCase):
         self.assertEqual(len(self.look(20.0, ada=(False, 1))), 4)
         self.assertIn('16 Ada captured the Red flag', self.look(21.0, 2, mine=0, ada=(False, 1)))
 
+    def test_a_clock_that_slips_back_between_two_reads_loses_nothing(self):
+        # It runs on by itself between them (race.clock_now): a move told that very moment was gone at the next (2026-12-30).
+        self.look(11.05, bo=(True, 0))
+        self.assertEqual(self.look(11.0, bo=(True, 0)), ['11 Bo took your flag'])
+        alerts = FlagAlerts()
+        alerts.update(cars(), 10.0, 1, 1)
+        alerts.update(cars(bo=(True, 0)), 11.05, 1, 1)
+        alerts.update(cars(bo=(True, 0)), 11.0, 1, 1)
+        self.assertEqual(said(alerts.update(cars(bo=(True, 0)), 12.0, 1, 1)), ('Your flag is taken', 'Bo'))
+
+    def test_another_event_starts_afresh(self):
+        self.look(11.0, bo=(True, 0))
+        self.assertEqual(self.feed.update(cars(bo=(True, 0)), 12.0, 1, 'Another arena'), ())
+
     def test_no_more_than_it_has_room_for(self):
         for captures in range(1, FEED_ROWS + 4):
             shown = self.look(10.0 + captures, ada=(False, captures))

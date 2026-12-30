@@ -1490,8 +1490,6 @@ def run(args, folder):
             mode = event_modes.began(snapshot, time.monotonic())
             if mode is not None:
                 standings_room.reset()  # its drivers, read below, set the room afresh
-                grid_places.reset()
-                flag_feed.reset()
                 position_arrows.reset()
                 points_changes.reset()
                 session_presets.began(mode)

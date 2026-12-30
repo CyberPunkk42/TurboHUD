@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-30: **A flag alert no longer lost as it comes** (on `feature/ctf-radar`, found by running the whole app with a made-up event). Between two reads
+  the race clock runs on by itself, so the next read can be some milliseconds earlier; an alert begun that very moment was then taken as over and never
+  showed. The Flag feed had the same. Checked: tests that failed before; the same run again.
 - 2026-12-30: **Flag carriers on the radar** (`feature/ctf-radar`, chosen by the user, backlog 18). In capture the flag a car near you that carries a flag
   has it at its side in the colour of the team whose flag it is, also over the arrow of one behind you past the radar's edge (`Blip.flag`). The
   radar comes and goes as before. Checked: tests; pictures in all six styles. Not yet: in an event.
