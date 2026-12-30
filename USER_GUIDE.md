@@ -281,7 +281,7 @@ columns stay where they are. A pass shows once it has held a moment (the order t
 show), not while two cars are side by side; a driver joining or leaving gives no arrows. In the
 Cockpit style the badge turns over, its back green or red with a white arrow. With colour-blind
 friendly colours, sky blue up and orange down. **Nearby cars** turns the same arrows on the same drivers.
-On by default: **Overtake arrows in the Standings and Nearby cars** (**Settings… > Sections**).
+On by default: **Overtake arrows in the Standings and Nearby cars**, in the Standings' options in the full menu (section 4).
 
 The **country flags** here and in **Nearby cars** are TSU's own pictures: at its start
 TurboHUD reads them from your copy of the game (only reading) and keeps them, made small,
@@ -328,7 +328,7 @@ now, from their place in it and what the host gives beside that: points for wrec
 lost when wrecked), goals and assists, flags, surviving a Tag, and for the winning team. A driver can lose points: `18 (-2)`.
 How TSU adds these up is not fully known yet, so they may be a little off while the event runs; at its end TSU's own totals take over.
 The column only appears in such a session (or in a team battle, with the battle's points), and the **Points** column switch turns it off.
-**Settings… > Car classes** lists every class a tag can name, in its colour. The tags
+**Car classes**, below the page list of the full menu, lists every class a tag can name, in its colour. The tags
 that count are in `settings.json` as `class_tags` (change it while TurboHUD is closed).
 
 ### Car
@@ -1239,7 +1239,8 @@ they are in TurboHUD's settings folder instead (section 8). A `customization` fo
 TurboHUD made in Applications is moved there at the next start. They are named
 like `2560x1440 (TurboHUD default).json`.
 
-- **First start.** When your main screen has one of those sizes, TurboHUD lays out the HUD as
+- **First start.** The setup (section 4) gives the five layouts below the look you pick, and those for racing, watching and arena
+  events the sections you asked for; **Skip the setup** keeps them as they come. When your main screen has one of those sizes, TurboHUD lays out the HUD as
   that layout has it; for another size it takes the nearest one, fitted to your screen. It also
   makes your first five layouts, on Ctrl+Shift+1 to 5: **Recording**, **Spectator/RD**,
   **Practice/Hotlapping**, **Race** and **Special Event**, each with its own Standings

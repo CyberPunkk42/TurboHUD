@@ -507,7 +507,8 @@ macOS `~/Library/Application Support/TurboHUD`, Windows `%APPDATA%\TurboHUD`):
   `turbohud-previous.log`, `app.setup_log`), with numbers to
   go by if the HUD lags: every 30 s in a race how long its reads took, TurboHUD's memory and where it
   is (`memory parts:`; with `TURBOHUD_TRACE_MEMORY=1` also where Python's grew), and when each
-  search for an online race ran and what it found. No names or IDs of players.
+  search for an online race ran and what it found. It can hold player names and folder names, so players send it to the
+  owner directly, never in public (**Report a problem…**, `app.report_text`).
 - `memory_probe.log` (Linux): written by the probe: the game it found, errors
 - `bottle_reader.log` (macOS): the reader's errors
 
@@ -895,6 +896,7 @@ turbohud/
     turbo.py            where everything goes on a card of the Turbo style
     pitstops.py         the Pit stop's strip (Turbo) and its Cockpit card
     board.py            what the boxes of an arena event's drivers show (King of the hill, Sumo, Deathmatch, Tag)
+    teamscore.py        the Team score: each team's rounds won and the flags it carries
     hill.py             the King of the hill's times
     sumo.py             the Sumo: who is in, who pushed whom out
     deathmatch.py       the Deathmatch, with teams or without: health, who was wrecked by whom, rounds
@@ -939,6 +941,7 @@ turbohud/
     system_env.py       the environment for system programs TurboHUD starts (TSU, hyprctl)
     install.py          installing the built app, its launcher and start at login, uninstalling
     start_game.py       Start TSU with TurboHUD: asks Steam to start the game (the Mac: the bottle's Steam)
+    errorlog.py         errors nobody caught, and Qt's warnings, in the log, each once
     hints.py            the short hints over the game: which, when, and when no longer
     carnames.py         the names above the cars: Unity's camera and transforms, where a name goes, which show
     native_hud.py       Hide TSU's own HUD: when to press Space, TSU's own key for it (Windows, the Mac)
@@ -990,7 +993,7 @@ turbohud/
                         hides what the panel has itself)
     simple_menu.py      the Simple menu, a page the panel shows instead of its own (MovePanel.set_simple); its
                         pictures are assets/preview/look-*.png; the app does what is clicked (set_simple_...)
-    section_bar.py      the small bar beside the section selected, a window of its own (app.step_bar: hud.bar_spot finds
+    section_bar.py      the small bar beside the section selected, a window of its own; after Hide it stays, with Show (app.step_bar: hud.bar_spot finds
                         its place; it stays while the pointer is on it)
     search.py           the full menu's search: reads the options off the pages (MovePanel.entries), so new ones are found
     setup_page.py       the setup's three questions, shown by the panel instead of either menu (MovePanel.set_setup;
@@ -1000,6 +1003,7 @@ turbohud/
                         design screen: the panel's Layouts and Screen pages (embed)
     dialogs.py          file and message windows that open above TurboHUD's own
     class_sheet.py      the list of car classes, opened from the settings
+    dropdown.py         the dropdowns' open lists in the theme's look
     install_window.py   the install window: menu entry, Start TSU with TurboHUD, start at login, the Steam
                         launch option
     windows.py          Win32: RegisterHotKey, focus hand-back
