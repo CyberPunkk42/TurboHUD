@@ -868,7 +868,7 @@ TurboHUD before it stays in the full menu. Both set the same HUD. **Settings…*
   the arrow keys: 1 px, with Shift 10 px.
 - **The small bar** beside the section you clicked (in the Simple menu too) changes that section alone: **−** and **+** make it a
   little smaller or larger, the list gives it a look of its own (**Global**: as all the others), **Hide** turns it off, and **More…**
-  opens the full menu at its options. **×** closes the bar; click a section to have it back. Each is one step for **Undo**. In the
+  opens the full menu at its options. After **Hide** the bar stays, and the button is **Show**: it turns the section on again. **×** closes the bar; click a section to have it back. Each is one step for **Undo**. In the
   Simple menu the other sections make room; without any it stays as it was, and the menu says so. The bar goes while you drag, and with
   several sections selected.
 - **Drag a corner** to make its text bigger or smaller; **drag an edge** to give it more room

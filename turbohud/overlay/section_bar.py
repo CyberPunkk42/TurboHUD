@@ -1,6 +1,6 @@
 """Move mode's small bar beside the section selected (asked for by the user on 2026-12-30: a section changed where it is,
-without looking for it in the menu): Smaller and Larger, its look, Hide, and More for its options in the full menu. A window of
-its own, of either menu; what its buttons do is the app's."""
+without looking for it in the menu): Smaller and Larger, its look, Hide (then Show), and More for its options in the full menu. A
+window of its own, of either menu; what its buttons do is the app's."""
 
 from PySide6.QtCore import QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QPen
@@ -11,7 +11,9 @@ from turbohud.core.simple import LARGER, SMALLER
 from turbohud.overlay.dropdown import Dropdown
 from turbohud.overlay.window import fill_styles, free_hidden, menu_sheet, window_flags
 
-HIDE, MORE = 'Hide', 'More…'
+HIDE, SHOW, MORE = 'Hide', 'Show', 'More…'
+HIDE_TIP = 'Turn this section off; Show, here, brings it back'
+SHOW_TIP = 'Turn this section on again'
 BUTTONS = (  # text, tooltip, its menu_role
     ('−', 'This section a little smaller', 'symbol'),
     ('+', 'This section a little larger', 'symbol'),
@@ -24,7 +26,7 @@ class SectionBar(QWidget):
 
     size_step = Signal(str, float)  # section name, this many times as large
     style_picked = Signal(str, object)  # section name, the style's name, None for the global one
-    hide_wanted = Signal(str)
+    wanted_picked = Signal(str, bool)  # section name, on or off
     more_wanted = Signal(str)
     left = Signal()  # ×: no section selected any more
 
@@ -35,6 +37,7 @@ class SectionBar(QWidget):
         super().__init__(None, window_flags())
         self.native = native
         self.name = None  # the section it is for
+        self.wanted = True  # that section is on
         self.setWindowTitle('TurboHUD - Section bar')
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
@@ -59,8 +62,8 @@ class SectionBar(QWidget):
             lambda index: self.style_picked.emit(self.name, self.style_box.itemData(index) or None)
         )
         row.addWidget(self.style_box)
-        self.hide_button = self._button(HIDE, 'Turn this section off; Undo or its switch brings it back')
-        self.hide_button.clicked.connect(lambda: self.hide_wanted.emit(self.name))
+        self.hide_button = self._button(HIDE, HIDE_TIP)
+        self.hide_button.clicked.connect(lambda: self.wanted_picked.emit(self.name, not self.wanted))
         row.addWidget(self.hide_button)
         self.more = self._button(MORE, 'Every option of this section, in the full menu')
         self.more.clicked.connect(lambda: self.more_wanted.emit(self.name))
@@ -84,10 +87,23 @@ class SectionBar(QWidget):
         """The menu's colours (core.menu_themes)."""
         self.theme = theme
         self.setStyleSheet(menu_sheet(theme))
+        self._keep_hide_width()
         self.update()
 
-    def show_for(self, section, style):
-        """For `section` (hud.Section), in its own `style` (None: the global one); says nothing back."""
+    def _keep_hide_width(self):
+        """As wide with either word: the buttons beside it stay where they are as it changes."""
+        button, now = self.hide_button, self.hide_button.text()
+        button.setMinimumWidth(0)
+        button.ensurePolished()
+        widths = []
+        for text in (HIDE, SHOW):
+            button.setText(text)
+            widths.append(button.sizeHint().width())
+        button.setText(now)
+        button.setMinimumWidth(max(widths))
+
+    def show_for(self, section, style, wanted=True):
+        """For `section` (hud.Section), in its own `style` (None: the global one), on or off (`wanted`); says nothing back."""
         if section.name != self.name:
             self.name = section.name
             self.title.setText(section.label)
@@ -95,6 +111,12 @@ class SectionBar(QWidget):
         index = self.style_box.findData(style or '')
         if index >= 0 and index != self.style_box.currentIndex():
             self.style_box.setCurrentIndex(index)  # `activated` is only the player's
+        if wanted != self.wanted:
+            self.wanted = wanted
+            self.hide_button.setText(HIDE if wanted else SHOW)
+            self.hide_button.setToolTip(HIDE_TIP if wanted else SHOW_TIP)
+            for widget in (*self.sizes.values(), self.style_box):
+                widget.setEnabled(wanted)  # nothing to see them on while it is off
 
     def wanted_size(self):
         """(width, height) it needs for the section it is for."""
