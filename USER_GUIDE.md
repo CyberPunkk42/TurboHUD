@@ -1906,6 +1906,10 @@ controller button is one for both).
 - **Layout name when it changes:** on by default (not on Hyprland, as above). When a layout loads during an event, by
   its key, your controller's buttons or by itself, its number and name (**Layout 2: Spectator**) show for about 2.5
   seconds at the top middle of the screen. Stepping through several, the line stays and changes with each.
+- **How your race went as you finish:** on by default (not on Hyprland, as above). As you cross the finish line, a line at the top of the
+  screen for 12 seconds: your place and the places won or lost since the grid, your best lap, and your pit stops with their time
+  from the pit's entry to its exit, such as *Finished P4 of 20, 2 places won · Best lap 1:21.569 · 2 pit stops, 48.8 s*. In a race of
+  several classes also your place in yours. Only in a race you drive to the finish; the places only when TurboHUD saw the grid.
 - **Boosters and missiles as an event begins:** on by default (not on Hyprland, as above). In an event with them, a line at the
   top middle of the screen says for 6 seconds what they do and how many each driver has: **Missiles: damage 50%, no limit** or
   **Boosters: jump, 5 each**. It comes once an event, also in a replay and while spectating.

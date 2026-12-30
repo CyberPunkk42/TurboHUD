@@ -51,6 +51,10 @@ NEWS = (
                 'With several classes in a race, the Standings go by their real speed after 3 laps.',
             ),
             (
+                'How your race went',
+                'As you finish: your place, the places won or lost, your best lap and your pit stops.',
+            ),
+            (
                 'Click a driver to watch them',
                 'While you spectate a race or watch a replay, click a driver in the Standings (Windows and the Mac).',
             ),

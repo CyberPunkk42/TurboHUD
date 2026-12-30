@@ -86,7 +86,7 @@ GROUPS = {
     'names': ('car_names', 'car_name_codes'),
     'watching': ('camera_control', 'auto_director', 'click_to_watch'),
     'soccer': ('ball_arrow', 'pitch_see_through'),
-    'messages': ('hints', 'layout_name', 'rockets_said', 'start_message'),
+    'messages': ('hints', 'layout_name', 'rockets_said', 'race_summary', 'start_message'),
     'starting': ('start_tsu', 'quit_with_tsu', 'start_at_login'),
 }
 GENERAL_HEADINGS = {

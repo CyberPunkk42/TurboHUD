@@ -915,6 +915,7 @@ turbohud/
     rockets.py          the Rockets sections: when the next booster or rocket can go, and what each kind does
     crosshair.py        the Crosshair's shapes and its look
     pictures.py         the player's own images: the customization/images folder and what is kept of each
+    summary.py          the line on how the player's race went, as they finish
     news.py             What's new: a few lines for players on each release, shown once after an update
     packed.py           the player's images and fonts inside a layout file: packed as it is exported, checked and
                         put in the folders as it is imported, never over a file there
