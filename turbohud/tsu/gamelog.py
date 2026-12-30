@@ -155,15 +155,21 @@ class RecordingWatch:
 class LevelWatch:
     """`loaded()`: True when TSU wrote its Player.log since the look before, as it does when it has loaded a level: 1 s before
     a recording's clock began (seen in CrossOver on 2026-12-24, where the recording left no access time and was found 42 s
-    in). The first look only notes it. Looks at most every LOOK_EVERY seconds, at the file's size and time alone."""
+    in). The first look only notes it. Looks at most every LOOK_EVERY seconds, at the file's size and time alone.
+
+    Each True brings a search of all the game's data, so a TSU that keeps writing the file must not bring one after
+    another: a True so soon after the last comes late instead, LEAST seconds after it, doubling up to MOST while it goes on."""
 
     LOOK_EVERY = 1.0
+    LEAST, MOST = 10.0, 60.0
 
     def __init__(self, folder, clock=time.monotonic):
         self.path = None if folder is None else Path(folder) / PLAYER_LOG
         self._clock = clock
         self._looked = None
         self._seen = None  # (size, when written) at the look before
+        self._written = False  # since the last True
+        self._wait, self._next = self.LEAST, None  # the least time to the next True, and when that is over
 
     def loaded(self):
         now = self._clock()
@@ -175,4 +181,10 @@ class LevelWatch:
         except OSError:
             return False
         before, self._seen = self._seen, (info.st_size, info.st_mtime)
-        return before is not None and self._seen != before
+        self._written = self._written or (before is not None and self._seen != before)
+        if not self._written or (self._next is not None and now < self._next):
+            return False
+        soon = self._next is not None and now < self._next + self._wait
+        self._wait = min(self._wait * 2, self.MOST) if soon else self.LEAST
+        self._written, self._next = False, now + self._wait
+        return True

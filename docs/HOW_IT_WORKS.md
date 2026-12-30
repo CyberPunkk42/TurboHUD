@@ -255,7 +255,9 @@ race, and TSU's own log file says an event is running (TSU writes "Event started
 reads them, and goes by the newest). In
 menus and lobbies it does not search at all. A log counts only when TSU wrote it since it
 started and it names an event: some players' TSU stops writing it, and then TurboHUD
-searches anyway, as it does with no log at all, on the waits below. Then, between
+searches anyway, as it does with no log at all, on the waits below. A recording leaves no line in it; there Unity's own
+log, `Player.log`, growing says that TSU has loaded a level (`gamelog.LevelWatch`, every system), and a search comes a second later, but
+never one right after another where TSU keeps writing it. Then, between
 searches, it also takes a quick look every 2 seconds where the last race was (256 MiB
 from just below it, a few percent of the data), as TSU tends to put the next race there. While an event runs without a race found
 yet, it waits 10 seconds after each search before the next; after a minute of searches that

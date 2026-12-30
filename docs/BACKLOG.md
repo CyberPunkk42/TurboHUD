@@ -170,12 +170,6 @@ Each one's details are in its changelog entry.
   King of the Hill or Sumo; a track without sector lines (3 even bars); joining as a driver after spectating;
   a race leader banner for a pass undone or at the start (none).
 
-## 15. Later, agreed 2026-12-08 (the user: "we can do later")
-- **Replays found late after a fresh TSU start**: with no event in TSU's log yet ("not known"), searches slow to one
-  a minute, and an opened recording (`recording_opened`) only brings a search on while the log says no event runs.
-  Planned: the replay search's waits and the opened-recording check in the "not known" state too, the wait capped
-  at about 20 s (else: only the cap; or a search-now shortcut).
-
 ## 16. Session points standings: to see in a real cup
 The Session points section and the Standings' Points column are built. To see in a session of several events, online and
 hosting: the rows, the green points of the event running, and that the green part goes as the event ends. The tie rule

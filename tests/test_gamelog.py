@@ -159,3 +159,27 @@ class LevelWatchTests(unittest.TestCase):
             now[0] = 4.0
             self.assertFalse(watch.loaded())
         self.assertFalse(gamelog.LevelWatch(None).loaded())
+
+    def told(self, written, seconds):
+        """When `loaded()` said True, looked at each second, the log written in the seconds of `written`."""
+        with tempfile.TemporaryDirectory() as folder:
+            now, path = [0.0], Path(folder) / gamelog.PLAYER_LOG
+            path.write_text('')
+            watch, told = gamelog.LevelWatch(folder, clock=lambda: now[0]), []
+            for second in range(seconds):
+                now[0] = float(second)
+                if second in written:
+                    with path.open('a') as log:
+                        log.write('.')
+                if watch.loaded():
+                    told.append(second)
+            return told
+
+    def test_a_log_written_all_the_time_brings_fewer_and_fewer_searches(self):
+        self.assertEqual(self.told(range(1, 200), 200), [1, 11, 31, 71, 131, 191])
+
+    def test_a_second_level_soon_after_the_first_is_told_a_little_later(self):
+        self.assertEqual(self.told({5, 8}, 60), [5, 15])  # late, not lost
+
+    def test_levels_far_apart_are_each_told_at_once(self):
+        self.assertEqual(self.told({5, 60, 120}, 150), [5, 60, 120])
