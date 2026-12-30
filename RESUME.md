@@ -19,8 +19,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 - **Layouts**: as many named ones as one likes, each with a key (Ctrl+Shift+0 to 9) or none; a Driving and a Watching one
   by itself for each kind of event (race, team race, rally, special event, hotlapping and each arena mode), else its
   group's; shipped layouts and starting presets for six screen
-  sizes, layout files, a design screen.
-- **While watching**: the Battle and Watched driver banners, the auto director, and a TSU camera each for
+  sizes, layout files (with the player's images and fonts in them if ticked), a design screen.
+- **While watching**: the Battle and Watched driver banners, the auto director, a click on a driver in the Standings, and a TSU camera each for
   spectating and recordings, Shift+5 at first (both Windows and the Mac), with the player's own keys in TSU.
 - **Names above the cars** (Windows and the Mac, off at first): place, team colour and name, or the Standings'
   three-letter code; fading near the picture's edges, only the nearest 3 going up a line; a key (Windows) and a controller
@@ -28,6 +28,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 - **Controllers**: smooth pedal and steering bars and buttons for the Standings' narrow view and to step through the
   layouts on all three systems; rumble on
   curbs and terrain, off at first, and when your car touches another (Windows and the Mac).
+- **Messages**: What's new once after an update (`core/news.py`: add to its top entry), how the race went as the player finishes, short
+  hints, the layout's name, boosters and missiles.
 - **Releases**: the last is v2026.12.26. A `v...` tag builds all three systems
   on GitHub and drafts the release (ask the owner before pushing one); the app installs and updates itself.
 
@@ -38,6 +40,7 @@ for the branch name).
    - **Images of your own** (`feature/images`): Images page, **Add image…**, a PNG: dragged under some sections, **Behind the sections**: they stay
      on it, in move mode, after clicking the image, after Lock HUD and a restart; **In front**: on top, but under the menu. Windows and
      Linux too: "behind" was only tried on the Mac.
+   - **Car classes and About** (`fix/car-classes-in-sight`): both at the foot of the full menu's page list, also in a low window, where it scrolls.
    - **How your race went** (`feature/race-summary`): finish a race, once with a pit stop: is the line right, and is it in the way of anything?
    - **Click a driver to watch them** (`feature/click-to-watch`): spectating and in a replay, with the Auto director on and off: is there a
      pointer, does TSU stay in front, does the camera get there; clicks beside the Standings still reach TSU.

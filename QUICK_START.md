@@ -36,7 +36,8 @@ Before you uninstall TurboHUD on Linux, clear that line in Steam: with it, Steam
 
 **The install window** opens at the first start of a download. **Install** puts TurboHUD where programs go; after that, start it
 from the Start menu, app menu or Applications. **Run from here** skips installing. Later the icon's menu has
-**Install TurboHUD…** or **Uninstall TurboHUD…**. To update, start a newer download and click **Update**.
+**Install TurboHUD…** or **Uninstall TurboHUD…**. To update, start a newer download and click **Update**; TurboHUD then shows once
+what is new (again with **What's new…** in the icon's menu).
 
 ## 2. First start
 
@@ -63,6 +64,8 @@ filled.
 - **All options** opens the full menu, and **Simple menu** goes back. Looking for something there? Type a word in **Search
   options**.
 - **HUD on the wrong monitor?** In the full menu, on the **Screen** page: **Show the HUD on:**.
+- **Pass a layout on**: **Export…** on the **Screen** page makes one file of it, with your own images and fonts in it if you tick
+  them. The other player opens it with **Import…** there.
 - **Layouts load by themselves** for each kind of event, to drive it or to watch it. The full menu's **Layouts** page changes
   which, makes new ones and gives them keys.
 
@@ -80,7 +83,9 @@ them into the layout in use.
 | **Ctrl+Shift+D** | The Auto director on / off: while you watch, the camera follows the battles (Windows, Mac) |
 | **Ctrl+Shift+Q** | Quit TurboHUD |
 
-They work while you play, on Windows, the Mac and Hyprland. On other Linux desktops use the icon's menu, or put commands such as
+**While you watch** a race or a replay (Windows, Mac), click a driver in the Standings: the camera goes to them.
+
+The keys work while you play, on Windows, the Mac and Hyprland. On other Linux desktops use the icon's menu, or put commands such as
 `TurboHUD --toggle` on keys of your own (User Guide, section 7).
 
 ## 5. The sections
@@ -98,6 +103,8 @@ Rest the pointer on a section's name in the full menu to see what it shows. All 
 - **Other**: Clock, and Time since start where TurboHUD cannot read TSU.
 - **Images**, a page of its own: up to 8 PNG pictures of yours in each layout. **Add image…**, then choose in front of the
   sections or behind them, as a background.
+
+As you finish a race, a line at the top of the screen says how it went: your place, the places won or lost, your best lap and pit stops.
 
 Lap times: purple is the fastest of all, green your own best, yellow slower. **Car classes**: put a class code in your clan tag in
 TSU, such as `[GT3]`; with two or more classes in a race the Standings come by class.

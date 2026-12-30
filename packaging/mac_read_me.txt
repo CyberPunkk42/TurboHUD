@@ -46,6 +46,7 @@ USE
 - Ctrl+Shift+1 to 9, and 0: load the layout with that key.
 - Ctrl+Shift+S: the standings' narrow view.
 - Ctrl+Shift+D: the auto director: while you spectate or watch a replay, the camera follows the battles.
+- While you spectate a race or watch a replay, click a driver in the Standings: the camera goes to them.
 - Ctrl+Shift+Q, or the menu bar icon: quit.
 
 

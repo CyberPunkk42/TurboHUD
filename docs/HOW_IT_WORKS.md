@@ -15,7 +15,10 @@ document describes Linux where they differ.
 
 Each part of the HUD is its own box ("section"). In move mode you drag, resize, hide,
 group and centre them; their places are saved. In move mode each section has a window of
-its own. While locked, on the Mac, all of them are drawn in one see-through window per
+its own. Locked, clicks go through all of them to TSU; only while a race is watched a
+separate see-through window over the Standings' drivers takes them (`overlay/watch_rows.py`,
+`step_watch_rows` in `app.py`: with TSU in front, never while driving), and the auto director turns the
+camera (`AutoDirector.watch`). While locked, on the Mac, all of them are drawn in one see-through window per
 screen instead: every window above the game costs it frames (17 windows took a Mac from
 120 to 85 FPS, one window with the same boxes to 115). `TURBOHUD_ONE_WINDOW=0` turns this
 off. On Linux and Windows each section keeps its own window for now.
@@ -351,7 +354,7 @@ takes them over.
 
 With **Hide the HUD when TSU is not in front** on (`core/front.py`), the sections draw nothing
 while another program is in front, as after Alt+Tab. Their windows stay where they are,
-see-through and click-through, so nothing opens again for a desktop to misplace when TSU comes
+see-through and click-through (the one that takes the clicks on the Standings while watching is put away), so nothing opens again for a desktop to misplace when TSU comes
 back; the race is read all the while. Each system's Native says what is in front
 (`game_in_front`): Windows by the foreground window's program (`TSU.exe`, asked every quarter
 second, the program's path kept for each window); Hyprland by its focus events on the event

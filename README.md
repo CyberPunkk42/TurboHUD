@@ -1,7 +1,7 @@
 # TurboHUD
 
-A HUD overlay for Turbo Sliders Unlimited (TSU): it sits on top of the running game, lets every
-click through, and shows what matters while you race. It works with TSU's Fullscreen mode too.
+A HUD overlay for Turbo Sliders Unlimited (TSU): it sits on top of the running game, lets your clicks
+through, and shows what matters while you race. It works with TSU's Fullscreen mode too.
 
 ![TurboHUD's Race layout on a 5120x1440 screen](docs/screenshots/presets/preset-4-race.png)
 
@@ -14,10 +14,12 @@ In team and arena events also the score, the pitch and the arrow to the ball in 
 capture the flag, your boosters and missiles, and a crosshair in 12 shapes. PNG images of your own can go in front of all that or behind it.
 As options, each driver's name (or three-letter code) above their car on Windows and the Mac, with TSU's own HUD
 hidden; and your controller rumbling on curbs, on terrain and when you touch another car, which TSU itself does not do.
+As you finish a race, a line says how it went: your place, the places won or lost, your best lap and your pit stops. While you watch
+one, a click on a driver in the Standings turns the camera to them (Windows and the Mac).
 All of it comes in six looks to mix as you like: Classic, Broadcast, Cockpit, Minimal, Broadcast Pro and
 Turbo, the last five in ready-made motorsport or neon palettes or colours of your own. Keep as many layouts as you
 like: one loads by itself for each kind of event (race, rally, hotlapping, capture the flag, soccer and more), to drive it
-or to watch it.
+or to watch it. A layout goes to a friend as one file, with your images and fonts in it if you like.
 
 It works offline, in hotlaps and Custom races, online (as a guest, a host or a spectator)
 and in TSU's replays, on **Windows**, **macOS** (TSU in CrossOver, Apple silicon) and **Linux** (TSU's
@@ -59,7 +61,7 @@ The first start opens the **install window**: **Install** puts TurboHUD where pr
 to the Start menu or app menu, and can start TSU with it (one click for both, and TurboHUD quits with the
 game) or start it when you log in. Nothing starts by itself after that: start TurboHUD from its menu
 entry (on the Mac, from Applications). **Run from here** skips
-installing. A newer download updates it the same way (asking first to quit a running TurboHUD), and **Uninstall TurboHUD…** in its menu removes it.
+installing. A newer download updates it the same way (asking first to quit a running TurboHUD) and shows once what is new, and **Uninstall TurboHUD…** in its menu removes it.
 TurboHUD is not signed with a paid certificate yet, which is why Windows and macOS ask once.
 
 **Live race data:** on Windows and macOS there is nothing to set up. On Linux, TSU has to be started

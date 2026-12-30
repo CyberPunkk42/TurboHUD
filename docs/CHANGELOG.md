@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-30: **The documents and window pictures match the app** (`docs/match-the-app`, asked for by the user). The README and Quick Start
+  tell of the four new features; the guides no longer say that every click goes to TSU, nor that the Leader row's option is on the
+  General page; the window pictures are drawn anew, with one of the Images page; the backlog loses the click on a driver.
 - 2026-12-30: **Car classes and About back in the full menu** (`fix/car-classes-in-sight`, found while making the window pictures). With the
   Images page the list at the left was one name too long for the window's usual height, and those two were gone. The names stand a
   little closer, and the list scrolls where the window is too low for it. Checked: a test at the usual and the least height.

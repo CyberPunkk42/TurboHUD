@@ -20,7 +20,7 @@ shows. To your controller it sends only the rumble, and only with **Rumble on cu
 - **Sections.** The HUD is made of small boxes called sections: the lap, the fuel, the
   track map and so on. Each one can be shown or hidden, moved and sized on its own.
 - **Locked and move mode.** Normally the HUD is **locked**: only the text and drawings
-  show, and clicks go straight through to the game. In **move mode** every section gets a
+  show, and clicks go straight through to the game (but on the Standings' drivers while you watch a race: section 6, **While watching**). In **move mode** every section gets a
   blue tint and can be dragged and sized, and a panel with all the settings for the layout
   opens (see section 4). On Windows and the Mac, move mode brings TurboHUD in front, so the
   mouse pointer shows over the game even mid-race; locking hands the game its focus back.
@@ -230,7 +230,8 @@ map's road shows purple or green for 6 seconds.
 **Standings**
 Every driver in race order (in qualifying, which TSU runs as hotlapping, by best lap); at the
 start, before anyone reaches the first checkpoint, in grid order, by who is furthest ahead. The
-place and the name always show; every other column can be turned off under **Settings…**:
+place and the name always show; every other column can be turned off on its card (section 6). While you spectate a race or watch a
+replay, a click on a driver turns TSU's camera to them (section 6, **While watching**):
 - the place, the country flag, the name (up to 18 letters, as in Nearby cars; a longer one
   ends in "…") and, in a race without classes, the clan tag (`FTR` for `[FTR]`)
 - the lap each driver is on (`L3`)
@@ -238,7 +239,7 @@ place and the name always show; every other column can be turned off under **Set
   and for a car out of the race). In a race with classes, to the car ahead in the same class.
   Above the first place, the **Leader** row shows your own gap to the leader (of your class);
   `-` while you lead. It shows in both views whenever you have a car in the race, also with the **Gap**
-  column off: the time is then right after the word. **Leader row in the Standings** (on the General page, on by default)
+  column off: the time is then right after the word. **Leader row in the Standings** (on its card, on by default)
   turns it off, and its room goes with it.
   In white, yours in yellow; never purple, even beside the purple name of the fastest lap's holder.
   During a pit stop, and for 6 seconds after the exit, it shows the pit stop instead, in

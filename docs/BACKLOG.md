@@ -126,7 +126,9 @@ working by the user: the Battle and Watched driver banners, the Watching layouts
 Mac). Left: tune them from what the user sees (`BATTLE_*` in `turbohud/core/battle.py`; in `turbohud/core/director.py`
 `SHOT_*`, `BATTLE_OVER`, `NO_SWAP`, `POSITION_HELD`, `HOT_GAP`, `HOT_LEAST`, `RECENT`, `FRONT_HOLD`, `HANDS_OFF` and the
 finish's `FINISH_*`). The battle limits of 2026-12-11 are not yet seen in TSU, nor the camera keys for spectating and
-recordings (`turbohud/core/watch_camera.py`, 2026-12-19). On Linux nothing presses TSU's keys yet.
+recordings (`turbohud/core/watch_camera.py`, 2026-12-19). On Linux nothing presses TSU's keys yet,
+so neither the auto director nor a click on a driver in the Standings (2026-12-30) works there; arena events have no such click, as
+TSU's order of the cars there is not known.
 
 ## 10. TurboHUD's memory grows on Linux and the Mac (found 2026-11-20)
 189 to 542 MB in 18 min of racing. Found: the drawn-text images (capped at 64 MB, as meant) and the text
@@ -260,10 +262,6 @@ Ideas talked over and left for later; none is being worked on. Take one up only 
 - **The overtaking row sliding into place** (a player, 2026-12-07, beside the arrows built then): the row
   scaling up briefly and sliding to its new place. Left for later: every pass would move two rows, against the
   steady Standings, and each HUD style draws its rows, badges and class strips its own way.
-- **Click a name in the Standings to watch that driver** (the user, 2026-12-06): while spectating, a click on a
-  driver turns TSU's camera to them with the auto director's presses (`core.director`: Down/Up go one place
-  down/up the race order). Needs the Standings to take clicks while spectating (locked sections let the mouse
-  through to TSU today) and the row under the pointer (`hud.first_rows` and the window's row bands).
 - **The `sun:` log line without the location** (`location not read (Bad address)` at every event): the compass
   does not use it.
 - **Offered earlier, not taken up:** the Mac's one-window canvas only as large as its sections; the
