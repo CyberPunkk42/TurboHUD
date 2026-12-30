@@ -5,7 +5,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
 
 ## Current state (2026-12-30)
 - **The app** (`turbohud/`, Python with Qt): a see-through, click-through HUD over TSU, locked or in move mode
-  (Ctrl+Shift+L), with a tray icon and one window in move mode (pages Racing, Teams & Arena, Look, Colours, General, Layouts,
+  (Ctrl+Shift+L), with a tray icon and one window in move mode (pages Racing, Teams & Arena, Images, Look, Colours, General, Layouts,
   Screen, Theme), or the Simple menu, where new players start, after a setup of three questions and with a short tutorial.
   A small bar beside the section clicked; a search over the full menu's options.
 - **Live race data on all three systems**: offline, hotlapping, Custom races, hosting, online as a client or spectator,
@@ -13,6 +13,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
   reader (`reader/`).
 - **Sections**: 45, listed in `docs/HOW_IT_WORKS.md`. Off at first: Vehicle status, Pit stop, Pedal graph, Lap line and
   Session points, and the arena sections but the Arena standings and watched driver. A compass is built but hidden (backlog 13).
+  Beside them up to 8 images of the player's own in each layout.
 - **Looks**: six HUD styles (Classic, Broadcast, Cockpit, Minimal, Broadcast Pro, Turbo), for all or per section, each
   with its own layout and colours; Turbo has five speedometers, colour sets for each section, two Pit stop layouts and the car from above.
 - **Layouts**: as many named ones as one likes, each with a key (Ctrl+Shift+0 to 9) or none; a Driving and a Watching one
@@ -34,6 +35,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Images of your own** (`feature/images`): Images page, **Add image…**, a PNG: dragged under some sections, **Behind the sections**: they stay
+     on it, in move mode, after clicking the image, after Lock HUD and a restart; **In front**: on top, but under the menu. Windows and
+     Linux too: "behind" was only tried on the Mac.
    - **The Crosshair** (`feature/crosshair`): turn it on (Teams & Arena page, under Rockets), demo 11: in the middle, over TSU; each shape, a colour,
      opacity and line; dragged to where the missiles go, and the same after Lock HUD and a restart. None in a Soccer recording, unless **Always**.
    - **What the rockets do** (`feature/rocket-kinds`): demo 11: "Missiles: damage 50%, no limit" at the top as it begins; the Rockets sections with

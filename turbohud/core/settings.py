@@ -17,6 +17,7 @@ from turbohud.core.crosshair import Crosshair, crosshair_data, crosshair_value
 from turbohud.core.hints import HINTS
 from turbohud.core.hud import ARENA_CATEGORIES, ON_BOTH_PAGES, PANEL_CATEGORIES, off_where_left_out
 from turbohud.core.menu_themes import DEFAULT_MENU_THEME, menu_theme_key
+from turbohud.core.pictures import Picture, picture_data, picture_value
 from turbohud.core.pitch import DEFAULT_LOOK, look_value
 from turbohud.core.pitstops import DEFAULT_PIT_LAYOUT, pit_layout_value
 from turbohud.core.rev_colours import (
@@ -321,6 +322,7 @@ class SectionPlace:
     # Its own colours in the Turbo style (asked for by the user on 2026-12-19): a set's key or the player's own two
     # (rev_colours.section_colours_value); None: the style's. Speed and pedals has Settings.rev_palette instead.
     colours: str | tuple | None = None
+    picture: Picture | None = None  # what one of the player's images shows (core.pictures); None: no file
     crosshair: Crosshair | None = (
         None  # the Crosshair's look (core.crosshair); None: as at first, and any other section
     )
@@ -968,6 +970,7 @@ def _sections(data, tint=False):
             border=entry.get('border') if isinstance(entry.get('border'), bool) else None,
             colours=section_colours_value(entry.get('colours')),
             crosshair=crosshair_value(entry.get('crosshair')),
+            picture=picture_value(entry.get('picture')),
         )
     return with_arena_standings(places)
 
@@ -1340,6 +1343,7 @@ def _section_data(sections):
             **({'border': place.border} if place.border is not None else {}),
             **({'colours': place.colours} if place.colours is not None else {}),
             **({'crosshair': crosshair_data(place.crosshair)} if place.crosshair is not None else {}),
+            **({'picture': picture_data(place.picture)} if place.picture is not None else {}),
         }
         for name, place in sections.items()
     }

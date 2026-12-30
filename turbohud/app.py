@@ -32,6 +32,8 @@ from turbohud.core.hill import HillView
 from turbohud.core.hints import HINTS, Hints, LayoutName
 from turbohud.core.hud import (
     CLOCK_SECTIONS,
+    IMAGE_NAMES,
+    IMAGE_SECTIONS,
     RACE_SECTIONS,
     STATUS_WORDS,
     bar_spot,
@@ -58,6 +60,17 @@ from turbohud.core.hud import (
 from turbohud.core.lineup import laid_box
 from turbohud.core.menu_themes import menu_palette
 from turbohud.core.native_hud import NativeHudHider
+from turbohud.core.pictures import NONE as NO_PICTURE
+from turbohud.core.pictures import (
+    Picture,
+    add_image_file,
+    back_in_place,
+    first_box,
+    image_names,
+    images_folder,
+    ready_images_folder,
+    title_of,
+)
 from turbohud.core.pitch import (
     NEVER_THROUGH,
     UNDER_LEVEL,
@@ -1107,6 +1120,7 @@ def run(args, folder):
         use_game_cars,
         use_game_flags,
     )
+    from turbohud.hud.pictures import forget_images, image_size, set_images_folder
     from turbohud.overlay import (
         DIRECTOR_KEY,
         HOTKEY_DIRECTOR,
@@ -1337,7 +1351,7 @@ def run(args, folder):
         )
         from turbohud.core.watched import SteadyWatched, WatchedDriver, kept_while_turning
 
-        layout = RACE_SECTIONS
+        layout = RACE_SECTIONS + IMAGE_SECTIONS
         # The controller itself, for pedal and steering bars finer than TSU's thirds: the Linux joystick
         # interface, or on Windows XInput (asked for by the user on 2026-11-29) and the Steam Controller's own
         # reports; on the Mac SDL, on the rumble's thread (below).
@@ -1522,6 +1536,8 @@ def run(args, folder):
                 points_all=settings.points_all,
                 class_order=class_order,
             )
+            if 'crosshair' in current:  # in an event: the player's images show
+                current.update(dict.fromkeys(IMAGE_NAMES, True))
             if listed != 'laptimes' and 'laptimes' in current:
                 current[listed] = current.pop('laptimes')
             if passing:
@@ -1639,6 +1655,10 @@ def run(args, folder):
         )
     fonts_dir = ready_fonts_folder(fonts_folder(layout_presets.custom_folder(settings_dir())))
 
+    # The player's own images (customization/images), beside them.
+    images_dir = ready_images_folder(images_folder(layout_presets.custom_folder(settings_dir())))
+    set_images_folder(images_dir)
+
     shipped_fonts = asset_path('fonts')  # free fonts in every download (2026-11-29)
 
     def own_fonts():
@@ -1747,6 +1767,17 @@ def run(args, folder):
         window.section = replace(car_status_section(base, kinds), spacing=window.section.spacing)
         window.kinds = None
 
+    def show_picture(window, picture):
+        """An image section shows `picture` (core.pictures.Picture; None: it is free), and has its name."""
+        base = next(section for section in layout if section.name == window.section.name)
+        window.picture = picture or NO_PICTURE
+        window.section = replace(base, label=title_of(window.picture, base.label))
+        window.setToolTip(window.section.label)
+
+    def may_show(window):
+        """Whether a section can be switched on: an image section only with a file."""
+        return window.section.name not in IMAGE_NAMES or bool(window.picture.file)
+
     def keeps_height(window):
         """Whether a saved box may stay taller than its content: not My laps without its sector bars, whose box may
         have been saved with them."""
@@ -1776,6 +1807,8 @@ def run(args, folder):
         window.rockets_look = settings.rockets_look
         window.speedometer = settings.speedometer
         window.crosshair = (saved.crosshair if saved else None) or DEFAULT_CROSSHAIR
+        if name in IMAGE_NAMES:
+            show_picture(window, saved.picture if saved else None)
         window.own_colours = saved.colours if saved else None  # in the Turbo style; None: the style's
         if name == 'speed':
             window.own_colours = speed_colours(settings.rev_palette, settings.rev_own)
@@ -1816,7 +1849,8 @@ def run(args, folder):
         window.compass_sun = settings.compass_sun
         window.screens = screens  # move mode shows its place counted on the screen it is on
         window.show_on_top()
-        window.set_wanted(saved.visible if saved else name not in OFF_AT_FIRST)
+        wanted = saved.visible if saved else name not in OFF_AT_FIRST
+        window.set_wanted(wanted and may_show(window))
         window.group = saved.group if saved else ''
         window.text_centred = saved.text_centred if saved else False
         log.info('section %s at %s%s', name, place, '' if window.wanted else ' (hidden)')
@@ -1864,6 +1898,7 @@ def run(args, folder):
             set_height=getattr(window, 'set_height', 0),
             parts=settings.car_status_parts if window is windows.get('carstatus') else None,
             colours=None if window is windows.get('speed') else window.own_colours,  # its: rev_palette
+            picture=window.picture if window.picture.file else None,
             crosshair=None if window.crosshair == DEFAULT_CROSSHAIR else window.crosshair,
         )
 
@@ -2017,6 +2052,8 @@ def run(args, folder):
             # Fonts put in the fonts folder by hand (Fonts folder...) in the panel's lists.
             if panel is not None:
                 panel.set_fonts(own_fonts(), settings.font_family)
+                forget_images()
+                panel.set_image_files(image_names(images_dir))
             history.resume(layout_state())
             show_history(history.current)
             relearn_available()
@@ -3484,7 +3521,7 @@ def run(args, folder):
         """The Standings (STANDINGS) of the event now; between events the one of the page open in move mode."""
         arena = arena_event()
         if arena is None:
-            arena = not locked and panel is not None and panel.side == 'arena'
+            arena = not locked and panel is not None and panel.event_side == 'arena'
         return 'arenatimes' if arena else 'laptimes'
 
     def standings_key(name, key):
@@ -4244,7 +4281,11 @@ def run(args, folder):
                 colours=(
                     settings.colour_blind,
                     settings.colour_blind_sections,
-                    [(s.name, s.label) for s in layout if s.name not in NO_COLOUR_CHOICE],
+                    [
+                        (s.name, s.label)
+                        for s in layout
+                        if s.name not in NO_COLOUR_CHOICE and s.name not in IMAGE_NAMES
+                    ],
                 ),
                 hud_style=settings.hud_style,
                 tint_strength=settings.tint_strength,
@@ -4874,7 +4915,7 @@ def run(args, folder):
         """More…: the section's card in the full menu, for this time where the Simple menu is the usual one (open_settings)."""
         if panel.simple:
             keep_simple_layout()
-        panel.show_page('arena' if panel.section_sides.get(name) == 'arena' else 'sections')
+        panel.show_page({'racing': 'sections'}.get(side := panel.section_sides.get(name, 'racing'), side))
         panel.show_section(name)
         panel.show_at(*panel_spot())
 
@@ -4930,7 +4971,7 @@ def run(args, folder):
     def set_all_wanted(wanted):
         """Select all or Deselect all in the panel: every section, one step for Undo."""
         for window in windows.values():
-            window.set_wanted(wanted)
+            window.set_wanted(wanted and may_show(window))
         log.info('every section %s', 'shown' if wanted else 'hidden')
 
     def resize_sections(boxes):
@@ -5152,6 +5193,113 @@ def run(args, folder):
         set_locked(True)
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(fonts_dir)))
         log.info('opened %s', fonts_dir)
+
+    def open_images_folder():
+        """The images folder in the system's file manager, move mode ended first, as for the fonts folder."""
+        if images_dir is None:
+            log.warning('customization/images could not be made')
+            return
+        set_locked(True)
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(images_dir)))
+        log.info('opened %s', images_dir)
+
+    def add_image():
+        """Add image…: a PNG file chosen in a file window, copied into the images folder and shown in a free image section."""
+        if images_dir is None:
+            log.warning('customization/images could not be made')
+            return
+        free = next(
+            (name for name in IMAGE_NAMES if name in windows and not windows[name].picture.file), None
+        )
+        if free is None:
+            warn(panel, native, f'This layout has {len(IMAGE_NAMES)} images already. Remove one first.')
+            return
+        pictures, downloads = Path.home() / 'Pictures', Path.home() / 'Downloads'
+        start = next((folder for folder in (downloads, pictures) if folder.is_dir()), Path.home())
+        chosen = open_path(panel, native, 'Add an image', start, 'Images (*.png)')
+        if chosen:
+            put_image(free, chosen)
+
+    def put_image(name, chosen):
+        size = image_size(chosen)
+        copied = add_image_file(chosen, images_dir) if size is not None else None
+        if copied is None:
+            warn(panel, native, f'{Path(chosen).name} could not be used as an image. It must be a PNG file.')
+            log.warning('image not added: %s', Path(chosen).name)
+            return
+        forget_images()
+        panel.set_image_files(image_names(images_dir))
+        show_new_image(name, copied.name, size)
+
+    @undoable
+    def show_new_image(name, file, size):
+        window = windows[name]
+        show_picture(window, Picture(file))
+        panel.set_picture(name, window.picture, window.section.label)
+        onto = design[1] if design is not None else busiest_screen()
+        window.set_wanted(True)
+        panel.set_wanted(name, True)
+        resize_sections({name: first_box(size, onto)})
+        select(name)
+        order_soon()
+        log.info('image added: %s as %s', file, name)
+
+    @undoable
+    def set_picture(name, picture):
+        """What an image section shows, from its card; without a file it is taken out of the layout."""
+        window = windows[name]
+        show_picture(window, picture)
+        if not picture.file:
+            window.set_wanted(False)
+            panel.set_wanted(name, False)
+            window.group = ''
+            panel.set_group(name, '')
+        panel.set_picture(name, window.picture, window.section.label)
+        window.update()
+        save()
+        order_soon()
+        log.info('%s: %s', name, picture)
+
+    # The images behind the sections, where each section has a window of its own: everywhere in move mode, and on Windows and
+    # Linux while locked (the Mac's canvas draws them in order: window.HudCanvas).
+    order_due = []  # when to put them behind again: a window that has just opened, or was raised, may come a moment later
+    order_seen = None  # what was on the screen at the last look
+
+    def order_soon():
+        now = time.monotonic()
+        order_due[:] = [now, now + 1.0, now + 3.0]
+
+    def keep_behind(now):
+        nonlocal order_seen
+        if canvas is not None and locked:
+            return
+        shown = [window for window in windows.values() if window.wanted and window.isVisible()]
+        behind = [window for window in shown if window.layer < 0]
+        tints = [t for t in group_tints.tints.values() if t.isVisible()] if group_tints is not None else []
+        others = [window for window in shown if window.layer >= 0] + tints
+        seen = (locked, *map(id, behind), None, *map(id, others))
+        if seen != order_seen:
+            order_seen = seen
+            order_soon()
+        due = [at for at in order_due if at <= now]
+        order_due[:] = [at for at in order_due if at > now]
+        if not behind or not others:
+            return
+        in_order = getattr(native, 'front_to_back', None)
+        if in_order is not None:
+            if (locked and not due) or back_in_place(in_order([*behind, *others]), behind):
+                return
+        elif not due:
+            return
+        below = getattr(native, 'place_below', None)
+        if below is not None:
+            # On the Mac each goes to the very back, so the last one is lowest; on Windows just under the others.
+            for window in reversed(behind) if sys.platform == 'darwin' else behind:
+                below(window, others)
+        else:
+            for window in others:
+                bring_forward(window)
+            menu_forward()
 
     def add_font(parent):
         """Add font... (in the settings window or the panel's Text tab, `parent`): a font file chosen
@@ -5535,7 +5683,10 @@ def run(args, folder):
             move_window(window, box, settle=True)
             mover.known[name] = box
             mover.pending[name] = (box, until)
-            window.set_wanted(place.visible)
+            if name in IMAGE_NAMES:
+                show_picture(window, place.picture)
+                panel.set_picture(name, window.picture, window.section.label)
+            window.set_wanted(place.visible and may_show(window))
             window.group = place.group
             window.text_centred = place.text_centred
             window.backdrop = place.tint
@@ -6026,7 +6177,7 @@ def run(args, folder):
     app.installEventFilter(arrow_keys)
     for window in windows.values():
         window.clicked.connect(select)
-        window.clicked.connect(lambda _name: QTimer.singleShot(0, menu_forward))
+        window.clicked.connect(lambda _name: (order_soon(), QTimer.singleShot(0, menu_forward)))
         window.toggled.connect(toggle)
 
     def undo():
@@ -6320,6 +6471,13 @@ def run(args, folder):
         panel.set_border(name, window.own_border)
         panel.set_section_colours(name, window.own_colours)
     panel.section_colours_changed.connect(set_section_colours)
+    panel.set_image_files(image_names(images_dir))
+    for name in IMAGE_NAMES:
+        if name in windows:
+            panel.set_picture(name, windows[name].picture, windows[name].section.label)
+    panel.picture_changed.connect(set_picture)
+    panel.image_wanted.connect(add_image)
+    panel.images_folder_wanted.connect(open_images_folder)
     if 'crosshair' in windows:
         panel.set_crosshair(windows['crosshair'].crosshair)
     panel.crosshair_changed.connect(set_crosshair)
@@ -6586,7 +6744,7 @@ def run(args, folder):
         for name in (*STANDINGS, 'watched', 'arenawatched'):
             if name in windows:
                 side = 'arena' if name in ('arenatimes', 'arenawatched') else 'racing'
-                windows[name].set_aside(not locked and panel is not None and side != panel.side)
+                windows[name].set_aside(not locked and panel is not None and side != panel.event_side)
         # In the Simple menu the sections of one kind of arena event at a time: they may all be at the same place.
         # In Races and Watching none of them (''): they never show there.
         event = None
@@ -6658,6 +6816,8 @@ def run(args, folder):
                 window.update()  # only what changed: drawing every section each frame stutters
         if group_tints is not None and locked:
             group_tints.refresh()  # a section emptied, filled or moved (a preset): its group's tint follows
+        if locked:
+            keep_behind(time.monotonic())
         if racing:
             frames.frame(time.perf_counter() - began, SectionWindow.drawing_time - drawn_before, fresh)
         else:
@@ -6679,6 +6839,7 @@ def run(args, folder):
             state = layout_state()
             show_moved_places(state[0])
             step_bar(state[0])
+            keep_behind(time.monotonic())
             keep_menu_in_front()
             if panel is not None:  # each card's X, Y, W and H follow the sections
                 frame = design[1:3] if design is not None else None

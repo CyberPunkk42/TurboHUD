@@ -241,10 +241,6 @@ Else: read the last trace (the scratchpad of that session is gone: take a new on
 own frames (read 15 to 32 ms apart, so the cars may stutter while the names glide: try names stepping with the reads, no
 going on between them); and ask what the flicker looks like in a group. Then Linux (another build of Unity, its own offsets).
 
-## 28. The player's own images (a player's wish, the user, 2026-12-30): next
-PNGs with a size, place and opacity, in front of the sections or behind them, kept in the layouts. First try "behind" on each system: Linux
-has no `place_below`, and the Mac draws the sections on one canvas.
-
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.
 - **Championship standings typed in, over several weeks** (a player, 2026-12-11, beside item 16): a file of each

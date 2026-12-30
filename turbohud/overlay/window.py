@@ -99,6 +99,8 @@ from turbohud.core.hud import (
     FONT_SIZES,
     GAUGE_LAYOUTS,
     GAUGES_STACKED,
+    IMAGE_NAMES,
+    IMAGES_HEADING,
     LEADER_GREY,
     MARGIN,
     ON_BOTH_PAGES,
@@ -194,6 +196,9 @@ from turbohud.core.menu_themes import DEFAULT_MENU_THEME, MENU_THEMES, menu_pale
 from turbohud.core.menu_themes import mix as mix_menu
 from turbohud.core.pedalgraph import PEDALS_SAMPLE as PEDAL_GRAPH_SAMPLE
 from turbohud.core.pedalgraph import PedalView
+from turbohud.core.pictures import NONE as NO_PICTURE
+from turbohud.core.pictures import OPACITIES as PICTURE_OPACITIES
+from turbohud.core.pictures import title_of as picture_title
 from turbohud.core.pitch import DEFAULT_LOOK, LOOKS, PITCH_SAMPLE, PitchView
 from turbohud.core.pitstops import DEFAULT_PIT_LAYOUT, PIT_LAYOUTS
 from turbohud.core.race import (
@@ -347,6 +352,7 @@ from turbohud.hud.painter import (
     text_width,
     using,
 )
+from turbohud.hud.pictures import draw_picture
 from turbohud.hud.pitch import draw_close, draw_pitch
 from turbohud.hud.rockets import draw_rockets
 from turbohud.overlay.dropdown import Dropdown
@@ -535,6 +541,16 @@ SIMPLE_MENU_TIP = 'A smaller menu: only the sections, the look and the size'
 FULL_MENU_TIP = 'The full menu: every option of every section, layouts, colours and settings'
 RACING_PAGE = 'Racing'  # the Sections page's two entries in the page list (the user, 2026-12-22)
 ARENA_PAGE = 'Teams & Arena'
+IMAGES_PAGE = 'Images'
+SIDE_PAGES = {
+    'racing': ('sections', RACING_PAGE),
+    'arena': ('arena', ARENA_PAGE),
+    'images': ('images', IMAGES_PAGE),
+}
+NO_IMAGES = (
+    'None yet in this layout. Add image… copies a PNG file into TurboHUD\'s images folder and shows it: a background for a part'
+    ' of the HUD, a logo, a mark of your own. Up to 8 in each layout.'
+)
 # Between a group's letter and the list's scroll bar: flush with it, the letter's border looked covered by it
 # (reported by the user on 2026-12-09).
 PANEL_LIST_GAP = 8
@@ -968,6 +984,7 @@ class SectionWindow(QWidget):
         self.pit_layout = DEFAULT_PIT_LAYOUT  # the Pit stop's in the Turbo style (Settings.pit_layout)
         self.seen_level = 1.0  # less while the play of a Soccer match is under it (see_through)
         self.pitch_look = DEFAULT_LOOK  # the Pitch map's (Settings.pitch_look)
+        self.picture = NO_PICTURE  # what an image section shows (SectionPlace.picture)
         self.crosshair = DEFAULT_CROSSHAIR  # the Crosshair's look (SectionPlace.crosshair)
         self.rockets_look = DEFAULT_ROCKETS_LOOK  # the Rockets panel's (Settings.rockets_look)
         self.speedometer = DEFAULT_SPEEDOMETER  # the speed's in the Turbo style (Settings.speedometer)
@@ -1066,7 +1083,7 @@ class SectionWindow(QWidget):
         lowest = round(self.base[1] * 0.3)
         if self.text:
             self.setMinimumSize(1, 1)  # its box follows its text size, however small
-        elif section.drawing == 'crosshair':
+        elif section.drawing in ('crosshair', 'image'):
             self.setMinimumSize(*CROSSHAIR_LEAST)
         else:
             self.setMinimumSize(MIN_WIDTH, lowest if section.bar else max(lowest, MIN_HEIGHT))
@@ -1809,6 +1826,9 @@ class SectionWindow(QWidget):
             return
         if self.section.drawing == 'rockets':
             self._paint_rockets(painter)
+            return
+        if self.section.drawing == 'image':
+            self._paint_picture(painter)
             return
         if self.section.drawing == 'crosshair':
             self._paint_crosshair(painter)
@@ -4109,6 +4129,17 @@ class SectionWindow(QWidget):
             draw_rockets(painter, self.width(), self.height(), view, self.section.name, self.rockets_look)
         self._paint_drawing_border(painter)
 
+    @property
+    def layer(self):
+        """-1 for an image behind the sections, 1 for one in front of them, else 0."""
+        return 0 if not self.picture.file else -1 if self.picture.behind else 1
+
+    def _paint_picture(self, painter):
+        """One of the player's images (core.pictures), in every event; always in move mode, with a border."""
+        if self.picture.file and (self.rows or not self.locked):
+            draw_picture(painter, self.width(), self.height(), self.picture, not self.locked)
+            self._paint_drawing_border(painter)
+
     def _paint_crosshair(self, painter):
         """The Crosshair (core.crosshair), in an event with missiles to shoot, or in any where the player wants it so; always in
         move mode, with a border."""
@@ -4363,6 +4394,9 @@ class HudCanvas(QWidget):
             painter.fillRect(rect, Qt.transparent)
         painter.setCompositionMode(QPainter.CompositionMode_SourceOver)
         boxes = self._group_boxes()
+        # The player's images behind the sections first, then the groups' tints, the sections, and the images in front.
+        layers = {layer: [w for w in self.windows if w.wanted and w.layer == layer] for layer in (-1, 0, 1)}
+        self._draw_sections(painter, layers[-1], area, boxes)
         if boxes:
             painter.save()
             painter.setRenderHint(QPainter.Antialiasing)
@@ -4375,9 +4409,13 @@ class HudCanvas(QWidget):
                 if area.intersects(local.toAlignedRect()):
                     painter.drawRoundedRect(local, 6, 6)  # as a section's own (_paint_backdrop)
             painter.restore()
-        for window in self.windows:
-            if not window.wanted:
-                continue
+        self._draw_sections(painter, layers[0] + layers[1], area, boxes)
+        painter.end()
+        SectionWindow.drawing_time += time.perf_counter() - began
+
+    def _draw_sections(self, painter, windows, area, boxes):
+        """The sections `windows`, in this order, that the changed `area` reaches."""
+        for window in windows:
             place = QRect(window.x() - self.x(), window.y() - self.y(), window.drawn_width(), window.height())
             if not area.intersects(place):
                 continue
@@ -4388,8 +4426,6 @@ class HudCanvas(QWidget):
             window.draw(painter, not (window.group in boxes and window.tints_itself()))
             window.drew(time.perf_counter() - drawing)
             painter.restore()
-        painter.end()
-        SectionWindow.drawing_time += time.perf_counter() - began
 
 
 class HudCanvases:
@@ -5446,6 +5482,79 @@ def crosshair_icon(shape):
     return QIcon(image)
 
 
+IMAGE_LETTERS = 22  # of an image's name in the lists
+
+
+class PictureCard(QObject):
+    """An image section's options on its card, a line each (`lines`): its file, in front or behind, opacity, shape, and Remove."""
+
+    changed = Signal(object)  # the core.pictures.Picture it shows now; one without a file: removed
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.picture = NO_PICTURE
+        self.files = []
+        self.file = Dropdown()
+        self.file.setMaximumWidth(220)
+        self.file.currentIndexChanged.connect(lambda index: self._pick(file=self.file.itemData(index)))
+        self.where = Dropdown()
+        self.where.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+        for text, behind in (('In front', False), ('Behind the sections', True)):
+            self.where.addItem(text, behind)
+        self.where.currentIndexChanged.connect(lambda index: self._pick(behind=self.where.itemData(index)))
+        self.opacity = FittedSpinBox()
+        self.opacity.setRange(*PICTURE_OPACITIES)
+        self.opacity.setSingleStep(5)
+        self.opacity.setSuffix(' %')
+        self.opacity.setKeyboardTracking(False)  # the number typed, not each digit on the way
+        self.opacity.valueChanged.connect(lambda value: self._pick(opacity=value))
+        self.shape = readable_tick(QCheckBox())
+        self.shape.toggled.connect(lambda on: self._pick(keep_shape=on))
+        self.remove = QPushButton('Remove')
+        self.remove.clicked.connect(lambda: self.changed.emit(NO_PICTURE))
+        self.lines = [
+            ('File', 'Which of the PNG files in your images folder it shows', self.file),
+            ('Where', 'In front of the sections, or behind them as a background', self.where),
+            ('Opacity', 'How much of it shows: 100 % as it is, 5 % hardly there', self.opacity),
+            (
+                'Keep shape',
+                'As large as its box allows, in its own shape; not ticked, stretched to the whole box',
+                self.shape,
+            ),
+            ('This layout', 'Take it out of this layout. The file stays in your images folder', self.remove),
+        ]
+        for _text, tip, widget in self.lines:
+            widget.setToolTip(tip)
+
+    def set_files(self, names):
+        self.files = list(names)
+        self.show_picture(self.picture)
+
+    def show_picture(self, picture):
+        """Show `picture`, saying nothing back."""
+        self.picture = picture
+        widgets = (self.file, self.where, self.opacity, self.shape)
+        for widget in widgets:
+            widget.blockSignals(True)
+        self.file.clear()
+        for name in self.files:
+            self.file.addItem(name, name)
+        if picture.file and picture.file not in self.files:
+            self.file.addItem(f'{picture.file} (missing)', picture.file)
+        self.file.setCurrentIndex(self.file.findData(picture.file))
+        self.where.setCurrentIndex(self.where.findData(picture.behind))
+        self.opacity.setValue(picture.opacity)
+        self.shape.setChecked(picture.keep_shape)
+        for widget in widgets:
+            widget.blockSignals(False)
+
+    def _pick(self, **change):
+        picture = replace(self.picture, **change)
+        if picture.file and picture != self.picture:
+            self.picture = picture
+            self.changed.emit(picture)
+
+
 class CrosshairLook(QObject):
     """The Crosshair's options on its card, a line each (`lines`): its shape, colour, opacity, line, and when it shows."""
 
@@ -5582,6 +5691,9 @@ class MovePanel(QWidget):
     pitch_turned = Signal(bool)  # the Pitch map to lie (True) or stand: its box turned
     teams_laid = Signal(bool)  # the Teams one under another (True) or side by side: its box changes shape
     pitch_look_changed = Signal(str)  # the Pitch map's (Settings.pitch_look)
+    picture_changed = Signal(str, object)  # an image section, what it shows now (core.pictures.Picture)
+    image_wanted = Signal()  # Add image…
+    images_folder_wanted = Signal()  # Images folder…
     crosshair_changed = Signal(object)  # the Crosshair's look (core.crosshair.Crosshair)
     rockets_look_changed = Signal(str)  # the Rockets panel's (Settings.rockets_look)
     speedometer_changed = Signal(str)  # the speed's in the Turbo style (Settings.speedometer)
@@ -5763,6 +5875,11 @@ class MovePanel(QWidget):
             'Show each section, and where it goes and how it looks',
             self._sections_page(sections, hints[1:]),
         )
+        # Each goes right under Racing: the last one added is the first of them.
+        if 'images' in self.section_sides.values():
+            self._add_side_page(
+                'images', IMAGES_PAGE, 'Images of your own, in front of the sections or behind them'
+            )
         if 'arena' in self.section_sides.values():
             self._add_side_page(
                 'arena', ARENA_PAGE, 'The sections for team events and arena modes: they show only in those'
@@ -6056,29 +6173,43 @@ class MovePanel(QWidget):
         """The Sections page's list with only `side`'s sections ('racing' or 'arena') and its title; a section of
         the other side picked: the side's first instead."""
         self.side = side
+        if side != 'images':
+            self.event_side = side
+        for box in self.images_rows:
+            box.setVisible(side == 'images')
         for kept, label in self.side_headings:
             label.setVisible(kept == side)
         for name, kept in self.section_sides.items():
-            if name in self.shared_rows:  # on both pages: its row under this page's heading
+            if side in self.shared_rows.get(name, ()):  # on both pages: its row under this page's heading
                 kept, row = side, self.shared_rows[name][side]
                 for column, widget in enumerate((self.boxes[name], self.names[name], self.badges[name])):
                     self.rows.layout().addWidget(widget, row, column)
-            shown = kept == side
+            shown = kept == side and not self._free(name)
             self.boxes[name].setVisible(shown)
             self.names[name].setVisible(shown)
             self.badges[name].setVisible(shown and self.badges[name].text() not in ('', '-'))
         page = self.pages.get('sections')
         if page is not None:
-            page.title.setText((ARENA_PAGE if side == 'arena' else RACING_PAGE).upper())
+            page.title.setText(SIDE_PAGES[side][1].upper())
             MovePanel._space_letters(page.title, 2)
-        if self.details and not self._on_page(self.picked_section(), side):
-            first = next((name for name, kept in self.section_sides.items() if kept == side), None)
+        picked = self.picked_section() if self.details else None
+        if self.details and (picked is None or not self._on_page(picked, side) or self._free(picked)):
+            on_it = (
+                name for name, kept in self.section_sides.items() if kept == side and not self._free(name)
+            )
+            first = next(on_it, None)
             if first is not None:
                 self.show_section(first)
+            elif side == 'images':
+                self.details_stack.setCurrentWidget(self.no_images)
+
+    def _free(self, name):
+        """Whether `name` is an image section without a file: in no list."""
+        return name in IMAGE_NAMES and not self.pictures.get(name, NO_PICTURE).file
 
     def _on_page(self, name, side):
-        """Whether section `name` is in `side`'s list ('racing' or 'arena')."""
-        return name in self.shared_rows or self.section_sides.get(name, 'racing') == side
+        """Whether section `name` is in `side`'s list ('racing', 'arena' or 'images')."""
+        return side in self.shared_rows.get(name, ()) or self.section_sides.get(name, 'racing') == side
 
     def show_page(self, key):
         """Open the page `key` ('sections' for Racing, 'arena' for Teams & Arena, 'look', 'layouts', 'screen',
@@ -6092,8 +6223,8 @@ class MovePanel(QWidget):
             self.set_simple(
                 False
             )  # a page asked for (Settings... in the icon's menu): only the full menu has it
-        if key in ('sections', 'arena') and getattr(self, 'section_sides', None) is not None:
-            self._show_side('arena' if key == 'arena' else 'racing')
+        if key in ('sections', 'arena', 'images') and getattr(self, 'section_sides', None) is not None:
+            self._show_side('racing' if key == 'sections' else key)
         if getattr(self, 'folded', False):
             self.set_folded(False)  # a page asked for (Settings... in the icon's menu): shown
         self.stack.setCurrentWidget(page)
@@ -6104,7 +6235,7 @@ class MovePanel(QWidget):
         if self._searched_from is not None:
             return self._searched_from
         key = next(key for key, page in self.pages.items() if page is self.stack.currentWidget())
-        return 'arena' if key == 'sections' and getattr(self, 'side', 'racing') == 'arena' else key
+        return SIDE_PAGES[getattr(self, 'side', 'racing')][0] if key == 'sections' else key
 
     # The search above the page list (overlay.search).
 
@@ -6136,18 +6267,19 @@ class MovePanel(QWidget):
         found = []
         for key, button in self.nav.items():
             found.append(Entry(plain(button.text()), key, 'Page', plain(button.toolTip())))
-        sides = {'racing': ('sections', RACING_PAGE), 'arena': ('arena', ARENA_PAGE)}
         cards = {name: options_in(page) for name, page in self.details.items()}
         times = Counter(text for card in cards.values() for text, *_rest in card)
         for name, button in self.names.items():
-            key, page = sides[self.section_sides.get(name, 'racing')]
+            if self._free(name):
+                continue
+            key, page = SIDE_PAGES[self.section_sides.get(name, 'racing')]
             label = plain(button.text())
             found.append(Entry(label, key, f'{page}: a section', plain(button.toolTip()), name, button))
             for text, tip, _heading, widget in cards[name]:
                 if times[text] < SHARED_OPTION or name == self.picked_section():
                     found.append(Entry(text, key, f'{page} › {label}', tip, name, widget))
         for key, page in self.pages.items():
-            if key in ('sections', 'arena'):
+            if key in ('sections', 'arena', 'images'):
                 continue
             inner = page.content.widget() if isinstance(page.content, QScrollArea) else page.content
             title = plain(self.nav[key].text())
@@ -6197,6 +6329,26 @@ class MovePanel(QWidget):
             show.addWidget(button)
         show.addStretch()
         listing.addLayout(show)
+        self.pictures = {}  # image section -> what it shows (core.pictures.Picture), as set_picture says
+        self.images_rows = []
+        for text, tip, signal in (
+            (
+                'Add image…',
+                'Choose a PNG file: it is copied into the images folder and shown',
+                self.image_wanted,
+            ),
+            (
+                'Images folder…',
+                'Open the folder with your images. Move mode ends first',
+                self.images_folder_wanted,
+            ),
+        ):
+            button = QPushButton(text)
+            button.setToolTip(tip)
+            button.clicked.connect(lambda _checked=False, signal=signal: signal.emit())
+            button.hide()
+            listing.addWidget(button)
+            self.images_rows.append(button)
         self.rows = QWidget()
         grid = QGridLayout(self.rows)
         grid.setContentsMargins(0, 0, PANEL_LIST_GAP, 0)  # counted in its width (fit_list)
@@ -6209,8 +6361,19 @@ class MovePanel(QWidget):
         self.shared_rows = {}  # name -> {side: its row in the list}, for one on both pages (hud.ON_BOTH_PAGES)
         self.side_headings = []  # (side, its heading in the list)
         self.side = 'racing'  # the side the list shows (_show_side)
+        self.event_side = 'racing'  # the last of Racing and Teams & Arena that it showed
+        self.titles, self.picture_cards = (
+            {},
+            {},
+        )  # section -> its card's title; image section -> its PictureCard
         for heading, listed in panel_categories(sections):
-            side = 'arena' if heading in ARENA_CATEGORIES else 'racing'
+            side = (
+                'arena'
+                if heading in ARENA_CATEGORIES
+                else 'images'
+                if heading == IMAGES_HEADING
+                else 'racing'
+            )
             if heading:
                 label = self._heading(heading.upper())
                 label.setContentsMargins(0, 4 if row else 0, 0, 0)
@@ -6258,6 +6421,11 @@ class MovePanel(QWidget):
                 if heading == under and any(section.name == name for section in sections):
                     self.shared_rows.setdefault(name, {})[side] = row  # kept free for it (_show_side)
                     row += 1
+        self.no_images = QLabel(NO_IMAGES)
+        self.no_images.setProperty('menu_role', 'muted')
+        self.no_images.setWordWrap(True)
+        self.no_images.setAlignment(Qt.AlignTop | Qt.AlignLeft)
+        self.details_stack.addWidget(self.no_images)
         grid.setRowStretch(row, 1)
         grid.setColumnStretch(1, 1)
         self.rows_area = self._scrolling(self.rows, across=False)
@@ -6357,6 +6525,27 @@ class MovePanel(QWidget):
     def set_pitch_look(self, key):
         """Show the Pitch map's look on its card, saying nothing back."""
         _show_data(getattr(self, 'pitch_look', None), key)
+
+    def set_picture(self, name, picture, label):
+        """Show on its card, in the list and in the Simple menu what the image section `name` shows, saying nothing back; `label`:
+        its name without a file."""
+        if name not in self.picture_cards:
+            return
+        self.pictures[name] = picture
+        title = picture_title(picture, label)
+        short = title if len(title) <= IMAGE_LETTERS else f'{title[: IMAGE_LETTERS - 1]}…'
+        self.picture_cards[name].show_picture(picture)
+        self.titles[name].setText(title)
+        self.names[name].setText(short.replace('&', '&&'))  # one & alone is Qt's mark for a shortcut letter
+        self.names[name].setToolTip(title)
+        self.simple_menu.labels[name] = short.replace('&', '&&')
+        if self.side == 'images':
+            self._show_side('images')
+
+    def set_image_files(self, names):
+        """The files in the images folder, for the cards' lists."""
+        for options in self.picture_cards.values():
+            options.set_files(names)
 
     def set_crosshair(self, look):
         """Show the Crosshair's look on its card, saying nothing back."""
@@ -6491,6 +6680,7 @@ class MovePanel(QWidget):
         form.setVerticalSpacing(12)
         title = QLabel(section.label)
         title.setProperty('menu_role', 'detail_title')
+        self.titles[section.name] = title
         form.addWidget(title, 0, 0, 1, 2)
         if section.tip:
             about = QLabel(section.tip)
@@ -6633,6 +6823,13 @@ class MovePanel(QWidget):
             lines.append(self._pit_layout_line())
         if section.name == 'teams':
             lines.append(self._teams_layout_line())
+        if section.name in IMAGE_NAMES:
+            options = PictureCard(self)
+            options.changed.connect(
+                lambda picture, name=section.name: self.picture_changed.emit(name, picture)
+            )
+            self.picture_cards[section.name] = options
+            lines[:0] = options.lines
         if section.name == 'crosshair':
             self.crosshair_look = CrosshairLook(self)
             self.crosshair_look.changed.connect(self.crosshair_changed)
@@ -6755,7 +6952,7 @@ class MovePanel(QWidget):
         ):  # clicked on the screen: its own side of the list, and its entry lit where it shows
             self._show_side(side)
             if self.stack.currentWidget() is self.pages.get('sections'):
-                self.nav['arena' if side == 'arena' else 'sections'].setChecked(True)
+                self.nav[SIDE_PAGES[side][0]].setChecked(True)
         self.names[name].setChecked(True)
         self.details_stack.setCurrentWidget(detail)
         self.rows_area.ensureWidgetVisible(self.names[name])
@@ -6766,7 +6963,7 @@ class MovePanel(QWidget):
             return
         self._show_side(side)
         if self.stack.currentWidget() is self.pages.get('sections'):
-            self.nav['arena' if side == 'arena' else 'sections'].setChecked(True)
+            self.nav[SIDE_PAGES[side][0]].setChecked(True)
 
     def _pick(self, name):
         """A section clicked in the list: picked here, and selected on the screen as a click there does (reported by the
@@ -6775,15 +6972,15 @@ class MovePanel(QWidget):
         self.section_picked.emit(name)
 
     def picked_section(self):
-        """The section whose options show."""
+        """The section whose options show; None on the Images page without any."""
         current = self.details_stack.currentWidget()
-        return next(name for name, detail in self.details.items() if detail is current)
+        return next((name for name, detail in self.details.items() if detail is current), None)
 
     def _set_all(self, wanted):
         """All / None: every Show tick, and one request for the lot."""
-        for box in self.boxes.values():
+        for name, box in self.boxes.items():
             box.blockSignals(True)
-            box.setChecked(wanted)
+            box.setChecked(wanted and not self._free(name))
             box.blockSignals(False)
         self.all_wanted.emit(wanted)
 

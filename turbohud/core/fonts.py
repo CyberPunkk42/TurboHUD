@@ -64,8 +64,13 @@ def add_font_file(source, folder):
     """Copy the font file `source` into `folder` (Add font..., 2026-11-17): the copy's path, the
     file already there where it is the same one, or None where `source` is no font file or the copy
     failed. A different file of the same name is kept as "name (2).ttf" and so on, never replaced."""
+    return copied_in(source, folder, FONT_FILES)
+
+
+def copied_in(source, folder, suffixes):
+    """add_font_file for a file of any of `suffixes`."""
     source, folder = Path(source), Path(folder)
-    if source.suffix.lower() not in FONT_FILES or not source.is_file():
+    if source.suffix.lower() not in suffixes or not source.is_file():
         return None
     try:
         if source.resolve().parent == folder.resolve():

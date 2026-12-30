@@ -49,7 +49,7 @@ TOUR_STEPS = 3  # those counted: DONE is none to do
 def sections_for(kind, amount):
     """The sections `amount` shows in events of `kind`, the most useful first; never the Crosshair, in the middle of the
     picture: only for who turns it on."""
-    names = tuple(name for name, _words in SECTIONS[kind] if name != OVER_ALL)
+    names = tuple(name for name, _words in SECTIONS[kind] if name not in OVER_ALL)
     return names[: _COUNTS.get(amount, {}).get(kind, len(names))]
 
 

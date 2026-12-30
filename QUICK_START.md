@@ -96,6 +96,8 @@ Rest the pointer on a section's name in the full menu to see what it shows. All 
   Deathmatch, Tag, Soccer score, Pitch map, Pitch close-up, Rockets panel, Rockets dial, Rockets rack, Rockets bar,
   Crosshair.
 - **Other**: Clock, and Time since start where TurboHUD cannot read TSU.
+- **Images**, a page of its own: up to 8 PNG pictures of yours in each layout. **Add image…**, then choose in front of the
+  sections or behind them, as a background.
 
 Lap times: purple is the fastest of all, green your own best, yellow slower. **Car classes**: put a class code in your clan tag in
 TSU, such as `[GT3]`; with two or more classes in a race the Standings come by class.
