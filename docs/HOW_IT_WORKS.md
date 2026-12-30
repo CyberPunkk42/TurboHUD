@@ -517,7 +517,9 @@ macOS `~/Library/Application Support/TurboHUD`, Windows `%APPDATA%\TurboHUD`):
 Your own layouts go in `customization/display_presets` beside TurboHUD (in the settings folder
 where that one cannot be written to, or is a Mac's Applications folder: an admin account can write
 to `/Applications`, which is no place for a player's files; `presets.move_old_customization` moves
-what an older TurboHUD put there): layout files with places and sizes only. TurboHUD's own
+what an older TurboHUD put there): layout files with places, sizes and options only. The player's fonts and images are
+beside it, in `customization/fonts` and `customization/images`; an update keeps all three (`install._keep_customization`),
+uninstalling on Windows and Linux does not (backlog item 29). TurboHUD's own
 layouts per screen size are there too, as `<width>x<height> (TurboHUD default).json`: in the
 Windows and Linux downloads, and written again from the ones inside the app at each start where
 missing or older. A first start takes the one for the main screen; they never replace sections
@@ -898,6 +900,7 @@ turbohud/
     turbo.py            where everything goes on a card of the Turbo style
     pitstops.py         the Pit stop's strip (Turbo) and its Cockpit card
     board.py            what the boxes of an arena event's drivers show (King of the hill, Sumo, Deathmatch, Tag)
+    lineup.py           the Teams section: each team's players and what each has brought
     teamscore.py        the Team score: each team's rounds won and the flags it carries
     hill.py             the King of the hill's times
     sumo.py             the Sumo: who is in, who pushed whom out
@@ -981,8 +984,8 @@ turbohud/
                         map), the one-window canvas (Mac), the grid and the move-mode panel:
                         TurboHUD's one window (since 2026-12-08), as the mockup the user chose:
                         Rajdhani and Orbitron (assets/fonts), a title bar with a fold button,
-                        pages in a list at its left (Racing and Teams & Arena: one sections page,
-                        each its side of hud.PANEL_CATEGORIES (ARENA_CATEGORIES), each section's
+                        pages in a list at its left (Racing, Teams & Arena and Images: one sections page,
+                        each its side of hud.PANEL_CATEGORIES (ARENA_CATEGORIES, IMAGE_SECTIONS), each section's
                         Show switch, the picked one's options beside the list; Look: global style, size and
                         font), a bar at the bottom; it takes in the settings' tabs and the
                         layouts as pages. Styled by one sheet from its theme (menu_sheet),
