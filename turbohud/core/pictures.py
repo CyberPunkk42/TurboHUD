@@ -3,7 +3,7 @@ place of the screen in an event, in front of the sections or behind them. Each i
 hud.IMAGE_SECTIONS), so that it is dragged, sized, grouped and undone as any other; which file it shows, and how, is kept with its
 place (SectionPlace.picture), so each layout has its own. A section without a file is free: nowhere to be seen. No Qt here."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from turbohud.core.fonts import copied_in
@@ -103,6 +103,26 @@ def image_names(folder):
 def add_image_file(source, folder):
     """Copy the image `source` into `folder` (fonts.copied_in): the copy's path, or None."""
     return copied_in(source, folder, IMAGE_FILES)
+
+
+def used_in(layouts):
+    """{image file: the names of the layouts that show it}, from `layouts` ((name, {name: SectionPlace}), ...), each name once."""
+    found = {}
+    for label, places in layouts:
+        for place in places.values():
+            if place.picture and place.picture.file and label not in found.setdefault(place.picture.file, []):
+                found[place.picture.file].append(label)
+    return found
+
+
+def without_images(places, files):
+    """The layout `places` {name: SectionPlace} with the image `files` taken out: their sections are free again."""
+    return {
+        name: replace(place, picture=None, visible=False, group='')
+        if place.picture and place.picture.file in files
+        else place
+        for name, place in places.items()
+    }
 
 
 def first_box(size, screen):

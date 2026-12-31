@@ -75,6 +75,8 @@ from turbohud.core.pictures import (
     images_folder,
     ready_images_folder,
     title_of,
+    used_in,
+    without_images,
 )
 from turbohud.core.pitch import (
     NEVER_THROUGH,
@@ -1050,7 +1052,7 @@ def ask_and_install(settings, settings_path, native, icon, where, bundle, window
 
 def run(args, folder):
     import PySide6
-    from PySide6.QtCore import QEvent, QObject, QStandardPaths, Qt, QTimer, QUrl, Signal
+    from PySide6.QtCore import QEvent, QFile, QObject, QStandardPaths, Qt, QTimer, QUrl, Signal
     from PySide6.QtGui import QAction, QDesktopServices, QFontDatabase, QGuiApplication, QIcon
     from PySide6.QtWidgets import (
         QAbstractItemView,
@@ -1149,7 +1151,7 @@ def run(args, folder):
         use_game_cars,
         use_game_flags,
     )
-    from turbohud.hud.pictures import forget_images, image_size, set_images_folder
+    from turbohud.hud.pictures import forget_images, image_size, read_image, set_images_folder
     from turbohud.overlay import (
         DIRECTOR_KEY,
         HOTKEY_DIRECTOR,
@@ -1162,7 +1164,7 @@ def run(args, folder):
         STANDINGS_KEY,
         native_for,
     )
-    from turbohud.overlay.dialogs import ask_packed, on_top, open_path, save_path, warn
+    from turbohud.overlay.dialogs import ask_delete_images, ask_packed, on_top, open_path, save_path, warn
     from turbohud.overlay.install_window import show_on_main
     from turbohud.overlay.layouts_window import NEW_LAYOUT
     from turbohud.overlay.news_window import NewsWindow
@@ -5432,9 +5434,55 @@ def run(args, folder):
         order_soon()
         log.info('image added: %s as %s', file, name)
 
+    def delete_images():
+        """Delete images…: those ticked go to the system's bin, never deleted for good here, and out of every layout."""
+        names = image_names(images_dir) if images_dir is not None else []
+        if not names:
+            warn(panel, native, 'There are no images in your images folder.')
+            return
+        forget_images()
+        layouts = [('the HUD now', layout_state()[0])]
+        layouts += [
+            (preset_label(n, settings.preset_names), settings.presets[n]) for n in sorted(settings.presets)
+        ]
+        layouts += [('the layout kept for another style', kept) for kept in settings.style_layouts.values()]
+        chosen = ask_delete_images(
+            panel, native, names, used_in(layouts), lambda name: (read_image(name) or (None, None))[1]
+        )
+        for name in chosen:
+            QFile.moveToTrash(str(images_dir / name))
+        gone = {name for name in chosen if not (images_dir / name).exists()}
+        forget_images()
+        panel.set_image_files(image_names(images_dir))
+        if gone:
+            take_images_out(gone)
+            log.info('images deleted: %d', len(gone))
+        if len(gone) < len(chosen):
+            left = ', '.join(name for name in chosen if name not in gone)
+            warn(panel, native, f'Could not be deleted: {left}. Is it open in another program?')
+
+    @undoable
+    def take_images_out(files):
+        """The image `files` out of the sections now, the saved layouts and those kept for the other styles."""
+        nonlocal settings
+        for name in IMAGE_NAMES:
+            if windows[name].picture.file in files:
+                change_picture(name, Picture())  # not the undoable one: that and the layouts, two steps
+        settings = replace(
+            settings,
+            presets={n: without_images(places, files) for n, places in settings.presets.items()},
+            style_layouts={k: without_images(places, files) for k, places in settings.style_layouts.items()},
+        )
+        write_settings()
+        panel.set_presets_saved(settings.presets)
+
     @undoable
     def set_picture(name, picture):
-        """What an image section shows, from its card; without a file it is taken out of the layout."""
+        """What an image section shows, from its card."""
+        change_picture(name, picture)
+
+    def change_picture(name, picture):
+        """An image section shows `picture`; without a file it is taken out of the layout."""
         window = windows[name]
         show_picture(window, picture)
         if not picture.file:
@@ -6771,6 +6819,7 @@ def run(args, folder):
     panel.picture_changed.connect(set_picture)
     panel.image_wanted.connect(add_image)
     panel.images_folder_wanted.connect(open_images_folder)
+    panel.images_delete_wanted.connect(delete_images)
     if 'crosshair' in windows:
         panel.set_crosshair(windows['crosshair'].crosshair)
     panel.crosshair_changed.connect(set_crosshair)

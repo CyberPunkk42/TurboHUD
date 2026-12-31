@@ -32,6 +32,8 @@ from turbohud.core.pictures import (
     picture_value,
     ready_images_folder,
     title_of,
+    used_in,
+    without_images,
 )
 from turbohud.core.settings import SectionPlace, Settings, current_preset, load_settings, save_settings
 
@@ -107,6 +109,32 @@ class KeptTests(unittest.TestCase):
         self.assertTrue(back_in_place(['lap', 'fuel', 'b', 'a'], ['a', 'b']))
         self.assertFalse(back_in_place(['lap', 'a', 'fuel'], ['a']))
         self.assertTrue(back_in_place(['lap'], []))
+
+
+class DeletedTests(unittest.TestCase):
+    """Delete images… (asked for by the user on 2026-12-31)."""
+
+    def layout(self, **files):
+        return {
+            'speed': SectionPlace(0, 0, 200, 100),
+            **{
+                name: SectionPlace(5, 5, 50, 50, group='A', picture=Picture(file))
+                for name, file in files.items()
+            },
+        }
+
+    def test_which_layouts_show_each(self):
+        race, soccer = self.layout(image1='logo.png', image2='logo.png'), self.layout(image1='grid.png')
+        used = used_in([('Race', race), ('Soccer', soccer), ('Style', race), ('Style', soccer)])
+        self.assertEqual(used, {'logo.png': ['Race', 'Style'], 'grid.png': ['Soccer', 'Style']})
+
+    def test_taken_out_of_a_layout_and_nothing_else_changed(self):
+        before = self.layout(image1='logo.png', image2='grid.png')
+        after = without_images(before, {'logo.png'})
+        self.assertEqual((after['speed'], after['image2']), (before['speed'], before['image2']))
+        self.assertEqual(
+            (after['image1'].picture, after['image1'].visible, after['image1'].group), (None, False, '')
+        )
 
 
 class FolderTests(unittest.TestCase):
@@ -239,6 +267,24 @@ class DrawingTests(unittest.TestCase):
             with self.subTest(behind=behind):
                 self.assertEqual(shown.pixelColor(50, 50).name(), colour)
                 self.assertEqual(shown.pixelColor(10, 10).name(), '#0000ff')
+
+    def test_the_window_to_delete_them(self):
+        from turbohud.overlay.dialogs import DeleteImagesWindow
+
+        names = ['blue.png', 'gone.png', 'R&D.png', 'wide.png']
+        read = self.pictures.read_image
+        window = DeleteImagesWindow(
+            names, {'wide.png': ['Race', 'Soccer']}, lambda n: (read(n) or (0, None))[1]
+        )
+        self.addCleanup(window.deleteLater)
+        self.assertEqual((window.chosen(), window.delete_button.isEnabled()), ([], False))
+        self.assertEqual(window.ticks['wide.png'].text(), 'wide.png\nUsed in: Race, Soccer')
+        self.assertEqual(window.ticks['R&D.png'].text(), 'R&&D.png\nNot used in any layout')
+        self.assertFalse(window.ticks['blue.png'].icon().isNull())
+        self.assertTrue(window.ticks['gone.png'].icon().isNull())  # not readable: its name alone
+        window.unused_button.click()
+        self.assertEqual(window.chosen(), ['blue.png', 'gone.png', 'R&D.png'])
+        self.assertEqual((window.delete_button.text(), window.delete_button.isEnabled()), ('Delete 3', True))
 
     def test_the_images_page(self):
         from turbohud.overlay.window import MovePanel

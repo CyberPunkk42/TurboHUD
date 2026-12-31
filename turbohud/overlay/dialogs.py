@@ -13,7 +13,10 @@ background, on the light background of the system's look (the About box, reporte
 2026-12-05: white on beige, barely readable).
 """
 
-from PySide6.QtCore import Qt, QTimer
+import sys
+
+from PySide6.QtCore import QSize, Qt, QTimer
+from PySide6.QtGui import QIcon, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
     QDialog,
@@ -22,7 +25,9 @@ from PySide6.QtWidgets import (
     QLabel,
     QMessageBox,
     QPushButton,
+    QScrollArea,
     QVBoxLayout,
+    QWidget,
 )
 
 # The text in the dialog's own colour (its palette's), not the white a TurboHUD window gives its labels:
@@ -146,4 +151,91 @@ def ask_packed(parent, native, images, fonts):
     return window.chosen() if on_top(window, native).exec() == QDialog.Accepted else None
 
 
-__all__ = ['PackWindow', 'ask_packed', 'on_top', 'open_path', 'save_path', 'warn']
+TRASH = 'Recycle Bin' if sys.platform == 'win32' else 'Trash'
+THUMBNAIL = 48  # pixels
+TICK_UNUSED = 'Tick unused'
+
+
+class DeleteImagesWindow(QDialog):
+    """Delete images… (asked for by the user on 2026-12-31): the files in the images folder, a tick each, none ticked at first, with the
+    layouts that show each. `used`: {file: the names of those layouts}; `picture(name)`: its QImage, or None."""
+
+    def __init__(self, names, used, picture, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle('Delete images')
+        self.setMinimumSize(460, 380)
+        self.used = used
+        layout = QVBoxLayout(self)
+        layout.addWidget(
+            PackWindow._words(
+                f'Tick the images you no longer need. They go to the {TRASH}, and are taken out of the layouts that show them.'
+            )
+        )
+        rows = QWidget()
+        column = QVBoxLayout(rows)
+        self.ticks = {}
+        for name in names:
+            where = ', '.join(used.get(name, ()))
+            says = f'Used in: {where}' if where else 'Not used in any layout'
+            tick = QCheckBox(f'{name}\n{says}'.replace('&', '&&'))
+            tick.setToolTip(says)
+            image = picture(name)
+            if image is not None:
+                small = image.scaled(THUMBNAIL, THUMBNAIL, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+                tick.setIcon(QIcon(QPixmap.fromImage(small)))
+                tick.setIconSize(QSize(THUMBNAIL, THUMBNAIL))
+            tick.toggled.connect(self._count)
+            column.addWidget(tick)
+            self.ticks[name] = tick
+        column.addStretch(1)
+        area = QScrollArea()
+        area.setWidgetResizable(True)
+        area.setWidget(rows)
+        layout.addWidget(area, 1)
+        buttons = QHBoxLayout()
+        self.unused_button = QPushButton(TICK_UNUSED)
+        self.unused_button.setToolTip('Tick every image that no layout shows')
+        self.unused_button.setEnabled(any(name not in used for name in names))
+        self.unused_button.clicked.connect(self._tick_unused)
+        self.cancel_button, self.delete_button = QPushButton('Cancel'), QPushButton()
+        self.cancel_button.clicked.connect(self.reject)
+        self.delete_button.clicked.connect(self.accept)
+        self.cancel_button.setDefault(True)
+        self.unused_button.setAutoDefault(False)
+        self.delete_button.setAutoDefault(False)
+        buttons.addWidget(self.unused_button)
+        buttons.addStretch(1)
+        buttons.addWidget(self.cancel_button)
+        buttons.addWidget(self.delete_button)
+        layout.addLayout(buttons)
+        self._count()
+
+    def _tick_unused(self):
+        for name, tick in self.ticks.items():
+            tick.setChecked(name not in self.used)
+
+    def _count(self):
+        chosen = self.chosen()
+        self.delete_button.setEnabled(bool(chosen))
+        self.delete_button.setText(f'Delete {len(chosen)}' if chosen else 'Delete')
+
+    def chosen(self):
+        return [name for name, tick in self.ticks.items() if tick.isChecked()]
+
+
+def ask_delete_images(parent, native, names, used, picture):
+    """The files ticked in DeleteImagesWindow; none where the player cancelled."""
+    window = DeleteImagesWindow(names, used, picture, parent)
+    return window.chosen() if on_top(window, native).exec() == QDialog.Accepted else []
+
+
+__all__ = [
+    'DeleteImagesWindow',
+    'PackWindow',
+    'ask_delete_images',
+    'ask_packed',
+    'on_top',
+    'open_path',
+    'save_path',
+    'warn',
+]

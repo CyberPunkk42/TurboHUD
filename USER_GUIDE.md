@@ -736,6 +736,10 @@ Your images are listed there by their files' names. Click one for its card:
 - **Keep shape**: ticked, the image is as large as its box allows, in its own shape; not ticked, it is stretched to the whole box.
 - **Remove**: takes it out of this layout. The file stays in the folder; **Undo** brings the image back.
 
+**Delete images…** deletes files you no longer need: tick them in the list, which says for each which layouts use it. **Tick unused** ticks
+those no layout uses. They go to the Recycle Bin (the Mac and Linux: the Trash) and are taken out of the layouts that show them. **Undo** puts them
+back into the layouts, but not the files: restore those from the bin.
+
 Each layout keeps its own images. The Simple menu does not move the sections off them. On Linux an image behind the sections depends
 on the desktop: with some it may come in front.
 
