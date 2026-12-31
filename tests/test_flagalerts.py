@@ -195,15 +195,12 @@ class BattleLeftTests(unittest.TestCase):
 
 
 class StandingsTests(unittest.TestCase):
-    def test_the_carried_flag_and_the_flags_brought_home(self):
+    def test_the_carried_flag(self):
         rows = race.lap_times_rows(cars(ada=(True, 2)), team_tags=True)
-        self.assertEqual(rows[0].right, 'Flags')
         mine = next(row for row in rows if 'Ada' in row.text)
-        self.assertEqual((mine.flag, mine.right), (flags.carried_mark('#FF3716'), '2'))  # Red's flag
+        self.assertEqual(mine.flag, flags.carried_mark('#FF3716'))  # Red's flag
         other = next(row for row in rows if 'Bo' in row.text)
-        self.assertEqual((other.flag, other.right), ('', '0'))
-        plain = race.lap_times_rows([car('Ada', 0, captures=None)])
-        self.assertEqual(plain[0].right, 'Last')
+        self.assertEqual(other.flag, '')
 
 
 if __name__ == '__main__':

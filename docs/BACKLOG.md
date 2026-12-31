@@ -201,7 +201,7 @@ kind first, as for item 16 (Soccer is done).
 3. **Pitch map and Pitch close-up** (Soccer, the ball radar in it): done (`feature/pitch-map`), to be seen online too. Left: the size of
    TSU's ready-made models (ramps, pillars), which are not drawn.
 4. **Event status**, one section by mode: Sumo, Deathmatch and Tag are built (`feature/sumo-section`,
-   `feature/deathmatch-section`, `feature/tag-section`; teams, rounds, respawning and a Tag passed on not seen live yet); left: items collected (Collector). King of the hill is done (`feature/hill-section`), but for how TSU
+   `feature/deathmatch-section`, `feature/tag-section`; teams, rounds, respawning and a Tag passed on not seen live yet); left: a section for the Collector (its items are in the Arena standings' event columns, `feature/arena-event-columns`, not seen live yet). King of the hill is done (`feature/hill-section`), but for how TSU
    itself counts a team's time (`TS.HillRanking.m_teamRanking`, seen only as null): to compare in one with teams.
 - Later: a feed of knock-outs, a warning for a car heading at you
   fast (Sumo, Battle).

@@ -50,6 +50,22 @@ from turbohud.core.class_registry import (
 from turbohud.core.classorder import class_ranks
 from turbohud.core.crosshair import CrosshairView
 from turbohud.core.deathmatch import DeathmatchDriver, DeathmatchView, LastWreck, Wreck
+from turbohud.core.eventcolumns import (
+    COLUMNS,
+    EVENT,
+    HEALTH,
+    HEALTH_KINDS,
+    HEALTH_ROOM,
+    LIT_FIELDS,
+    OUT_COLOUR,
+    OUT_FIELDS,
+    EventCounts,
+    cells,
+    has_event_columns,
+    headings,
+    health_text,
+)
+from turbohud.core.eventcolumns import ROOM as EVENT_ROOM
 from turbohud.core.eventpoints import (
     EXTRAS,
     IN_TEAMS,
@@ -1062,6 +1078,7 @@ class LapReader:
             None,
         )  # its goal list's, and whose goals were last logged (_with_teams)
         self._scores_for, self._scores = None, {}  # an arena event's ranking (_event_scores)
+        self._counts_said = None  # which of its event columns are read, last logged (_event_counts)
         self._scores_said = None  # its rules, last logged
         self._expected = None  # what the event running should give, for _check_points
         self._camera_logged = 'unread'  # the camera view last logged (cockpit_camera)
@@ -2835,11 +2852,52 @@ class LapReader:
         except (NotFound, ReadError, OSError, struct.error) as error:
             rules = f'the extras not read ({error})'  # the places still count
         self._say_scores(f'event ranking: {kind}: {rules}')
+        counts = self._event_counts(kind, stats, entries, role)
         self._scores = {
-            index: EventScore(place, bonuses.get(index, 0), by_place)
+            index: EventScore(place, bonuses.get(index, 0), by_place, counts.get(index))
             for place, (_entry, index) in enumerate(entries, 1)
         }
         return self._scores
+
+    def _event_counts(self, kind, stats, entries, role):
+        """{player index: EventCounts} of an arena event, for the Arena standings' event columns (core.eventcolumns), each
+        number None where it is not read; the log says which are."""
+        if kind not in COLUMNS:
+            return {}
+
+        def number(entry, name):
+            try:
+                return int(self._number(role, entry, name))
+            except (NotFound, ReadError, OSError, struct.error):
+                return None
+
+        spots = {index: spot for spot, index in enumerate(self._player_indices)}
+        first_name, second_name = COLUMNS[kind][1]
+        start = 0
+        if kind == 'sumo':  # how long they lasted
+            try:
+                start = self._number('battle stats', stats, 'm_startTime')
+            except (NotFound, ReadError, OSError, struct.error):
+                pass
+        found = {}
+        for entry, index in entries:
+            second = number(entry, second_name)
+            found[index] = EventCounts(
+                kind,
+                number(entry, first_name),
+                max(second - start, 0) if kind == 'sumo' and second else second,
+                self._health_now(spots.get(index)) if kind in HEALTH_KINDS else None,
+                kind in LIT_FIELDS and bool(number(entry, LIT_FIELDS[kind])),
+                kind in OUT_FIELDS and (number(entry, OUT_FIELDS[kind]) or 0) > 0,
+            )
+        said = f'event columns: {kind}: ' + ', '.join(
+            f'{name} {"read" if any(getattr(c, part) is not None for c in found.values()) else "not read"}'
+            for name, part in ((first_name, 'first'), (second_name, 'second'))
+        )
+        if said != self._counts_said:
+            self._counts_said = said
+            log.info('%s', said)
+        return found
 
     def _say_scores(self, said):
         if said != self._scores_said:
@@ -4702,6 +4760,10 @@ class StandingsRoom:
             used.add('fuel')
         if 'session' in self.facts and 'points' in columns:
             used.add('points')
+        if 'event' in self.facts and has_event_columns(columns):
+            used.add('event')  # a box from before they came is fitted to them (app.fit_standings_room)
+        if 'health' in self.facts and EVENT in columns and has_event_columns(columns):
+            used.add('health')
         if 'grid' in self.facts and 'moved' in columns:
             used.add('moved')
         if 'hotlap' in self.facts and 'sectors' in columns:
@@ -4731,6 +4793,11 @@ def standings_facts(
     for _position, player in shown_players(players, MAX_LAP_TIME_ROWS, order):
         if getattr(player, 'fuel_left', None) is not None:
             facts.add('fuel')
+        counts = event_counts(player)
+        if counts is not None:
+            facts.add('event')
+            if counts.health is not None:
+                facts.add('health')  # a deathmatch: its third event column gets room
         group = classes.get(id(player))
         if group in TEAM_TAGS:  # a team event: its clan tag shows, in the team's colour (_tag_column)
             facts.add('teams')
@@ -7432,12 +7499,8 @@ def lap_times_rows(
         and any(getattr(player, 'battle_points', None) is not None for player in order)
     )
     show_points = show_points or battle
-    # In capture the flag (the user, 2026-12-23): the flag a driver carries in their country's place, and the flags they
-    # brought home in the Last column, which has no lap there.
+    # In capture the flag (the user, 2026-12-23): the flag a driver carries in their country's place.
     carried = carried_flags(players)
-    captures = any(getattr(player, 'captures', None) is not None for player in order) and not any(
-        player_lap_times(player) for player in order
-    )
     sectors = hotlap_sectors.colours if hotlap_sectors is not None and 'sectors' in columns else {}
     started = grid_places.places(class_tags) if grid_places is not None and 'moved' in columns else {}
     rows = [
@@ -7449,7 +7512,7 @@ def lap_times_rows(
             sectors='Sectors' if sectors else (),
             middle='Best',
             middle_color='accent',
-            right='Flags' if captures else 'Last',
+            right='Last',
             right_color='accent',
             overall='Ovr' if overall and show_overall else '',
             lead='Gap',
@@ -7478,6 +7541,7 @@ def lap_times_rows(
             mine_text = _gap_to(mine, leaders[group], retired) or '-'
         rows.append(_leader_row(mine_text, columns))
     last_class = None
+    said = {}  # the index of a driver's row -> (them, a CUT, JUMP or DNF in a column's place): _event_columns
     for position, player in shown:
         name = player.name or '?'
         name = _coded(player.name, codes) or name  # its three-letter code, F1's way (core.codes)
@@ -7495,8 +7559,6 @@ def lap_times_rows(
         bracket = _pit_bracket(player) if timed else ''
         # The last lap, not the running one (asked for by the user on 2026-11-12).
         time_now = format_time(laps_done[-1]) if laps_done else '-'
-        if captures:
-            time_now = str(getattr(player, 'captures', None) or 0)
         cut_text = ''
         if cuts and player.name in cuts:
             left = cuts[player.name]
@@ -7545,6 +7607,7 @@ def lap_times_rows(
                 points=_battle_points(player) if battle else _points_column(scored.get(id(player))),
             )
         )
+        said[len(rows) - 1] = (player, cut_text)
         if rows[-1].points and points_changes is not None:
             came[player.name] = len(rows) - 1
         if pit:
@@ -7553,7 +7616,47 @@ def lap_times_rows(
         since = points_changes.update({name: rows[index].points for name, index in came.items()}, now)
         for name, began in since.items():
             rows[came[name]] = dataclasses.replace(rows[came[name]], points_since=began)
-    return [_only_columns(row, columns) for row in rows]
+    return _event_columns([_only_columns(row, columns) for row in rows], said, columns)
+
+
+def event_counts(player):
+    """What `player` did in an arena event (core.eventcolumns.EventCounts); None in any other or where not read."""
+    return getattr(getattr(player, 'event_score', None), 'counts', None)
+
+
+def _event_columns(rows, said, columns):
+    """The Standings' `rows` with the arena event's own columns (core.eventcolumns), where `columns` have them: goals and
+    assists, wrecks ... in the lap columns' place, only the first in the narrow view (EVENT_FIRST). `said`: the index of a
+    driver's row -> (the driver, the penalty or DNF shown in the last column's place)."""
+    if not has_event_columns(columns):
+        return rows
+    both = EVENT in columns
+    counted = {index: event_counts(player) for index, (player, _text) in said.items()}
+    kind = next((counts.kind for counts in counted.values() if counts is not None), None)
+    names = headings(kind)
+    if names is None:
+        return rows
+    health = both and any(counts is not None and counts.health is not None for counts in counted.values())
+    made = []
+    for index, row in enumerate(rows):
+        fields = {'lead': '', 'right': ''}
+        if index in counted:
+            counts = counted[index] or EventCounts(kind)
+            (one, one_colour), (two, two_colour) = cells(counts)
+            text = said[index][1]
+            if both:
+                fields = {'lead': health_text(counts) if health else '', 'lead_color': 'text'}
+                fields.update(right=text or two, right_color=SHORTCUT_COLOR if text else two_colour)
+            elif text:
+                one, one_colour = text, SHORTCUT_COLOR
+            fields.update(middle=one, middle_color=one_colour)
+            if counts.out and not row.own:
+                fields['color'] = OUT_COLOUR
+        elif index == 0:  # the heading
+            fields = {'lead': HEALTH if health else '', 'right': names[1] if both else ''}
+            fields.update(middle=names[0], middle_color='accent', right_color='accent')
+        made.append(dataclasses.replace(row, **fields))
+    return made
 
 
 def _pit_columns(player, columns, timed, plain_pit, bracket):
@@ -7693,9 +7796,13 @@ def standings_section(
         drop['sectors'] = 'Sectors'
     samples = tuple(
         tuple(
-            _with_points(
-                dataclasses.replace(_only_columns(_sample_fastest(row, columns), columns), **drop),
-                with_points,
+            _with_event(
+                _with_points(
+                    dataclasses.replace(_only_columns(_sample_fastest(row, columns), columns), **drop),
+                    with_points,
+                ),
+                columns,
+                used is not None and 'health' in used,
             )
             for row in sample
         )
@@ -7725,6 +7832,18 @@ def _with_points(row, shown):
     if not shown:
         return row
     return dataclasses.replace(row, points='Pts' if row.text == 'Driver' else POINTS_SAMPLE)
+
+
+def _with_event(row, columns, health):
+    """A Standings sample row with room for an arena event's columns where `columns` have them: the widest of any event
+    (core.eventcolumns.ROOM), so the box is as wide in each; `health`: also a deathmatch's."""
+    if not has_event_columns(columns):
+        return row
+    at = 0 if row.text == 'Driver' else 1
+    fields = {'middle': EVENT_ROOM[0][at], 'middle_color': 'text' if at else 'accent'}
+    if EVENT in columns:
+        fields.update(right=EVENT_ROOM[1][at], lead=HEALTH_ROOM[at] if health else '')
+    return dataclasses.replace(row, **fields)
 
 
 COMPACT_PIT_SAMPLE = '00.0 (0.0)'  # the widest of a pit stop's two times in one column

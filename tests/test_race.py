@@ -5980,6 +5980,8 @@ class SessionStandingsTests(unittest.TestCase):
             self.assertEqual(
                 (me.event_score.place, me.event_score.bonus, me.event_score.by_place), (2, 1, True)
             )
+            # And for the Arena standings' event columns: the time on the hill, the wrecks, whether on it now.
+            self.assertEqual(me.event_score.counts, race.EventCounts('hill', 90, 3, lit=True))
             rows = race.lap_times_rows(state.players, clock=state.clock, session=state.session)
             # The only car read here, so first of those listed: 10 points and 1, none for a fastest lap.
             self.assertEqual(rows[2].points, '31 (+11)')

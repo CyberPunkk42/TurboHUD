@@ -1071,7 +1071,7 @@ class ArenaStandingsTests(unittest.TestCase):
             'best_gap': True,
             'driver_codes': True,
             'lap_columns': ('tyre',),
-            'narrow_columns': ('best',),
+            'narrow_columns': ('flag',),
             'standings_narrow': True,
         }
         self.assertEqual(set(changes), {field.name for field in dataclasses.fields(s.StandingsOptions)})
@@ -1109,7 +1109,7 @@ class ArenaStandingsTests(unittest.TestCase):
         for places in (kept.sections, kept.presets[1], kept.style_layouts['cockpit']):
             # In no group: moving the Standings' group would move them too.
             race = places['laptimes']
-            columns = race.columns and s.without_laps(race.columns)
+            columns = race.columns and s.arena_columns(race.columns)
             self.assertEqual(places['arenatimes'], dataclasses.replace(race, group='', columns=columns))
         self.assertEqual(set(kept.colour_blind_sections), {'laptimes', 'arenatimes'})
 
@@ -1126,7 +1126,7 @@ class ArenaStandingsTests(unittest.TestCase):
             }
         )
         self.assertEqual((kept.sections['laptimes'].x, kept.sections['arenatimes'].x), (1, 900))
-        self.assertEqual(kept.sections['arenatimes'].columns, ('best',))
+        self.assertEqual(kept.sections['arenatimes'].columns, ('event',))  # in the Best lap's place
         self.assertEqual((kept.tyre_wear, kept.arena_standings.tyre_wear), (True, False))
         self.assertEqual((kept.classes, kept.arena_standings.classes), (True, False))
         self.assertEqual(tuple(kept.colour_blind_sections), ('laptimes',))

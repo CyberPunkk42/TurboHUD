@@ -358,7 +358,7 @@ battle, as TSU counts them (see **Team score** for the teams' own score); in a s
 session's points instead, with the battle's in them.
 
 In capture the flag a driver carrying a flag has it in place of their country's flag, in the colour of the team it was taken
-from (needs the **Flag** column), and the last lap's column, empty there, is **Flags**: how many each driver has brought home.
+from (needs the **Flag** column); the **Event columns** (section 3, Arena standings) say how many each driver has brought home.
 
 **Arena events.** In King of the hill, Sumo, Tag, a deathmatch and the other arena events the drivers stand in TSU's own
 order for that event, not by laps.
@@ -591,10 +591,26 @@ once**, **Keep the watched driver shown**) are its own. The first time it is a c
 
 **Arena standings**
 The **Standings** of arena events (Soccer, Sumo, King of the hill, Capture the flag, a deathmatch ...): the same list with the
-same columns and options, set up on its own. An arena event is not run by laps, so this one has no **Lap** and **Gap** columns and no **Leader
+same columns and options, set up on its own. An arena event is not run by laps, so this one has no **Lap**, **Gap**, **Best** and **Last** columns and no **Leader
 row** (nor their options), and its heading names the event and the time left (**SOCCER**, **7:14 LEFT**) without the lap. In an arena event TurboHUD shows this one, in every other event the **Standings**,
 never both, so they may be at the same place. Its place, size, style, font, colours, columns, **Narrow view** and options are
 its own: a change to one never changes the other. The first time, it is a copy of your Standings, in every saved layout too.
+In place of the laps it has the **Event columns**, which change by themselves with the event:
+
+| Event | Columns |
+|---|---|
+| Soccer | **Goals**, **Assists** |
+| Deathmatch, also in teams | **Health** (with damage on; OUT once out for good), **Wrecks**, **Hits** |
+| King of the hill | **On hill** (the time on it, green for who is on it now), **Wrecks** |
+| Tag | **Tagged** (how many others), **State**: **IT** in orange, or free |
+| Sumo | **Wrecks** (cars pushed out), **Out** (how long they lasted, or in) |
+| Capture the flag | **Flags** (brought home), **Wrecks** |
+| Infiltration | **Infiltr.** (infiltrations), **Wrecks** |
+| Collector | **Items**, **Time** |
+
+In a deathmatch and a Sumo the name of a driver out for good is dimmed. The **Narrow view** has only the first of them (in a
+deathmatch the wrecks). They are about a second behind the event's own section at the most. One tick on the card, **Event columns**, turns them off.
+
 In move mode the one of the open page shows: **Racing** the Standings, **Teams & Arena** this one; move mode opened during an
 event begins on the page of that event. **Ctrl+Shift+S**, the controller button and `TurboHUD --standings` switch the narrow view
 of the one for the event you are in. Where an option also reaches the names above the cars and Nearby cars (team colours,
@@ -1665,8 +1681,8 @@ has no card, such as the Compass where TurboHUD cannot read the car's heading, i
 **Section options** page instead.)
 
 **Standings**
-The **Arena standings**' card on the **Teams & Arena** page has the same options for arena events, but for **Lap**, **Gap** and the **Leader row**, each apart from these (only the
-controller button is one for both).
+The **Arena standings**' card on the **Teams & Arena** page has the same options for arena events, but for **Lap**, **Gap**, **Best**, **Last** and the **Leader row**, each apart from these (only the
+controller button is one for both). In the laps' place it has **Event columns** (section 3), on by default, also in its narrow view.
 - **Classes in the standings:** in a race with car classes, the standings grouped by class.
 - **Clan tags in the standings:** in a race without classes, each driver's clan tag in a column of its own.
 - **Team colours from clan tags:** on by default. In a race without classes, drivers who share a

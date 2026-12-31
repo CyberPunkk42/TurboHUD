@@ -11,6 +11,8 @@ No Qt and no game memory here."""
 
 from dataclasses import dataclass
 
+from turbohud.core.eventcolumns import EventCounts
+
 BATTLES = ('ctf', 'infiltration', 'deathmatch', 'teamdeathmatch')
 SCORING = {0: 0, 1: 1, 2: 2, 3: 3}  # TS.EventScoringType: None, Standard, Double, Triple -> times the table
 SPREAD_TAG = (
@@ -53,6 +55,7 @@ class EventScore:
     place: int  # from 1, in TSU's own order for the event
     bonus: int = 0  # the points for wrecks, goals ... and for the winning team; may be below 0
     by_place: bool = True  # whether their place gives them the table's points
+    counts: 'EventCounts | None' = None  # what they did in it, for the Arena standings' event columns
 
 
 def leading_team(scores):

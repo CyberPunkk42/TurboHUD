@@ -20,6 +20,13 @@ NEWS = (
         '2026-12-31',
         (
             (
+                'Arena standings: what counts in the event',
+                (
+                    'Goals and assists in Soccer, wrecks, hits and health in a deathmatch, time on the hill, who is it, flags ... for every'
+                    ' driver, by itself in each kind of event.'
+                ),
+            ),
+            (
                 'Arena map',
                 'The arena from above with every car, and who carries a flag. Turn it on on the Teams & Arena page.',
             ),

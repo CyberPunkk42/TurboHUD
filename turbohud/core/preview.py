@@ -20,6 +20,8 @@ from turbohud.core.arenamap import ARENA_SAMPLE
 from turbohud.core.codes import DriverCodes
 from turbohud.core.crosshair import CrosshairView
 from turbohud.core.deathmatch import DEATHMATCH_SAMPLE
+from turbohud.core.eventcolumns import EventCounts, has_event_columns
+from turbohud.core.eventpoints import EventScore
 from turbohud.core.flagalerts import CAPTURED, DROPPED, TAKEN, FlagMove
 from turbohud.core.flags import FLAGS
 from turbohud.core.gridplaces import GridPlaces
@@ -465,6 +467,16 @@ def preview_radar(classes=False, cone=True):
     return race.RadarView(1.0, tuple(blips), view, (30.0, 20.0) if cone else None)
 
 
+def _as_soccer(state):
+    """The preview race's `state` with goals and assists for its drivers, in the order they stand."""
+    tallies = ((3, 1), (2, 2), (2, 0), (1, 3), (1, 1), (1, 0), (0, 2), (0, 1))
+    scores = {}
+    for place, player in enumerate(race.ranked(state.players), 1):
+        goals, assists = tallies[place - 1] if place <= len(tallies) else (0, 0)
+        scores[player.name] = EventScore(place, counts=EventCounts('soccer', goals, assists))
+    return replace(state, players=tuple(replace(p, event_score=scores[p.name]) for p in state.players))
+
+
 @functools.cache
 def preview_sections(
     folder=None,
@@ -492,6 +504,8 @@ def preview_sections(
     sector ahead, a shortcut penalty, and the blue flag."""
     classes = classes and {'GT3', 'GT4'} <= set(class_tags)
     state, (points, start) = preview_state(folder, gear, classes, steering)
+    if has_event_columns(columns):
+        state = _as_soccer(state)  # the Arena standings: their event columns with something in them
     snapshot = race.Snapshot(race.RACING, state, True, 1.0, moved_at=1.0)
     track_map = TrackMap()
     track_map._gates = state.gates

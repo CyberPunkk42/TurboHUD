@@ -39,6 +39,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Event columns in the Arena standings** (`feature/arena-event-columns`): any arena recording: goals and assists, wrecks, hits and health, time on the hill,
+     tagged, flags, against TSU's own list and the event's own section. TSU's demo 9 (Collector) above all: are **Items** and **Time** right? Then the narrow
+     view (Ctrl+Shift+S). The log's `event columns:` lines say what is read. Infiltration and team deathmatch not yet seen.
    - **Your own images, on Linux** (`feature/images`, `fix/images-from-anywhere`, `feature/delete-images`; right on Windows and the Mac, the user,
      2026-12-31): **Behind the sections** stays behind, also after Lock HUD and a restart; **Show from folder…**; **Delete images…**, and Undo.
    - **What's new…, on Linux** (`feature/whats-new`; right on Windows and the Mac): once after an update, in front of move mode; closed, not again.
