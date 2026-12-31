@@ -17,6 +17,7 @@ from dataclasses import replace
 
 from turbohud.core import race
 from turbohud.core.arenamap import ARENA_SAMPLE
+from turbohud.core.arrows import STANDING_HEADING, standing_text
 from turbohud.core.codes import DriverCodes
 from turbohud.core.crosshair import CrosshairView
 from turbohud.core.deathmatch import DEATHMATCH_SAMPLE
@@ -33,7 +34,8 @@ from turbohud.core.pedalgraph import PEDALS_SAMPLE
 from turbohud.core.pitch import PITCH_SAMPLE
 from turbohud.core.rockets import ROCKETS_SAMPLE
 from turbohud.core.rockets import SECTIONS as ROCKETS_SECTIONS
-from turbohud.core.session import SessionDriver, SessionStandings
+from turbohud.core.session import SessionDriver, SessionStandings, session_places
+from turbohud.core.settings import SESSION_PLACE
 from turbohud.core.soccer import SOCCER_SAMPLE
 from turbohud.core.sumo import SUMO_SAMPLE
 from turbohud.core.tagevent import TAG_SAMPLE
@@ -605,6 +607,9 @@ def preview_sections(
     sections.setdefault('arenamap', ARENA_SAMPLE)
     for name in ('pitchmap', 'pitchclose'):
         sections.setdefault(name, PITCH_SAMPLE)
+    if SESSION_PLACE in columns:  # a made-up session's, as the race above is an event alone
+        sections['laptimes'] = _with_session_places(sections['laptimes'], state)
+        sections['standingsfacts'] |= {'standing'}
     sections['arenatimes'] = sections['laptimes']  # with these options; the app makes each with its own
     return sections
 
@@ -615,12 +620,27 @@ PREVIEW_TABLE = (25, 18, 15, 12, 10, 8, 6, 4, 2, 1) + (0,) * 10
 PREVIEW_TOTALS = (38, 43, 30, 26, 33, 20, 18, 22, 12, 9, 8, 6, 4, 4, 2, 1, 0, 0, 0, 0)
 
 
-def preview_points(state, everyone=False):
-    """The Session points section's rows for the preview (race.session_rows), from a made-up session."""
+def _preview_session(state):
+    """(the made-up session, the preview's drivers in it)."""
     players = [replace(player, profile=index + 1) for index, player in enumerate(state.players)]
     drivers = tuple(
         SessionDriver(index + 1, PREVIEW_TOTALS[index % len(PREVIEW_TOTALS)], 0)
         for index in range(len(players))
     )
-    session = SessionStandings(5, 2, drivers, PREVIEW_TABLE, 1)
+    return SessionStandings(5, 2, drivers, PREVIEW_TABLE, 1), players
+
+
+def _with_session_places(rows, state):
+    """The Standings' `rows` with their Session column (core.session.session_places) from the made-up session."""
+    session, players = _preview_session(state)
+    stands = session_places(session, race.ranked(players), race.fastest_driver(players))
+    texts = {player.name: standing_text(*stands[id(player)]) for player in players}
+    return [replace(rows[0], standing=STANDING_HEADING)] + [
+        replace(row, standing=texts.get(row.driver, '')) for row in rows[1:]
+    ]
+
+
+def preview_points(state, everyone=False):
+    """The Session points section's rows for the preview (race.session_rows), from a made-up session."""
+    session, players = _preview_session(state)
     return race.session_rows(session, players, race.ranked(players), everyone=everyone)

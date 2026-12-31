@@ -27,6 +27,10 @@ NEWS = (
                 ),
             ),
             (
+                'Your place in the session',
+                'Where each driver would stand in the session if the event ended now: tick "Session place" in the options of the Standings.',
+            ),
+            (
                 'Arena map',
                 'The arena from above with every car, and who carries a flag. Turn it on on the Teams & Arena page.',
             ),

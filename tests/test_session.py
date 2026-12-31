@@ -13,6 +13,7 @@ from turbohud.core.session import (
     earned,
     finish_points,
     live_standings,
+    session_places,
     worth_showing,
 )
 
@@ -47,6 +48,65 @@ class EarnedTests(unittest.TestCase):
         self.assertEqual(earned(TOP3, 2, 1, fastest=True), 3)
         self.assertEqual(earned(TOP3, 4, 1, fastest=True), 0)
         self.assertEqual(earned(TOP3, 2, 1, fastest=False), 2)
+
+
+class SessionPlacesTests(unittest.TestCase):
+    """Where each driver would end up in the session (asked for by the user on 2026-12-31): the Standings' Session column."""
+
+    def places(self, of, order, **more):
+        found = session_places(of, order, **more)
+        return {player.name: found.get(id(player)) for player in order}
+
+    def test_the_place_now_and_the_places_it_wins_or_loses(self):
+        drivers = [SessionDriver(1, 10, 1), SessionDriver(2, 9, 2), SessionDriver(3, 8, 3)]
+        order = [car('C', 3), car('B', 2), car('A', 1)]  # 11, 11 and 11: TSU's rank breaks the tie
+        self.assertEqual(self.places(session(drivers), order), {'A': (1, 0), 'B': (2, 0), 'C': (3, 0)})
+        order = [car('C', 3), car('A', 1), car('B', 2)]  # C 11, A 12, B 10
+        self.assertEqual(self.places(session(drivers), order), {'A': (1, 0), 'C': (2, 1), 'B': (3, -1)})
+
+    def test_as_the_session_points_section_has_them(self):
+        drivers = [
+            SessionDriver(n, total, rank) for n, total, rank in ((1, 5, 2), (2, 5, 1), (3, 0, 0), (9, 6, 1))
+        ]
+        for order in ([1, 2, 3, 4], [4, 3, 2, 1], [3, 1, 4, 2]):
+            for counted in (False, True):
+                cars = [car(f'D{n}', n) for n in order]  # 4 is new to the session, 9 is away
+                with self.subTest(order=order, counted=counted):
+                    of = session(drivers, TOP10, fastest_lap=1, counted=counted)
+                    listed = [s.name for s in live_standings(of, cars, 'D3')]
+                    for name, (place, _change) in self.places(of, cars, fastest_name='D3').items():
+                        self.assertEqual(listed.index(name) + 1, place)
+
+    def test_no_change_in_the_first_event_nor_once_counted(self):
+        none = [SessionDriver(1, 0, 0), SessionDriver(2, 0, 0)]
+        self.assertEqual(self.places(session(none), [car('B', 2), car('A', 1)]), {'B': (1, 0), 'A': (2, 0)})
+        some = [SessionDriver(1, 1, 2), SessionDriver(2, 3, 1)]
+        self.assertEqual(
+            self.places(session(some, counted=True), [car('A', 1), car('B', 2)]), {'B': (1, 0), 'A': (2, 0)}
+        )
+
+    def test_none_outside_a_session_of_several_events(self):
+        self.assertEqual(session_places(None, [car('A', 1)]), {})
+        self.assertEqual(session_places(session([SessionDriver(1, 3, 1)], events=1), [car('A', 1)]), {})
+
+    def test_in_the_standings_live_during_a_race_only_where_ticked(self):
+        of = session([SessionDriver(1, 10, 1), SessionDriver(2, 10, 2)])
+        order = [car('B', 2), car('A', 1)]
+        rows = race.lap_times_rows(order, order, session=of, columns=('session_place',), leader_row=False)
+        self.assertEqual([row.standing for row in rows], ['Session', 'P1 +1', 'P2 -1'])  # 13 to 12
+        rows = race.lap_times_rows(order, order, session=of, columns=('points',), leader_row=False)
+        self.assertEqual({row.standing for row in rows}, {''})
+        rows = race.lap_times_rows(order, order, columns=('session_place',), leader_row=False)
+        self.assertEqual({row.standing for row in rows}, {''})
+
+    def test_its_room_only_in_such_a_session(self):
+        room = race.StandingsRoom()
+        cars = [car('A', 1)]
+        room.seen(race.standings_facts(cars, None))
+        self.assertNotIn('standing', room.used(('session_place',)))
+        room.seen(race.standings_facts(cars, None, session=session([SessionDriver(1, 3, 1)])))
+        self.assertIn('standing', room.used(('session_place',)))
+        self.assertNotIn('standing', room.used(('points',)))
 
 
 class LiveStandingsTests(unittest.TestCase):

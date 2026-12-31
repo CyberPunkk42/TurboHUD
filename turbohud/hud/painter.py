@@ -57,6 +57,8 @@ from turbohud.core.hud import (
     shade,
     snug_width,
     speed_label,
+    standing_change,
+    standing_width,
     steady_text,
     tag_left,
     tyre_right,
@@ -1809,6 +1811,11 @@ def draw_hud(
             placed, steady_advance, middle_end, tyre_end, before_end, tag_start, overall_end, points_end
         )
         gap = max((COLUMN_GAP * line.size for line in placed), default=0)
+        standing_end = None  # the Session column: just before the points
+        standing = standing_width(placed, steady_advance)
+        if standing and columns_start is not None:
+            standing_end = columns_start - gap
+            columns_start = standing_end - standing
         sectors_end = None  # the Sectors column: before all the others but the next
         sectors = sectors_width(placed, steady_advance)
         if sectors and columns_start is not None:
@@ -1821,7 +1828,7 @@ def draw_hud(
             columns_start = moved_end - moved
         ring_end = tyre_end - fuel_room(placed) if tyre_end is not None else None  # the fuel bars after it
     else:
-        columns_start = moved_end = sectors_end = None
+        columns_start = moved_end = sectors_end = standing_end = None
     usual_outline = outline
     for line in lines:
         # Dark letters on the player's own band (Turbo): no dark edge there.
@@ -1875,6 +1882,9 @@ def draw_hud(
             )
         if line.moved and moved_end is not None:
             _draw_moved(painter, line, moved_end, colors, outline)
+        if line.standing and standing_end is not None:
+            change = standing_change(placed, steady_advance)
+            _draw_standing(painter, line, standing_end, change, colors, outline)
         if line.sectors and sectors_end is not None:
             _draw_row_sectors(painter, line, sectors_end, sectors, _pick(colors, line.color), outline)
         if line.tyre and ring_end is not None:
@@ -3066,10 +3076,27 @@ class _same_font:
 def _draw_moved(painter, line, end, colors, outline):
     """The Standings' places won or lost since the grid (Line.moved), ending at `end`: a green arrow up or a red one down and
     how many; a dash for none; the heading as it is. On the Turbo style's band for the player in its dark ink."""
-    text, colour = line.moved, _pick(colors, line.color)
-    if text == '0':
-        text = '-'
-    elif text[1:].isdigit():
+    _draw_change(painter, line, '-' if line.moved == '0' else line.moved, end, colors, outline)
+
+
+def _draw_standing(painter, line, end, change, colors, outline):
+    """The Standings' place in the session if the event ended now (Line.standing), in a column ending at `end`: the place, and in
+    the last `change` pixels the places that wins or loses, as the +/- column has them; the heading as it is."""
+    place, _space, moved = line.standing.partition(' ')
+    if place[1:].isdigit():
+        if moved:
+            _draw_change(painter, line, moved, end, colors, outline)
+        end -= change
+    colour = _pick(colors, line.color)
+    outlined_text(
+        painter, end - text_advance(place, line.size), line.baseline, place, line.size, colour, outline
+    )
+
+
+def _draw_change(painter, line, text, end, colors, outline):
+    """Places won ('+2') or lost ('-1') ending at `end`: an arrow and the number; any other `text` as it is."""
+    colour = _pick(colors, line.color)
+    if text[1:].isdigit():
         up, text = text[0] == '+', text[1:]
         if line.color != TURBO_INK:
             colour = _pick(colors, 'ahead' if up else 'behind')

@@ -35,7 +35,7 @@ import zlib
 from dataclasses import dataclass
 
 from turbohud.core import carnames
-from turbohud.core.arrows import MOVED_HEADING, moved_text
+from turbohud.core.arrows import MOVED_HEADING, STANDING_HEADING, moved_text, standing_text
 from turbohud.core.battle import GROUP, class_title
 from turbohud.core.class_registry import (
     CATEGORIES,
@@ -109,9 +109,10 @@ from turbohud.core.session import (
     event_gains,
     finish_points,
     live_standings,
+    session_places,
     worth_showing,
 )
-from turbohud.core.settings import LAP_COLUMNS, auto_preset_key, watched_mode
+from turbohud.core.settings import LAP_COLUMNS, SESSION_PLACE, auto_preset_key, watched_mode
 from turbohud.core.settings import WATCHING as WATCHED_KIND
 from turbohud.core.soccer import BallSpeeds, ExtraTime, GoalList, SoccerView, Tally, fresh_goal, match_left
 from turbohud.core.soccerplay import WAITED, Plays
@@ -4760,6 +4761,11 @@ class StandingsRoom:
             used.add('fuel')
         if 'session' in self.facts and 'points' in columns:
             used.add('points')
+        if {
+            'session',
+            'standing',
+        } & self.facts and SESSION_PLACE in columns:  # 'standing': the preview's alone
+            used.add('standing')
         if 'event' in self.facts and has_event_columns(columns):
             used.add('event')  # a box from before they came is fitted to them (app.fit_standings_room)
         if 'health' in self.facts and EVENT in columns and has_event_columns(columns):
@@ -7491,6 +7497,10 @@ def lap_times_rows(
     # for this event and their session total, from the moment they cross the line (core.session.finish_points).
     scored = finish_points(session, order_overall, fastest_driver(players)) if 'points' in columns else {}
     show_points = 'points' in columns and worth_showing(session)
+    # And where that would leave them in the session (the user, 2026-12-31), live in every kind of event.
+    stands = (
+        session_places(session, order_overall, fastest_driver(players)) if SESSION_PLACE in columns else {}
+    )
     # In a team battle (capture the flag) each driver's points there (asked for by the user on 2026-12-22); in a session
     # the session's, live, which have them in it (the user, 2026-12-23).
     battle = (
@@ -7517,6 +7527,7 @@ def lap_times_rows(
             overall='Ovr' if overall and show_overall else '',
             lead='Gap',
             points='Pts' if show_points else '',
+            standing=STANDING_HEADING if stands else '',
         )
     ]
     # The gap to the car ahead (asked for by the user on 2026-12-20; to the leader before): in the class in a
@@ -7598,6 +7609,7 @@ def lap_times_rows(
                 driver=player.name or '',
                 moved=moved_text(started.get(player.name), position) if player.name not in retired else '',
                 sectors=sectors.get(player.name, ()),
+                standing=standing_text(*stands[id(player)]) if id(player) in stands else '',
                 class_color=colors.get(group, '') if group is not None else teams.get(id(player), ''),
                 arrow=marks[player.name][0] if player.name in marks else '',
                 arrow_since=marks[player.name][1] if player.name in marks else 0.0,
@@ -7792,6 +7804,10 @@ def standings_section(
     # And the +/- column's only where the places on the grid are known (off at first, so in no layout made without it).
     if 'moved' in columns and used is not None and 'moved' in used:
         drop['moved'] = MOVED_SAMPLE
+    if (
+        SESSION_PLACE in columns and used is not None and 'standing' in used
+    ):  # and the Session column's in a session
+        drop['standing'] = STANDING_SAMPLE
     if 'sectors' in columns and used is not None and 'sectors' in used:  # and the Sectors' while hotlapping
         drop['sectors'] = 'Sectors'
     samples = tuple(
@@ -7820,6 +7836,9 @@ def standings_section(
     return dataclasses.replace(section, samples=samples)
 
 
+STANDING_SAMPLE = (
+    'P20 +10'  # the Session column's: the room of two figures for each number (hud.standing_width)
+)
 MOVED_SAMPLE = '+10'  # the +/- column's: every number has the room of two figures (hud.moved_width)
 POINTS_SAMPLE = (
     '999 (+50)'  # the Points column's widest: a total of three figures, a table's most seen for a win
