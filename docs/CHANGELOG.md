@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-31: **Delete images…** (`feature/delete-images`, asked for by the user). The files in the images folder could only be deleted there by hand, with
+  nothing to say which layouts still used them. A button on the Images page opens a list with a small picture of each, the layouts that show it and a tick;
+  **Tick unused** ticks the rest. The files go to the system's bin, never deleted for good, and out of the layout now, the saved ones and those kept for the other
+  styles, one step for Undo. Checked: tests; the whole app without a screen on a copy of the user's layouts. Not yet: by hand; the Mac and Linux.
 - 2026-12-31: **The Simple menu leaves a saved layout as it is** (`fix/simple-menu-keeps-places`, reported by the user: going from All options to the Simple menu
   moved the sections of a finished layout). Since `fix/simple-menu-overlaps` it moved apart what a layout was saved with on each other, also by a pixel or two,
   and saved it so when left. Opening a layout there, by the button, a tab or with move mode, now moves nothing; what is turned on, sized or given another

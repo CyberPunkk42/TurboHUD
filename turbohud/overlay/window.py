@@ -5748,6 +5748,7 @@ class MovePanel(QWidget):
     picture_changed = Signal(str, object)  # an image section, what it shows now (core.pictures.Picture)
     image_wanted = Signal()  # Add image…
     images_folder_wanted = Signal()  # Images folder…
+    images_delete_wanted = Signal()  # Delete images…
     crosshair_changed = Signal(object)  # the Crosshair's look (core.crosshair.Crosshair)
     rockets_look_changed = Signal(str)  # the Rockets panel's (Settings.rockets_look)
     speedometer_changed = Signal(str)  # the speed's in the Turbo style (Settings.speedometer)
@@ -6400,6 +6401,11 @@ class MovePanel(QWidget):
                 'Images folder…',
                 'Open the folder with your images. Move mode ends first',
                 self.images_folder_wanted,
+            ),
+            (
+                'Delete images…',
+                'Choose images to delete from your images folder: it shows which layouts use each',
+                self.images_delete_wanted,
             ),
         ):
             button = QPushButton(text)
