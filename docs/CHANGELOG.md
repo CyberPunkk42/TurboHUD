@@ -10,7 +10,8 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   the File list on the card of an image the layout already had: with none, it was nowhere to be seen. **Show from folder…** on the Images page now lists
   the folder's files always and shows the one picked. On the Mac **Add image…** could not reach a NAS or another drive: TurboHUD uses Qt's own file window there, as the
   system's opens behind the HUD, and it leaves out `/Volumes`, a hidden folder. Its left side now has the usual folders and every connected drive, in every
-  file window (fonts, Import and Export too). Checked: tests; Qt's file window without a screen: this Mac's drives at the left, one opened. Not yet: in the running app, by hand.
+  file window (fonts, Import and Export too). Checked: tests; Qt's file window without a screen: this Mac's drives at the left, one opened; both on the Mac by the user (2026-12-31).
+  Not yet: Show from folder… on Windows and Linux by hand.
 - 2026-12-31: **The Standings' gaps while hotlapping are to the fastest lap** (`feature/hotlap-gap`, asked for by the user). The Gap column and the Leader row
   had a race's gaps there, by the checkpoints passed, which tell nothing in an event ranked by best lap. Now each is the driver's best lap against the fastest
   (of the class), counted anew as someone goes faster. In a race the Gap stays the one to the car ahead; there an option, off at first, **Best column as the gap to the

@@ -39,8 +39,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
-   - **Images from anywhere** (`fix/images-from-anywhere`): a PNG put into the images folder, back to move mode, **Show from folder…** on the Images
-     page: it shows. On the Mac **Add image…**: the drives, also a NAS, at the left of the file window; a PNG from there.
+   - **Show from folder…** (`fix/images-from-anywhere`): right on the Mac (the user, 2026-12-31). Left, on Windows and Linux: a PNG put into the images
+     folder, back to move mode, picked from **Show from folder…** on the Images page: it shows.
    - **Gaps while hotlapping** (`feature/hotlap-gap`): a hotlap with others or ghosts, the Gap column on: from each best lap to the fastest, new as it falls.
    - **Delete images…** (`feature/delete-images`): Images page: an unused and a used image ticked: gone from the folder, in the bin, out of the layouts; Undo.
      Right on the Mac (the user, 2026-12-31); left: Windows and Linux.
