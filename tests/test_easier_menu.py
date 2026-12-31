@@ -133,6 +133,17 @@ class SectionBarTests(QtTestCase):
             self.assertEqual([step > 1 for _name, step in sizes[-2:]], [False, True])
         self.assertEqual(styles, [])  # shown, not picked
 
+    def test_it_centres_its_section_across_and_down(self):
+        bar = self.bar()
+        told = self.heard(bar.centre_wanted)
+        for section in RACE_SECTIONS:
+            bar.show_for(section, None)
+            for button in bar.centres:
+                button.click()
+            self.assertEqual(told[-2:], [(section.name, True, False), (section.name, False, True)])
+        bar.show_for(section, None, False)
+        self.assertFalse(any(button.isEnabled() for button in bar.centres))  # off: nothing to see it on
+
     def test_hide_becomes_show_and_back(self):
         bar = self.bar()
         told = self.heard(bar.wanted_picked)

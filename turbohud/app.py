@@ -5063,6 +5063,12 @@ def run(args, folder):
         bar_changed(name, lambda: put_places(sized({name: places_now()[name]}, factor)), 'at that size')
         log.info('section %s: %.2f times as large, from its bar', name, factor)
 
+    def centre_from_bar(name, across, down):
+        """↔ and ↕ on the bar: as the card's Centre buttons. It goes where the player says, as a drag does, so in the Simple menu
+        too the others stay where they are."""
+        align(name, across, down)
+        tour_on(CHANGE)
+
     @undoable
     def style_from_bar(name, style):
         def change():
@@ -6909,6 +6915,7 @@ def run(args, folder):
     panel.wanted_changed.connect(set_wanted)
     panel.section_picked.connect(select)
     section_bar.size_step.connect(size_section)
+    section_bar.centre_wanted.connect(centre_from_bar)
     section_bar.style_picked.connect(style_from_bar)
     section_bar.wanted_picked.connect(wanted_from_bar)
     section_bar.more_wanted.connect(options_from_bar)

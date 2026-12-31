@@ -39,6 +39,8 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Centre from the bar** (`feature/center-from-bar`): in move mode click a section, **↔** and **↕** on its small bar: in the middle across, then
+     down, on the screen it is on; **Undo** one step each; also in the Simple menu and on the design screen.
    - **Your own images, on Linux** (`feature/images`, `fix/images-from-anywhere`, `feature/delete-images`; right on Windows and the Mac, the user,
      2026-12-31): **Behind the sections** stays behind, also after Lock HUD and a restart; **Show from folder…**; **Delete images…**, and Undo.
    - **What's new…, on Linux** (`feature/whats-new`; right on Windows and the Mac): once after an update, in front of move mode; closed, not again.

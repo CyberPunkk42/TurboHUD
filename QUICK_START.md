@@ -58,7 +58,7 @@ Press **Ctrl+Shift+L** (or **Move mode** in the icon's menu). Outside a race the
 filled.
 
 - **Move** a section: drag it. **Size** it: drag a corner for its text, an edge for its box.
-- **Click** a section for a small bar beside it: smaller, larger, a look of its own, **Hide** (then **Show** brings it back), and **More…** for all its options.
+- **Click** a section for a small bar beside it: smaller, larger, centred across (**↔**) or down (**↕**) the screen, a look of its own, **Hide** (then **Show** brings it back), and **More…** for all its options.
 - **The Simple menu**: pick **Races**, **Watching** or **Arena events**, then switch sections on or off, pick one of the six
   looks, or make everything **Smaller** or **Larger**. **Undo** takes a step back. **Setup…** and **Tutorial** start those again.
 - **All options** opens the full menu, and **Simple menu** goes back. Looking for something there? Type a word in **Search
