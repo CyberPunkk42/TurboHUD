@@ -12,7 +12,7 @@ where AMD Software has Ctrl+Shift+L), Custom races, one tint per group (off by d
   Exclusive may not work; an overlay that injects into the game is out of scope.
 - A whole race offline and hosting; a Single Player event; stutter during the search at an online
   race's start (4 threads, about 6 s).
-- The layout list there: presets, groups, Undo, the design screen, the Layouts page, Ctrl+Shift+0 to 9.
+- Ctrl+Shift+0 to 9 there.
 - One tint per group over TSU; if right, on by default there (`group_tint_default`).
 
 ## 1b. CrossOver: all of TurboHUD inside the bottle (a trial)
@@ -59,11 +59,8 @@ Checked by hand on the Mac (2026-11-05 and later). Still to try:
   move-mode panel's 13 px text over TSU.
 - Windows: see item 1.
 - The Mac: the move-mode panel on a small laptop screen (it scrolls); the grid letting clicks through
-  (beneath the sections since `fix/grid-beneath-sections`; on Windows still to see); the Options submenu in the menu bar (and Windows' tray); the
-  save and open windows above TurboHUD. Resizing by hand (the tester, 2026-12-07: most sections snapped back; the
-  Standings and Nearby cars fixed for races on every system): a Mac log of resizes, now logged, to find the rest.
-- Named layouts and one per kind of event: the panel's Layouts page, typing
-  a name there (focus on Hyprland), Ctrl+Shift+6 to 0 on each system, the two controller buttons on the Mac and Linux, and each kind in TSU (a recording,
+  (beneath the sections since `fix/grid-beneath-sections`; on Windows still to see); the Options submenu in the menu bar (and Windows' tray).
+- Named layouts and one per kind of event: typing a name on the Layouts page (focus on Hyprland), Ctrl+Shift+6 to 0 on each system, the two controller buttons on the Mac and Linux, and each kind in TSU (a recording,
   hotlapping, a race, an arena event; the log says `event type:` and `a ... began`).
 - The place label in move mode (2026-11-16): by hand on the Mac and Hyprland; on the design screen it
   gives the designed size's numbers; none after a preset, Undo or Redo.
@@ -116,7 +113,7 @@ SHORT_LAP (0.985) leaves out a good lap. Later perhaps: an arrow for the directi
 
 ## 7. Replays: check in TSU, then the Mac
 Built 2026-11-12: the race under TSU's replay player, the followed driver as "you". Still to see: every
-section in a replay, switching drivers, pausing, the end; a recording watched after a race in the same
+section in a replay, pausing, the end; a recording watched after a race in the same
 session, opened from the list and again. On the Mac: whether CrossOver's files get an access time when TSU
 opens a recording, and teaching the Rust reader several values a search pass (a replay costs a second pass).
 
@@ -125,8 +122,7 @@ Only while watching (a recording, or spectating live), never while driving; kept
 working by the user: the Battle and Watched driver banners, the Watching layouts, the auto director (Windows and the
 Mac). Left: tune them from what the user sees (`BATTLE_*` in `turbohud/core/battle.py`; in `turbohud/core/director.py`
 `SHOT_*`, `BATTLE_OVER`, `NO_SWAP`, `POSITION_HELD`, `HOT_GAP`, `HOT_LEAST`, `RECENT`, `FRONT_HOLD`, `HANDS_OFF` and the
-finish's `FINISH_*`). The battle limits of 2026-12-11 are not yet seen in TSU, nor the camera keys for spectating and
-recordings (`turbohud/core/watch_camera.py`, 2026-12-19). On Linux nothing presses TSU's keys yet,
+finish's `FINISH_*`). The battle limits of 2026-12-11 are not yet seen in TSU. On Linux nothing presses TSU's keys yet,
 so neither the auto director nor a click on a driver in the Standings (2026-12-30) works there; arena events have no such click, as
 TSU's order of the cars there is not known.
 
@@ -146,9 +142,9 @@ the settings and presets are kept. To offer it: set it True, and bring back its 
 
 ## 14. Checks on the Mac and Windows, and rare cases not yet seen (from RESUME.md, 2026-11-20)
 Each one's details are in its changelog entry.
-- **The Mac and Windows**: the radar on the closest car; TurboHUD's memory in a long race; the Race layout at
+- **The Mac and Windows**: TurboHUD's memory in a long race; the Race layout at
   start; the panel's pages (Mac); the place label following a drag and staying above the
-  sections (Mac); a replay found in about 5 s (Mac, reader rebuilt); one tint per group (Windows, then on by
+  sections (Mac); one tint per group (Windows, then on by
   default there).
 - **Linux**: the window count probe over TSU on Hyprland (item 1c); the log's slow-frame lines only for real
   hitches (150 ms and more).
