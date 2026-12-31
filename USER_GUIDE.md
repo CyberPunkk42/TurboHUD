@@ -982,9 +982,9 @@ TurboHUD before it stays in the full menu. Both set the same HUD. **Settings…*
 - **Click** a section to select it (a frame in the highlight colour), then **nudge** it with
   the arrow keys: 1 px, with Shift 10 px.
 - **The small bar** beside the section you clicked (in the Simple menu too) changes that section alone: **−** and **+** make it a
-  little smaller or larger, the list gives it a look of its own (**Global**: as all the others), **Hide** turns it off, and **More…**
+  little smaller or larger, **↔** centres it across the screen it is on and **↕** down it, the list gives it a look of its own (**Global**: as all the others), **Hide** turns it off, and **More…**
   opens the full menu at its options. After **Hide** the bar stays, and the button is **Show**: it turns the section on again. **×** closes the bar; click a section to have it back. Each is one step for **Undo**. In the
-  Simple menu the other sections make room; without any it stays as it was, and the menu says so. The bar goes while you drag, and with
+  Simple menu the other sections make room, except when you centre one: it may then lie on another, as after a drag. Without any room it stays as it was, and the menu says so. The bar goes while you drag, and with
   several sections selected.
 - **Drag a corner** to make its text bigger or smaller; **drag an edge** to give it more room
   (the top or bottom edge height, a side width). A box is never smaller than its text needs at its

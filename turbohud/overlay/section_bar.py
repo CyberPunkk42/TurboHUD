@@ -1,5 +1,5 @@
 """Move mode's small bar beside the section selected (asked for by the user on 2026-12-30: a section changed where it is,
-without looking for it in the menu): Smaller and Larger, its look, Hide (then Show), and More for its options in the full menu. A
+without looking for it in the menu): Smaller and Larger, centred across or down the screen (2026-12-31), its look, Hide (then Show), and More for its options in the full menu. A
 window of its own, of either menu; what its buttons do is the app's."""
 
 from PySide6.QtCore import QRectF, Qt, Signal
@@ -18,6 +18,10 @@ BUTTONS = (  # text, tooltip, its menu_role
     ('−', 'This section a little smaller', 'symbol'),
     ('+', 'This section a little larger', 'symbol'),
 )
+CENTRES = (  # text, tooltip, across, down; as on the section's card in the full menu
+    ('↔', 'Centre this section across the screen', True, False),
+    ('↕', 'Centre this section down the screen', False, True),
+)
 SYMBOL_WIDTH = 32
 
 
@@ -25,6 +29,7 @@ class SectionBar(QWidget):
     """It keeps no state of the HUD: the app says which section it is for and where it goes (show_for, step)."""
 
     size_step = Signal(str, float)  # section name, this many times as large
+    centre_wanted = Signal(str, bool, bool)  # section name, across, down
     style_picked = Signal(str, object)  # section name, the style's name, None for the global one
     wanted_picked = Signal(str, bool)  # section name, on or off
     more_wanted = Signal(str)
@@ -54,6 +59,15 @@ class SectionBar(QWidget):
             button.clicked.connect(lambda _checked=False, by=step: self.size_step.emit(self.name, by))
             row.addWidget(button)
             self.sizes[step] = button
+        self.centres = []
+        for text, tip, across, down in CENTRES:
+            button = self._button(text, tip, 'symbol')
+            button.setFixedWidth(SYMBOL_WIDTH)
+            button.clicked.connect(
+                lambda _checked=False, a=across, d=down: self.centre_wanted.emit(self.name, a, d)
+            )
+            row.addWidget(button)
+            self.centres.append(button)
         self.style_box = Dropdown()
         fill_styles(self.style_box, True)
         self.style_box.setToolTip('The look of this section alone; Global: as all the others')
@@ -115,7 +129,7 @@ class SectionBar(QWidget):
             self.wanted = wanted
             self.hide_button.setText(HIDE if wanted else SHOW)
             self.hide_button.setToolTip(HIDE_TIP if wanted else SHOW_TIP)
-            for widget in (*self.sizes.values(), self.style_box):
+            for widget in (*self.sizes.values(), *self.centres, self.style_box):
                 widget.setEnabled(wanted)  # nothing to see them on while it is off
 
     def wanted_size(self):

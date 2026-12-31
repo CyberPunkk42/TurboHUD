@@ -35,6 +35,10 @@ NEWS = (
                 'Each driver\'s sectors in purple, green and yellow: tick "Sectors" in the options of the Standings.',
             ),
             (
+                'Gaps while hotlapping',
+                'The Gap column in the Standings shows how far each best lap is from the fastest.',
+            ),
+            (
                 'A simple menu',
                 (
                     'Ctrl+Shift+L, then "Simple menu" in the title bar: switches, six looks as pictures, Smaller and Larger.'
@@ -43,7 +47,7 @@ NEWS = (
             ),
             (
                 'A small bar beside each section',
-                'Click a section in move mode: make it smaller or larger, give it a look of its own, or hide it.',
+                'Click a section in move mode: make it smaller or larger, centre it, give it a look of its own, or hide it.',
             ),
             (
                 'A crosshair to aim missiles by',
@@ -60,6 +64,10 @@ NEWS = (
             (
                 'Images of your own',
                 'Up to 8 PNG pictures in each layout, in front of the sections or behind them. On the page Images.',
+            ),
+            (
+                'Files from any drive on the Mac',
+                'Add image…, Add font... and Import… list the connected drives at the left, also a network drive.',
             ),
             (
                 'What your rockets do',
