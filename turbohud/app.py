@@ -2021,6 +2021,7 @@ def run(args, folder):
         return panel_place(size, boxes, usable)
 
     grid_window = None  # move mode's grid, on the main screen only, made the first time
+    news_window = None  # What's new (show_news)
     grid_frame = None  # on the design screen: (frame (x, y, w, h), scale), where the grid goes instead
 
     def show_grid(shown):
@@ -2126,6 +2127,8 @@ def run(args, folder):
                 panel.set_setup(True)
             panel.show_at(*panel_spot())
             log.info('move mode: panel %s', native.activate(panel))
+            if news_window is not None and news_window.isVisible():
+                menu_forward()  # the grid and the menu came in front of it
 
     def set_menu_theme(key):
         """The window's colour theme picked on its Theme page, kept for the next start."""
@@ -4954,14 +4957,21 @@ def run(args, folder):
         put_within()
         keep_preset(number)
 
+    def front_windows():
+        """Move mode's windows in front of the sections and the grid, those shown, the foremost last: What's new was left behind
+        the grid when move mode began with it open (reported by the user on 2026-12-31)."""
+        return [w for w in (panel, section_bar, news_window) if w is not None and w.isVisible()]
+
     def keep_menu_in_front():
-        """Move mode: no section in front of the menu or the section's bar (asked for by the user on 2026-12-30: My laps lay over the
-        menu's corner). A section comes forward when it is clicked or turned on. Not with a dialog or a list open, which
+        """Move mode: no section in front of the menu, the section's bar or What's new (asked for by the user on 2026-12-30: My laps
+        lay over the menu's corner), nor the grid. A section comes forward when it is clicked or turned on. Not with a dialog or a list open, which
         are in front of the menu."""
         if QApplication.activeModalWidget() is not None or QApplication.activePopupWidget() is not None:
             return
-        tops = [widget for widget in (panel, section_bar) if widget.isVisible()]
-        sections = [window for window in windows.values() if window.isVisible()]
+        tops = front_windows()
+        sections = [
+            window for window in (*windows.values(), grid_window) if window is not None and window.isVisible()
+        ]
         in_order = getattr(native, 'front_to_back', None)
         # Hyprland tells no order: forward after a click there (window.clicked).
         order = in_order([*sections, *tops]) if in_order is not None else [*reversed(tops), *sections]
@@ -4978,9 +4988,8 @@ def run(args, folder):
     def menu_forward():
         """After a click on a section, once it has come forward itself."""
         if not locked:
-            for widget in (panel, section_bar):
-                if widget.isVisible():
-                    bring_forward(widget)
+            for widget in front_windows():
+                bring_forward(widget)
 
     bar_at = None  # what the section bar's spot was found for: it stays there until that changes
     bar_hid = None  # the section turned off from its bar, which stays for it, with Show (asked for by the user on 2026-12-30)
@@ -6499,7 +6508,6 @@ def run(args, folder):
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
             log.info('opened the log folder')
 
-    news_window = None
     news_due = time.monotonic() + NEWS_AFTER if unseen(settings.news_seen) and args.seconds is None else None
 
     def show_news(entries):
