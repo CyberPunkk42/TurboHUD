@@ -14,8 +14,9 @@ background, on the light background of the system's look (the About box, reporte
 """
 
 import sys
+from pathlib import Path
 
-from PySide6.QtCore import QSize, Qt, QTimer
+from PySide6.QtCore import QSize, Qt, QTimer, QUrl
 from PySide6.QtGui import QIcon, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -44,10 +45,30 @@ def on_top(dialog, native):
         return dialog
     if isinstance(dialog, QFileDialog):
         dialog.setOption(QFileDialog.DontUseNativeDialog, True)  # the system's own cannot be raised
+        dialog.setSidebarUrls(side_places(dialog.sidebarUrls()))
     dialog.setWindowFlag(Qt.WindowStaysOnTopHint, True)
     dialog.focusable = True
     QTimer.singleShot(0, lambda: _raise(dialog, native))  # once exec() has shown it
     return dialog
+
+
+OWN_FOLDERS = ('Desktop', 'Documents', 'Downloads', 'Pictures')
+
+
+def side_places(urls, home=None, volumes=Path('/Volumes')):
+    """What Qt's file window lists at its left: `urls`, its own, then the player's usual folders and every connected drive, also
+    one on the network. The Mac keeps the drives in /Volumes, a hidden folder that Qt's window does not show: a NAS could not be
+    reached there (reported by the user on 2026-12-31). A drive no longer connected, kept by Qt from before, goes."""
+    try:
+        # By name alone: a network drive that does not answer would hold up the window.
+        names = sorted((found.name for found in volumes.iterdir()), key=str.lower)
+    except OSError:
+        names = []
+    drives = [volumes / name for name in names if not name.startswith(('.', 'com.apple.'))]
+    folders = [folder for name in OWN_FOLDERS if (folder := (home or Path.home()) / name).is_dir()]
+    kept = [url for url in urls if (path := Path(url.toLocalFile())).parent != volumes or path in drives]
+    wanted = [QUrl.fromLocalFile(str(path)) for path in (*folders, *drives)]
+    return kept + [url for url in wanted if url not in kept]
 
 
 def _raise(dialog, native):

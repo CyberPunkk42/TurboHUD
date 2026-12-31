@@ -102,8 +102,9 @@ Rest the pointer on a section's name in the full menu to see what it shows. All 
   Deathmatch, Tag, Soccer score, Arena map, Pitch map, Pitch close-up, Rockets panel, Rockets dial, Rockets rack, Rockets bar,
   Crosshair.
 - **Other**: Clock, and Time since start where TurboHUD cannot read TSU.
-- **Images**, a page of its own: up to 8 PNG pictures of yours in each layout. **Add image…**, then choose in front of the
-  sections or behind them, as a background. **Delete images…** clears out those you no longer need.
+- **Images**, a page of its own: up to 8 PNG pictures of yours in each layout. **Add image…**, or **Show from folder…** for
+  one already in the images folder, then choose in front of the sections or behind them, as a background.
+  **Delete images…** clears out those you no longer need.
 
 As you finish a race, a line at the top of the screen says how it went: your place, the places won or lost, your best lap and pit stops.
 

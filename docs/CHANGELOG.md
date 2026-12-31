@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-31: **Images from the folder and from any drive** (`fix/images-from-anywhere`, reported by the user). A PNG put into the images folder was only in
+  the File list on the card of an image the layout already had: with none, it was nowhere to be seen. **Show from folder…** on the Images page now lists
+  the folder's files always and shows the one picked. On the Mac **Add image…** could not reach a NAS or another drive: TurboHUD uses Qt's own file window there, as the
+  system's opens behind the HUD, and it leaves out `/Volumes`, a hidden folder. Its left side now has the usual folders and every connected drive, in every
+  file window (fonts, Import and Export too). Checked: tests; Qt's file window without a screen: this Mac's drives at the left, one opened. Not yet: in the running app, by hand.
 - 2026-12-31: **The Standings' gaps while hotlapping are to the fastest lap** (`feature/hotlap-gap`, asked for by the user). The Gap column and the Leader row
   had a race's gaps there, by the checkpoints passed, which tell nothing in an event ranked by best lap. Now each is the driver's best lap against the fastest
   (of the class), counted anew as someone goes faster. In a race the Gap stays the one to the car ahead; there an option, off at first, **Best column as the gap to the
@@ -23,7 +28,7 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 - 2026-12-31: **Delete images…** (`feature/delete-images`, asked for by the user). The files in the images folder could only be deleted there by hand, with
   nothing to say which layouts still used them. A button on the Images page opens a list with a small picture of each, the layouts that show it and a tick;
   **Tick unused** ticks the rest. The files go to the system's bin, never deleted for good, and out of the layout now, the saved ones and those kept for the other
-  styles, one step for Undo. Checked: tests; the whole app without a screen on a copy of the user's layouts. Not yet: by hand; the Mac and Linux.
+  styles, one step for Undo. Checked: tests; the whole app without a screen on a copy of the user's layouts; on the Mac by the user (2026-12-31). Not yet: Windows and Linux by hand.
 - 2026-12-31: **The Simple menu leaves a saved layout as it is** (`fix/simple-menu-keeps-places`, reported by the user: going from All options to the Simple menu
   moved the sections of a finished layout). Since `fix/simple-menu-overlaps` it moved apart what a layout was saved with on each other, also by a pixel or two,
   and saved it so when left. Opening a layout there, by the button, a tab or with move mode, now moves nothing; what is turned on, sized or given another
@@ -31,11 +36,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   of the user's layouts, All options and back, Watching, Arena events, Races, Lock HUD: two saved layouts changed before, none now. Not yet: by hand.
 - 2026-12-31: **What's new no longer behind move mode's grid** (`fix/news-in-front`, reported by the user). It opens by itself some seconds after the start;
   move mode begun while it was open put the grid, the sections and the menu over it. It is now kept in front of them, as the menu and the section's bar are.
-  Checked: tests; the real windows on Windows, in the order the user's log showed. Not yet: in the whole app, on the Mac and Linux.
+  Checked: tests; the real windows on Windows, in the order the user's log showed; on the Mac by the user (2026-12-31). Not yet: Linux, and the whole app on Windows.
 - 2026-12-31: **A clear section can be grabbed in move mode** (`fix/grab-clear-sections`, reported by the user). Windows lets a click through wherever a window is
   wholly clear, so the drawn sections (radar, maps, boards, Delta bar, images, crosshair) could be grabbed only on what they draw. In move mode each now has a
   fill too faint to see over its whole box, as the clickable Standings rows have. Checked: tests; the real windows on Windows, 100 points in each of 48 sections:
-  22 let clicks through before, none now, and locked all still do; in the whole app on Windows by the user (2026-12-31). Not yet: on the Mac and Linux.
+  22 let clicks through before, none now, and locked all still do; in the whole app on Windows and the Mac by the user (2026-12-31). Not yet: on Linux.
 - 2026-12-31: **The documents after the Arena map** (`docs/after-arena-map`). README and the Quick Start say the saved laps, the sectors while hotlapping and the
   Arena map; the User Guide and the app's tooltips that Relearn map forgets an arena too; how the delta and the Sectors column work; the arena levels
   looked at (`experiments/README.md`). Checked: every section, option and file against the app; the guides' tests; the links.

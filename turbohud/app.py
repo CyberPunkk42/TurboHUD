@@ -5413,17 +5413,36 @@ def run(args, folder):
         if images_dir is None:
             log.warning('customization/images could not be made')
             return
-        free = next(
-            (name for name in IMAGE_NAMES if name in windows and not windows[name].picture.file), None
-        )
+        free = free_image()
         if free is None:
-            warn(panel, native, f'This layout has {len(IMAGE_NAMES)} images already. Remove one first.')
             return
         pictures, downloads = Path.home() / 'Pictures', Path.home() / 'Downloads'
         start = next((folder for folder in (downloads, pictures) if folder.is_dir()), Path.home())
         chosen = open_path(panel, native, 'Add an image', start, 'Images (*.png)')
         if chosen:
             put_image(free, chosen)
+
+    def free_image():
+        """An image section without a file, or None, said to the player, where all have one."""
+        free = next(
+            (name for name in IMAGE_NAMES if name in windows and not windows[name].picture.file), None
+        )
+        if free is None:
+            warn(panel, native, f'This layout has {len(IMAGE_NAMES)} images already. Remove one first.')
+        return free
+
+    def show_from_folder(file):
+        """Show from folder…: `file`, in the images folder already, in a free image section."""
+        free = free_image()
+        if free is None:
+            return
+        forget_images()
+        size = image_size(images_dir / file)
+        if size is None:
+            warn(panel, native, f'{file} could not be used as an image. It must be a PNG file.')
+            log.warning('image not shown: %s', file)
+            return
+        show_new_image(free, file, size)
 
     def put_image(name, chosen):
         size = image_size(chosen)
@@ -6834,6 +6853,7 @@ def run(args, folder):
     panel.picture_changed.connect(set_picture)
     panel.image_wanted.connect(add_image)
     panel.images_folder_wanted.connect(open_images_folder)
+    panel.image_file_wanted.connect(show_from_folder)
     panel.images_delete_wanted.connect(delete_images)
     if 'crosshair' in windows:
         panel.set_crosshair(windows['crosshair'].crosshair)

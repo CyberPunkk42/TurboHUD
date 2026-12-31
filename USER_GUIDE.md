@@ -729,9 +729,13 @@ Up to 8 PNG pictures in each layout, for example a background for a part of the 
 **Images** page:
 - **Add image…** copies the PNG file you choose into the images folder and shows it in the middle of the screen, at most half the
   screen wide and high. Drag it, size it at an edge or a corner, group it or undo it as any section. See-through parts of the file stay see-through.
+  On the Mac the file window lists your usual folders and every connected drive at its left, also a network drive (a NAS): connect
+  that in the Finder first.
+- **Show from folder…** lists the PNG files that are in the images folder already: pick one and it shows in this layout. Greyed out while
+  the folder has none.
 - **Images folder…** opens that folder, `customization/images`. On Windows move mode stays open behind the folder and comes back on top when you
-  click TurboHUD or the game, or close the folder; on the Mac and Linux move mode ends. A PNG file you put there yourself is in the
-  **File** list when you come back.
+  click TurboHUD or the game, or close the folder; on the Mac and Linux move mode ends. A PNG file you put there yourself is in
+  **Show from folder…** when you come back to move mode; it does not show by itself.
 
 Your images are listed there by their files' names. Click one for its card:
 - **File**: which file of the images folder it shows. "(missing)" after a name: the file is no longer there. In move mode the

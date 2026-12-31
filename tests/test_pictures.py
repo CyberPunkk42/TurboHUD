@@ -301,7 +301,17 @@ class DrawingTests(unittest.TestCase):
         self.assertFalse(any('Image 1' == entry.text for entry in panel.entries()))
         panel.images_rows[0].click()
         self.assertEqual(wanted, [True])
+        self.assertFalse(panel.from_folder.isEnabled())
+        from_folder = []
+        panel.image_file_wanted.connect(from_folder.append)
         panel.set_image_files(['blue.png', 'logo.png'])
+        # With no image in the layout yet: a file put into the folder by hand was nowhere (2026-12-31).
+        self.assertTrue(panel.from_folder.isEnabled() and not panel.from_folder.isHidden())
+        self.assertEqual([panel.from_folder.itemData(i) for i in (1, 2)], ['blue.png', 'logo.png'])
+        for index in (0, 2):
+            panel.from_folder.setCurrentIndex(index)
+            panel.from_folder.activated.emit(index)
+        self.assertEqual((from_folder, panel.from_folder.currentIndex()), (['logo.png'], 0))
         panel.set_picture('image2', OWN, 'Image 2')
         self.assertEqual([name for name in IMAGE_NAMES if not panel.names[name].isHidden()], ['image2'])
         self.assertEqual((panel.picked_section(), panel.names['image2'].text()), ('image2', 'logo'))
@@ -321,7 +331,7 @@ class DrawingTests(unittest.TestCase):
         self.assertIsNone(panel.picked_section())
         panel.show_page('arena')
         self.assertEqual((panel.current_page(), panel.event_side), ('arena', 'arena'))
-        self.assertTrue(panel.images_rows[0].isHidden())
+        self.assertTrue(all(row.isHidden() for row in panel.images_rows))
         panel.show_page('images')
         self.assertEqual(panel.event_side, 'arena')  # the Standings of the page before stay on the screen
 

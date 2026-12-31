@@ -66,6 +66,25 @@ class DialogTests(unittest.TestCase):
         # settings window (Add font..., 2026-11-17)
         self.assertEqual(native.raised, [dialog, ('in front', dialog)])
 
+    def test_its_side_has_the_drives_also_on_the_network(self):
+        # Reported by the user on 2026-12-31: a NAS could not be reached, as the Mac hides /Volumes.
+        from PySide6.QtCore import QUrl
+
+        from turbohud.overlay.dialogs import side_places
+
+        with tempfile.TemporaryDirectory() as folder:
+            home, volumes = Path(folder) / 'home', Path(folder) / 'Volumes'
+            for made in (home / 'Pictures', volumes / 'nas', volumes / 'Disk', volumes / 'com.apple.x'):
+                made.mkdir(parents=True)
+            own = [QUrl('file:'), QUrl.fromLocalFile(str(home))]
+            gone = QUrl.fromLocalFile(str(volumes / 'gone'))
+            found = side_places([*own, gone], home, volumes)
+            self.assertEqual(found[:2], own)
+            wanted = [home / 'Pictures', volumes / 'Disk', volumes / 'nas']
+            self.assertEqual([Path(url.toLocalFile()) for url in found[2:]], wanted)
+            self.assertEqual(side_places(found, home, volumes), found)  # kept by Qt: none twice
+            self.assertEqual(side_places(own, home, Path(folder) / 'none'), [*own, found[2]])
+
     def test_a_box_from_a_turbohud_window_keeps_its_own_text_colour(self):
         # Reported by the user on 2026-12-05: About from Settings was white text on a light background,
         # the settings window's white labels taken over.
