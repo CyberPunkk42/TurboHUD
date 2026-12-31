@@ -81,7 +81,8 @@ for the branch name).
      Ctrl+Shift+L shows over TSU. A real first start: with the settings folder moved away.
    - **The Simple menu** (`feature/simple-menu`): in move mode, **Simple menu** in the title bar: switch sections on and off, pick looks, Smaller
      and Larger in Races, Watching and Arena events: none lies on another; drag one onto another: it stays. Lock HUD in a race: its layout loads.
-     Since `fix/simple-menu-overlaps` also in layouts saved before with some on each other: from tab to tab and back; Nearby cars left of the speedometer.
+     Since `fix/simple-menu-keeps-places` opening a layout there moves nothing, also where some lie on each other: from **All options** and back, from tab to
+     tab and back; Nearby cars left of the speedometer.
    - **After the Cadwell Park race** (`fix/cadwell-race-feedback`): in a recording choose camera 3, rewind a few times: it stays. In a race with two
      classes: "Fastest Lap SBF" and "Fastest Lap G86", each as its class's best falls. The Standings in Turbo stay whole as the final lap is announced
      (`fix/final-lap-black-standings`).

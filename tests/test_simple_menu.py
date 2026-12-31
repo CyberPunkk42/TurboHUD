@@ -74,6 +74,16 @@ class PartedTests(unittest.TestCase):
         before = places(speed=(0, 0, 200, 100), radar=(150, 50, 100, 100))
         self.assertEqual(simple.parted(before, {('radar', 'speed')}, [SCREEN]), (before, set()))
 
+    def test_opening_a_layout_moves_nothing_and_only_what_comes_after_is_parted(self):
+        saved = places(speed=(0, 0, 200, 100), radar=(150, 50, 100, 100))
+        allowed = simple.opened_with(saved, {('lap', 'times')})
+        self.assertEqual(allowed, {('lap', 'times'), ('radar', 'speed')})
+        self.assertEqual(simple.parted(saved, allowed, [SCREEN]), (saved, set()))
+        more = {**saved, **places(lap=(10, 10, 50, 20))}  # then switched on
+        after, left = simple.parted(more, allowed, [SCREEN], first='lap')
+        self.assertEqual((left, {n: after[n] for n in saved}), (set(), saved))
+        self.assertEqual(simple.overlapping(after), {('radar', 'speed')})
+
     def test_no_room_is_said(self):
         before = places(speed=(0, 0, 1000, 600), radar=(150, 50, 100, 100))
         self.assertEqual(simple.parted(before, (), [SCREEN]), (before, {('radar', 'speed')}))
