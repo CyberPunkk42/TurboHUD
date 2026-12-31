@@ -49,6 +49,14 @@ class InFrontTests(unittest.TestCase):
         self.assertEqual(to_lift(['map', 'menu'], sections, ['menu']), ('menu',))  # no bar
         self.assertEqual(to_lift(['map'], sections, []), ())
 
+    def test_whats_new_in_front_of_the_grid_and_the_menu(self):
+        under, tops = ['map', 'grid'], ['menu', 'news']
+        self.assertEqual(
+            to_lift(['menu', 'map', 'grid', 'news'], under, tops), ('menu', 'news')
+        )  # move mode began with it open
+        self.assertEqual(to_lift(['menu', 'grid', 'news'], ['grid'], tops), ('menu', 'news'))  # no section on
+        self.assertEqual(to_lift(['news', 'menu', 'map', 'grid'], under, tops), ())
+
 
 class BarSpotTests(unittest.TestCase):
     def test_above_else_below_else_beside(self):
