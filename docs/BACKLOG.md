@@ -229,7 +229,7 @@ the names' order (the log's `tires: named`); the countdowns against TSU's own ga
 
 ## 21. The Turbo style: to see in TSU
 Everything from the concepts is built (the pictures are on the owner's Mac, in `samples/turbo-style/`). Left:
-- The user compares it with the concepts in TSU, on each system (`RESUME.md`, To try next).
+- On Linux: seen in TSU (right on Windows and the Mac, the user, 2026-12-31).
 
 ## 23. Names above the cars: what is left
 Built on 2026-12-20 for Windows (`core/carnames.py`), seen working there that day. The Mac built on 2026-12-21

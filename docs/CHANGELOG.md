@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-31: **Races and images tried by the user** (`docs/tested-races`): right on Windows and the Mac, and gone from `RESUME.md`'s list: Places +/-, two classes
+  or more, the Pit stop, Final Lap, the blue flag and the penalty box, the Standings and Nearby cars in a race, the Radar, the Lap line, the Pedal graph and My laps,
+  the Cockpit, Broadcast Pro and Turbo styles, a session of several events, TSU's HUD hidden, the rumble. The images and What's new are right on Windows too.
 - 2026-12-31: **Move mode and the menus tried by the user** (`docs/tested-move-mode`): right by hand, all on Windows and some on the Mac, and gone from `RESUME.md`'s list: the Simple menu on finished
   layouts, the section's bar and the search, Undo after All and after a drag past the edge, Setup and the Tutorial, Save, Report a problem, the menu
   window and its pages, the layouts (order, controller buttons, new ones, per event, the name shown), several sections selected, the design screen.
@@ -13,8 +16,8 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   the File list on the card of an image the layout already had: with none, it was nowhere to be seen. **Show from folder…** on the Images page now lists
   the folder's files always and shows the one picked. On the Mac **Add image…** could not reach a NAS or another drive: TurboHUD uses Qt's own file window there, as the
   system's opens behind the HUD, and it leaves out `/Volumes`, a hidden folder. Its left side now has the usual folders and every connected drive, in every
-  file window (fonts, Import and Export too). Checked: tests; Qt's file window without a screen: this Mac's drives at the left, one opened; both on the Mac by the user (2026-12-31).
-  Not yet: Show from folder… on Windows and Linux by hand.
+  file window (fonts, Import and Export too). Checked: tests; Qt's file window without a screen: this Mac's drives at the left, one opened; both on the Mac, and Show from folder… on
+  Windows, by the user (2026-12-31). Not yet: Show from folder… on Linux.
 - 2026-12-31: **The Standings' gaps while hotlapping are to the fastest lap** (`feature/hotlap-gap`, asked for by the user). The Gap column and the Leader row
   had a race's gaps there, by the checkpoints passed, which tell nothing in an event ranked by best lap. Now each is the driver's best lap against the fastest
   (of the class), counted anew as someone goes faster. In a race the Gap stays the one to the car ahead; there an option, off at first, **Best column as the gap to the
@@ -28,11 +31,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   locked and was gone until the shortcut). A folder opens beneath TurboHUD's windows, so move mode ended first, and with the folder in front the locked HUD hid
   too. On Windows TurboHUD's windows now go behind the folder instead, and on top again as TurboHUD or TSU is in front, with the files put there in the lists.
   The same for the fonts and the log folder. The Mac and Linux as before. Checked: tests; the order of real windows on Windows; the whole app without a
-  screen. Not yet: by hand with a real folder.
+  screen. By hand on Windows by the user (2026-12-31).
 - 2026-12-31: **Delete images…** (`feature/delete-images`, asked for by the user). The files in the images folder could only be deleted there by hand, with
   nothing to say which layouts still used them. A button on the Images page opens a list with a small picture of each, the layouts that show it and a tick;
   **Tick unused** ticks the rest. The files go to the system's bin, never deleted for good, and out of the layout now, the saved ones and those kept for the other
-  styles, one step for Undo. Checked: tests; the whole app without a screen on a copy of the user's layouts; on the Mac by the user (2026-12-31). Not yet: Windows and Linux by hand.
+  styles, one step for Undo. Checked: tests; the whole app without a screen on a copy of the user's layouts; on Windows and the Mac by the user (2026-12-31). Not yet: Linux.
 - 2026-12-31: **The Simple menu leaves a saved layout as it is** (`fix/simple-menu-keeps-places`, reported by the user: going from All options to the Simple menu
   moved the sections of a finished layout). Since `fix/simple-menu-overlaps` it moved apart what a layout was saved with on each other, also by a pixel or two,
   and saved it so when left. Opening a layout there, by the button, a tab or with move mode, now moves nothing; what is turned on, sized or given another
@@ -40,7 +43,7 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   of the user's layouts, All options and back, Watching, Arena events, Races, Lock HUD: two saved layouts changed before, none now. Not yet: by hand.
 - 2026-12-31: **What's new no longer behind move mode's grid** (`fix/news-in-front`, reported by the user). It opens by itself some seconds after the start;
   move mode begun while it was open put the grid, the sections and the menu over it. It is now kept in front of them, as the menu and the section's bar are.
-  Checked: tests; the real windows on Windows, in the order the user's log showed; on the Mac by the user (2026-12-31). Not yet: Linux, and the whole app on Windows.
+  Checked: tests; the real windows on Windows, in the order the user's log showed; on Windows and the Mac by the user (2026-12-31). Not yet: Linux.
 - 2026-12-31: **A clear section can be grabbed in move mode** (`fix/grab-clear-sections`, reported by the user). Windows lets a click through wherever a window is
   wholly clear, so the drawn sections (radar, maps, boards, Delta bar, images, crosshair) could be grabbed only on what they draw. In move mode each now has a
   fill too faint to see over its whole box, as the clickable Standings rows have. Checked: tests; the real windows on Windows, 100 points in each of 48 sections:
