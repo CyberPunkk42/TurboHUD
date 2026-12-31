@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-31: **A shorter tip in the menu's title bar** (`fix/title-bar-width`; the build after `fix/linux-widths` failed on Windows and Linux by a pixel or two). With the Simple
+  menu button the title bar had, by the measures on the Mac, become the widest part there. The test has one limit for every system now, 934 px as on the Mac (919 before on the
+  others), one of its own for the title bar, and says which part is too wide. Checked: every test on the Mac; a start. Not yet: the build on Windows and Linux.
 - 2026-12-31: **The menu as wide as before, no name cut in arena events** (`fix/linux-widths`; found by the tests of the release's build on Windows and Linux, which stopped it).
   The menu opened about 60 px too wide on Windows and 150 on Linux: Qt kept the options' first measure, of the images' long note in the system's font (`CardArea` measures it
   anew). In the Arena standings on Linux the longest names lost a letter in Sumo, Tag and the deathmatches: the box was made for "Infiltr.", but "Wrecks" is wider in most fonts
