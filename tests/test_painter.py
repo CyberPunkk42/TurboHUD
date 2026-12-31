@@ -3122,7 +3122,11 @@ class MovePanelPresetTests(unittest.TestCase):
         # Rajdhani and the mockup's wider page list (2026-12-09). The Mac's controls make it about 15 px wider: 896 px
         # on Windows was 911 there, seen only in the release's build (2026-12-19). 26 px more since 2026-12-24: the list
         # has room for Teams & Arena's longer names; and 8 for the page's own scroll bar, in a short window.
-        self.assertLess(panel.width(), 934 if sys.platform == 'darwin' else 919)
+        # One limit for every system since 2026-12-31: with the Simple menu button the title bar came to 919 on Windows and 920
+        # on Linux, just at the 919 there was for them. It stays clear of the pages, which are to set the width.
+        needs = f'title and bottom bar {panel._bars_width(True)}, pages {panel._page_needs}'
+        self.assertLess(panel.width(), 934, needs)
+        self.assertLess(panel._bars_width(True), 900, needs)
         self.assertFalse(hasattr(panel, 'mph'))  # the options for the whole HUD are on the settings' pages
 
     def test_the_panel_fits_a_small_screen(self):
