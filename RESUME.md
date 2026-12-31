@@ -58,7 +58,6 @@ for the branch name).
      and while spectating; the column gone in a race.
    - **Places won or lost** (`feature/places-gained`): tick **Places +/-** in the Standings' options: a dash for everyone on the grid, right in the
      race, also while spectating and in a replay from its start; no column in a race joined late.
-   - **Car classes and About** (`fix/car-classes-in-sight`): both at the foot of the full menu's page list, also in a low window, where it scrolls.
    - **How your race went** (`feature/race-summary`): finish a race, once with a pit stop: is the line right, and is it in the way of anything?
    - **Click a driver to watch them** (`feature/click-to-watch`): jumping from driver to driver works (the user, 2026-12-31). Left, if not
      tried yet: both spectating and in a replay, with the Auto director on and off; clicks beside the Standings still reach TSU.
@@ -68,8 +67,6 @@ for the branch name).
      ticked, **Import…** on another computer: it looks the same.
    - **Uninstall** (`feature/uninstall-choices`), in a build, Windows first: add a font and an image, uninstall with nothing ticked; both are in
      the settings folder's `customization/`; install again: both back. Then with a tick: only that goes.
-   - **Undo after All** (`fix/undo-after-all`): in move mode **All**, wait a second, **Undo** once: the sections as before. A section dragged
-     past the screen's edge: pulled back, and one Undo puts it where the drag began.
    - **The Crosshair** (`feature/crosshair`): turn it on (Teams & Arena page, under Rockets), demo 11: in the middle, over TSU; each shape, a colour,
      opacity and line; dragged to where the missiles go, and the same after Lock HUD and a restart. None in a Soccer recording, unless **Always**.
    - **What the rockets do** (`feature/rocket-kinds`): demo 11: "Missiles: damage 50%, no limit" at the top as it begins; the Rockets sections with
@@ -77,32 +74,11 @@ for the branch name).
      at once (the frame goes with the one selected): the log's `rockets:` lines.
    - **The faster class on top** (`feature/class-order-by-speed`): a race with two classes or more: after 3 laps of each the faster is on top, and it
      stays so. The log's `classes by speed:` line.
-   - **Show again from the bar** (`fix/section-bar-show-again`): **Hide** on a section's bar, move the pointer away: the bar stays, with **Show**.
-   - **Report a problem…** (`feature/show-log-files`): in the icon's menu; the window in front, **Open log folder** ends move mode and opens the folder.
-   - **An easier menu** (`feature/easier-menu`): in move mode click a section: a small bar beside it; −, +, a look, **Hide**, **More…**, in both
-     menus; Undo takes each back in one step. In the full menu type camera in **Search options** and click a line: its page, a frame round it. On
-     the General page **Let TurboHUD control the camera** off: open a recording, the camera stays; on again: Shift+5 is pressed.
-   - **The first start** (`feature/first-start`): in the Simple menu **Setup…**, three questions, **Show my HUD**: the layouts for races, watching and
-     arena events as answered, none on another (Undo brings the old ones back). Then **Tutorial**: each step goes on once done; after Lock HUD the line with
-     Ctrl+Shift+L shows over TSU. A real first start: with the settings folder moved away.
-   - **The Simple menu** (`feature/simple-menu`): in move mode, **Simple menu** in the title bar: switch sections on and off, pick looks, Smaller
-     and Larger in Races, Watching and Arena events: none lies on another; drag one onto another: it stays. Lock HUD in a race: its layout loads.
-     Since `fix/simple-menu-keeps-places` opening a layout there moves nothing, also where some lie on each other: from **All options** and back, from tab to
-     tab and back; Nearby cars left of the speedometer.
+   - **The camera switch** (`feature/easier-menu`): on the General page **Let TurboHUD control the camera** off: open a recording, the camera
+     stays; on again: Shift+5 is pressed.
    - **After the Cadwell Park race** (`fix/cadwell-race-feedback`): in a recording choose camera 3, rewind a few times: it stays. In a race with two
      classes: "Fastest Lap SBF" and "Fastest Lap G86", each as its class's best falls. The Standings in Turbo stay whole as the final lap is announced
      (`fix/final-lap-black-standings`).
-   - **The window folds** (`feature/narrow-window`): in move mode drag its corner grip to the left: every page a list, nothing cut off, smooth
-     while dragged; the width kept after a restart; wide again, all as before. My layouts there: a line each, **▾** opens one's options
-     (`feature/one-line-layouts`).
-   - **The Layouts page's event list by name** (`feature/events-in-order`) and **the switches on Teams & Arena** (`fix/arena-list-width`): each
-     event with its layout as before; no switch slides out of view as you pick the lower sections.
-   - **Simpler pages** (`feature/simpler-pages`): General's new headings, every colour on Colours, its section ticks only with Chosen sections, a
-     **While watching** heading on Racing; each option as it was set before.
-   - **No stray corner mark** (`fix/stray-resize-grip`): in move mode, no two short blue lines beside the Standings, on the Racing and on the
-     Teams & Arena page.
-   - **The layouts' order** (`feature/reorder-reachable-layouts`): **▲** **▼** on the Layouts page, then the two controller buttons step
-     through the ticked ones in that order; the same after a restart.
    - **Kickoff, saves and clears** (`feature/soccer-kickoff-saves`): the Soccer score in a match you play: KICKOFF! and its rumble just as the cars
      may drive, also the first one; SAVE! and CLEARED! at the right moments, neither too often. The log's `soccer: SAVE!` lines.
    - **Session points and King of the hill** (`feature/points-and-hill`): the hill with every driver in a recording; Session points on the Teams &
@@ -113,7 +89,6 @@ for the branch name).
      whom, the time left against TSU's own clock. Then a team deathmatch, one in rounds, one where cars come back: the log's `deathmatch:` lines.
    - **Sumo** (`feature/sumo-section`): right in a recording (the user, 2026-12-24). Left: its box as tall as all the drivers need, wider and narrower;
      a team Sumo, and one you play (You're out, You win!). The log's `sumo:` lines.
-   - **Save** (`feature/save-button`) in move mode's bottom bar: change something, Save: (changed) goes and the button greys out; Undo.
    - **A recording found at once** (`fix/recording-found-sooner`): TSU and TurboHUD started afresh, two minutes in the menu, then a recording: the
      HUD within a few seconds; the log's `TSU has loaded a level: searching soon`. Online events as fast as before.
      On Linux since `fix/recordings-found-linux`: the same there.
@@ -126,8 +101,6 @@ for the branch name).
      A layout's own **Camera** (Layouts page): pressed as the layout loads while watching, also after Undo and a restart.
    - **The camera at the ball** (`feature/goal-speed`): the Auto director on in a Soccer recording: it stays with the play and goes to the
      scorer; the log's `auto director: to ...` and `not reached` lines. The speed on the goal's call-out.
-   - **Layouts by their names** (`feature/layouts-by-name`): an event loads the layout named after it; **Always load "..." here** on the
-     Layouts page, then the recording again: the log's `began: preset` line.
    - **The arena sections** (Soccer score, Teams, the pitch sections, Rockets, King of the hill, Arena standings and watched driver) work in TSU
      (the user, 2026-12-24). Left: a match online with others; a King of the hill with teams.
    - **Capture the flag** (`feature/ctf-alerts`): the flag alerts are right (the user, 2026-12-24). Left: the time left against TSU's own
@@ -136,22 +109,12 @@ for the branch name).
      other arena recordings the same (SUMO, TAG ...). The points need a live session with other players (backlog 16).
    - **The dropdowns' lists** (`overlay/dropdown.py`): right on the Mac and Windows (the user, 2026-12-24); left: Linux.
    - **My laps in Cockpit** (`fix/my-laps-dashes`): times and dashes end in line, with a margin at the right.
-   - **The layout's name as it changes** (`feature/layout-name-shown`): step through the layouts in an event and a recording:
-     "Layout 2: ..." at the top middle for 2.5 s; the tick on the General page.
    - **Arena events watched** (`fix/arena-events`), after a restart of TurboHUD: McHill - HalfPipe with the Standings in Blue
      and Emerald; demo 12 loads the Deathmatch layout; the auto director in demo 9 goes to the next car every 20 s, one cut.
-   - **Controller buttons for the layouts** (`feature/layout-buttons`): tick some layouts **Reachable**, **Set…** Previous
-     and Next layout (buttons TSU does not use, L4 and R4 on the Steam Controller say) and step through them in
-     move mode (`feature/layout-buttons-move-mode`) and while driving.
-   - **As many layouts as one likes** (`feature/layout-per-event`): the Layouts page: **Save as ...'s own layout** in an
-     event, the table (Same as Race / Arena), **+ New layout**, the keys (does Ctrl+Shift+0 arrive on Windows? it can be
-     the system's own for keyboard languages). A rally with rally class tags loads the Rally one; an A to B track Special
+   - **Rally and Special Event layouts** (`feature/layout-per-event`): a rally with rally class tags loads the Rally one; an A to B track Special
      Event: the log's `event type:` line should say `m_initializedLevelType = 1`.
-   - **A Screen page, and General** (`feature/files-and-design-pages`): in the list at the left, **Screen** under Layouts
-     with the monitor buttons, Export, Import and a design, working as before; **Race** is now **General**.
-   - **A layout per kind of event** (`feature/event-mode-layouts`): old choices carried over;
-     a layout chosen for Capture the flag loads in a CTF recording; TSU's demos 4 to 12 and a King of the hill
-     were told right on 2026-12-23; infiltration and team deathmatch not yet seen. The Racing and Teams & Arena pages.
+   - **A layout per kind of event** (`feature/event-mode-layouts`): one chosen for Capture the flag loads in a CTF recording; infiltration and
+     team deathmatch not yet seen.
    - **Team score** (`feature/ctf-scoreboard`): in the capture the flag replay, turn on **Team score** on the Teams & Arena
      page: Blue and Red with their round wins, "First to 8", the round, flags taken under each team; the Standings' Pts
      with each driver's points; the log's `team score:` lines as a round is won.
@@ -198,8 +161,7 @@ for the branch name).
      `feature/pit-stop-layouts`); online with other cars (`feature/pit-stop-car`); a long refuelling
      (`fix/tire-change-done`); laps and compound letters after a stop (`fix/compounds-and-wear`).
    - The Lap line and the Pedal graph, also in a replay and spectating (`feature/lap-line`, `feature/pedal-graph`).
-   - Short hints (`feature/hints`), a controller button for the narrow
-     view and the Steam Controller on Windows (`feature/controller-button`).
+   - A controller button for the narrow view, and the Steam Controller on Windows (`feature/controller-button`).
    - Final Lap at the same moment as TSU's own message (`feature/final-lap`), the blue flag's card
      (`feature/blue-flag-card`), tire wear and fuel in Nearby cars (`feature/nearby-fuel`), Nearby cars in the lead
      (`fix/nearby-empty-top`), a widened banner's fade (`fix/banner-fade-widened`), the map's tint
@@ -225,15 +187,7 @@ for the branch name).
      Windows (`fix/shift-5-held`); live battles (`feature/battle-live`) and the place in class
      (`fix/battle-class-place`); the watched driver at once (`feature/watched-at-once`); fuel to finish after a camera change
      (`fix/fuel-finish-on-camera-change`); the Recording preset always taken (`fix/watch-presets-win`).
-4. **In move mode**
-   - Several sections selected (`feature/select-several-sections`), sizes kept through presets and restarts
-     (`fix/kept-hand-size`, `feature/taller-sections`, `feature/wider-sections-centred`), sections kept on the screen
-     (`fix/sections-stay-on-screen`, `fix/size-within-screen`), borders (`feature/border-option`, `fix/borders-off-once`),
-     the style colours (`feature/style-palettes`), a layout per style (`feature/style-layouts`), the analogue clock
-     (`feature/analogue-clock`).
-   - The design screen (`feature/import-into-design`, `fix/design-grid-in-frame`, `fix/lock-after-design`), deleting a preset
-     (`fix/delete-preset-clears-all`), a first start at 1920x1080 and 2560x1440 (`feature/starting-presets-per-size`).
-5. **On the Mac**
+4. **On the Mac**
    - The pedal and steering bars and the Pedal graph following the controller smoothly, TSU running as smoothly as before
      (`feature/mac-smooth-pedals`).
    - No shadow round the sections (`fix/mac-no-window-shadow`); resizing by hand, with a log (backlog 3); memory after move
@@ -241,7 +195,7 @@ for the branch name).
      notice and button (`fix/key-access-warning`, `feature/open-accessibility-settings`); Start TSU with TurboHUD.
    - TSU crashed after the HUD was locked (a tester, 2026-12-10): get TSU's `Player.log` and `Player-prev.log` from right
      after a crash, and whether locking alone does it. The replay search is gentler since (`fix/replay-search-lighter-macos`).
-6. **On Windows and Linux**
+5. **On Windows and Linux**
    - Windows: commands to a running TurboHUD (`feature/windows-commands`), updating while it runs
      (`fix/update-while-running`), the controller's triggers on the pedal bars (`feature/stick-steering`).
    - Hyprland: sections whole at the start, a preset load without a freeze, Ctrl+click in move mode.
