@@ -312,6 +312,12 @@ in its own folder. Where the game is not found, the system's emoji flags show (o
 which has none, the country code). A driver who has crossed the finish line has a checkered flag in
 place of their country's, in the Standings and Nearby cars alike (the **Flag** column turns both off).
 
+**Gaps while hotlapping.** In a hotlapping event (qualifying too) the **Gap** column shows how far each driver's best lap is from the fastest lap
+(of the class, in a race with classes): `+0.123`, nothing for the fastest or without a lap yet. When someone sets a faster lap, every gap
+counts from that one at once. The **Leader** row shows yours, also with the **Gap** column off.
+In a race the **Gap** column stays the gap to the car ahead. To see how far each best lap is from the fastest there too, tick **Best column as
+the gap to the fastest lap** on the Standings' card (off at first): the fastest lap shows as it is, the others as `+0.500`.
+
 **Sectors while hotlapping.** In a hotlapping event the **Sectors** column shows each driver's sectors as small bars, coloured as
 in My laps: purple the fastest of all, green the driver's own best, yellow slower, grey still to come. It is the lap they are on
 once its first sector is done, until then their lap before. It is off at first: tick **Sectors** in the Standings' options in
@@ -1680,7 +1686,7 @@ controller button is one for both).
   the code first (`SUN  Lea Sun`); a change there shows at once.
 - **Columns:** **Flag**, **Places +/-** (the places won or lost since the grid; off at first), **Sectors** (each driver's sectors while hotlapping; off at first), **Lap** (the lap each driver is on), **Tire**, **Fuel** (each driver's fuel
   as a bar beside the tire; off at first), **Gap** (to the
-  car ahead), **Best**, **Last** (the last lap), **Class code** and **Overall place** (in a race with
+  car ahead; while hotlapping, to the fastest lap), **Best**, **Last** (the last lap), **Class code** and **Overall place** (in a race with
   classes), **Points** (in a session of several events, from each driver's finish; in a team battle, each driver's battle points): which columns the standings show. The place and the name always show. Each
   column left out makes the box narrower. **Class code** and **Overall place** are greyed out
   while **Classes in the standings** is off, as they show only in a race grouped by class; they
