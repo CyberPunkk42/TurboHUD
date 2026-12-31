@@ -6,6 +6,8 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-31: **Two window pictures drawn anew** (`docs/new-window-pictures`). The small bar beside the Standings with its centre buttons (`on-screen.png`, in `README.md`), and
+  the Images page with **Show from folder…** and **Delete images…** (`window-images.png`). Checked: by eye.
 - 2026-12-31: **No flags in arena events** (`fix/no-flags-in-arena-events`, reported by the user: GREEN FLAG over the Arena standings makes no sense). The Cockpit head bar's box
   shows only FINISH there, in both Standings, and the list has no yellow band at its foot. No yellow flag is raised in an arena event either: spinning and wrecking are the
   game there. Checked: tests; a picture; a start. Not yet: in TSU.
