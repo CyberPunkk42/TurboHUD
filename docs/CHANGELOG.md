@@ -6,7 +6,7 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
-- 2026-12-31: **Move mode and the menus tried by the user** (`docs/tested-move-mode`): right by hand, and gone from `RESUME.md`'s list: the Simple menu on finished
+- 2026-12-31: **Move mode and the menus tried by the user** (`docs/tested-move-mode`): right by hand, all on Windows and some on the Mac, and gone from `RESUME.md`'s list: the Simple menu on finished
   layouts, the section's bar and the search, Undo after All and after a drag past the edge, Setup and the Tutorial, Save, Report a problem, the menu
   window and its pages, the layouts (order, controller buttons, new ones, per event, the name shown), several sections selected, the design screen.
 - 2026-12-31: **Images from the folder and from any drive** (`fix/images-from-anywhere`, reported by the user). A PNG put into the images folder was only in
