@@ -61,6 +61,10 @@ NEWS = (
                 'Click a section in move mode: make it smaller or larger, centre it, give it a look of its own, or hide it.',
             ),
             (
+                'A moving mark for the crosshair',
+                "Tick Moving in the Crosshair's options: a second mark shows where your car points, as in a fighter jet (Windows and Mac).",
+            ),
+            (
                 'A crosshair to aim missiles by',
                 '12 shapes in 11 colours, for arena events. On the page Teams & Arena.',
             ),

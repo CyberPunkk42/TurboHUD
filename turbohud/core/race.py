@@ -2352,7 +2352,10 @@ class LapReader:
         for (name, own, _transform, stats), place in zip(self._name_spots[1], places, strict=True):
             if place is not None:
                 turn = carnames.forward_of(place[3:7]) if len(place) == 7 else None  # the rotation, from Rust
-                cars.append(carnames.NamedCar(name, own, tuple(place[:3]), turn))
+                nose = (
+                    carnames.nose_of(place[3:7]) if own and len(place) == 7 else None
+                )  # for the moving mark
+                cars.append(carnames.NamedCar(name, own, tuple(place[:3]), turn, nose))
                 own_stats = stats if own else own_stats
         found = carnames.NamesRead(*matrices, tuple(cars), at)
         self._names_kept, self._names_missed = found, 0

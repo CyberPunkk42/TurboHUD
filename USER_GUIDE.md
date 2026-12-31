@@ -734,7 +734,7 @@ an event has as it begins (**Boosters and missiles as an event begins**, on the 
 
 **Crosshair**
 In an event with missiles to shoot: a mark to aim by, in the middle of the screen at first. Drag it to where your missiles go, or set it
-on its card with **Centre** (↔ across, ↕ down) and **X** and **Y**; TurboHUD does not work out where a missile will hit. Its size is that
+on its card with **Centre** (↔ across, ↕ down) and **X** and **Y**. A second, moving mark can show where your car points (below). Its size is that
 of its box (**W** and **H**). On its card too:
 - **Shape**: Gap and dot, Dot, Cross, Cross with a gap, T shape, Circle, Circle and dot, Circle and cross, Corner brackets, Chevron,
   Diamond or Four dots.
@@ -742,6 +742,14 @@ of its box (**W** and **H**). On its card too:
 - **Opacity**: from 10 % (hardly there) to 100 % (solid).
 - **Line**: how thick its lines are, 1 to 12 px.
 - **Always**: ticked, it shows in every event; else only in one with missiles.
+- **Moving**: off by default, on Windows and the Mac. A second mark, as in a fighter jet, that shows where your car's nose points: it goes
+  left and right as you turn, up and down over a jump or a slope. Where that is outside TSU's picture it waits at the edge; it is gone while
+  the camera looks at your car's front. It shows once the HUD is locked and TSU is in front, not in move mode. While you watch, it is the watched
+  driver's. From the driver's seat it hardly moves, as the camera turns with the car. It says where the nose points, not whether you will hit.
+- **Its shape** and **Its colour**: the moving mark's own; the size, the opacity and the thickness are those of the mark that stays.
+- **Distance**: how far ahead of your car the moving mark aims, 10 to 300 m (60 at first): about as far as the cars you shoot at. The camera is above
+  the car, so a nearer one is lower in the picture.
+- **Line to it**: a thin line from the one mark to the other. Off by default.
 
 Each layout keeps its own. It may lie over other sections: the Simple menu does not move them apart. It is off at first: turn it on on the
 panel's **Teams & Arena** page, under Rockets, or in the Simple menu under Arena events.

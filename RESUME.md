@@ -39,6 +39,9 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **The Crosshair's moving mark** (`feature/moving-crosshair`; Windows and the Mac): the Crosshair on, **Moving** ticked, a recording with missiles
+     (demo 11): left and right in turns, up and down over a jump, from each camera; do the missiles go where it is, also in a slide? The
+     **Distance** that fits, **Line to it**, no stutter.
    - **Session place** (`feature/session-place`): tick it on both Standings' cards; a session of several events with points, one of them an arena event: the places as
      in Session points, live during a race, the arrows from the second event on, and at the end the places TSU gives.
    - **Event columns in the Arena standings** (`feature/arena-event-columns`): any arena recording: goals and assists, wrecks, hits and health, time on the hill,
