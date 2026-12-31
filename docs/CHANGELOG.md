@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-31: **Watching, the names and the Mac tried by the user** (`docs/tested-watching`): right by hand, and gone from `RESUME.md`'s list: a click on a driver,
+  TSU's camera (kept after a rewind, the switch, other keys), the names above the cars (no flicker left: backlog 23 is now Linux alone), a recording found at once and the HUD
+  back at once; on the Mac the smooth pedal bars, no shadow or black cover, TSU's HUD hidden, the Accessibility button, Start TSU; on Windows the commands,
+  updating while it runs, the triggers, the Steam Controller. TSU's crash after Lock HUD (a tester, 2026-12-10) was not reported again: closed without a cause found.
 - 2026-12-31: **Races and images tried by the user** (`docs/tested-races`): right on Windows and the Mac, and gone from `RESUME.md`'s list: Places +/-, two classes
   or more, the Pit stop, Final Lap, the blue flag and the penalty box, the Standings and Nearby cars in a race, the Radar, the Lap line, the Pedal graph and My laps,
   the Cockpit, Broadcast Pro and Turbo styles, a session of several events, TSU's HUD hidden, the rumble. The images and What's new are right on Windows too.
