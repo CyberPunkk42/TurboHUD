@@ -28,7 +28,7 @@ from turbohud.core.deathmatch import DeathmatchView
 from turbohud.core.director import FADE as DIRECTOR_FADE
 from turbohud.core.director import AutoDirector
 from turbohud.core.errorlog import Told, log_errors, qt_message_hook
-from turbohud.core.front import FrontWatch, to_lift
+from turbohud.core.front import FrontWatch, SteppedBack, to_lift
 from turbohud.core.game_watch import GameWatch
 from turbohud.core.gridplaces import GridPlaces
 from turbohud.core.hill import HillView
@@ -2022,6 +2022,7 @@ def run(args, folder):
 
     grid_window = None  # move mode's grid, on the main screen only, made the first time
     news_window = None  # What's new (show_news)
+    stepped_back = None  # a SteppedBack while a folder opened from move mode is in front (open_folder)
     grid_frame = None  # on the design screen: (frame (x, y, w, h), scale), where the grid goes instead
 
     def show_grid(shown):
@@ -2063,6 +2064,8 @@ def run(args, folder):
 
     def set_locked(value):
         nonlocal locked
+        if stepped_back is not None:
+            step_forward()
         if value == locked:
             return
         locked = value
@@ -2111,9 +2114,7 @@ def run(args, folder):
             native.take_focus()
             # Fonts put in the fonts folder by hand (Fonts folder...) in the panel's lists.
             if panel is not None:
-                panel.set_fonts(own_fonts(), settings.font_family)
-                forget_images()
-                panel.set_image_files(image_names(images_dir))
+                list_own_files()
             history.resume(layout_state())
             show_history(history.current)
             relearn_available()
@@ -5339,25 +5340,56 @@ def run(args, folder):
         show_fonts()
         log.info('every section: the global font')
 
+    def open_folder(path):
+        """`path` in the system's file manager, whose window opens beneath TurboHUD's, which stay on top of everything (reported by the
+        user on 2026-11-17). On Windows move mode stays open and its windows step back behind the folder until the player is back
+        (reported by the user on 2026-12-31: with move mode ended, and the HUD hidden while TSU is not in front, all of TurboHUD was
+        gone). Elsewhere move mode ends first: locked, the sections let clicks through and the folder shows."""
+        nonlocal stepped_back
+        if not locked:
+            if hasattr(native, 'step_back'):
+                native.step_back(own_on_top())
+                stepped_back = SteppedBack(native.game_in_front, time.monotonic())
+            else:
+                set_locked(True)
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
+        log.info('opened %s', path)
+
+    def own_on_top():
+        """TurboHUD's shown windows that stay on top of the other programs'."""
+        return [
+            w
+            for w in QApplication.topLevelWidgets()
+            if w.isVisible() and w.windowFlags() & Qt.WindowStaysOnTopHint
+        ]
+
+    def step_forward():
+        """Back from the folder: move mode on top again, with the files put there in its lists."""
+        nonlocal stepped_back
+        stepped_back = None
+        native.step_forward(own_on_top())
+        list_own_files()
+        log.info('back from the folder: on top again')
+
+    def list_own_files():
+        """Fonts and images put into their folders by hand, in the panel's lists."""
+        panel.set_fonts(own_fonts(), settings.font_family)
+        forget_images()
+        panel.set_image_files(image_names(images_dir))
+
     def open_fonts_folder():
-        """The fonts folder in the system's file manager. Its window opens beneath TurboHUD's, which
-        stay on top of everything (reported by the user on 2026-11-17), so the settings window closes
-        and move mode ends first: locked, the sections let clicks through and the folder shows."""
+        """The fonts folder in the system's file manager."""
         if fonts_dir is None:
             log.warning('customization/fonts could not be made')
             return
-        set_locked(True)
-        QDesktopServices.openUrl(QUrl.fromLocalFile(str(fonts_dir)))
-        log.info('opened %s', fonts_dir)
+        open_folder(fonts_dir)
 
     def open_images_folder():
-        """The images folder in the system's file manager, move mode ended first, as for the fonts folder."""
+        """The images folder in the system's file manager."""
         if images_dir is None:
             log.warning('customization/images could not be made')
             return
-        set_locked(True)
-        QDesktopServices.openUrl(QUrl.fromLocalFile(str(images_dir)))
-        log.info('opened %s', images_dir)
+        open_folder(images_dir)
 
     def add_image():
         """Add image…: a PNG file chosen in a file window, copied into the images folder and shown in a free image section."""
@@ -6476,8 +6508,7 @@ def run(args, folder):
     about_action.triggered.connect(lambda: show_about())
 
     def show_report():
-        """Which log to send and where, with a button to its folder. The folder opens beneath TurboHUD's windows, so move
-        mode ends first (as open_fonts_folder)."""
+        """Which log to send and where, with a button to its folder (open_folder)."""
         box = QMessageBox()
         box.setWindowTitle('Report a problem')
         box.setTextFormat(Qt.RichText)
@@ -6487,9 +6518,7 @@ def run(args, folder):
         box.setDefaultButton(open_folder)
         on_top(box, native).exec()
         if box.clickedButton() is open_folder:
-            set_locked(True)
-            QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
-            log.info('opened the log folder')
+            open_folder(folder)
 
     news_due = time.monotonic() + NEWS_AFTER if unseen(settings.news_seen) and args.seconds is None else None
 
@@ -6959,6 +6988,8 @@ def run(args, folder):
 
     def tick():
         nonlocal last_seen, shown_status, drawn_before, flags_used, cars_used
+        if stepped_back is not None and stepped_back.update(time.monotonic()):
+            step_forward()
         if front.update(settings.hide_behind, locked, time.monotonic()):
             for window in windows.values():
                 window.set_veiled(front.veiled)
@@ -7121,8 +7152,9 @@ def run(args, folder):
             state = layout_state()
             show_moved_places(state[0])
             step_bar(state[0])
-            keep_behind(time.monotonic())
-            keep_menu_in_front()
+            if stepped_back is None:
+                keep_behind(time.monotonic())
+                keep_menu_in_front()
             if panel is not None:  # each card's X, Y, W and H follow the sections
                 frame = design[1:3] if design is not None else None
                 panel.show_places(

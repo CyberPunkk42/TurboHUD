@@ -322,5 +322,30 @@ class ResizeByHandTests(unittest.TestCase):
         self.assertTrue(any('resized by hand to' in line for line in logged.output))
 
 
+class SteppedBackTests(unittest.TestCase):
+    """Move mode behind a folder opened from it (reported by the user on 2026-12-31: all of TurboHUD was gone)."""
+
+    def back_at(self, answers):
+        """The first second TurboHUD's windows come on top again, `answers` {second: game_in_front from then on}."""
+        from turbohud.core.front import SteppedBack
+
+        now = [0.0]
+        stepped = SteppedBack(lambda: answers[max(at for at in answers if at <= now[0])], 0.0)
+        for second in range(40):
+            now[0] = float(second)
+            if stepped.update(now[0]):
+                return second
+        return None
+
+    def test_back_once_the_player_is(self):
+        self.assertEqual(self.back_at({0: True, 1: None, 2: False, 20: None, 21: True}), 21)
+
+    def test_behind_as_long_as_the_folder_or_another_program_is_in_front(self):
+        self.assertIsNone(self.back_at({0: True, 1: False}))
+
+    def test_on_top_again_where_no_folder_comes(self):
+        self.assertEqual(self.back_at({0: True}), 10)
+
+
 if __name__ == '__main__':
     unittest.main()
