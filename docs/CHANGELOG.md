@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-31: **The Simple menu leaves a saved layout as it is** (`fix/simple-menu-keeps-places`, reported by the user: going from All options to the Simple menu
+  moved the sections of a finished layout). Since `fix/simple-menu-overlaps` it moved apart what a layout was saved with on each other, also by a pixel or two,
+  and saved it so when left. Opening a layout there, by the button, a tab or with move mode, now moves nothing; what is turned on, sized or given another
+  look there still never goes onto another section, and one turned off and on again keeps its place. Checked: tests; the whole app without a screen on a copy
+  of the user's layouts, All options and back, Watching, Arena events, Races, Lock HUD: two saved layouts changed before, none now. Not yet: by hand.
 - 2026-12-31: **What's new no longer behind move mode's grid** (`fix/news-in-front`, reported by the user). It opens by itself some seconds after the start;
   move mode begun while it was open put the grid, the sections and the menu over it. It is now kept in front of them, as the menu and the section's bar are.
   Checked: tests; the real windows on Windows, in the order the user's log showed. Not yet: in the whole app, on the Mac and Linux.

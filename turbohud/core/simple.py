@@ -147,6 +147,12 @@ def overlapping(places):
     return _overlapping(_boxes(places))
 
 
+def opened_with(places, kept=()):
+    """The pairs that stay on each other in a layout opened in the Simple menu: `kept` (put so in this menu before) and all that
+    lie so in `places`, as it was saved: opening it moves nothing (reported by the user on 2026-12-31)."""
+    return set(kept) | overlapping(places)
+
+
 def _round(boxes):
     """The box round all of `boxes`."""
     x, y = min(b[0] for b in boxes), min(b[1] for b in boxes)

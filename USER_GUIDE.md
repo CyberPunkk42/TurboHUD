@@ -949,8 +949,8 @@ TurboHUD before it stays in the full menu. Both set the same HUD. **Settings…*
 - **Look in races** (or while watching, in arena events): one of the six HUD styles, by its picture. Your sections stay as they are and only move apart, or get a little
   smaller, where the new look needs more room.
 - **Size in races** (the same): **Smaller** and **Larger** make every section a step smaller or larger, as far as they all have room.
-- Sections **never lie on each other** in this menu. Those a layout was saved with on each other are moved apart as you open it
-  here, and the menu says so; **Undo** right then puts them back, and they stay. **Drag a section on the screen to move it.**
+- Opening a layout here **moves nothing**: every section stays where you saved it, also where some lie on each other. What you then
+  turn on, size or give another look here never goes onto another section. **Drag a section on the screen to move it.**
   Where you drag one onto another yourself, it stays there too.
 - **Races** and **Watching** leave out the sections that only show in arena events, also where the layout has them on.
 - The sections made for one kind of arena event (Soccer score, Sumo, Tag ...) may share a place, as they never show together. The menu

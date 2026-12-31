@@ -4587,9 +4587,7 @@ def run(args, folder):
     simple_opened = (
         None  # the sections as move mode opened or a tab was picked: changed since, the layout is saved
     )
-    simple_allowed = (
-        set()
-    )  # the pairs the player put on each other in this menu: they stay so (simple.parted)
+    simple_allowed = set()  # the pairs the layout was opened with on each other, or the player put so in this menu: they stay so (simple.parted)
     simple_stuck = set()  # the pairs no move parts: not tried again at every look
     simple_came_from = None  # the layout in use as move mode opened, back once locked between events
 
@@ -4632,9 +4630,7 @@ def run(args, folder):
         nonlocal simple_opened, simple_allowed
         simple_allowed = set(settings.simple_overlaps.get(last_preset, ()))
         simple_stuck.clear()
-        log.info(
-            'simple menu: layout %s, put on each other: %s', last_preset, sorted(simple_allowed) or 'none'
-        )
+        log.info('simple menu: layout %s', last_preset)
         panel.simple_menu.set_kinds(simple_numbers())
         event = dict(EVENT_MODES).get(driven_mode(session_presets.mode or ''), '')
         if event == 'Team deathmatch':
@@ -4643,23 +4639,10 @@ def run(args, folder):
         panel.show_simple(kind, event if event in simple.EVENT_OF.values() else '')
         panel.set_side('arena' if kind == 'arena' else 'racing')
         simple_opened = layout_state()[0]
-        if simple.overlapping(shown_here(places_now())) - simple_allowed:
-            part_opened()
-
-    @undoable
-    def part_opened():
-        """The sections a layout was saved with on each other moved apart as the menu shows it (reported by the user on
-        2026-12-28: they stayed so), one step for Undo; it is then saved so, as any change here."""
-        now = shown_here(places_now())
-        places, left = simple.parted(now, simple_allowed, below_bars())
-        simple_stuck.update(left)
-        moved = {name: place for name, place in places.items() if place != now[name]}
-        log.info('layout opened: moved apart %s, no room %s', sorted(moved) or 'none', sorted(left) or 'none')
-        if moved:
-            put_places(moved)
-            panel.simple_menu.say(
-                'Some sections lay on each other and were moved apart. Undo puts them back.'
-            )
+        # What a layout was saved with on each other is so by the player's own hand: opening it here moves nothing (reported by the
+        # user on 2026-12-31: going over from the full menu moved a finished layout's sections, and saved it so).
+        simple_allowed = simple.opened_with(shown_here(places_now()), simple_allowed)
+        log.info('simple menu: left on each other: %s', sorted(simple_allowed) or 'none')
 
     def below_bars():
         """The screens without the menu bar at their top: a section moved there lay under it, and under a MacBook's notch."""
@@ -4852,7 +4835,7 @@ def run(args, folder):
         put_within()  # it may have had its place past an edge
         now = shown_here(places_now())
         start = now[name]
-        if any(name in pair for pair in simple.overlapping(now)):  # its own place is taken
+        if any(name in pair for pair in simple.overlapping(now) - simple_allowed):  # its own place is taken
             start = simple.beside(now, name)
         for step in simple.ROOM_STEPS:
             if step != 1 or start != now[name]:
