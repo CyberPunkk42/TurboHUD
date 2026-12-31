@@ -555,7 +555,7 @@ SIDE_PAGES = {
 }
 NO_IMAGES = (
     'None yet in this layout. Add image… copies a PNG file into TurboHUD\'s images folder and shows it: a background for a part'
-    ' of the HUD, a logo, a mark of your own. Up to 8 in each layout.'
+    ' of the HUD, a logo, a mark of your own. Show from folder… shows one that is in the folder already. Up to 8 in each layout.'
 )
 # Between a group's letter and the list's scroll bar: flush with it, the letter's border looked covered by it
 # (reported by the user on 2026-12-09).
@@ -5534,6 +5534,7 @@ def crosshair_icon(shape):
     return QIcon(image)
 
 
+SHOW_FROM_FOLDER = 'Show from folder…'
 IMAGE_LETTERS = 22  # of an image's name in the lists
 
 
@@ -5748,6 +5749,7 @@ class MovePanel(QWidget):
     picture_changed = Signal(str, object)  # an image section, what it shows now (core.pictures.Picture)
     image_wanted = Signal()  # Add image…
     images_folder_wanted = Signal()  # Images folder…
+    image_file_wanted = Signal(str)  # Show from folder…: the name of a file in the images folder
     images_delete_wanted = Signal()  # Delete images…
     crosshair_changed = Signal(object)  # the Crosshair's look (core.crosshair.Crosshair)
     rockets_look_changed = Signal(str)  # the Rockets panel's (Settings.rockets_look)
@@ -6399,7 +6401,7 @@ class MovePanel(QWidget):
             ),
             (
                 'Images folder…',
-                'Open the folder with your images. A PNG file put there is in the File list as you come back',
+                'Open the folder with your images. A PNG file put there is in Show from folder… as you come back',
                 self.images_folder_wanted,
             ),
             (
@@ -6414,6 +6416,19 @@ class MovePanel(QWidget):
             button.hide()
             listing.addWidget(button)
             self.images_rows.append(button)
+        # The folder's files, also while the layout has no image: they were only in the File list of an image's card, so the first
+        # one put into the folder by hand was nowhere to be seen (reported by the user on 2026-12-31).
+        self.from_folder = Dropdown()
+        self.from_folder.setSizeAdjustPolicy(
+            QComboBox.AdjustToMinimumContentsLengthWithIcon
+        )  # not a long name's
+        self.from_folder.setMinimumContentsLength(len(SHOW_FROM_FOLDER))
+        self.from_folder.setToolTip('Show one of the PNG files in your images folder in this layout')
+        self.from_folder.activated.connect(self._show_from_folder)
+        self.from_folder.hide()
+        listing.insertWidget(listing.indexOf(self.images_rows[0]) + 1, self.from_folder)
+        self.images_rows.append(self.from_folder)
+        self._list_folder([])
         self.rows = QWidget()
         grid = QGridLayout(self.rows)
         grid.setContentsMargins(0, 0, PANEL_LIST_GAP, 0)  # counted in its width (fit_list)
@@ -6620,9 +6635,24 @@ class MovePanel(QWidget):
             self._show_side('images')
 
     def set_image_files(self, names):
-        """The files in the images folder, for the cards' lists."""
+        """The files in the images folder, for Show from folder… and the cards' lists."""
         for options in self.picture_cards.values():
             options.set_files(names)
+        self._list_folder(names)
+
+    def _list_folder(self, names):
+        """Show from folder…: its own name, then the files; greyed out without any."""
+        self.from_folder.clear()
+        self.from_folder.addItem(SHOW_FROM_FOLDER, '')
+        for name in names:
+            self.from_folder.addItem(name, name)
+        self.from_folder.setEnabled(bool(names))
+
+    def _show_from_folder(self, index):
+        name = self.from_folder.itemData(index)
+        self.from_folder.setCurrentIndex(0)
+        if name:
+            self.image_file_wanted.emit(name)
 
     def set_crosshair(self, look):
         """Show the Crosshair's look on its card, saying nothing back."""

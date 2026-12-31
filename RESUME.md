@@ -39,8 +39,11 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Show from folder…** (`fix/images-from-anywhere`): right on the Mac (the user, 2026-12-31). Left, on Windows and Linux: a PNG put into the images
+     folder, back to move mode, picked from **Show from folder…** on the Images page: it shows.
    - **Gaps while hotlapping** (`feature/hotlap-gap`): a hotlap with others or ghosts, the Gap column on: from each best lap to the fastest, new as it falls.
    - **Delete images…** (`feature/delete-images`): Images page: an unused and a used image ticked: gone from the folder, in the bin, out of the layouts; Undo.
+     Right on the Mac (the user, 2026-12-31); left: Windows and Linux.
    - **Images of your own** (`feature/images`): Images page, **Add image…**, a PNG: dragged under some sections, **Behind the sections**: they stay
      on it, in move mode, after clicking the image, after Lock HUD and a restart; **In front**: on top, but under the menu. Windows and
      Linux too: "behind" was only tried on the Mac.
@@ -60,6 +63,7 @@ for the branch name).
    - **Click a driver to watch them** (`feature/click-to-watch`): jumping from driver to driver works (the user, 2026-12-31). Left, if not
      tried yet: both spectating and in a replay, with the Auto director on and off; clicks beside the Standings still reach TSU.
    - **What's new…** (`feature/whats-new`): opens by itself once at the next start, in front, also if move mode is begun with it open; closed, not again; in the icon's menu.
+     Right on the Mac (the user, 2026-12-31); left: Windows and Linux.
    - **A layout with its files** (`feature/layout-with-files`): a layout with an image and an added font, **Export…** (Screen page) with both
      ticked, **Import…** on another computer: it looks the same.
    - **Uninstall** (`feature/uninstall-choices`), in a build, Windows first: add a font and an image, uninstall with nothing ticked; both are in
@@ -88,12 +92,6 @@ for the branch name).
    - **After the Cadwell Park race** (`fix/cadwell-race-feedback`): in a recording choose camera 3, rewind a few times: it stays. In a race with two
      classes: "Fastest Lap SBF" and "Fastest Lap G86", each as its class's best falls. The Standings in Turbo stay whole as the final lap is announced
      (`fix/final-lap-black-standings`).
-   - **The rumble after changing the HUD** (`fix/mac-rumble-stops`, the Mac): in a race with the rumble on, Ctrl+Shift+L, change something, Lock
-     HUD: it still rumbles. A player lost it until TurboHUD was started again (an Xbox Series X controller by Bluetooth);
-     SDL is now started anew a second after Lock HUD (`rumble: SDL started anew`). Buttons and pedal bars must work on after it. Still gone: in their log the `rumble:`
-     lines say how often it was felt and to how many controllers it was sent, whether it failed and was opened anew, or was quiet.
-   - **The rumble cutting off now and then** (`fix/rumble-cutouts`, a player on the Mac): a whole event with it on. If it still goes, their log from right
-     after: the `rumble: felt` lines end with `cut off:` and why; without that, TurboHUD sent it and the controller or Bluetooth lost it.
    - **The window folds** (`feature/narrow-window`): in move mode drag its corner grip to the left: every page a list, nothing cut off, smooth
      while dragged; the width kept after a restart; wide again, all as before. My layouts there: a line each, **▾** opens one's options
      (`feature/one-line-layouts`).
@@ -111,9 +109,6 @@ for the branch name).
      Arena page, its option Every driver, in a session of several events.
    - **Tag** (`feature/tag-section`): turn it on (Teams & Arena page), play TSU's demo 7: who is it, who tagged whom, the time left against
      TSU's own clock. Then one where the tag is passed on, and one in teams: the log's `tag:` lines.
-   - **The panel's size** (`fix/mac-dragging`, the Mac): dragged at any edge, kept after Lock HUD and after a restart.
-   - **Moving any section with the mouse** (the same branch, the Mac): the log's `moved by hand to`.
-   - **Dragging the Deathmatch and the Sumo** (the same branch): moved, also low on the screen, and sized at each edge, without jumping back.
    - **Deathmatch** (`feature/deathmatch-section`): turn it on (Teams & Arena page), play TSU's demo 12: health bars, who was wrecked by
      whom, the time left against TSU's own clock. Then a team deathmatch, one in rounds, one where cars come back: the log's `deathmatch:` lines.
    - **Sumo** (`feature/sumo-section`): right in a recording (the user, 2026-12-24). Left: its box as tall as all the drivers need, wider and narrower;

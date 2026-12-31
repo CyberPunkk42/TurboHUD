@@ -15,7 +15,7 @@ README_TEXT = """TurboHUD images
 
 The PNG files here can be shown over TSU: a background for a part of the HUD, a logo, a mark of
 your own. Open TurboHUD's full menu (Ctrl+Shift+L) and its page Images: "Add image..." copies a
-file here and shows it. A file you put here by hand is in the list "File" on an image's card.
+file here and shows it. A file you put here by hand is in the list "Show from folder..." there.
 Delete a file here to be rid of it.
 
 Export... asks whether the images go into the layout file; Import... puts those of a file here.
