@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-31: **The menu as wide as before, no name cut in arena events** (`fix/linux-widths`; found by the tests of the release's build on Windows and Linux, which stopped it).
+  The menu opened about 60 px too wide on Windows and 150 on Linux: Qt kept the options' first measure, of the images' long note in the system's font (`CardArea` measures it
+  anew). In the Arena standings on Linux the longest names lost a letter in Sumo, Tag and the deathmatches: the box was made for "Infiltr.", but "Wrecks" is wider in most fonts
+  (`ROOM` in `core/eventcolumns.py`). Checked: tests that failed before, with a large system font, with letters in whole pixels as on Linux, and in every font of TurboHUD's; every
+  test on the Mac; a start. Not yet: the build on Windows and Linux.
 - 2026-12-31: **The documents for the release** (`docs/release-2026-12-31`, asked for by the user). `README.md` names the moving mark; `docs/BACKLOG.md` no longer holds the
   release back for the arena modes; what is left of the moving mark is there. Checked: every test, the links, a Mac build.
 - 2026-12-31: **A moving mark for the Crosshair** (`feature/moving-crosshair`, asked for by the user, as in Ace Combat). Beside the mark that stays, a second one where the car's

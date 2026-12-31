@@ -1,6 +1,7 @@
 """The Arena standings' event columns (core.eventcolumns): what each kind of event shows, in the full and the narrow view."""
 
 import unittest
+from pathlib import Path
 
 from turbohud.core import eventcolumns as ec
 from turbohud.core import hud, race
@@ -135,11 +136,27 @@ class RoomTests(unittest.TestCase):
             made = race.standings_section(self.base, FULL, used=used, leader=False)
             self.assertEqual(made.samples[0][0].lead, lead)
 
-    def test_no_heading_or_value_is_wider_than_its_room(self):
-        """By letters, roughly: the box keeps its width from one kind of event to the next."""
-        for heads, _fields in ec.COLUMNS.values():
-            for head, room in zip(heads, ec.ROOM):
-                self.assertLessEqual(len(head), len(room[0]))
+    def test_the_box_has_room_for_every_event_in_every_font(self):
+        """Which heading is the widest differs by font: a name was cut in Sumo on Linux (2026-12-31)."""
+        from PySide6.QtGui import QFont, QFontDatabase, QFontMetricsF
+        from PySide6.QtWidgets import QApplication
+
+        self.app = QApplication.instance() or QApplication([])
+        made = race.standings_section(self.base, FULL, used=frozenset(), leader=False)
+        room = made.samples[0][:3]  # what sets the width, also in a list of two drivers
+        files = sorted((Path(__file__).parents[1] / 'assets' / 'fonts').rglob('*.ttf'))
+        self.assertTrue(files)
+        for file in files:
+            for family in QFontDatabase.applicationFontFamilies(QFontDatabase.addApplicationFont(str(file))):
+                font = QFont(family)
+                font.setPixelSize(40)
+                font.setBold(True)
+                measure = QFontMetricsF(font).horizontalAdvance
+                for at, field in enumerate(('middle', 'right')):
+                    widest = max(measure(getattr(row, field)) for row in room)
+                    for text in ('00:00', *(heads[at] for heads, _fields in ec.COLUMNS.values())):
+                        with self.subTest(family=family, text=text):
+                            self.assertLessEqual(measure(text), widest)
 
     def test_the_narrow_view_is_narrower(self):
         def width(columns):

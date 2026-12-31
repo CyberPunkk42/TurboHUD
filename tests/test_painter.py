@@ -3101,6 +3101,19 @@ class MovePanelPresetTests(unittest.TestCase):
         self.assertIn('QPushButton[menu_role="nav"]:checked', style)  # the open page lit
         self.assertIn('font-weight: bold', style)
 
+    def test_the_panel_is_as_wide_whatever_the_systems_font(self):
+        # The options were measured in the system's font, before the menu had its own: the note for no images made it
+        # 979 px wide on Windows and 1065 on Linux, seen only in the release's build (2026-12-31).
+        from PySide6.QtWidgets import QApplication
+
+        usual = self.panel().width()
+        before = QApplication.font()
+        self.addCleanup(QApplication.setFont, before)
+        wide = QApplication.font()
+        wide.setPixelSize(24)
+        QApplication.setFont(wide)
+        self.assertEqual(self.panel().width(), usual)
+
     def test_the_panel_stays_compact(self):
         # The old panel was 675 x 978 px with the options and a row per preset: most of a laptop's screen.
         panel = self.panel()

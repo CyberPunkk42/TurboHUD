@@ -32,7 +32,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
   seen), which the delta can compare with.
 - **Messages**: What's new once after an update (`core/news.py`: add to its top entry), how the race went as the player finishes, short
   hints, the layout's name, boosters and missiles.
-- **Releases**: the last is v2026.12.26; v2026.12.31 is prepared (the user, 2026-12-31): its tag is still to be pushed. A `v...` tag builds all three systems
+- **Releases**: the last is v2026.12.26; v2026.12.31 is prepared (the user, 2026-12-31): its tag was pushed, but its build failed on Windows and Linux (fixed in `fix/linux-widths`), so a new tag is needed. A `v...` tag builds all three systems
   on GitHub and drafts the release (ask the owner before pushing one); the app installs and updates itself.
 
 ## To try next
