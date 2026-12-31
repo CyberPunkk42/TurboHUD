@@ -59,6 +59,7 @@ from turbohud.core.eventcolumns import (
     LIT_FIELDS,
     OUT_COLOUR,
     OUT_FIELDS,
+    ROOM_BELOW,
     EventCounts,
     cells,
     has_event_columns,
@@ -7821,18 +7822,23 @@ def standings_section(
         drop['sectors'] = 'Sectors'
     samples = tuple(
         tuple(
-            _with_event(
-                _with_points(
-                    dataclasses.replace(_only_columns(_sample_fastest(row, columns), columns), **drop),
-                    with_points,
-                ),
-                columns,
-                used is not None and 'health' in used,
+            _with_points(
+                dataclasses.replace(_only_columns(_sample_fastest(row, columns), columns), **drop),
+                with_points,
             )
             for row in sample
         )
         for sample in section.samples
     )
+    if has_event_columns(columns):  # room for those of any arena event, so the box is as wide in each
+        health = used is not None and 'health' in used
+        samples = tuple(
+            tuple(
+                _with_event(row, columns, EVENT_ROOM[at] if at < len(EVENT_ROOM) else ROOM_BELOW, health)
+                for at, row in enumerate(sample)
+            )
+            for sample in samples
+        )
     if codes:
         samples = tuple(tuple(with_code_room(row) for row in sample) for sample in samples)
     if 'gap' not in columns and ('best' in columns) != ('current' in columns):
@@ -7862,15 +7868,12 @@ def _with_points(row, shown):
     return dataclasses.replace(row, points='Pts' if row.text == 'Driver' else POINTS_SAMPLE)
 
 
-def _with_event(row, columns, health):
-    """A Standings sample row with room for an arena event's columns where `columns` have them: the widest of any event
-    (core.eventcolumns.ROOM), so the box is as wide in each; `health`: also a deathmatch's."""
-    if not has_event_columns(columns):
-        return row
+def _with_event(row, columns, room, health):
+    """A Standings sample row with room for an arena event's `columns`, as wide as the texts `room`; `health`: also a deathmatch's."""
     at = 0 if row.text == 'Driver' else 1
-    fields = {'middle': EVENT_ROOM[0][at], 'middle_color': 'text' if at else 'accent'}
+    fields = {'middle': room[0], 'middle_color': 'text' if at else 'accent'}
     if EVENT in columns:
-        fields.update(right=EVENT_ROOM[1][at], lead=HEALTH_ROOM[at] if health else '')
+        fields.update(right=room[1], lead=HEALTH_ROOM[at] if health else '')
     return dataclasses.replace(row, **fields)
 
 

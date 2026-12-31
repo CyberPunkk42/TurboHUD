@@ -5610,6 +5610,16 @@ class PictureCard(QObject):
             self.changed.emit(picture)
 
 
+class CardArea(QScrollArea):
+    """Where a section's options scroll, as wide as they want to be now. Qt keeps an area's first measure, of the text in the
+    system's font, before the menu has its own: with a long text the menu opened up to 150 pixels too wide on Windows and Linux."""
+
+    def sizeHint(self):
+        frame, letter = 2 * self.frameWidth(), self.fontMetrics().height()
+        wanted = self.widget().sizeHint() if self.widget() is not None else QSize(0, 0)
+        return (wanted + QSize(frame, frame)).boundedTo(QSize(36 * letter, 24 * letter))  # Qt's own bounds
+
+
 class CrosshairLook(QObject):
     """The Crosshair's options on its card, a line each (`lines`): its shape, colour, opacity, line, and when it shows; then the
     moving mark's (core.aim)."""
@@ -6233,10 +6243,10 @@ class MovePanel(QWidget):
         return label
 
     @staticmethod
-    def _scrolling(widget, across=True):
+    def _scrolling(widget, across=True, area=None):
         """`widget` in an area that scrolls down where the window is too short for it, and across (where
-        `across`) where it is too narrow."""
-        area = QScrollArea()
+        `across`) where it is too narrow; `area`: that one."""
+        area = area or QScrollArea()
         area.setWidget(widget)
         area.setWidgetResizable(True)
         area.setFrameShape(QFrame.NoFrame)
@@ -6583,7 +6593,7 @@ class MovePanel(QWidget):
         inside = QVBoxLayout(card)
         inside.setContentsMargins(20, 18, 20, 18)
         # Across too, only where the screen is narrower than the widest card (wanted_width counts it).
-        self.details_area = self._scrolling(self.details_stack)
+        self.details_area = self._scrolling(self.details_stack, area=CardArea())
         inside.addWidget(self.details_area)  # a long tip: it scrolls
         body.addWidget(card, 1)
         column.addLayout(body, 1)
@@ -7503,6 +7513,8 @@ class MovePanel(QWidget):
     def wanted_width(self):
         """As wide as the widest page needs, beside the page list, or as the window's own rows need."""
         widest = 0
+        for part in (self.details_area, self.card_frame):
+            part.updateGeometry()  # what holds it forgets its old measure, as _cards_room takes the new one
         for key, page in self.pages.items():
             area = page.content
             inner = area.widget() if isinstance(area, QScrollArea) else area

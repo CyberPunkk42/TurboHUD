@@ -30,8 +30,10 @@ OUT_FIELDS = {kind: 'm_permanentDeathTime' for kind in ('sumo', *HEALTH_KINDS)} 
 
 OUT_COLOUR = '#8d929b'  # the name of a driver out of the event, but for the player's own
 IT_COLOUR = '#ff8c1a'  # who is it: the orange of a penalty
-# The widest of each column, for the box's room, whatever the event: a heading or a time.
-ROOM = (('Infiltr.', '00:00'), ('Assists', '00:00'))
+# For the box's room, whatever the event: in the sample's first rows, the headings that are the widest in one font or another (with
+# 'Infiltr.' alone a name was cut in Sumo on Linux, 2026-12-31), and in the rest the widest time.
+ROOM = (('Wrecks', 'Wrecks'), ('Infiltr.', 'Assists'), ('Tagged', '00:00'))
+ROOM_BELOW = ('00:00', '00:00')
 HEALTH_ROOM = (HEALTH, '100%')
 
 

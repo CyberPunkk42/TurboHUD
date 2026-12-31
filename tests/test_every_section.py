@@ -385,6 +385,24 @@ class NoTextOverAnotherTests(unittest.TestCase):
             with self.subTest(style=style, kind=kind, narrow=narrow):
                 self.assertEqual(self.faults(section, style, 20, rows), ([], []))
 
+    def test_the_event_columns_with_letters_in_whole_pixels(self):
+        """As Linux's fonts step from letter to letter: a name was cut in Sumo there (2026-12-31)."""
+        from unittest import mock
+
+        from turbohud.hud import painter
+
+        def advance(text, size, family):
+            metrics = painter._metrics(size, family)
+            return float(sum(round(metrics.horizontalAdvance(letter)) for letter in text))
+
+        self.addCleanup(painter._steady_advance.cache_clear)
+        painter._steady_advance.cache_clear()
+        with mock.patch.object(painter, '_advance', advance):
+            for kind, narrow in itertools.product(COLUMNS, (False, True)):
+                section, rows = self.event_standings(kind, narrow, teams=kind in ('soccer', 'ctf'))
+                with self.subTest(kind=kind, narrow=narrow):
+                    self.assertEqual(self.faults(section, 'cockpit', 20, rows), ([], []))
+
     def session_standings(self, name):
         """(the Standings `name`'s section, its rows) in a session, with the Points and the Session column."""
         players = [
