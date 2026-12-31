@@ -23,9 +23,9 @@ from dataclasses import replace
 from pathlib import Path
 from typing import NamedTuple
 
-from turbohud.core import packed
+from turbohud.core import packed, simple
 from turbohud.core.crosshair import crosshair_data
-from turbohud.core.hud import FONT_SIZES, is_text_section, screen_of, text_box
+from turbohud.core.hud import FONT_SIZES, IMAGE_NAMES, is_text_section, screen_of, text_box
 from turbohud.core.pictures import picture_data
 from turbohud.core.settings import SectionPlace, _font, _sections, _spacing, font_family_value
 from turbohud.core.styles import CLASSIC, style_colours_data, style_colours_value
@@ -532,6 +532,25 @@ def spread_on_screens(places, source, screens):
         made = relative({name: source[name] for name in there if name in source}, screen)
         found.update(absolute(spread_out(relative(there, screen), made, screen[2:]), screen))
     return found
+
+
+def in_style(kept, now, before, screens):
+    """The layout for a global HUD style chosen: the sections on now stay on and no other comes (reported by the user on 2026-12-31:
+    Turbo, last used with a few arena sections, took nearly all of a race's away), each where `kept`, the style's own layout, has it.
+    One that is off there goes where it is `now` (the layout in use, its boxes fitted to the new style; `before`: as it was before
+    that), or to the nearest free spot. The player's images are as now."""
+    places, came = {}, []
+    for name, place in now.items():
+        there = kept.get(name) if name not in IMAGE_NAMES else None
+        if place.visible and there is not None and not there.visible:
+            there = None
+            came.append(name)
+        places[name] = replace(there or place, visible=place.visible)
+    lay = simple.overlapping(before)
+    for name in came:
+        allowed = {pair for pair in simple.overlapping(places) if name not in pair or pair in lay}
+        places, _left = simple.parted(places, allowed, screens, first=name)
+    return places
 
 
 def fitted_to(places, from_size, size, sections, measure, ink):

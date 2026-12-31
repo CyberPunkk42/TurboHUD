@@ -282,6 +282,29 @@ class SpreadTests(unittest.TestCase):
         self.assertGreaterEqual(spread['c'].y, 10 + 60 + presets.SPREAD_GAP)  # c went down
         self.assertEqual({n: (p.width, p.height) for n, p in spread.items()}, {n: (150, 60) for n in 'abc'})
 
+    def test_another_style_keeps_the_sections_that_are_on(self):
+        # Reported by the user on 2026-12-31: Turbo's kept layout, from a Soccer event, had only two on.
+        screens = [(0, 0, 1000, 600)]
+        now = {
+            'laptimes': place(0, 0, 100, 400),
+            'speed': place(400, 500, 200, 80),
+            'lap': place(120, 10, 100, 40),
+            'soccer': place(300, 0, 200, 60, visible=False),
+        }
+        kept = {
+            'laptimes': place(0, 50, 220, 400),
+            'speed': place(1, 1, 5, 5, visible=False),
+            'lap': place(2, 2, 5, 5, visible=False),
+            'soccer': place(300, 0, 200, 60),
+        }
+        after = presets.in_style(kept, now, now, screens)
+        self.assertEqual({n for n, p in after.items() if p.visible}, {'laptimes', 'speed', 'lap'})
+        self.assertEqual((after['laptimes'], after['speed']), (kept['laptimes'], now['speed']))
+        self.assertEqual(presets._overlaps(boxes({n: p for n, p in after.items() if p.visible})), set())
+        # All on there too: its own layout whole, also what the player put on each other in it.
+        own = {**now, 'lap': place(10, 10, 100, 40), 'speed': place(500, 500, 210, 80)}
+        self.assertEqual(presets.in_style(own, now, now, screens), own)
+
     def test_each_screen_by_itself(self):
         # For a HUD style chosen with no layout of its own (the user, 2026-12-26): the one in use, refitted.
         screens = [(0, 0, 1000, 600), (1000, 0, 1000, 600)]

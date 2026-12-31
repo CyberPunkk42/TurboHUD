@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-31: **Another global style keeps the sections you have on** (`fix/style-keeps-sections`, reported by the user: from Cockpit to Turbo most of a race's
+  sections went). Each style's own layout also said which sections show, and theirs for Turbo was a Soccer one from before races and arena events were kept
+  apart; the check that moved those over took it for a race's, as the Standings were on. Now a style's layout gives places, sizes and options alone. A section
+  off in it stays where it is, or goes to the nearest free spot; images stay as they are. Checked: tests; the whole app without a screen on a copy of the
+  user's settings, every style. Not yet: by hand.
 - 2026-12-31: **Move mode stays open behind a folder opened from it** (`fix/folder-keeps-move-mode`, reported by the user: with **Images folder…** TurboHUD
   locked and was gone until the shortcut). A folder opens beneath TurboHUD's windows, so move mode ended first, and with the folder in front the locked HUD hid
   too. On Windows TurboHUD's windows now go behind the folder instead, and on top again as TurboHUD or TSU is in front, with the files put there in the lists.
