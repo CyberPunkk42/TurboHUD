@@ -132,6 +132,18 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual((title.text, title.tail), ('SOCCER  -  7:14 left', ''))
         head = styles.list_with_lap(arena, styles.COCKPIT_LIST, 'arenatimes')[0]
         self.assertEqual(head.band_text, 'SOCCER  ·  7:14 LEFT')
+        # No flags in an arena event (the user, 2026-12-31), whichever Standings shows it: only FINISH.
+        flags = {
+            **arena,
+            'laptimes': [heading, driver],
+            'yellowflag': [Row('YELLOW', 'title')],
+            'noflags': [Row('ARENA', 'small')],
+        }
+        for name in ('arenatimes', 'laptimes'):
+            rows = styles.list_with_lap(flags, styles.COCKPIT_LIST, name)
+            self.assertEqual((rows[0].band_label, rows[1:]), ('', [heading, driver]), name)
+            over = {**flags, 'lap': [Row('Finished - 0 laps', 'title')]}
+            self.assertEqual(styles.list_with_lap(over, styles.COCKPIT_LIST, name)[0].band_label, 'FINISH')
         words = str(styles.turbo_contents(arena, 'arenatimes', styles.TURBO_LIST)[0])
         self.assertIn('7:14 LEFT', words)
         self.assertNotIn('LAP', words)

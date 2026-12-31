@@ -844,6 +844,7 @@ ahead of you on the road, it says **CAR STOPPED AHEAD** or **WRONG WAY AHEAD** i
 Placed where the blue flag is, only the yellow box shows while both are out; with **Blue frame on
 the yellow flag** (on the Yellow flag's card, off by default) it gets a thick blue frame then.
 Placed apart, each shows in its own spot. Only your own HUD warns: nothing changes for anyone else.
+Arena events have no yellow flags.
 
 **Penalties**
 An orange box: **SHORTCUT** with the seconds left while TSU slows you for taking a
@@ -1454,7 +1455,7 @@ the mph, the tints, the grid and the Auto director.
     of the hill, SUMO, TAG, DEATHMATCH, TEAM DM, CTF, INFILTRATION, SOCCER, COLLECTOR, or EVENT for one not told apart), your lap, the time left and the leader's lap at the left,
     and at the right a box with the flag: GREEN FLAG (green, once the lights are out; on the grid no box), YELLOW
     FLAG (yellow), FINAL LAP (white, for the whole of it) or FINISH; under a yellow flag a yellow band along the foot of the list says YELLOW FLAG and the sector (or the hazard, such as CAR STOPPED AHEAD, and its sector)
-    (a green flag has only its box). The head bar has two lines: the kind of event and the lap on the first, the
+    (a green flag has only its box). An arena event has no flags: only FINISH once it is over. The head bar has two lines: the kind of event and the lap on the first, the
     time left and the leader's lap on a second line under it, the flag's box covering both, so the words stay large
     however narrow the Standings are. Each position is on a square badge, white (yours
     yellow), or in the driver's class colour in a race of several classes, every badge the same size, and your own row is lit yellow in a rounded band as tall as the row, your name in its middle (in Nearby cars only your badge and name are yellow). The **Pit stop** is a card round your car:

@@ -443,7 +443,8 @@ row and class strips (`Row.own`, `Row.class_color`, set by the race), and the Co
 which the app gives the Current lap's, My laps' and the lap's rows (`styles.card_rows`, `styles.pill_parts`). The
 Cockpit Standings' head bar and yellow band (from the user's ideas, 2026-12-09) are rows too (`styles.cockpit_head`,
 `YELLOW_BAND`, with `Row.band`): their text is only a short room text in a clear colour, so they keep a line's height
-without widening the name column, and the window draws their words over the strip (`_paint_bands`). The Cockpit
+without widening the name column, and the window draws their words over the strip (`_paint_bands`). In an arena event the head bar has only FINISH and there
+is no band (`noflags` from `race.race_sections`, where no yellow flag is raised then either). The Cockpit
 radar draws a band to the nearest car beside you on each side, started, kept and held a moment by `race.RadarBands`; with **Cockpit radar: bands and lines** off
 (`Settings.radar_lines`) the window draws the plain radar instead. The Cockpit yellow flag uses the same
 head bar (`styles.yellow_rows`, `COCKPIT_YELLOW`, its yellow background dropped by `laid_out`); Nearby the Standings'

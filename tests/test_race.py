@@ -4061,6 +4061,22 @@ class YellowFlagTests(unittest.TestCase):
             self.kinds(self.drive(flags, 10.6, self.car(grips=self.GRASS))), [('Other', 'off track')]
         )
 
+    def test_no_flags_in_an_arena_event(self):
+        # The user, 2026-12-31: spinning and wrecking are the game there, not trouble ahead.
+        for arena, on_a_track, flagged in (('', True, True), ('soccer', False, False), ('', False, False)):
+            flags = race.YellowFlags()
+            for seconds in (10.0, 10.6):
+                state = replace(
+                    self.state(seconds, self.car(grips=self.GRASS)),
+                    arena=arena,
+                    on_a_track=on_a_track,
+                    lap_starts=[0, 10_000],
+                )
+                shown = race.race_sections(
+                    race.Snapshot(race.RACING, state, running=True), 0.0, yellow_flags=flags
+                )
+            self.assertEqual(('yellowflag' in shown, 'noflags' in shown), (flagged, not flagged), arena)
+
     def test_kerbs_one_wheel_on_tarmac_or_a_wheel_in_the_air_are_not_off(self):
         for grips in (self.KERB, (1.0, 0.5, 0.5, 0.5), (0.0, 0.5, 0.5, 0.5)):
             flags = race.YellowFlags()

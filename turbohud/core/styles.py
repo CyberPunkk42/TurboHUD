@@ -1160,7 +1160,8 @@ def list_with_lap(contents, layout='', name='laptimes'):
     """The Standings' rows (`name`: the Arena standings') in a HUD style from the app's `contents` {section name: rows}: the Race progress
     row (the lap and the time left) on top, as in the concepts, then the Standings'. In Cockpit (COCKPIT_LIST)
     that row is its head bar (cockpit_head) and, with a yellow flag out near the player, the yellow band at the
-    foot (YELLOW_BAND); a green flag only in the head bar's box, no band and no frame."""
+    foot (YELLOW_BAND); a green flag only in the head bar's box, no band and no frame. In an arena event neither, in
+    both Standings."""
     rows = list(contents.get(name, []))
     lap = contents.get('lap', [])
     if not (rows and lap):
@@ -1174,6 +1175,8 @@ def list_with_lap(contents, layout='', name='laptimes'):
             title = replace(title, text='  -  '.join(part for part in (word, title.text) if part))
     if layout != COCKPIT_LIST:
         return [title, *rows]
+    if name == 'arenatimes' or contents.get('noflags'):
+        return [cockpit_head(title, word, flags=False), *rows]
     flag = contents.get('yellowflag', [])
     grid = bool(contents.get('onthegrid'))
     final = bool(contents.get('finallap'))
@@ -1222,11 +1225,12 @@ def yellow_band(rows):
     return replace(YELLOW_BAND, band_label=f'{label}  ·  {where}' if where else label)
 
 
-def cockpit_head(row, kind, yellow=False, grid=False, final=False):
+def cockpit_head(row, kind, yellow=False, grid=False, final=False, flags=True):
     """The Cockpit Standings' head bar from the Race progress row: at its left the kind of event (race.event_kind), a
     bar, the lap, the time left and the leader's lap as the row has them, in capitals; at its right the flag on its box:
     FINISH once the race is over, YELLOW FLAG with a yellow flag near the player, FINAL LAP on the final lap (`final`,
-    race.on_final_lap; asked for by the user on 2026-12-15), else GREEN FLAG once the lights are out; on the grid (`grid`, race.LapState.before_lights_out) no box (asked for by the user on 2026-12-09). The window
+    race.on_final_lap; asked for by the user on 2026-12-15), else GREEN FLAG once the lights are out; on the grid (`grid`, race.LapState.before_lights_out) no box (asked for by the user on 2026-12-09).
+    Without `flags` (an arena event, which is not run under any: the user, 2026-12-31) only FINISH. The window
     draws them (Row.band_text): the row's own text is only room (BAND_ROOM), so the head never widens the columns under
     it."""
     lap, _dash, left = row.text.rpartition('  -  ')
@@ -1235,6 +1239,8 @@ def cockpit_head(row, kind, yellow=False, grid=False, final=False):
     lap = lap.removeprefix('Spectating  -  ').replace('  -  ', ' · ')
     if row.text.startswith('Finished'):
         flag = 'finish'
+    elif not flags:
+        flag = None
     elif yellow:
         flag = 'yellow'
     else:
@@ -1493,7 +1499,8 @@ def laid_out(section, layout):
             if layout == COCKPIT_LIST
             else laid_out_rows([heading], layout)[0]
         )
-        band = (YELLOW_BAND,) if layout == COCKPIT_LIST else ()  # room for the yellow band at the foot
+        # Room for the yellow band at the foot, which an arena event has not.
+        band = (YELLOW_BAND,) if layout == COCKPIT_LIST and section.name != 'arenatimes' else ()
         # Room for the head bar's second line (split_head) too: the box fitted to the rows (hud.first_rows) is
         # measured by as many samples as it has rows.
         more = (HEAD_MORE_ROOM,) if layout == COCKPIT_LIST else ()

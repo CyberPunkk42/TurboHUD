@@ -6,6 +6,9 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-31: **No flags in arena events** (`fix/no-flags-in-arena-events`, reported by the user: GREEN FLAG over the Arena standings makes no sense). The Cockpit head bar's box
+  shows only FINISH there, in both Standings, and the list has no yellow band at its foot. No yellow flag is raised in an arena event either: spinning and wrecking are the
+  game there. Checked: tests; a picture; a start. Not yet: in TSU.
 - 2026-12-31: **The documents after the new columns** (`docs/after-the-columns`). `README.md` and `QUICK_START.md` name the event columns and the Session place; what the
   Arena standings' narrow view has at first is in `USER_GUIDE.md`; the full list of Session points, built long ago, is out of `docs/BACKLOG.md`. Checked: the links and the guides' tests.
 - 2026-12-31: **Session place in both Standings** (`feature/session-place`, backlog 16, asked for by the user: to see where one ends up in the session). A column, off at first,
