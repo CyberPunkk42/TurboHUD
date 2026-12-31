@@ -5140,6 +5140,8 @@ def race_sections(
             dataclasses.replace(row, body=state.car.body) for row in sections['carstatus']
         ]
     sections['eventkind'] = [Row(event_kind(state), 'small')]
+    if state.arena or not state.on_a_track:  # no flag at all there in an arena event (the user, 2026-12-31)
+        sections['noflags'] = [Row('ARENA', 'small')]
     if state.before_lights_out:  # no GREEN FLAG on the Cockpit Standings' head bar until the lights go out
         sections['onthegrid'] = [Row('GRID', 'small')]
     elif on_final_lap(state):  # FINAL LAP there in its place
@@ -5259,7 +5261,11 @@ def race_sections(
             sections['blueflag'] = blue_flag_rows(lapper, order)
         heading = track_map.heading if track_map is not None and state.on_a_track else None
         gate_at = track_map.gate_at if heading is not None else None
-        incidents = yellow_flags.update(state, heading, gate_at) if yellow_flags is not None else ()
+        # None in an arena event: spinning and wrecking are the game there, not trouble ahead (the user, 2026-12-31).
+        racing = state.on_a_track and not state.arena
+        incidents = (
+            yellow_flags.update(state, heading, gate_at) if yellow_flags is not None and racing else ()
+        )
         hazard = None
         if yellow_flags is not None and track_map is not None and state.on_a_track:
             hazard = yellow_flags.hazard(state, incidents, track_map.road_ahead)
