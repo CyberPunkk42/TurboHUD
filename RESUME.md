@@ -57,8 +57,8 @@ for the branch name).
      race, also while spectating and in a replay from its start; no column in a race joined late.
    - **Car classes and About** (`fix/car-classes-in-sight`): both at the foot of the full menu's page list, also in a low window, where it scrolls.
    - **How your race went** (`feature/race-summary`): finish a race, once with a pit stop: is the line right, and is it in the way of anything?
-   - **Click a driver to watch them** (`feature/click-to-watch`): spectating and in a replay, with the Auto director on and off: is there a
-     pointer, does TSU stay in front, does the camera get there; clicks beside the Standings still reach TSU.
+   - **Click a driver to watch them** (`feature/click-to-watch`): jumping from driver to driver works (the user, 2026-12-31). Left, if not
+     tried yet: both spectating and in a replay, with the Auto director on and off; clicks beside the Standings still reach TSU.
    - **What's new…** (`feature/whats-new`): opens by itself once at the next start, in front, also if move mode is begun with it open; closed, not again; in the icon's menu.
    - **A layout with its files** (`feature/layout-with-files`): a layout with an image and an added font, **Export…** (Screen page) with both
      ticked, **Import…** on another computer: it looks the same.

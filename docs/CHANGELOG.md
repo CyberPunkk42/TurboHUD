@@ -14,7 +14,7 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
   sections went). Each style's own layout also said which sections show, and theirs for Turbo was a Soccer one from before races and arena events were kept
   apart; the check that moved those over took it for a race's, as the Standings were on. Now a style's layout gives places, sizes and options alone. A section
   off in it stays where it is, or goes to the nearest free spot; images stay as they are. Checked: tests; the whole app without a screen on a copy of the
-  user's settings, every style. Not yet: by hand.
+  user's settings, every style; by hand by the user (2026-12-31): another global style leaves the layouts as they are.
 - 2026-12-31: **Move mode stays open behind a folder opened from it** (`fix/folder-keeps-move-mode`, reported by the user: with **Images folder…** TurboHUD
   locked and was gone until the shortcut). A folder opens beneath TurboHUD's windows, so move mode ended first, and with the folder in front the locked HUD hid
   too. On Windows TurboHUD's windows now go behind the folder instead, and on top again as TurboHUD or TSU is in front, with the files put there in the lists.
