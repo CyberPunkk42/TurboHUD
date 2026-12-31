@@ -6,6 +6,8 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-31: **The documents after the tests** (`docs/after-the-tests`). How the images' list and the Mac's file window work is in `docs/HOW_IT_WORKS.md`; the checks
+  the user has done are out of `docs/BACKLOG.md` too. Checked: the links and the guides' tests.
 - 2026-12-31: **Watching, the names and the Mac tried by the user** (`docs/tested-watching`): right by hand, and gone from `RESUME.md`'s list: a click on a driver,
   TSU's camera (kept after a rewind, the switch, other keys), the names above the cars (no flicker left: backlog 23 is now Linux alone), a recording found at once and the HUD
   back at once; on the Mac the smooth pedal bars, no shadow or black cover, TSU's HUD hidden, the Accessibility button, Start TSU; on Windows the commands,
