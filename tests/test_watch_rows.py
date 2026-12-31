@@ -113,6 +113,10 @@ class WindowTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+        if sys.platform == 'win32':  # Qt's offscreen platform has no fonts there: every letter a filled block
+            os.environ.setdefault(
+                'QT_QPA_FONTDIR', os.path.join(os.environ.get('WINDIR', r'C:\Windows'), 'Fonts')
+            )
         from PySide6.QtWidgets import QApplication
 
         cls.app = QApplication.instance() or QApplication([])
