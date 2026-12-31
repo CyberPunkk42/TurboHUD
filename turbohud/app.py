@@ -5187,8 +5187,8 @@ def run(args, folder):
         """The global HUD style, from the settings window or the panel (asked for by the user on
         2026-12-06): every section without a style of its own drawn in it, its text fitted to its font. Each
         style has its own layout (asked for by the user on 2026-12-09: Broadcast's places, sized for its slabs,
-        were Classic's too): the one left is kept as its own, the one chosen comes back as it was left; a style
-        with none yet takes the one in use, the same sections on (the user, 2026-12-26; before, the clocks alone),
+        were Classic's too): the one left is kept as its own, the one chosen comes back where it was left, but always with
+        the sections on now (core.presets.in_style); a style with none yet takes the one in use (the user, 2026-12-26),
         with those apart that the new style's sizes put on each other. One for races and one for arena events each
         (reported by the user on 2026-12-26)."""
         nonlocal settings
@@ -5200,17 +5200,19 @@ def run(args, folder):
         use_hud_style(name)
         if name == old:
             return
-        if kept:
-            places = off_where_left_out(preset_places(kept, windows, screens), settings.sections)
-            apply_places(places)
-            settings = replace(settings, sections={**settings.sections, **places})
-            write_settings()
-            log.info('HUD style: %s, with its own layout (%s)', name, group)
-            return
         # Those it resized from the settings, as the desktop's may lag behind; the others as they are, also one
         # dragged since the settings last took the places.
         resized = {n: place for n, place in settings.sections.items() if place != was.get(n)}
         fitted_now = {section: resized.get(section, place) for section, place in before.items()}
+        if kept:
+            places = layout_presets.in_style(
+                preset_places(kept, windows, screens), fitted_now, before, below_bars()
+            )
+            apply_places(places)
+            settings = replace(settings, sections={**settings.sections, **places})
+            write_settings()
+            log.info('HUD style: %s, with its own places (%s)', name, group)
+            return
         places = layout_presets.spread_on_screens(fitted_now, before, screens)
         apply_places(places)
         settings = replace(settings, sections={**settings.sections, **places})

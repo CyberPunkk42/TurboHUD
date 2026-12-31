@@ -381,7 +381,8 @@ outline, none on a panel, or a faint one as a shadow), its bars (`classic`, `seg
 exported layout file gets the global style written into each section on global, so it looks as
 made elsewhere. Each global style keeps its own layout (`Settings.style_layouts`, 2026-12-09: the
 styles' boxes differ in size, so one style's places did not fit another's): choosing another global
-style keeps the layout left as that style's and brings back the chosen one's (`settings.style_switch`);
+style keeps the layout left as that style's and brings back the chosen one's (`settings.style_switch`), its places and options, while the
+sections on stay those on now (`presets.in_style`, 2026-12-31);
 a style with none yet takes the one in use, its sections refitted and moved apart where that made them overlap
 (`presets.spread_on_screens`; the clocks alone until 2026-12-26). Races and arena events have one each (`settings.style_layout_key`, `layout_group`: by the events the
 preset in use loads for, else the event one is in). A preset with another style keeps the layout left first; Undo and Redo do not touch them. The window resolves its style (`SectionWindow.style`) and font (`family`: its own,

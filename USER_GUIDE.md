@@ -1125,8 +1125,8 @@ on the screen opens the page it is on. **Images** lists your own pictures in the
 - **Global style**: the HUD style of every section whose **Style** is global. **All global** beside
   it sets every section back to the global style. Both are a step for **Undo**.
   Each global style has **its own layout**, as the styles' boxes differ in size: choosing another
-  one keeps the layout you leave for its style and brings back the one you last had in the style
-  you choose (places, sizes, which sections show, their options). A style you have not used yet
+  one keeps the layout you leave for its style and brings back the places, sizes and options you last had in the style
+  you choose. **The sections you have on stay on**, and no others come. A style you have not used yet
   takes the layout you are in: the same sections in the new style, moved apart where their new sizes would overlap.
   Races and arena events have one each in every style, so your Soccer layout does not come up in a race: which of
   the two TurboHUD takes goes by the events the layout in use loads for (**Layouts** page), else by the event you are in.
