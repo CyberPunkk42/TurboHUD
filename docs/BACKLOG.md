@@ -211,7 +211,7 @@ kind first, as for item 16 (Soccer is done).
   a hat-trick and extra time on the Soccer score, `feature/soccer-callouts`, and the arrow to a ball out of view, `feature/ball-arrow`): the kickoff, saves and clears are called out too, `feature/soccer-kickoff-saves`; left, off at first: a commentator's lines on the same events.
   No 3-2-1 before the kickoff: TSU's wait differs each time, so it would tell what TSU hides. A hit on the post or crossbar: where the ball
   hits is read (`experiments/README.md`), but no sure one has been seen yet to learn the frame's place. No quick chat: TurboHUD sends nothing.
-- No release before the arena modes (Sumo, Tag, Deathmatch ...) have what they need (the user, 2026-12-24).
+- **The Crosshair's moving mark** (`feature/moving-crosshair`): in a slide a missile may keep some of the car's sideways way; if it does (the user looks), aim by that too.
 
 ## 19. Chat (the user, 2026-12-11)
 - **A section that shows TSU's chat**, reading only (nothing sent). TSU's metadata names `ChatController`,

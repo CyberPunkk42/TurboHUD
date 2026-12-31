@@ -6,6 +6,8 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-31: **The documents for the release** (`docs/release-2026-12-31`, asked for by the user). `README.md` names the moving mark; `docs/BACKLOG.md` no longer holds the
+  release back for the arena modes; what is left of the moving mark is there. Checked: every test, the links, a Mac build.
 - 2026-12-31: **A moving mark for the Crosshair** (`feature/moving-crosshair`, asked for by the user, as in Ace Combat). Beside the mark that stays, a second one where the car's
   nose points, left, right, up and down: a point 60 m ahead (10 to 300) on the line out of the nose, as TSU's missiles fly straight without a drop (the user).
   Off at first; its own shape and colour, a line to it as an option (`core/aim.py`, `overlay/aim_mark.py`). By TSU's camera and the car's rotation, read for
