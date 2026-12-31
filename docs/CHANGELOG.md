@@ -9,6 +9,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 - 2026-12-31: **What's new no longer behind move mode's grid** (`fix/news-in-front`, reported by the user). It opens by itself some seconds after the start;
   move mode begun while it was open put the grid, the sections and the menu over it. It is now kept in front of them, as the menu and the section's bar are.
   Checked: tests; the real windows on Windows, in the order the user's log showed. Not yet: in the whole app, on the Mac and Linux.
+- 2026-12-31: **A clear section can be grabbed in move mode** (`fix/grab-clear-sections`, reported by the user). Windows lets a click through wherever a window is
+  wholly clear, so the drawn sections (radar, maps, boards, Delta bar, images, crosshair) could be grabbed only on what they draw. In move mode each now has a
+  fill too faint to see over its whole box, as the clickable Standings rows have. Checked: tests; the real windows on Windows, 100 points in each of 48 sections:
+  22 let clicks through before, none now, and locked all still do. Not yet: in the whole app, on the Mac and Linux.
 - 2026-12-31: **The documents after the Arena map** (`docs/after-arena-map`). README and the Quick Start say the saved laps, the sectors while hotlapping and the
   Arena map; the User Guide and the app's tooltips that Relearn map forgets an arena too; how the delta and the Sectors column work; the arena levels
   looked at (`experiments/README.md`). Checked: every section, option and file against the app; the guides' tests; the links.
