@@ -231,18 +231,8 @@ the names' order (the log's `tires: named`); the countdowns against TSU's own ga
 Everything from the concepts is built (the pictures are on the owner's Mac, in `samples/turbo-style/`). Left:
 - On Linux: seen in TSU (right on Windows and the Mac, the user, 2026-12-31).
 
-## 23. Names above the cars: what is left
-Built on 2026-12-20 for Windows (`core/carnames.py`), seen working there that day. The Mac built on 2026-12-21
-(`overlay/name_canvas.py`). With `fix/mac-names-smooth` (merged 2026-12-21 as it stood) much smoother (Core Animation layers, the reader
-a read a car), and gone after a race; but the user still sees flicker, in groups of 2 or 3 cars and far away, also uncrowded.
-A trace (`TURBOHUD_TRACE_NAMES`) showed the reads smooth and the places put continuous, so what is left is how it looks
-against TSU's picture. A trace from camera 3 (2026-12-21,
-replayed with `experiments/names_trace_replay.py`) found most of it at the picture's edges (names popping in and out there) and
-some in the lines; since `fix/names-stacking-test` names fade near the edges and only the nearest 3 go up. To see in TSU, on
-the Mac and Windows; if some is left: a new trace and the replay (8.5 names a minute still come back soon, half seen or more).
-Else: read the last trace (the scratchpad of that session is gone: take a new one); compare with TSU's
-own frames (read 15 to 32 ms apart, so the cars may stutter while the names glide: try names stepping with the reads, no
-going on between them); and ask what the flicker looks like in a group. Then Linux (another build of Unity, its own offsets).
+## 23. Names above the cars: Linux
+On Windows and the Mac they are done, the flicker gone (the user, 2026-12-31). Linux is left: another build of Unity, its own offsets.
 
 ## Nice to have (ideas, not planned)
 Ideas talked over and left for later; none is being worked on. Take one up only when the user asks.

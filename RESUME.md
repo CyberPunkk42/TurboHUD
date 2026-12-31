@@ -24,7 +24,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
   spectating and recordings, Shift+5 at first (both Windows and the Mac), with the player's own keys in TSU.
 - **Names above the cars** (Windows and the Mac, off at first): place, team colour and name, or the Standings'
   three-letter code; fading near the picture's edges, only the nearest 3 going up a line; a key (Windows) and a controller
-  button switch them. On the Mac still some flicker to judge (backlog 23). Not on Linux.
+  button switch them. Not on Linux.
 - **Controllers**: smooth pedal and steering bars and buttons for the Standings' narrow view and to step through the
   layouts on all three systems; rumble on
   curbs and terrain, off at first, and when your car touches another (Windows and the Mac).
@@ -53,8 +53,6 @@ for the branch name).
    - **Sectors while hotlapping** (`feature/hotlap-sectors`): tick **Sectors** in the Standings' options: the bars as in My laps, for every driver, live
      and while spectating; the column gone in a race.
    - **How your race went** (`feature/race-summary`): finish a race, once with a pit stop: is the line right, and is it in the way of anything?
-   - **Click a driver to watch them** (`feature/click-to-watch`): jumping from driver to driver works (the user, 2026-12-31). Left, if not
-     tried yet: both spectating and in a replay, with the Auto director on and off; clicks beside the Standings still reach TSU.
    - **A layout with its files** (`feature/layout-with-files`): a layout with an image and an added font, **Export…** (Screen page) with both
      ticked, **Import…** on another computer: it looks the same.
    - **Uninstall** (`feature/uninstall-choices`), in a build, Windows first: add a font and an image, uninstall with nothing ticked; both are in
@@ -64,9 +62,6 @@ for the branch name).
    - **What the rockets do** (`feature/rocket-kinds`): demo 11: "Missiles: damage 50%, no limit" at the top as it begins; the Rockets sections with
      the orange sign, the panel's three looks. A Soccer recording: blue, BOOST. Then a jump booster, missiles without damage, rear ones, two kinds
      at once (the frame goes with the one selected): the log's `rockets:` lines.
-   - **The camera switch** (`feature/easier-menu`): on the General page **Let TurboHUD control the camera** off: open a recording, the camera
-     stays; on again: Shift+5 is pressed.
-   - **Camera 3 in a recording** (`fix/cadwell-race-feedback`): choose it, rewind a few times: it stays.
    - **Kickoff, saves and clears** (`feature/soccer-kickoff-saves`): the Soccer score in a match you play: KICKOFF! and its rumble just as the cars
      may drive, also the first one; SAVE! and CLEARED! at the right moments, neither too often. The log's `soccer: SAVE!` lines.
    - **King of the hill** (`feature/points-and-hill`): the hill with every driver in a recording.
@@ -76,11 +71,8 @@ for the branch name).
      whom, the time left against TSU's own clock. Then a team deathmatch, one in rounds, one where cars come back: the log's `deathmatch:` lines.
    - **Sumo** (`feature/sumo-section`): right in a recording (the user, 2026-12-24). Left: its box as tall as all the drivers need, wider and narrower;
      a team Sumo, and one you play (You're out, You win!). The log's `sumo:` lines.
-   - **A recording found at once** (`fix/recording-found-sooner`): TSU and TurboHUD started afresh, two minutes in the menu, then a recording: the
-     HUD within a few seconds; the log's `TSU has loaded a level: searching soon`. Online events as fast as before.
-     On Linux since `fix/recordings-found-linux`: the same there.
-   - **Back in TSU** (`fix/soccer-terrain-rumble`): the HUD there at once. The user saw stutter at times after coming back: does it also come
-     with TurboHUD closed (TSU or CrossOver then)? Five times away and back in a recording, with and without, then the log.
+   - **A recording found at once, on Linux** (`fix/recording-found-sooner`, `fix/recordings-found-linux`): TSU and TurboHUD started afresh, two
+     minutes in the menu, then a recording: the HUD within a few seconds.
    - **Curbs and terrain rumble only in races** (the same branch): nothing on the ground in Soccer; in a race as before.
    - **The arrow to the ball** (`feature/ball-arrow`): right on the Mac (the user, 2026-12-24); left: Windows.
    - **Extra time called out** (`feature/soccer-callouts`): the Soccer score in a match or recording with extra time: EXTRA TIME! as it begins.
@@ -112,23 +104,7 @@ for the branch name).
      race `teams: none` and everything as before, a GRN class as Group N too (`fix/team-codes`).
    - **Names cheaper on the Mac** (`fix/mac-names-no-repaint`): TurboHUD's CPU in a replay with the names on, about 63% of a
      core before; the log's `names above the cars: ... pictures` lines still about 8.3 ms apart, names as smooth as before.
-   - **Names' flicker** (`fix/names-stacking-test`, backlog 23): from camera 3 on the Mac and on Windows, names fading out
-     near the picture's edges instead of popping, and fewer going up a line in a pack; a close battle of 2 or 3 still
-     each with a name. If some is left, a trace (`TURBOHUD_TRACE_NAMES=~/names-trace.csv sh run_turbohud.sh`) for
-     `experiments/names_trace_replay.py`. Since `fix/mac-names-smooth` also: gone after a race, smoother in groups.
-   - **Three-letter names above the cars** (`feature/name-codes-above-cars`): with the names on, the option on the General page
-     turns each into its Standings code, and back to the whole name when off.
-   - **Names' key and controller button** (`feature/names-key`): Set… on the General page, then the key or button in TSU
-     turns the names on and off; not while TurboHUD's own windows are in front.
-   - **Names above the cars** (Windows; the user saw them smooth driving, from the cockpit and outside, and spectating on
-     2026-12-20): none left over TSU's menu after a race, in a replay and online. The
-     log's `names above the cars:` lines say how it went.
-   - Hiding TSU's HUD and TSU's camera while watching, with other keys for them in TSU (`fix/camera-and-hud-player-keys`).
    - The auto director with accelerate and brake, or the menu's up and down, on other keys in TSU (`fix/director-player-keys`).
-   - TSU's camera while watching: Shift+5 by itself with nothing chosen and the auto director off, a plain number and one
-     with Shift, **Clear** for none, the auto director with another camera (`feature/watch-camera`, `fix/camera-key-tooltip`).
-     On the Mac also its key tests (`tests/test_watch_camera.py`).
-   - A controller button for the narrow view, and the Steam Controller on Windows (`feature/controller-button`).
 2. **Watching, or in a replay**
    - The auto director in a live race: the Spectating preset by itself (Recording in a replay), and a car it cannot reach
      left after 3 presses (`fix/director-live-race`).
@@ -137,16 +113,8 @@ for the branch name).
      (`fix/battle-class-place`); the watched driver at once (`feature/watched-at-once`); fuel to finish after a camera change
      (`fix/fuel-finish-on-camera-change`); the Recording preset always taken (`fix/watch-presets-win`).
 3. **On the Mac**
-   - The pedal and steering bars and the Pedal graph following the controller smoothly, TSU running as smoothly as before
-     (`feature/mac-smooth-pedals`).
-   - No shadow round the sections (`fix/mac-no-window-shadow`); resizing by hand, with a log (backlog 3); memory after move
-     mode (`fix/hidden-window-surfaces`); the black cover (`fix/mac-director-cover`); Hide TSU's own HUD, the Accessibility
-     notice and button (`fix/key-access-warning`, `feature/open-accessibility-settings`); Start TSU with TurboHUD.
-   - TSU crashed after the HUD was locked (a tester, 2026-12-10): get TSU's `Player.log` and `Player-prev.log` from right
-     after a crash, and whether locking alone does it. The replay search is gentler since (`fix/replay-search-lighter-macos`).
-4. **On Windows and Linux**
-   - Windows: commands to a running TurboHUD (`feature/windows-commands`), updating while it runs
-     (`fix/update-while-running`), the controller's triggers on the pedal bars (`feature/stick-steering`).
+   - Memory after move mode (`fix/hidden-window-surfaces`).
+4. **On Linux, and long races**
    - Hyprland: sections whole at the start, a preset load without a freeze, Ctrl+click in move mode.
    - A long race with `TURBOHUD_TRACE_MEMORY=1` (backlog 10).
 
