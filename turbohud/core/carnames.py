@@ -117,6 +117,7 @@ class NamedCar:
     own: bool  # the car you drive, or the one the camera follows
     place: tuple  # (x, y, z) in the game's world
     forward: tuple | None = None  # (x, z), the way its nose points (forward_of); None where not read
+    nose: tuple | None = None  # the same with up and down in it, (x, y, z) (nose_of)
 
 
 def forward_of(rotation):
@@ -128,6 +129,16 @@ def forward_of(rotation):
     if not math.isfinite(length) or length < 1e-3:
         return None
     return fx / length, fz / length
+
+
+def nose_of(rotation):
+    """The (x, y, z) way a transform's nose (+z) points, of length 1, from its world rotation; None where that makes no sense."""
+    if not all(math.isfinite(value) for value in rotation):
+        return None
+    size = math.hypot(*rotation)
+    if abs(size - 1.0) > 0.01:
+        return None
+    return _turned([value / size for value in rotation], (0.0, 0.0, 1.0))
 
 
 @dataclass(frozen=True)

@@ -82,8 +82,8 @@ from turbohud.core.arenamap import ARENA_SAMPLE, ArenaView
 from turbohud.core.arrows import ARROW_SECONDS, POINTS_SECONDS, points_shown, turning
 from turbohud.core.crosshair import COLOURS as CROSSHAIR_COLOURS
 from turbohud.core.crosshair import DEFAULT as DEFAULT_CROSSHAIR
+from turbohud.core.crosshair import FAR, OPACITIES, SHAPES, Crosshair, CrosshairView
 from turbohud.core.crosshair import LINES as CROSSHAIR_LINES
-from turbohud.core.crosshair import OPACITIES, SHAPES, Crosshair, CrosshairView
 from turbohud.core.deathmatch import DEATHMATCH_SAMPLE, DeathmatchView
 from turbohud.core.hill import HILL_SAMPLE, HillView
 from turbohud.core.hud import (
@@ -572,6 +572,8 @@ FORGET_LAP = 'Forget saved lap'
 FORGET_LAP_TIP = 'Forget the lap kept for this choice on this track with this car, if it was no real lap'
 PITCH_LOOK_TIP = 'How the Pitch map is drawn: grass, dark, or only the lines'
 CROSSHAIR_ALWAYS_TIP = 'Show it in every event; not ticked, only in one with missiles to shoot'
+MOVING_TIP = "A second mark that shows where your car's nose points, as in a fighter jet. It shows once the HUD is locked"
+MOVING_NOT_HERE = 'Only on Windows and the Mac, as the names above the cars'
 ROCKETS_LOOK_TIP = 'How the Rockets panel shows the boosters and missiles: a line each, a tile each, or the one selected large'
 TEAMS_LAYOUT_TIP = 'The teams side by side, or one under another: a box taller than wide has them so too'
 PITCH_DIRECTION_TIP = "The pitch lying, its goals left and right as in TSU's Soccer camera, or upright, the left goal at the bottom"
@@ -5609,45 +5611,82 @@ class PictureCard(QObject):
 
 
 class CrosshairLook(QObject):
-    """The Crosshair's options on its card, a line each (`lines`): its shape, colour, opacity, line, and when it shows."""
+    """The Crosshair's options on its card, a line each (`lines`): its shape, colour, opacity, line, and when it shows; then the
+    moving mark's (core.aim)."""
 
     changed = Signal(object)  # the core.crosshair.Crosshair picked
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.look = DEFAULT_CROSSHAIR
-        self.shape = Dropdown()
-        self.shape.setSizeAdjustPolicy(QComboBox.AdjustToContents)
-        self.shape.setIconSize(QSize(22, 22))
-        for key, (name, _parts) in SHAPES.items():
-            self.shape.addItem(crosshair_icon(key), name, key)
-        self.shape.currentIndexChanged.connect(lambda index: self._pick(shape=self.shape.itemData(index)))
-        self.colours = QWidget()
-        row = QHBoxLayout(self.colours)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(2)
-        self.swatches = []
-        for colour in CROSSHAIR_COLOURS:
-            button = Swatch(colour)
-            button.clicked.connect(lambda _checked=False, colour=colour: self._pick(colour=colour))
-            row.addWidget(button)
-            self.swatches.append(button)
+        self.can_move = True  # whether TSU's camera is read here (set_can_move)
+        self.shape = self._shapes('shape')
+        self.colours, self.swatches = self._swatches('colour')
         self.opacity = self._number(OPACITIES, 10, ' %')
         self.opacity.valueChanged.connect(lambda value: self._pick(opacity=value))
         self.line = self._number(CROSSHAIR_LINES, 1, ' px')
         self.line.valueChanged.connect(lambda value: self._pick(line=value))
         self.always = readable_tick(QCheckBox())
         self.always.toggled.connect(lambda on: self._pick(always=on))
+        self.moving = readable_tick(QCheckBox())
+        self.moving.toggled.connect(lambda on: self._pick(moving=on))
+        self.moving_shape = self._shapes('moving_shape')
+        self.moving_colours, self.moving_swatches = self._swatches('moving_colour')
+        self.far = self._number(FAR, 10, ' m')
+        self.far.valueChanged.connect(lambda value: self._pick(far=value))
+        self.joined = readable_tick(QCheckBox())
+        self.joined.toggled.connect(lambda on: self._pick(joined=on))
         self.lines = [
             ('Shape', 'What the crosshair looks like', self.shape),
             ('Colour', 'Its colour; the thin dark edge round it stays', self.colours),
             ('Opacity', 'How much of it shows: 100 % solid, 10 % hardly there', self.opacity),
             ('Line', 'How thick its lines are', self.line),
             ('Always', CROSSHAIR_ALWAYS_TIP, self.always),
+            ('Moving', MOVING_TIP, self.moving),
+            ('Its shape', 'What the moving mark looks like', self.moving_shape),
+            ('Its colour', "The moving mark's colour, and the line's", self.moving_colours),
+            (
+                'Distance',
+                'How far ahead of your car the moving mark aims: about as far as the cars you shoot at',
+                self.far,
+            ),
+            ('Line to it', 'A thin line from the mark that stays to the moving one', self.joined),
         ]
         for _text, tip, widget in self.lines:
             widget.setToolTip(tip)
         self.show_look(self.look)
+
+    def _shapes(self, name):
+        box = Dropdown()
+        box.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+        box.setIconSize(QSize(22, 22))
+        for key, (text, _parts) in SHAPES.items():
+            box.addItem(crosshair_icon(key), text, key)
+        box.currentIndexChanged.connect(lambda index: self._pick(**{name: box.itemData(index)}))
+        return box
+
+    def _swatches(self, name):
+        holder, buttons = QWidget(), []
+        row = QHBoxLayout(holder)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(2)
+        for colour in CROSSHAIR_COLOURS:
+            button = Swatch(colour)
+            button.clicked.connect(lambda _checked=False, colour=colour: self._pick(**{name: colour}))
+            row.addWidget(button)
+            buttons.append(button)
+        return holder, buttons
+
+    def set_can_move(self, can):
+        """Whether the moving mark works here: greyed out where TSU's camera is not read (Linux)."""
+        self.can_move = can
+        self.moving.setToolTip(MOVING_TIP if can else MOVING_NOT_HERE)
+        self._show_can()
+
+    def _show_can(self):
+        self.moving.setEnabled(self.can_move)
+        for widget in (self.moving_shape, self.moving_colours, self.far, self.joined):
+            widget.setEnabled(self.can_move and self.look.moving)
 
     @staticmethod
     def _number(span, step, suffix):
@@ -5661,18 +5700,33 @@ class CrosshairLook(QObject):
     def show_look(self, look):
         """Show `look`, saying nothing back."""
         self.look = look
-        widgets = (self.shape, self.opacity, self.line, self.always)
+        widgets = (
+            self.shape,
+            self.opacity,
+            self.line,
+            self.always,
+            self.moving,
+            self.moving_shape,
+            self.far,
+            self.joined,
+        )
         for widget in widgets:
             widget.blockSignals(True)
         self.shape.setCurrentIndex(self.shape.findData(look.shape))
         self.opacity.setValue(look.opacity)
         self.line.setValue(look.line)
         self.always.setChecked(look.always)
+        self.moving.setChecked(look.moving)
+        self.moving_shape.setCurrentIndex(self.moving_shape.findData(look.moving_shape))
+        self.far.setValue(look.far)
+        self.joined.setChecked(look.joined)
         for widget in widgets:
             widget.blockSignals(False)
-        for button in self.swatches:
-            button.chosen = button.color == look.colour
-            button.update()
+        for buttons, colour in ((self.swatches, look.colour), (self.moving_swatches, look.moving_colour)):
+            for button in buttons:
+                button.chosen = button.color == colour
+                button.update()
+        self._show_can()
 
     def _pick(self, **change):
         look = replace(self.look, **change)
@@ -6659,6 +6713,12 @@ class MovePanel(QWidget):
         card = getattr(self, 'crosshair_look', None)
         if card is not None:
             card.show_look(look)
+
+    def set_can_move_crosshair(self, can):
+        """Whether the Crosshair's moving mark works here (CrosshairLook.set_can_move)."""
+        card = getattr(self, 'crosshair_look', None)
+        if card is not None:
+            card.set_can_move(can)
 
     def set_rockets_look(self, key):
         """Show the Rockets panel's look on its card, saying nothing back."""

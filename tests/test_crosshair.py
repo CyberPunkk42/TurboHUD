@@ -24,7 +24,7 @@ from turbohud.core.hud import OFF_AT_FIRST, RACE_SECTIONS, drawing_place
 from turbohud.core.settings import SectionPlace, Settings, current_preset, load_settings, save_settings
 
 SECTION = next(section for section in RACE_SECTIONS if section.name == 'crosshair')
-OWN = Crosshair('diamond', '#2ee06a', 40, 6, True)
+OWN = Crosshair('diamond', '#2ee06a', 40, 6, True, True, 'dots', '#ff7a00', 120, True)
 
 
 class LookTests(unittest.TestCase):
@@ -40,9 +40,17 @@ class LookTests(unittest.TestCase):
         ):
             self.assertIsNone(crosshair_value(data))
         found = crosshair_value(
-            {'shape': ['dot'], 'colour': '#ABCDEF', 'opacity': 900, 'line': -4, 'always': 1}
+            {
+                'shape': ['dot'],
+                'colour': '#ABCDEF',
+                'opacity': 900,
+                'line': -4,
+                'always': 1,
+                'far': 9000,
+                'moving_shape': 5,
+            }
         )
-        self.assertEqual(found, Crosshair(colour='#abcdef', opacity=100, line=1))
+        self.assertEqual(found, Crosshair(colour='#abcdef', opacity=100, line=1, far=300))
 
     def test_it_is_kept_with_its_place_and_in_layouts(self):
         from turbohud.core.presets import preset_data, read_preset
@@ -181,7 +189,23 @@ class DrawingTests(unittest.TestCase):
         card.line.setValue(2)
         card.always.setChecked(False)
         self.assertEqual(len(said), 5)
-        self.assertEqual(said[-1], Crosshair('dot', '#ffffff', 70, 2, False))
+        self.assertEqual(
+            said[-1], replace(OWN, shape='dot', colour='#ffffff', opacity=70, line=2, always=False)
+        )
+        # The moving mark's (the user, 2026-12-31): greyed out while it is off, and where TSU's camera is not read.
+        card.moving_shape.setCurrentIndex(card.moving_shape.findData('dot'))
+        card.moving_swatches[0].click()
+        card.far.setValue(80)
+        card.joined.setChecked(False)
+        self.assertEqual((said[-1].moving_shape, said[-1].moving_colour), ('dot', '#ffffff'))
+        self.assertEqual((said[-1].far, said[-1].joined, said[-1].colour), (80, False, '#ffffff'))
+        self.assertTrue(card.far.isEnabled())
+        card.moving.setChecked(False)
+        self.assertEqual(
+            (said[-1].moving, card.far.isEnabled(), card.moving.isEnabled()), (False, False, True)
+        )
+        panel.set_can_move_crosshair(False)
+        self.assertFalse(card.moving.isEnabled())
 
 
 if __name__ == '__main__':

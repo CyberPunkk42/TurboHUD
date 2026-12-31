@@ -24,6 +24,7 @@ from turbohud.core.classorder import ClassOrder
 from turbohud.core.codes import FILE as CODES_FILE
 from turbohud.core.codes import DriverCodes, turbometrics_folder
 from turbohud.core.crosshair import DEFAULT as DEFAULT_CROSSHAIR
+from turbohud.core.crosshair import CrosshairView
 from turbohud.core.deathmatch import DeathmatchView
 from turbohud.core.director import FADE as DIRECTOR_FADE
 from turbohud.core.director import AutoDirector
@@ -3035,6 +3036,7 @@ def run(args, folder):
 
     seen_through = {}  # section name -> its SeeThrough (step_see_through)
     ball_arrow = None  # overlay.ball_arrow.BallArrowWindow, made when first needed
+    aim_mark = None  # overlay.aim_mark.AimWindow, made when first needed
     watch_rows = None  # overlay.watch_rows.WatchRows, made when first needed
     tsu_front = (0.0, False)  # when TSU was last looked for, and whether it was in front
     names_area = (None, None)  # the last read of the names and where TSU's picture was then
@@ -3057,6 +3059,36 @@ def run(args, folder):
         """What the arrow to the ball goes by: (read, TSU's picture, the balls), or None."""
         found = picture_read() if ball_wanted() else None
         return None if found is None else (*found[:2], live.snapshot().state.balls)
+
+    def aim_wanted():
+        """Whether the Crosshair's moving mark may show: with the Crosshair itself, locked, where TSU's frames are read."""
+        window = windows.get('crosshair')
+        if (
+            car_names is None
+            or not locked
+            or window is None
+            or not (window.wanted and window.crosshair.moving)
+        ):
+            return False
+        view = window.rows if live.snapshot().status == RACING else None
+        return isinstance(view, CrosshairView) and (view.missiles or window.crosshair.always)
+
+    def aim_seen():
+        """What the moving mark goes by: (read, TSU's picture, the Crosshair's look, its box), or None."""
+        found = picture_read() if aim_wanted() else None
+        window = windows.get('crosshair')
+        return None if found is None else (*found[:2], window.crosshair, window.geometry().getRect())
+
+    def step_aim_mark():
+        nonlocal aim_mark
+        wanted = aim_wanted()
+        if aim_mark is None:
+            if not wanted:
+                return
+            from turbohud.overlay.aim_mark import AimWindow
+
+            aim_mark = AimWindow(aim_seen, native)
+        aim_mark.set_on(wanted)
 
     def watch_driver(name):
         """A driver clicked in the Standings: the camera to them."""
@@ -3151,7 +3183,7 @@ def run(args, folder):
         through CrossOver costs more and is not yet measured."""
         radar_shown = sys.platform == 'win32' and any(section.drawing == 'radar' for section in layout)
         soccer = ball_wanted() or bool(over_play()) or side_wanted()
-        return settings.car_names or radar_shown or contacts_felt() or soccer
+        return settings.car_names or radar_shown or contacts_felt() or soccer or aim_wanted()
 
     def contacts_felt():
         """Whether hits on other cars rumble: where TSU's frames are read (Windows and the Mac, car_names; on the Mac since
@@ -6883,6 +6915,7 @@ def run(args, folder):
     panel.images_delete_wanted.connect(delete_images)
     if 'crosshair' in windows:
         panel.set_crosshair(windows['crosshair'].crosshair)
+        panel.set_can_move_crosshair(car_names is not None)
     panel.crosshair_changed.connect(set_crosshair)
     panel.style_changed.connect(set_section_style)
     panel.border_changed.connect(set_section_border)
@@ -7157,6 +7190,7 @@ def run(args, folder):
             step_side(snapshot.state, moment)
             step_see_through(moment)
             step_ball_arrow()
+            step_aim_mark()
             step_watch_rows(on_grid(snapshot, moment), snapshot.state, moment)
             step_hints(snapshot, moment)
             due, fresh = pacer.due(snapshot.read_at, racing, time.monotonic())
@@ -7329,6 +7363,8 @@ def run(args, folder):
         live.stop()
     if ball_arrow is not None:
         ball_arrow.set_on(False)
+    if aim_mark is not None:
+        aim_mark.set_on(False)
     if car_names is not None:
         car_names.stop()
     if pad is not None:

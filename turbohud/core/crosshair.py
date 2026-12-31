@@ -1,6 +1,6 @@
 """The Crosshair (asked for by the user on 2026-12-30, the shapes chosen from samples): a mark at one place of the screen to aim
-missiles by. TurboHUD draws it over the game's picture; it does not know where a missile will go. Its look is kept with its
-place (SectionPlace.crosshair), so each layout has its own. No Qt here.
+missiles by, drawn over the game's picture. A second, moving mark shows where the car's nose points (core.aim). Its look is kept with
+its place (SectionPlace.crosshair), so each layout has its own. No Qt here.
 
 A shape is made of parts, in units where the box is 100 wide and its middle is (0, 0): ('line', x, y, x, y, ...), closed where
 it ends as it began, ('ring', radius) and ('dot', x, y, radius)."""
@@ -58,6 +58,7 @@ COLOURS = (  # those of the Turbo style's sets, white first
 )
 LINES = (1, 12)  # the least and the most pixels a line is thick
 OPACITIES = (10, 100)  # percent
+FAR = (10, 300)  # how far ahead of the nose the moving mark is, in metres (the game's units)
 
 
 @dataclass(frozen=True)
@@ -69,6 +70,11 @@ class Crosshair:
     opacity: int = 100
     line: int = 3
     always: bool = False  # in every event; else only in one with missiles to shoot
+    moving: bool = False  # a second mark where the car's nose points (core.aim)
+    moving_shape: str = 'circle'
+    moving_colour: str = '#2ee06a'
+    far: int = 60  # in metres: the cars nearest in a race are about that far (core.carnames.FULL_TO)
+    joined: bool = False  # a line from the one to the other
 
 
 DEFAULT = Crosshair()
@@ -89,6 +95,11 @@ def crosshair_data(crosshair):
         'opacity': crosshair.opacity,
         'line': crosshair.line,
         'always': crosshair.always,
+        'moving': crosshair.moving,
+        'moving_shape': crosshair.moving_shape,
+        'moving_colour': crosshair.moving_colour,
+        'far': crosshair.far,
+        'joined': crosshair.joined,
     }
 
 
@@ -102,13 +113,25 @@ def crosshair_value(data):
         whole = isinstance(value, int) and not isinstance(value, bool)
         return min(max(value, least), most) if whole else getattr(DEFAULT, name)
 
-    shape, colour = data.get('shape'), data.get('colour')
-    good = isinstance(colour, str) and re.fullmatch('#[0-9a-fA-F]{6}', colour)
+    def shape(name):
+        value = data.get(name)
+        return value if isinstance(value, str) and value in SHAPES else getattr(DEFAULT, name)
+
+    def colour(name):
+        value = data.get(name)
+        good = isinstance(value, str) and re.fullmatch('#[0-9a-fA-F]{6}', value)
+        return value.lower() if good else getattr(DEFAULT, name)
+
     found = Crosshair(
-        shape if isinstance(shape, str) and shape in SHAPES else DEFAULT_SHAPE,
-        colour.lower() if good else DEFAULT.colour,
+        shape('shape'),
+        colour('colour'),
         number('opacity', *OPACITIES),
         number('line', *LINES),
         data.get('always') is True,
+        data.get('moving') is True,
+        shape('moving_shape'),
+        colour('moving_colour'),
+        number('far', *FAR),
+        data.get('joined') is True,
     )
     return None if found == DEFAULT else found

@@ -101,7 +101,7 @@ Rest the pointer on a section's name in the full menu to see what it shows. All 
 - **While watching**: Battle, Watched driver.
 - **Team and arena events**: Arena standings (with what counts in the event: goals, wrecks, time on the hill ...), Arena watched driver, Teams, Team score, Flag alerts, Flag feed, King of the hill, Sumo,
   Deathmatch, Tag, Soccer score, Arena map, Pitch map, Pitch close-up, Rockets panel, Rockets dial, Rockets rack, Rockets bar,
-  Crosshair.
+  Crosshair (with a moving mark where your car points, if you like).
 - **Other**: Clock, and Time since start where TurboHUD cannot read TSU.
 - **Images**, a page of its own: up to 8 PNG pictures of yours in each layout. **Add image…**, or **Show from folder…** for
   one already in the images folder, then choose in front of the sections or behind them, as a background.

@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-31: **A moving mark for the Crosshair** (`feature/moving-crosshair`, asked for by the user, as in Ace Combat). Beside the mark that stays, a second one where the car's
+  nose points, left, right, up and down: a point 60 m ahead (10 to 300) on the line out of the nose, as TSU's missiles fly straight without a drop (the user).
+  Off at first; its own shape and colour, a line to it as an option (`core/aim.py`, `overlay/aim_mark.py`). By TSU's camera and the car's rotation, read for
+  the names above the cars, so on Windows and the Mac. Checked: tests with a made-up camera; a picture; a start. Not yet: in TSU; whether a missile shot in a slide keeps
+  some of the car's way.
 - 2026-12-31: **Two window pictures drawn anew** (`docs/new-window-pictures`). The small bar beside the Standings with its centre buttons (`on-screen.png`, in `README.md`), and
   the Images page with **Show from folder…** and **Delete images…** (`window-images.png`). Checked: by eye.
 - 2026-12-31: **No flags in arena events** (`fix/no-flags-in-arena-events`, reported by the user: GREEN FLAG over the Arena standings makes no sense). The Cockpit head bar's box
