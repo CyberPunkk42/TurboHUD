@@ -7,7 +7,7 @@ through, and shows what matters while you race. It works with TSU's Fullscreen m
 
 **What it shows:** lap times and the delta to your best lap (of this event or your saved best on the track, or to the fastest of anyone), fuel, tires, car health, your pit stop with
 the seconds left and your car from above, the slipstream, speed with pedal bars, a graph of your
-pedals, the cars near you with their gaps, the standings (with the places won or lost, and each driver's sectors while hotlapping), the points of a cup as they stand live, yellow
+pedals, the cars near you with their gaps, the standings (with the places won or lost, and each driver's sectors while hotlapping; in arena events goals, wrecks, time on the hill and the like), the points of a cup and each driver's place in it as they stand live, yellow
 and blue flags, a radar, a track map, every car on a line from start to finish, and banners for a new race
 leader, the final lap, the winner, a new fastest lap and, while watching, a battle and the driver shown.
 In team and arena events also the score, the pitch and the arrow to the ball in Soccer, King of the hill, Sumo, Deathmatch, Tag and

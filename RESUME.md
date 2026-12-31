@@ -88,7 +88,7 @@ for the branch name).
    - **The arena sections** (Soccer score, Teams, the pitch sections, Rockets, King of the hill, Arena standings and watched driver) work in TSU
      (the user, 2026-12-24). Left: a match online with others; a King of the hill with teams.
    - **Capture the flag** (`feature/ctf-alerts`): the flag alerts are right (the user, 2026-12-24). Left: the time left against TSU's own
-     clock, in a second round too; in the Standings the carriers' flags and the Flags column. The log's `battle clock:` lines.
+     clock, in a second round too; in the Standings the carriers' flags and the **Flags** event column. The log's `battle clock:` lines.
    - **Arena events in the Standings** (`feature/event-points`): KOTH right in the McHill recording (the user, 2026-12-23);
      other arena recordings the same (SUMO, TAG ...). The points need a live session with other players (backlog 16).
    - **The dropdowns' lists** (`overlay/dropdown.py`): right on the Mac and Windows (the user, 2026-12-24); left: Linux.

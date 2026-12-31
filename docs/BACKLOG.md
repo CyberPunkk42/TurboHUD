@@ -177,8 +177,7 @@ Arena events are in too (`feature/event-points`), but how TSU adds up their poin
 it, and Session points on (the user, 2026-12-23: much later). Then the log's `points check:` lines say who got other points than worked
 out, and its `event ranking:` lines the host's rules; correct the rules by them. Most doubtful: Sumo's ranking (taken as the
 battle's), the leading team in a King of the hill, places in Soccer, the points of a team race's winners (not counted at all).
-Later perhaps a full list (every driver) as an
-option, and Broadcast and Cockpit looks of their own.
+Later perhaps Broadcast and Cockpit looks of the section's own.
 
 ## 18. Team and arena events (the user, 2026-12-11, in an online Soccer event)
 Sections for team events and arena modes, in this order (after item 16). TSU has (read live in a Soccer event):

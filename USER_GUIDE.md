@@ -1723,7 +1723,7 @@ controller button is one for both). In the laps' place it has **Event columns** 
 - **Narrow view (Ctrl+Shift+S)** and the columns in its row: the Standings with only these
   columns (the place and the name always show), the box as narrow as they need. Tick it, or press
   **Ctrl+Shift+S** at any time, to switch to it; again to go back to the columns above. By default
-  only **Gap** is ticked in its row. It is the same for every saved layout; a saved layout keeps the columns
+  only **Gap** is ticked in its row (on the Arena standings' card, **Event columns**). It is the same for every saved layout; a saved layout keeps the columns
   above, not these.
 - **Controller button for the narrow view** (none at first): a button of your controller
   that does the same as **Ctrl+Shift+S**. Click **Set…**, then press the button you want within 10 seconds
