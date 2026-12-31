@@ -39,14 +39,10 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
-   - **Show from folder…** (`fix/images-from-anywhere`): right on the Mac (the user, 2026-12-31). Left, on Windows and Linux: a PNG put into the images
-     folder, back to move mode, picked from **Show from folder…** on the Images page: it shows.
    - **Gaps while hotlapping** (`feature/hotlap-gap`): a hotlap with others or ghosts, the Gap column on: from each best lap to the fastest, new as it falls.
-   - **Delete images…** (`feature/delete-images`): Images page: an unused and a used image ticked: gone from the folder, in the bin, out of the layouts; Undo.
-     Right on the Mac (the user, 2026-12-31); left: Windows and Linux.
-   - **Images of your own** (`feature/images`): Images page, **Add image…**, a PNG: dragged under some sections, **Behind the sections**: they stay
-     on it, in move mode, after clicking the image, after Lock HUD and a restart; **In front**: on top, but under the menu. Windows and
-     Linux too: "behind" was only tried on the Mac.
+   - **Your own images, on Linux** (`feature/images`, `fix/images-from-anywhere`, `feature/delete-images`; right on Windows and the Mac, the user,
+     2026-12-31): **Behind the sections** stays behind, also after Lock HUD and a restart; **Show from folder…**; **Delete images…**, and Undo.
+   - **What's new…, on Linux** (`feature/whats-new`; right on Windows and the Mac): once after an update, in front of move mode; closed, not again.
    - **Flag feed** (`feature/ctf-feed`): turn it on (Teams & Arena), a capture the flag event or its recording: each flag taken, dropped and captured
      is there once, with the right driver, flag and time.
    - **Flags on the radar** (`feature/ctf-radar`): there too, with the Radar on: a flag at the car of a carrier near you, gone as they lose it.
@@ -56,13 +52,9 @@ for the branch name).
      My saved best: the delta there from the first lap; Fastest saved after watching a recording there.
    - **Sectors while hotlapping** (`feature/hotlap-sectors`): tick **Sectors** in the Standings' options: the bars as in My laps, for every driver, live
      and while spectating; the column gone in a race.
-   - **Places won or lost** (`feature/places-gained`): tick **Places +/-** in the Standings' options: a dash for everyone on the grid, right in the
-     race, also while spectating and in a replay from its start; no column in a race joined late.
    - **How your race went** (`feature/race-summary`): finish a race, once with a pit stop: is the line right, and is it in the way of anything?
    - **Click a driver to watch them** (`feature/click-to-watch`): jumping from driver to driver works (the user, 2026-12-31). Left, if not
      tried yet: both spectating and in a replay, with the Auto director on and off; clicks beside the Standings still reach TSU.
-   - **What's new…** (`feature/whats-new`): opens by itself once at the next start, in front, also if move mode is begun with it open; closed, not again; in the icon's menu.
-     Right on the Mac (the user, 2026-12-31); left: Windows and Linux.
    - **A layout with its files** (`feature/layout-with-files`): a layout with an image and an added font, **Export…** (Screen page) with both
      ticked, **Import…** on another computer: it looks the same.
    - **Uninstall** (`feature/uninstall-choices`), in a build, Windows first: add a font and an image, uninstall with nothing ticked; both are in
@@ -72,17 +64,12 @@ for the branch name).
    - **What the rockets do** (`feature/rocket-kinds`): demo 11: "Missiles: damage 50%, no limit" at the top as it begins; the Rockets sections with
      the orange sign, the panel's three looks. A Soccer recording: blue, BOOST. Then a jump booster, missiles without damage, rear ones, two kinds
      at once (the frame goes with the one selected): the log's `rockets:` lines.
-   - **The faster class on top** (`feature/class-order-by-speed`): a race with two classes or more: after 3 laps of each the faster is on top, and it
-     stays so. The log's `classes by speed:` line.
    - **The camera switch** (`feature/easier-menu`): on the General page **Let TurboHUD control the camera** off: open a recording, the camera
      stays; on again: Shift+5 is pressed.
-   - **After the Cadwell Park race** (`fix/cadwell-race-feedback`): in a recording choose camera 3, rewind a few times: it stays. In a race with two
-     classes: "Fastest Lap SBF" and "Fastest Lap G86", each as its class's best falls. The Standings in Turbo stay whole as the final lap is announced
-     (`fix/final-lap-black-standings`).
+   - **Camera 3 in a recording** (`fix/cadwell-race-feedback`): choose it, rewind a few times: it stays.
    - **Kickoff, saves and clears** (`feature/soccer-kickoff-saves`): the Soccer score in a match you play: KICKOFF! and its rumble just as the cars
      may drive, also the first one; SAVE! and CLEARED! at the right moments, neither too often. The log's `soccer: SAVE!` lines.
-   - **Session points and King of the hill** (`feature/points-and-hill`): the hill with every driver in a recording; Session points on the Teams &
-     Arena page, its option Every driver, in a session of several events.
+   - **King of the hill** (`feature/points-and-hill`): the hill with every driver in a recording.
    - **Tag** (`feature/tag-section`): turn it on (Teams & Arena page), play TSU's demo 7: who is it, who tagged whom, the time left against
      TSU's own clock. Then one where the tag is passed on, and one in teams: the log's `tag:` lines.
    - **Deathmatch** (`feature/deathmatch-section`): turn it on (Teams & Arena page), play TSU's demo 12: health bars, who was wrecked by
@@ -97,6 +84,7 @@ for the branch name).
    - **Curbs and terrain rumble only in races** (the same branch): nothing on the ground in Soccer; in a race as before.
    - **The arrow to the ball** (`feature/ball-arrow`): right on the Mac (the user, 2026-12-24); left: Windows.
    - **Extra time called out** (`feature/soccer-callouts`): the Soccer score in a match or recording with extra time: EXTRA TIME! as it begins.
+   - **A Soccer event without a map** (`fix/soccer-map`).
    - **The Soccer camera** (`feature/soccer-camera`): a Soccer recording begins with TSU's camera 0; does it show the play well with the Auto director?
      A layout's own **Camera** (Layouts page): pressed as the layout loads while watching, also after Undo and a restart.
    - **The camera at the ball** (`feature/goal-speed`): the Auto director on in a Soccer recording: it stays with the play and goes to the
@@ -108,7 +96,6 @@ for the branch name).
    - **Arena events in the Standings** (`feature/event-points`): KOTH right in the McHill recording (the user, 2026-12-23);
      other arena recordings the same (SUMO, TAG ...). The points need a live session with other players (backlog 16).
    - **The dropdowns' lists** (`overlay/dropdown.py`): right on the Mac and Windows (the user, 2026-12-24); left: Linux.
-   - **My laps in Cockpit** (`fix/my-laps-dashes`): times and dashes end in line, with a margin at the right.
    - **Arena events watched** (`fix/arena-events`), after a restart of TurboHUD: McHill - HalfPipe with the Standings in Blue
      and Emerald; demo 12 loads the Deathmatch layout; the auto director in demo 9 goes to the next car every 20 s, one cut.
    - **Rally and Special Event layouts** (`feature/layout-per-event`): a rally with rally class tags loads the Rally one; an A to B track Special
@@ -125,8 +112,6 @@ for the branch name).
      race `teams: none` and everything as before, a GRN class as Group N too (`fix/team-codes`).
    - **Names cheaper on the Mac** (`fix/mac-names-no-repaint`): TurboHUD's CPU in a replay with the names on, about 63% of a
      core before; the log's `names above the cars: ... pictures` lines still about 8.3 ms apart, names as smooth as before.
-   - **The Standings drawn faster** (`fix/standings-drawing`; seen in an AI race on 2026-12-22, in Broadcast Pro, in half
-     the time): on a slower PC, the log's `drawing by section` (`laptimes`) from before and after.
    - **Names' flicker** (`fix/names-stacking-test`, backlog 23): from camera 3 on the Mac and on Windows, names fading out
      near the picture's edges instead of popping, and fewer going up a line in a pack; a close battle of 2 or 3 still
      each with a name. If some is left, a trace (`TURBOHUD_TRACE_NAMES=~/names-trace.csv sh run_turbohud.sh`) for
@@ -135,59 +120,23 @@ for the branch name).
      turns each into its Standings code, and back to the whole name when off.
    - **Names' key and controller button** (`feature/names-key`): Set… on the General page, then the key or button in TSU
      turns the names on and off; not while TurboHUD's own windows are in front.
-   - **Radar from TSU's frames** (`fix/radar-precise`, Windows): cars where TSU draws them, an orange outline on contact;
-     a bump or side by side touching shows; the log's `names above the cars: read` line has your car near its race position.
-   - **Leader row in the Standings** (`feature/leader-row-option`): off on the General page, the Leader row and its room go,
-     in both views; on again, back.
    - **Names above the cars** (Windows; the user saw them smooth driving, from the cockpit and outside, and spectating on
      2026-12-20): none left over TSU's menu after a race, in a replay and online. The
      log's `names above the cars:` lines say how it went.
-   - The Standings' **Leader** row with the **Gap** column off, in both views (`feature/leader-row-always`).
-   - The controller's rumble (`feature/controller-rumble`; the Steam Controller on the Mac works, in an AI race):
-     **Try it** with each other kind of controller (Xbox-style, PlayStation by
-     cable and Bluetooth, Switch Pro), then curbs and terrain in a race; whether TSU runs as smoothly with it
-     on, most of all on the Mac; that TSU still hears the controller as before.
-   - No blue flag in a race with Ghost Mode or Equal Ghosts, and still one in a normal race (`fix/no-blue-flag-in-ghost-races`).
    - Hiding TSU's HUD and TSU's camera while watching, with other keys for them in TSU (`fix/camera-and-hud-player-keys`).
    - The auto director with accelerate and brake, or the menu's up and down, on other keys in TSU (`fix/director-player-keys`).
    - TSU's camera while watching: Shift+5 by itself with nothing chosen and the auto director off, a plain number and one
      with Shift, **Clear** for none, the auto director with another camera (`feature/watch-camera`, `fix/camera-key-tooltip`).
      On the Mac also its key tests (`tests/test_watch_camera.py`).
-   - Turbo: the style in a race with the tint at 0, 25 and 100 (`feature/turbo-style`, `feature/turbo-edge-and-stop`), the
-     dash and the four other speedometers, also at Tint % 0, and a section's Turbo colours through a preset and a
-     restart (`feature/turbo-dash-dials`, `feature/turbo-speedometers-2`). On the Mac
-     its letters are new: each section once more.
-   - The Pit stop: a whole stop with damage and several compounds, in every layout (`feature/pit-stop-box`,
-     `feature/pit-stop-layouts`); online with other cars (`feature/pit-stop-car`); a long refuelling
-     (`fix/tire-change-done`); laps and compound letters after a stop (`fix/compounds-and-wear`).
-   - The Lap line and the Pedal graph, also in a replay and spectating (`feature/lap-line`, `feature/pedal-graph`).
    - A controller button for the narrow view, and the Steam Controller on Windows (`feature/controller-button`).
-   - Final Lap at the same moment as TSU's own message (`feature/final-lap`), the blue flag's card
-     (`feature/blue-flag-card`), tire wear and fuel in Nearby cars (`feature/nearby-fuel`), Nearby cars in the lead
-     (`fix/nearby-empty-top`), a widened banner's fade (`fix/banner-fade-widened`), the map's tint
-     (`fix/map-tint-strength`).
-2. **In a race**
-   - Cockpit: the radar's bands and tint (`fix/radar-band`, `fix/radar-brighter`, `fix/radar-tint`), the pedals in the dial
-     (`feature/cockpit-pedal-arcs`), the Standings' head bar, flags and rings (`feature/cockpit-head-two-rows`,
-     `feature/cockpit-standings-rings-green-flag`, `fix/standings-yellow-flag-sector`, `fix/cockpit-yellow-one-car`).
-   - Broadcast Pro: the Standings, the banners and the telemetry (`feature/broadcast-style-2`,
-     `feature/broadcast2-banners`, `feature/broadcast2-telemetry`, `fix/class-rows-and-lines-box`).
-   - The lists: overtake arrows in both (`feature/nearby-arrows`), team colours (`feature/team-tags`), checkered flags
-     (`feature/checkered-flags-finished`), the class leader on top (`feature/nearby-class-leader`), fuel and tire wear in
-     the Standings (`feature/standings-fuel`), the box's width (`fix/standings-box-width`).
-   - The penalty box of each style (`feature/penalty-styles`); TSU's HUD hidden in every kind of event
-     (`fix/hide-tsu-hud-in-races`); the HUD hidden after Alt+Tab (`feature/hide-when-tsu-not-in-front`).
-   - A session of several events: points coming in and Session points (`feature/standings-points`,
-     `feature/points-animation`, `feature/session-points`); a Soccer event without a map (`fix/soccer-map`).
-   - My laps with its sector bars off and on again, also after loading a preset (`feature/my-laps-box-without-bars`).
+2. **Watching, or in a replay**
    - The auto director in a live race: the Spectating preset by itself (Recording in a replay), and a car it cannot reach
      left after 3 presses (`fix/director-live-race`).
-3. **In a replay**
    - The auto director: shorter battle shots (`fix/director-battle-shots`), the finish (`feature/director-finish`), Shift+5 on
      Windows (`fix/shift-5-held`); live battles (`feature/battle-live`) and the place in class
      (`fix/battle-class-place`); the watched driver at once (`feature/watched-at-once`); fuel to finish after a camera change
      (`fix/fuel-finish-on-camera-change`); the Recording preset always taken (`fix/watch-presets-win`).
-4. **On the Mac**
+3. **On the Mac**
    - The pedal and steering bars and the Pedal graph following the controller smoothly, TSU running as smoothly as before
      (`feature/mac-smooth-pedals`).
    - No shadow round the sections (`fix/mac-no-window-shadow`); resizing by hand, with a log (backlog 3); memory after move
@@ -195,7 +144,7 @@ for the branch name).
      notice and button (`fix/key-access-warning`, `feature/open-accessibility-settings`); Start TSU with TurboHUD.
    - TSU crashed after the HUD was locked (a tester, 2026-12-10): get TSU's `Player.log` and `Player-prev.log` from right
      after a crash, and whether locking alone does it. The replay search is gentler since (`fix/replay-search-lighter-macos`).
-5. **On Windows and Linux**
+4. **On Windows and Linux**
    - Windows: commands to a running TurboHUD (`feature/windows-commands`), updating while it runs
      (`fix/update-while-running`), the controller's triggers on the pedal bars (`feature/stick-steering`).
    - Hyprland: sections whole at the start, a preset load without a freeze, Ctrl+click in move mode.
