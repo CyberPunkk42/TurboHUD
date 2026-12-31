@@ -14,6 +14,7 @@ from pathlib import Path
 
 from turbohud.core.class_registry import CLASS_TAGS, MAX_CLASS_TAG, class_tag
 from turbohud.core.crosshair import Crosshair, crosshair_data, crosshair_value
+from turbohud.core.eventcolumns import EVENT, EVENT_FIRST
 from turbohud.core.hints import HINTS
 from turbohud.core.hud import ARENA_CATEGORIES, ON_BOTH_PAGES, PANEL_CATEGORIES, off_where_left_out
 from turbohud.core.menu_themes import DEFAULT_MENU_THEME, menu_theme_key
@@ -375,8 +376,9 @@ LAP_COLUMNS = (
     'class',
     'overall',
     'points',
+    EVENT,
 )
-OFF_AT_FIRST = ('fuel', 'moved', 'sectors')
+OFF_AT_FIRST = ('fuel', 'moved', 'sectors', EVENT)  # the event's: the Arena standings' alone (arena_columns)
 LAP_COLUMNS_AT_FIRST = tuple(column for column in LAP_COLUMNS if column not in OFF_AT_FIRST)
 FIRST_LAP_COLUMNS = ('flag', 'lap', 'tyre', 'best', 'current')  # a file without `lap_columns_known`
 # The Standings' narrow view (asked for by the user on 2026-12-04): a second set of columns, switched
@@ -385,7 +387,10 @@ FIRST_LAP_COLUMNS = ('flag', 'lap', 'tyre', 'best', 'current')  # a file without
 NARROW_COLUMNS = ('gap',)
 # An arena event is not run by laps: the Arena standings have neither these columns nor the Leader row, and no lap in
 # their heading (the user, 2026-12-23).
-LAPS_ONLY = ('moved', 'sectors', 'lap', 'gap')
+LAPS_ONLY = ('moved', 'sectors', 'lap', 'gap', 'best', 'current')
+# In their place the event's own columns (core.eventcolumns; the user, 2026-12-31), on wherever one of these was: a list set
+# to show only names stays so.
+EVENT_FOR = ('gap', 'best', 'current')
 
 
 def _lap_columns(value, known=None):
@@ -423,9 +428,11 @@ class StandingsOptions:
     standings_narrow: bool = False
 
 
-def without_laps(columns):
-    """`columns` without those that mean something only in a race (LAPS_ONLY)."""
-    return tuple(column for column in columns if column not in LAPS_ONLY)
+def arena_columns(columns):
+    """`columns` for an arena event: without those that mean something only in a race (LAPS_ONLY), with the event's own
+    where they had a lap's numbers (EVENT_FOR)."""
+    kept = tuple(column for column in columns if column not in LAPS_ONLY)
+    return (*kept, EVENT) if EVENT not in kept and set(columns) & set(EVENT_FOR) else kept
 
 
 def standings_options(settings, name):
@@ -436,8 +443,8 @@ def standings_options(settings, name):
             options,
             leader_row=False,
             best_gap=False,
-            lap_columns=without_laps(options.lap_columns),
-            narrow_columns=without_laps(options.narrow_columns),
+            lap_columns=arena_columns(options.lap_columns),
+            narrow_columns=arena_columns(options.narrow_columns),
         )
     return StandingsOptions(
         **{field.name: getattr(settings, field.name) for field in fields(StandingsOptions)}
@@ -461,13 +468,16 @@ def with_arena_standings(places):
         places = {**places, ARENA_STANDINGS: replace(places[RACE_STANDINGS], group='')}
     arena = places.get(ARENA_STANDINGS)
     if arena is not None and arena.columns is not None:
-        places = {**places, ARENA_STANDINGS: replace(arena, columns=without_laps(arena.columns))}
+        places = {**places, ARENA_STANDINGS: replace(arena, columns=arena_columns(arena.columns))}
     return places
 
 
 def standings_columns(options):
-    """The Standings' columns showing now (StandingsOptions, or Settings): the narrow view's, or the usual ones."""
-    return options.narrow_columns if options.standings_narrow else options.lap_columns
+    """The Standings' columns showing now (StandingsOptions, or Settings): the narrow view's, with only the first of an
+    arena event's columns, or the usual ones."""
+    if options.standings_narrow:
+        return tuple(EVENT_FIRST if column == EVENT else column for column in options.narrow_columns)
+    return options.lap_columns
 
 
 def _names(value):
@@ -807,7 +817,10 @@ def preset_places(preset, names, screens):
             x, y, width, height = fit_on_screens(box, screens)
             places[name] = replace(place, x=x, y=y, width=width, height=height)
             if name in STANDINGS and place.columns is None:
-                places[name] = replace(places[name], columns=LAP_COLUMNS_AT_FIRST)
+                first = LAP_COLUMNS_AT_FIRST
+                places[name] = replace(
+                    places[name], columns=arena_columns(first) if name == ARENA_STANDINGS else first
+                )
             if name == 'carstatus' and place.parts is None:
                 places[name] = replace(places[name], parts=STATUS_PARTS)  # every part: not another preset's
     return places

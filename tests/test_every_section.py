@@ -12,6 +12,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from turbohud.core import hud, race, styles
+from turbohud.core.eventcolumns import COLUMNS, EVENT, EVENT_FIRST, HEALTH_KINDS, EventCounts
+from turbohud.core.eventpoints import EventScore
 from turbohud.core.hud import OFF_AT_FIRST, RACE_SECTIONS
 from turbohud.core.settings import SectionPlace, current_preset
 
@@ -346,6 +348,41 @@ class NoTextOverAnotherTests(unittest.TestCase):
             section, rows = self.standings(names, codes)
             with self.subTest(style=style, codes=codes, font=font, wider=wider):
                 self.assertEqual(self.faults(section, style, font, rows, wider), ([], []))
+
+    def event_standings(self, kind, narrow, teams=0):
+        """(the Arena standings' section, its rows) in an event of `kind` with its event columns, as the app makes them."""
+        health = 1.0 if kind in HEALTH_KINDS else None
+        long, timed = 5_990_000, kind in ('sumo', 'collector')  # 9:59, and whose second column is a time
+        counts = (
+            EventCounts(kind, long if kind == 'hill' else 12, long if timed else 10, health, lit=True),
+            EventCounts(kind, 3, 1, 0.5 if health else None),
+            EventCounts(kind, 0, 0, 0.0 if health else None, out=True),
+        )
+        players = [
+            race.PlayerState(
+                name,
+                56,
+                0,
+                ((0,),),
+                tag='PROAM',
+                team=1 + index % 2 if teams else 0,
+                local=index == 1,
+                event_score=EventScore(index + 1, counts=counts[index]),
+            )
+            for index, name in enumerate(('Playername12345678', 'Quick Fox', 'Max'))
+        ]
+        columns = ('flag', 'class', EVENT_FIRST if narrow else EVENT)
+        room = race.StandingsRoom()
+        room.seen(race.standings_facts(players, None))
+        section = next(s for s in RACE_SECTIONS if s.name == 'arenatimes')
+        made = race.standings_section(section, columns, True, True, room.used(columns), False, False)
+        return made, race.lap_times_rows(players, clan_tags=True, columns=columns, leader_row=False)
+
+    def test_the_event_columns_of_every_kind_of_event(self):
+        for style, kind, narrow in itertools.product(STYLES, COLUMNS, (False, True)):
+            section, rows = self.event_standings(kind, narrow, teams=kind in ('soccer', 'ctf'))
+            with self.subTest(style=style, kind=kind, narrow=narrow):
+                self.assertEqual(self.faults(section, style, 20, rows), ([], []))
 
     def test_a_name_too_wide_is_cut_in_a_classs_first_row_too(self):
         section, rows = self.standings(('W' * 18,) * 4, codes=False)

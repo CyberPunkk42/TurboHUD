@@ -28,6 +28,7 @@ from turbohud.core.deathmatch import DeathmatchView
 from turbohud.core.director import FADE as DIRECTOR_FADE
 from turbohud.core.director import AutoDirector
 from turbohud.core.errorlog import Told, log_errors, qt_message_hook
+from turbohud.core.eventcolumns import EVENT
 from turbohud.core.front import FrontWatch, SteppedBack, to_lift
 from turbohud.core.game_watch import GameWatch
 from turbohud.core.gridplaces import GridPlaces
@@ -208,6 +209,14 @@ LAP_COLUMN_OPTIONS = (
         'points',
         'Points',
         "In a session of several events, once a driver finishes: their session total and this event's points",
+    ),
+    (
+        EVENT,
+        'Event columns',
+        (
+            'What counts in the arena event: goals and assists, wrecks and hits, time on the hill, flags ...'
+            ' The narrow view has only the first'
+        ),
     ),
 )
 log = logging.getLogger('turbohud')
@@ -2550,7 +2559,9 @@ def run(args, folder):
                     )
                 )
             offered = [
-                option for option in LAP_COLUMN_OPTIONS if name != 'arenatimes' or option[0] not in LAPS_ONLY
+                option
+                for option in LAP_COLUMN_OPTIONS
+                if (option[0] not in LAPS_ONLY if name == 'arenatimes' else option[0] != EVENT)
             ]
             listed.append(
                 (

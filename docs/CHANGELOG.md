@@ -6,6 +6,12 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-31: **Event columns in the Arena standings** (`feature/arena-event-columns`, backlog 18, asked for by the user: they looked the same as the Standings). In the
+  place of the Best and Last lap, always empty there, two columns that change with the event: goals and assists, wrecks and hits (with a third, health), time on
+  the hill, tagged, flags, items ... (`core/eventcolumns.py`), from TSU's own ranking, read once a second with the places (`LapReader._event_counts`). One option, **Event
+  columns**, on wherever Best, Last or Gap was; the narrow view has the first only. Who is out for good is dimmed. The Flags column of capture the flag is one of
+  them now. The other sections are as they were. Checked: tests, among them that no text lies over another in any event and style; pictures of four events in every style; a start. Not yet: in TSU; the Collector's and an infiltration's
+  fields are from the game's metadata alone.
 - 2026-12-31: **Centre a section from its small bar** (`feature/center-from-bar`, asked for by the user). **↔** and **↕** beside **−** and **+**: across or down the screen it is
   on, as the Centre buttons of its card in the full menu, one step each for Undo. In the Simple menu the others stay where they are, as after a drag. What's new also
   says the gaps while hotlapping and the drives in the Mac's file window. Checked: tests; by hand, with Undo, by the user (2026-12-31).
