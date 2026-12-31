@@ -15,6 +15,7 @@ from turbohud.core import hud, race, styles
 from turbohud.core.eventcolumns import COLUMNS, EVENT, EVENT_FIRST, HEALTH_KINDS, EventCounts
 from turbohud.core.eventpoints import EventScore
 from turbohud.core.hud import OFF_AT_FIRST, RACE_SECTIONS
+from turbohud.core.session import SessionDriver, SessionStandings
 from turbohud.core.settings import SectionPlace, current_preset
 
 STYLES = tuple(styles.STYLE_NAMES)
@@ -383,6 +384,31 @@ class NoTextOverAnotherTests(unittest.TestCase):
             section, rows = self.event_standings(kind, narrow, teams=kind in ('soccer', 'ctf'))
             with self.subTest(style=style, kind=kind, narrow=narrow):
                 self.assertEqual(self.faults(section, style, 20, rows), ([], []))
+
+    def session_standings(self, name):
+        """(the Standings `name`'s section, its rows) in a session, with the Points and the Session column."""
+        players = [
+            race.PlayerState(
+                who, 56, 0, ((0,),), tag='PROAM', local=index == 1, profile=index + 1, finished=True
+            )
+            for index, who in enumerate(('Playername12345678', 'Quick Fox', *(f'Car {n}' for n in range(12))))
+        ]
+        drivers = tuple(SessionDriver(n, 100 + n, 15 - n) for n in range(1, 15))
+        session = SessionStandings(5, 2, drivers, (50, 40) + (0,) * 18, 1)
+        columns = ('flag', 'points', 'session_place', 'gap', 'best')
+        room = race.StandingsRoom()
+        room.seen(race.standings_facts(players, None, session=session))
+        section = next(s for s in RACE_SECTIONS if s.name == name)
+        made = race.standings_section(section, columns, True, True, room.used(columns), False, False)
+        return made, race.lap_times_rows(
+            players, players, clan_tags=True, columns=columns, leader_row=False, session=session
+        )
+
+    def test_the_place_in_the_session(self):
+        for style, name, font in itertools.product(STYLES, ('laptimes', 'arenatimes'), (11, 20)):
+            section, rows = self.session_standings(name)
+            with self.subTest(style=style, section=name, font=font):
+                self.assertEqual(self.faults(section, style, font, rows), ([], []))
 
     def test_a_name_too_wide_is_cut_in_a_classs_first_row_too(self):
         section, rows = self.standings(('W' * 18,) * 4, codes=False)

@@ -1367,6 +1367,7 @@ def _capital_row(row):
             middle=row.middle.upper(),
             lead=row.lead.upper(),
             overall=row.overall.upper(),
+            standing=row.standing.upper(),
         )
     return row
 

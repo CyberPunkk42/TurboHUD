@@ -363,6 +363,8 @@ OLD_CLASS_TAGS = (
 # Since 2026-12-12 the points of a session (asked for by the user): shown only in a session of several events.
 # Since 2026-12-30 the places won or lost since the grid (core.gridplaces), off at first too: it makes the box wider.
 # Since 2026-12-31 each driver's sectors while hotlapping (core.hotlapsectors), off at first for the same reason.
+# Since 2026-12-31 the place in the session if the event ended now (core.session.session_places), off at first too.
+SESSION_PLACE = 'session_place'
 LAP_COLUMNS = (
     'flag',
     'moved',
@@ -377,8 +379,15 @@ LAP_COLUMNS = (
     'overall',
     'points',
     EVENT,
+    SESSION_PLACE,
 )
-OFF_AT_FIRST = ('fuel', 'moved', 'sectors', EVENT)  # the event's: the Arena standings' alone (arena_columns)
+OFF_AT_FIRST = (
+    'fuel',
+    'moved',
+    'sectors',
+    EVENT,
+    SESSION_PLACE,
+)  # the event's: the Arena standings' alone (arena_columns)
 LAP_COLUMNS_AT_FIRST = tuple(column for column in LAP_COLUMNS if column not in OFF_AT_FIRST)
 FIRST_LAP_COLUMNS = ('flag', 'lap', 'tyre', 'best', 'current')  # a file without `lap_columns_known`
 # The Standings' narrow view (asked for by the user on 2026-12-04): a second set of columns, switched

@@ -6,6 +6,10 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-31: **Session place in both Standings** (`feature/session-place`, backlog 16, asked for by the user: to see where one ends up in the session). A column, off at first,
+  with each driver's place in the session if the event ended now and the places that wins or loses, live in races too, where the Points come only at the finish
+  (`core/session.py`: `session_places`, in the order of the Session points section). No arrows before anyone has points, nor once TSU has counted the event. In move mode from
+  a made-up session. Checked: tests, among them the same places as in Session points; pictures in every style; a start. Not yet: in a real session.
 - 2026-12-31: **Event columns in the Arena standings** (`feature/arena-event-columns`, backlog 18, asked for by the user: they looked the same as the Standings). In the
   place of the Best and Last lap, always empty there, two columns that change with the event: goals and assists, wrecks and hits (with a third, health), time on
   the hill, tagged, flags, items ... (`core/eventcolumns.py`), from TSU's own ranking, read once a second with the places (`LapReader._event_counts`). One option, **Event

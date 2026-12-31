@@ -102,6 +102,7 @@ from turbohud.core.settings import (
     PRESET_MATCH_PIXELS,
     PREVIOUS_LOG_FILE,
     RACE_STANDINGS,
+    SESSION_PLACE,
     SETTINGS_FILE,
     STANDINGS,
     STATUS_PARTS,
@@ -209,6 +210,14 @@ LAP_COLUMN_OPTIONS = (
         'points',
         'Points',
         "In a session of several events, once a driver finishes: their session total and this event's points",
+    ),
+    (
+        SESSION_PLACE,
+        'Session place',
+        (
+            "In a session of several events, each driver's place in the session if this event ended now, and the places that"
+            ' wins (green arrow) or loses (red) them'
+        ),
     ),
     (
         EVENT,
@@ -1492,12 +1501,12 @@ def run(args, folder):
             speed = windows.get('speed')
             LapReader.read_gear = settings.gear and speed is not None and speed.wanted
             LapReader.read_steering = settings.steering and speed is not None and speed.wanted
-            # The session's standings cost reads only while shown: Session points, or the Standings' Points column.
+            # The session's standings cost reads only while shown: Session points, or the Standings' Points or Session place column.
             points = windows.get('points')
             LapReader.read_session = (points is not None and points.wanted) or any(
                 name in windows
                 and windows[name].wanted
-                and 'points' in standings_columns(standings_options(settings, name))
+                and {'points', SESSION_PLACE} & set(standings_columns(standings_options(settings, name)))
                 for name in STANDINGS
             )
             read_frames()  # for the names above the cars, and the radar while it is in the layout

@@ -1527,8 +1527,11 @@ class DrawnStyleTests(unittest.TestCase):
         # low in it. Measured on the preview race's Standings, boxed as the app boxes them.
         from turbohud.core.hud import first_rows, text_box
         from turbohud.core.preview import preview_sections
+        from turbohud.core.settings import LAP_COLUMNS, SESSION_PLACE
 
-        rows = preview_sections()['laptimes']
+        # Without the Session column, which stands in the empty strip the band is measured in.
+        columns = tuple(column for column in LAP_COLUMNS if column != SESSION_PLACE)
+        rows = preview_sections(columns=columns)['laptimes']
         for size in (12, 16, 24):
             window = self.window('laptimes', own='cockpit')
             window.font = size

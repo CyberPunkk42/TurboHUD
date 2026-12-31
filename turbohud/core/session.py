@@ -113,6 +113,37 @@ def finish_points(session, order, fastest_name=None):
     return found
 
 
+def session_places(session, order, fastest_name=None):
+    """{id(player): (their place in the session if the event ended now, the places that wins or loses them)} for the drivers of
+    `order` (the user, 2026-12-31: where they might end up), ordered as live_standings. No places won or lost (0) while
+    nobody has points yet, as in the first event, nor once TSU has counted the event. {} outside a session of several."""
+    if not worth_showing(session):
+        return {}
+    known = {driver.profile: driver for driver in session.drivers}
+    unranked = len(session.drivers) + 1
+    now, before, racing = [], [], set()
+    for place, player in enumerate(order, start=1):
+        driver = known.get(player.profile) if player.profile else None
+        total, rank = (driver.total, driver.rank or unranked) if driver is not None else (0, unranked)
+        if driver is not None:
+            racing.add(driver.profile)
+        gain = 0 if session.counted else player_gain(session, place, player, fastest_name)
+        now.append((-(total + gain), rank, place, id(player)))
+        before.append((-total, rank, place, id(player)))
+    away = [
+        (-driver.total, driver.rank or unranked, len(order) + 1, 0)
+        for driver in session.drivers
+        if driver.profile not in racing
+    ]
+    was = {key: place for place, (*_by, key) in enumerate(sorted(before + away), start=1)}
+    told = not session.counted and any(driver.total for driver in session.drivers)
+    return {
+        key: (place, was[key] - place if told else 0)
+        for place, (*_by, key) in enumerate(sorted(now + away), start=1)
+        if key
+    }
+
+
 def live_standings(session, order, fastest_name=None):
     """[LiveStanding] by points if the event ended now: TSU's total of each driver plus what their place in `order`
     (PlayerState, race order) earns by the event's table, the fastest lap's points to `fastest_name` where they

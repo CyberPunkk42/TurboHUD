@@ -375,6 +375,12 @@ now, from their place in it and what the host gives beside that: points for wrec
 lost when wrecked), goals and assists, flags, surviving a Tag, and for the winning team. A driver can lose points: `18 (-2)`.
 How TSU adds these up is not fully known yet, so they may be a little off while the event runs; at its end TSU's own totals take over.
 The column only appears in such a session (or in a team battle, with the battle's points), and the **Points** column switch turns it off.
+
+**Your place in the session.** With the **Session place** column ticked (off at first, as it makes the box wider) each driver also has a **Session** column in such a
+session, live in races and arena events alike: the place in the session's points if this event ended now, and the places that wins (green arrow) or loses
+(red arrow) them, `P3` with an arrow and `2`. The list stays in the order of the event itself. No arrows in the session's first event, nor once TSU has counted this one.
+The places are the same as in the **Session points** section, equal points in TSU's own order.
+
 **Car classes**, below the page list of the full menu, lists every class a tag can name, in its colour. The tags
 that count are in `settings.json` as `class_tags` (change it while TurboHUD is closed).
 
@@ -1707,7 +1713,7 @@ controller button is one for both). In the laps' place it has **Event columns** 
 - **Columns:** **Flag**, **Places +/-** (the places won or lost since the grid; off at first), **Sectors** (each driver's sectors while hotlapping; off at first), **Lap** (the lap each driver is on), **Tire**, **Fuel** (each driver's fuel
   as a bar beside the tire; off at first), **Gap** (to the
   car ahead; while hotlapping, to the fastest lap), **Best**, **Last** (the last lap), **Class code** and **Overall place** (in a race with
-  classes), **Points** (in a session of several events, from each driver's finish; in a team battle, each driver's battle points): which columns the standings show. The place and the name always show. Each
+  classes), **Points** (in a session of several events, from each driver's finish; in a team battle, each driver's battle points), **Session place** (in such a session, the place in it if the event ended now; off at first): which columns the standings show. The place and the name always show. Each
   column left out makes the box narrower. **Class code** and **Overall place** are greyed out
   while **Classes in the standings** is off, as they show only in a race grouped by class; they
   keep their tick for when it is on again. **Classes in the standings** is what groups the race

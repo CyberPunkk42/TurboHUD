@@ -52,6 +52,7 @@ class Line:
     points_since: float = 0.0  # Row.points_since
     moved: str = ''  # Row.moved
     sectors: tuple | str = ()  # Row.sectors
+    standing: str = ''  # Row.standing
 
 
 LEADER_LABEL = 'Leader'  # the Standings' row over the first place: the player's own gap to the leader
@@ -138,6 +139,9 @@ class Row:
     # The Standings' Sectors column while hotlapping, after that one: a bar a sector, '#rrggbb' or None for one still to come
     # (core.hotlapsectors); on the head row its heading; () none.
     sectors: tuple | str = ()
+    # The Standings' Session column, just before the points: the place in the session if the event ended now, and the places
+    # that wins or loses, drawn as an arrow and the number: 'P3', 'P3 +2' (core.arrows.standing_text); its heading; '' none.
+    standing: str = ''
 
 
 FLAG_WIDTH = 1.5  # a flag's room before the text, in font sizes
@@ -328,6 +332,7 @@ def _content(rows, sizes):
                 row.points_since,
                 row.moved,
                 row.sectors,
+                row.standing,
             )
         )
         if row.level:
@@ -357,6 +362,8 @@ def line_width(line, measure):
         width += COLUMN_GAP * line.size + moved_width([line], measure)
     if line.sectors:
         width += COLUMN_GAP * line.size + sectors_width([line], measure)
+    if line.standing:
+        width += COLUMN_GAP * line.size + standing_width([line], measure)
     if line.points:
         width += COLUMN_GAP * line.size + measure(line.points, line.size)
     if line.overall:
@@ -396,11 +403,13 @@ def lines_width(lines, measure):
     tyre = tyre_width(lines)
     moved = moved_width(lines, measure)
     sectors = sectors_width(lines, measure)
+    standing = standing_width(lines, measure)
     lead = max((measure(line.lead, line.size) for line in lines if line.lead), default=None)
     return (
         max(_left_width(line, measure) for line in lines)
         + (moved + gap if moved else 0)
         + (sectors + gap if sectors else 0)
+        + (standing + gap if standing else 0)
         + (overall + gap if overall is not None else 0)
         + (points + gap if points is not None else 0)
         + (tag + gap if tag is not None else 0)
@@ -459,6 +468,35 @@ def moved_width(lines, measure):
             if line.moved
         ),
         default=0,
+    )
+
+
+STANDING_GAP = 0.25  # between the Session column's place and its arrow, in font sizes
+
+
+def standing_change(lines, measure):
+    """How wide the places won or lost are in the Session column (Line.standing), the gap before them too: an arrow and a
+    number of two figures, always the same, so the places line up."""
+    return max(
+        (
+            (STANDING_GAP + MOVED_ARROW) * line.size + measure('00', line.size)
+            for line in lines
+            if line.standing
+        ),
+        default=0,
+    )
+
+
+def standing_width(lines, measure):
+    """How wide the Session column (Line.standing) is: a place of two figures and the change, or its heading; 0 without it."""
+    shown = [line for line in lines if line.standing]
+    if not shown:
+        return 0
+    place = max(measure('P00', line.size) for line in shown) + standing_change(shown, measure)
+    return max(
+        place,
+        *(measure(steady_text(line.standing), line.size) for line in shown if line.standing[:1] != 'P'),
+        0,
     )
 
 
@@ -551,7 +589,7 @@ def unused_dropped(lines, reserve):
     widest text (L99, PIT, CUT, JUMP, DNF), so a pit stop or a penalty moves nothing."""
     drop = tuple(
         name
-        for name in ('overall', 'tag', 'points', 'moved', 'sectors')
+        for name in ('overall', 'tag', 'points', 'moved', 'sectors', 'standing')
         if not any(getattr(line, name) for line in lines)
     )
     if not drop:

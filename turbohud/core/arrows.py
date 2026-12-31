@@ -93,6 +93,14 @@ def moved_text(started, place):
     return f'{started - place:+d}' if started != place else '0'
 
 
+STANDING_HEADING = 'Session'  # the Standings' column of the place in the session if the event ended now
+
+
+def standing_text(place, change):
+    """'P3', or with the places won or lost 'P3 +2' (core.session.session_places)."""
+    return f'P{place} {change:+d}' if change else f'P{place}'
+
+
 # The Standings' Points as a driver's points come in (asked for by the user on 2026-12-12: a transition): the session
 # total counts up from before to after in POINTS_COUNT, this event's points in green fading to the row's colour by
 # POINTS_SECONDS.

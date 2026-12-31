@@ -169,7 +169,7 @@ Each one's details are in its changelog entry.
   a race leader banner for a pass undone or at the start (none).
 
 ## 16. Session points standings: to see in a real cup
-The Session points section and the Standings' Points column are built. To see in a session of several events, online and
+The Session points section and the Standings' Points and Session place columns are built. To see in a session of several events, online and
 hosting: the rows, the green points of the event running, and that the green part goes as the event ends. The tie rule
 TSU uses is not known (TurboHUD keeps TSU's rank for equal points).
 Arena events are in too (`feature/event-points`), but how TSU adds up their points is only read from its settings' names
