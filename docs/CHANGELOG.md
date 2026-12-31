@@ -6,6 +6,11 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 [October 2026](changelog/2026-10.md). Where things stand now: `RESUME.md`; what is open:
 `docs/BACKLOG.md`.
 
+- 2026-12-31: **Move mode stays open behind a folder opened from it** (`fix/folder-keeps-move-mode`, reported by the user: with **Images folder…** TurboHUD
+  locked and was gone until the shortcut). A folder opens beneath TurboHUD's windows, so move mode ended first, and with the folder in front the locked HUD hid
+  too. On Windows TurboHUD's windows now go behind the folder instead, and on top again as TurboHUD or TSU is in front, with the files put there in the lists.
+  The same for the fonts and the log folder. The Mac and Linux as before. Checked: tests; the order of real windows on Windows; the whole app without a
+  screen. Not yet: by hand with a real folder.
 - 2026-12-31: **The Simple menu leaves a saved layout as it is** (`fix/simple-menu-keeps-places`, reported by the user: going from All options to the Simple menu
   moved the sections of a finished layout). Since `fix/simple-menu-overlaps` it moved apart what a layout was saved with on each other, also by a pixel or two,
   and saved it so when left. Opening a layout there, by the button, a tab or with move mode, now moves nothing; what is turned on, sized or given another

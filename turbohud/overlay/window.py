@@ -6398,7 +6398,7 @@ class MovePanel(QWidget):
             ),
             (
                 'Images folder…',
-                'Open the folder with your images. Move mode ends first',
+                'Open the folder with your images. A PNG file put there is in the File list as you come back',
                 self.images_folder_wanted,
             ),
         ):
@@ -7208,8 +7208,7 @@ class MovePanel(QWidget):
         files.addWidget(add_font)
         fonts_folder = QPushButton('Fonts folder...')
         fonts_folder.setToolTip(
-            'Open the fonts folder, to add or delete font files; move mode ends, so the folder can be'
-            ' seen, and fonts put there show the next time it starts'
+            'Open the fonts folder, to add or delete font files. Fonts put there are in the font lists as you come back'
         )
         fonts_folder.clicked.connect(self.fonts_folder_requested)
         files.addWidget(fonts_folder)

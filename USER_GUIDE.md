@@ -75,7 +75,7 @@ behind the **^** arrow), and in the tray of your desktop's panel on Linux. Its m
 - **Settings…**: starts move mode with the panel on its **Look** page (section 6).
 - **What's new…**: what you can notice of this version, in a few lines. After an update it opens by itself, once: not during an event
   or in move mode, and it goes away as an event begins, to come back after it until you close it. **Open the menu** starts move mode.
-- **Report a problem…**: says which log to send to CyberPunk_42 on Discord; **Open log folder** ends move mode and opens the folder it is
+- **Report a problem…**: says which log to send to CyberPunk_42 on Discord; **Open log folder** opens the folder it is
   in (section 8). TurboHUD sends nothing by itself.
 - **About TurboHUD…**: the name and the version you have, its credit and copyright (TurboHUD by
   CyberPunkk42), its licence and where its source code is.
@@ -723,8 +723,9 @@ Up to 8 PNG pictures in each layout, for example a background for a part of the 
 **Images** page:
 - **Add image…** copies the PNG file you choose into the images folder and shows it in the middle of the screen, at most half the
   screen wide and high. Drag it, size it at an edge or a corner, group it or undo it as any section. See-through parts of the file stay see-through.
-- **Images folder…** opens that folder, `customization/images`, and ends move mode. A PNG file you put there yourself is in the
-  **File** list the next time move mode opens.
+- **Images folder…** opens that folder, `customization/images`. On Windows move mode stays open behind the folder and comes back on top when you
+  click TurboHUD or the game, or close the folder; on the Mac and Linux move mode ends. A PNG file you put there yourself is in the
+  **File** list when you come back.
 
 Your images are listed there by their files' names. Click one for its card:
 - **File**: which file of the images folder it shows. "(missing)" after a name: the file is no longer there. In move mode the
@@ -1131,9 +1132,9 @@ on the screen opens the page it is on. **Images** lists your own pictures in the
 - **Global font**: the font of every section whose **Font** is global: change it here to change
   them all at once. **All global** beside it sets every text section back to the global font. Both
   are a step for **Undo**. **Add font...** copies a font file you choose into the fonts folder and
-  uses it at once; **Fonts folder...** opens that folder, so you can paste font files in, and ends
-  move mode so its window can be seen. Fonts pasted there are in the font lists the next time
-  move mode starts (section 6).
+  uses it at once; **Fonts folder...** opens that folder, so you can paste font files in
+  (on the Mac and Linux move mode ends so its window can be seen). Fonts pasted there are in the font lists when you
+  come back to move mode (section 6).
 
 **Theme** dresses the panel in a neon colour theme: a main colour (the open page, the switches and ticks, **Lock HUD**, the
 edge of the window) and an accent (the layout in use), over a near-black ground. Click one to use it at once;
@@ -1568,9 +1569,9 @@ the mph, the tints, the grid and the Auto director.
   your own. **Add font...** opens a file window: choose a font file (`.ttf` or `.otf`) and it is copied
   into the **`customization/fonts`** folder (beside `customization/display_presets`, section 5)
   and used at once; your own file stays where it was. **Fonts folder...** opens that folder, to
-  add files by hand or delete one to remove its font. As the folder's window would open beneath
-  TurboHUD's, move mode ends first. Fonts put in the folder by hand show the next time move
-  mode starts. Every section's box is fitted to
+  add files by hand or delete one to remove its font. On Windows move mode stays open behind the
+  folder, and is on top again when you click TurboHUD or the game, or close the folder; on the Mac and Linux it ends first. Fonts put
+  in the folder by hand show when you come back. Every section's box is fitted to
   the new font at once. TurboHUD draws its text bold, so a font with a bold style looks best;
   letters a font lacks come from the system font. A chosen font whose file is gone shows as
   "(missing)", and the system font is drawn until it comes back.

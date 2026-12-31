@@ -36,6 +36,7 @@ SWP_NOSIZE = 0x1
 SWP_NOMOVE = 0x2
 SWP_NOACTIVATE = 0x10
 SWP_NOOWNERZORDER = 0x200
+HWND_TOPMOST, HWND_NOTOPMOST = -1, -2
 MOST_WINDOWS = 100_000  # a walk down the window order stops here, whatever happens
 
 log = logging.getLogger(__name__)
@@ -446,6 +447,20 @@ class Native:
         """`widgets` (shown) in the order of their windows, the foremost first."""
         found = {int(widget.winId()): widget for widget in widgets}
         return [found[hwnd] for hwnd in window_order() if hwnd in found]
+
+    def step_back(self, widgets):
+        """TurboHUD's shown windows `widgets` no longer above every program's, in the order they are in: a folder opened from move
+        mode comes in front of them, as of any window."""
+        self._put_all(widgets, HWND_NOTOPMOST)
+
+    def step_forward(self, widgets):
+        """The same on top of every program again."""
+        self._put_all(widgets, HWND_TOPMOST)
+
+    def _put_all(self, widgets, where):
+        flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER
+        for widget in reversed(self.front_to_back(widgets)):  # each goes over those before it
+            user32.SetWindowPos(int(widget.winId()), where, 0, 0, 0, 0, flags)
 
     def take_focus(self):
         self.previous = user32.GetForegroundWindow()

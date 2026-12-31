@@ -11,6 +11,7 @@ FRONT_EVERY = 0.25  # seconds between questions to the system: an Alt+Tab shows 
 BACK_EVERY = (
     0.04  # while the HUD is hidden, so each frame: back in TSU it is there at once (the user, 2026-12-24)
 )
+FOLDER_WAIT = 10.0  # seconds a folder opened from move mode may take to come in front (SteppedBack)
 GAME_NAMES = frozenset({'tsu.exe', 'tsu.x64'})  # TSU's program: Windows and CrossOver, Linux
 
 
@@ -51,6 +52,26 @@ class FrontWatch:
             return False
         self.veiled = veiled
         return True
+
+
+class SteppedBack:
+    """Move mode's windows behind a folder just opened from it: update() says once when to put them on top again: as TurboHUD or TSU
+    is in front after the folder was, or where the folder never came."""
+
+    def __init__(self, ask, now):
+        self.ask = ask  # the Native's game_in_front
+        self._until = now + FOLDER_WAIT
+        self._asked = None
+        self._folder_seen = False
+
+    def update(self, now):
+        if self._asked is not None and now - self._asked < FRONT_EVERY:
+            return False
+        self._asked = now
+        answer = self.ask()
+        if answer is False:
+            self._folder_seen = True
+        return answer is True and (self._folder_seen or now >= self._until)
 
 
 def front_is_tsu(pid, own_pid, runs):
