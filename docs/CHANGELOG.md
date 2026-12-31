@@ -8,7 +8,7 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 
 - 2026-12-31: **Centre a section from its small bar** (`feature/center-from-bar`, asked for by the user). **↔** and **↕** beside **−** and **+**: across or down the screen it is
   on, as the Centre buttons of its card in the full menu, one step each for Undo. In the Simple menu the others stay where they are, as after a drag. What's new also
-  says the gaps while hotlapping and the drives in the Mac's file window. Checked: tests. Not yet: by hand.
+  says the gaps while hotlapping and the drives in the Mac's file window. Checked: tests; by hand, with Undo, by the user (2026-12-31).
 - 2026-12-31: **The documents after the tests** (`docs/after-the-tests`). How the images' list and the Mac's file window work is in `docs/HOW_IT_WORKS.md`; the checks
   the user has done are out of `docs/BACKLOG.md` too. Checked: the links and the guides' tests.
 - 2026-12-31: **Watching, the names and the Mac tried by the user** (`docs/tested-watching`): right by hand, and gone from `RESUME.md`'s list: a click on a driver,
