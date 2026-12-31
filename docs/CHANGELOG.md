@@ -25,7 +25,7 @@ its entries move to `docs/changelog/<year>-<month>.md`: [November 2026](changelo
 - 2026-12-31: **The Standings' gaps while hotlapping are to the fastest lap** (`feature/hotlap-gap`, asked for by the user). The Gap column and the Leader row
   had a race's gaps there, by the checkpoints passed, which tell nothing in an event ranked by best lap. Now each is the driver's best lap against the fastest
   (of the class), counted anew as someone goes faster. In a race the Gap stays the one to the car ahead; there an option, off at first, **Best column as the gap to the
-  fastest lap**, has the others' `+0.500` in the Best column (the user's choice of four). The Gap option's tooltip said "to the leader": since 2026-12-20 it is the car ahead. Checked: tests. Not yet: in TSU.
+  fastest lap**, has the others' `+0.500` in the Best column (the user's choice of four). The Gap option's tooltip said "to the leader": since 2026-12-20 it is the car ahead. Checked: tests; in TSU on Windows by the user (2026-12-31).
 - 2026-12-31: **Another global style keeps the sections you have on** (`fix/style-keeps-sections`, reported by the user: from Cockpit to Turbo most of a race's
   sections went). Each style's own layout also said which sections show, and theirs for Turbo was a Soccer one from before races and arena events were kept
   apart; the check that moved those over took it for a race's, as the Standings were on. Now a style's layout gives places, sizes and options alone. A section
