@@ -1068,6 +1068,7 @@ class ArenaStandingsTests(unittest.TestCase):
             'tyre_wear': True,
             'standings_arrows': False,
             'leader_row': False,
+            'best_gap': True,
             'driver_codes': True,
             'lap_columns': ('tyre',),
             'narrow_columns': ('best',),
@@ -1076,7 +1077,7 @@ class ArenaStandingsTests(unittest.TestCase):
         self.assertEqual(set(changes), {field.name for field in dataclasses.fields(s.StandingsOptions)})
         for key, value in changes.items():
             for name, other in (s.STANDINGS, s.STANDINGS[::-1]):
-                if (key, name) == ('leader_row', 'arenatimes'):
+                if name == 'arenatimes' and key in ('leader_row', 'best_gap'):
                     continue  # never there (LAPS_ONLY)
                 with self.subTest(option=key, of=name):
                     self.assertNotEqual(getattr(s.standings_options(start, name), key), value)

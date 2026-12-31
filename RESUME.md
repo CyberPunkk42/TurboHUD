@@ -39,6 +39,7 @@ Kept short: the state now and what to do next. Every change, with how it was che
 Built and tested, not yet seen by the user in TSU. What to look for is in each one's entry in `docs/CHANGELOG.md` (search
 for the branch name).
 1. **Newest**
+   - **Gaps while hotlapping** (`feature/hotlap-gap`): a hotlap with others or ghosts, the Gap column on: from each best lap to the fastest, new as it falls.
    - **Delete images…** (`feature/delete-images`): Images page: an unused and a used image ticked: gone from the folder, in the bin, out of the layouts; Undo.
    - **Images of your own** (`feature/images`): Images page, **Add image…**, a PNG: dragged under some sections, **Behind the sections**: they stay
      on it, in move mode, after clicking the image, after Lock HUD and a restart; **In front**: on top, but under the menu. Windows and

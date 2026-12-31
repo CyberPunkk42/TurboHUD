@@ -186,7 +186,8 @@ LAP_COLUMN_OPTIONS = (
         'gap',
         'Gap',
         (
-            "Each driver's gap to the leader (to the class's leader in a race with classes); +1 L a lap down;"
+            "Each driver's gap to the car ahead (in the class in a race with classes); +1 L a lap down;"
+            ' while hotlapping, from their best lap to the fastest lap;'
             ' in the pits PIT and the time from pit entry to exit'
         ),
     ),
@@ -260,6 +261,7 @@ HIDE_BEHIND_LABEL = (
 )
 TYRE_WEAR_LABEL = 'Tire wear in the Standings'  # on the compound rings, as Tire wear in Nearby cars
 # The option, in the settings window; Nearby cars too since 2026-12-12 (asked for by the user).
+BEST_GAP_LABEL = 'Best column as the gap to the fastest lap'
 LEADER_ROW_LABEL = 'Leader row in the Standings'  # your own gap to the leader, over the first place
 STANDINGS_ARROWS_LABEL = 'Overtake arrows in the Standings and Nearby cars'
 TEAM_TAGS_LABEL = 'Team colours from clan tags'  # the option, in the settings window (2026-12-12)
@@ -1577,6 +1579,7 @@ def run(args, folder):
                 flag_feed=flag_feed if feeding is not None and feeding.wanted else None,
                 position_arrows=position_arrows if shown.standings_arrows else None,
                 leader_row=shown.leader_row,
+                best_gap=shown.best_gap,
                 points_changes=points_changes,
                 driver_codes=driver_codes if shown.driver_codes else None,
                 nearby_codes=driver_codes if settings.nearby_codes else None,
@@ -1661,6 +1664,7 @@ def run(args, folder):
                     settings.nearby_tyre_wear,
                     options.leader_row,
                     settings.points_all,
+                    options.best_gap,
                 )
 
             race, arena = (made(standings_options(settings, name)) for name in STANDINGS)
@@ -2535,6 +2539,14 @@ def run(args, folder):
                         LEADER_ROW_LABEL,
                         options_of.leader_row,
                         'Above the first place, your own gap to the leader (of your class), in both views',
+                    )
+                )
+                listed.append(
+                    (
+                        standings_key(name, 'best_gap'),
+                        BEST_GAP_LABEL,
+                        options_of.best_gap,
+                        'In the Best column the fastest lap (of the class) as it is, and how far off it the others are: +0.500',
                     )
                 )
             offered = [
@@ -4534,6 +4546,7 @@ def run(args, folder):
                     'tyre_wear',
                     'standings_arrows',
                     'leader_row',
+                    'best_gap',
                     'driver_codes',
                 ):
                     setters[standings_key(name, key)] = partial(set_standings_option, name, key)

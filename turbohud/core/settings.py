@@ -416,6 +416,7 @@ class StandingsOptions:
     tyre_wear: bool = False
     standings_arrows: bool = True
     leader_row: bool = True
+    best_gap: bool = False
     driver_codes: bool = False
     lap_columns: tuple = LAP_COLUMNS_AT_FIRST
     narrow_columns: tuple = NARROW_COLUMNS
@@ -434,6 +435,7 @@ def standings_options(settings, name):
         return replace(
             options,
             leader_row=False,
+            best_gap=False,
             lap_columns=without_laps(options.lap_columns),
             narrow_columns=without_laps(options.narrow_columns),
         )
@@ -647,6 +649,7 @@ class Settings:
     leader_row: bool = (
         True  # the Standings' Leader row, your own gap to the leader (an option: the user, 2026-12-21)
     )
+    best_gap: bool = False  # their Best column: the gap to the fastest lap (an option: the user, 2026-12-31)
     # The Standings name each driver by a three-letter code, F1's way (asked for by the user on 2026-12-10, as their
     # report TurboMetrics does: core.codes); off at first.
     driver_codes: bool = False
@@ -1045,6 +1048,7 @@ def _standings_options(data):
         tyre_wear=data.get('tyre_wear') is True,
         standings_arrows=data.get('standings_arrows') is not False,
         leader_row=data.get('leader_row') is not False,
+        best_gap=data.get('best_gap') is True,
         driver_codes=data.get('driver_codes') is True,
         lap_columns=_lap_columns(data.get('lap_columns'), data.get('lap_columns_known')),
         narrow_columns=_narrow_columns(data.get('narrow_columns')),

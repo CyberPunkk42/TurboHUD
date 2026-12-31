@@ -3871,6 +3871,58 @@ class RowsTests(unittest.TestCase):
         self.assertTrue(rows[0].text.startswith('Finished'))
         self.assertEqual(rows[1].text, '1:20.000')
 
+    def test_the_gap_while_hotlapping_is_to_the_fastest_lap(self):
+        """Asked for by the user on 2026-12-31: by the best laps, not by where the cars are on the track."""
+
+        def driver(name, *laps, local=False):
+            starts = [0]
+            for lap in laps:
+                starts.append(starts[-1] + lap)
+            return race.PlayerState(name, 0, len(laps), tuple((at,) for at in starts), local=local)
+
+        players = (
+            driver('Slow', 910_000, 905_000),
+            driver('Me', 901_230, 990_000, local=True),
+            driver('Fast', 950_000, 900_000),
+            driver('New'),
+        )
+        order = race.ranked(players, hotlapping=True)
+
+        def gaps(players, **options):
+            rows = race.lap_times_rows(players, clock=9_000_000, order=order, hotlapping=True, **options)
+            return [row.lead for row in rows[1:]]
+
+        self.assertEqual(
+            gaps(players), ['+0.123', '', '+0.123', '+0.500', '']
+        )  # Leader row, Fast, Me, Slow, New
+        # Someone goes faster: every gap from their lap at once, the old fastest's too.
+        players = (driver('Slow', 910_000, 905_000, 899_000), *players[1:])
+        order = race.ranked(players, hotlapping=True)
+        self.assertEqual(gaps(players), ['+0.223', '', '+0.100', '+0.223', ''])
+        # With the player fastest, '-' on the Leader row.
+        players = (driver('Me', 900_000, local=True), driver('Other', 910_000))
+        order = race.ranked(players, hotlapping=True)
+        self.assertEqual(gaps(players), ['-', '', '+1.000'])
+        without = race.lap_times_rows(
+            players, clock=9_000_000, order=order, hotlapping=True, columns=('best',)
+        )
+        self.assertEqual([row.lead for row in without], ['', '', '', ''])
+
+    def test_the_best_column_as_the_gap_to_the_fastest_lap(self):
+        me = race.PlayerState('Me', 0, 1, ((0,), (905_000,)), local=True)
+        other = race.PlayerState('Other', 0, 1, ((0,), (900_000,)))
+        new = race.PlayerState('New', 0, 0, ((0,),))
+
+        def bests(**options):
+            rows = race.lap_times_rows((other, me, new), clock=1_000_000, leader_row=False, **options)
+            return [row.middle for row in rows[1:]]
+
+        full = ['1:30.000', '1:30.500', race.format_time(None)]
+        self.assertEqual(bests(), full)
+        self.assertEqual(bests(best_gap=True), ['1:30.000', '+0.500', full[2]])
+        self.assertEqual(bests(best_gap=True, hotlapping=True), full)  # the Gap column has it
+        self.assertEqual(bests(best_gap=True, hotlapping=True, columns=('best',))[1], '+0.500')
+
     def test_the_leader_row_is_an_option(self):
         from turbohud.core import hud
         from turbohud.core.hud import LEADER_LABEL

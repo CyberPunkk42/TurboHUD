@@ -4942,6 +4942,7 @@ def race_sections(
     tyre_wear=True,
     nearby_tyre_wear=True,
     leader_row=True,
+    best_gap=False,
     poses=None,
     flag_alerts=None,
     pitch_motion=None,
@@ -5021,6 +5022,7 @@ def race_sections(
             tyre_wear,
             nearby_tyre_wear,
             leader_row=leader_row,
+            best_gap=best_gap,
             speed_unit=speed_unit,
             flag_alerts=flag_alerts,
             pitch_motion=pitch_motion,
@@ -5132,9 +5134,11 @@ def race_sections(
             team_tags=team_tags,
             wear=tyre_wear,
             leader_row=leader_row,
+            best_gap=best_gap,
             top_down=top_down,
             grid_places=grid_places,
             hotlap_sectors=hotlap_sectors,
+            hotlapping=state.hotlapping,
         )
         rows = shortcut_rows(state, cuts or {}, jumped)
         if rows:
@@ -5246,6 +5250,7 @@ def _watching_sections(
     tyre_wear=True,
     nearby_tyre_wear=True,
     leader_row=True,
+    best_gap=False,
     flag_alerts=None,
     pitch_motion=None,
     points_all=False,
@@ -5311,9 +5316,11 @@ def _watching_sections(
             team_tags=team_tags,
             wear=tyre_wear,
             leader_row=leader_row,
+            best_gap=best_gap,
             top_down=top_down,
             grid_places=grid_places,
             hotlap_sectors=hotlap_sectors,
+            hotlapping=state.hotlapping,
         )
         sections.update(leader_banner(state, order, clock_now(snapshot, now), lead_changes))
         sections.update(fastest_banner(state, clock_now(snapshot, now), fastest_laps, class_tags))
@@ -7349,9 +7356,11 @@ def lap_times_rows(
     team_tags=False,
     wear=True,
     leader_row=True,
+    best_gap=False,
     top_down=(),
     grid_places=None,
     hotlap_sectors=None,
+    hotlapping=False,
 ):
     """The lap times list: a heading, then each driver in race order with flag and name,
     their best lap and their last lap (asked for by the user on 2026-11-12; before, the running one) at
@@ -7380,7 +7389,9 @@ def lap_times_rows(
     `arrows` (a core.arrows.PositionArrows): a driver whose place changed has an arrow in their
     number's place for a while (Row.arrow), from monotonic time `now`. `wear`: the tires left on the compound
     rings. `top_down`: the classes' order (by_class). `grid_places` (a core.gridplaces.GridPlaces): where each driver
-    started, for the +/- column; `hotlap_sectors` (a core.hotlapsectors.HotlapSectors) for the Sectors column."""
+    started, for the +/- column; `hotlap_sectors` (a core.hotlapsectors.HotlapSectors) for the Sectors column. `hotlapping`: the gaps are
+    from each driver's best lap to the fastest (of the class), as places go by that, not by who is ahead on the track. `best_gap` (an option): the Best column says so too, but for the fastest
+    lap itself; not while hotlapping with the Gap column on, which says it already."""
     order = list(ranked(players) if order is None else order)
     order_overall = list(order)  # the places points are given by, whatever the classes
     classes = car_classes(order, class_tags)
@@ -7455,11 +7466,16 @@ def lap_times_rows(
         ahead[id(player)] = last.get(group)
         if player.name not in retired:
             last[group] = player
+    best_gap = best_gap and not (hotlapping and 'gap' in columns)
     mine = next((player for player in order if player.local), None)
     if mine is not None and leader_row:  # an option (the user, 2026-12-21)
         # The player's own gap to the leader, over the first place. Also while leading ('-'), so that the list stays
         # where it is as the lead changes.
-        mine_text = _gap_to(mine, leaders[classes.get(id(mine))], retired) or '-'
+        group = classes.get(id(mine))
+        if hotlapping:
+            mine_text = _gap_to_fastest(bests[id(mine)], fastest.get(group)) or '-'
+        else:
+            mine_text = _gap_to(mine, leaders[group], retired) or '-'
         rows.append(_leader_row(mine_text, columns))
     last_class = None
     for position, player in shown:
@@ -7505,14 +7521,16 @@ def lap_times_rows(
                 flag=carried_mark(carried[player.name])
                 if player.name in carried
                 else row_flag(player.flag, player.finished),
-                middle=format_time(best),
+                middle=(best_gap and _gap_to_fastest(best, fastest.get(group))) or format_time(best),
                 middle_color=SESSION_BEST_COLOR if holds_fastest else 'text',
                 right=cut_text or time_now,
                 right_color=SHORTCUT_COLOR if cut_text else _last_lap_colour(laps_done, fastest.get(group)),
                 rule=rule,
                 rule_color=colors.get(group, '') if rule else '',
                 overall=f'P{overall[id(player)]}' if overall and show_overall else '',
-                lead=_gap_to(player, ahead[id(player)], retired),
+                lead=_gap_to_fastest(best, fastest.get(group))
+                if hotlapping
+                else _gap_to(player, ahead[id(player)], retired),
                 lead_color='accent' if player.local else 'text',  # never the name's purple
                 own=player.local,
                 driver=player.name or '',
@@ -7748,6 +7766,12 @@ def _gap_to(player, other, retired=frozenset()):
     if other is None or player is other or player.name in retired:
         return ''
     return gap_text(gap(player, other))
+
+
+def _gap_to_fastest(best, fastest):
+    """How far a driver's `best` lap is from the `fastest` (0.1 ms), for the standings (asked for by the user on
+    2026-12-31): '+0.123'; nothing for the fastest themselves or without a lap."""
+    return '' if best is None or fastest is None or best <= fastest else format_delta(best - fastest)
 
 
 TEAM_COLOURS = tuple(

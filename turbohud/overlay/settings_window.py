@@ -57,6 +57,7 @@ GROUPS = {
         'team_tags',
         'tyre_wear',
         'leader_row',
+        'best_gap',
         'standings_arrows',
         'driver_codes',
     ),
