@@ -7,11 +7,8 @@ from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QWidget
 
 from turbohud.core.hud import driver_at
-from turbohud.overlay.window import window_flags
+from turbohud.overlay.window import CATCH, window_flags
 
-CATCH = QColor(
-    0, 0, 0, 3
-)  # not seen, but not clear either: a click goes through where a window is wholly clear
 LIT, EDGE = QColor(255, 255, 255, 36), QColor(255, 255, 255, 150)
 
 
@@ -82,7 +79,7 @@ class WatchRows(QWidget):
 
     def paintEvent(self, _event):
         painter = QPainter(self)
-        painter.fillRect(self.rect(), CATCH)
+        painter.fillRect(self.rect(), QColor(*CATCH))
         for name, top, bottom in self.rows:
             if name == self.over:
                 painter.setPen(QPen(EDGE, 1))

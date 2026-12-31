@@ -106,6 +106,28 @@ class BoxStrengthTests(unittest.TestCase):
                     inside = clear.count(0) / len(clear)
                     self.assertGreater(inside, 0.3)  # the road shows between them
 
+    def test_grabbed_anywhere_in_move_mode_however_clear(self):
+        """Windows lets a click through wherever a window is wholly clear."""
+        from turbohud.core.hud import IMAGE_SECTIONS
+
+        for section in (*RACE_SECTIONS, IMAGE_SECTIONS[0]):
+            with self.subTest(section=section.name):
+                window = self.window(section, 'classic')
+                window.tint_level, window.backdrop = 0, False
+                window.set_wanted(True)
+                window.set_locked(False)
+                self.assertGreater(min(self.shown(window)), 0)
+                if section.name in ('image1', 'crosshair', 'radar', 'trackmap'):
+                    window.set_locked(True)
+                    self.assertEqual(min(self.shown(window)), 0)  # nothing added over the race
+
+    def shown(self, window):
+        """The opacity of each pixel of the window itself, as the system gets it."""
+        from PySide6.QtGui import QImage
+
+        image = window.grab().toImage().convertToFormat(QImage.Format_ARGB32_Premultiplied)
+        return bytes(image.constBits())[3::4]
+
     def test_dark_text_takes_its_flags_colour_once_the_box_is_clear(self):
         from turbohud.overlay.window import in_box_colour
 

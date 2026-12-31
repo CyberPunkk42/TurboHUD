@@ -378,6 +378,7 @@ from turbohud.overlay.setup_page import SetupPage, TourLine
 from turbohud.overlay.simple_menu import SimpleMenu
 
 TINT = (23, 56, 97, 153)  # move mode's background: red, green, blue, opacity (0-255)
+CATCH = (0, 0, 0, 3)  # not seen, but not clear either: a click goes through where a window is wholly clear
 # Move mode's place label (SectionWindow.show_place): shown this long after the last move, this
 # size, on this background.
 PLACE_LABEL_MS = 2000
@@ -1631,9 +1632,12 @@ class SectionWindow(QWidget):
     def paintEvent(self, _event):
         began = time.perf_counter()
         painter = QPainter(self)
+        placing = not self.locked and self.wanted and not self.aside
+        if placing:
+            # Grabbed anywhere in its box: a drawn section with a clear box let the clicks through (reported by the user on 2026-12-31).
+            painter.fillRect(self.rect(), QColor(*CATCH))
         self.draw(painter, not self.under_group_tint)
         self.drew(time.perf_counter() - began)
-        placing = not self.locked and self.wanted and not self.aside
         if placing and self.resizable:
             self._paint_corner(painter)
         if placing and self.selected:

@@ -914,15 +914,16 @@ class RedrawTests(unittest.TestCase):
     def test_the_maps_tint_is_its_dark_square(self):
         from PySide6.QtGui import QColor
 
-        from turbohud.overlay.window import MAP_BACK
+        from turbohud.overlay.window import CATCH, MAP_BACK
 
         def corner(backdrop):
             image = self.drawn('trackmap', [], (240, 240), backdrop=backdrop, locked=False)
             return image.pixelColor(14, 14)
 
         self.assertGreater(corner(True).alpha(), 0)
-        self.assertEqual(corner(True).alpha(), QColor(*MAP_BACK).alpha())
-        self.assertEqual(corner(False).alpha(), 0)
+        # In move mode over the fill that catches the clicks, too faint to see.
+        self.assertAlmostEqual(corner(True).alpha(), QColor(*MAP_BACK).alpha(), delta=CATCH[3])
+        self.assertEqual(corner(False).alpha(), CATCH[3])
 
     def test_the_maps_road_takes_a_fast_laps_colour(self):
         from dataclasses import replace
